@@ -2,12 +2,16 @@ package dk.bjarkebjarke.tally.itemsheet
 
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearError
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeItems
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -131,7 +135,7 @@ class ItemSheetViewModelTest {
         }
 
     @Test
-    fun theHintShowsWhileTypingAndTheAddStillHappens() =
+    fun theHintShowsWhileTypingFollowsTheItemsPassedAndTheAddStillHappens() =
         runTest {
             fake.seed(list(), listOf(item("1", "Milk")))
             val m = model().apply { openAdd("l1", ListKind.PLAIN, listOf(item("1", "Milk"))) }
@@ -141,16 +145,7 @@ class ItemSheetViewModelTest {
             names() shouldBe listOf("Milk", "milk")
             m.setName("Bread")
             m.state().duplicateHint shouldBe false
-        }
-
-    @Test
-    fun theHintFollowsTheItemsTheCallerPasses() =
-        runTest {
-            fake.seed(list())
-            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
-            m.setName("Milk")
-            m.state().duplicateHint shouldBe false
-            m.listItems(listOf(item("1", "Milk")))
+            m.listItems(listOf(item("2", "Bread"))) // the hint follows the items the caller passes
             m.state().duplicateHint shouldBe true
         }
 
@@ -191,13 +186,18 @@ class ItemSheetViewModelTest {
         }
 
     @Test
-    fun theEditSheetStartsFromTheItem() =
+    fun theEditSheetStartsFromTheItemAndCancelWritesNothing() =
         runTest {
             val milk = item("1", "Milk", have = true, year = 1999, reYear = 2005)
+            fake.seed(list(ListKind.COLLECTION), listOf(milk))
             val m = model().apply { openEdit("l1", ListKind.COLLECTION, milk, listOf(milk)) }
             m.state().let { listOf(it.name, it.releaseYear, it.reReleaseYear, it.have) } shouldBe
                 listOf("Milk", "1999", "2005", true)
             m.state().duplicateHint shouldBe false // the edited item is ignored
+            m.setName("Oat")
+            m.close() // Cancel
+            m.state().target shouldBe null
+            names() shouldBe listOf("Milk")
         }
 
     @Test
@@ -260,34 +260,40 @@ class ItemSheetViewModelTest {
         }
 
     @Test
-    fun aRemovedItemClosesTheSheet() =
+    fun aRemovedItemAndAFailedSaveBothCloseTheSheet() =
         runTest {
             val milk = item("1", "Milk")
             fake.seed(list(), emptyList())
             val m = model().apply { openEdit("l1", ListKind.PLAIN, milk, listOf(milk)) }
-            m.setName("Oat")
-            m.save()
+            m.save() // the item is not in the list: Removed
+            m.state().target shouldBe null
+            m.openEdit("nope", ListKind.PLAIN, milk, listOf(milk))
+            m.save() // the list is not there: Failed
             m.state().target shouldBe null
         }
 
-    @Test
-    fun aFailedSaveClosesTheSheet() =
-        runTest {
-            val milk = item("1", "Milk")
-            val m = model().apply { openEdit("nope", ListKind.PLAIN, milk, listOf(milk)) }
-            m.save()
-            m.state().target shouldBe null
+    /** [fake] whose add waits for [gate]: a write on its way. Save shares the guard, so this covers both. */
+    private fun gated(gate: CompletableDeferred<Unit>) =
+        object : Items by fake {
+            override suspend fun add(
+                listId: String,
+                fields: ItemFields,
+            ): ItemAdd = gate.await().let { fake.add(listId, fields) }
         }
 
     @Test
-    fun cancelClosesWithoutWriting() =
+    fun aSecondAddWhileTheFirstIsOnItsWayWritesNothingAndALaterAddWritesAgain() =
         runTest {
-            val milk = item("1", "Milk")
-            fake.seed(list(), listOf(milk))
-            val m = model().apply { openEdit("l1", ListKind.PLAIN, milk, listOf(milk)) }
-            m.setName("Oat")
-            m.close()
-            m.state().target shouldBe null
+            fake.seed(list())
+            val gate = CompletableDeferred<Unit>()
+            val m = ItemSheetViewModel(gated(gate)) { NOW_2026 }.apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            m.setName("Milk")
+            m.add()
+            m.add() // a double tap
+            gate.complete(Unit)
             names() shouldBe listOf("Milk")
+            m.setName("Bread")
+            m.add() // the guard was reset
+            names() shouldBe listOf("Milk", "Bread")
         }
 }

@@ -15,20 +15,19 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.hasDuplicateName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneOffset
 import javax.inject.Inject
 
-/** Which sheet is open (M2-32.2). */
 sealed interface ItemSheetTarget {
     data class Add(
         val listId: String,
         val kind: ListKind,
     ) : ItemSheetTarget
 
-    /** [opened] is the item as the sheet opened it; Save passes it on as it is (M2-19.1). */
     data class Edit(
         val listId: String,
         val kind: ListKind,
@@ -36,7 +35,7 @@ sealed interface ItemSheetTarget {
     ) : ItemSheetTarget
 }
 
-/** The sheet's state: [target] null is no sheet. [errors] are the ones shown (from the last Add or Save). */
+/** [target] null is no sheet; [errors] are the ones shown, from the last Add or Save. */
 data class ItemSheetUiState(
     val target: ItemSheetTarget? = null,
     val name: String = "",
@@ -60,7 +59,7 @@ class ItemSheetViewModel(
     constructor(items: Items) : this(items, System::currentTimeMillis)
 
     private val state = MutableStateFlow(ItemSheetUiState())
-    val uiState: StateFlow<ItemSheetUiState> = state
+    val uiState: StateFlow<ItemSheetUiState> = state.asStateFlow()
 
     private var listItems = emptyList<ListItem>()
     private var writing = false
@@ -92,7 +91,6 @@ class ItemSheetViewModel(
         state.value = withHint(opened, listItems)
     }
 
-    /** The open list's items as they change, for the quiet hint. */
     fun listItems(listItems: List<ListItem>) {
         this.listItems = listItems
         state.update { withHint(it, listItems) }
@@ -147,12 +145,10 @@ class ItemSheetViewModel(
         }
     }
 
-    /** Done (add) and Cancel (edit): closes without writing; text not added is dropped. */
     fun close() {
         state.value = ItemSheetUiState()
     }
 
-    /** One write at a time: a second tap while the first is on its way does nothing. */
     private val write: (suspend () -> Unit) -> Unit = { block ->
         if (!writing) {
             writing = true
