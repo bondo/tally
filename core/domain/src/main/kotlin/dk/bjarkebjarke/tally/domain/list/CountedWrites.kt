@@ -203,6 +203,12 @@ object CountedWrites {
         }
     }
 
+    /** M2-20.4 (stub). */
+    fun replay(
+        changes: List<ItemChange>,
+        have: Boolean?,
+    ): List<ItemBatch?> = changes.map { null.takeIf { have == null } }
+
     /**
      * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [later]: this client's
      * last change of the same item after [batch], null when none ([ChangeRecord]).
