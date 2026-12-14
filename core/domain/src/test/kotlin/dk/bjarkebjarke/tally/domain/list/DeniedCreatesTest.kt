@@ -101,6 +101,7 @@ class DeniedCreatesTest :
         // answered create gives back what it held in the order the changes were made.
         test("each denied tick or edit is held, quiet or classified as its create's state says") {
             val step = Arb.bind(Arb.int(0..5), Arb.int(0..7)) { op, pick -> op to pick }
+            val seen = mutableSetOf<Any>()
             checkAll(Arb.list(step, 1..40)) { steps ->
                 val creates = DeniedCreates<Long>()
                 val oracle = Oracle()
@@ -121,7 +122,8 @@ class DeniedCreatesTest :
                         op == 2 && noted.isNotEmpty() -> {
                             val change = noted.removeAt(pick % noted.size)
                             withClue("$change after $steps") {
-                                creates.updateDenied("l", "x", change, change) shouldBe oracle.update(change)
+                                creates.updateDenied("l", "x", change, change) shouldBe
+                                    oracle.update(change).also(seen::add)
                             }
                         }
 
@@ -138,6 +140,7 @@ class DeniedCreatesTest :
                             withClue("back ${create.number} after $steps") {
                                 creates.back("l", "x", create.number) shouldBe create.held.sorted()
                             }
+                            if (create.held.size > 1) seen += "given back"
                             create.held.clear()
                             create.state = "back"
                         }
@@ -150,5 +153,7 @@ class DeniedCreatesTest :
                     }
                 }
             }
+            // The runs reach each answer and a create giving back more than one change, or the property checks less.
+            seen shouldBe UpdateDenial.entries.toSet() + "given back"
         }
     })
