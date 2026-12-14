@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2776" viewBox="0 0 880 2776" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 282/291; M2 Inventory lists 78/134; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 11 PRs waiting, 17 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2776" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2776" viewBox="0 0 880 2776" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 282/291; M2 Inventory lists 79/134; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 9 PRs waiting, 15 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2776" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-14 15:53 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-14 16:46 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 113. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -47,8 +47,8 @@
 <text x="60" y="526" class="muted">parked</text>
 <text x="180" y="526" class="fg h">M1-O23</text>
 <text x="262" y="526" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
-<circle cx="44" cy="542" r="4.5" class="ok mk-ready"/>
-<text x="60" y="546" class="ok">ready</text>
+<polygon points="39,546 49,546 44,537" class="info mk-progress"/>
+<text x="60" y="546" class="info">in progress #922</text>
 <text x="180" y="546" class="fg h">M1-235</text>
 <text x="262" y="546" class="fg">Tooling: orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration a…</text>
 <rect x="40" y="558" width="8" height="8" class="warn mk-blocked"/>
@@ -73,12 +73,12 @@
 <text x="262" y="682" class="muted s">waits on M1-235, M1-236</text>
 <rect x="24" y="706" width="832" height="456" rx="6" class="card"/>
 <text x="40" y="730" class="fg h">M2 Inventory lists</text>
-<text x="840" y="730" class="fg" text-anchor="end">58%  78/134</text>
+<text x="840" y="730" class="fg" text-anchor="end">58%  79/134</text>
 <text x="40" y="748" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="760" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="760" width="372" height="8" rx="3" class="bar"/>
+<rect x="40" y="760" width="377" height="8" rx="3" class="bar"/>
 <polyline points="40,788 43,791 48,784" class="tick mk-done"/>
-<text x="60" y="792" class="ok">78 done</text>
+<text x="60" y="792" class="ok">79 done</text>
 <polygon points="39,808 44,803 49,808 44,813" class="bad mk-owner"/>
 <text x="60" y="812" class="bad">owner to-do</text>
 <text x="180" y="812" class="fg h">M2-O2</text>
@@ -89,8 +89,8 @@
 <text x="180" y="846" class="fg h">M2-O3</text>
 <text x="262" y="846" class="fg">Decide the #713 startup fixes from the CI before figures: gate semantics for …</text>
 <text x="262" y="860" class="muted s">waits on M2-44</text>
-<polygon points="39,880 49,880 44,871" class="info mk-progress"/>
-<text x="60" y="880" class="info">in progress #912</text>
+<circle cx="44" cy="876" r="4.5" class="ok mk-ready"/>
+<text x="60" y="880" class="ok">ready</text>
 <text x="180" y="880" class="fg h">M2-20.2.1</text>
 <text x="262" y="880" class="fg">Data: items 2, after a denied item write 1b: the messages, ItemRemoved, L…</text>
 <rect x="40" y="892" width="8" height="8" class="warn mk-blocked"/>
@@ -120,8 +120,8 @@
 <text x="60" y="1042" class="ok">ready</text>
 <text x="180" y="1042" class="fg h">M2-32</text>
 <text x="262" y="1042" class="fg">Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23)</text>
-<circle cx="44" cy="1058" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1062" class="ok">ready</text>
+<polygon points="39,1062 49,1062 44,1053" class="info mk-progress"/>
+<text x="60" y="1062" class="info">in progress #921</text>
 <text x="180" y="1062" class="fg h">M2-32.5</text>
 <text x="262" y="1062" class="fg">Add and edit item 5: goldens of the add sheets and the edit sheet over the ope…</text>
 <rect x="40" y="1074" width="8" height="8" class="warn mk-blocked"/>
@@ -134,7 +134,7 @@
 <text x="180" y="1116" class="fg h">M2-34</text>
 <text x="262" y="1116" class="fg">Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33)</text>
 <text x="262" y="1130" class="muted s">waits on M2-30.2</text>
-<text x="60" y="1150" class="muted">+44 more open tasks</text>
+<text x="60" y="1150" class="muted">+43 more open tasks</text>
 <rect x="24" y="1174" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1198" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1198" class="fg" text-anchor="end">100%  2/2</text>
@@ -280,26 +280,26 @@
 <text x="24" y="2352" class="fg h">#754</text>
 <text x="80" y="2352" class="fg">Bump the gradle-minor-patch group across 1 directory wit…</text>
 <text x="856" y="2352" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2374" class="muted">+3 more</text>
+<text x="24" y="2374" class="muted">+1 more</text>
 <text x="24" y="2408" class="fg h">BLOCKERS</text>
-<text x="856" y="2408" class="muted s" text-anchor="end">17 open</text>
+<text x="856" y="2408" class="muted s" text-anchor="end">15 open</text>
 <line x1="24" y1="2416" x2="856" y2="2416" class="rule"/>
 <text x="24" y="2440" class="bad">owner to-do</text>
 <text x="120" y="2440" class="fg h">#688</text>
 <text x="190" y="2440" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2440" class="muted" text-anchor="end">6d</text>
+<text x="856" y="2440" class="muted" text-anchor="end">7d</text>
 <text x="24" y="2462" class="bad">owner to-do</text>
 <text x="120" y="2462" class="fg h">#689</text>
 <text x="190" y="2462" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
-<text x="856" y="2462" class="muted" text-anchor="end">6d</text>
+<text x="856" y="2462" class="muted" text-anchor="end">7d</text>
 <text x="24" y="2484" class="bad">owner to-do</text>
 <text x="120" y="2484" class="fg h">#690</text>
 <text x="190" y="2484" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
-<text x="856" y="2484" class="muted" text-anchor="end">6d</text>
+<text x="856" y="2484" class="muted" text-anchor="end">7d</text>
 <text x="24" y="2506" class="bad">owner to-do</text>
 <text x="120" y="2506" class="fg h">#716</text>
 <text x="190" y="2506" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2506" class="muted" text-anchor="end">5d</text>
+<text x="856" y="2506" class="muted" text-anchor="end">6d</text>
 <text x="24" y="2528" class="bad">owner to-do</text>
 <text x="120" y="2528" class="fg h">#758</text>
 <text x="190" y="2528" class="fg">[owner] M1-217: delete the unused test-key secrets, OAuth…</text>
@@ -317,22 +317,22 @@
 <text x="190" y="2594" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
 <text x="856" y="2594" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2616" class="info">PR to merge</text>
-<text x="120" y="2616" class="fg h">#900</text>
-<text x="190" y="2616" class="fg">M2-81: rules suites&apos; setup hooks wait 60 s, not Jest&apos;s 5,…</text>
-<text x="24" y="2638" class="info">PR to merge</text>
-<text x="120" y="2638" class="fg h">#912</text>
-<text x="190" y="2638" class="fg">M2-20.2.1: after a denied item write: ItemRemoved, Lis…</text>
-<text x="24" y="2660" class="info">PR to merge</text>
-<text x="120" y="2660" class="fg h">#915</text>
-<text x="190" y="2660" class="fg">M1-244 tooling: drop the no-closing-keyword rule (7695898…</text>
+<text x="120" y="2616" class="fg h">#915</text>
+<text x="190" y="2616" class="fg">M1-244 tooling: drop the no-closing-keyword rule (7695898…</text>
+<text x="24" y="2638" class="warn">task</text>
+<text x="120" y="2638" class="fg h">M1-FU</text>
+<text x="190" y="2638" class="fg">waits on M1-240, M1-235, M1-236 +3</text>
+<text x="24" y="2660" class="warn">task</text>
+<text x="120" y="2660" class="fg h">M1-240</text>
+<text x="190" y="2660" class="fg">waits on M1-235, M1-236</text>
 <text x="24" y="2682" class="warn">task</text>
-<text x="120" y="2682" class="fg h">M1-FU</text>
-<text x="190" y="2682" class="fg">waits on M1-240, M1-235, M1-236 +3</text>
+<text x="120" y="2682" class="fg h">M1-236</text>
+<text x="190" y="2682" class="fg">waits on M1-235</text>
 <text x="24" y="2704" class="warn">task</text>
-<text x="120" y="2704" class="fg h">M1-240</text>
+<text x="120" y="2704" class="fg h">M1-237</text>
 <text x="190" y="2704" class="fg">waits on M1-235, M1-236</text>
 <text x="24" y="2726" class="warn">task</text>
-<text x="120" y="2726" class="fg h">M1-236</text>
-<text x="190" y="2726" class="fg">waits on M1-235</text>
-<text x="24" y="2748" class="muted">+3 more</text>
+<text x="120" y="2726" class="fg h">M1-238</text>
+<text x="190" y="2726" class="fg">waits on M1-235, M1-236</text>
+<text x="24" y="2748" class="muted">+1 more</text>
 </svg>

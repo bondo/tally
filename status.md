@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 282/291 (96%) | 9 |
-| M2 | Inventory lists | 78/134 (58%) | 56 |
+| M2 | Inventory lists | 79/134 (58%) | 55 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -381,7 +381,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
-| M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | ready | M1-231, M1-232, M1-233, M1-234 | implementer |  |
+| M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | in progress | M1-231, M1-232, M1-233, M1-234 | implementer | [#922](https://github.com/bondo/tally/issues/922) |
 | M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
 | M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
@@ -421,7 +421,7 @@ flowchart LR
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-235 Tooling: orch_wake.py --me SESSION pr… (ready)"]:::ready
+    n4["M1-235 Tooling: orch_wake.py --me SESSION pr… (in progress)"]:::progress
     n5["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
     n6["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
     n7["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
@@ -453,7 +453,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 78/134 done (58%), 56 open.
+**Progress:** 79/134 done (58%), 55 open.
 
 ### Tasks
 
@@ -490,7 +490,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-20.3 | Data&#58; items 2, the Undo of a delete as a counted create with its adder and createdAt (part 2 of … | done | M2-20 | implementer |  |
 | M2-20.1 | Data&#58; items 2, two phones racing counted writes offline, each followed by a recount (part 3 of … | done | M2-20.3 | implementer |  |
 | M2-20.2 | Data&#58; items 2, after a denied item write 1&#58; the server read-back, the classification and the res… | done | M2-20.1 | implementer |  |
-| M2-20.2.1 | Data&#58; items 2, after a denied item write 1b&#58; the messages, ItemRemoved, ListFull and AccessLo… | in progress | M2-20.2 | implementer | [#912](https://github.com/bondo/tally/issues/912) |
+| M2-20.2.1 | Data&#58; items 2, after a denied item write 1b&#58; the messages, ItemRemoved, ListFull and AccessLo… | ready | M2-20.2 | implementer |  |
 | M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | blocked | M2-20.2, M2-20.2.1 | implementer |  |
 | M2-21 | Data&#58; share, stop sharing and the two-phase list delete's pass (part 1 of M2-21) | done | M2-20, M2-11 | implementer |  |
 | M2-21.1 | Data&#58; the list delete's resume at an app start and the two-client tests (part 2 of M2-21) | done | M2-21 | implementer |  |
@@ -522,7 +522,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-32.2 | Add and edit item 2&#58; the item sheet view model, add with the input left open, the edit's Save,… | done | M2-32.1, M2-19.1.1 | implementer |  |
 | M2-32.3 | Add and edit item 3&#58; the add sheet of wireframes 07 and 23 and the shared name and year fields … | done | M2-32.1 | implementer |  |
 | M2-32.4 | Add and edit item 4&#58; the edit sheet of wireframe 08 with I have it, Cancel and Save, without R… | done | M2-32.3 | implementer |  |
-| M2-32.5 | Add and edit item 5&#58; goldens of the add sheets and the edit sheet over the open list (part 5 of M… | ready | M2-32.3, M2-32.4 | implementer |  |
+| M2-32.5 | Add and edit item 5&#58; goldens of the add sheets and the edit sheet over the open list (part 5 of M… | in progress | M2-32.3, M2-32.4 | implementer | [#921](https://github.com/bondo/tally/issues/921) |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32, M2-32.5, M2-20.2, M2-20.2.1 | implementer |  |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | in progress | M2-31 | implementer | [#918](https://github.com/bondo/tally/issues/918) |
@@ -588,7 +588,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-35, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.5, M2-38, M2-39, M2-81, M2-82, M2-83, M2-85, M2-86 | implementer |  |
-| M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | in progress | none | implementer | [#900](https://github.com/bondo/tally/issues/900) |
+| M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | done | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
@@ -602,14 +602,14 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-20.2.1 Data: items 2, after a denied item w… (in progress)"]:::progress
+    n2["M2-20.2.1 Data: items 2, after a denied item w… (ready)"]:::ready
     n3["M2-20.4 Data: items 2, after a denied item w… (blocked)"]:::blocked
     n4["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n5["M2-24 Account deletion: the AUTH-04 list step… (ready)"]:::ready
     n6["M2-30.2 Rename list from the open list's men… (in progress)"]:::progress
     n7["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
     n8["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (ready)"]:::ready
-    n9["M2-32.5 Add and edit item 5: goldens of the ad… (ready)"]:::ready
+    n9["M2-32.5 Add and edit item 5: goldens of the ad… (in progress)"]:::progress
     n10["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n11["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
     n12["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (in progress)"]:::progress
@@ -655,7 +655,6 @@ flowchart LR
     n52["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n53["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n54["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n55["M2-81 Rules tests: the beforeAll initializeTe… (in progress)"]:::progress
     n6 --> n0
     n7 --> n0
     n8 --> n0
@@ -832,7 +831,6 @@ flowchart LR
     n50 --> n54
     n52 --> n54
     n53 --> n54
-    n55 --> n54
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1016,8 +1014,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#900](https://github.com/bondo/tally/issues/900): M2-81&#58; rules suites' setup hooks wait 60 s, not Jest's 5,000 ms hook default
-- **PR to merge** [#912](https://github.com/bondo/tally/issues/912): M2-20.2.1&#58; after a denied item write&#58; ItemRemoved, ListFull and AccessLost as events of the It…
 - **PR to merge** [#915](https://github.com/bondo/tally/issues/915): M1-244 tooling&#58; drop the no-closing-keyword rule (7695898772)
 - **task** M1-FU: waits on M1-240, M1-235, M1-236 +3
 - **task** M1-240: waits on M1-235, M1-236
