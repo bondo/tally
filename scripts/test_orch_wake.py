@@ -920,10 +920,50 @@ class ResultsLineTests(unittest.TestCase):
         self.assertIn("round=1", line)
         self.assertNotIn("R2-01", line)
 
-    def test_a_finished_round_after_the_one_in_progress_clears_the_flag(self):
+    def test_an_in_progress_comment_stays_flagged_even_when_a_later_round_comment_is_finished(self):  # R1-01
         _, out, _ = self.wake([(12, findings_text(rnd=1, prefix="ROUND IN PROGRESS\n")), (12, findings_text(rnd=1, verdict="ready"))])
         (line,) = self.results(out)
-        self.assertNotIn("ROUND IN PROGRESS", line)
+        self.assertIn("ROUND IN PROGRESS", line)
+
+    def test_two_reviewers_of_one_round_are_merged_in_either_creation_order(self):  # R1-01
+        primary = findings_text(rnd=2, verdict="changes_requested", findings=[finding("R2-01", "major")])
+        second = findings_text(rnd=2, verdict="ready_nits_only", findings=[finding("S2-01", "minor"), finding("S2-02", "nit")])
+        for order in ((primary, second), (second, primary)):
+            _, out, _ = self.wake([(12, order[0]), (12, order[1])])
+            (line,) = self.results(out)
+            self.assertIn("round=2", line)
+            self.assertIn("open blocker=0 major=1 minor=1 nit=1", line)
+            self.assertIn("above_nit=R2-01,S2-01", line)
+            self.assertIn("changes_requested", line)
+            self.assertIn("ready_nits_only", line)
+
+    def test_a_primary_in_progress_is_not_hidden_by_a_finished_second_reviewer(self):  # R1-01
+        primary = findings_text(rnd=2, findings=[finding("R2-01", "major")], prefix="ROUND IN PROGRESS\n")
+        second = findings_text(rnd=2, verdict="ready_nits_only")
+        _, out, _ = self.wake([(12, primary), (12, second)])
+        (line,) = self.results(out)
+        self.assertIn("ROUND IN PROGRESS", line)
+
+    def test_only_the_highest_round_counts(self):  # R1-01
+        _, out, _ = self.wake([(12, findings_text(rnd=2, findings=[finding("R2-01", "major")])),
+                               (12, findings_text(rnd=1, findings=[finding("R1-01", "blocker")]))])
+        (line,) = self.results(out)
+        self.assertIn("round=2", line)
+        self.assertNotIn("R1-01", line)
+
+    def test_each_worker_result_session_is_shown_so_a_blocked_one_is_not_hidden(self):  # R1-01
+        _, out, _ = self.wake([(12, result_text(status="blocked", role="reviewer", session="session_a")),
+                               (12, result_text(status="done", role="reviewer", session="session_b"))])
+        (line,) = self.results(out)
+        self.assertIn("status=blocked role=reviewer session=session_a", line)
+        self.assertIn("status=done role=reviewer session=session_b", line)
+
+    def test_a_head_moved_past_either_reviewers_range_is_flagged(self):  # R1-01
+        old = findings_text(rnd=1, rng="aaaaaaa..1111111")
+        new = findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}")
+        _, out, _ = self.wake([(12, old), (12, new)])
+        (line,) = self.results(out)
+        self.assertIn("HEAD MOVED", line)
 
     def test_a_head_after_the_reviewed_range_is_flagged(self):
         moved = acc.pr(12, sha="fedcba9876543210fedcba9876543210fedcba98")
@@ -969,6 +1009,12 @@ class ResultsLineTests(unittest.TestCase):
         code, out, _ = run_main("--offline", str(self.dir))
         self.assertEqual(self.results(out), [])
         self.assertNotIn("Traceback", out)
+        self.assertIn("## PR results\nnot read (an input is unusable, see the problems above)", out)  # R1-02
+
+    def test_unusable_comments_print_not_read_too(self):  # R1-02
+        write_dir(self.dir, **{"inbox-comments.json": "not json", "open-prs.json": json.dumps([acc.pr(12)])})
+        _, out, _ = run_main("--offline", str(self.dir))
+        self.assertIn("## PR results\nnot read (an input is unusable, see the problems above)", out)
 
     def test_the_lines_sit_in_their_own_section(self):
         _, out, _ = self.wake([(12, result_text())])
