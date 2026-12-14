@@ -99,6 +99,23 @@ class Check(unittest.TestCase):
         self.assertTrue(any("twice" in p for p in problems(block([full(), full()]))))
         self.assertTrue(any("id" in p for p in problems(block([full("X1")]))))
 
+    def test_every_bad_severity_and_status_is_listed_not_only_the_first(self):
+        out = problems(block([full("R1-01", severity=None), full("R1-02", severity=None), full("R1-03", status="accepted")]))
+        for fid, word in (("R1-01", "severity"), ("R1-02", "severity"), ("R1-03", "status")):
+            self.assertTrue(any(fid in p and word in p for p in out), (fid, word, out))
+
+    def test_an_in_progress_edit_fails_only_on_the_two_final_edit_lines(self):
+        out = problems("ROUND IN PROGRESS\n" + block([full()], session=None))
+        self.assertEqual(len(out), 2, out)
+        self.assertTrue(any("ROUND IN PROGRESS" in p for p in out) and any("WORKER-RESULT" in p for p in out))
+
+    def test_the_reviewer_prompt_says_the_check_runs_on_the_final_edit(self):
+        text = (Path(__file__).resolve().parent.parent / "agents/prompts/reviewer.md").read_text()
+        self.assertIn("review_block.py check", text)
+        self.assertRegex(text, r"final edit[^.]*ROUND IN PROGRESS")
+        orch = (Path(__file__).resolve().parent.parent / "docs/ORCHESTRATION.md").read_text()
+        self.assertRegex(orch, r"review_block\.py check FILE`[^.]*final edit")
+
     def test_the_input_is_not_changed(self):
         f = [full()]
         before = copy.deepcopy(f)
