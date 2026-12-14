@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
+import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 import test_accident_check as acc  # noqa: E402  # justified: must follow the sys.path insert above
 import test_state_body  # noqa: E402  # justified: must follow the sys.path insert above
 import test_tasks  # noqa: E402  # justified: must follow the sys.path insert above
@@ -1061,6 +1063,151 @@ class ResultsLineTests(unittest.TestCase):
         _, out, _ = self.wake([(12, result_text())])
         self.assertIn("## PR results", out)
 
+
+
+class LockVerdictTests(unittest.TestCase):
+    """M1-235: `--me SESSION` prints the 5.3 lock verdict and the 1.1 check-in cadence from the state comments it already fetches."""
+
+    ME, OTHER, THIRD = test_state_body.S1, "session_02Other", "session_03Third"
+    NOW = "2026-11-23T08:00:00Z"  # state `Updated:` is 06:10Z: 110 minutes old
+    NOTHING = test_state_body.changed("sessions", [])  # no running row: nothing in flight
+
+    def lock(self, comments, state=STATE, me=None, now=None):
+        data = state_body.load(test_state_body.body(state))
+        return orch_wake.lock_section(me or self.ME, data, comments, datetime.fromisoformat((now or self.NOW).replace("Z", "+00:00")))
+
+    @staticmethod
+    def c(cid, text, assoc="OWNER", created="2026-11-23T07:00:00Z"):
+        return api_comment(cid, "bondo", 1, assoc, text, created=created)
+
+    def verdict(self, comments, **kw):
+        lines, lost = self.lock(comments, **kw)
+        return [x for x in lines if x.startswith("LOCK")], lost
+
+    def test_held_with_no_claims(self):
+        self.assertEqual(self.verdict([]), (["LOCK: held"], False))
+
+    def test_an_ack_for_my_own_handover_is_not_a_loss(self):
+        got = self.verdict([self.c(10, f"handover to {self.OTHER}"), self.c(11, f"handover-ack: {self.OTHER}")])
+        self.assertEqual(got, (["LOCK: held"], False))
+
+    def test_a_takeover_while_my_lease_is_presumed_dead_wins_without_work_in_flight(self):
+        late = self.c(20, f"takeover: {self.OTHER}, last Updated 06:10Z", created="2026-11-23T10:30:00Z")  # 4 h 20 m after 06:10
+        self.assertEqual(self.verdict([late], state=self.NOTHING, now="2026-11-23T11:00:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))
+
+    def test_a_takeover_before_four_hours_without_work_in_flight_does_not_cost_the_lock(self):
+        early = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T09:50:00Z")  # 3 h 40 m
+        self.assertEqual(self.verdict([early], state=self.NOTHING, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))
+
+    def test_work_in_flight_shortens_the_takeover_age_to_90_minutes(self):
+        t = lambda at: [self.c(20, f"takeover: {self.OTHER}", created=at)]
+        self.assertEqual(self.verdict(t("2026-11-23T07:41:00Z")), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))  # 91 min, a running row
+        self.assertEqual(self.verdict(t("2026-11-23T07:39:00Z")), (["LOCK: held"], False))  # 89 min
+        self.assertEqual(self.verdict(t("2026-11-23T07:41:00Z"), state=self.NOTHING), (["LOCK: held"], False))  # the same age with nothing in flight
+
+    def test_a_takeover_citing_an_owner_decision_wins_at_any_age(self):
+        owner_decision = self.c(500, "decision: take over from the revived holder")
+        cite = self.c(501, f"takeover: {self.OTHER}, owner decision 500", created="2026-11-23T06:20:00Z")
+        self.assertEqual(self.verdict([owner_decision, cite]), ([f"LOCK: lost to {self.OTHER} (comment 501)"], True))
+
+    def test_a_cited_decision_must_exist_and_be_the_owners(self):
+        cite = self.c(501, f"takeover: {self.OTHER}, owner decision 500", created="2026-11-23T06:20:00Z")
+        self.assertEqual(self.verdict([cite]), (["LOCK: held"], False))  # no comment 500
+        stranger = self.c(500, "decision: take over", assoc="COLLABORATOR")
+        self.assertEqual(self.verdict([stranger, cite]), (["LOCK: held"], False))
+        not_a_decision = self.c(500, "metrics:pacing something")
+        self.assertEqual(self.verdict([not_a_decision, cite]), (["LOCK: held"], False))
+
+    def test_claims_before_the_latest_handover_are_ignored(self):
+        old = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T06:15:00Z")
+        self.assertEqual(self.verdict([old, self.c(30, f"handover to {self.THIRD}")], state=self.NOTHING, now="2026-11-23T12:00:00Z"), (["LOCK: held"], False))
+
+    def test_not_the_holder_the_lowest_id_claim_after_the_handover_wins(self):
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(13, f"handover-ack: {self.ME}"), self.c(12, f"handover-ack: {self.OTHER}")]
+        self.assertEqual(self.verdict(comments, state=state), ([f"LOCK: lost to {self.OTHER} (comment 12)"], True))
+        self.assertEqual(self.verdict(comments, state=state, me=self.OTHER), (["LOCK: held"], False))
+
+    def test_an_ack_after_the_matching_release_loses(self):
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(12, f"handover-ack: {self.OTHER}"), self.c(14, f"handover-released: to {self.OTHER}"),
+                    self.c(15, f"handover-ack: {self.ME}")]
+        self.assertEqual(self.verdict(comments, state=state), ([f"LOCK: lost to {self.OTHER} (comment 12)"], True))
+        late_only = [self.c(10, f"handover to {self.THIRD}"), self.c(14, f"handover-released: to {self.THIRD}"), self.c(15, f"handover-ack: {self.OTHER}")]
+        self.assertEqual(self.verdict(late_only), (["LOCK: held"], False))  # the late ack is no claim at all
+
+    def test_no_claim_and_not_named_is_not_a_win(self):
+        state = test_state_body.changed("orchestrator.session", self.OTHER)
+        lines, lost = self.verdict([], state=state)
+        self.assertFalse(lost)
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("LOCK: not named"), lines)
+        self.assertIn(self.OTHER, lines[0])
+
+    def test_a_stale_holder_that_is_not_me_prints_the_presumed_dead_age(self):
+        state = test_state_body.changed("orchestrator.session", self.OTHER)
+        stale = self.verdict([self.c(10, f"handover-ack: {self.ME}")], state=state, now="2026-11-23T11:00:00Z")  # 4 h 50 m, a running row
+        self.assertIn(f"LOCK: holder {self.OTHER} presumed dead if not working (Updated 4 h 50 min)", stale[0])
+        fresh = self.verdict([], state=state, now="2026-11-23T07:00:00Z")  # 50 min with work in flight
+        self.assertFalse([x for x in fresh[0] if "presumed dead" in x])
+        self.assertTrue([x for x in self.verdict([], state=state, now="2026-11-23T07:41:00Z")[0] if "presumed dead" in x])  # 91 min, in flight
+        nothing = test_state_body.changed("sessions", [], state)
+        self.assertFalse([x for x in self.verdict([], state=nothing, now="2026-11-23T09:00:00Z")[0] if "presumed dead" in x])  # 170 min, nothing in flight
+
+    def test_check_in_is_45_minutes_with_a_running_row_and_3_hours_without(self):
+        self.assertEqual(self.lock([])[0][-1], "CHECK-IN: 45 min")
+        self.assertEqual(self.lock([], state=self.NOTHING)[0][-1], "CHECK-IN: 3 h")
+        idle = test_state_body.changed("sessions.0.status", "idle-with-result")
+        self.assertEqual(self.lock([], state=idle)[0][-1], "CHECK-IN: 3 h")  # only `running` is in flight
+
+    def test_a_malformed_comment_list_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.lock([{"id": "x", "body": 5}])
+        with self.assertRaises(ValueError):
+            self.lock(["nope"])
+
+
+class LockVerdictCliTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def wake(self, comments, *args, state=STATE):
+        write_dir(self.dir, state, **{"state-comments.json": json.dumps(comments), "fetched-at.txt": "2026-11-23T08:00:00Z\n"})
+        return run_main("--offline", str(self.dir), *args)
+
+    def test_me_prints_held_and_the_cadence_first(self):
+        code, out, _ = self.wake([], "--me", test_state_body.S1)
+        self.assertEqual(code, 0, out)
+        head = out.split("\n\n")[0]
+        self.assertIn("LOCK: held\nCHECK-IN: 45 min", head)
+
+    def test_a_lost_lock_is_exit_4_and_the_digest_still_prints(self):
+        cite = api_comment(7, "bondo", 1, "OWNER", "takeover: session_02Other, owner decision 6", created="2026-11-23T06:20:00Z")
+        decision = api_comment(6, "bondo", 1, "OWNER", "decision: go", created="2026-11-23T06:15:00Z")
+        code, out, _ = self.wake([decision, cite], "--me", test_state_body.S1)
+        self.assertEqual(code, 4, out)
+        self.assertIn("LOCK: lost to session_02Other (comment 7)", out)
+        self.assertIn("## Ready", out)
+
+    def test_without_me_there_is_no_lock_line(self):
+        _, out, _ = self.wake([])
+        self.assertNotIn("LOCK:", out)
+        self.assertNotIn("CHECK-IN:", out)
+
+    def test_a_bad_session_id_is_a_usage_error(self):
+        code, _, err = self.wake([], "--me", "sess_1")
+        self.assertEqual(code, 2)
+        self.assertIn("--me", err)
+
+    def test_unusable_state_comments_give_a_problem_and_no_verdict(self):
+        write_dir(self.dir, STATE, **{"state-comments.json": "[]"})
+        (self.dir / "state-comments.json").write_text('{"a": 1}', encoding="utf-8")
+        code, out, _ = run_main("--offline", str(self.dir), "--me", test_state_body.S1)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("LOCK: held", out)
+        self.assertIn("PROBLEM: LOCK not checked", out)
 
 
 if __name__ == "__main__":
