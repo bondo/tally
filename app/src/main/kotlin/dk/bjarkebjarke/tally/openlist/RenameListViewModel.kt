@@ -36,17 +36,19 @@ class RenameListViewModel
         private val state = MutableStateFlow<RenameDraft?>(null)
         val uiState: StateFlow<RenameDraft?> = state
 
-        /** Opens with the list's current name; an open dialog keeps what was typed. */
+        /** Opens with the list's current name; an open dialog for the same list keeps what was typed. */
         fun open(
             listId: String,
             currentName: String,
         ) {
+            // A draft for another list is dropped: it must not reappear over this one (R1-01).
+            val same = this.listId == listId
             this.listId = listId
-            state.update { it ?: RenameDraft(currentName, null) }
+            state.update { if (same) it ?: RenameDraft(currentName, null) else RenameDraft(currentName, null) }
         }
 
-        /** Stub: whether the draft is for [id]. */
-        fun isFor(id: String): Boolean = id.isNotEmpty()
+        /** Whether the draft, if any, is for the list [id]. */
+        fun isFor(id: String): Boolean = listId == id
 
         fun nameChanged(name: String) {
             state.update { it?.copy(name = name, error = null) }
