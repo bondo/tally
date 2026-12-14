@@ -2,7 +2,7 @@
 Agent Usage Redesign PR 2: plan review, self-review, finding verification, second reviewer; PR 3: reading rules,
 full-diff review, kept implementer, minors fixed by default, the single escalation; PR 4: orchestration (pipeline-flow concurrency, throttle,
 gates, merge agent, archive sweep, design rounds 3). DOC_RULES also pin CLAUDE.md, REVIEW.md, docs/FOLLOW-UPS.md,
-docs/PLAN.md, docs/ORCHESTRATION.md, docs/COLLABORATING.md, docs/BRANCH-PROTECTION.md, docs/reviews/README.md,
+docs/PLAN.md, docs/ORCHESTRATION.md, docs/DECISIONS.md, docs/COLLABORATING.md, docs/BRANCH-PROTECTION.md, docs/reviews/README.md,
 docs/reviews/collaborator-workflow.md, docs/milestones/M1.md, docs/agent-tuning.md, config/licensee/google-sdk-terms.txt, agents/roles.yaml,
 agents/prompts/orchestrator-card.md and handoff/TEMPLATE.md).
 
@@ -434,8 +434,6 @@ _DECISIONS_7412_ORCH = tuple(re.escape(t) for t in (
     "the same script and checks, from a clean checkout of `origin/main` (§7.5); there is no separate merge agent session.",
     "It merges under the standing authorization (7005366747) and its conditions, and spawns, tags and rotates no session for merging.",
     "(2) The orchestrator posts the anchored `batch approval:` record itself for an owner-only PR whose " + _LOW_RISK + " (a low-risk PR)",
-    "with the first line " + _RECORD_7412,
-    "after the approver's checks of each PR (`agents/prompts/approver.md` items 1 and 3 to 7, and the `docs/tasks.toml` check of item 2)",
     "A PR in the security-rules, sync-merge or release area is never low-risk.",
     "(3) The approver stays, a fresh session with the §7.5 checks, for process files (including who may approve or merge what and the guard "
     "thresholds), security-rules, sync-merge and release PRs, and for every other owner-only PR that is not low-risk.",
@@ -453,15 +451,42 @@ _DECISIONS_7412_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "Merging and low-risk approval (§1.1, §7.5; owner decision 7412178313 items 1 to 3 on #545): you merge yourself.",
     "Before each call run `git fetch origin main` and `git checkout -q --detach origin/main`",
     "There is no separate merge agent session; you merge under the standing authorization (7005366747).",
-    "For an owner-only PR whose " + _LOW_RISK + ", post the anchored record yourself, " + _RECORD_7412,
-    "every other owner-only PR in the approver's scope (process files, security-rules, sync-merge and release PRs, tooling, build, CI, gates, "
-    "goldens) still goes to the approver",
     "the owner keeps `veto #N`",
 ))
 _DECISIONS_7412_APPROVER = tuple(re.escape(t) for t in (
     "except the low-risk PRs the orchestrator approves itself (owner decision 7412178313 item 2 on #545)",
     "You stay for process files, security-rules, sync-merge and release PRs and every other owner-only PR that is not low-risk (7412178313 item 3)",
 ))
+# Owner decision 7680868799 (#884; M1-243), widening 7412178313 item 2: the low-risk record is `approve_facts.py --low-risk`'s line, the approver keeps the
+# rest; the old record form is stale. test_prompt_rules.Decisions7680868799Tests lists the phrases.
+_LOW_7680 = ("owner-only paths are app code, `core/testing`, docs that are not process files, `docs/tasks.toml` rows, or goldens with their "
+             "`golden-update` note, that is in none of the security-rules, sync-merge or release areas and not `risk:high`")
+_RUN_7680 = "`python3 -I scripts/approve_facts.py --low-risk --pr N --sha S --state-issue <current> --record <session id>`"
+_RECORD_7680 = "`batch approval: #N@sha (orchestrator session <session id>, low-risk approval, 7680868799, approve_facts.py PASS)`"
+_DECISIONS_7680_ORCH = tuple(re.escape(t) for t in (
+    "Low-risk records gated by `approve_facts.py` (owner decision, #884 comment 7680868799, 2026-12-13, widening 7412178313 item 2):",
+    "(1) the orchestrator posts its own low-risk `batch approval:` record, with no approver session, for an owner-only PR whose " + _LOW_7680,
+    "when " + _RUN_7680 + " passes on the head",
+    "Its first line is the line the script prints, " + _RECORD_7680,
+    "`scripts/merge_ready.py` refuses a record whose note says low-risk in any other form",
+    "checks a low-risk record's paths, Kotest content and labels again at merge",
+    "Dependabot bumps stay as today (7412178313 item 2, until the owner decides)",
+    "(2) The approver stays for process files, the security-rules, sync-merge and release areas, `risk:high` PRs, and any PR where "
+    "`approve_facts.py --low-risk` fails or cannot decide (a FAIL line or exit 2).",
+    "(3) Unchanged: the owner-retained list (above), the owner's `veto #N`, and `scripts/merge_ready.py` as the only merge path.",
+    "the orchestrator's own low-risk record (§1.1, 7680868799), the approver's, or the owner's",
+))
+_DECISIONS_7680_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "For an owner-only PR whose " + _LOW_7680 + " (owner decision 7680868799 on #884), run " + _RUN_7680,
+    "only when it passes, post the line it prints, " + _RECORD_7680 + ", as the record's first line",
+    "a Dependabot bump keeps today's record with the note `(orchestrator session <session id>, low-risk approval, 7412178313 item 2)`",
+    "every other owner-only PR goes to the approver: process files, the security-rules, sync-merge and release areas, `risk:high` PRs, and any PR "
+    "where `approve_facts.py --low-risk` fails or cannot decide",
+))
+_DECISIONS_7680_APPROVER = (re.escape("`risk:high` PRs and any PR where `approve_facts.py --low-risk` fails or cannot decide (7680868799 item 2)"),)
+_DECISIONS_7680_DEC = tuple(re.escape(t) for t in ("* **RA4 Script-gated low-risk records.**", "(7680868799; widens 7412178313 item 2.)"))
+_STALE_7680 = (re.escape(_RECORD_7412), r"after the approver's checks \(`agents/prompts/approver\.md` items 1 and 3 to 7")
+
 # The orchestrator that never merges, and the role-table row that said so.
 _STALE_7412 = (r"you never merge, never edit code", r"reads whole transcripts, merges \|", r"long-lived; started by the orchestrator, a fresh one once a day",
                # M1-193.1: the "not used" stubs that kept the merge agent session's text until it was removed
@@ -1858,6 +1883,16 @@ RULES = (
         forbidden=_STALE_7412,
     ),
     Rule(
+        "decisions-7680-orchestrator", ("orchestrator",), _DECISIONS_7680_ORCHESTRATOR,
+        "the orchestrator posts its own low-risk record only as the line approve_facts.py --low-risk prints when it passes; the approver keeps "
+        "the rest (#884 comment 7680868799)",
+        forbidden=_STALE_7680,
+    ),
+    Rule(
+        "decisions-7680-approver", ("approver",), _DECISIONS_7680_APPROVER,
+        "the approver keeps risk:high PRs and any PR approve_facts.py --low-risk fails or cannot decide (#884 comment 7680868799 item 2)",
+    ),
+    Rule(
         "merge-retired-orchestrator", ("orchestrator",), _MERGE_RETIRED_ORCHESTRATOR,
         "the orchestrator prompt: you merge and update branches yourself, and nothing says a merge agent session is spawned, rotated or tagged "
         "(7412178313 item 1 on #545; M1-193.1)",
@@ -2041,6 +2076,12 @@ DOC_RULES = (
             "ORCHESTRATION 1, 1.1, 7.5 and 8.6: the orchestrator merges with merge_ready.py itself from a clean checkout of origin/main and posts "
             "the low-risk record; the approver stays for the rest (#545 comment 7412178313 items 1 to 3)",
             forbidden=_STALE_7412),
+    DocRule("decisions-7680-orch", ORCH, _DECISIONS_7680_ORCH,
+            "ORCHESTRATION 1.1 and 7.5: the orchestrator's own low-risk record is the line approve_facts.py --low-risk prints when it passes, "
+            "merge_ready.py refuses any other low-risk form, and the approver keeps the rest (#884 comment 7680868799)",
+            forbidden=_STALE_7680),
+    DocRule("decisions-7680-decisions", "docs/DECISIONS.md", _DECISIONS_7680_DEC,
+            "DECISIONS.md RA4: the script-gated low-risk record (#884 comment 7680868799)"),
     DocRule("orch-session-row-script", ORCH, _SESSION_ROW_ORCH,
             "ORCHESTRATION 6.1 names `scripts/agent_metrics.py session-row` as the way to write the metrics:session row and the usage keys it reads (M1-176)"),
     DocRule("decisions-7368-roles", "agents/roles.yaml", _DECISIONS_7368_ROLES,
@@ -3006,8 +3047,10 @@ CARD_PINS = (
     r"\| spawn messages: bootstrap, implementer, reviewer, one-off, design reviewer \| §8\.1, §8\.2, §8\.3, §8\.4, §8\.5 \|",
     # M1-193 (owner decision 7412178313 items 1 to 3 on #545): the orchestrator merges itself and posts the low-risk record
     r"merge it yourself with `python3 -i scripts/merge_ready\.py` from a clean checkout of `origin/main` \(7412178313 item 1\)",
-    r"your own low-risk `batch approval:` record \(owner-only paths only `docs/tasks\.toml`, docs that are not process files, dependabot bumps "
-    r"or path-only app code; 7412178313 item 2\)",
+    # M1-243 (owner decision 7680868799 on #884): the low-risk record is approve_facts.py --low-risk's line, widened to core/testing, rows, goldens
+    r"your own low-risk `batch approval:` record, only the line `approve_facts\.py --low-risk` prints when it passes on the head \(owner-only "
+    r"paths only app code, `core/testing`, non-process docs, `docs/tasks\.toml` rows or goldens with their note; not the three areas or "
+    r"`risk:high`; 7680868799\)",
     r"you merge only with `python3 -i scripts/merge_ready\.py`",
     # M1-242 (review R1-02 on #837): the wake digest's Drift section carries drift
     r"the digest's `## drift` section carries `drift` \(an unavailable section is a problem line, never no drift\); run `drift` by hand only "
@@ -3042,6 +3085,7 @@ CARD_STALE = (  # the narrower forms the card had
     # M1-193.1: the merge agent session is retired (7412178313 item 1)
     r"outside the merge agent's batch", r"the merge agent accepts it like the owner's own", r"design reviewer, merge agent",
     r"approver, merge agent, merge request", r"§8\.5, §8\.6",
+    r"dependabot bumps or path-only app code; 7412178313 item 2\)",  # M1-243: widened and script-gated by 7680868799
 )
 _CARD_LINE_START = re.compile(r"\s*(?:#|\||[-*]\s|\d+\.\s)")
 

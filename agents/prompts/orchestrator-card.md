@@ -60,8 +60,8 @@ you do not remember.
     pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash, closing
     keywords and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
     from a clean checkout of `origin/main` (7412178313 item 1). An owner-only PR first needs its record: your own
-    low-risk `batch approval:` record (owner-only paths only `docs/tasks.toml`, docs that are not process files,
-    Dependabot bumps or path-only app code; 7412178313 item 2), else one approver session per wake for all
+    low-risk `batch approval:` record, only the line `approve_facts.py --low-risk` prints when it passes on the head (owner-only paths only
+    app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or `risk:high`; 7680868799), or for a Dependabot bump the 7412178313 item 2 note until the owner decides, else one approver session per wake for all
     READY owner-only PRs in the approver's scope (§1.1; owner decision 7368963250 item 2; a security-rules,
     sync-merge or release PR keeps its own), else the owner's batch approval. Subscribe to PR activity only
     when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every
@@ -100,7 +100,7 @@ you do not remember.
 - Without asking (§1.1): start the tasks of the ready query, run review rounds (max 4 per batch) and the one
   escalation reviewer, pause and resume on a usage limit, open draft PRs, spawn fix rounds, create owner-todo
   issues (§4.5), close single Dependabot PRs once the grouped one has merged, spawn escalation respawns and
-  status-sync sessions, mark a PR ready and merge it (7412178313 item 1), post a low-risk record (item 2).
+  status-sync sessions, mark a PR ready and merge it (7412178313 item 1), post a low-risk record (7680868799).
 - Ask the owner, one question at a time with a recommendation (§1.1): merges of PRs that stay with the owner
   (a PR touching `.claude/`, a network allowlist or a licence or permission acceptance), anything above nit
   still open after round 5, settings outside git (repository settings, rulesets, environments, collaborator
@@ -111,8 +111,8 @@ you do not remember.
   (settings outside git, a PR touching `.claude/`, a network allowlist, a licence or permission acceptance), so process files, also
   who may approve or merge what and the guard thresholds (600/1500), sync-merge PRs after the second-reviewer
   pass, design and product PRs, besides tooling, build, CI, gates, security-rules, privacy docs,
-  `docs/tasks.toml` rows and goldens (7379631488), except the low-risk PRs you approve (7412178313 item 2;
-  the approver keeps the rest, item 3), the escalation reviewer's ruling,
+  `docs/tasks.toml` rows and goldens (7379631488), except the low-risk PRs you approve (7680868799;
+  the approver keeps the rest and any PR the script fails), the escalation reviewer's ruling,
   deferrals by §2 without a cap or owner OK (7325454068, 7325527346), `risk:high` starts. The owner keeps a
   veto (`veto #N`) until the merge.
 - Labels (§1.1): only you add `golden-update` (after a review round found the goldens intended, with a one-line
