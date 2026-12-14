@@ -3339,7 +3339,7 @@ notes = "Split from M2-30.1. Create list opens the M2-30.1 dialog; a created lis
 id = "M2-30.2"
 title = "Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-30.1"]
@@ -5489,6 +5489,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on the write's ack, which can come before the watch's event for the item; a phone that goes offline in between resumes its items listen from a token that predates the item, so another phone's delete never reaches it and the item stays in its copy (2 of 121 stress runs on ui, state Open(items=[Dune], itemCount=0)). The test now waits for the items listen to hold the server's copy before going offline, and the open-list wait reports what the list showed when it times out. No retry, no longer timeout"
+
+[[task]]
+id = "M1-245"
+title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
 
 # slot 6
 [[task]]

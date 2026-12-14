@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -31,6 +33,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,6 +87,7 @@ fun OpenListScreen(
     onEditItem: (String) -> Unit = {},
     onAddItem: () -> Unit = {},
     onShowOnlyMissing: (Boolean) -> Unit = {},
+    onRename: (String) -> Unit = {},
 ) {
     val loaded = state as? OpenListUiState.Loaded
     Scaffold(
@@ -100,6 +107,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
+                actions = { if (loaded != null) ListMenu { onRename(loaded.name) } },
             )
         },
         floatingActionButton = {
@@ -133,6 +141,27 @@ fun OpenListScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The list's menu (wireframe 10): rename only here; delete and share come with M2-30.3 and M2-34. */
+@Composable
+private fun ListMenu(onRename: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) {
+            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.open_list_menu))
+        }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(
+                { Text(stringResource(R.string.open_list_rename)) },
+                onClick = {
+                    open = false
+                    onRename()
+                },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
+            )
         }
     }
 }
