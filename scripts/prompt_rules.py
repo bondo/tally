@@ -469,6 +469,8 @@ _DECISIONS_7680_ORCH = tuple(re.escape(t) for t in (
     "when " + _RUN_7680 + " passes on the head",
     "Its first line is the line the script prints, " + _RECORD_7680,
     "`scripts/merge_ready.py` refuses a record whose note says low-risk in any other form",
+    "checks a low-risk record's paths, Kotest content and labels again at merge",
+    "Dependabot bumps stay as today (7412178313 item 2, until the owner decides)",
     "(2) The approver stays for process files, the security-rules, sync-merge and release areas, `risk:high` PRs, and any PR where "
     "`approve_facts.py --low-risk` fails or cannot decide (a FAIL line or exit 2).",
     "(3) Unchanged: the owner-retained list (above), the owner's `veto #N`, and `scripts/merge_ready.py` as the only merge path.",
@@ -477,6 +479,7 @@ _DECISIONS_7680_ORCH = tuple(re.escape(t) for t in (
 _DECISIONS_7680_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "For an owner-only PR whose " + _LOW_7680 + " (owner decision 7680868799 on #884), run " + _RUN_7680,
     "only when it passes, post the line it prints, " + _RECORD_7680 + ", as the record's first line",
+    "a Dependabot bump keeps today's record with the note `(orchestrator session <session id>, low-risk approval, 7412178313 item 2)`",
     "every other owner-only PR goes to the approver: process files, the security-rules, sync-merge and release areas, `risk:high` PRs, and any PR "
     "where `approve_facts.py --low-risk` fails or cannot decide",
 ))

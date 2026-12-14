@@ -35,7 +35,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     merged; the head is that commit or only adds update-branch merges of main (second parent in main) whose tree equals git's automatic merge of their
     two parents (`git merge-tree --write-tree`, no conflicts, run in this checkout after fetching main and pull/N/head, deepening a shallow checkout;
     R1-02 of #245). A hand-resolved conflict, an edit or an extra file in the merge commit refuses (a fresh owner approval is needed). A record whose
-    note says low-risk is the orchestrator's own and must carry exactly the one note `approve_facts.py --low-risk` prints when it passes (7680868799).
+    note says low-risk is the orchestrator's own and must carry exactly the one note `approve_facts.py --low-risk` prints when it passes (7680868799),
+    or a Dependabot bump's 7412178313 item 2 note; its paths and labels are checked again (low_risk_scope). The run's other facts are not re-derived.
 Otherwise it squash-merges via REST with <sha> pinned (GitHub refuses if the head moved) and the checked title and body as commit text.
 Exit status: 0 merged, 1 refused (or timed out waiting) or API error, 2 bad usage. REST only (`gh api`), never GraphQL; a call is retried only when `gh`
 reports HTTP 429, 500, 502, 503 or 504 (the merge PUT included).
@@ -578,18 +579,50 @@ def approval_entries(body):
 
 
 LOW_RISK_NOTE_RE = re.compile(r"orchestrator session session_[A-Za-z0-9]+, low-risk approval, 7680868799, approve_facts\.py PASS")
+BUMP_NOTE_RE = re.compile(r"orchestrator session session_[A-Za-z0-9]+, low-risk approval, 7412178313 item 2")  # Dependabot bumps, as before (#894)
+# 7680868799 item 1 (M1-243): the owner-only paths the orchestrator's own record may cover (approve_facts.py --low-risk reads the same function)
+LOW_RISK_RE = re.compile(r"docs/(?:[^./][^/]*/)*[^./][^/]*\.(?:md|csv|png|txt|html|svg)|core/testing/src/.+\.kt|app/src/test/screenshots/[^/]+\.png|"
+                         r"(?:app|core/[a-z][a-z0-9_-]*)/src/(?:main|test|androidTest)/kotlin/.+\.kt")
+BUMP_RE = re.compile(r"gradle/(?:libs\.versions\.toml|verification-metadata\.xml|wrapper/gradle-wrapper\.(?:properties|jar))|"
+                     r"(?:.+/)?(?:package(?:-lock)?\.json|requirements[\w.-]*\.txt)")  # the dependency files of a Dependabot bump
+NOT_LOW_RISK_LABELS = {"risk:high", "area:security-rules", "area:sync-merge", "area:release"}
 
 
-def low_risk_problems(body):
-    """Owner decision 7680868799 item 1 (#884): the orchestrator's own low-risk record is only the line `approve_facts.py --low-risk` prints when it
-    passes on the head, so a first line with a low-risk or orchestrator-session note in any other form (the old 7412178313 item 2 note included)
-    refuses; the owner-relayed note `owner approval in orchestrator session ...` stays the owner's."""
+def low_risk_path(name):
+    """Whether an owner-only path may sit under the orchestrator's own record (7680868799 item 1). Fail-closed: besides scripts, build, CI and process
+    files, gate code (core/testing's no-network gate and Blocking* providers included), Kotest config, the owner-only docs (process and gate docs,
+    docs/reviews/) and privacy, product and design docs (docs/DECISIONS.md RA1) are not."""
+    n = name.casefold()
+    if ".." in name.split("/") or not LOW_RISK_RE.fullmatch(name) or n.rsplit("/", 1)[-1] in OWNER_ONLY_BASENAMES or "/testing/blocking" in n:
+        return False
+    gate = n.replace(f"/{ROOT}/testing/", "/") if n.startswith("core/testing/") else n  # core/testing is listed; its gates are not
+    return not (GENERAL_GATE_RE.search(gate) or n in OWNER_ONLY_FILES or n.startswith(OWNER_ONLY_PREFIXES))
+
+
+def low_risk_scope(files, labels, bump=False):
+    """Reasons a PR is not low-risk: owner-only paths outside low_risk_path (for a Dependabot bump's record: outside BUMP_RE and action re-pins), a .kt
+    file with Kotest config or no patch (general's content check), a risk:high or area label."""
+    def fits(f):
+        name = f["filename"]
+        return bool(BUMP_RE.fullmatch(name) or WORKFLOW_RE.match(name) and f.get("patch") and pin_only(f["patch"])) if bump else low_risk_path(name)
+    wide = sorted(f["filename"] for f in files if owner_only(f["filename"]) and not fits(f))
+    wide += sorted(f["filename"] + " (Kotest config or no patch)" for f in files if f["filename"].endswith(".kt") and (not f.get("patch") or any(
+        KOTEST_CONFIG_RE.search(ln) for _, block in _changed_lines(f["patch"]) for ln in block)))
+    bad = sorted(set(labels) & NOT_LOW_RISK_LABELS)
+    return ([f"owner-only paths that are not low-risk: {', '.join(wide)}"] if wide else []) + ([f"labelled {', '.join(bad)}"] if bad else [])
+
+
+def low_risk_problems(body, labels=(), files=()):
+    """7680868799 (#884): an orchestrator's own note is approve_facts.py --low-risk's line or a Dependabot bump's 7412178313 item 2 note, and its scope and
+    labels hold at merge (low_risk_scope); any other low-risk or orchestrator-session note refuses (`owner approval in orchestrator session` is the owner's)."""
     first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
     notes = [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
     own = [x for x in notes if re.search(r"low.?risk", x, re.I) or re.search(r"orchestrator session", x, re.I)
            and not re.match(r"owner approval in orchestrator session", x, re.I)]  # the owner-relayed form (7378458193 item 2) is not its own
-    if not own or len(notes) == 1 and LOW_RISK_NOTE_RE.fullmatch(notes[0]):
+    if not own:
         return []
+    if len(notes) == 1 and (LOW_RISK_NOTE_RE.fullmatch(notes[0]) or BUMP_NOTE_RE.fullmatch(notes[0])):  # its scope and labels again (R1-01 of #894)
+        return [f"low-risk record: {p}" for p in low_risk_scope(files, labels, bump=bool(BUMP_NOTE_RE.fullmatch(notes[0])))]
     return ["a low-risk record must carry only the note `approve_facts.py --low-risk` prints when it passes "
             "(`orchestrator session <id>, low-risk approval, 7680868799, approve_facts.py PASS`; owner decision 7680868799)"]
 
@@ -693,7 +726,7 @@ def state_issues():
     return (cur,) if prev is None else (cur, prev)
 
 
-def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree):
+def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=()):
     """Reasons PR n is not covered by the owner's batch approval (the comment on the state issue), see the module header."""
     try:
         issues = state_issues()
@@ -711,7 +744,7 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree):
     entries = approval_entries(comment.get("body") or "")
     if not entries:
         return [f"approval comment {approval_id} is not an anchored `batch approval: #N@sha, ...` first line"]
-    if low_risk := low_risk_problems(comment.get("body") or ""):
+    if low_risk := low_risk_problems(comment.get("body") or "", labels, files):
         return low_risk
     numbers = [num for num, _ in entries]
     if len(set(numbers)) != len(numbers):
@@ -761,7 +794,8 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, t
     if kind == "general":
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
-        problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n))
+        problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n),
+                                   [x.get("name") for x in pr.get("labels") or []], files)
     if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
         # the default builds the git helper only when a docs/tasks.toml change needs it
         problems += race_problems(api, repo, BASE, sha, files, tasks_merge or (lambda head, tip: GitMergeTree(n).tasks_toml_problems(head, tip)))

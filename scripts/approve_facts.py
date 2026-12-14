@@ -26,10 +26,12 @@ Exit status: 0 no FAIL, 1 a FAIL line, 2 bad usage, a bad record id or an API pr
 from __future__ import annotations
 
 import argparse
+import base64
 import fnmatch
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -46,13 +48,8 @@ TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 ABOVE_NIT = ("blocker", "major", "minor")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
-# 7680868799 item 1: app code, core/testing, docs, docs/tasks.toml and goldens; low_risk_path then drops gates, Kotest config and the owner-only docs
-LOW_RISK_RE = re.compile(r"docs/.+|core/testing/src/.+\.kt|app/src/test/screenshots/[^/]+\.png|"
-                         r"(?:app|core/[a-z][a-z0-9_-]*)/src/(?:main|test|androidTest)/kotlin/.+\.kt")
 GOLDENS = "app/src/test/screenshots/"
-NOT_LOW_RISK_LABELS = {"risk:high"} | {f"area:{a}" for a in PROTECTED}
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
-TASK_KEEP_RE = re.compile(r"(?:status|pr)\s*=.*|\[\[task\]\]|")  # changed lines that edit no row's content
 
 
 class RecordError(Exception):
@@ -76,60 +73,46 @@ def kind_of(path):
     return "code"
 
 
-def low_risk_path(name):
-    """Whether an owner-only path may sit under the orchestrator's own record (7680868799 item 1). Fail-closed: besides scripts, build, CI and process
-    files, gate tests, Kotest config, merge_ready.py's owner-only docs (process and gate docs, docs/reviews/) and privacy, product and design docs
-    (docs/DECISIONS.md RA1) are not."""
-    n = name.casefold()
-    if ".." in name.split("/") or not LOW_RISK_RE.fullmatch(name) or n.rsplit("/", 1)[-1] in merge_ready.OWNER_ONLY_BASENAMES:
-        return False
-    gate = n.replace(f"/{merge_ready.ROOT}/testing/", "/") if n.startswith("core/testing/") else n  # core/testing is listed; its gate tests are not
-    return not (merge_ready.GENERAL_GATE_RE.search(gate) or n in merge_ready.OWNER_ONLY_FILES or n.startswith(merge_ready.OWNER_ONLY_PREFIXES))
+def task_rows(api, repo, base, sha):
+    """(new ids, problems): docs/tasks.toml at the merge base and the head, read as merge_ready.tasks_problems reads them; an existing row may only
+    change its pr line and flip an agent task from todo to done (R1-02 of #894)."""
+    try:
+        a, b = ({t["id"]: t for t in tomllib.loads(base64.b64decode(api.get(f"repos/{repo}/contents/docs/tasks.toml?ref={ref}")["content"]).decode())
+                 .get("task", [])} for ref in (base, sha))
+    except (merge_ready.ApiError, KeyError, ValueError, TypeError) as e:
+        return [], [f"docs/tasks.toml unreadable at the merge base or the head ({type(e).__name__})"]
+
+    def edited(i):
+        x, y = a[i], b.get(i)
+        keep = ("status", "pr")
+        return y is None or {k: v for k, v in x.items() if k not in keep} != {k: v for k, v in y.items() if k not in keep} or x != y and (
+            x.get("assignee") == "owner" or x.get("status") != y.get("status") and (x.get("status"), y.get("status")) != ("todo", "done"))
+    bad = [i for i in a if edited(i)]
+    return sorted(b.keys() - a.keys()), [f"changes existing rows beyond a todo-to-done flip of an agent task: {', '.join(bad)}"] if bad else []
 
 
-def task_rows(patch):
-    """(ids of added rows, other changed lines) of a docs/tasks.toml patch: a `+id = "X"` line adds row X (ids are never reused or moved) and the
-    `+` lines right after it are that row; any other changed line but a status or pr line, a blank or `[[task]]` edits an existing row."""
-    new, edits, in_row = [], [], False
-    for ln in patch.splitlines():
-        if not ln or ln[0] not in "+-":
-            in_row = False
-            continue
-        body = ln[1:].strip()
-        if ln[0] == "+" and (m := re.fullmatch(r'id\s*=\s*"([^"]+)"', body)):
-            new.append(m.group(1))
-            in_row = True
-        elif not (ln[0] == "+" and in_row and body != "[[task]]"):  # the next `[[task]]` ends the new row
-            in_row = False
-            edits += [] if TASK_KEEP_RE.fullmatch(body) else [body]
-    return new, edits
-
-
-def low_risk_facts(pr, n, sha, files, comments, state_comments):
-    """Item 2 as facts for the orchestrator's own record (7680868799): scope, labels, goldens and new task rows."""
+def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
+    """Item 2 as facts for the orchestrator's own record (7680868799): scope and labels (merge_ready.low_risk_scope), goldens and task rows."""
     labels = {x.get("name") for x in pr.get("labels") or []}
-    wide = sorted(f["filename"] for f in files if merge_ready.owner_only(f["filename"]) and not low_risk_path(f["filename"]))
-    wide += sorted(f["filename"] + " (Kotest config or no patch)" for f in files if f["filename"].endswith(".kt") and (not f.get("patch") or any(
-        merge_ready.KOTEST_CONFIG_RE.search(ln) for _, block in merge_ready._changed_lines(f["patch"]) for ln in block)))  # general's content check
-    out = [("2", "low-risk scope", "FAIL" if wide else "PASS", f"owner-only paths that are not low-risk (the approver's): {', '.join(wide)}" if wide else
+    wide, bad = merge_ready.low_risk_scope(files, ()), merge_ready.low_risk_scope((), labels)
+    out = [("2", "low-risk scope", "FAIL" if wide else "PASS", f"{wide[0]} (the approver's)" if wide else
             "every owner-only path is app code, core/testing, a doc that is not a process file, docs/tasks.toml or a golden")]
-    bad = sorted(labels & NOT_LOW_RISK_LABELS)
-    out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"labelled {', '.join(bad)} (the approver's)" if bad else "no risk:high or area label"))
+    out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
     goldens = [f["filename"] for f in files if f["filename"].startswith(GOLDENS)]
     notes = [c.get("id") for c in state_comments if c.get("author_association") == "OWNER" and "golden-update" in (b := c.get("body") or "")
              and re.search(rf"#{n}\b", b) and sha[:7] in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)]
     why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]}"])
     out.append(("2", "goldens", "FAIL" if goldens and why else "PASS", "; ".join(why) if goldens and why else
                 f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed"))
-    tasks = next((f for f in files if f["filename"] == "docs/tasks.toml"), None)
-    if tasks is None or "patch" not in tasks:
-        out.append(("2", "task rows", "PASS", "docs/tasks.toml unchanged") if tasks is None else
-                   ("2", "task rows", "FAIL", "the docs/tasks.toml diff is unreadable"))
-        return out
-    new, edits = task_rows(tasks["patch"])
+    if not any(f["filename"] == "docs/tasks.toml" for f in files):
+        return out + [("2", "task rows", "PASS", "docs/tasks.toml unchanged")]
+    try:
+        new, edits = task_rows(api, repo, api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"], sha)
+    except (merge_ready.ApiError, KeyError, TypeError) as e:
+        new, edits = [], [f"the merge base is unreadable ({type(e).__name__})"]
     rounds = [c.get("body") or "" for c in comments if c.get("author_association") == "OWNER" and '"reviewed_range"' in (c.get("body") or "")]
     unnamed = [i for i in new if not any(re.search(rf"(?<![\w.-]){re.escape(i)}(?!\w|\.\d)", b) for b in rounds)]
-    why = ([f"edits an existing row: {edits[0][:60]}"] if edits else []) + ([f"new rows no review round names: {', '.join(unnamed)}"] if unnamed else [])
+    why = edits + ([f"new rows no review round names: {', '.join(unnamed)}"] if unnamed else [])
     out.append(("2", "task rows", "FAIL" if why else "PASS", "; ".join(why) or f"new rows named by a review round: {', '.join(new) or 'none'}"))
     return out
 
@@ -250,7 +233,7 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     out.append(("7", "veto", veto, veto_text))
     comments = api.pages(f"repos/{repo}/issues/{n}/comments")
     rounds = round_facts(api, repo, pr, sha, comments, state_comments, low_risk)
-    return out + (low_risk_facts(pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
+    return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 
 
 def record_line(entries, session, env_session, low_risk=False):
