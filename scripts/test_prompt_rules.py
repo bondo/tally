@@ -229,9 +229,10 @@ class M011AlignmentTests(unittest.TestCase):
 
     def test_the_real_orchestrator_prompt_keeps_the_takeover_format(self):  # R4-01: the rule pins the reworded sentence, not the old one
         norm = prompt_rules.normalize(real("orchestrator"))
+        new = "post `takeover: <your session id>` first, then the evidence"
         self.assertNotIn("lock-takeover", ids(prompt_rules.check_text("orchestrator", norm)))
-        self.assertIn("lock-takeover", ids(prompt_rules.check_text("orchestrator", norm.replace("post `takeover: <your session id>` first, then the evidence", "post `takeover` with the evidence"))))
-        self.assertIn("lock-takeover", ids(prompt_rules.check_text("orchestrator", norm.replace("post `takeover: <your session id>` first, then the evidence", "post a takeover"))))
+        for worse in ("post `takeover` with the evidence", "post a takeover"):
+            self.assertIn("lock-takeover", ids(prompt_rules.check_text("orchestrator", norm.replace(new, worse))))
 
     def test_deleting_one_clause_fails_its_rule(self):
         for role, rule_id, old in (
