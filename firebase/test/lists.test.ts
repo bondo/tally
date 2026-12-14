@@ -59,7 +59,7 @@ beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });
     alice = h.connect(env);
     bob = h.connect(env, BOB);
-});
+}, h.SETUP_TIMEOUT);
 
 afterAll(async () => {
     await env.cleanup();
