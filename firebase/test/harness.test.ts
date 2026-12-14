@@ -244,6 +244,7 @@ const init =
     "env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });";
 type Found = { call: string; line: number; timed: boolean }[];
 type Case = [string, string, Found];
+const opener = `async function setup() {\n    ${init}\n}\n`;
 const hookAt = (line: number, timed: boolean): Found => [{ call: "beforeAll", line, timed }];
 
 test.each([
@@ -335,6 +336,35 @@ test.each([
         hook(init.replace("initializeTestEnvironment", "open")),
         [],
     ],
+    // S3-01: a callback passed by name, or a helper the callback calls, in the same file.
+    ["a function declaration as the callback", `${opener}beforeAll(setup);\n`, hookAt(4, false)],
+    [
+        "a const arrow as the callback",
+        `${opener.replace("async function setup()", "const setup = async () =>")}beforeAll(setup);\n`,
+        hookAt(4, false),
+    ],
+    [
+        "a named callback with the timeout",
+        `${opener}beforeAll(setup, h.SETUP_TIMEOUT);\n`,
+        hookAt(4, true),
+    ],
+    ["a named callback that does not open one", "function seed() {}\nbeforeEach(seed);\n", []],
+    [
+        "a same-file helper the callback calls",
+        `${opener}${hook("await setup();")}`,
+        hookAt(4, false),
+    ],
+    ["a helper that calls itself", `function a(): void {\n    a();\n}\n${hook("a();")}`, []],
+    // Fail closed: a callback the check cannot follow must carry the timeout.
+    ["an imported callback", 'import { setup } from "./x";\nbeforeAll(setup);\n', hookAt(2, false)],
+    [
+        "an imported callback with it",
+        'import { setup } from "./x";\nbeforeAll(setup, h.SETUP_TIMEOUT);\n',
+        hookAt(2, true),
+    ],
+    ["a callback made by a call", "beforeAll(make());\n", hookAt(1, false)],
+    // S3-02: fit runs like it.only.
+    ["fit without it", inTest("fit"), [{ call: "fit", line: 1, timed: false }]],
 ])("setupCalls reads %s", (_what, source, want) => {
     expect(setupCalls(source)).toEqual(want);
 });
