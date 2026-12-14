@@ -229,4 +229,16 @@
     <string name="open_list_empty_body_collection">Add the first item. You can add years now or later.</string>
     <string name="open_list_empty_body_plain">Add the first item.</string>
     <string name="open_list_have_all">You have them all</string>
+    <string name="item_sheet_add_title">Add item</string>
+    <string name="item_sheet_name">Name</string>
+    <string name="item_sheet_release_year">Release year</string>
+    <string name="item_sheet_re_release_year">Re-release year</string>
+    <string name="item_sheet_optional">Optional</string>
+    <string name="item_sheet_name_empty">Enter a name</string>
+    <string name="item_sheet_name_long">Use at most 200 characters</string>
+    <string name="item_sheet_year_range">Use a year from %1$d to %2$d</string>
+    <string name="item_sheet_duplicate">Already in this list</string>
+    <string name="item_sheet_full">This list is full</string>
+    <string name="item_sheet_done">Done</string>
+    <string name="item_sheet_add">Add</string>
 </resources>

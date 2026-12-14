@@ -10,21 +10,29 @@ last round) stay with the approver: INFO lines are facts to read, not verdicts, 
 Head, checks and closing keywords are merge_ready.py's own functions (imported, not copied). The size is counted with the CI diff guard's
 pathspec (SIZE_EXCLUDES; a test compares it with scripts/guards.sh), over the PR files API (additions + deletions).
 
+--low-risk (owner decision 7680868799 item 1, #884): the orchestrator's own record. Items 2 and 4 become PASS/FAIL facts too: every owner-only path is
+low-risk and passes general's content checks, no risk:high or area label, the last round covers the head with nothing above nit open, goldens have
+their label and note, each new task row is named by a round (an existing row may only flip an agent task todo to done), and `big-pr` with its record
+lets the size pass. A FAIL or exit 2 sends the PR to the approver.
+
 Usage:
-  python3 -I scripts/approve_facts.py --pr N --sha S [--pr M --sha T ...] [--state-issue N] [--record SESSION_ID]
+  python3 -I scripts/approve_facts.py --pr N --sha S [--pr M --sha T ...] [--state-issue N] [--low-risk] [--record SESSION_ID]
   --state-issue N  the current state issue named in the spawn message (default: merge_ready.py's pointer; both pointers are always searched)
   --record ID      also print `batch approval: #N@sha, ... (approver session ID)` listing the PRs with no FAIL. ID must be `session_<x>` and, when
                    CLAUDE_CODE_REMOTE_SESSION_ID is `cse_<x>`, the same <x> (the session's own id, never the implementer's); else nothing is printed.
+                   --low-risk: `(orchestrator session ID, low-risk approval, 7680868799, approve_facts.py PASS)`, the low-risk form merge_ready accepts.
 Exit status: 0 no FAIL, 1 a FAIL line, 2 bad usage, a bad record id or an API problem (`PROBLEM: ...` on stderr).
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import fnmatch
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -41,6 +49,7 @@ TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 ABOVE_NIT = ("blocker", "major", "minor")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
+LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
 
 
 class RecordError(Exception):
@@ -62,6 +71,55 @@ def kind_of(path):
     if path.startswith(("docs/", "handoff/")) or name.endswith(".md") or path == "docs/tasks.toml" or path.startswith(WIRING):
         return "doc"  # docs and the wiring of a test are neither the test nor the code
     return "code"
+
+
+def task_rows(api, repo, base, sha):
+    """(new ids, problems): docs/tasks.toml at the merge base and the head, read as merge_ready.tasks_problems reads them; an existing row may only
+    change its pr line and flip an agent task from todo to done (R1-02 of #894)."""
+    try:
+        a, b = ({t["id"]: t for t in tomllib.loads(base64.b64decode(api.get(f"repos/{repo}/contents/docs/tasks.toml?ref={ref}")["content"]).decode())
+                 .get("task", [])} for ref in (base, sha))
+    except (merge_ready.ApiError, KeyError, ValueError, TypeError) as e:
+        return [], [f"docs/tasks.toml unreadable at the merge base or the head ({type(e).__name__})"]
+
+    def edited(i):
+        x, y = a[i], b.get(i)
+        keep = ("status", "pr")
+        return y is None or {k: v for k, v in x.items() if k not in keep} != {k: v for k, v in y.items() if k not in keep} or x != y and (
+            x.get("assignee") == "owner" or x.get("status") != y.get("status") and (x.get("status"), y.get("status")) != ("todo", "done"))
+    bad = [i for i in a if edited(i)]
+    return sorted(b.keys() - a.keys()), [f"changes existing rows beyond a todo-to-done flip of an agent task: {', '.join(bad)}"] if bad else []
+
+
+def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
+    """Item 2 as facts for the orchestrator's own record (7680868799): scope and labels (merge_ready.low_risk_scope), goldens and task rows."""
+    labels = {x.get("name") for x in pr.get("labels") or []}
+    wide = [p for p in merge_ready.low_risk_scope(files, labels) if not p.startswith("labelled")]
+    try:
+        wide += merge_ready.general_content_problems(api, repo, pr["base"]["ref"], sha, files)
+    except merge_ready.ApiError as e:
+        wide.append(f"general's content checks unreadable: {e}")
+    bad = merge_ready.low_risk_scope((), labels)
+    out = [("2", "low-risk scope", "FAIL" if wide else "PASS", f"{wide[0]} (the approver's)" if wide else
+            "every owner-only path is app code, core/testing, a doc that is not a process file, docs/tasks.toml or a golden")]
+    out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
+    goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
+    notes = [c.get("id") for c in state_comments if c.get("author_association") == "OWNER" and "golden-update" in (b := c.get("body") or "")
+             and re.search(rf"#{n}\b", b) and sha[:7] in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)]
+    why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]}"])
+    out.append(("2", "goldens", "FAIL" if goldens and why else "PASS", "; ".join(why) if goldens and why else
+                f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed"))
+    if not any(f["filename"] == "docs/tasks.toml" for f in files):
+        return out + [("2", "task rows", "PASS", "docs/tasks.toml unchanged")]
+    try:
+        new, edits = task_rows(api, repo, api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"], sha)
+    except (merge_ready.ApiError, KeyError, TypeError) as e:
+        new, edits = [], [f"the merge base is unreadable ({type(e).__name__})"]
+    rounds = [c.get("body") or "" for c in comments if c.get("author_association") == "OWNER" and '"reviewed_range"' in (c.get("body") or "")]
+    unnamed = [i for i in new if not any(re.search(rf"(?<![\w.-]){re.escape(i)}(?!\w|\.\d)", b) for b in rounds)]
+    why = edits + ([f"new rows no review round names: {', '.join(unnamed)}"] if unnamed else [])
+    out.append(("2", "task rows", "FAIL" if why else "PASS", "; ".join(why) or f"new rows named by a review round: {', '.join(new) or 'none'}"))
+    return out
 
 
 def test_first(api, repo, commits, files):
@@ -128,14 +186,14 @@ def deferral_facts(api, repo, pr, history, owner_comments):
     return out
 
 
-def round_facts(api, repo, pr, sha, comments, state_comments):
+def round_facts(api, repo, pr, sha, comments, state_comments, low_risk=False):
     owner_comments = [c for c in comments + state_comments if isinstance(c, dict) and c.get("author_association") == "OWNER"]
     try:
         history = findings.rounds(comments, strict=True)
     except findings.FindingsError as e:
         return [("4", "round", "FAIL", f"a findings block is malformed: {e}")]
     if not history:
-        return [("4", "round", "INFO", "no finished findings round in the PR comments")]
+        return [("4", "round", "FAIL" if low_risk else "INFO", "no finished findings round in the PR comments")]
     last = [r for r in history if r.round == history[-1].round][-1]
     try:
         merge_base = api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"]
@@ -146,11 +204,12 @@ def round_facts(api, repo, pr, sha, comments, state_comments):
     latest, links = findings.latest_findings(history), findings.deferral_links(pr, owner_comments)
     above = sorted(f for f, r in latest.items() if r.get("severity") in ABOVE_NIT and r.get("status") == "open" and not findings.is_deferred(r, f, links))
     text = f"last round {last.round} ({kind}), range {last.base}..{last.head}, {covers}; verdict {last.verdict}; open above nit: {', '.join(above) or 'none'}"
-    return [("4", "round", "INFO", text)] + deferral_facts(api, repo, pr, history, owner_comments)
+    ok = sha.startswith(last.head or "-") and not above and not kind.startswith("kind unknown")  # 7680868799: reviewed through the head
+    return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, pr, history, owner_comments)
 
 
-def facts(api, repo, n, sha, state_issue):
-    """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver was given."""
+def facts(api, repo, n, sha, state_issue, low_risk=False):
+    """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver (or, with low_risk, the orchestrator) was given."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     head = pr["head"]["sha"]
     moved = f", not the {sha[:7]} you were given: a later commit needs a new approval"
@@ -158,9 +217,13 @@ def facts(api, repo, n, sha, state_issue):
     commits, files = api.pages(f"repos/{repo}/pulls/{n}/commits"), api.pages(f"repos/{repo}/pulls/{n}/files")
     listed = (("commits", commits, "commits"), ("files", files, "changed_files"))
     short = [f"{what} {len(got)} of {pr.get(key)}" for what, got, key in listed if len(got) != pr.get(key)]
+    veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue)
     count = counted_lines(files)
-    out.append(("3", "size", "FAIL" if short or count > SIZE_LIMIT else "PASS",
-                f"list truncated ({', '.join(short)})" if short else f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400)"))
+    big = low_risk and any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1); the approver reads it
+        c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
+    out.append(("3", "size", "FAIL" if short or count > SIZE_LIMIT and not big else "PASS", f"list truncated ({', '.join(short)})" if short else
+                f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400"
+                f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})"))
     status, text = test_first(api, repo, commits, files)
     out.append(("3", "test-first", status, text))
     try:
@@ -172,12 +235,13 @@ def facts(api, repo, n, sha, state_issue):
     texts.update({f"commit {i + 1}": c["commit"]["message"] for i, c in enumerate(commits)})
     hits = [f"{where}: {m.group(0)!r}" for where, t in texts.items() if (m := merge_ready.CLOSING_RE.search(t))]
     out.append(("6", "closing", "FAIL" if hits else "PASS", "; ".join(hits) or "no closing keyword in the title, body or commits"))
-    status, text, state_comments = veto_facts(api, repo, n, state_issue)
-    out.append(("7", "veto", status, text))
-    return out + round_facts(api, repo, pr, sha, api.pages(f"repos/{repo}/issues/{n}/comments"), state_comments)
+    out.append(("7", "veto", veto, veto_text))
+    comments = api.pages(f"repos/{repo}/issues/{n}/comments")
+    rounds = round_facts(api, repo, pr, sha, comments, state_comments, low_risk)
+    return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 
 
-def record_line(entries, session, env_session):
+def record_line(entries, session, env_session, low_risk=False):
     """`batch approval: #N@sha, ... (approver session ID)`; the id must be session_<x> and, with a cse_<x> environment id, the same x."""
     if not entries:
         raise RecordError("no PR without a FAIL line: no record line")
@@ -186,7 +250,8 @@ def record_line(entries, session, env_session):
     own = re.fullmatch(r"cse_([A-Za-z0-9]+)", env_session or "")
     if own and session != f"session_{own.group(1)}":
         raise RecordError(f"{session} is not this session (CLAUDE_CODE_REMOTE_SESSION_ID says session_{own.group(1)}): a record naming another session is void")
-    return f"batch approval: {', '.join(f'#{n}@{sha}' for n, sha in entries)} (approver session {session})"
+    note = LOW_RISK_NOTE.format(session) if low_risk else f"approver session {session}"
+    return f"batch approval: {', '.join(f'#{n}@{sha}' for n, sha in entries)} ({note})"
 
 
 def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
@@ -196,6 +261,7 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
     ap.add_argument("--sha", action="append", default=[])
     ap.add_argument("--state-issue", type=int)
     ap.add_argument("--record", metavar="SESSION_ID")
+    ap.add_argument("--low-risk", action="store_true", help="the orchestrator's own record (owner decision 7680868799)")
     a = ap.parse_args(argv)
     if not a.pr or len(a.pr) != len(a.sha) or not all(re.fullmatch(r"[0-9a-f]{40}", s) for s in a.sha):
         ap.error("give each --pr N its --sha S (the full 40-character head SHA)")
@@ -207,7 +273,7 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
         return 2
     try:
         api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve()
-        results = [(n, sha, facts(api, repo, n, sha, a.state_issue)) for n, sha in zip(a.pr, a.sha, strict=True)]
+        results = [(n, sha, facts(api, repo, n, sha, a.state_issue, a.low_risk)) for n, sha in zip(a.pr, a.sha, strict=True)]
     except (merge_ready.ApiError, findings.FetchError, KeyError, ValueError) as e:
         print(f"PROBLEM: {type(e).__name__}: {e}", file=err)
         return 2
@@ -217,8 +283,9 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
             print(f"  {item} {label}: {status} {text}", file=out)
     clean = [(n, sha) for n, sha, fs in results if not any(f[2] == "FAIL" for f in fs)]
     if a.record is not None and clean:
-        print(record_line(clean, a.record, env), file=out)
-        print("(mechanical facts only: items 2 and 4 are yours to read before you post it)", file=out)
+        print(record_line(clean, a.record, env, a.low_risk), file=out)
+        print("(every low-risk fact passed: this line is the record's first line, 7680868799)" if a.low_risk else
+              "(mechanical facts only: items 2 and 4 are yours to read before you post it)", file=out)
     return 0 if len(clean) == len(results) else 1
 
 

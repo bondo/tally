@@ -205,6 +205,7 @@ PROMPT_RULES_FILES = {
     "handoff/TEMPLATE.md",
     "config/licensee/google-sdk-terms.txt",
     "docs/BRANCH-PROTECTION.md",
+    "docs/DECISIONS.md",  # M1-243: RA4 is pinned (decisions-7680-decisions)
     "docs/COLLABORATING.md",
     "docs/FOLLOW-UPS.md",
     "docs/ORCHESTRATION.md",
