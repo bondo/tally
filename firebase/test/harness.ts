@@ -30,6 +30,29 @@ export const PLAN = read("..", "..", "docs", "PLAN.md");
 // test clears its project, so workers must not share one. JEST_WORKER_ID counts from 1: demo-tally-0 to -2.
 export const PROJECT = `demo-tally-${String(Number(process.env.JEST_WORKER_ID ?? "1") - 1)}`;
 
+// M2-81: the timeout of every suite's beforeAll that calls initializeTestEnvironment, not Jest's 5,000 ms hook
+// default. Beside the fuzz-mutant suites (a new rule set per mutant on one emulator) that call can take longer,
+// and a hook timeout fails the whole suite before any test runs. harness.test.ts checks every test file for it.
+export const SETUP_TIMEOUT = 60_000;
+
+// Each beforeAll of a test file's source that calls initializeTestEnvironment, by line, and whether
+// h.SETUP_TIMEOUT is its last argument. A beforeAll( without its ) throws, so the scan fails closed.
+export function setupHooks(source: string): { line: number; timed: boolean }[] {
+    return [...source.matchAll(/\bbeforeAll\(/g)].flatMap((m) => {
+        const line = source.slice(0, m.index).split("\n").length;
+        let depth = 0;
+        let end = -1;
+        for (let i = m.index + m[0].length - 1; i < source.length && end < 0; i++) {
+            if (source[i] === "(") depth++;
+            else if (source[i] === ")" && --depth === 0) end = i;
+        }
+        if (end < 0) throw new Error(`hooks: no ) closes the beforeAll( of line ${String(line)}`);
+        const call = source.slice(m.index, end + 1);
+        if (!call.includes("initializeTestEnvironment(")) return [];
+        return [{ line, timed: /,\s*h\.SETUP_TIMEOUT,?\s*\)$/.test(call) }];
+    });
+}
+
 // The collections of the data-model block of PLAN section 3: the first word of each unindented line.
 // No block, no line or a word that is not a document path throws, so the suite cannot shrink unseen.
 export function planTemplates(plan: string): string[] {
