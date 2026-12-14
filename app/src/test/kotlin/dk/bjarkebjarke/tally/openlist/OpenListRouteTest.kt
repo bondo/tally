@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -27,7 +28,11 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +56,7 @@ private fun item(
 ) = ListItem(id, name, false, null, null, "sam", Instant.ofEpochSecond(1), Instant.EPOCH, "sam")
 
 /** M2-31: the open list's route opens the list it is given, leaves it when it is gone and passes the callbacks on. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class OpenListRouteTest {
@@ -213,6 +219,32 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("Name").performTextInput("milk")
         compose.onNodeWithText("Already in this list").assertIsDisplayed()
+    }
+
+    /** R1-01: a transient Loading (the app back after 5 s in the background) is not Gone: the sheet keeps its text. */
+    @Test
+    fun theSheetKeepsItsTextThroughALoadingAndBackToLoaded() {
+        val gate = MutableStateFlow(false)
+        val flaky =
+            object : Items by items {
+                override fun open(listId: String) =
+                    gate.flatMapLatest { loading -> if (loading) flowOf(OpenList.Loading) else items.open(listId) }
+            }
+        val flakySheet = ItemSheetViewModel(flaky) { 9_000L }
+        val flakyModel = OpenListViewModel(flaky, opened, me, FakeHouseholdDetails()) { 9_000L }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        compose.setContent { TallyTheme(false) { OpenListRoute(flakyModel, "l1", flakySheet, onBack = { backs++ }) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Bre")
+        gate.value = true
+        compose.waitForIdle()
+        gate.value = false
+        compose.waitForIdle()
+        flakySheet.uiState.value.name shouldBe "Bre"
+        compose.onNodeWithText("Done").assertIsDisplayed()
+        backs shouldBe 0
     }
 
     @Test
