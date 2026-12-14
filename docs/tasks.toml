@@ -5387,16 +5387,6 @@ risk = "normal"
 depends_on = []
 notes = "Issue #724. After a create, the user doc shows the new householdId at once (local write) and the household listener starts; the server can refuse that listen (PERMISSION_DENIED) before the create batch has committed, and a listener ends on its first error, so FirestoreHouseholdDetails emits Gone and the screen stays on it until a restart. While the user's own create is open, HouseholdViewModel drops a refused household (Gone) or members (null) result and a failed invites read, and starts the three listens again when households.create returns, after the commit (no timer). A refusal at any other time is Gone at once. No rules change. Join has the same race: M1-218."
 
-[[task]]
-id = "M1-244"
-title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
-
 # slot 5
 [[task]]
 id = "M1-235"
@@ -5490,6 +5480,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on the write's ack, which can come before the watch's event for the item; a phone that goes offline in between resumes its items listen from a token that predates the item, so another phone's delete never reaches it and the item stays in its copy (2 of 121 stress runs on ui, state Open(items=[Dune], itemCount=0)). The test now waits for the items listen to hold the server's copy before going offline, and the open-list wait reports what the list showed when it times out. No retry, no longer timeout"
+
+[[task]]
+id = "M1-245"
+title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
 
 # slot 6
 [[task]]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A reviewer's check of its findings comment before it posts it (M1-244; owner decision 7695898772 item 2 on #910).
+"""A reviewer's check of its findings comment before it posts it (M1-245; owner decision 7695898772 item 2 on #910).
 
 approve_facts.py item 4 reads the findings blocks with findings.rounds(strict=True) and FAILs on a block it cannot read, which costs the PR a
 round. This runs the same parser (imported, not copied) on the reviewer's own comment text, then the REVIEW.md "Findings format" fields the

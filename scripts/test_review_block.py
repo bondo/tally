@@ -1,4 +1,4 @@
-"""Tests for scripts/review_block.py: the reviewer's pre-post check of its findings block (M1-244).
+"""Tests for scripts/review_block.py: the reviewer's pre-post check of its findings block (M1-245).
 Run: python3 -I scripts/test_review_block.py
 """
 
