@@ -5483,6 +5483,16 @@ notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on t
 
 # slot 6
 [[task]]
+id = "M1-246"
+title = "Tooling: round_rows.py credits the primary reviewer, not the first-posted comment"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Asked directly by the owner in orchestrator session #142 (session_013srDQfdgguRUAv7Q3E9Lzd) on 2026-12-14, over the cap, DECISIONS PC4; seen on #912 round 1 (#910 comment 7701831419) and #900 round 5 (#910 comment 7703441378): the second reviewer posted first and the metrics:round row named its session. reviewer_session, base and head now come from the round's primary reviewer comment (R ids, or role reviewer or recheck-reviewer), falling back to the first comment; date stays the first comment. Tooling env"
+
+[[task]]
 id = "M2-86"
 title = "Tooling: session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in an <other-session> block (#906)"
 milestone = "M2"
