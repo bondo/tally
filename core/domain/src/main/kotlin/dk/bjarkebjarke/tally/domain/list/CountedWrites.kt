@@ -80,7 +80,8 @@ enum class DeniedWrite {
 
     /**
      * A tick or edit of an item deleted meanwhile: "this item was removed" (PLAN 3.2). Not shown for an item whose own
-     * create from this client was denied: held while that create is answered, quiet once it is lost ([DeniedCreates]).
+     * create from this client was denied: held while that create is answered, quiet once it is lost ([DeniedCreates];
+     * the data layer's use of it is M2-20.4.1).
      */
     ItemRemoved,
 
@@ -107,7 +108,7 @@ enum class DeniedWrite {
      * delete: a later tick or edit needs it, so a [Rejected] Undo is resent. Those ticks and edits, denied as the item
      * is missing, are held and not classified; once the item exists again, whether by that resend or by another
      * phone's restore, all of them are planned again on the server state, in order ([DeniedCreates],
-     * [CountedWrites.replay]), so none is lost as [Superseded] by another.
+     * [CountedWrites.replay]; M2-20.4.1 sends them), so none is lost as [Superseded] by another.
      */
     Superseded,
 

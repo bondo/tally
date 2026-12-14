@@ -14,6 +14,8 @@ import io.kotest.property.checkAll
 
 // trace: M2-20.4
 
+private const val RUNS = 2000
+
 /** A create of the oracle: its number, whether it was denied, answered back or lost, and what it holds. */
 private class OracleCreate(
     val number: Long,
@@ -102,7 +104,7 @@ class DeniedCreatesTest :
         test("each denied tick or edit is held, quiet or classified as its create's state says") {
             val step = Arb.bind(Arb.int(0..5), Arb.int(0..7)) { op, pick -> op to pick }
             val seen = mutableSetOf<Any>()
-            checkAll(Arb.list(step, 1..40)) { steps ->
+            checkAll(RUNS, Arb.list(step, 10..60)) { steps ->
                 val creates = DeniedCreates<Long>()
                 val oracle = Oracle()
                 val noted = mutableListOf<Long>()
