@@ -132,7 +132,7 @@ class HomeScreenListsTest {
     @Test
     @Config(qualifiers = "en")
     fun theOfflineBannerShowsOnlyWhileOffline() {
-        compose.setContent { TallyTheme(false) { HomeScreen(state = ListsUiState.Loaded(ROWS), offline = true) } }
+        compose.setContent { TallyTheme(false) { HomeScreen(state = ListsUiState.Loaded(ROWS, offline = true)) } }
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
         compose.onNodeWithText("Christmas mobiles").assertIsDisplayed()
     }
@@ -140,7 +140,7 @@ class HomeScreenListsTest {
     @Test
     @Config(qualifiers = "en")
     fun noBannerWhileOnline() {
-        compose.setContent { TallyTheme(false) { HomeScreen(state = ListsUiState.Loaded(ROWS), offline = false) } }
+        compose.setContent { TallyTheme(false) { HomeScreen(state = ListsUiState.Loaded(ROWS, offline = false)) } }
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }
 
@@ -150,7 +150,7 @@ class HomeScreenListsTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { HomeScreen(state = ListsUiState.Loaded(emptyList()), offline = true) }
+            ) { HomeScreen(state = ListsUiState.Loaded(emptyList(), offline = true)) }
         }
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
         compose.onNodeWithText("No lists yet").assertIsDisplayed()

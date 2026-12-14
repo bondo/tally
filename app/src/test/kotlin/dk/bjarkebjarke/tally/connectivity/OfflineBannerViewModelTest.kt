@@ -43,6 +43,7 @@ class OfflineBannerViewModelTest {
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.offline.collect { seen += it } }
             connectivity.online = true
             connectivity.online = false
-            seen shouldBe listOf(true, false, true)
+            // The state flow starts at "no banner" until the first report (offline here), then follows each change.
+            seen shouldBe listOf(false, true, false, true)
         }
 }

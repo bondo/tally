@@ -10,6 +10,8 @@
     <string name="lists_empty_body">Lav en liste over det, du samler på eller mangler, og sæt flueben ved det, du har. En ny liste er privat, indtil du deler den.</string>
     <!-- SYNC-03: shown when an action needs the server and the phone is offline. -->
     <string name="needs_connection">Det kræver internetforbindelse</string>
+    <!-- SYNC-01, OQ-14 (wireframe 06): the offline banner; no count of waiting changes (M2 plan L14). -->
+    <string name="offline_banner">Offline: ændringer sendes, når du er online igen</string>
     <!-- Start-up gate steps (P10): update screen M1-27 (wireframe 41); placeholders until their screens exist: verify email M1-17, name M1-39 (AUTH-12), household notices M1-21 (HH-06, wireframe 40). -->
     <string name="gate_update_title">Opdater appen</string>
     <string name="gate_update_body">Denne version af Tally er for gammel til at virke. Hent den nye version, og åbn den.</string>

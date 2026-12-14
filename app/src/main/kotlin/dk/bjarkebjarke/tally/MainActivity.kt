@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.ExportViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
+import dk.bjarkebjarke.tally.connectivity.OfflineBannerViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
     private val listsModel: ListsViewModel by viewModels()
     private val createListModel: CreateListViewModel by viewModels()
     private val openListModel: OpenListViewModel by viewModels()
+    private val offlineBannerModel: OfflineBannerViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -122,6 +124,7 @@ class MainActivity : ComponentActivity() {
             AccountScreens(accountModel, yourNameModel, deleteAccountModel, exportModel, changePasswordModel)
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
+            val offline by offlineBannerModel.offline.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
@@ -130,7 +133,12 @@ class MainActivity : ComponentActivity() {
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 // The add and edit sheets are M2-32's: its PR fills these two callbacks.
-                openList = { id, onBack -> OpenListRoute(openListModel, id, onBack, onAddItem = {}, onEditItem = {}) },
+                openList = {
+                    id,
+                    onBack,
+                    ->
+                    OpenListRoute(openListModel, id, onBack, onAddItem = {}, onEditItem = {}, offline = offline)
+                },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },

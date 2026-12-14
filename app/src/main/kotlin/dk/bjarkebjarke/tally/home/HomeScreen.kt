@@ -59,7 +59,8 @@ const val HOME_TAG = "home"
  * empty state of wireframe 02 when there are none, and "Create list" ([onCreateList]) either way; a tap on a row is
  * [onOpenList] with its id. The top bar is the M1 home's (Q1 A): the household icon (M1-19.3) opens the household
  * screen through [onHousehold]; the avatar (M1-123) shows [avatarInitial] and opens Account through [onAccount];
- * without an Account to open there is no avatar button.
+ * without an Account to open there is no avatar button. While [state] is offline, the offline banner shows above the
+ * lists (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +72,6 @@ fun HomeScreen(
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
-    offline: Boolean = false,
 ) {
     val accountDescription = stringResource(R.string.account_open)
     Scaffold(
@@ -110,7 +110,7 @@ fun HomeScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!offline) OfflineBanner() // wrong on purpose: the failing-test commit (M2-35)
+            if ((state as? ListsUiState.Loaded)?.offline == true) OfflineBanner()
             Box(Modifier.weight(1f)) {
                 when (state) {
                     ListsUiState.Loading -> {
