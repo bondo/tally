@@ -82,7 +82,7 @@ def fact(fs, item, label):
 class Items(unittest.TestCase):
     def test_all_pass_and_a_moved_head_fails(self):
         fs = facts(world())
-        for item, label in (("1", "head"), ("3", "size"), ("3", "test-first"), ("5", "checks"), ("6", "closing"), ("7", "veto")):
+        for item, label in (("1", "head"), ("3", "size"), ("3", "test-first"), ("5", "checks"), ("6", "veto")):
             self.assertEqual(fact(fs, item, label)[0], "PASS", fs)
         self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
         self.assertEqual(fact(facts(world(), sha="e" * 40), "1", "head")[0], "FAIL")
@@ -130,23 +130,24 @@ class Items(unittest.TestCase):
         red = [{"id": 1, "name": "unit", "status": "completed", "conclusion": "failure", "app": {"id": 1}}]
         self.assertEqual(fact(facts(world(**{f"repos/{REPO}/commits/{HEAD}/check-runs": red})), "5", "checks")[0], "FAIL")
 
-    def test_closing_keywords(self):
-        for where in ("body", "title"):
-            pr = dict(world()[f"repos/{REPO}/pulls/7"], **{where: "Closes #12"})
-            self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7": pr})), "6", "closing")[0], "FAIL", where)
+    def test_no_closing_keyword_fact(self):  # owner decision 7695898772 item 1 on #910: the rule is gone, so no item 6 closing line and no FAIL
+        pr = dict(world()[f"repos/{REPO}/pulls/7"], title="Fixes #12", body="Closes #12")
         commits = world()[f"repos/{REPO}/pulls/7/commits"]
         commits[0] = dict(commits[0], commit={"message": "fixes #3"})
-        self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7/commits": commits})), "6", "closing")[0], "FAIL")
+        fs = facts(world(**{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/commits": commits}))
+        self.assertFalse([f for f in fs if f[1] == "closing"], fs)
+        self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
+        self.assertFalse([f for f in fs if f[0] == "7"], fs)
 
     def test_veto_on_current_and_previous_state_issue_only_for_this_pr(self):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
-            self.assertEqual(fact(facts(d), "7", "veto")[0], "FAIL", issue)
+            self.assertEqual(fact(facts(d), "6", "veto")[0], "FAIL", issue)
         fails = ("\n veto #5, #7: hold", "> **veto #7**", "**Veto** #7: holding this", "veto: #7", "- veto #7", "veto #5 and #7")
         for body, want in [(b, "FAIL") for b in fails] + [(b, "PASS") for b in ("veto #70, veto #17", "Basis: no `veto #7` on #15", "veto #12 until #7 merges",
                            f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why")]:
             d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
-            self.assertEqual(fact(facts(d), "7", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
+            self.assertEqual(fact(facts(d), "6", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
 
 def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True, **finding):
