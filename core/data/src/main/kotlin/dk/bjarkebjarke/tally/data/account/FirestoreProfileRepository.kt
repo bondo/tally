@@ -10,6 +10,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.HOUSEHOLD_ID
 import dk.bjarkebjarke.tally.data.household.memberPath
 import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.household.stringOrNull
 import dk.bjarkebjarke.tally.data.household.usersDoc
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
@@ -66,7 +67,7 @@ class FirestoreProfileRepository(
         val db = session.firestore()
         return try {
             val user = started { db.document("$USERS/$uid").get(Source.SERVER) }.await()
-            val member = user.getString(HOUSEHOLD_ID)?.let { ownMember(db, it, uid) }
+            val member = user.stringOrNull(HOUSEHOLD_ID)?.let { ownMember(db, it, uid) }
             started {
                 db
                     .batch()
@@ -82,7 +83,7 @@ class FirestoreProfileRepository(
 
     /** The name gate's listener (`usersDoc`) on the users doc, as its name; a doc with no name gives null. */
     override fun savedName(): Flow<String?> =
-        usersDoc(session, auth) { _, doc -> doc.getString(NAME).orEmpty() }
+        usersDoc(session, auth) { _, doc -> doc.stringOrNull(NAME).orEmpty() }
             .map { it?.ifEmpty { null } }
             .distinctUntilChanged()
 
