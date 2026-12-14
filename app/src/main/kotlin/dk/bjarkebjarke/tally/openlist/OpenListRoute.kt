@@ -29,9 +29,14 @@ fun OpenListRoute(
     // change (rotation, theme, language) recreates the route over the same model: it keeps the list, the filter and the
     // listener, and does not stamp the time again.
     val changing by rememberUpdatedState(changingConfigurations)
-    DisposableEffect(model, id) {
+    DisposableEffect(model, sheet, id) {
         if (!model.shows(id)) model.open(id)
-        onDispose { if (!changing()) model.close() }
+        onDispose {
+            if (!changing()) {
+                model.close()
+                sheet.close() // the next open does not start with this list's sheet
+            }
+        }
     }
     // Leaving twice is harmless (the root's Back only clears what is open); a stable state does not recompose.
     if (state == OpenListUiState.Gone) SideEffect(onBack)
@@ -39,8 +44,8 @@ fun OpenListRoute(
     val loaded = state as? OpenListUiState.Loaded
     val items = loaded?.items
     SideEffect { if (items != null) sheet.listItems(items) }
-    // A list that is gone or left takes its sheet with it (also on the way out, before the next list is shown).
-    SideEffect { if (loaded == null) sheet.close() }
+    // Only a list that is gone takes its sheet with it: a Loading (the app back after 5 s in the background) keeps it.
+    SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     OpenListScreen(
         state,
         onBack = onBack,
