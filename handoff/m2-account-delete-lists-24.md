@@ -16,9 +16,9 @@ the household delete and the delete of every own list after leaving, before `use
   with #909), R1-03 nit (V- ids), S1-01 nit (PLAN 3.1 note on the anonymise before a transfer first) in the next commit.
 
 ## Next (in order)
-1. Draft PR #923 is open (label area:sync-merge; WORKER-RESULT posted). Next: the review rounds' fixes; a full
-   `scripts/verify.sh` before ready (the last full run was on a9c9684, before the self-review fixes); then delete
-   this file in the final commit.
+1. Round 1 fixed (945321e, 7df5804); PR body and WORKER-RESULT refreshed. Check CI on 7df5804: `firebase-rules` (local
+   runs fail only on two suites' beforeAll emulator-start timeout, environmental per ci-triage) and a `ui` rerun
+   (main's CountedRacesEmulatorTest). Then round 2; a green full `scripts/verify.sh` before ready; delete this file last.
 
 ## Decisions made
 - The anonymise runs only for a live household (plain member before the leave, last member before Delete household,
