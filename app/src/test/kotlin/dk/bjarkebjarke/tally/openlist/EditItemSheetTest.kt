@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearError
@@ -111,6 +113,13 @@ class EditItemSheetTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun theHaveRowIsAtLeast48DpTall() {
+        show(state())
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun aTickedHaveBoxShowsTicked() {
         show(state(have = true))
         compose
@@ -144,7 +153,7 @@ class EditItemSheetTest {
     fun typingInTheNameSendsTheText() {
         show(state())
         field("Name").performTextInput("r")
-        names.isNotEmpty() shouldBe true
+        names shouldBe listOf("Starr")
     }
 
     @Test
