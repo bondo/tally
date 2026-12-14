@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -214,5 +215,25 @@ class AddItemSheetTest {
         show(state(errors = none.copy(releaseYear = YearError.OutOfRange, reReleaseYear = YearError.OutOfRange)))
         compose.onAllNodesWithText("Brug et år fra 1900 til 2076").assertCountEquals(2)
         compose.onNodeWithText("Tilføj").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da", fontScale = 1.0f)
+    fun theYearFieldsSitSideBySideAtNormalFontScale() {
+        show(state())
+        val release = field("Udgivelsesår").getBoundsInRoot()
+        val reRelease = field("Genudgivelsesår").getBoundsInRoot()
+        release.top shouldBe reRelease.top
+    }
+
+    @Test
+    @Config(qualifiers = "da", fontScale = 2.0f)
+    fun theYearFieldsStackAtLargeFontScaleSoTheLabelsStayOnOneLine() {
+        show(state())
+        val name = field("Navn").getBoundsInRoot()
+        val release = field("Udgivelsesår").getBoundsInRoot()
+        val reRelease = field("Genudgivelsesår").getBoundsInRoot()
+        (release.top >= name.bottom) shouldBe true
+        (reRelease.top >= release.bottom) shouldBe true
     }
 }
