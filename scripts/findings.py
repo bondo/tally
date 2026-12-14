@@ -26,8 +26,8 @@ FINDING_ID_RE = re.compile(r"[RSD]([1-9][0-9]*)-[0-9]+")
 SEVERITIES = ("blocker", "major", "minor", "nit")
 STATUSES = ("open", "fixed", "disputed", "withdrawn", "deferred")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
-RESULT_ROLE_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^role:[ \t]*(.*?)[ \t]*$", re.S | re.M)
-RESULT_SESSION_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^session:[ \t]*(.*?)[ \t]*$", re.S | re.M)
+RESULT_ROLE_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?role:[ \t]*(.*?)[ \t]*$", re.S | re.M)
+RESULT_SESSION_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?session:[ \t]*(.*?)[ \t]*$", re.S | re.M)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,

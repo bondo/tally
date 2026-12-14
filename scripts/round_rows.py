@@ -14,7 +14,8 @@ How a round is counted:
   also counts as deferred when a decision comment or the PR body's `### Deferred follow-ups` list links it to an issue and its status is not
   fixed, withdrawn or disputed (the round JSON stays `open` after a ready_deferred decision, FOLLOW-UPS 4).
 * date: the first comment of the round (when the round began; M1-246 keeps it, ORCHESTRATION 6.2 gives the date no reviewer meaning).
-  reviewer_session: the WORKER-RESULT `session:` line of the round's PRIMARY reviewer comment (empty when it has none); base and head: its
+  reviewer_session: the WORKER-RESULT `session:` line of the round's PRIMARY reviewer comment (empty when it has none; a `- session:` bullet
+  line counts, #918 round 1; the JSON's own reviewer_session key is not read: the WORKER-RESULT line is the one source, M1-231); base and head: its
   reviewed_range. The primary comment is the first one that carries an R<round> id, or, with no findings of its own, a WORKER-RESULT role of
   reviewer or recheck-reviewer (not one that carries S or D ids of the round); a second reviewer (S ids) or design reviewer (D ids) that
   posted first never names the row. A round with no primary comment (second or design review only)
