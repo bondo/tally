@@ -391,7 +391,7 @@ def results_line(pr, comments):
     `UNPARSED <id>` for a comment that names a result or findings block it cannot read."""
     import findings  # noqa: PLC0415  # justified: findings.py imports this module, so the import cannot be at the top
 
-    results, rounds, progress, unparsed = {}, [], [], []
+    results, rounds, kinds, progress, unparsed = {}, [], {}, [], []
     for c in comments:
         body, cid = c["body"], c.get("id", "?")
         if body.lstrip().startswith("ROUND IN PROGRESS"):
@@ -405,9 +405,15 @@ def results_line(pr, comments):
                 unparsed.append(cid)
         if findings.FINDINGS_HINT_RE.search(body):
             try:
-                rounds += findings.rounds([c], strict=True)
+                got = findings.rounds([c], strict=True)
             except findings.FindingsError:
                 unparsed.append(cid)
+                continue
+            rounds += got
+            for r in got:  # R2-01: whose verdict it is: the kind of its finding ids, else of the comment's WORKER-RESULT role
+                ids = [f["id"][0] for f in r.findings]
+                role = (_result_fields(body) or {}).get("role", "")
+                kinds[r.cid] = ids[0] if ids else "S" if "second" in role else "R" if "reviewer" in role else "?"
     if not (results or rounds or progress or unparsed):
         return None
     parts = []
@@ -418,10 +424,10 @@ def results_line(pr, comments):
     if rounds:
         top = max(r.round for r in rounds)
         cur = [r for r in rounds if r.round == top]
-        open_ = [f for r in cur for f in r.findings if f.get("status") == "open"]
+        open_ = list({f["id"]: f for r in cur for f in r.findings if f.get("status") == "open"}.values())  # R2-02: each id once
         counts = " ".join(f"{sev}={sum(f.get('severity') == sev for f in open_)}" for sev in findings.SEVERITIES)
         above = ",".join(sorted(f["id"] for f in open_ if f.get("severity") != "nit")) or "none"
-        verdicts = ",".join(sorted({r.verdict for r in cur}))
+        verdicts = ",".join(sorted({f"{kinds.get(r.cid, '?')}:{r.verdict}" for r in cur}))
         parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
         head = str((pr.get("head") or {}).get("sha", ""))
         moved = [r.head for r in cur if r.head and not head.startswith(r.head)]

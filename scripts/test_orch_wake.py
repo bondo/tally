@@ -896,7 +896,7 @@ class ResultsLineTests(unittest.TestCase):
         _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="changes_requested", findings=fs))])
         (line,) = self.results(out)
         self.assertIn("round=2", line)
-        self.assertIn("verdict=changes_requested", line)
+        self.assertIn("verdict=R:changes_requested", line)
         self.assertIn("open blocker=0 major=1 minor=1 nit=1", line)
         self.assertIn("above_nit=R2-01,R2-02", line)
 
