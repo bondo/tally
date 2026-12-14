@@ -236,6 +236,24 @@ class PrimaryReviewerTest(Base):
         r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r", day="2026-12-04")
         self.assertEqual(self.row([s, r])[0], "2026-12-01")
 
+    def test_a_bulleted_worker_result_block_is_read(self):
+        """#918 round 1: the reviewer wrote `- session:` and `- role:` lines inside a fenced block; the row was empty."""
+        c = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], worker=False)
+        c["body"] += "\n```\nWORKER-RESULT\n- role: reviewer\n- pr: 7\n- session: session_bullet\n```\n"
+        self.assertEqual(self.row([c])[4], "session_bullet")
+
+    def test_a_bulleted_second_reviewer_posted_first_is_still_not_primary(self):
+        s = comment(11, 1, f"{R0}..{R1}", [], worker=False, verdict="ready_nits_only")
+        s["body"] += "\nWORKER-RESULT\n- role: second-reviewer\n- session: session_s\n"
+        r = comment(12, 1, f"{R0}..{R1}", [], worker=False, verdict="ready_nits_only")
+        r["body"] += "\nWORKER-RESULT\n- role: reviewer\n- session: session_r\n"
+        self.assertEqual(self.row([s, r])[4], "session_r")
+
+    def test_a_bullet_prefix_does_not_make_a_wrong_line_a_session(self):
+        c = comment(11, 1, f"{R0}..{R1}", [], worker=False)
+        c["body"] += "\nWORKER-RESULT\n- summary: session: session_x\n- session: =cmd\n"
+        self.assertEqual(self.row([c])[4], "")
+
 
 class SkipTest(Base):
     def test_a_round_in_progress_is_skipped_even_when_malformed(self):
