@@ -6,9 +6,13 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 
 private fun list(
@@ -323,6 +327,30 @@ class ItemsTest :
                     val back = items.opened().items.single()
                     (back.createdBy to back.updatedBy) shouldBe (adder to "me")
                 }
+            }
+        }
+
+        // trace: M2-20.2.1
+        test("a denial the fake is given reaches every collector of denials, in order (the screens' tests, M2-33)") {
+            runTest {
+                val items = FakeItems("me")
+                val told =
+                    listOf(
+                        ItemDenial("l1", "i1", DeniedWrite.ItemRemoved),
+                        ItemDenial("l1", "i2", DeniedWrite.ListFull),
+                        ItemDenial("l1", "i3", DeniedWrite.AccessLost),
+                    )
+                val got = List(2) { async(start = CoroutineStart.UNDISPATCHED) { items.denials.take(3).toList() } }
+                told.forEach { items.denials.tryEmit(it) shouldBe true }
+                got.map { it.await() } shouldBe listOf(told, told)
+            }
+        }
+
+        test("denials are hot: one given while nobody collects is not kept for a later collector") {
+            runTest {
+                val items = FakeItems("me")
+                items.denials.tryEmit(ItemDenial("l1", "i1", DeniedWrite.ItemRemoved)) shouldBe true
+                withTimeoutOrNull(1_000) { items.denials.first() } shouldBe null
             }
         }
     })

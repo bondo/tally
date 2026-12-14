@@ -22,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemField
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
@@ -79,6 +81,9 @@ class FirestoreItems internal constructor(
     ) : this(session, auth, currentYear, FirestoreFormerMembers(session, auth))
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
+
+    /** Stubbed till the next commit (test first). */
+    override val denials: Flow<ItemDenial> = emptyFlow()
 
     private val commits = ItemCommits(session, auth, classified, readBack)
 
