@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 282/291 (96%) | 9 |
+| M1 | Accounts and households | 283/292 (96%) | 9 |
 | M2 | Inventory lists | 80/134 (59%) | 54 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 282/291 done (96%), 9 open.
+**Progress:** 283/292 done (96%), 9 open.
 
 ### Tasks
 
@@ -381,6 +381,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
+| M1-244 | Process&#58; drop the no-closing-keyword rule (merge_ready.py, approve_facts.py, approver item 6, pr… | done | none | implementer |  |
 | M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | in progress | M1-231, M1-232, M1-233, M1-234 | implementer | [#922](https://github.com/bondo/tally/issues/922) |
 | M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
@@ -491,14 +492,14 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-20.1 | Data&#58; items 2, two phones racing counted writes offline, each followed by a recount (part 3 of … | done | M2-20.3 | implementer |  |
 | M2-20.2 | Data&#58; items 2, after a denied item write 1&#58; the server read-back, the classification and the res… | done | M2-20.1 | implementer |  |
 | M2-20.2.1 | Data&#58; items 2, after a denied item write 1b&#58; the messages, ItemRemoved, ListFull and AccessLo… | done | M2-20.2 | implementer |  |
-| M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | ready | M2-20.2, M2-20.2.1 | implementer |  |
+| M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | in progress | M2-20.2, M2-20.2.1 | implementer | [#926](https://github.com/bondo/tally/issues/926) |
 | M2-21 | Data&#58; share, stop sharing and the two-phase list delete's pass (part 1 of M2-21) | done | M2-20, M2-11 | implementer |  |
 | M2-21.1 | Data&#58; the list delete's resume at an app start and the two-client tests (part 2 of M2-21) | done | M2-21 | implementer |  |
 | M2-21.1.1 | Domain&#58; count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-2… | done | M2-21, M2-21.1 | implementer |  |
 | M2-21.2 | App&#58; run the list delete's resume at each signed-in start (part 3 of M2-21) | done | M2-21.1 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | done | M2-21, M2-14 | implementer |  |
 | M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | blocked | M2-22, M2-44 | implementer |  |
-| M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | ready | M2-40, M2-22 | implementer |  |
+| M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | in progress | M2-40, M2-22 | implementer | [#923](https://github.com/bondo/tally/issues/923) |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | done | M2-12, M2-21, M1-32 | implementer |  |
 | M2-25 | Data&#58; anonymise former members on an open list (M2.md L6, Q1 A), part 1&#58; the planner and Fire… | done | M2-19, M2-13 | implementer |  |
 | M2-25.1 | Data&#58; the lazy anonymise of former members reads again and retries after a benign page failure … | done | M2-25 | implementer |  |
@@ -517,7 +518,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, rows with I have it, Add item… | done | M2-31.1 | implementer |  |
 | M2-31.2.1 | Open list 2.1&#58; Show only missing chip and the years of a collection row (part 2 of M2-31, split… | done | M2-31.2 | implementer |  |
 | M2-31.3 | Open list 3&#58; the empty state of wireframe 13, the nothing-missing line and the goldens of the o… | done | M2-31.2, M2-31.2.1 | implementer |  |
-| M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | ready | M2-31, M2-19.1, M2-19.1.1, M2-32.1, M2-32.2, M2-32.3, M2-32.4 | implementer |  |
+| M2-32 | Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23) | in progress | M2-31, M2-19.1, M2-19.1.1, M2-32.1, M2-32.2, M2-32.3, M2-32.4 | implementer | [#924](https://github.com/bondo/tally/issues/924) |
 | M2-32.1 | Add and edit item 1, domain&#58; the sheet's draft check, per-field name and year errors from the t… | done | M2-04, M2-19 | implementer |  |
 | M2-32.2 | Add and edit item 2&#58; the item sheet view model, add with the input left open, the edit's Save,… | done | M2-32.1, M2-19.1.1 | implementer |  |
 | M2-32.3 | Add and edit item 3&#58; the add sheet of wireframes 07 and 23 and the shared name and year fields … | done | M2-32.1 | implementer |  |
@@ -602,12 +603,12 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-20.4 Data: items 2, after a denied item w… (ready)"]:::ready
+    n2["M2-20.4 Data: items 2, after a denied item w… (in progress)"]:::progress
     n3["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
-    n4["M2-24 Account deletion: the AUTH-04 list step… (ready)"]:::ready
+    n4["M2-24 Account deletion: the AUTH-04 list step… (in progress)"]:::progress
     n5["M2-30.2 Rename list from the open list's men… (in progress)"]:::progress
     n6["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (blocked)"]:::blocked
-    n7["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (ready)"]:::ready
+    n7["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (in progress)"]:::progress
     n8["M2-32.5 Add and edit item 5: goldens of the ad… (in progress)"]:::progress
     n9["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n10["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
@@ -1010,7 +1011,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#915](https://github.com/bondo/tally/issues/915): M1-244 tooling&#58; drop the no-closing-keyword rule (7695898772)
 - **PR to merge** [#916](https://github.com/bondo/tally/issues/916): M1-245&#58; reviewers check their findings block before posting; a re-check restates every field
 - **task** M1-FU: waits on M1-240, M1-235, M1-236 +3
 - **task** M1-240: waits on M1-235, M1-236
