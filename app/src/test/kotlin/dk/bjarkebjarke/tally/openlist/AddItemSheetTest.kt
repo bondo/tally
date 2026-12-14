@@ -1,5 +1,9 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -132,6 +136,13 @@ class AddItemSheetTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun theHintIsNotAnErrorOnTheName() {
+        show(state(text = ItemSheetText("Candle", "", "")).withFields { copy(duplicateHint = true) })
+        field("Name").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun noHintWithoutTheFlag() {
         show(state())
         compose.onNodeWithText("Already in this list").assertDoesNotExist()
@@ -142,7 +153,10 @@ class AddItemSheetTest {
     @Config(qualifiers = "en")
     fun aFullListShowsTheMessage() {
         show(state().copy(listFull = true))
-        compose.onNodeWithText("This list is full").assertIsDisplayed()
+        compose
+            .onNodeWithText("This list is full")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test
@@ -193,6 +207,16 @@ class AddItemSheetTest {
         show(state(ListKind.COLLECTION))
         field("Re-release year").performImeAction()
         adds shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun onACollectionTheNameAndTheReleaseYearMoveOnWithoutAdding() {
+        show(state(ListKind.COLLECTION))
+        field("Name").performImeAction()
+        field("Release year").assertIsFocused().performImeAction()
+        field("Re-release year").assertIsFocused()
+        adds shouldBe 0
     }
 
     @Test
