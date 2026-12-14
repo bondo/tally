@@ -80,6 +80,50 @@ class ReadEstimateTest :
             ReadEstimate.openList(items = 0, shared = true) shouldBe 1 + 1 + 1 + 2
         }
 
+        test(
+            "a delete pass reads the items once with the list's rules reads, each page and the list delete reads rules",
+        ) {
+            // own list: items query 1 + n + 1 rules read; each page batch reads the list once; no household reads
+            ReadEstimate.deletePass(items = 12, shared = false) shouldBe (12 + 1) + 3 * 1
+            // shared: the household's two on the query, on each page and on the list delete (S1-01)
+            ReadEstimate.deletePass(items = 12, shared = true) shouldBe (12 + 1 + 2) + 3 * (1 + 2) + 2
+            // the 2,000-item shared list: 2,003 query reads and 1,200 rules reads of the 400 pages
+            ReadEstimate.deletePass(items = 2000, shared = true) shouldBe 2003 + 1200 + 2
+        }
+
+        test("an empty list's pass is still billed one read for the query and has no page") {
+            ReadEstimate.deletePass(items = 0, shared = false) shouldBe 1 + 1
+            ReadEstimate.deletePass(items = 0, shared = true) shouldBe 1 + 1 + 2 + 2
+        }
+
+        test("each retry reads the pass again") {
+            // each retry first re-reads the list: 1 doc, plus the household's two when shared (R1-01)
+            ReadEstimate.deletePass(items = 0, shared = false, passes = 2) shouldBe 2 + 1 + 2
+            ReadEstimate.deletePass(items = 0, shared = true, passes = 2) shouldBe 6 + 3 + 6
+            ReadEstimate.deletePass(items = 12, shared = true, passes = 3) shouldBe
+                3 * ReadEstimate.deletePass(items = 12, shared = true) + 2 * (1 + 2)
+            shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = 1, shared = false, passes = 0) }
+            shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = -1, shared = false) }
+            shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = 2001, shared = false) }
+        }
+
+        test("the start-time resume's two queries are billed as the overview's two") {
+            ReadEstimate.resumeStart(own = 0, shared = 0, inHousehold = false) shouldBe 1
+            ReadEstimate.resumeStart(own = 1, shared = 2, inHousehold = true) shouldBe
+                ReadEstimate.overviewOpen(1, 2, true)
+        }
+
+        test("a delete pass grows with items, and a shared list costs more than an own one") {
+            checkAll(Arb.int(0..1999), Arb.int(1..3)) { items, passes ->
+                val own = ReadEstimate.deletePass(items, false, passes)
+                val shared = ReadEstimate.deletePass(items, true, passes)
+                shared shouldBeGreaterThan own
+                ReadEstimate.deletePass(items + 1, false, passes) shouldBeGreaterThan own
+                ReadEstimate.deletePass(items + 1, true, passes) shouldBeGreaterThan shared
+                ReadEstimate.deletePass(items, true, passes + 1) shouldBeGreaterThan shared
+            }
+        }
+
         test("the export reads every list and its items once") {
             ReadEstimate.export(listOf(ReadEstimate.ExportList(2, false), ReadEstimate.ExportList(5, true))) shouldBe
                 ReadEstimate.openList(2, false) + ReadEstimate.openList(5, true)
