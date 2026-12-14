@@ -512,7 +512,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-30.1 | Create-list dialog&#58; view model, name, type chosen once, field error (LIST-02; wireframe 04) | done | M2-29, M2-18.1 | implementer |  |
 | M2-30.4 | Create list entry on the Lists screen&#58; open the dialog, open the new list's route, dialog goldens … | done | M2-29, M2-30.1 | implementer |  |
 | M2-30.2 | Rename list from the open list's menu (LIST-03; wireframes 04 (name only), 10) | done | M2-31, M2-30.1 | implementer |  |
-| M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | ready | M2-30.2, M2-21.2 | implementer |  |
+| M2-30.3 | Delete list (LIST-04; wireframe 11; confirm with name and item count as &lt;plurals&gt;, #198 item… | in progress | M2-30.2, M2-21.2 | implementer | [#927](https://github.com/bondo/tally/issues/927) |
 | M2-31 | Open list&#58; sorted items, progress, show only missing, I have it (ITEM-04, ITEM-05; wireframe… | done | M2-29, M2-20, M2-19.1.1, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3 | implementer |  |
 | M2-31.1 | Open list 1&#58; the view model with the ITEM-05 order, progress, the filter, the tick and the last… | done | M2-29, M2-20, M2-19.1.1 | implementer |  |
 | M2-31.2 | Open list 2&#58; the screen of wireframes 05 and 22&#58; summary line, rows with I have it, Add item… | done | M2-31.1 | implementer |  |
@@ -606,7 +606,7 @@ flowchart LR
     n2["M2-20.4 Data: items 2, after a denied item w… (in progress)"]:::progress
     n3["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n4["M2-24 Account deletion: the AUTH-04 list step… (in progress)"]:::progress
-    n5["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (ready)"]:::ready
+    n5["M2-30.3 Delete list (LIST-04#59; wireframe 11#59; c… (in progress)"]:::progress
     n6["M2-32 Add and edit item (ITEM-01, ITEM-02#59;… (in progress)"]:::progress
     n7["M2-32.5 Add and edit item 5: goldens of the ad… (in progress)"]:::progress
     n8["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
