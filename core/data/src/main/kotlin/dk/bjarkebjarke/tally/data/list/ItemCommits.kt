@@ -17,16 +17,20 @@ import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 
+/** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
+internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
+
 /**
  * The item writes of [FirestoreItems] (M2.md L2), each noted in a [ChangeRecord], and what follows a denial (M2-20.2):
  * M2-06's [CountedWrites.classify] on the list and item read in a transaction, whose reads skip the phone's copy and
  * so this client's pending writes ([ServerView]), then a drop or a resend ([CountedWrites.after]). Only while the
- * process lives: a write queued before a restart is resent by Firestore, unseen here. [classified]: the tests' seam.
+ * process lives: a write queued before a restart is resent by Firestore, unseen here. [classified], [readBack]: seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val classified: (DeniedWrite) -> Unit,
+    private val readBack: ReadBack? = null, // the tests' seam: the server's state after a denial
 ) {
     private val record = ChangeRecord()
 
@@ -76,7 +80,8 @@ internal class ItemCommits(
         if (auth.currentUser?.uid != sent.uid) return
         val db = session.firestore()
         val itemId = sent.batch.change.itemId
-        started { serverView(db, sent.listId, itemId) }.addOnCompleteListener { read ->
+        val readBack = readBack ?: ::serverView
+        started { readBack(db, sent.listId, itemId) }.addOnCompleteListener { read ->
             val denied = (read.exception as? FirebaseFirestoreException)?.code == Code.PERMISSION_DENIED
             val server = if (read.isSuccessful) read.result else ServerView.Unreadable.takeIf { denied }
             if (server != null && auth.currentUser?.uid == sent.uid && session.holds(db)) {

@@ -1,8 +1,10 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
@@ -24,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -393,6 +396,39 @@ class CountedRacesEmulatorTest {
         }
 
     @Test
+    fun aTickQueuedBeforeThePhonesUserWasRemovedIsAccessLost() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            bob.offline()
+            assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, true))
+            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+            // Bob's tick is denied, and his phone can no longer read the list (SYNC-02).
+            bob.synced()
+            bob.classified(DeniedWrite.AccessLost)
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
+    fun aDenialReadBackAfterASignInAsAnotherUserClassifiesAndResendsNothing() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+            val gate = TaskCompletionSource<ServerView>() // the read-back, answered once Cat is signed in
+            val held = { _: FirebaseFirestore, _: String, _: String -> gate.task }
+            val former = FirestoreFormerMembers(phone2.session, phone2.auth)
+            val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.trySend(it) }
+            bob.offline()
+            assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
+            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+            bob.synced()
+            phone2.signIn("Cat")
+            // A state that a Rejected tick would be resent on: Bob's tick must not be classified, nor sent as Cat.
+            gate.setResult(ServerView.Readable(1, false))
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    @Test
     fun aTickOnAListFlaggedForDeleteMeanwhileIsNotResent() =
         shared { listId ->
             val id = added(listId, "Milk")
@@ -409,6 +445,7 @@ class CountedRacesEmulatorTest {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
         const val QUIET_MS = 3_000L
+        val YEAR = Year.now(ZoneOffset.UTC).value
         const val SEEDED = CountedWrites.MAX_ITEMS - 1
         const val PAGE = 400 // a commit takes at most 500 writes
         val FALSE: JSONObject = JSONObject().put("booleanValue", false)

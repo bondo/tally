@@ -69,6 +69,7 @@ class FirestoreItems internal constructor(
     private val auth: FirebaseAuth,
     private val currentYear: () -> Int,
     private val formerMembers: FirestoreFormerMembers, // the tests' seam
+    readBack: ReadBack? = null, // the tests' seam
     classified: (DeniedWrite) -> Unit = {}, // the tests' seam
 ) : Items {
     constructor(
@@ -79,7 +80,7 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val commits = ItemCommits(session, auth, classified)
+    private val commits = ItemCommits(session, auth, classified, readBack)
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
