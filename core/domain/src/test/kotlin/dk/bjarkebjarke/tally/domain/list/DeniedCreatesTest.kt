@@ -160,8 +160,8 @@ class DeniedCreatesTest :
         test("a lost create drops what it held, and later denials of changes made before the loss are quiet") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)
+            creates.updateSent("l", 3, Edit("x")) // noted out of order (S2-01 of #926): the loss is still after 3
             creates.updateSent("l", 2, SetHave("x", true))
-            creates.updateSent("l", 3, Edit("x"))
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 2, SetHave("x", true), "tick") shouldBe Held
             creates.gone("l", "x", 1)
