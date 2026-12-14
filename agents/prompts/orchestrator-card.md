@@ -61,7 +61,7 @@ you do not remember.
     keywords and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
     from a clean checkout of `origin/main` (7412178313 item 1). An owner-only PR first needs its record: your own
     low-risk `batch approval:` record, only the line `approve_facts.py --low-risk` prints when it passes on the head (owner-only paths only
-    app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or `risk:high`; 7680868799), else one approver session per wake for all
+    app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or `risk:high`; 7680868799), or for a Dependabot bump the 7412178313 item 2 note until the owner decides, else one approver session per wake for all
     READY owner-only PRs in the approver's scope (§1.1; owner decision 7368963250 item 2; a security-rules,
     sync-merge or release PR keeps its own), else the owner's batch approval. Subscribe to PR activity only
     when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every

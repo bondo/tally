@@ -274,7 +274,7 @@ class LowRisk(unittest.TestCase):
         for name in ("app/src/main/kotlin/other/pkg/A.kt", "app/src/test/screenshots/A_en_light.png", "docs/diagram.svg", "docs/tasks.toml",
                      f"core/testing/src/main/{KT}/testing/More.kt", f"app/src/main/{KT}/ui/Screen.kt"):
             with self.subTest(name):
-                self.assertEqual(fact(lr(lr_world([entry(name, "+val x = 1")])), "2", "low-risk scope")[0], "PASS")
+                self.assertEqual(fact(lr(lr_world([entry(name, "+val x = 1")], labels=("golden-update",))), "2", "low-risk scope")[0], "PASS")
 
     def test_scope_fails_process_files_tooling_gates_and_protected_paths(self):  # product, privacy, design docs: DECISIONS.md RA1
         for name in ("scripts/x.py", ".claude/settings.json", "docs/ORCHESTRATION.md", "agents/prompts/approver.md", "CLAUDE.md", "REVIEW.md",

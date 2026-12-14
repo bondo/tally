@@ -72,7 +72,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **RA4 Script-gated low-risk records.** The orchestrator's own low-risk `batch approval:` record is only the line
   `scripts/approve_facts.py --low-risk` prints when it passes on the head, and the approver keeps process files, the
   security-rules, sync-merge and release areas, `risk:high` PRs and any PR the script fails or cannot decide; written
-  into ORCHESTRATION §1.1 and §7.5, the orchestrator and approver prompts, the card and `merge_ready.py`.
+  into ORCHESTRATION §1.1 and §7.5, the orchestrator and approver prompts, the card and `merge_ready.py`. Dependabot bumps keep the
+  7412178313 item 2 note until the owner decides.
   (7680868799; widens 7412178313 item 2.)
 
 ## Merges and CI

@@ -11,8 +11,9 @@ Head, checks and closing keywords are merge_ready.py's own functions (imported, 
 pathspec (SIZE_EXCLUDES; a test compares it with scripts/guards.sh), over the PR files API (additions + deletions).
 
 --low-risk (owner decision 7680868799 item 1, #884): the orchestrator's own record. Items 2 and 4 become PASS/FAIL facts too: every owner-only path is
-low-risk (low_risk_path), no risk:high or area label, the last round covers the head with nothing above nit open, goldens have their label and note, each
-new task row is named by a round (an edit fails), and `big-pr` with its record lets the size pass. A FAIL or exit 2 sends the PR to the approver.
+low-risk and passes general's content checks, no risk:high or area label, the last round covers the head with nothing above nit open, goldens have
+their label and note, each new task row is named by a round (an existing row may only flip an agent task todo to done), and `big-pr` with its record
+lets the size pass. A FAIL or exit 2 sends the PR to the approver.
 
 Usage:
   python3 -I scripts/approve_facts.py --pr N --sha S [--pr M --sha T ...] [--state-issue N] [--low-risk] [--record SESSION_ID]
@@ -48,7 +49,6 @@ TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 ABOVE_NIT = ("blocker", "major", "minor")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
-GOLDENS = "app/src/test/screenshots/"
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
 
 
@@ -94,11 +94,16 @@ def task_rows(api, repo, base, sha):
 def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
     """Item 2 as facts for the orchestrator's own record (7680868799): scope and labels (merge_ready.low_risk_scope), goldens and task rows."""
     labels = {x.get("name") for x in pr.get("labels") or []}
-    wide, bad = merge_ready.low_risk_scope(files, ()), merge_ready.low_risk_scope((), labels)
+    wide = [p for p in merge_ready.low_risk_scope(files, labels) if not p.startswith("labelled")]
+    try:
+        wide += merge_ready.general_content_problems(api, repo, pr["base"]["ref"], sha, files)
+    except merge_ready.ApiError as e:
+        wide.append(f"general's content checks unreadable: {e}")
+    bad = merge_ready.low_risk_scope((), labels)
     out = [("2", "low-risk scope", "FAIL" if wide else "PASS", f"{wide[0]} (the approver's)" if wide else
             "every owner-only path is app code, core/testing, a doc that is not a process file, docs/tasks.toml or a golden")]
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
-    goldens = [f["filename"] for f in files if f["filename"].startswith(GOLDENS)]
+    goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
     notes = [c.get("id") for c in state_comments if c.get("author_association") == "OWNER" and "golden-update" in (b := c.get("body") or "")
              and re.search(rf"#{n}\b", b) and sha[:7] in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)]
     why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]}"])

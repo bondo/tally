@@ -36,7 +36,7 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     two parents (`git merge-tree --write-tree`, no conflicts, run in this checkout after fetching main and pull/N/head, deepening a shallow checkout;
     R1-02 of #245). A hand-resolved conflict, an edit or an extra file in the merge commit refuses (a fresh owner approval is needed). A record whose
     note says low-risk is the orchestrator's own and must carry exactly the one note `approve_facts.py --low-risk` prints when it passes (7680868799),
-    or a Dependabot bump's 7412178313 item 2 note; its paths and labels are checked again (low_risk_scope). The run's other facts are not re-derived.
+    or a Dependabot bump's 7412178313 item 2 note; its paths, labels and general's content checks run again. The run's other facts are not re-derived.
 Otherwise it squash-merges via REST with <sha> pinned (GitHub refuses if the head moved) and the checked title and body as commit text.
 Exit status: 0 merged, 1 refused (or timed out waiting) or API error, 2 bad usage. REST only (`gh api`), never GraphQL; a call is retried only when `gh`
 reports HTTP 429, 500, 502, 503 or 504 (the merge PUT included).
@@ -586,6 +586,7 @@ LOW_RISK_RE = re.compile(r"docs/(?:[^./][^/]*/)*[^./][^/]*\.(?:md|csv|png|txt|ht
 BUMP_RE = re.compile(r"gradle/(?:libs\.versions\.toml|verification-metadata\.xml|wrapper/gradle-wrapper\.(?:properties|jar))|"
                      r"(?:.+/)?(?:package(?:-lock)?\.json|requirements[\w.-]*\.txt)")  # the dependency files of a Dependabot bump
 NOT_LOW_RISK_LABELS = {"risk:high", "area:security-rules", "area:sync-merge", "area:release"}
+GOLDENS = "app/src/test/screenshots/"
 
 
 def low_risk_path(name):
@@ -600,19 +601,26 @@ def low_risk_path(name):
 
 
 def low_risk_scope(files, labels, bump=False):
-    """Reasons a PR is not low-risk: owner-only paths outside low_risk_path (for a Dependabot bump's record: outside BUMP_RE and action re-pins), a .kt
-    file with Kotest config or no patch (general's content check), a risk:high or area label."""
+    """Reasons a PR is not low-risk: owner-only paths outside low_risk_path (for a Dependabot bump's record: outside BUMP_RE and action re-pins), a
+    changed golden without its `golden-update` label, a risk:high or area label."""
     def fits(f):
         name = f["filename"]
         return bool(BUMP_RE.fullmatch(name) or WORKFLOW_RE.match(name) and f.get("patch") and pin_only(f["patch"])) if bump else low_risk_path(name)
     wide = sorted(f["filename"] for f in files if owner_only(f["filename"]) and not fits(f))
-    wide += sorted(f["filename"] + " (Kotest config or no patch)" for f in files if f["filename"].endswith(".kt") and (not f.get("patch") or any(
-        KOTEST_CONFIG_RE.search(ln) for _, block in _changed_lines(f["patch"]) for ln in block)))
     bad = sorted(set(labels) & NOT_LOW_RISK_LABELS)
-    return ([f"owner-only paths that are not low-risk: {', '.join(wide)}"] if wide else []) + ([f"labelled {', '.join(bad)}"] if bad else [])
+    golden = any(f["filename"].startswith(GOLDENS) for f in files) and "golden-update" not in labels
+    return ([f"owner-only paths that are not low-risk: {', '.join(wide)}"] if wide else []) + ([f"labelled {', '.join(bad)}"] if bad else []) + (
+        ["a changed golden has no `golden-update` label"] if golden else [])
 
 
-def low_risk_problems(body, labels=(), files=()):
+def general_content_problems(api, repo, base, sha, files):
+    """general's content checks (a working draft's status, Kotest config, res XML aliases, draft sign-offs) for a low-risk record, which merges as
+    owner-batch and so would skip them (R2-01 of #894)."""
+    return ([p for p in file_problems("general", files, None) if not p.startswith("path outside kind")]
+            + sign_off_problems(api, repo, base, sha, "general", files) + res_xml_problems(api, repo, sha, files))
+
+
+def low_risk_problems(body, labels=(), files=(), content=None):
     """7680868799 (#884): an orchestrator's own note is approve_facts.py --low-risk's line or a Dependabot bump's 7412178313 item 2 note, and its scope and
     labels hold at merge (low_risk_scope); any other low-risk or orchestrator-session note refuses (`owner approval in orchestrator session` is the owner's)."""
     first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
@@ -622,7 +630,8 @@ def low_risk_problems(body, labels=(), files=()):
     if not own:
         return []
     if len(notes) == 1 and (LOW_RISK_NOTE_RE.fullmatch(notes[0]) or BUMP_NOTE_RE.fullmatch(notes[0])):  # its scope and labels again (R1-01 of #894)
-        return [f"low-risk record: {p}" for p in low_risk_scope(files, labels, bump=bool(BUMP_NOTE_RE.fullmatch(notes[0])))]
+        scope = low_risk_scope(files, labels, bump=bool(BUMP_NOTE_RE.fullmatch(notes[0])))
+        return [f"low-risk record: {p}" for p in scope + (content() if content else [])]
     return ["a low-risk record must carry only the note `approve_facts.py --low-risk` prints when it passes "
             "(`orchestrator session <id>, low-risk approval, 7680868799, approve_facts.py PASS`; owner decision 7680868799)"]
 
@@ -726,7 +735,7 @@ def state_issues():
     return (cur,) if prev is None else (cur, prev)
 
 
-def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=()):
+def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=(), content=None):
     """Reasons PR n is not covered by the owner's batch approval (the comment on the state issue), see the module header."""
     try:
         issues = state_issues()
@@ -744,7 +753,7 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, l
     entries = approval_entries(comment.get("body") or "")
     if not entries:
         return [f"approval comment {approval_id} is not an anchored `batch approval: #N@sha, ...` first line"]
-    if low_risk := low_risk_problems(comment.get("body") or "", labels, files):
+    if low_risk := low_risk_problems(comment.get("body") or "", labels, files, content):
         return low_risk
     numbers = [num for num, _ in entries]
     if len(set(numbers)) != len(numbers):
@@ -795,7 +804,8 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, t
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
         problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n),
-                                   [x.get("name") for x in pr.get("labels") or []], files)
+                                   [x.get("name") for x in pr.get("labels") or []], files,
+                                   lambda: general_content_problems(api, repo, pr["base"]["ref"], sha, files))
     if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
         # the default builds the git helper only when a docs/tasks.toml change needs it
         problems += race_problems(api, repo, BASE, sha, files, tasks_merge or (lambda head, tip: GitMergeTree(n).tasks_toml_problems(head, tip)))
