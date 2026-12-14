@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
@@ -34,6 +35,8 @@ import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ItemDraftErrors
 import dk.bjarkebjarke.tally.domain.list.ListKind
+
+private const val STACK_YEARS_FONT_SCALE = 1.3f
 
 /** What the shared item fields show: the typed text, the errors of the last check and the quiet duplicate hint. */
 internal data class ItemFieldsState(
@@ -65,9 +68,15 @@ internal fun ItemFields(
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
         NameField(state, actions, nameFocus, hasYears)
         if (hasYears) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.m)) {
-                YearField(state, actions, reRelease = false, Modifier.weight(1f))
-                YearField(state, actions, reRelease = true, Modifier.weight(1f))
+            // At a large font scale the half-width fields break their labels mid-word: stack them instead.
+            if (LocalDensity.current.fontScale > STACK_YEARS_FONT_SCALE) {
+                YearField(state, actions, reRelease = false, Modifier.fillMaxWidth())
+                YearField(state, actions, reRelease = true, Modifier.fillMaxWidth())
+            } else {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.m)) {
+                    YearField(state, actions, reRelease = false, Modifier.weight(1f))
+                    YearField(state, actions, reRelease = true, Modifier.weight(1f))
+                }
             }
         }
     }

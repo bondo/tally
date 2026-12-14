@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
@@ -214,7 +215,8 @@ class AddItemSheetTest {
     fun aLongDanishErrorWrapsAndStaysShown() {
         show(state(errors = none.copy(releaseYear = YearError.OutOfRange, reReleaseYear = YearError.OutOfRange)))
         compose.onAllNodesWithText("Brug et år fra 1900 til 2076").assertCountEquals(2)
-        compose.onNodeWithText("Tilføj").assertIsDisplayed()
+        // The stacked years make the sheet taller than the window: it scrolls, so Add is reached by scrolling.
+        compose.onNodeWithText("Tilføj").performScrollTo().assertIsDisplayed()
     }
 
     @Test
