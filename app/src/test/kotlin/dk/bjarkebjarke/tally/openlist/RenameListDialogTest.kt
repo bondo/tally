@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -96,5 +97,21 @@ class RenameListDialogTest {
         dialog(RenameDraft("x", NameError.TooLong))
         compose.onNodeWithText("Brug højst 80 tegn").assertIsDisplayed()
         compose.onNodeWithText("Omdøb").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aDraftForAnotherListShowsNoDialog() {
+        val model = RenameListViewModel(FakeLists("sam")).apply { open("l1", "Games") }
+        compose.setContent { TallyTheme(false) { RenameListRoute(model, "l2") } }
+        compose.onNodeWithText("Rename list").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aDraftForThisListShowsTheDialog() {
+        val model = RenameListViewModel(FakeLists("sam")).apply { open("l1", "Games") }
+        compose.setContent { TallyTheme(false) { RenameListRoute(model, "l1") } }
+        compose.onNodeWithText("Rename list").assertIsDisplayed()
     }
 }

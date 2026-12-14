@@ -45,6 +45,9 @@ class RenameListViewModel
             state.update { it ?: RenameDraft(currentName, null) }
         }
 
+        /** Stub: whether the draft is for [id]. */
+        fun isFor(id: String): Boolean = id.isNotEmpty()
+
         fun nameChanged(name: String) {
             state.update { it?.copy(name = name, error = null) }
         }

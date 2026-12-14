@@ -127,4 +127,30 @@ class RenameListViewModelTest {
             model.rename()
             model.uiState.value shouldBe RenameDraft("Y", null)
         }
+
+    @Test
+    fun openingAnotherListDropsTheEarlierDraft() {
+        val model = model().apply { open("l1", "Games") }
+        model.nameChanged("Board")
+        model.open("l2", "Films")
+        model.uiState.value shouldBe RenameDraft("Films", null)
+    }
+
+    @Test
+    fun theDraftBelongsToTheListItWasOpenedFor() {
+        val model = model().apply { open("l1", "Games") }
+        model.isFor("l1") shouldBe true
+        model.isFor("l2") shouldBe false
+    }
+
+    @Test
+    fun aRenameAfterOpeningAnotherListTargetsThatList() =
+        runTest {
+            lists.seed(TallyList("l2", ListKind.PLAIN, "Films", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0))
+            val model = model().apply { open("l1", "Games") }
+            model.open("l2", "Films")
+            model.nameChanged("Movies")
+            model.rename()
+            lists.overview().first().associate { it.id to it.name } shouldBe mapOf("l1" to "Games", "l2" to "Movies")
+        }
 }

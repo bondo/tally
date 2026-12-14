@@ -24,8 +24,12 @@ import dk.bjarkebjarke.tally.domain.NameError
 
 /** The dialog while [model] holds a draft (LIST-03). */
 @Composable
-fun RenameListRoute(model: RenameListViewModel) {
+fun RenameListRoute(
+    model: RenameListViewModel,
+    id: String,
+) {
     val draft = model.uiState.collectAsStateWithLifecycle().value ?: return
+    if (id.isEmpty()) return
     RenameListDialog(draft, RenameListActions(model::nameChanged, model::rename, model::cancel))
 }
 

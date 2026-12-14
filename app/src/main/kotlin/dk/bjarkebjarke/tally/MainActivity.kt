@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
                         onEditItem = {},
                         onRename = { renameListModel.open(id, it) },
                     )
-                    RenameListRoute(renameListModel)
+                    RenameListRoute(renameListModel, id)
                 },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
