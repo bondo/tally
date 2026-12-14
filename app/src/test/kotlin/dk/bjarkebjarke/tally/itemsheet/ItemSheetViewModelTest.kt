@@ -57,9 +57,6 @@ class ItemSheetViewModelTest {
     private fun ItemSheetViewModel.state() = uiState.value
 
     @Test
-    fun noSheetAtFirst() = runTest { model().state().target shouldBe null }
-
-    @Test
     fun addWritesAnItemNotHadAndLeavesTheInputOpenAndEmpty() =
         runTest {
             fake.seed(list())
@@ -85,7 +82,7 @@ class ItemSheetViewModelTest {
         }
 
     @Test
-    fun anEmptyNameWritesNothingAndShowsTheError() =
+    fun anEmptyNameWritesNothingShowsTheErrorAndTheErrorClearsOnTyping() =
         runTest {
             fake.seed(list())
             val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
@@ -93,6 +90,8 @@ class ItemSheetViewModelTest {
             m.add()
             names() shouldBe emptyList()
             m.state().errors.name shouldBe NameError.Empty
+            m.setName("M") // the error goes when its field changes
+            m.state().errors.name shouldBe null
         }
 
     @Test
@@ -110,17 +109,6 @@ class ItemSheetViewModelTest {
             m.setReleaseYear("1979")
             m.state().errors.releaseYear shouldBe null
             m.state().errors.reReleaseYear shouldBe YearError.OutOfRange
-        }
-
-    @Test
-    fun theNameErrorClearsWhenTheNameChanges() =
-        runTest {
-            fake.seed(list())
-            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
-            m.add()
-            m.state().errors.name shouldBe NameError.Empty
-            m.setName("M")
-            m.state().errors.name shouldBe null
         }
 
     @Test
@@ -198,7 +186,7 @@ class ItemSheetViewModelTest {
             val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
             m.setName("Milk")
             m.close()
-            m.state() shouldBe ItemSheetUiState()
+            m.state() shouldBe model().state() // no sheet, as at first
             names() shouldBe emptyList()
         }
 

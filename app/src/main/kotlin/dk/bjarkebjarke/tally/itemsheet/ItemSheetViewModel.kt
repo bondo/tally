@@ -49,8 +49,7 @@ data class ItemSheetUiState(
 )
 
 /**
- * The add and edit item sheets' state and writes (M2-32.2; ITEM-01, ITEM-02). The sheets are stateless over this state.
- * The current year comes from [now] (UTC), as [dk.bjarkebjarke.tally.openlist.OpenListViewModel]'s clock does.
+ * The add and edit item sheets' state and writes (M2-32.2; ITEM-01, ITEM-02). The year comes from [now] (UTC).
  */
 @HiltViewModel
 class ItemSheetViewModel(
@@ -63,7 +62,7 @@ class ItemSheetViewModel(
     private val state = MutableStateFlow(ItemSheetUiState())
     val uiState: StateFlow<ItemSheetUiState> = state
 
-    private var listItems: List<ListItem> = emptyList()
+    private var listItems = emptyList<ListItem>()
     private var writing = false
 
     fun openAdd(
@@ -120,20 +119,18 @@ class ItemSheetViewModel(
         val target = sheet.target as? ItemSheetTarget.Add ?: return
         val fields = state.valid(sheet, target.kind, now(), listItems) ?: return
         write {
-            when (items.add(target.listId, fields)) {
-                is ItemAdd.Added -> {
-                    state.change(listItems) { copy(name = "", releaseYear = "", reReleaseYear = "", listFull = false) }
+            val added = items.add(target.listId, fields)
+            when {
+                added is ItemAdd.Added -> {
+                    state.change(
+                        listItems,
+                    ) { copy(name = "", releaseYear = "", reReleaseYear = "") }
                 }
 
-                ItemAdd.ListFull -> {
+                added == ItemAdd.ListFull -> {
                     state.change(listItems) { copy(listFull = true) }
                 }
-
-                // Failed, or a refusal the draft check rules out: the text stays
-                else -> {
-                    state.change(listItems) { this }
-                }
-            }
+            } // Failed, or a refusal the draft check rules out: the text stays
         }
     }
 
@@ -144,12 +141,9 @@ class ItemSheetViewModel(
         val fields = state.valid(sheet, target.kind, now(), listItems) ?: return
         write {
             // The item as the sheet opened it, never the open list's item now (M2-19.1).
-            when (items.save(target.listId, target.opened, fields, sheet.have)) {
-                is ItemSave.InvalidName, is ItemSave.InvalidYears -> Unit
-
-                // ruled out by the draft check
-                else -> close() // Saved, Removed (M2-33's message) and Failed
-            }
+            val saved = items.save(target.listId, target.opened, fields, sheet.have)
+            // Saved, Removed (M2-33's message) and Failed close; a refusal the draft check rules out does not
+            if (saved !is ItemSave.InvalidName && saved !is ItemSave.InvalidYears) close()
         }
     }
 
