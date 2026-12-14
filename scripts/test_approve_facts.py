@@ -2,6 +2,7 @@
 Run: python3 -I scripts/test_approve_facts.py
 """
 
+import base64
 import io
 import json
 import re
@@ -223,7 +224,19 @@ class Record(unittest.TestCase):
 
 KT = "kotlin/dk/bjarkebjarke/tally"
 LR_CODE, LR_TEST = f"core/testing/src/main/{KT}/testing/Fake.kt", f"core/testing/src/test/{KT}/testing/FakeTest.kt"
-NEW_ROW = '@@ -10,3 +10,12 @@\n notes = "x"\n+[[task]]\n+id = "M1-300"\n+title = "t"\n+depends_on = ["M1-1"]\n+risk = "normal"\n+\n # slot 4'
+
+
+def tasks_at(base, head):
+    """The contents API answers for docs/tasks.toml at the merge base and the head; rows are id -> (assignee, status, depends_on)."""
+    def toml(rows):
+        text = "".join(f'[[task]]\nid = "{i}"\nmilestone = "M1"\nstatus = "{st}"\nassignee = "{a}"\ndepends_on = {json.dumps(d)}\n\n'
+                       for i, (a, st, d) in rows.items())
+        return {"content": base64.b64encode(text.encode()).decode()}
+    return {f"repos/{REPO}/contents/docs/tasks.toml?ref={BASE}": toml(base), f"repos/{REPO}/contents/docs/tasks.toml?ref={HEAD}": toml(head)}
+
+
+ROWS: dict[str, tuple[str, str, list[str]]] = {"M1-5": ("implementer", "todo", []), "M1-O4": ("owner", "todo", [])}
+NEW_ROWS = {**ROWS, "M1-300": ("implementer", "todo", ["M1-5"])}
 
 
 def lr_world(files=(), labels=(), comments=None, state=(), **over):
@@ -270,9 +283,10 @@ class LowRisk(unittest.TestCase):
                      "docs/reviews/r.md", "design/tokens.json", "docs/product/flows.md", "docs/SECURITY.md", "gradle/libs.versions.toml",
                      "docs/FOLLOW-UPS.md", f"app/src/test/{KT}/NoNetworkTest.kt",
                      "app/src/test/screenshots/../../../../scripts/x.py", "config/licensee/google-sdk-terms.txt",
-                     f"core/testing/src/test/{KT}/testing/architecture/LayersTest.kt", f"core/testing/src/test/{KT}/testing/NoNetworkTest.kt"):
+                     f"core/testing/src/test/{KT}/testing/architecture/LayersTest.kt", f"core/testing/src/test/{KT}/testing/NoNetworkTest.kt",
+                     f"core/testing/src/main/{KT}/testing/BlockingSelectorProvider.kt", "docs/tools/run.sh", "docs/.claude/settings.json"):
             with self.subTest(name):
-                status, text = fact(lr(lr_world([entry(name)])), "2", "low-risk scope")
+                status, text = fact(lr(lr_world([entry(name, "+val x = 1")])), "2", "low-risk scope")
                 self.assertEqual(status, "FAIL")
                 self.assertIn(name, text)
 
@@ -309,28 +323,28 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
 
+    def rows(self, head, comments=None, base=ROWS):
+        return fact(lr(lr_world([entry("docs/tasks.toml", "+x")], comments=comments, **tasks_at(base, head))), "2", "task rows")
+
     def test_new_task_rows_must_be_named_by_a_review_round(self):
         rnd = findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}")
         named = dict(rnd, body=rnd["body"] + "checked the new task M1-300: id, depends_on, risk, notes, size\n")
-        self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", NEW_ROW)], comments=[named])), "2", "task rows")[0], "PASS")
-        status, text = fact(lr(lr_world([entry("docs/tasks.toml", NEW_ROW)], comments=[rnd])), "2", "task rows")
-        self.assertEqual(status, "FAIL")
-        self.assertIn("M1-300", text)
+        self.assertEqual(self.rows(NEW_ROWS, [named])[0], "PASS")
+        self.assertEqual(self.rows(NEW_ROWS, [rnd]), ("FAIL", "new rows no review round names: M1-300"))
         chatter = {"id": 9, "author_association": "OWNER", "body": "M1-300 looks fine"}
-        self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", NEW_ROW)], comments=[rnd, chatter])), "2", "task rows")[0], "FAIL",
-                         "only a review round's comment counts")
-        foreign = dict(named, author_association="CONTRIBUTOR")
-        self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", NEW_ROW)], comments=[rnd, foreign])), "2", "task rows")[0], "FAIL",
-                         "a round block in a comment that is not the owner's account is not a round")
+        self.assertEqual(self.rows(NEW_ROWS, [rnd, chatter])[0], "FAIL", "only a review round's comment counts")
+        self.assertEqual(self.rows(NEW_ROWS, [rnd, dict(named, author_association="CONTRIBUTOR")])[0], "FAIL", "not the owner's account")
 
-    def test_task_rows_edits_of_existing_rows_or_an_unreadable_diff_fail(self):
-        edit = '@@ -3,3 +3,3 @@\n id = "M1-5"\n-depends_on = ["M1-1"]\n+depends_on = ["M1-2"]\n status = "todo"'
-        status_only = '@@ -3,3 +3,4 @@\n id = "M1-5"\n-status = "todo"\n+status = "done"\n+pr = 9'
-        after = '@@ -3,2 +3,8 @@\n notes = "x"\n+[[task]]\n+id = "M1-300"\n+title = "t"\n+\n+[[task]]\n+depends_on = ["M1-9"]\n id = "M1-5"'
-        for name, patch, want in (("edit", edit, "FAIL"), ("no patch", None, "FAIL"), ("status and pr only", status_only, "PASS"),
-                                  ("a line after the next [[task]] edits that row", after, "FAIL")):
+    def test_existing_rows_may_only_flip_an_agent_task_from_todo_to_done(self):  # R1-02 of #894: merge_ready.tasks_problems' rule
+        for name, head, want in (("agent todo to done", {**ROWS, "M1-5": ("implementer", "done", [])}, "PASS"),
+                                 ("owner task", {**ROWS, "M1-O4": ("owner", "done", [])}, "FAIL"),
+                                 ("done to todo", {**ROWS, "M1-5": ("implementer", "todo", [])}, "FAIL"),
+                                 ("another field", {**ROWS, "M1-5": ("implementer", "todo", ["M1-1"])}, "FAIL"),
+                                 ("a row removed", {"M1-5": ROWS["M1-5"]}, "FAIL")):
             with self.subTest(name):
-                self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", patch)])), "2", "task rows")[0], want)
+                base = {**ROWS, "M1-5": ("implementer", "done", [])} if name == "done to todo" else ROWS
+                self.assertEqual(self.rows(head, base=base)[0], want)
+        self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", "+x")])), "2", "task rows")[0], "FAIL", "unreadable at the base or head")
 
     def test_big_pr_label_and_its_record_let_the_size_pass_for_the_low_risk_record_only(self):
         big = [{"filename": "a.kt", "additions": 600, "deletions": 0}]
@@ -343,12 +357,6 @@ class LowRisk(unittest.TestCase):
                         ("record for another PR", lr_world(big, labels=("big-pr",), state=[dict(record[0], body="big-pr: #70")]))):
             with self.subTest(name):
                 self.assertEqual(fact(lr(d), "3", "size")[0], "FAIL")
-
-    def test_low_risk_record_line(self):
-        line = approve_facts.record_line([(7, HEAD)], SESSION, ENV, low_risk=True)
-        self.assertEqual(line, f"batch approval: #7@{HEAD} (orchestrator session {SESSION}, low-risk approval, 7680868799, approve_facts.py PASS)")
-        self.assertEqual(merge_ready.approval_entries(line), [(7, HEAD)])
-        self.assertEqual(merge_ready.low_risk_problems(line), [], "merge_ready.py accepts the line approve_facts.py prints")
 
 
 class Main(unittest.TestCase):
@@ -383,6 +391,7 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn(f"batch approval: #7@{HEAD} (orchestrator session {SESSION}, low-risk approval, 7680868799, approve_facts.py PASS)", out)
         self.assertNotIn("approver session", out)
+        self.assertEqual(merge_ready.low_risk_problems(out.splitlines()[-2], (), lr_world()[f"repos/{REPO}/pulls/7/files"]), [], "merge_ready accepts it")
         code, out, _ = self.run_main(["--pr", "7", "--sha", HEAD, "--low-risk", "--record", SESSION], data=lr_world([entry("scripts/x.py")]))
         self.assertEqual((code, "batch approval:" in out), (1, False), "a FAIL sends the PR to the approver: no record line")
         code, out, _ = self.run_main(["--pr", "7", "--sha", HEAD, "--low-risk", "--record", SESSION])

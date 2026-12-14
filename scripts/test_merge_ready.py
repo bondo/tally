@@ -1135,12 +1135,37 @@ class OwnerBatchTests(unittest.TestCase):
         self.merged(batch_api(listed=f"#{N}@{C1[:7]} {note}"))
         self.assertEqual(merge_ready.approval_entries(f"batch approval: #{N}@{C1} {note}"), [(N, C1)])
 
+    LR_OK = "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7680868799, approve_facts.py PASS)"
+    FAKE = file_entry("core/testing/src/main/kotlin/dk/bjarkebjarke/tally/testing/Fake.kt")
+
+    def with_pr(self, note, files, labels=()):
+        api = batch_api(listed=f"#{N}@{C1[:7]} {note}")
+        api.data[f"repos/{REPO}/pulls/{N}"].update(labels=[{"name": x} for x in labels], changed_files=len(files))
+        api.data[f"repos/{REPO}/pulls/{N}/files"] = files
+        return api
+
+    def test_a_low_risk_record_is_checked_against_the_paths_and_labels_at_merge(self):  # R1-01 of #894: a note typed without a run
+        self.merged(self.with_pr(self.LR_OK, [self.FAKE]))
+        kotest = file_entry("app/src/test/kotlin/dk/bjarkebjarke/tally/C.kt", patch="@@ -0,0 +1 @@\n+object C : AbstractProjectConfig()")
+        for name, files, labels in (("process file", [file_entry("CLAUDE.md")], ()), ("risk:high", [self.FAKE], ("risk:high",)),
+                                    ("area", [self.FAKE], ("area:sync-merge",)), ("Kotest config", [kotest], ())):
+            with self.subTest(name):
+                self.refused(self.with_pr(self.LR_OK, files, labels), r"low-risk")
+
+    def test_a_dependabot_bump_keeps_the_7412_record(self):  # orchestrator on #894: unchanged until the owner decides (7412178313 item 2)
+        old = "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7412178313 item 2)"
+        pin = file_entry(".github/workflows/ci.yml", patch=f"@@ -1 +1 @@\n-      - uses: actions/checkout@{'a' * 40} # v4\n"
+                                                           f"+      - uses: actions/checkout@{'b' * 40} # v5")
+        for files in ([file_entry("gradle/libs.versions.toml"), file_entry("gradle/verification-metadata.xml")], [pin]):
+            self.merged(self.with_pr(old, files))
+        for files in ([file_entry("CLAUDE.md")], [file_entry(".github/workflows/ci.yml")], [self.FAKE]):
+            with self.subTest(files[0]["filename"]):
+                self.refused(self.with_pr(old, files), r"low-risk")
+
     def test_a_low_risk_record_needs_approve_facts_passing_run(self):  # owner decision 7680868799 item 1 (#884; M1-243)
-        ok = "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7680868799, approve_facts.py PASS)"
-        self.merged(batch_api(listed=f"#{N}@{C1[:7]} {ok}"))
+        ok = self.LR_OK
         self.merged(batch_api(listed=f"#{N}@{C1[:7]} (approver session session_013srDQh1pEYyCSyEJNiLWh7)"))  # the approver's record is unchanged
-        for bad in ("(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7412178313 item 2)",  # the old form: no run named
-                    "(orchestrator session session_x, low-risk approval, 7680868799)", "(low-risk)", "(Low-Risk approval, approve_facts.py PASS)",
+        for bad in ("(orchestrator session session_x, low-risk approval, 7680868799)", "(low-risk)", "(Low-Risk approval, approve_facts.py PASS)",
                     "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py FAIL)",
                     f"{ok} (low-risk approval)", "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w)",  # no low-risk word, no run
                     "(orchestrator session session_x, approved)",
