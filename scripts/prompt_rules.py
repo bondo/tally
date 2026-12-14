@@ -1313,6 +1313,10 @@ RULES = (
             r"and record a `decision` comment on the state issue",
             r"check that the returned issue carries every label; if one is missing, create it with `gh api` and re-label the issue; "
             r"if that fails, close the issue, keep the finding open, stop deferring and ask the owner\.",
+            r"run `scripts/defer\.py --pr n --finding id --target mx --decider <your session> --not-small text --criteria-independent text "
+            r"--not-regression text \[--dry-run\]` to do this: it refuses a blocker, a finding that is not open and a minor or nit while a "
+            r"blocker or major is open, sets the area and owner-ok labels, files the issue and checks its labels \(a missing one closes it and "
+            r"refuses\), and prints the decision line and the accepted line when one applies; the three reasons are your judgement",
             r"the 4-round cap and the only-nits-remain test count only unresolved, non-deferred findings",
             r"there is no limit on open deferral follow-ups per milestone \(owner decision 7325454068\); the `mx-fu` burn-down, the follow-up "
             r"labels and the state issue's follow-up count stay",
@@ -1339,6 +1343,8 @@ RULES = (
             r"then file the issue from the template, post the `decision` comment and any `accepted:` comment "
             r"\(with its `metrics:round` block, verdict `ready_deferred`\) on the pr \(§4, §6\), "
             r"with no limit on open deferral follow-ups \(owner decision 7325454068\)",
+            r"`scripts/defer\.py` \(docs/orchestration\.md §7\.2\.1\) applies §2, files the issue with checked labels and prints the decision "
+            r"and accepted text",
             r"put every question for the owner in `needs_owner` of your worker-result",
         ),
         "implementers propose deferrals in WORKER-RESULT and decide only in a manual loop; never blockers; majors need no owner OK (7325527346)",

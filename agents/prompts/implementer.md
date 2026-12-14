@@ -18,6 +18,7 @@ Deferral (docs/FOLLOW-UPS.md §4): you recommend, you do not decide. Propose eac
 Only in a manual loop with no orchestrator may you decide, by the same §2 limits: a minor or nit only once no blocker or major is open and the fix is not small; never a blocker;
 a major, or a finding in the security-rules, sync-merge or release areas or on a `risk:high` task, needs no owner OK (owner decision 7325527346), by the other §2 conditions.
 Then file the issue from the template, post the `decision` comment and any `accepted:` comment (with its `metrics:round` block, verdict `ready_deferred`) on the PR (§4, §6), with no limit on open deferral follow-ups (owner decision 7325454068).
+`scripts/defer.py` (docs/ORCHESTRATION.md §7.2.1) applies §2, files the issue with checked labels and prints the decision and accepted text.
 Put every question for the owner in `needs_owner` of your WORKER-RESULT.
 Finish with the WORKER-RESULT block (ORCHESTRATION §7.3): status, PR link, open items, tokens used. Hand off at about 30% context (status line, owner decision 7153510972): at the next step boundary write the handoff file and stop; a fix round goes to a fresh implementer from it once you are above 30%. The context hook (step boundary at 60% of a 1M window, 40% of a 200k one; hard stage at 70% / 60%) is the backstop. Size: a PR above 500 counted lines is split before its first review round, so report that to the orchestrator instead of opening it.
 
