@@ -28,21 +28,35 @@ private const val RUNS = 2000
 private val anyUpdate: Arb<ItemChange> =
     Arb.choice(Arb.boolean().map { SetHave("x", it) }, Arb.set(Arb.enum<ItemField>(), 1..2).map { Edit("x", it) })
 
-/** A create of the oracle: whether it was denied or lost, what it holds and what was queued while it was denied. */
+/** A create of the oracle: whether it was denied or lost (and when), what it holds and what was queued after it. */
 private class OracleCreate {
     var state = "sent"
+    var lostAt = 0L
     val held = sortedMapOf<Long, ItemChange>()
     val queued = sortedMapOf<Long, ItemChange>()
 }
 
 /**
  * M2-20.4's rule written apart from the code: a tick or edit belongs to the last known create before it; held while it
- * is denied, quiet once lost. An answered create gives back what it held, in order, less what a later change queued
- * while it was denied sets again, and forgets itself and the creates before it.
+ * is denied, quiet once lost if made before the loss. An answered create gives back what it held, in order, less what
+ * a later change queued after it sets again, and forgets itself and the creates before it.
  */
 private class Oracle {
     val creates = sortedMapOf<Long, OracleCreate>()
     var cuts = 0 // held changes given back narrower, or not at all, for a later queued one
+    private var latest = 0L
+
+    fun sent(number: Long) {
+        creates[number] = OracleCreate()
+        latest = number
+    }
+
+    fun gone(number: Long) =
+        creates[number]?.apply {
+            state = "gone"
+            lostAt = latest
+            held.clear()
+        }
 
     private fun of(number: Long) = creates.headMap(number).values.lastOrNull()
 
@@ -50,7 +64,12 @@ private class Oracle {
         number: Long,
         change: ItemChange,
     ) {
-        of(number)?.takeIf { it.state == "denied" }?.queued?.put(number, change)
+        creates
+            .headMap(number)
+            .values
+            .filter { it.state != "gone" }
+            .forEach { it.queued[number] = change }
+        latest = number
     }
 
     fun denied(
@@ -60,7 +79,7 @@ private class Oracle {
         val create = of(number)
         return when (create?.state) {
             "denied" -> Held.also { create.held[number] = change }
-            "gone" -> Quiet
+            "gone" -> if (number <= create.lostAt) Quiet else Classify
             else -> Classify
         }
     }
@@ -119,7 +138,7 @@ class DeniedCreatesTest :
         test("what a tick or edit queued while the create is denied sets again is not given back") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)
-            creates.updateSent("l", 2, Edit("x", setOf(Name, ReleaseYear))) // before the denial: held, not counted
+            creates.updateSent("l", 2, Edit("x", setOf(Name, ReleaseYear))) // before the denial, and held
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 2, Edit("x", setOf(Name, ReleaseYear)), "rename, year") shouldBe Held
             creates.updateDenied("l", 3, SetHave("x", true), "tick") shouldBe Held
@@ -130,16 +149,44 @@ class DeniedCreatesTest :
         }
 
         // S1-02 of #667: an add denied as the list is full, ticked since: "the list is full", never "this item was
-        // removed"; a later change of an item whose create was lost is quiet too.
-        test("a lost create drops what it held, and later denials of its item are quiet") {
+        // removed"; a change made before the loss is quiet too. S1-02 of #926: one made after it (another phone's
+        // restore, then a third phone's delete) is classified: "this item was removed".
+        test("a lost create drops what it held, and later denials of changes made before the loss are quiet") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)
+            listOf(SetHave("x", true), Edit("x")).forEachIndexed {
+                i,
+                change,
+                ->
+                creates.updateSent("l", i + 2L, change)
+            }
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 2, SetHave("x", true), "tick") shouldBe Held
             creates.gone("l", "x", 1)
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 3, Edit("x"), "edit") shouldBe Quiet
             creates.back("l", "x", 1) shouldBe emptyList()
+            creates.updateSent("l", 9, SetHave("x", true))
+            creates.updateDenied("l", 9, SetHave("x", true), "tick after the loss") shouldBe Classify
+        }
+
+        // R1-01, S1-01 of #926: a tick or edit that landed while the create was in flight (on another phone's
+        // restore), or after a delete and an Undo made while its resend was, is newer than the held one: not undone.
+        test("a change queued after the create, before its denial or after a later create, is not undone") {
+            val creates = DeniedCreates<String>()
+            creates.sent("l", "x", 1)
+            creates.updateSent("l", 2, Edit("x", setOf(Name)))
+            creates.updateSent("l", 3, Edit("x", setOf(Name)))
+            creates.denied("l", "x", 1)
+            creates.updateDenied("l", 2, Edit("x", setOf(Name)), "A") shouldBe Held
+            creates.back("l", "x", 1) shouldBe emptyList()
+            creates.sent("l", "x", 4)
+            creates.updateSent("l", 5, SetHave("x", true))
+            creates.denied("l", "x", 4)
+            creates.updateDenied("l", 5, SetHave("x", true), "tick") shouldBe Held
+            creates.sent("l", "x", 7) // after a delete (6), with the resend of 4 in flight
+            creates.updateSent("l", 8, SetHave("x", false))
+            creates.back("l", "x", 4) shouldBe emptyList()
         }
 
         // Undo, delete, Undo again: a change made after the second Undo is the second's, whatever the first's state;
@@ -181,7 +228,7 @@ class DeniedCreatesTest :
                     when {
                         op == 0 -> {
                             creates.sent("l", "x", ++number)
-                            oracle.creates[number] = OracleCreate()
+                            oracle.sent(number)
                             made += number
                         }
 
@@ -198,16 +245,12 @@ class DeniedCreatesTest :
                             }
                         }
 
-                        create == null -> {
-                            Unit
-                        }
-
-                        op == 3 -> {
+                        op == 3 && create != null -> {
                             creates.denied("l", "x", create)
                             oracle.creates[create]?.takeIf { it.state == "sent" }?.state = "denied"
                         }
 
-                        op == 4 -> {
+                        op == 4 && create != null -> {
                             val cuts = oracle.cuts
                             val expected = oracle.back(create)
                             withClue("back $create after $steps") { creates.back("l", "x", create) shouldBe expected }
@@ -215,12 +258,9 @@ class DeniedCreatesTest :
                             if (oracle.cuts > cuts) seen += "cut"
                         }
 
-                        else -> {
+                        create != null -> {
                             creates.gone("l", "x", create)
-                            oracle.creates[create]?.apply {
-                                state = "gone"
-                                held.clear()
-                            }
+                            oracle.gone(create)
                         }
                     }
                 }
