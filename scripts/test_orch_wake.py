@@ -843,5 +843,139 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual([c for c in gh.calls if "since=" in " ".join(c)], [])
 
 
+# --- M1-234: one results line per open PR ---
+
+HEAD12 = acc.SHA  # the head of open PR #12 in these tests
+
+
+def result_text(status="done", role="implementer", session="session_abc", branch=f"m1/x @ {HEAD12[:7]}", needs="none"):
+    return (f"Done.\n\nWORKER-RESULT\nstatus: {status}\nrole: {role}\nsession: {session}\nbranch: {branch}\npr: 12\n"
+            f"summary: s\nopen_items: none\nneeds_owner: {needs}\nhandoff: none\n")
+
+
+def findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}", verdict="changes_requested", findings=(), prefix=""):
+    block = json.dumps({"round": rnd, "reviewed_range": rng, "verdict": verdict, "findings": list(findings)})
+    return f"{prefix}Round {rnd}\n\n```json\n{block}\n```\n"
+
+
+def finding(fid, severity, status="open"):
+    return {"id": fid, "severity": severity, "status": status}
+
+
+class ResultsLineTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def wake(self, comments, prs=None):
+        pages = [[api_comment(i, "bondo", 1, "OWNER", text, created=f"2026-11-23T06:{i:02d}:00Z", issue=n)
+                  for i, (n, text) in enumerate(comments, start=10)]]
+        write_dir(self.dir, **{"inbox-comments.json": json.dumps(pages),
+                               "open-prs.json": json.dumps(prs if prs is not None else [acc.pr(12)])})
+        return run_main("--offline", str(self.dir))
+
+    def results(self, out):
+        return [ln for ln in out.splitlines() if ln.startswith("#") and "results:" in ln]
+
+    def test_worker_result_fields_are_on_the_line(self):
+        code, out, _ = self.wake([(12, result_text(status="blocked", role="reviewer", session="session_r1", needs="pick one"))])
+        (line,) = self.results(out)
+        for part in ("#12", "status=blocked", "role=reviewer", "session=session_r1", f"branch=m1/x@{HEAD12[:7]}", "needs_owner=pick one"):
+            self.assertIn(part, line)
+        self.assertEqual(code, 0, out)
+
+    def test_the_newest_worker_result_wins(self):
+        _, out, _ = self.wake([(12, result_text(status="partial")), (12, result_text(status="done"))])
+        (line,) = self.results(out)
+        self.assertIn("status=done", line)
+        self.assertNotIn("partial", line)
+
+    def test_findings_round_verdict_open_counts_and_ids_above_nit(self):
+        fs = [finding("R2-01", "major"), finding("R2-02", "minor"), finding("R2-03", "nit"), finding("R2-04", "nit", "fixed"),
+              finding("R2-05", "blocker", "fixed")]
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="changes_requested", findings=fs))])
+        (line,) = self.results(out)
+        self.assertIn("round=2", line)
+        self.assertIn("verdict=changes_requested", line)
+        self.assertIn("open blocker=0 major=1 minor=1 nit=1", line)
+        self.assertIn("above_nit=R2-01,R2-02", line)
+
+    def test_a_clean_round_lists_no_ids(self):
+        _, out, _ = self.wake([(12, findings_text(verdict="ready", findings=[finding("R1-01", "nit")]))])
+        (line,) = self.results(out)
+        self.assertIn("above_nit=none", line)
+
+    def test_the_newest_findings_round_is_used(self):
+        _, out, _ = self.wake([(12, findings_text(rnd=1, findings=[finding("R1-01", "major")])),
+                               (12, findings_text(rnd=2, verdict="ready", findings=[finding("R1-01", "major", "fixed")]))])
+        (line,) = self.results(out)
+        self.assertIn("round=2", line)
+        self.assertIn("open blocker=0 major=0", line)
+
+    def test_a_round_in_progress_is_flagged_and_its_findings_are_not_read(self):
+        _, out, _ = self.wake([(12, findings_text(rnd=1, verdict="ready")),
+                               (12, findings_text(rnd=2, findings=[finding("R2-01", "major")], prefix="ROUND IN PROGRESS\n"))])
+        (line,) = self.results(out)
+        self.assertIn("ROUND IN PROGRESS", line)
+        self.assertIn("round=1", line)
+        self.assertNotIn("R2-01", line)
+
+    def test_a_finished_round_after_the_one_in_progress_clears_the_flag(self):
+        _, out, _ = self.wake([(12, findings_text(rnd=1, prefix="ROUND IN PROGRESS\n")), (12, findings_text(rnd=1, verdict="ready"))])
+        (line,) = self.results(out)
+        self.assertNotIn("ROUND IN PROGRESS", line)
+
+    def test_a_head_after_the_reviewed_range_is_flagged(self):
+        moved = acc.pr(12, sha="fedcba9876543210fedcba9876543210fedcba98")
+        _, out, _ = self.wake([(12, findings_text())], prs=[moved])
+        (line,) = self.results(out)
+        self.assertIn("HEAD MOVED", line)
+
+    def test_a_head_at_the_reviewed_range_is_not_flagged(self):
+        _, out, _ = self.wake([(12, findings_text())])
+        (line,) = self.results(out)
+        self.assertNotIn("HEAD MOVED", line)
+
+    def test_an_unparsable_findings_block_prints_unparsed_with_the_comment_id(self):
+        bad = findings_text().replace('"round": 1', '"round": "one"')
+        _, out, _ = self.wake([(12, bad)])
+        (line,) = self.results(out)
+        self.assertIn("UNPARSED 10", line)
+
+    def test_a_worker_result_without_a_status_prints_unparsed(self):
+        _, out, _ = self.wake([(12, "WORKER-RESULT\nrole: implementer\n")])
+        (line,) = self.results(out)
+        self.assertIn("UNPARSED 10", line)
+
+    def test_no_comment_since_the_cursor_prints_nothing_for_that_pr(self):
+        _, out, _ = self.wake([(13, result_text())], prs=[acc.pr(12), acc.pr(13)])
+        lines = self.results(out)
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("#13 "))
+
+    def test_plain_comments_and_other_authors_print_nothing(self):
+        pages = [[api_comment(1, "bondo", 1, "OWNER", "thanks, looks good", issue=12),
+                  api_comment(2, "mallory", 9, "NONE", result_text(), issue=12)]]
+        write_dir(self.dir, **{"inbox-comments.json": json.dumps(pages), "open-prs.json": json.dumps([acc.pr(12)])})
+        _, out, _ = run_main("--offline", str(self.dir))
+        self.assertEqual(self.results(out), [])
+
+    def test_a_closed_or_unknown_pr_gets_no_line(self):
+        _, out, _ = self.wake([(99, result_text())])
+        self.assertEqual(self.results(out), [])
+
+    def test_unusable_open_prs_print_no_results_and_do_not_crash(self):
+        write_dir(self.dir, **{"open-prs.json": json.dumps({"a": 1})})
+        code, out, _ = run_main("--offline", str(self.dir))
+        self.assertEqual(self.results(out), [])
+        self.assertNotIn("Traceback", out)
+
+    def test_the_lines_sit_in_their_own_section(self):
+        _, out, _ = self.wake([(12, result_text())])
+        self.assertIn("## PR results", out)
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
