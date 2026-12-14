@@ -89,7 +89,10 @@ internal fun userWithoutName(
         ),
 )
 
-/** A removed member of before M2-60's catalogue: a `removed` marker, no member doc, the stale `householdId`. */
+/**
+ * A removed member as every build since the first Play internal build writes it: a marker, no member doc and a stale
+ * `householdId`.
+ */
 internal fun removedMarker(
     hid: String,
     owner: String,
@@ -128,4 +131,19 @@ internal fun wrongTypeUser(
     id = "wrong-type-users-doc",
     since = "never written by a build (negative case)",
     docs = noCapKeys(hid, uid).docs + mapOf("users/$uid" to mapOf("householdId" to 7L, "name" to 5L)),
+)
+
+/** A live household doc the rules let a member read, whose `name` is a number: no build wrote it; a defined error. */
+internal fun wrongTypeName(
+    hid: String,
+    owner: String,
+) = OldShape(
+    id = "wrong-type-household-name",
+    since = "never written by a build (negative case)",
+    docs =
+        noCapKeys(hid, owner).docs +
+            mapOf(
+                "households/$hid" to
+                    mapOf("name" to 5L, "createdBy" to owner, "ownerUid" to owner, "deleted" to false),
+            ),
 )

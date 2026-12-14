@@ -6,11 +6,13 @@ import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -129,6 +131,18 @@ class OldShapesEmulatorTest {
         }
 
     @Test
+    fun aReadableHouseholdFieldOfTheWrongTypeReadsAsTheFailedStateNeverACrash() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = hid()
+            wrongTypeName(home, ann).seed()
+
+            assertNull(start.read(ann)) // the failed household read
+            val details = FirestoreHouseholdDetails(session, auth, names)
+            assertEquals(HouseholdState.Failed, details.household(home).first())
+        }
+
+    @Test
     fun aUsersDocFieldOfTheWrongTypeReadsAsNoNameAndNoHouseholdNeverACrash() =
         fixture {
             val ann = signIn("Ann")
@@ -149,6 +163,7 @@ class OldShapesEmulatorTest {
                 removedMarker("h", "a", "b"),
                 wrongTypeDeleted("h", "a"),
                 wrongTypeUser("h", "a"),
+                wrongTypeName("h", "a"),
             )
         assertEquals(shapes.size, shapes.map { it.id }.toSet().size)
         assertTrue(shapes.all { it.docs.isNotEmpty() && it.since.isNotBlank() })
