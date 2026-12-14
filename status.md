@@ -1028,7 +1028,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#905](https://github.com/bondo/tally/issues/905): M1-234&#58; orch_wake.py prints one results line per open PR
-- **PR to merge** [#913](https://github.com/bondo/tally/issues/913): tooling&#58; state issue pointer #884 -&gt; #910 (rotation)
 - **task** M1-FU: waits on M1-240, M1-234, M1-235 +4
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-235: waits on M1-234
