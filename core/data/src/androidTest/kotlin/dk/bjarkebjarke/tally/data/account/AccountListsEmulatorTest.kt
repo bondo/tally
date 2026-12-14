@@ -169,16 +169,13 @@ class AccountListsEmulatorTest {
             val home = home()
             val anns = newList("Ann", home)
             val (b1, b2, b3) = add("Bob", anns, 3)
-            on.signIn("Bob")
             val ann = uid.getValue("Ann")
             atPage = { _, page ->
-                when (pages.size) {
+                when (pages.size) { // 1: Ann's edit, the page is denied; 2: Ann's delete, NOT_FOUND or denied
                     1 -> seed("lists/$anns/items/$b1", mapOf("updatedBy" to ann))
 
-                    // Ann's edit: the page is denied
                     2 -> seed("lists/$anns/items/$b2", null)
 
-                    // Ann's delete: NOT_FOUND or denied
                     else -> assertEquals(setOf(b1, b3), page.toSet())
                 }
             }
@@ -191,7 +188,8 @@ class AccountListsEmulatorTest {
     fun aListUnsharedDuringItsPageIsDoneAndOneWhosePagesAreDeniedThreeTimesIsLeftAndBothAreTried() =
         on.emulatorTest {
             val home = home()
-            val (unshared, edited) = List(2) { newList("Ann", home) }
+            // In the query's id order the list answering false comes first: a call that stops there skips the other.
+            val (edited, unshared) = List(2) { newList("Ann", home) }.sorted()
             val (u1) = add("Bob", unshared, 1)
             val bobs = add("Bob", edited, 3)
             val ann = uid.getValue("Ann")
@@ -207,6 +205,12 @@ class AccountListsEmulatorTest {
             assertEquals(listOf(1, 3), listOf(unshared, edited).map { id -> pages.count { it.first == id } })
             assertEquals(mapOf(u1 to both("Bob")), stored(unshared)) // left for the lazy anonymise (Q1 A)
             assertEquals(bobs.associateWith { listOf(uid.getValue("Bob"), ann) }, stored(edited))
+            val later = newList("Ann", home) // unshared during its page and the only list that fails: the call is done
+            val (l1) = add("Bob", later, 1)
+            atPage = { listId, _ -> if (listId == later) seed("lists/$later", mapOf("sharedWith" to null)) }
+            assertTrue(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
+            assertEquals(mapOf(l1 to both("Bob")), stored(later))
+            assertEquals(bobs.associateWith { listOf(null, ann) }, stored(edited))
         }
 
     @Test
@@ -236,7 +240,6 @@ class AccountListsEmulatorTest {
             val home = home()
             val anns = newList("Ann", home)
             add("Bob", anns, 1)
-            on.signIn("Bob")
             val bob = uid.getValue("Bob")
             db.disableNetwork().await()
             assertFalse(account.anonymiseOwnItems(bob, home)) // the server query fails at once: nothing queued
@@ -279,6 +282,10 @@ class AccountListsEmulatorTest {
             steps.clear()
             assertTrue(account.deleteOwnLists(uid.getValue("Ann"))) // a run again finds nothing
             assertTrue(steps.isEmpty())
+            val (denied, deleted) = List(2) { newList("Ann", null) }.sorted() // the one that fails first (id order)
+            seed("lists/$denied", mapOf("itemCount" to "x")) // the rules deny its flag (listInts): it ends Failed
+            assertFalse(account.deleteOwnLists(uid.getValue("Ann")))
+            assertEquals(listOf(true, false), listOf(exists(denied), exists(deleted)))
         }
 
     @Test
