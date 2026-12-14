@@ -146,21 +146,20 @@ class AccountListsEmulatorTest {
             val before = on.read("lists/$anns/items/${bobs[1]}")
             on.signIn("Bob")
             assertTrue(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
-            val (ann, bob) = listOf(uid.getValue("Ann"), uid.getValue("Bob"))
             val expected =
                 mapOf(
-                    a1 to listOf(ann, null),
+                    a1 to listOf(uid["Ann"], null),
                     a2 to both("Ann"),
-                    bobs[0] to listOf(null, ann),
+                    bobs[0] to listOf(null, uid["Ann"]),
                 ) + bobs.drop(1).associateWith { listOf(null, null) }
             assertEquals(expected, stored(anns))
             assertEquals(listOf(anns to 5, anns to 3), pages.map { (id, page) -> id to page.size })
             assertEquals(bobsOwn.zip(listOf(both("Bob"), both("Ann"))).toMap(), stored(bobsShared))
             val after = on.read("lists/$anns/items/${bobs[1]}") // only the uids change: updatedAt stays
             assertEquals(before.getTimestamp("updatedAt"), after.getTimestamp("updatedAt"))
-            assertEquals(listOf(bob, bob), listOf(before["createdBy"], before["updatedBy"]))
+            assertEquals(both("Bob"), listOf(before["createdBy"], before["updatedBy"]))
             pages.clear()
-            assertTrue(account.anonymiseOwnItems(bob, home)) // a run again finds nothing
+            assertTrue(account.anonymiseOwnItems(uid.getValue("Bob"), home)) // a run again finds nothing
             assertTrue(pages.isEmpty())
         }
 
@@ -185,8 +184,7 @@ class AccountListsEmulatorTest {
             }
             assertTrue(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
             assertEquals(3, pages.size)
-            val nulled = listOf(null, null)
-            assertEquals(mapOf(b1 to listOf(null, ann), b3 to nulled), stored(anns))
+            assertEquals(mapOf(b1 to listOf(null, ann), b3 to listOf(null, null)), stored(anns))
         }
 
     @Test
@@ -227,8 +225,7 @@ class AccountListsEmulatorTest {
             assertEquals(listOf(flaggedLater, kept, kept), pages.map { it.first }.sortedBy { it != flaggedLater })
             assertGone(flagged)
             assertGone(flaggedLater)
-            val nulled = listOf(null, null)
-            assertEquals(List(6) { nulled }, stored(kept).values.toList())
+            assertEquals(List(6) { listOf(null, null) }, stored(kept).values.toList())
             assertEquals(2, steps.count { it == PassStep.READ }) // one finished pass each, no flag of its own
             assertFalse(PassStep.FLAG in steps)
         }
