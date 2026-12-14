@@ -14,7 +14,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.TallyTheme
@@ -176,11 +175,10 @@ class EditItemSheetTest {
     }
 
     @Test
-    @Config(qualifiers = "da", fontScale = 2.0f)
+    @Config(qualifiers = "da-w360dp-h640dp-xhdpi", fontScale = 2.0f)
     fun aLongDanishErrorWrapsAndSaveStaysShown() {
         show(state(errors = none.copy(releaseYear = YearError.OutOfRange)))
         compose.onNodeWithText("Brug et år fra 1900 til 2076").assertIsDisplayed()
-        // The stacked years make the sheet taller than the window: it scrolls, so Save is reached by scrolling.
-        compose.onNodeWithText("Gem").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Gem").assertIsDisplayed()
     }
 }

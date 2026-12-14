@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
@@ -211,21 +210,38 @@ class AddItemSheetTest {
     }
 
     @Test
-    @Config(qualifiers = "da", fontScale = 2.0f)
+    @Config(qualifiers = "da-$PHONE", fontScale = 2.0f)
     fun aLongDanishErrorWrapsAndStaysShown() {
         show(state(errors = none.copy(releaseYear = YearError.OutOfRange, reReleaseYear = YearError.OutOfRange)))
         compose.onAllNodesWithText("Brug et år fra 1900 til 2076").assertCountEquals(2)
-        // The stacked years make the sheet taller than the window: it scrolls, so Add is reached by scrolling.
-        compose.onNodeWithText("Tilføj").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Tilføj").assertIsDisplayed()
     }
 
     @Test
-    @Config(qualifiers = "da", fontScale = 1.0f)
-    fun theYearFieldsSitSideBySideAtNormalFontScale() {
+    @Config(qualifiers = "en-$PHONE")
+    fun theYearFieldsSitSideBySideWhenBothEmptyLabelsFit() {
+        show(state())
+        val release = field("Release year").getBoundsInRoot()
+        val reRelease = field("Re-release year").getBoundsInRoot()
+        release.top shouldBe reRelease.top
+    }
+
+    @Test
+    @Config(qualifiers = "da-w411dp-h891dp-xxhdpi")
+    fun theDanishYearFieldsSitSideBySideOnAWiderPhone() {
         show(state())
         val release = field("Udgivelsesår").getBoundsInRoot()
         val reRelease = field("Genudgivelsesår").getBoundsInRoot()
         release.top shouldBe reRelease.top
+    }
+
+    @Test
+    @Config(qualifiers = "da-$PHONE", fontScale = 1.0f)
+    fun theDanishYearFieldsStackWhenTheEmptyLabelDoesNotFitHalfTheWidth() {
+        show(state())
+        val release = field("Udgivelsesår").getBoundsInRoot()
+        val reRelease = field("Genudgivelsesår").getBoundsInRoot()
+        (reRelease.top >= release.bottom) shouldBe true
     }
 
     @Test
@@ -237,5 +253,9 @@ class AddItemSheetTest {
         val reRelease = field("Genudgivelsesår").getBoundsInRoot()
         (release.top >= name.bottom) shouldBe true
         (reRelease.top >= release.bottom) shouldBe true
+    }
+
+    private companion object {
+        const val PHONE = "w360dp-h640dp-xhdpi"
     }
 }
