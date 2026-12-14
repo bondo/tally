@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 279/290 (96%) | 11 |
+| M1 | Accounts and households | 280/290 (96%) | 10 |
 | M2 | Inventory lists | 68/132 (51%) | 64 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 279/290 done (96%), 11 open.
+**Progress:** 280/290 done (96%), 10 open.
 
 ### Tasks
 
@@ -356,7 +356,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-201 | Tooling&#58; spawn_msg.py&#58; the implementer message for a new branch without a PR (--branch) | done | none | implementer |  |
 | M1-211 | Analysis&#58; re-run the orchestrator handover-point analysis over about 10 sessions with the handover… | done | M1-210 | implementer |  |
 | M1-221 | Decisions&#58; fixed weekly budget B = $1,600 replaces PC2 recalibration (owner decision 7566120962) | done | none | implementer |  |
-| M1-232 | Tooling&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with … | in progress | M1-228, M1-229, M1-230, M1-231 | implementer | [#882](https://github.com/bondo/tally/issues/882) |
+| M1-232 | Tooling&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with … | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
@@ -373,7 +373,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O23 | TalkBack on a device&#58; what is heard after Change password ends in a field error (M1-22.5) | parked | M1-22.3, M1-22.5, M1-153 | owner |  |
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
-| M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | blocked | M1-231, M1-232, M1-233 | implementer |  |
+| M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | ready | M1-231, M1-232, M1-233 | implementer |  |
 | M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | done | none | implementer |  |
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
 | M1-204 | Cost rules (owner decision 7457791636)&#58; fewer orchestrator wakes, Sonnet-first implementers, S… | done | none | implementer |  |
@@ -419,39 +419,34 @@ flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
-    n3["M1-232 Tooling: scripts/defer.py applies the F… (in progress)"]:::progress
-    n4["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n5["M1-234 Tooling: orch_wake.py prints one resul… (blocked)"]:::blocked
-    n6["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
-    n7["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n8["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n9["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n10["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n4["M1-234 Tooling: orch_wake.py prints one resul… (ready)"]:::ready
+    n5["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
+    n6["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
+    n7["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n8["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n9["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n2 --> n0
-    n3 --> n0
+    n4 --> n0
     n5 --> n0
     n6 --> n0
     n7 --> n0
     n8 --> n0
     n9 --> n0
-    n10 --> n0
+    n4 --> n2
     n5 --> n2
     n6 --> n2
-    n7 --> n2
-    n3 --> n5
-    n3 --> n6
+    n4 --> n5
     n5 --> n6
-    n3 --> n7
+    n4 --> n7
+    n5 --> n7
     n6 --> n7
+    n4 --> n8
     n5 --> n8
     n6 --> n8
-    n7 --> n8
+    n4 --> n9
     n5 --> n9
     n6 --> n9
-    n7 --> n9
-    n5 --> n10
-    n6 --> n10
-    n7 --> n10
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1065,14 +1060,12 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#882](https://github.com/bondo/tally/issues/882): M1-232&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate and files the follow-up issue
-- **PR to merge** [#890](https://github.com/bondo/tally/issues/890): M2-20.2&#58; after a denied item write&#58; the server read-back, the classification, the resends and th…
+- **PR to merge** [#890](https://github.com/bondo/tally/issues/890): M2-20.2&#58; after a denied item write&#58; the server read-back, the classification and the resends (pa…
 - **PR to merge** [#892](https://github.com/bondo/tally/issues/892): M2-21.1.1&#58; count the list delete's pass and its resume in ReadEstimate (part 4 of M2-21)
-- **task** M1-FU: waits on M1-240, M1-232, M1-234 +5
+- **task** M1-FU: waits on M1-240, M1-234, M1-235 +4
 - **task** M1-240: waits on M1-234, M1-235, M1-236
-- **task** M1-234: waits on M1-232
-- **task** M1-235: waits on M1-232, M1-234
-- **task** M1-236: waits on M1-232, M1-235
+- **task** M1-235: waits on M1-234
+- **task** M1-236: waits on M1-235
 - **task** M1-237: waits on M1-234, M1-235, M1-236
 - **task** M1-238: waits on M1-234, M1-235, M1-236
 - **task** M1-239: waits on M1-234, M1-235, M1-236
