@@ -1108,17 +1108,48 @@ class LockVerdictTests(unittest.TestCase):
         self.assertEqual(self.verdict(t("2026-11-23T07:41:00Z"), state=self.NOTHING), (["LOCK: held"], False))  # the same age with nothing in flight
 
     def test_a_takeover_citing_an_owner_decision_wins_at_any_age(self):
-        owner_decision = self.c(500, "decision: take over from the revived holder")
+        owner_decision = self.c(500, "decision (owner, given directly): take over from the revived holder")
         cite = self.c(501, f"takeover: {self.OTHER}, owner decision 500", created="2026-11-23T06:20:00Z")
         self.assertEqual(self.verdict([owner_decision, cite]), ([f"LOCK: lost to {self.OTHER} (comment 501)"], True))
 
     def test_a_cited_decision_must_exist_and_be_the_owners(self):
         cite = self.c(501, f"takeover: {self.OTHER}, owner decision 500", created="2026-11-23T06:20:00Z")
         self.assertEqual(self.verdict([cite]), (["LOCK: held"], False))  # no comment 500
-        stranger = self.c(500, "decision: take over", assoc="COLLABORATOR")
+        agent = self.c(500, "decision: defer R1-01 -> #920, decided by the orchestrator")  # posted as the owner's account too (R1-06)
+        self.assertEqual(self.verdict([agent, cite]), (["LOCK: held"], False))
+        stranger = self.c(500, "decision (owner, said to be): take over", assoc="COLLABORATOR")
         self.assertEqual(self.verdict([stranger, cite]), (["LOCK: held"], False))
         not_a_decision = self.c(500, "metrics:pacing something")
         self.assertEqual(self.verdict([not_a_decision, cite]), (["LOCK: held"], False))
+
+    def test_a_revived_holder_is_told_it_lost_after_the_taker_wrote_the_body(self):  # R1-03
+        taken = test_state_body.changed("orchestrator.session", self.OTHER)
+        taken = test_state_body.changed("updated.at", "2026-11-23T10:35Z", taken)
+        taken = test_state_body.changed("sessions", [], taken)
+        takeover = self.c(20, f"takeover: {self.OTHER}, holder {self.ME} presumed dead", created="2026-11-23T10:30:00Z")
+        self.assertEqual(self.verdict([takeover], state=taken, now="2026-11-23T11:00:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))
+        self.assertEqual(self.verdict([takeover], state=taken, me=self.OTHER, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))
+
+    def test_an_acked_successor_waits_for_the_release(self):  # R1-04
+        state = test_state_body.changed("orchestrator.session", self.OTHER)
+        waiting = [self.c(10, f"handover to {self.ME}"), self.c(12, f"handover-ack: {self.ME}")]
+        self.assertEqual(self.verdict(waiting, state=state, now="2026-11-23T06:30:00Z"), (["LOCK: claimed (waiting for handover-released)"], False))
+        released = [*waiting, self.c(14, f"handover-released: to {self.ME}")]
+        self.assertEqual(self.verdict(released, state=state, now="2026-11-23T06:30:00Z"), (["LOCK: held"], False))
+        takeover = [self.c(12, f"takeover: {self.ME}", created="2026-11-23T10:30:00Z")]
+        self.assertEqual(self.verdict(takeover, state=self.NOTHING, me=self.OTHER, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))  # nothing to wait for
+
+    def test_the_claimant_is_the_session_right_after_the_keyword(self):  # R1-05
+        late = "2026-11-23T10:30:00Z"
+        evidence_first = self.c(20, f"takeover: {self.OTHER}, holder {self.ME} presumed dead (idle, Updated 06:10Z)", created=late)
+        self.assertEqual(self.verdict([evidence_first], state=self.NOTHING, now="2026-11-23T11:00:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))
+        taker = test_state_body.changed("orchestrator.session", self.OTHER)
+        self.assertEqual(self.verdict([evidence_first], state=taker, me=self.OTHER, now="2026-11-23T11:00:00Z")[0][0], "LOCK: held")
+        no_claimant = self.c(21, f"takeover by me, holder {self.ME} presumed dead", created=late)
+        lines, lost = self.lock([no_claimant], state=self.NOTHING, now="2026-11-23T11:00:00Z")
+        self.assertFalse(lost)
+        self.assertEqual(lines[0], "LOCK: held")
+        self.assertTrue([x for x in lines if x.startswith("NOTE:") and "comment 21" in x], lines)  # never silently dropped
 
     def test_claims_before_the_latest_handover_are_ignored(self):
         old = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T06:15:00Z")
