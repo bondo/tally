@@ -18,15 +18,17 @@ the script fails or cannot decide. Task row M1-243 in `docs/tasks.toml` (status 
 - Verifier self-review: 3 majors and 6 minors fixed, except 5 (round range coverage, partly: owner-account rounds only) and 9 (done).
 
 ## Next (in order)
-1. Draft PR #894 is open and the WORKER-RESULT is posted; wait for the reviewer (the orchestrator spawns it).
-2. Review rounds: fix findings; keep under 500 counted lines (469 at the last count).
+1. Round 1 (comment 7683221745) fixed in 5441cb5 (tests) and 872f897 (fix); wait for round 2.
+2. 531 counted lines without this file (over the ~500 asked; explained in the WORKER-RESULT).
 
 ## Decisions made
-- Privacy, product and design docs stay non-low-risk (DECISIONS.md RA1); Dependabot bumps not covered by kind `dependabot` go to the
-  approver (not in 7680868799's list): asked in needs_owner.
+- Privacy, product and design docs stay non-low-risk (DECISIONS.md RA1). Dependabot bumps keep today's 7412178313 item 2 record
+  (orchestrator on #894, until the owner decides); merge_ready accepts that note only for dependency files and action re-pins.
+- R1-01: merge_ready re-checks scope, Kotest content and labels at merge (low_risk_scope); the round, deferral, golden and task-row
+  facts are not re-derived (that would need approve_facts.py and findings.py pinned in the guard): proposed as a follow-up.
 
 ## Open findings
-- none (no review round yet)
+- R1-01 major fixed (partly, see above), R1-02 minor fixed, R1-03 minor fixed, R1-04 nit fixed
 
 ## Commands to resume
 ```
