@@ -106,10 +106,10 @@ class DeniedCreates<T : Any> {
     ): List<Pair<T, ItemChange>> {
         val item = creates[listId to itemId]
         val create = item?.get(number)?.takeIf { it.state != State.Gone } ?: return emptyList()
-        create.state = State.Sent // stub (test first): nothing forgotten, nothing left out
-        create.queued.clear()
-        return create.held.values.also { item.isEmpty() }.mapNotNull { held ->
-            rest(held.second, create.queued.values)?.let { held.first to it }
+        item.headMap(number, true).clear()
+        if (item.isEmpty()) creates -= listId to itemId
+        return create.held.mapNotNull { (made, held) ->
+            rest(held.second, create.queued.tailMap(made, false).values)?.let { held.first to it }
         }
     }
 
