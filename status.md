@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 281/291 (96%) | 10 |
+| M1 | Accounts and households | 282/291 (96%) | 9 |
 | M2 | Inventory lists | 77/134 (57%) | 57 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 281/291 done (96%), 10 open.
+**Progress:** 282/291 done (96%), 9 open.
 
 ### Tasks
 
@@ -374,14 +374,14 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
 | M1-243 | Process&#58; the orchestrator's low-risk record is gated by approve_facts.py --low-risk; the approver… | done | M1-233 | implementer | [#894](https://github.com/bondo/tally/issues/894) |
-| M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | in progress | M1-231, M1-232, M1-233 | implementer | [#905](https://github.com/bondo/tally/issues/905) |
+| M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | done | M1-231, M1-232, M1-233 | implementer |  |
 | M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | done | none | implementer |  |
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
 | M1-204 | Cost rules (owner decision 7457791636)&#58; fewer orchestrator wakes, Sonnet-first implementers, S… | done | none | implementer |  |
 | M1-184 | Tooling&#58; parallel PRs stop conflicting on docs/tasks.toml and picking the same id (per-digit slot… | done | none | implementer |  |
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
-| M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | blocked | M1-231, M1-232, M1-233, M1-234 | implementer |  |
+| M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | ready | M1-231, M1-232, M1-233, M1-234 | implementer |  |
 | M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
 | M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
@@ -421,33 +421,26 @@ flowchart LR
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-234 Tooling: orch_wake.py prints one resul… (in progress)"]:::progress
-    n5["M1-235 Tooling: orch_wake.py --me SESSION pr… (blocked)"]:::blocked
-    n6["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n7["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n8["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n9["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n4["M1-235 Tooling: orch_wake.py --me SESSION pr… (ready)"]:::ready
+    n5["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
+    n6["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n7["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n8["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n2 --> n0
     n4 --> n0
     n5 --> n0
     n6 --> n0
     n7 --> n0
     n8 --> n0
-    n9 --> n0
     n4 --> n2
     n5 --> n2
-    n6 --> n2
     n4 --> n5
+    n4 --> n6
     n5 --> n6
     n4 --> n7
     n5 --> n7
-    n6 --> n7
     n4 --> n8
     n5 --> n8
-    n6 --> n8
-    n4 --> n9
-    n5 --> n9
-    n6 --> n9
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -532,7 +525,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-32.5 | Add and edit item 5&#58; goldens of the add sheets and the edit sheet over the open list (part 5 of M… | blocked | M2-32.3, M2-32.4 | implementer |  |
 | M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | blocked | M2-32, M2-32.5, M2-20.2, M2-20.2.1 | implementer |  |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | blocked | M2-30.2 | implementer |  |
-| M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | ready | M2-31 | implementer |  |
+| M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | in progress | M2-31 | implementer | [#918](https://github.com/bondo/tally/issues/918) |
 | M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
 | M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | done | M2-50 | implementer |  |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | done | none | implementer |  |
@@ -620,7 +613,7 @@ flowchart LR
     n10["M2-32.5 Add and edit item 5: goldens of the ad… (blocked)"]:::blocked
     n11["M2-33 Remove with Undo and the SYNC-02 mes… (blocked)"]:::blocked
     n12["M2-34 Share and stop sharing (VIS-02, VIS-04#59;… (blocked)"]:::blocked
-    n13["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (ready)"]:::ready
+    n13["M2-35 Offline banner (SYNC-01, OQ-14#59; wirefr… (in progress)"]:::progress
     n14["M2-50.1 Flow tests 1d: sign-up smoke through … (ready)"]:::ready
     n15["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
     n16["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
@@ -1027,11 +1020,9 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#905](https://github.com/bondo/tally/issues/905): M1-234&#58; orch_wake.py prints one results line per open PR
-- **task** M1-FU: waits on M1-240, M1-234, M1-235 +4
-- **task** M1-240: waits on M1-234, M1-235, M1-236
-- **task** M1-235: waits on M1-234
+- **task** M1-FU: waits on M1-240, M1-235, M1-236 +3
+- **task** M1-240: waits on M1-235, M1-236
 - **task** M1-236: waits on M1-235
-- **task** M1-237: waits on M1-234, M1-235, M1-236
-- **task** M1-238: waits on M1-234, M1-235, M1-236
-- **task** M1-239: waits on M1-234, M1-235, M1-236
+- **task** M1-237: waits on M1-235, M1-236
+- **task** M1-238: waits on M1-235, M1-236
+- **task** M1-239: waits on M1-235, M1-236
