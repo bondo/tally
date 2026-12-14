@@ -6,8 +6,8 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 
 /**
- * The Firebase calls account deletion adds (AUTH-04, PLAN 3.1 Account deletion); M1-32.3 implements them. An
- * implementation throws nothing but `CancellationException`.
+ * The Firebase calls account deletion adds (AUTH-04, PLAN 3.1 Account deletion); M1-32.3 implements them, M2-24 the
+ * list calls. An implementation throws nothing but `CancellationException`.
  */
 interface AccountDeletion {
     /**
@@ -21,6 +21,18 @@ interface AccountDeletion {
         uid: String,
         householdId: String,
     ): Boolean?
+
+    /**
+     * The own-uid anonymise (M2-40): `createdBy` and `updatedBy` nulled where they are [uid] on the items of every list
+     * that another person created and shared with [householdId]; true once nothing is left for [uid] to do there.
+     */
+    suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ): Boolean
+
+    /** The delete of every list [uid] created, with all its items (M2-40); true once none is left. */
+    suspend fun deleteOwnLists(uid: String): Boolean
 
     /** Deletes `users/{uid}` once its `householdId` is null; true when gone already, false when it failed. */
     suspend fun deleteUserDoc(uid: String): Boolean

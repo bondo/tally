@@ -59,6 +59,13 @@ class FirebaseAccountDeletion(
             null
         }
 
+    override suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ) = false
+
+    override suspend fun deleteOwnLists(uid: String) = false
+
     /**
      * A write-only transaction with one attempt, for the signed-in [uid] only, not a plain delete: Firestore queues a
      * write when it has no connection and sends it later, so its await would hang, while a transaction is a call to the
