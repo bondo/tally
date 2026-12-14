@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 
 /** What the edit sheet shows (wireframe 08): the shared fields and the have box. */
@@ -83,6 +85,7 @@ internal fun EditItemSheet(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(min = Sizes.listRowMin)
                     .toggleable(state.have, role = Role.Checkbox, onValueChange = actions.onHave),
                 Arrangement.spacedBy(Spacing.s),
                 Alignment.CenterVertically,
