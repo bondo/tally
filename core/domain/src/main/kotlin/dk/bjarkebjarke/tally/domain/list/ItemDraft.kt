@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.YearError
 
 /** What is wrong with the item sheet's draft, per field, so every wrong field can show its own error at once. */
@@ -24,6 +25,13 @@ sealed interface ItemDraftCheck {
 
 /** The add and edit sheets' check of the typed text (ITEM-01, ITEM-02). */
 object ItemDraft {
+    /**
+     * [name] and the two year texts as typed, for a list of [kind]. Each field is checked on its own, so all wrong
+     * fields show their error at once. A blank year text is no year (ITEM-01.6, ITEM-02.3); any other must be ASCII
+     * digits in [ListValidation.year]'s range (OQ-6). No rule relates the two years (OQ-19). A plain list has no year
+     * fields: their text is ignored and the fields carry none (ITEM-01.2). What [Valid] holds passes
+     * [ListValidation.itemName] and [ListValidation.years], what `Items.add` and `save` check.
+     */
     fun check(
         kind: ListKind,
         name: String,
@@ -31,19 +39,46 @@ object ItemDraft {
         reReleaseYearText: String,
         currentYear: Int,
     ): ItemDraftCheck {
-        val nameError = ListValidation.itemName(name)
-        val release = if (kind == ListKind.PLAIN) null else yearOf(releaseYearText, currentYear)
-        val reRelease = if (kind == ListKind.PLAIN) null else yearOf(reReleaseYearText, currentYear)
-        return if (nameError != null) {
-            ItemDraftCheck.Invalid(ItemDraftErrors(nameError, null, null))
+        val hasYears = kind == ListKind.COLLECTION
+        val release = if (hasYears) parseYear(releaseYearText, currentYear) else YearRead.None
+        val reRelease = if (hasYears) parseYear(reReleaseYearText, currentYear) else YearRead.None
+        val errors =
+            ItemDraftErrors(
+                name = ListValidation.itemName(name),
+                releaseYear = (release as? YearRead.Wrong)?.error,
+                reReleaseYear = (reRelease as? YearRead.Wrong)?.error,
+            )
+        return if (errors.name == null && errors.releaseYear == null && errors.reReleaseYear == null) {
+            ItemDraftCheck.Valid(
+                ItemFields(ListValidation.normalizedItemName(name), release.yearOrNull(), reRelease.yearOrNull()),
+            )
         } else {
-            ItemDraftCheck.Valid(ItemFields(ListValidation.normalizedItemName(name), release, reRelease))
+            ItemDraftCheck.Invalid(errors)
         }
     }
 
-    // Not checked yet: any text is read as no year.
-    private fun yearOf(
+    private sealed interface YearRead {
+        data object None : YearRead
+
+        data class Set(
+            val year: Int,
+        ) : YearRead
+
+        data class Wrong(
+            val error: YearError,
+        ) : YearRead
+    }
+
+    private fun YearRead.yearOrNull(): Int? = (this as? YearRead.Set)?.year
+
+    private fun parseYear(
         text: String,
         currentYear: Int,
-    ): Int? = if (text.isBlank() || currentYear < 0) null else null
+    ): YearRead {
+        val trimmed = Validation.normalizedName(text)
+        if (trimmed.isEmpty()) return YearRead.None
+        val year = if (trimmed.all { it in '0'..'9' }) trimmed.toIntOrNull() else null
+        val error = if (year == null) YearError.OutOfRange else ListValidation.year(year, currentYear)
+        return if (error != null || year == null) YearRead.Wrong(YearError.OutOfRange) else YearRead.Set(year)
+    }
 }
