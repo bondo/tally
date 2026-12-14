@@ -87,6 +87,7 @@ change, a rename and every counted item write, not with an item's name or year e
 ### 3.1 Security rules (no Cloud Functions, so everything is enforced here)
 
 Every rule below gets at least one allow test and one deny test in the emulator.
+A PR that changes a stored shape adds the old shape to the catalogue of older shapes (`OldShape.kt` in `core/data` androidTest, M2-60) and labels itself `test:upgrade` (M2-61).
 P1 to P9 are the rules decisions of the M1 plan (`docs/milestones/M1.md` section 8), written into this section by M1-35.
 Notation: `uid` is always the caller, `request.auth.uid` (P1, #206), so a path such as `/users/uid` or `members/uid`
 is the caller's own doc; `{uid}` in a path is the document id, which a row ties to the caller where it says so. `get`/`exists` see the state **before** a batch, `getAfter`/`existsAfter`
