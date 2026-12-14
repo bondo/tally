@@ -5499,7 +5499,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Asked directly by the owner in orchestrator session #142 (session_013srDQfdgguRUAv7Q3E9Lzd) on 2026-12-14, over the cap, DECISIONS PC4; seen on #912 round 1 (#910 comment 7701831419) and #900 round 5 (#910 comment 7703441378): the second reviewer posted first and the metrics:round row named its session. reviewer_session, base and head now come from the round's primary reviewer comment (R ids, or role reviewer or recheck-reviewer), falling back to the first comment; date stays the first comment. Tooling env"
+notes = "Asked directly by the owner in orchestrator session #142 (session_013srDQfdgguRUAv7Q3E9Lzd) on 2026-12-14, over the cap, DECISIONS PC4; seen on #912 round 1 (#910 comment 7701831419) and #900 round 5 (#910 comment 7703441378): the second reviewer posted first and the metrics:round row named its session. reviewer_session, base and head now come from the round's primary reviewer comment (R ids, or role reviewer or recheck-reviewer), falling back to the first comment; date stays the first comment; a bulleted `- session:`/`- role:` WORKER-RESULT line is read too (#918 round 1 row had an empty session). Tooling env"
 
 [[task]]
 id = "M2-86"
