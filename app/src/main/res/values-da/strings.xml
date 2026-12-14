@@ -243,4 +243,8 @@
     <string name="open_list_menu">Listemenu</string>
     <string name="open_list_rename">Omdøb liste</string>
     <string name="rename_list_confirm">Omdøb</string>
+    <string name="item_sheet_edit_title">Rediger ting</string>
+    <string name="item_sheet_have_it">Jeg har den</string>
+    <string name="item_sheet_cancel">Annuller</string>
+    <string name="item_sheet_save">Gem</string>
 </resources>

@@ -143,6 +143,12 @@ class ReviewRound1Tests(unittest.TestCase):
         self.assertNotIn("$TMPDIR", text)
         self.assertIn("never edit or round a number", text)
 
+    def test_906_a_wrapped_reply_is_saved_unchanged_and_the_script_unwraps_it(self):
+        text = " ".join(read(SWEEP).split())
+        self.assertIn("<other-session nonce=", text)
+        self.assertRegex(text, r"still saved unchanged.{0,80}because `session_sweep.py` and `agent_metrics.py session-row` unwrap")
+        self.assertIn("never strip", text)
+
     def test_r1_07_the_bucket_prefix_to_strip_is_the_real_one(self):
         self.assertIn("`SESSION_STATUS_BUCKET_`", read(SWEEP))
 

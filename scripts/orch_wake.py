@@ -361,6 +361,109 @@ def accident_part(texts, since, problems, sections, state, follow=None):
     return hits
 
 
+WORKER_RESULT_RE = re.compile(r"^WORKER-RESULT[ \t]*$", re.M)
+RESULT_FIELDS = ("status", "role", "session", "branch", "needs_owner")
+
+
+def _result_fields(body):
+    """{field: value} of the WORKER-RESULT block in body (the lines after the header), or None when there is no status."""
+    m = WORKER_RESULT_RE.search(body)
+    if not m:
+        return None
+    got = {}
+    for ln in body[m.end():].splitlines():
+        key, sep, val = ln.partition(":")
+        if sep and key.strip() in RESULT_FIELDS and key.strip() not in got:
+            got[key.strip()] = val.strip()
+    return got if got.get("status") else None
+
+
+def _issue_number(c):
+    tail = str(c.get("issue_url", "")).rsplit("/", 1)[-1]
+    return int(tail) if tail.isdigit() else None
+
+
+def results_line(pr, comments):
+    """The M1-234 line of one open PR from its owner comments since the cursor (oldest first), or None when none says anything.
+    Every WORKER-RESULT (the newest per session), every finished findings comment of the highest round (counts summed, ids above nit
+    from all, each verdict: a primary and a second reviewer post their own comment for one round, R1-01), a ROUND IN PROGRESS flag
+    while any comment still starts with it (it is edited in place when finished), whether the head moved past any reviewed range, and
+    `UNPARSED <id>` for a comment that names a result or findings block it cannot read."""
+    import findings  # noqa: PLC0415  # justified: findings.py imports this module, so the import cannot be at the top
+
+    results, rounds, kinds, progress, unparsed = {}, [], {}, [], []
+    for c in comments:
+        body, cid = c["body"], c.get("id", "?")
+        if body.lstrip().startswith("ROUND IN PROGRESS"):
+            progress.append(cid)
+            continue
+        if WORKER_RESULT_RE.search(body):
+            fields = _result_fields(body)
+            if fields:
+                results[(fields.get("role", "?"), fields.get("session", "?"))] = fields  # a later one of the same session replaces it
+            else:
+                unparsed.append(cid)
+        if findings.FINDINGS_HINT_RE.search(body):
+            try:
+                got = findings.rounds([c], strict=True)
+            except findings.FindingsError:
+                unparsed.append(cid)
+                continue
+            rounds += got
+            for r in got:  # R2-01: whose verdict it is: the kind of its finding ids, else of the comment's WORKER-RESULT role
+                ids = [f["id"][0] for f in r.findings]
+                role = (_result_fields(body) or {}).get("role", "")
+                kinds[r.cid] = ids[0] if ids else "S" if "second" in role else "R" if "reviewer" in role else "?"
+    if not (results or rounds or progress or unparsed):
+        return None
+    parts = []
+    for r in results.values():
+        branch = r.get("branch", "?").replace(" @ ", "@").replace(" ", "")
+        parts.append(f"status={r['status']} role={r.get('role', '?')} session={r.get('session', '?')} branch={branch} "
+                     f"needs_owner={r.get('needs_owner', '?')}")
+    if rounds:
+        top = max(r.round for r in rounds)
+        cur = [r for r in rounds if r.round == top]
+        open_ = list({f["id"]: f for r in cur for f in r.findings if f.get("status") == "open"}.values())  # R2-02: each id once
+        counts = " ".join(f"{sev}={sum(f.get('severity') == sev for f in open_)}" for sev in findings.SEVERITIES)
+        above = ",".join(sorted(f["id"] for f in open_ if f.get("severity") != "nit")) or "none"
+        verdicts = ",".join(sorted({f"{kinds.get(r.cid, '?')}:{r.verdict}" for r in cur}))
+        parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
+        head = str((pr.get("head") or {}).get("sha", ""))
+        moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
+        if moved:
+            parts.append(f"HEAD MOVED after reviewed {','.join(sorted(set(moved)))}")
+    if progress:
+        parts.append("ROUND IN PROGRESS")
+    parts += [f"UNPARSED {cid}" for cid in unparsed]
+    return f"#{pr['number']} results: " + " | ".join(parts)
+
+
+def results_section(texts):
+    """The `## PR results` lines of the usable inbox comments and open PRs in `texts`; None when there is nothing to say, a `not read`
+    section when an input is unusable (never shown as no items, R1-02)."""
+    unread = "## PR results\nnot read (an input is unusable, see the problems above)"
+    if "inbox-comments.json" not in texts or "open-prs.json" not in texts:
+        return unread
+    try:
+        prs = json.loads(texts["open-prs.json"])
+        comments = _flat(json.loads(texts["inbox-comments.json"]))
+    except json.JSONDecodeError:
+        return unread
+    if not isinstance(prs, list):
+        return unread
+    mine = [c for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
+    mine.sort(key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
+    lines = []
+    for pr in prs:
+        if not isinstance(pr, dict) or not isinstance(pr.get("number"), int):
+            continue
+        line = results_line(pr, [c for c in mine if _issue_number(c) == pr["number"]])
+        if line:
+            lines.append(line)
+    return "## PR results\n" + "\n".join(lines) if lines else None
+
+
 def digest(dest, fetch_notes=(), follow=None):
     """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
     dest = Path(dest)
@@ -437,6 +540,9 @@ def digest(dest, fetch_notes=(), follow=None):
             sections.append("## Inbox\nnot read (collab_inbox.py failed, see the problems above)")
 
     hits = accident_part(texts, since, problems, sections, data, follow)
+    results = results_section(texts)
+    if results:
+        sections.append(results)
 
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]

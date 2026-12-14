@@ -101,7 +101,7 @@ beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });
     for (const uid of [ALICE, BOB, CAROL, EVE, RITA, DAN, TOM, FRED])
         clients.set(uid, h.connect(env, uid));
-});
+}, h.SETUP_TIMEOUT);
 
 afterAll(async () => {
     await env.cleanup();
