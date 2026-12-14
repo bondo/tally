@@ -50,7 +50,7 @@ class FirestoreAccountLists internal constructor(
         householdId: String,
     ): Boolean {
         val shared =
-            listed(uid, SHARED_WITH, householdId) { failure ->
+            listed(uid, "sharedWith", householdId) { failure ->
                 emptyList<DocumentSnapshot>().takeIf { failure.code == PERMISSION_DENIED }
             } ?: return false
         return shared
@@ -83,7 +83,7 @@ class FirestoreAccountLists internal constructor(
         if (auth.currentUser?.uid != uid) return null
         val db = session.firestore()
         return try {
-            val lists = started { db.collection(LISTS).whereEqualTo(field, value).get(Source.SERVER) }.await()
+            val lists = started { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }.await()
             started { db.waitForPendingWrites() }.await()
             lists.documents
         } catch (e: FirebaseFirestoreException) {
@@ -91,14 +91,13 @@ class FirestoreAccountLists internal constructor(
         }
     }
 
-    /** Delete list's flag (Update list shape 4, queued), then its pass once the server holds the flag. */
+    /**
+     * Delete list's flag (Update list shape 4, queued), then its pass once the server holds the flag; on the instance a
+     * sign-out terminated the flag is a failed task (`started`), so the pass ends [ListDeletion.Left].
+     */
     private suspend fun delete(list: DocumentReference): Boolean {
-        val flag =
-            try {
-                list.update(mapOf(ListDeletePass.DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
-            } catch (expected: IllegalStateException) {
-                return false // the instance a sign-out terminated
-            }
+        val flagged = mapOf(ListDeletePass.DELETING to true, "updatedAt" to FieldValue.serverTimestamp())
+        val flag = started { list.update(flagged) }
         afterStep(PassStep.FLAG)
         return ListDeletePass(list, afterStep).run { flag.await() } == ListDeletion.Deleted
     }
@@ -153,7 +152,7 @@ class FirestoreAccountLists internal constructor(
     ) {
         val named = mutableMapOf<DocumentReference, Set<String>>()
         for (field in listOf(CREATED_BY, UPDATED_BY)) {
-            val found = started { list.collection(ITEMS).whereEqualTo(field, uid).get(Source.SERVER) }.await()
+            val found = started { list.collection("items").whereEqualTo(field, uid).get(Source.SERVER) }.await()
             found.documents.forEach { named[it.reference] = named[it.reference].orEmpty() + field }
         }
         for (page in named.entries.chunked(PAGE)) {
@@ -173,12 +172,8 @@ class FirestoreAccountLists internal constructor(
 
         /** The first pass and up to two more, each after a page that failed because an item changed or went. */
         const val PASSES = 3
-        private const val LISTS = "lists"
-        private const val ITEMS = "items"
         private const val CREATED_BY = "createdBy"
         private const val UPDATED_BY = "updatedBy"
-        private const val SHARED_WITH = "sharedWith"
-        private const val UPDATED_AT = "updatedAt"
     }
 }
 
