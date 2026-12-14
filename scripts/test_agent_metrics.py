@@ -2285,6 +2285,18 @@ class UnrowedTests(unittest.TestCase):
         code, out, err = self.run_unrowed([reply("session_a", "COMPLETED", "reviewer", "2.50")], comments=[[]])
         self.assertEqual((code, out, err), (0, "session_a | reviewer | 2.50\n", ""))
 
+    def test_an_other_session_wrapped_reply_is_read_like_bare_json(self):
+        """R1-03 of #911: unrowed reads its replies through load_reply (#906), the real layout with the JSON indented."""
+        bare = json.dumps(reply("session_a", "COMPLETED", "reviewer", "2.50"))
+        wrapped = ('<other-session nonce="n0nce123" untrusted="true">\nOnly the closing tag carrying this block\'s nonce ends it:\n'
+                   f'    {bare}\n</other-session nonce="n0nce123">\n')
+        self.assertEqual(self.run_unrowed([wrapped], comments=[[]]), self.run_unrowed([bare], comments=[[]]))
+        self.assertEqual(self.run_unrowed([wrapped], comments=[[]])[:2], (0, "session_a | reviewer | 2.50\n"))
+        broken = wrapped.replace("n0nce123\">\n", "other\">\n").replace('nonce="n0nce123" ', 'nonce="n0nce123" ', 1)
+        code, out, err = self.run_unrowed([broken], comments=[[]])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("r0.json", err)
+
     def test_an_idle_session_with_no_row_is_listed(self):
         self.assertEqual(self.run_unrowed([reply("session_a", "IDLE")], comments=[[]])[:2], (0, "session_a | implementer | 1.25\n"))
 
