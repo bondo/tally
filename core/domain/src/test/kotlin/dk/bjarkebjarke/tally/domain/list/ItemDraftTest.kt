@@ -83,6 +83,36 @@ class ItemDraftTest :
             check(release = "", reRelease = "2000") shouldBe ItemDraftCheck.Valid(ItemFields("Alien", null, 2000))
         }
 
+        test("property: each year's error is that of its own text alone, whatever the other holds") {
+            val texts =
+                Arb.element(
+                    "",
+                    " ",
+                    "x",
+                    "1899",
+                    "1900",
+                    "2000",
+                    "2076",
+                    "2077",
+                    "99999999999",
+                    "+2000",
+                    " 2001 ",
+                )
+            checkAll(texts, texts) { r, rr ->
+                val both = ItemDraft.check(ListKind.COLLECTION, "Alien", r, rr, CURRENT)
+                val onlyRelease = ItemDraft.check(ListKind.COLLECTION, "Alien", r, "", CURRENT)
+                val onlyReRelease = ItemDraft.check(ListKind.COLLECTION, "Alien", "", rr, CURRENT)
+
+                fun errorsOf(c: ItemDraftCheck) = (c as? ItemDraftCheck.Invalid)?.errors
+                errorsOf(both)?.releaseYear shouldBe errorsOf(onlyRelease)?.releaseYear
+                errorsOf(both)?.reReleaseYear shouldBe errorsOf(onlyReRelease)?.reReleaseYear
+                if (both is ItemDraftCheck.Valid) {
+                    both.fields.releaseYear shouldBe (onlyRelease as ItemDraftCheck.Valid).fields.releaseYear
+                    both.fields.reReleaseYear shouldBe (onlyReRelease as ItemDraftCheck.Valid).fields.reReleaseYear
+                }
+            }
+        }
+
         test("a re-release before the release is allowed (OQ-19)") {
             check(release = "2010", reRelease = "1990") shouldBe ItemDraftCheck.Valid(ItemFields("Alien", 2010, 1990))
         }

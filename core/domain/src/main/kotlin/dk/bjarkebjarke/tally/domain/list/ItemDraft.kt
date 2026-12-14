@@ -76,9 +76,11 @@ object ItemDraft {
         currentYear: Int,
     ): YearRead {
         val trimmed = Validation.normalizedName(text)
-        if (trimmed.isEmpty()) return YearRead.None
         val year = if (trimmed.all { it in '0'..'9' }) trimmed.toIntOrNull() else null
-        val error = if (year == null) YearError.OutOfRange else ListValidation.year(year, currentYear)
-        return if (error != null || year == null) YearRead.Wrong(YearError.OutOfRange) else YearRead.Set(year)
+        return when {
+            trimmed.isEmpty() -> YearRead.None
+            year == null -> YearRead.Wrong(YearError.OutOfRange)
+            else -> ListValidation.year(year, currentYear)?.let { YearRead.Wrong(it) } ?: YearRead.Set(year)
+        }
     }
 }
