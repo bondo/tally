@@ -15,7 +15,6 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     `CodeQL` summary check and the `analyze (...)` runs on <sha> report no new alerts (a queued, unreadable or other-titled summary, a failure or annotations
     refuse; owner decisions #490 7355439423 item 1 and #520 7369209055; see codeql_case_problem);
   * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused);
-  * no closing keyword (close/fix/resolve and their -s/-d forms) sits directly before an issue number or URL in the title, body or commits;
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
   * main has not changed, since the merge base of the PR head and main (at or before what its CI saw), any file the PR also changes (a rename's old name and a
     delete count, on either side): "Require branches to be up to date" stays off (DECISIONS MG4), so this is what catches a main that moved under
@@ -117,10 +116,6 @@ WRAPPER_PROPS = "gradle/wrapper/gradle-wrapper.properties"
 PIN_LINE_RE = re.compile(r"^(\s*(?:-\s+)?uses:\s*[\w.-]+/[\w./-]+)@[0-9a-f]{40}\s*(?:#.*)?$")
 WRAPPER_LINE_RE = re.compile(
     r"^(?:distributionUrl=https\\://services\.gradle\.org/distributions/gradle-[\w.-]+-(?:bin|all)\.zip|distributionSha256Sum=[0-9a-f]{64})$"
-)
-CLOSING_RE = re.compile(
-    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b[:\s]+(?:[\w.-]+/[\w.-]+#\d+|#\d+|https?://(?:www\.)?github\.com/[\w.-]+/[\w.-]+/issues/\d+)",
-    re.I,
 )
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 NEW_PIN_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<repo>[\w.-]+/[\w.-]+)(?:/[\w./-]+)?@(?P<sha>[0-9a-f]{40})\s*(?:#(?P<comment>.*))?$")
@@ -785,17 +780,10 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, t
     why_not = codeql_case_problem(api, repo, sha) if state == "unstable" else "behind, conflicting, blocked or checks not green"
     if state != "clean" and why_not:
         problems.append(f"mergeable_state is {state}, not clean ({why_not})")  # unstable keeps this prefix, so STATE_WAIT_RE still waits
-    texts = {"title": pr.get("title") or "", "body": pr.get("body") or ""}
     commits, files = api.pages(f"repos/{repo}/pulls/{n}/commits"), api.pages(f"repos/{repo}/pulls/{n}/files")
     for what, got, field in (("commits", commits, "commits"), ("files", files, "changed_files")):
         if len(got) != pr.get(field):
             problems.append(f"the API listed {len(got)} {what} but the PR has {pr.get(field)}: list truncated, cannot check them all")
-    for i, c in enumerate(commits):
-        texts[f"commit {i + 1}"] = c["commit"]["message"]
-    for where, text in texts.items():
-        m = CLOSING_RE.search(text)
-        if m:
-            problems.append(f"closing keyword in {where}: {m.group(0)!r} (rephrase, e.g. 'see issue N')")
     problems += file_problems(kind, files, resolve)
     problems += sign_off_problems(api, repo, pr["base"]["ref"], sha, kind, files)
     if kind == "general" and any("docs/tasks.toml" in (f["filename"], f.get("previous_filename")) for f in files):

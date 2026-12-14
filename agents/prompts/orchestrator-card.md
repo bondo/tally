@@ -57,8 +57,8 @@ you do not remember.
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
-    pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash, closing
-    keywords and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
+    pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash
+    and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
     from a clean checkout of `origin/main` (7412178313 item 1). An owner-only PR first needs its record: your own
     low-risk `batch approval:` record, only the line `approve_facts.py --low-risk` prints when it passes on the head (owner-only paths only
     app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or `risk:high`; 7680868799), or for a Dependabot bump the 7412178313 item 2 note until the owner decides, else one approver session per wake for all

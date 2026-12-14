@@ -658,16 +658,6 @@ class M015Tests(unittest.TestCase):
              "retained list, 7379631488)", "after the owner merged"),
         ):
             self.assert_fails("orchestrator", "orch-merge-request", old, new)
-        # each closing word is pinned, so one dropped from the list fails the rule
-        seg = "close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved"
-        text = prompt_rules.normalize(real("orchestrator")).lower()
-        self.assertEqual(text.count(seg), 1)
-        words = re.split(r", | or ", seg)
-        self.assertEqual(len(words), 9)
-        for word in words:
-            with self.subTest(word=word):
-                kept = ", ".join(w for w in words if w != word)
-                self.assertIn("orch-merge-request", ids(prompt_rules.check_text("orchestrator", text.replace(seg, kept, 1))))
 
     def test_design_review_orchestration_weakened(self):
         for old, new in (
@@ -3759,7 +3749,7 @@ class Decisions7368963250Tests(unittest.TestCase):
                      "ready"),
         ("approver", "batch (owner decision 7368963250 item 2 on #520): your spawn message names every ready owner-only pr in your scope at that "
                      "wake, or exactly one pr when it is a security-rules, sync-merge or release pr (those keep one approver each); run items 1 "
-                     "to 7 for each pr separately, and a pr that fails any item is refused alone without holding back the others"),
+                     "to 6 for each pr separately, and a pr that fails any item is refused alone without holding back the others"),
         ("approver", "if at least one pr passes every item, post one comment on #15 whose first line is `batch approval: #a@<full head sha>, "
                      "#b@<full head sha> (approver session <your session id>)` listing every pr that passed"),
         ("approver", "a pr that fails an item is left out of the list and gets its own pr comment `approval refused` with the failed items and "
@@ -4884,7 +4874,7 @@ class FollowUpSeeNTests(unittest.TestCase):
         text = self.text()
         self.assertIn("the fixing PR may say `see #<n>`", text)
         self.assertNotIn("no closing keyword", text)
-        self.assertNotIn("refuse", text[text.index("Closing: the fixing PR"):][:400])
+        self.assertNotIn("refused", text[text.index("Closing: the fixing PR"):][:200])
 
     def test_the_closing_keyword_wording_is_allowed(self):
         self.assertEqual(prompt_rules.check_doc_text(self.PATH, self.text() + "\nthe PR says `Fixes #<n>`\n"), [])

@@ -159,8 +159,7 @@ Body template (copy exactly; `.github/` is a protected path, so it is mirrored i
 **Decided by:** <orchestrator or implementer session id>
 ```
 
-Closing: the fixing PR says `see #<n>`, with no closing keyword (the merge gate `scripts/merge_ready.py` and the approver's checklist refuse
-one), and the orchestrator closes the follow-up as completed after the merge (owner decision 7315685273 item 2). Re-deferral to a later milestone changes the `target:` label (no owner OK, owner decision 7325527346); a follow-up older than one milestone is reported to the owner.
+Closing: the fixing PR may say `see #<n>` (a closing keyword is allowed; owner decision 7695898772 item 1), and the orchestrator closes the follow-up as completed after the merge (owner decision 7315685273 item 2). Re-deferral to a later milestone changes the `target:` label (no owner OK, owner decision 7325527346); a follow-up older than one milestone is reported to the owner.
 
 ## 8. Burn-down, queries, state, and files for M0-11
 

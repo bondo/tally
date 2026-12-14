@@ -2,12 +2,12 @@
 """The approver's mechanical facts as PASS/FAIL lines, and the record line with a checked session id (M1-233; candidate 4 of
 docs/proposals/scripts-over-agents.md). It reads and prints; it never merges, posts or edits anything.
 
-Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6 closing keywords, item 7
+Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6
 a `veto #N` comment (its first line) on both state issues, and the shape facts of item 4 (the last round: its kind, its range, whether it covers the
 head, findings above nit still open; each deferral: its issue, labels and `decision` comment). Items 2 (scope) and 4 (the quality of the
 last round) stay with the approver: INFO lines are facts to read, not verdicts, and PASS on every line is not an approval.
 
-Head, checks and closing keywords are merge_ready.py's own functions (imported, not copied). The size is counted with the CI diff guard's
+Head and checks are merge_ready.py's own functions (imported, not copied). The size is counted with the CI diff guard's
 pathspec (SIZE_EXCLUDES; a test compares it with scripts/guards.sh), over the PR files API (additions + deletions).
 
 --low-risk (owner decision 7680868799 item 1, #884): the orchestrator's own record. Items 2 and 4 become PASS/FAIL facts too: every owner-only path is
@@ -231,11 +231,7 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     except merge_ready.ApiError as e:
         problems = [f"checks of {sha[:7]} unreadable: {e}"]
     out.append(("5", "checks", "FAIL" if problems else "PASS", "; ".join(problems) or "every required check succeeded on the head"))
-    texts = {"title": pr.get("title") or "", "body": pr.get("body") or ""}
-    texts.update({f"commit {i + 1}": c["commit"]["message"] for i, c in enumerate(commits)})
-    hits = [f"{where}: {m.group(0)!r}" for where, t in texts.items() if (m := merge_ready.CLOSING_RE.search(t))]
-    out.append(("6", "closing", "FAIL" if hits else "PASS", "; ".join(hits) or "no closing keyword in the title, body or commits"))
-    out.append(("7", "veto", veto, veto_text))
+    out.append(("6", "veto", veto, veto_text))
     comments = api.pages(f"repos/{repo}/issues/{n}/comments")
     rounds = round_facts(api, repo, pr, sha, comments, state_comments, low_risk)
     return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
