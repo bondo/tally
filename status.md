@@ -1041,6 +1041,9 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#901](https://github.com/bondo/tally/issues/901): M2-32.2&#58; the item sheet view model, add with the input left open, the edit's Save, list full (…
+- **PR to merge** [#902](https://github.com/bondo/tally/issues/902): M2-32.3&#58; the add item sheet and the shared name and year fields (part 3 of M2-32)
+- **PR to merge** [#904](https://github.com/bondo/tally/issues/904): M2-40&#58; the AUTH-04 list calls over Firebase, the own-uid anonymise and the own lists' delete, n…
 - **task** M1-FU: waits on M1-240, M1-234, M1-235 +4
 - **task** M1-240: waits on M1-234, M1-235, M1-236
 - **task** M1-235: waits on M1-234
