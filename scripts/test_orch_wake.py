@@ -1186,7 +1186,8 @@ class LockVerdictTests(unittest.TestCase):
 
     def lease_comments(self, *extra):
         """T got the lock by a normal handover (R1-03 of the escalation ruling): its own real-form ack and the release, then the extra comments."""
-        return [self.c(10, f"handover to {self.OTHER}"), self.c(11, self.REAL_ACK.format(s=self.OTHER)), self.c(12, f"handover-released: to {self.OTHER}"), *extra]
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        return [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack), self.c(12, f"handover-released: to {self.OTHER}"), *extra]
 
     def test_a_takeover_outranks_the_ack_that_gave_the_holder_its_lock_once_the_taker_wrote_the_body(self):  # scenario A
         taken = test_state_body.changed("orchestrator.session", self.THIRD)
