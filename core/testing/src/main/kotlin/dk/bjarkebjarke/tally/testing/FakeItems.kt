@@ -36,8 +36,8 @@ class FakeItems(
     private val stored = MutableStateFlow<Map<String, OpenList.Open>>(emptyMap())
     private var tick = 0L
 
-    /** Stubbed till the next commit (test first): no buffer, so a `tryEmit` with a collector waiting fails. */
-    override val denials = MutableSharedFlow<ItemDenial>()
+    /** The denials of the screens' tests (M2-33): `tryEmit` one to tell the collectors of it; hot, as Firestore's. */
+    override val denials = MutableSharedFlow<ItemDenial>(extraBufferCapacity = DENIALS)
 
     /** A list and its items as the server holds them; seeding it again is another phone's change. */
     fun seed(
@@ -182,6 +182,8 @@ class FakeItems(
         stored.write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
     }
 }
+
+private const val DENIALS = 16
 
 private fun MutableStateFlow<Map<String, OpenList.Open>>.write(open: OpenList.Open) =
     update { it + (open.list.id to open) }
