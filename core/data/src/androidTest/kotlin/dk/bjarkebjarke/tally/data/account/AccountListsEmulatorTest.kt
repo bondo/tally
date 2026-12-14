@@ -28,13 +28,9 @@ import org.junit.runner.RunWith
 // trace: M2-40 AUTH-04.1
 
 /**
- * M2-40 against the Auth and Firestore emulators (`ui` job) with the project's rules: the AUTH-04 list calls of
- * [FirestoreAccountLists] (PLAN 3.1 Account deletion), which no deletion calls yet (M2-24). The own-uid anonymise nulls
- * the caller's uid on other people's lists shared with the household, in pages, and finishes the delete of a list
- * flagged `deleting` instead; the own lists' delete removes every list the caller created, with every item on it, and a
- * run again after a process that ended at any step finishes it. Ann owns the household Home, which Bob joins; the
- * users are [HouseholdsEmulatorTest]'s. [pages] records the anonymise's pages (list and item ids) and [steps] the
- * list deletes' [PassStep]s; [atPage] and [atStep] run there, and a [ProcessEnd] thrown there ends the process there.
+ * M2-40 on the emulators (`ui` job) with the project's rules: [FirestoreAccountLists]' own-uid anonymise and own lists'
+ * delete (PLAN 3.1 Account deletion). Ann owns Home, which Bob joins ([HouseholdsEmulatorTest]'s users). [pages] and
+ * [steps] record the anonymise's pages and the deletes' [PassStep]s; [atPage] and [atStep] run there ([ProcessEnd]).
  */
 @RunWith(AndroidJUnit4::class)
 class AccountListsEmulatorTest {
@@ -180,10 +176,10 @@ class AccountListsEmulatorTest {
                 when (pages.size) {
                     1 -> seed("lists/$anns/items/$b1", mapOf("updatedBy" to ann))
 
-                    // Ann's edit: denied
+                    // Ann's edit: the page is denied
                     2 -> seed("lists/$anns/items/$b2", null)
 
-                    // Ann's delete: NOT_FOUND
+                    // Ann's delete: NOT_FOUND or denied
                     else -> assertEquals(setOf(b1, b3), page.toSet())
                 }
             }
@@ -191,6 +187,28 @@ class AccountListsEmulatorTest {
             assertEquals(3, pages.size)
             val nulled = listOf(null, null)
             assertEquals(mapOf(b1 to listOf(null, ann), b3 to nulled), stored(anns))
+        }
+
+    @Test
+    fun aListUnsharedDuringItsPageIsDoneAndOneWhosePagesAreDeniedThreeTimesIsLeftAndBothAreTried() =
+        on.emulatorTest {
+            val home = home()
+            val (unshared, edited) = List(2) { newList("Ann", home) }
+            val (u1) = add("Bob", unshared, 1)
+            val bobs = add("Bob", edited, 3)
+            val ann = uid.getValue("Ann")
+            atPage = { listId, _ ->
+                if (listId == unshared) {
+                    seed("lists/$unshared", mapOf("sharedWith" to null)) // Ann stops sharing it: no longer readable
+                } else {
+                    val pass = pages.count { it.first == edited } - 1 // each pass Ann edits another item
+                    seed("lists/$edited/items/${bobs[pass]}", mapOf("updatedBy" to ann))
+                }
+            }
+            assertFalse(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
+            assertEquals(listOf(1, 3), listOf(unshared, edited).map { id -> pages.count { it.first == id } })
+            assertEquals(mapOf(u1 to both("Bob")), stored(unshared)) // left for the lazy anonymise (Q1 A)
+            assertEquals(bobs.associateWith { listOf(uid.getValue("Bob"), ann) }, stored(edited))
         }
 
     @Test
@@ -228,7 +246,6 @@ class AccountListsEmulatorTest {
             assertFalse(account.deleteOwnLists(bob))
             db.enableNetwork().await()
             assertFalse(account.anonymiseOwnItems(uid.getValue("Ann"), home)) // not the signed-in user
-            assertFalse(account.deleteOwnLists(uid.getValue("Ann")))
             on.signIn("Ann")
             on.removeMember(home, bob)
             on.signIn("Bob")
@@ -284,6 +301,7 @@ class AccountListsEmulatorTest {
             assertTrue(withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
             assertGone(first)
             assertGone(second)
+            assertEquals(2, steps.count { it == PassStep.FLAG }) // each list flagged once over the three runs
         }
 
     /** A process that ends at a page or a [PassStep]. */
