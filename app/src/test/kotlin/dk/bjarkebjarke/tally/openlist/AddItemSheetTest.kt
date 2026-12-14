@@ -247,12 +247,13 @@ class AddItemSheetTest {
     }
 
     @Test
-    @Config(qualifiers = "da", fontScale = 2.0f)
-    fun theYearFieldsStackAtLargeFontScaleSoTheLabelsStayOnOneLine() {
+    @Config(qualifiers = "en-$PHONE", fontScale = 2.0f)
+    fun theYearFieldsStackAtLargeFontScaleEvenInEnglish() {
+        // English fits side by side at 1.0 in this window (above), so only the font scale can make it stack.
         show(state())
-        val name = field("Navn").getBoundsInRoot()
-        val release = field("Udgivelsesår").getBoundsInRoot()
-        val reRelease = field("Genudgivelsesår").getBoundsInRoot()
+        val name = field("Name").getBoundsInRoot()
+        val release = field("Release year").getBoundsInRoot()
+        val reRelease = field("Re-release year").getBoundsInRoot()
         (release.top >= name.bottom) shouldBe true
         (reRelease.top >= release.bottom) shouldBe true
     }
