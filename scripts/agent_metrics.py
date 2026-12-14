@@ -430,7 +430,7 @@ def reply_json_text(text):
         raise ValueError(f"the <other-session> wrapper has no closing {closing}")
     if after.strip():
         raise ValueError("text after the closing </other-session> tag")
-    starts = [m.start() for m in re.finditer(r"^[{\[]", inner, re.M)]
+    starts = [m.start(1) for m in re.finditer(r"^[ \t]*([{\[])", inner, re.M)]
     if not starts:
         raise ValueError("no JSON value inside the <other-session> wrapper")
     rest = inner[starts[0]:]
