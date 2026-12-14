@@ -5,6 +5,7 @@ import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
@@ -28,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -408,25 +410,57 @@ class CountedRacesEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
+    /**
+     * Bob's tick on [listId] after he was removed from Home, denied, with its read-back held (S1-03): once it is asked
+     * for, [between] runs and [answer] answers it. Returns what was classified within [QUIET_MS], with the counts as
+     * the server had them.
+     */
+    private suspend fun heldReadBack(
+        listId: String,
+        between: suspend () -> Unit = {},
+        answer: (TaskCompletionSource<ServerView>) -> Unit = { it.setResult(ServerView.Readable(1, false)) },
+    ): DeniedWrite? {
+        val id = added(listId, "Milk")
+        val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+        val asked = CompletableDeferred<Unit>()
+        val gate = TaskCompletionSource<ServerView>()
+        val held = { _: FirebaseFirestore, _: String, _: String -> gate.task.also { asked.complete(Unit) } }
+        val former = FirestoreFormerMembers(phone2.session, phone2.auth)
+        val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.trySend(it) }
+        bob.offline()
+        assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
+        assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+        bob.db.enableNetwork().await()
+        withTimeout(WAIT_MS) { asked.await() } // the tick was denied and its read-back asked for (S3-01)
+        between()
+        answer(gate)
+        return withTimeoutOrNull(QUIET_MS) { kinds.receive() }.also { on.assertCountsEqualARecount(listId, 1, 0) }
+    }
+
+    // Answered with a state a Rejected tick would be resent on: nothing is classified or sent once the user changed.
     @Test
-    fun aDenialReadBackAfterASignInAsAnotherUserClassifiesAndResendsNothing() =
+    fun aReadBackAnsweredAfterASignInAsAnotherUserClassifiesNothing() =
+        shared { listId -> assertNull(heldReadBack(listId, { phone2.signIn("Cat") })) }
+
+    @Test
+    fun aReadBackAnsweredAfterASignOutOnTheSameInstanceClassifiesNothing() =
+        shared { listId -> assertNull(heldReadBack(listId, { phone2.auth.signOut() })) }
+
+    @Test
+    fun aReadBackAnsweredOnAClearedInstanceForTheSameUserClassifiesNothing() =
+        shared { listId -> assertNull(heldReadBack(listId, { check(phone2.session.clear()) })) }
+
+    // R3-01: only a denied read-back is an unreadable list; one that fails otherwise (no connection) says nothing.
+    @Test
+    fun aReadBackThatFailsUnavailableClassifiesNothing() =
         shared { listId ->
-            val id = added(listId, "Milk")
-            val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
-            val gate = TaskCompletionSource<ServerView>() // the read-back, answered once Cat is signed in
-            val held = { _: FirebaseFirestore, _: String, _: String -> gate.task }
-            val former = FirestoreFormerMembers(phone2.session, phone2.auth)
-            val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.trySend(it) }
-            bob.offline()
-            assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
-            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
-            bob.synced()
-            phone2.signIn("Cat")
-            // A state that a Rejected tick would be resent on: Bob's tick must not be classified, nor sent as Cat.
-            gate.setResult(ServerView.Readable(1, false))
-            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
-            on.assertCountsEqualARecount(listId, 1, 0)
+            val offline = FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
+            assertNull(heldReadBack(listId) { it.setException(offline) })
         }
+
+    @Test
+    fun aHeldReadBackAnsweredForTheSameUserIsClassified() =
+        shared { listId -> assertEquals(DeniedWrite.Rejected, heldReadBack(listId)) }
 
     @Test
     fun aTickOnAListFlaggedForDeleteMeanwhileIsNotResent() =
