@@ -187,6 +187,12 @@ def implementers(data: dict[str, Any], branch: str) -> list[str]:
     return [s["id"] for s in data["sessions"] if s["role"] == "implementer" and s.get("branch") == branch]
 
 
+def covered(data: dict[str, Any], session: dict[str, Any]) -> bool:
+    """Whether a branch row carries the session's expected output: one named like its branch or holding its PR (M1-248)."""
+    branch, pr = session.get("branch"), session.get("pr")
+    return any(b["name"] == branch or (pr is not None and b.get("pr") == pr) for b in data["branches"])
+
+
 def normalize(data: dict[str, Any]) -> list[str]:
     """Fill the omitted row fields in place (an omitted holder is the one implementer on the branch); the errors it cannot fill."""
     errs = []
@@ -208,8 +214,8 @@ def cross_checks(data: dict[str, Any]) -> list[str]:
     """Rules across rows; only called once the shape is valid."""
     errs = normalize(data)
     for i, row in enumerate(data["sessions"]):
-        if "expects" not in row and row["branch"] is None and row["pr"] is None:
-            errs.append(f"sessions[{i}]: needs 'expects' unless it has a branch or a pr (the branch row's disposition carries it)")
+        if "expects" not in row and not covered(data, row):
+            errs.append(f"sessions[{i}]: needs 'expects' or a branch row for its branch or pr (the branch row's disposition carries it)")
     for key, label, name in (("sessions", "session", "id"), ("branches", "branch", "name")):
         seen = [row[name] for row in data[key]]
         errs += [f"duplicate {label} {x}" for x in sorted({x for x in seen if seen.count(x) > 1})]
@@ -287,6 +293,9 @@ def lean(data: dict[str, Any]) -> dict[str, Any]:
 
     out = dict(data)
     out["sessions"] = [row(r, SESSION_ORDER, SESSION_DEFAULTS) for r in data["sessions"]]
+    for r, lean_row in zip(data["sessions"], out["sessions"], strict=True):
+        if covered(data, r):
+            lean_row.pop("expects", None)  # the branch row's disposition carries it (M1-248)
     branches = []
     for r in data["branches"]:
         found = implementers(data, r["name"])

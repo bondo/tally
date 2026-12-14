@@ -162,7 +162,7 @@ class SchemaTest(unittest.TestCase):
         self.assert_error(changed("branches.0.disposition", DELETE), "branches[0]: missing field 'disposition'")
         self.assert_error(changed("orchestrator.depth", DELETE), "orchestrator: missing field 'depth'")
         row = {k: v for k, v in session_row(1).items() if k != "expects"}
-        self.assert_error(changed("sessions", [row]), "sessions[0]: needs 'expects' unless it has a branch or a pr")
+        self.assert_error(changed("sessions", [row]), "sessions[0]: needs 'expects' or a branch row for its branch or pr")
 
     def test_wrong_types(self):
         self.assert_error(changed("orchestrator.depth", "4"), "orchestrator.depth: expected a whole number")
@@ -411,7 +411,8 @@ class LeanTest(unittest.TestCase):
         want = state_body.load(body(data))
         for row in want["sessions"]:
             row.pop("checked")  # render drops the legacy field (M1-248)
-            row.pop("expects")  # and the expects a branch row covers (every row here has its branch)
+            if state_body.covered(want, row):
+                row.pop("expects")  # and the expects a branch row covers
         self.assertEqual(state_body.load(out), want)
         self.assertEqual(state_body.render(out), out)
 
@@ -496,7 +497,7 @@ class SlimTest(unittest.TestCase):
 
     def test_a_session_with_neither_branch_pr_nor_expects_is_invalid(self):
         row = {"id": "session_01A", "role": "implementer", "spawned": "2026-11-24T15:47Z", "status": "running"}
-        self.assertIn("sessions[0]: needs 'expects' unless it has a branch or a pr", errors(body(changed("sessions", [row]))))
+        self.assertIn("sessions[0]: needs 'expects' or a branch row for its branch or pr", errors(body(changed("sessions", [row]))))
         self.assertIn("needs 'expects'", errors(body(changed("sessions", [dict(row, tasks=["M1-99"])]))))
 
     def test_an_old_row_with_expects_and_checked_still_validates(self):
@@ -514,8 +515,8 @@ class SlimTest(unittest.TestCase):
         bare = session_row(3, "orchestrator")
         data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [covered, by_pr, bare]))
         out = state_body.render(body(data))
-        rows = [ln for ln in out[out.index("```json"):].splitlines() if ln.strip().startswith('{"id"')]
-        self.assertEqual(len(rows), 3)
+        rows = [ln for ln in out[out.index("```json"):].splitlines() if ln.strip().startswith('{"id": "session_')]
+        self.assertEqual(len(rows), 3, rows)
         for row in rows[:2]:
             self.assertNotIn('"expects"', row)
             self.assertNotIn('"checked"', row)
