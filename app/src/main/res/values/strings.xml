@@ -241,6 +241,9 @@
     <string name="item_sheet_full">This list is full</string>
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
+    <string name="open_list_menu">List menu</string>
+    <string name="open_list_rename">Rename list</string>
+    <string name="rename_list_confirm">Rename</string>
     <string name="item_sheet_edit_title">Edit item</string>
     <string name="item_sheet_have_it">I have it</string>
     <string name="item_sheet_cancel">Cancel</string>

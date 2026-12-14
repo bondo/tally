@@ -117,7 +117,7 @@ beforeAll(async () => {
     carol = h.connect(env, CAROL);
     frank = h.connect(env, FRANK);
     gus = h.connect(env, GUS);
-});
+}, h.SETUP_TIMEOUT);
 
 afterAll(async () => {
     await env.cleanup();
