@@ -27,8 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
-import dk.bjarkebjarke.tally.domain.list.ItemDraftErrors
-import dk.bjarkebjarke.tally.domain.list.ListKind
 
 /** The item sheets' typed text: the name and the two year fields as typed (M2-32.3). */
 internal data class ItemSheetText(
@@ -37,14 +35,10 @@ internal data class ItemSheetText(
     val reReleaseYear: String,
 )
 
-/** What the add sheet shows (wireframes 07 and 23); [maxYear] is the year error's largest year (L15). */
+/** What the add sheet shows (wireframes 07 and 23): the shared fields and the list-full flag (L8). */
 internal data class AddItemSheetState(
-    val kind: ListKind,
-    val text: ItemSheetText,
-    val errors: ItemDraftErrors?,
-    val duplicateHint: Boolean,
+    val fields: ItemFieldsState,
     val listFull: Boolean,
-    val maxYear: Int,
 )
 
 internal data class AddItemSheetActions(
@@ -85,7 +79,7 @@ internal fun AddItemSheet(
                 style = MaterialTheme.typography.headlineSmall,
             )
             ItemFields(
-                ItemFieldsState(state.kind, state.text, state.errors, state.duplicateHint, state.maxYear),
+                state.fields,
                 ItemFieldsActions(actions.onName, actions.onReleaseYear, actions.onReReleaseYear, actions.onAdd),
                 focus,
             )

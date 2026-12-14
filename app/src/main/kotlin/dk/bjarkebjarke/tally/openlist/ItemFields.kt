@@ -61,26 +61,8 @@ internal fun ItemFields(
         NameField(state, actions, nameFocus, hasYears)
         if (hasYears) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.m)) {
-                YearField(
-                    R.string.item_sheet_release_year,
-                    state.text.releaseYear,
-                    state.errors?.releaseYear,
-                    state.maxYear,
-                    ImeAction.Next,
-                    actions.onReleaseYear,
-                    actions.onLast,
-                    Modifier.weight(1f),
-                )
-                YearField(
-                    R.string.item_sheet_re_release_year,
-                    state.text.reReleaseYear,
-                    state.errors?.reReleaseYear,
-                    state.maxYear,
-                    ImeAction.Done,
-                    actions.onReReleaseYear,
-                    actions.onLast,
-                    Modifier.weight(1f),
-                )
+                YearField(state, actions, reRelease = false, Modifier.weight(1f))
+                YearField(state, actions, reRelease = true, Modifier.weight(1f))
             }
         }
     }
@@ -121,19 +103,19 @@ private fun nameSupport(
 
 @Composable
 private fun YearField(
-    @StringRes label: Int,
-    value: String,
-    error: YearError?,
-    maxYear: Int,
-    ime: ImeAction,
-    onChange: (String) -> Unit,
-    onLast: () -> Unit,
+    state: ItemFieldsState,
+    actions: ItemFieldsActions,
+    reRelease: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val errorText = error?.let { stringResource(R.string.item_sheet_year_range, ListValidation.MIN_YEAR, maxYear) }
+    val error = if (reRelease) state.errors?.reReleaseYear else state.errors?.releaseYear
+    val range = stringResource(R.string.item_sheet_year_range, ListValidation.MIN_YEAR, state.maxYear)
+    val errorText = range.takeIf { error != null }
+    val label = if (reRelease) R.string.item_sheet_re_release_year else R.string.item_sheet_release_year
+    val ime = if (reRelease) ImeAction.Done else ImeAction.Next
     OutlinedTextField(
-        value,
-        onChange,
+        if (reRelease) state.text.reReleaseYear else state.text.releaseYear,
+        if (reRelease) actions.onReReleaseYear else actions.onReleaseYear,
         modifier.semantics { if (errorText != null) error(errorText) },
         label = { Text(stringResource(label)) },
         isError = errorText != null,
@@ -141,7 +123,7 @@ private fun YearField(
         supportingText = { Text(errorText ?: stringResource(R.string.item_sheet_optional)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ime),
-        keyboardActions = KeyboardActions(onDone = { onLast() }),
+        keyboardActions = KeyboardActions(onDone = { actions.onLast() }),
     )
 }
 

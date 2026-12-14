@@ -42,7 +42,10 @@ class AddItemSheetTest {
         kind: ListKind = ListKind.COLLECTION,
         text: ItemSheetText = ItemSheetText("", "", ""),
         errors: ItemDraftErrors? = null,
-    ) = AddItemSheetState(kind, text, errors, duplicateHint = false, listFull = false, maxYear = 2076)
+    ) = AddItemSheetState(ItemFieldsState(kind, text, errors, duplicateHint = false, maxYear = 2076), listFull = false)
+
+    private fun AddItemSheetState.withFields(change: ItemFieldsState.() -> ItemFieldsState) =
+        copy(fields = fields.change())
 
     private fun show(state: AddItemSheetState) =
         compose.setContent {
@@ -92,7 +95,7 @@ class AddItemSheetTest {
     @Test
     @Config(qualifiers = "en")
     fun theLargestYearFollowsTheArgumentNotAFixedNumber() {
-        show(state(errors = none.copy(releaseYear = YearError.OutOfRange)).copy(maxYear = 2080))
+        show(state(errors = none.copy(releaseYear = YearError.OutOfRange)).withFields { copy(maxYear = 2080) })
         compose.onNodeWithText("Use a year from 1900 to 2080").assertIsDisplayed()
     }
 
@@ -120,7 +123,7 @@ class AddItemSheetTest {
     @Test
     @Config(qualifiers = "en")
     fun theDuplicateHintIsShownQuietlyAndAddStaysEnabled() {
-        show(state(text = ItemSheetText("Candle", "", "")).copy(duplicateHint = true))
+        show(state(text = ItemSheetText("Candle", "", "")).withFields { copy(duplicateHint = true) })
         compose.onNodeWithText("Already in this list").assertIsDisplayed()
         compose.onNodeWithText("Add").assertIsEnabled()
         compose.onNodeWithText("Add").performClick()
