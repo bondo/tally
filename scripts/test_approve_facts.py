@@ -189,12 +189,23 @@ class Rounds(unittest.TestCase):
         self.assertEqual(next(f[2] for f in facts(deferral_world()) if f[1] == "deferral R1-01"), "PASS")
 
     def test_deferral_matches_only_a_follow_up_that_names_this_pr(self):  # #919: R1-02 matched #908, PR #904's R1-02
-        for name, source in (("another PR", "**Source:** PR #904, review round 1"), ("a longer number", "**Source:** PR #70"), ("none", "")):
+        for name, source in (("another PR", "**Source:** PR #904, review round 1"), ("a longer number", "**Source:** PR #70"), ("none", ""),
+                             ("PR named off the Source line", "**Source:** PR #904, review round 1\n**Problem:** same gap as PR #7 had"),
+                             ("Source not at a line start", "see **Source:** PR #7")):
             with self.subTest(name):
                 fs = facts(deferral_world(source=source))
                 self.assertEqual(fact(fs, "4", "deferral R1-01")[0], "FAIL")
                 self.assertIn("PR #7", fact(fs, "4", "deferral R1-01")[1])
         self.assertEqual(fact(facts(deferral_world(source="**Source:** PR #7, review round 2")), "4", "deferral R1-01")[0], "PASS")
+
+    def test_a_later_decision_for_another_pr_does_not_remove_this_prs_link(self):  # R1-02 of #929
+        d = deferral_world(link=False)
+        comments = d[f"repos/{REPO}/issues/7/comments"]
+        d[f"repos/{REPO}/issues/7/comments"] = [*comments, {"id": 3, "author_association": "OWNER", "body": "decision: defer R1-01 -> #60 (target M2)"}]
+        d[f"repos/{REPO}/issues/60"] = {"number": 60, "labels": [{"name": "follow-up"}], "body": "**Source:** PR #904"}
+        self.assertEqual(fact(facts(d), "4", "deferral R1-01")[0], "PASS")
+        d[f"repos/{REPO}/issues/52"] = dict(d[f"repos/{REPO}/issues/52"], body="**Source:** PR #904")
+        self.assertEqual(fact(facts(d), "4", "deferral R1-01")[0], "FAIL", "no follow-up names this PR")
 
     def test_an_open_finding_linked_to_another_prs_follow_up_stays_open(self):
         found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}]
