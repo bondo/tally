@@ -1455,7 +1455,7 @@ RULES = (
             r"pr body \(orchestration §6\.4, §7\.5\)", r"refresh the pr description", r"review table from the findings comments",
             r"when a batch closes and before the pr is declared ready", r"no \"still to do\" or \"not yet reviewed\"",
         ),
-        "implementers refresh the PR body at batch close and before ready, (§6.4, §7.5)",
+        "implementers refresh the PR body at batch close and before ready (§6.4, §7.5)",
     ),
     Rule(
         "dr-rubric", ("design-reviewer",),
@@ -2772,7 +2772,7 @@ DOC_RULES = (
             r"implementer has pushed, without waiting for ci\. the implementer does not wait in a loop for ci after every fix push; it checks with "
             r"`scripts/verify\.sh`, pushes and ends its turn\. ci must be green on the head before the pr is marked ready \(§7\.5\) and before "
             r"the merge request; a red ci is diagnosed at once \(§7\.4\) and fixed in the next push\. this bullet is the home of the rule",
-            r"\(4\) ci is green on the pr head \(§7\.1\)",
+            r"\(3\) ci is green on the pr head \(§7\.1\)",
             r"marks a draft pr ready after clean review rounds and with ci green on the head \(§7\.1\)",
             r"wait for `scripts/verify\.sh` with a monitor/until-loop and do not end the turn while it runs; do not loop-wait for ci after every fix push "
             r"\(reviews start on push, §7\.1\)",

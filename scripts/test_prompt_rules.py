@@ -817,12 +817,6 @@ class M015Tests(unittest.TestCase):
         row = tasks.parse((ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8")).by_id["M0.5-15"]
         self.assertEqual(row.status, "done")
 
-    def test_no_closing_keyword_before_an_issue_number_in_the_new_text(self):  # CLAUDE.md-level rule of ORCHESTRATION 7.5 (3)
-        for role in ROLES:
-            self.assertNotRegex(
-                prompt_rules.normalize(real(role)),
-                r"\b(close[sd]?|fix(es|ed)?|resolve[sd]?)\s+#\d+", role)
-
     def test_cli_fails_when_the_design_reviewer_prompt_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp) / "prompts"
@@ -3045,7 +3039,7 @@ class SpeedWordingTests(unittest.TestCase):
     def test_orchestration_has_one_home_for_the_push_rule_and_the_other_sections_link_to_it(self):
         norm = prompt_rules.normalize(self.doc("docs/ORCHESTRATION.md"))
         self.assertIn(self.PUSH_BULLET.lower(), norm.lower())
-        for old in (self.PUSH_BULLET, "(4) CI is green on the PR head (§7.1)",
+        for old in (self.PUSH_BULLET, "(3) CI is green on the PR head (§7.1)",
                     "marks a draft PR ready after clean review rounds and with CI green on the head (§7.1)",
                     "do not loop-wait for CI after every fix push (reviews start on push, §7.1)",
                     "After every fix push do not wait in a loop for CI: the reviewer starts on your push (ORCHESTRATION §7.1)"):
@@ -4874,7 +4868,7 @@ class FollowUpSeeNTests(unittest.TestCase):
         text = self.text()
         self.assertIn("the fixing PR may say `see #<n>`", text)
         self.assertNotIn("no closing keyword", text)
-        self.assertNotIn("refused", text[text.index("Closing: the fixing PR"):][:200])
+        self.assertNotIn("refuse", text[text.index("Closing: the fixing PR"):][:400])
 
     def test_the_closing_keyword_wording_is_allowed(self):
         self.assertEqual(prompt_rules.check_doc_text(self.PATH, self.text() + "\nthe PR says `Fixes #<n>`\n"), [])
