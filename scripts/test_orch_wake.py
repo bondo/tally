@@ -937,6 +937,47 @@ class ResultsLineTests(unittest.TestCase):
             self.assertIn("changes_requested", line)
             self.assertIn("ready_nits_only", line)
 
+    def test_each_verdict_is_attributed_to_the_kind_of_its_finding_ids(self):  # R2-01
+        primary = findings_text(rnd=2, verdict="changes_requested", findings=[finding("R2-01", "major")])
+        second = findings_text(rnd=2, verdict="ready_nits_only", findings=[finding("S2-01", "nit")])
+        _, out, _ = self.wake([(12, primary), (12, second)])
+        (line,) = self.results(out)
+        self.assertIn("verdict=R:changes_requested,S:ready_nits_only", line)
+
+    def test_a_round_whose_only_ids_are_second_reviewer_ids_shows_only_the_s_kind(self):  # R2-01
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="ready_nits_only", findings=[finding("S2-01", "minor")]))])
+        (line,) = self.results(out)
+        self.assertIn("verdict=S:ready_nits_only", line)
+        self.assertNotIn("R:", line)
+
+    def test_a_round_without_ids_takes_the_kind_of_its_worker_result_role_or_a_question_mark(self):  # R2-01
+        clean = findings_text(rnd=2, verdict="ready")
+        _, out, _ = self.wake([(12, clean + result_text(role="second-reviewer"))])
+        self.assertIn("verdict=S:ready", self.results(out)[0])
+        _, out, _ = self.wake([(12, clean)])
+        self.assertIn("verdict=?:ready", self.results(out)[0])
+
+    def test_a_finding_listed_in_both_comments_of_a_round_is_counted_once(self):  # R2-02
+        both = [finding("S1-01", "minor")]
+        _, out, _ = self.wake([(12, findings_text(rnd=2, findings=[finding("R2-01", "major"), *both])),
+                               (12, findings_text(rnd=2, findings=both))])
+        (line,) = self.results(out)
+        self.assertIn("open blocker=0 major=1 minor=1 nit=0", line)
+        self.assertIn("above_nit=R2-01,S1-01", line)
+
+    def test_a_finding_open_in_one_comment_and_fixed_in_the_other_counts_as_open(self):  # R2-02
+        _, out, _ = self.wake([(12, findings_text(rnd=2, findings=[finding("S1-01", "minor")])),
+                               (12, findings_text(rnd=2, findings=[finding("S1-01", "minor", "fixed")]))])
+        self.assertIn("minor=1", self.results(out)[0])
+
+    def test_card_and_orchestration_describe_the_merged_line(self):  # R2-03
+        root = Path(__file__).resolve().parent.parent
+        for rel in ("agents/prompts/orchestrator-card.md", "docs/ORCHESTRATION.md"):
+            text = (root / rel).read_text(encoding="utf-8")
+            self.assertNotIn("newest WORKER-RESULT", text, rel)
+            self.assertIn("each WORKER-RESULT session", text, rel)
+            self.assertIn("only comments since", text, rel)
+
     def test_a_primary_in_progress_is_not_hidden_by_a_finished_second_reviewer(self):  # R1-01
         primary = findings_text(rnd=2, findings=[finding("R2-01", "major")], prefix="ROUND IN PROGRESS\n")
         second = findings_text(rnd=2, verdict="ready_nits_only")
