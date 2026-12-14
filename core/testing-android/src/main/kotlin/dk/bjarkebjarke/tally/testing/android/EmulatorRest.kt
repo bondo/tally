@@ -8,6 +8,10 @@ import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * M2-50: the REST calls of the Firebase emulators of the `ui` job (`firebase emulators:exec --only auth,firestore`,
@@ -95,6 +99,42 @@ object EmulatorRest {
             Caller("Firestore", ADMIN),
         )
     }
+
+    /**
+     * As [seedDocument], with typed [fields]: a String, Boolean, Long or Int, a [Date] (a timestamp) or null. Any other
+     * type fails the test, so a seeded shape never holds a value this helper guessed at.
+     */
+    fun seedFields(
+        path: String,
+        fields: Map<String, Any?>,
+        port: Int = FIRESTORE_PORT,
+    ) {
+        val values = JSONObject()
+        fields.forEach { (name, value) -> values.put(name, typed(value)) }
+        send(
+            "PATCH",
+            URL("http://$HOST:$port/v1/projects/$PROJECT_ID/databases/(default)/documents/$path"),
+            JSONObject().put("fields", values),
+            "Seeding $path",
+            Caller("Firestore", ADMIN),
+        )
+    }
+
+    private fun typed(value: Any?): JSONObject =
+        when (value) {
+            null -> JSONObject().put("nullValue", JSONObject.NULL)
+            is String -> JSONObject().put("stringValue", value)
+            is Boolean -> JSONObject().put("booleanValue", value)
+            is Int -> JSONObject().put("integerValue", value.toString())
+            is Long -> JSONObject().put("integerValue", value.toString())
+            is Date -> JSONObject().put("timestampValue", timestamp(value))
+            else -> error("Cannot seed a ${value::class.java.simpleName}")
+        }
+
+    private fun timestamp(date: Date): String =
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(date)
 
     /** Whom a REST call is for: the emulator [service] it names when unreachable, and its `Authorization` header. */
     internal class Caller(

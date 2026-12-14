@@ -5,10 +5,10 @@ The MCP session tools cannot be called from a script, so the sweep subagent make
                                         whose bucket is not completed, one per line, each once
   session_sweep.py lines REPLY_JSON...  the sweep lines from the saved get_session replies (completed ones are kept), sorted by
                                         bucket, then the count line
+A file is bare JSON or one <other-session nonce="N"> block around it (#906; the preamble and the closing tag are dropped).
 A file that is not valid JSON or has not the expected shape is an error naming it: exit 1, nothing printed.
 """
 
-import json
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -27,7 +27,7 @@ class SweepError(Exception):
 
 def load(path):
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal)
+        return agent_metrics.load_reply(path)
     except OSError as e:
         raise SweepError(f"{path}: cannot read ({e.strerror})") from e
     except ValueError as e:

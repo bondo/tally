@@ -413,6 +413,41 @@ def _money(x):
     return f"{'-' if x < 0 and cents else ''}{cents // 100}.{cents % 100:02d}"
 
 
+WRAPPER_OPEN = re.compile(r'<other-session\s+nonce="([^"\s]+)"[^>]*>')
+
+
+def reply_json_text(text):
+    """The JSON text of one saved MCP reply (#906): bare JSON as it is, or one <other-session nonce="N" ...> block around a
+    prose preamble and one JSON value, closed by </other-session nonce="N">, unwrapped. Raises ValueError for any other shape
+    (no matching closing nonce, text after the closing tag, no JSON or more than one value inside)."""
+    body = text.strip()
+    opening = WRAPPER_OPEN.match(body)
+    if not opening:
+        return text
+    closing = f'</other-session nonce="{opening.group(1)}">'
+    inner, found, after = body[opening.end():].partition(closing)
+    if not found:
+        raise ValueError(f"the <other-session> wrapper has no closing {closing}")
+    if after.strip():
+        raise ValueError("text after the closing </other-session> tag")
+    starts = [m.start(1) for m in re.finditer(r"^[ \t]*([{\[])", inner, re.M)]
+    if not starts:
+        raise ValueError("no JSON value inside the <other-session> wrapper")
+    rest = inner[starts[0]:]
+    try:
+        _, end = json.JSONDecoder().raw_decode(rest)
+    except ValueError as e:
+        raise ValueError(f"the JSON inside the <other-session> wrapper is not valid ({e})") from None
+    if rest[end:].strip():
+        raise ValueError("more than one JSON value inside the <other-session> wrapper")
+    return rest[:end]
+
+
+def load_reply(path):
+    """json.loads of one saved reply file (floats as Decimal), unwrapped by reply_json_text; raises OSError or ValueError."""
+    return json.loads(reply_json_text(Path(path).read_text(encoding="utf-8")), parse_float=Decimal)
+
+
 def _load_comments(path):
     """The comments of one saved gh api JSON file (a list, or a list of pages), or raises ValueError."""
     try:
@@ -1006,7 +1041,7 @@ def session_row_main(argv):
             return 1
         meta = {**figures, **{k: v for k, v in meta.items() if k in figures and v}, **{k: v for k, v in meta.items() if k not in figures}}
     try:
-        reply = json.loads(Path(args.reply).read_text(encoding="utf-8"), parse_float=Decimal)
+        reply = load_reply(args.reply)
     except OSError as e:
         print(f"{args.reply}: cannot read ({e.strerror})", file=sys.stderr)
         return 1
@@ -1175,7 +1210,7 @@ ROLE_TAG = re.compile(r"^role:(.+)$")
 def _load_replies(path):
     """[(id, status, role, cost text)] of one saved get_session reply file (an object or a list of them), or raises ValueError."""
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal)
+        data = load_reply(path)
     except OSError as e:
         raise ValueError(f"{path}: cannot read ({e.strerror})") from None
     except ValueError as e:

@@ -56,7 +56,7 @@ class FirestoreHouseholdStart(
     private suspend fun facts(uid: String): HouseholdFacts? {
         val db = session.firestore()
         val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-        val householdId = user.getString(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
+        val householdId = user.stringOrNull(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
         val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
         return household(db, householdId)?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
     }
@@ -70,7 +70,7 @@ class FirestoreHouseholdStart(
             val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
             when (val state = names.remember(householdId, stateOf(doc))) {
                 is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
-                HouseholdState.Gone -> doc.getString(OWNER_UID)?.let(HouseholdDoc::Tombstone)
+                HouseholdState.Gone -> doc.stringOrNull(OWNER_UID)?.let(HouseholdDoc::Tombstone)
                 HouseholdState.Failed -> null
             }
         } catch (expected: FirebaseFirestoreException) {

@@ -1,0 +1,149 @@
+package dk.bjarkebjarke.tally.data.household
+
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import java.util.Date
+
+/**
+ * M2-60: the catalogue of the Firestore shapes older builds wrote (PLAN 3.1: a PR that changes a stored shape adds
+ * the old one here and carries the label `test:upgrade`). Each shape lists every document it seeds, so a shape is
+ * only what is written here, never what today's app would have written.
+ */
+internal data class OldShape(
+    val id: String,
+    val since: String,
+    val docs: Map<String, Map<String, Any?>>,
+) {
+    /** Seeds every document of the shape past the rules (the Firestore emulator's admin access). */
+    fun seed() = docs.forEach { (path, fields) -> EmulatorRest.seedFields(path, fields) }
+}
+
+private val EPOCH = Date(1_700_000_000_000L)
+
+/** A household of before M2-15: no `inviteWindow`, `invitesInWindow` or `countedInvite`; [owner] is its only member. */
+internal fun noCapKeys(
+    hid: String,
+    owner: String,
+) = OldShape(
+    id = "household-without-cap-keys",
+    since = "before M2-15",
+    docs =
+        mapOf(
+            "households/$hid" to
+                mapOf(
+                    "name" to "Home",
+                    "createdBy" to owner,
+                    "createdAt" to EPOCH,
+                    "ownerUid" to owner,
+                    "deleted" to false,
+                ),
+            "households/$hid/members/$owner" to
+                mapOf("role" to "owner", "displayName" to "Ann", "joinedAt" to EPOCH),
+            "users/$owner" to mapOf("householdId" to hid, "name" to "Ann"),
+        ),
+)
+
+/** A tombstone of before M2-16: it keeps `createdBy`; [member] still has a member doc and the stale `householdId`. */
+internal fun tombstoneKeepingCreator(
+    hid: String,
+    owner: String,
+    member: String,
+) = OldShape(
+    id = "tombstone-keeping-created-by",
+    since = "before M2-16",
+    docs =
+        mapOf(
+            "households/$hid" to
+                mapOf(
+                    "name" to "",
+                    "createdBy" to owner,
+                    "createdAt" to EPOCH,
+                    "ownerUid" to owner,
+                    "deleted" to true,
+                ),
+            "households/$hid/members/$member" to
+                mapOf("role" to "member", "displayName" to "Bob", "joinedAt" to EPOCH),
+            "users/$member" to mapOf("householdId" to hid, "name" to "Bob"),
+        ),
+)
+
+/** A users doc of before M1-39: a household and no `name`. */
+internal fun userWithoutName(
+    hid: String,
+    uid: String,
+) = OldShape(
+    id = "users-doc-without-name",
+    since = "before M1-39",
+    docs =
+        mapOf(
+            "households/$hid" to
+                mapOf(
+                    "name" to "Home",
+                    "createdBy" to uid,
+                    "createdAt" to EPOCH,
+                    "ownerUid" to uid,
+                    "deleted" to false,
+                ),
+            "households/$hid/members/$uid" to
+                mapOf("role" to "owner", "displayName" to "Ann", "joinedAt" to EPOCH),
+            "users/$uid" to mapOf("householdId" to hid),
+        ),
+)
+
+/**
+ * A removed member as every build since the first Play internal build writes it: a marker, no member doc and a stale
+ * `householdId`.
+ */
+internal fun removedMarker(
+    hid: String,
+    owner: String,
+    removed: String,
+) = OldShape(
+    id = "removed-marker-with-stale-household-id",
+    since = "first Play internal build",
+    docs =
+        noCapKeys(hid, owner).docs +
+            mapOf(
+                "households/$hid/removed/$removed" to mapOf("removedAt" to EPOCH),
+                "users/$removed" to mapOf("householdId" to hid, "name" to "Bob"),
+            ),
+)
+
+/** A household doc whose `deleted` is a string: not in the catalogue as a shape any build wrote; a defined error. */
+internal fun wrongTypeDeleted(
+    hid: String,
+    owner: String,
+) = OldShape(
+    id = "wrong-type-deleted",
+    since = "never written by a build (negative case)",
+    docs =
+        noCapKeys(hid, owner).docs +
+            mapOf(
+                "households/$hid" to
+                    mapOf("name" to "Home", "createdBy" to owner, "ownerUid" to owner, "deleted" to "no"),
+            ),
+)
+
+/** A users doc whose `householdId` and `name` are numbers: not a shape any build wrote; a defined error. */
+internal fun wrongTypeUser(
+    hid: String,
+    uid: String,
+) = OldShape(
+    id = "wrong-type-users-doc",
+    since = "never written by a build (negative case)",
+    docs = noCapKeys(hid, uid).docs + mapOf("users/$uid" to mapOf("householdId" to 7L, "name" to 5L)),
+)
+
+/** A live household doc the rules let a member read, whose `name` is a number: no build wrote it; a defined error. */
+internal fun wrongTypeName(
+    hid: String,
+    owner: String,
+) = OldShape(
+    id = "wrong-type-household-name",
+    since = "never written by a build (negative case)",
+    docs =
+        noCapKeys(hid, owner).docs +
+            mapOf(
+                "households/$hid" to
+                    mapOf("name" to 5L, "createdBy" to owner, "ownerUid" to owner, "deleted" to false),
+            ),
+)

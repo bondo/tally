@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.account
 
 import com.google.firebase.auth.FirebaseAuth
+import dk.bjarkebjarke.tally.data.household.stringOrNull
 import dk.bjarkebjarke.tally.data.household.usersDoc
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.start.NameState
@@ -22,7 +23,7 @@ class FirestoreNameState(
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     override fun saved(): Flow<Boolean> =
-        usersDoc(session, auth) { _, doc -> doc.getString(NAME) != null }
+        usersDoc(session, auth) { _, doc -> doc.stringOrNull(NAME) != null }
             .map { it == true }
             .distinctUntilChanged()
 }

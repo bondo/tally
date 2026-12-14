@@ -65,7 +65,7 @@ class FirestoreHouseholds(
         val db = session.firestore()
         return try {
             val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-            membership(user.getString(HOUSEHOLD_ID), user.getString("name")) { displayName ->
+            membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
                 val household = db.collection(HOUSEHOLDS).document()
                 val fields = mapOf("createdBy" to uid, "createdAt" to NOW, OWNER_UID to uid, "deleted" to false)
                 val owner = mapOf("role" to "owner", "displayName" to displayName, "joinedAt" to NOW)
@@ -99,7 +99,7 @@ class FirestoreHouseholds(
             val code = Invites.newCode(householdId, random)
             val expiresAt = Timestamp(Date(Invites.expiresAt(clock())))
             val invite = mapOf(HOUSEHOLD_ID to householdId, "createdBy" to uid, "expiresAt" to expiresAt)
-            val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.getString("name"))
+            val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.stringOrNull("name"))
             val opens = Invites.opensWindow(household.getTimestamp(INVITE_WINDOW)?.toDate()?.time, clock())
             counting.write(householdId, code, fields, opens)
         } catch (expected: FirebaseFirestoreException) {
@@ -155,7 +155,7 @@ class FirestoreHouseholds(
         val householdId = Invites.householdId(code)
         return try {
             val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-            membership(user.getString(HOUSEHOLD_ID), user.getString("name")) { displayName ->
+            membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
                 val member = mapOf("role" to "member", "displayName" to displayName, "joinedAt" to NOW)
                 started {
                     db
