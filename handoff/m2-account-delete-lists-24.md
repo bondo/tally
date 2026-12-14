@@ -13,7 +13,9 @@ the household delete and the delete of every own list after leaving, before `use
 - Verifier self-review: S1-01 minor, S1-02..S1-05 nits fixed in the next commit; S1-06, S1-07 nits kept (below).
 
 ## Next (in order)
-1. Open the draft PR (labels are the orchestrator's); post the WORKER-RESULT on the PR. Then review rounds.
+1. Draft PR #923 is open (label area:sync-merge; WORKER-RESULT posted). Next: the review rounds' fixes; a full
+   `scripts/verify.sh` before ready (the last full run was on a9c9684, before the self-review fixes); then delete
+   this file in the final commit.
 
 ## Decisions made
 - The anonymise runs only for a live household (plain member before the leave, last member before Delete household,
