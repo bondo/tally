@@ -10,6 +10,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import javax.inject.Inject
 
 /**
@@ -20,7 +23,8 @@ class AndroidConnectivity
     @Inject
     constructor(
         @ApplicationContext context: Context,
-    ) : Connectivity {
+    ) : Connectivity,
+        ConnectivityUpdates {
         private val manager = context.getSystemService(ConnectivityManager::class.java)
 
         override fun isOnline(): Boolean {
@@ -28,6 +32,9 @@ class AndroidConnectivity
             return capabilities.hasCapability(NET_CAPABILITY_INTERNET) &&
                 capabilities.hasCapability(NET_CAPABILITY_VALIDATED)
         }
+
+        // Stub for the failing-test commit (M2-35): the real one follows.
+        override fun updates(): Flow<Boolean> = emptyFlow()
     }
 
 @Module
