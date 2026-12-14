@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -33,10 +34,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,12 +121,15 @@ class CountedRacesEmulatorTest {
             db.waitForPendingWrites().await()
         }
 
-        /** Once its denials were classified as [expected] (any order), none more so far, and its resends answered. */
+        /**
+         * Once its denials were classified as [expected] (any order) and its resends answered, with none more for
+         * [QUIET_MS]: long enough for a further denial's read-back, so a resend beyond the bound would show.
+         */
         suspend fun classified(vararg expected: DeniedWrite) {
             val got = withTimeout(WAIT_MS) { expected.map { kinds.receive() } }
             assertEquals(expected.sorted(), got.sorted())
             db.waitForPendingWrites().await()
-            assertTrue(kinds.tryReceive().isFailure)
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
         }
 
         /** The counts of the [copy] and then the open list once they are [itemCount] and [haveCount]. */
@@ -372,6 +377,22 @@ class CountedRacesEmulatorTest {
         }
 
     @Test
+    fun anEditAndATickOfAnItemAnotherPhoneDeletedAreSupersededAndRemoved() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            val opened = ann.shows { it.size == 1 }.single()
+            ann.offline()
+            assertEquals(ItemSave.Saved, ann.items.save(listId, opened, ItemFields("Oat milk"), false))
+            assertEquals(ItemTick.Queued, ann.items.setHave(listId, id, true))
+            assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
+            bob.synced()
+            // Both of Ann's are denied: her tick is a later change of the item than her edit; it alone is ItemRemoved.
+            ann.synced()
+            ann.classified(DeniedWrite.Superseded, DeniedWrite.ItemRemoved)
+            assertCountsEqualARecount(listId, 0, 0)
+        }
+
+    @Test
     fun aTickOnAListFlaggedForDeleteMeanwhileIsNotResent() =
         shared { listId ->
             val id = added(listId, "Milk")
@@ -387,6 +408,7 @@ class CountedRacesEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val QUIET_MS = 3_000L
         const val SEEDED = CountedWrites.MAX_ITEMS - 1
         const val PAGE = 400 // a commit takes at most 500 writes
         val FALSE: JSONObject = JSONObject().put("booleanValue", false)
