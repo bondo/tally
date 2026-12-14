@@ -78,6 +78,7 @@ private class Server(
     var deletedElsewhere = false // the last member's other phone deletes the household just before this one does
     var crashAfter: String? = null
     var named = true
+    var anonymiseCalls = 0 // every call, a denied one too, which writes nothing (R1-01)
     var ownLists = true
     var refused = emptySet<String>()
     var readCount = 0
@@ -174,7 +175,10 @@ private class Server(
     override suspend fun anonymiseOwnItems(
         uid: String,
         householdId: String,
-    ) = !named || ME !in members || deleted || write("anonymise") { named = false }
+    ): Boolean {
+        anonymiseCalls++
+        return !named || ME !in members || deleted || write("anonymise") { named = false }
+    }
 
     override suspend fun deleteOwnLists(uid: String) = !ownLists || write("deleteOwnLists") { ownLists = false }
 
@@ -262,6 +266,8 @@ class DeleteAccountTest :
                         phone.steps shouldBe SIGNED_IN + start.second + GONE + SIGNED_OUT
                         phone.server.accountGone()
                         phone.marker.saved shouldBe null
+                        // A member of the live household only: removed or under a tombstone, not even a denied call.
+                        phone.server.anonymiseCalls shouldBe if ("anonymise" in start.second) 1 else 0
                     }
                 }
             }
