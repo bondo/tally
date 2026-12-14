@@ -12,8 +12,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
  * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is. [onAddItem] and
- * [onEditItem] (the id of the tapped row) are the item sheets' entries (M2-32). [offline] shows the offline banner
- * (SYNC-01).
+ * [onEditItem] (the id of the tapped row) are the item sheets' entries (M2-32); [onRename] gets the
+ * list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2). [offline] shows the offline banner (SYNC-01).
  */
 @Composable
 fun OpenListRoute(
@@ -22,6 +22,7 @@ fun OpenListRoute(
     onBack: () -> Unit,
     onAddItem: () -> Unit = {},
     onEditItem: (String) -> Unit = {},
+    onRename: (String) -> Unit = {},
     offline: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
@@ -43,6 +44,7 @@ fun OpenListRoute(
         onEditItem = onEditItem,
         onAddItem = onAddItem,
         onShowOnlyMissing = model::showOnlyMissing,
+        onRename = onRename,
         offline = offline,
     )
 }

@@ -33,6 +33,8 @@ import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
+import dk.bjarkebjarke.tally.openlist.RenameListRoute
+import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
     private val createListModel: CreateListViewModel by viewModels()
     private val openListModel: OpenListViewModel by viewModels()
     private val offlineBannerModel: OfflineBannerViewModel by viewModels()
+    private val renameListModel: RenameListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -133,11 +136,17 @@ class MainActivity : ComponentActivity() {
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 // The add and edit sheets are M2-32's: its PR fills these two callbacks.
-                openList = {
-                    id,
-                    onBack,
-                    ->
-                    OpenListRoute(openListModel, id, onBack, onAddItem = {}, onEditItem = {}, offline = offline)
+                openList = { id, onBack ->
+                    OpenListRoute(
+                        openListModel,
+                        id,
+                        onBack,
+                        onAddItem = {},
+                        onEditItem = {},
+                        onRename = { renameListModel.open(id, it) },
+                        offline = offline,
+                    )
+                    RenameListRoute(renameListModel, id)
                 },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },

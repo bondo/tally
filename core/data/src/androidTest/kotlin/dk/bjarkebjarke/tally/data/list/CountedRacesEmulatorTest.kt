@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
@@ -31,8 +32,10 @@ import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -52,6 +55,7 @@ import java.time.ZoneOffset
 
 // trace: M2-20.1 SYNC-02.2
 // trace: M2-20.2
+// trace: M2-20.2.1
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -61,7 +65,7 @@ import java.time.ZoneOffset
  * recount of its items on the server (`count()` aggregates), and in the races on open lists each phone's copy and
  * open list show them; the 2,001st item's race checks the server and the ListFull answers. M2-20.2: each denied
  * batch is classified (M2-06's DeniedWrite) as the races and the tests after them make each kind, then dropped,
- * or resent.
+ * or resent; M2-20.2.1: or told of, on the phone's Items.denials (ItemRemoved, ListFull, AccessLost), each once.
  */
 @RunWith(AndroidJUnit4::class)
 class CountedRacesEmulatorTest {
@@ -84,8 +88,8 @@ class CountedRacesEmulatorTest {
     }
 
     /**
-     * A phone: its Firestore instance, its [items], what its open list, the test's [listId], shows, and the [kinds] of
-     * its denials.
+     * A phone: its Firestore instance, its [items], what its open list, the test's [listId], shows, the [kinds] of its
+     * denials and the [denials] its items told of.
      */
     private class Phone(
         val session: FirestoreSession,
@@ -97,6 +101,7 @@ class CountedRacesEmulatorTest {
                 kinds.trySend(it)
             }
         val open = MutableStateFlow<OpenList>(OpenList.Loading)
+        val denials = MutableStateFlow<List<ItemDenial>>(emptyList())
         val db get() = session.firestore()
         var listId = ""
 
@@ -136,6 +141,12 @@ class CountedRacesEmulatorTest {
             db.waitForPendingWrites().await()
             assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
         }
+
+        /**
+         * The denials this phone's items told of, once there are [count]; with none, those so far, which after a
+         * [classified] are all: a denial is told of before it is classified.
+         */
+        suspend fun toldOf(count: Int = 0) = withTimeout(WAIT_MS) { denials.first { it.size >= count } }
 
         /** The counts of the [copy] and then the open list once they are [itemCount] and [haveCount]. */
         suspend fun counts(
@@ -177,6 +188,12 @@ class CountedRacesEmulatorTest {
         bobUid = phone2.signIn("Bob")
         both.forEach { it.listId = listId }
         val shown = mutableListOf<Job>()
+        both.forEach { phone ->
+            shown +=
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    phone.items.denials.collect { phone.denials.value += it }
+                }
+        }
         if (open) {
             both.forEach { phone -> shown += launch { phone.items.open(listId).collect { phone.open.value = it } } }
         }
@@ -228,9 +245,10 @@ class CountedRacesEmulatorTest {
             both.forEach { assertEquals(ItemTick.Queued, it.items.setHave(listId, id, true)) }
             // Ann's tick lands; Bob's counts a tick the server's item has already: denied as a whole.
             both.forEach { it.synced() }
-            bob.classified(DeniedWrite.Benign) // the server holds what Bob wanted: not resent
+            bob.classified(DeniedWrite.Benign) // the server holds what Bob wanted: neither resent nor told of
             assertCountsEqualARecount(listId, 1, 1)
             both.forEach { phone -> phone.shows { it.single().have } }
+            assertEquals(emptyList<ItemDenial>(), bob.toldOf())
         }
 
     @Test
@@ -311,9 +329,12 @@ class CountedRacesEmulatorTest {
             both.forEach { it.offline() }
             val adds = both.map { it.items.add(listId, ItemFields("Last")) }
             assertEquals(listOf(ItemAdd.Added::class, ItemAdd.Added::class), adds.map { it::class })
-            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, a full list (M2-20.2.1 tells of it).
+            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, and his phone tells of the full list.
             both.forEach { it.synced() }
             bob.classified(DeniedWrite.ListFull)
+            val bobs = (adds.last() as ItemAdd.Added).id
+            assertEquals(listOf(ItemDenial(listId, bobs, DeniedWrite.ListFull)), bob.toldOf(1))
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
             assertCountsEqualARecount(listId, CountedWrites.MAX_ITEMS.toLong(), 0, open = false)
             val last =
                 ann.db
@@ -346,6 +367,7 @@ class CountedRacesEmulatorTest {
             ann.classified(DeniedWrite.Stale)
             assertCountsEqualARecount(listId, 0, 0)
             both.forEach { phone -> phone.shows { it.isEmpty() } }
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
         }
 
     @Test
@@ -362,6 +384,7 @@ class CountedRacesEmulatorTest {
             val back = on.read("lists/$listId/items/$id")
             assertEquals(listOf("Milk", null), listOf(back["name"], back["createdBy"]))
             on.assertCountsEqualARecount(listId, 1, 0)
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
         }
 
     @Test
@@ -379,10 +402,11 @@ class CountedRacesEmulatorTest {
                 FirebaseEmulator.restoreProjectRules()
             }
             assertCountsEqualARecount(listId, 1, 0)
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf()) // dropped: the listener shows the server's state
         }
 
     @Test
-    fun anEditAndATickOfAnItemAnotherPhoneDeletedAreSupersededAndRemoved() =
+    fun anEditAndATickOfAnItemAnotherPhoneDeletedTellOfTheRemovedItemOnce() =
         shared { listId ->
             val id = added(listId, "Milk")
             val opened = ann.shows { it.size == 1 }.single()
@@ -391,76 +415,113 @@ class CountedRacesEmulatorTest {
             assertEquals(ItemTick.Queued, ann.items.setHave(listId, id, true))
             assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
             bob.synced()
-            // Both of Ann's are denied: her tick is a later change of the item than her edit; it alone is ItemRemoved.
+            // Both of Ann's are denied: her tick is a later change of the item than her edit; it alone tells of it.
             ann.synced()
             ann.classified(DeniedWrite.Superseded, DeniedWrite.ItemRemoved)
+            assertEquals(listOf(ItemDenial(listId, id, DeniedWrite.ItemRemoved)), ann.toldOf(1))
             assertCountsEqualARecount(listId, 0, 0)
         }
 
     @Test
-    fun aTickQueuedBeforeThePhonesUserWasRemovedIsAccessLost() =
+    fun aTickQueuedBeforeThePhonesUserWasRemovedTellsOfTheLostList() =
         shared { listId ->
             val id = added(listId, "Milk")
             bob.offline()
             assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, true))
             assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
-            // Bob's tick is denied, and his phone can no longer read the list (SYNC-02).
+            // Bob's tick is denied, and his phone can no longer read the list: SYNC-02's message.
             bob.synced()
             bob.classified(DeniedWrite.AccessLost)
+            assertEquals(listOf(ItemDenial(listId, id, DeniedWrite.AccessLost)), bob.toldOf(1))
             on.assertCountsEqualARecount(listId, 1, 0)
+            // Hot (R1-02): a collector that comes later, a screen opened again, is not told of it again.
+            assertNull(withTimeoutOrNull(QUIET_MS) { bob.items.denials.first() })
         }
+
+    /** What a [heldReadBack] classified within [QUIET_MS], and what its items told of, of the item [id]. */
+    private class Held(
+        val id: String,
+        val kind: DeniedWrite?,
+        val told: List<ItemDenial>,
+    ) {
+        fun nothing() = assertEquals(null to emptyList<ItemDenial>(), kind to told)
+    }
 
     /**
      * Bob's tick on [listId] after he was removed from Home, denied, with its read-back held (S1-03): once it is asked
-     * for, [between] runs and [answer] answers it. Returns what was classified within [QUIET_MS], with the counts as
-     * the server had them.
+     * for, [between] runs and [answer] answers it. Returns what was classified and told of ([Held]), with the counts
+     * as the server had them.
      */
     private suspend fun heldReadBack(
         listId: String,
         between: suspend () -> Unit = {},
         answer: (TaskCompletionSource<ServerView>) -> Unit = { it.setResult(ServerView.Readable(1, false)) },
-    ): DeniedWrite? {
-        val id = added(listId, "Milk")
-        val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
-        val asked = CompletableDeferred<Unit>()
-        val gate = TaskCompletionSource<ServerView>()
-        val held = { _: FirebaseFirestore, _: String, _: String -> gate.task.also { asked.complete(Unit) } }
-        val former = FirestoreFormerMembers(phone2.session, phone2.auth)
-        val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.trySend(it) }
-        bob.offline()
-        assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
-        assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
-        bob.db.enableNetwork().await()
-        withTimeout(WAIT_MS) { asked.await() } // the tick was denied and its read-back asked for (S3-01)
-        between()
-        answer(gate)
-        return withTimeoutOrNull(QUIET_MS) { kinds.receive() }.also { on.assertCountsEqualARecount(listId, 1, 0) }
-    }
+    ): Held =
+        coroutineScope {
+            val id = added(listId, "Milk")
+            val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+            val asked = CompletableDeferred<Unit>()
+            val gate = TaskCompletionSource<ServerView>()
+            val held = { _: FirebaseFirestore, _: String, _: String -> gate.task.also { asked.complete(Unit) } }
+            val former = FirestoreFormerMembers(phone2.session, phone2.auth)
+            val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.trySend(it) }
+            val told = MutableStateFlow<List<ItemDenial>>(emptyList())
+            val telling = launch(start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told.value += it } }
+            bob.offline()
+            assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
+            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+            bob.db.enableNetwork().await()
+            withTimeout(WAIT_MS) { asked.await() } // the tick was denied and its read-back asked for (S3-01)
+            between()
+            answer(gate)
+            val kind = withTimeoutOrNull(QUIET_MS) { kinds.receive() } // a denial is told of before it is classified
+            telling.cancel()
+            on.assertCountsEqualARecount(listId, 1, 0)
+            Held(id, kind, told.value)
+        }
 
     // Answered with a state a Rejected tick would be resent on: nothing is classified or sent once the user changed.
     @Test
     fun aReadBackAnsweredAfterASignInAsAnotherUserClassifiesNothing() =
-        shared { listId -> assertNull(heldReadBack(listId, { phone2.signIn("Cat") })) }
+        shared { listId -> heldReadBack(listId, { phone2.signIn("Cat") }).nothing() }
 
     @Test
     fun aReadBackAnsweredAfterASignOutOnTheSameInstanceClassifiesNothing() =
-        shared { listId -> assertNull(heldReadBack(listId, { phone2.auth.signOut() })) }
+        shared { listId -> heldReadBack(listId, { phone2.auth.signOut() }).nothing() }
 
     @Test
     fun aReadBackAnsweredOnAClearedInstanceForTheSameUserClassifiesNothing() =
-        shared { listId -> assertNull(heldReadBack(listId, { check(phone2.session.clear()) })) }
+        shared { listId -> heldReadBack(listId, { check(phone2.session.clear()) }).nothing() }
 
     // R3-01: only a denied read-back is an unreadable list; one that fails otherwise (no connection) says nothing.
     @Test
     fun aReadBackThatFailsUnavailableClassifiesNothing() =
         shared { listId ->
             val offline = FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
-            assertNull(heldReadBack(listId) { it.setException(offline) })
+            heldReadBack(listId) { it.setException(offline) }.nothing()
         }
 
     @Test
     fun aHeldReadBackAnsweredForTheSameUserIsClassified() =
-        shared { listId -> assertEquals(DeniedWrite.Rejected, heldReadBack(listId)) }
+        shared { listId ->
+            val held = heldReadBack(listId)
+            assertEquals(DeniedWrite.Rejected to emptyList<ItemDenial>(), held.kind to held.told)
+        }
+
+    // S1-01, R1-02: a denied read-back is a lost list, told of for its user only, never for whoever signed in since.
+    @Test
+    fun aDeniedReadBackAnsweredAfterASignInAsAnotherUserTellsOfNothing() =
+        shared { listId -> heldReadBack(listId, { phone2.signIn("Cat") }) { it.setException(denied()) }.nothing() }
+
+    @Test
+    fun aDeniedReadBackAnsweredForTheSameUserTellsOfTheLostListOnce() =
+        shared { listId ->
+            val held = heldReadBack(listId) { it.setException(denied()) }
+            assertEquals(DeniedWrite.AccessLost, held.kind)
+            assertEquals(listOf(ItemDenial(listId, held.id, DeniedWrite.AccessLost)), held.told)
+        }
+
+    private fun denied() = FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
 
     @Test
     fun aTickOnAListFlaggedForDeleteMeanwhileIsNotResent() =
@@ -469,9 +530,10 @@ class CountedRacesEmulatorTest {
             bob.offline()
             assertEquals(ItemTick.Queued, bob.items.setHave(listId, id, true))
             EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
-            // A list being deleted (M2.md L4) is one the phones no longer show: its denial is not resent.
+            // A list being deleted (M2.md L4) is one the phones no longer show: its denial is told of, not resent.
             bob.synced()
             bob.classified(DeniedWrite.AccessLost)
+            assertEquals(listOf(ItemDenial(listId, id, DeniedWrite.AccessLost)), bob.toldOf(1))
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 

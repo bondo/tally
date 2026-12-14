@@ -35,7 +35,7 @@ you do not remember.
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; the comments since the handover stay as written): run it from the tasks ref. The digest's `## Drift` section carries `drift` (an unavailable section is a PROBLEM line, never no drift); run `drift` by hand only for a digest whose Drift section is not available (§4.4 for
    how a status changes).
-5. Collect results, cheapest first (§7.3): PR comments (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
+5. Collect results, cheapest first (§7.3): the digest's `## PR results` line per open PR first (each WORKER-RESULT session, the highest findings round merged over its finished comments with each verdict as `R:` or `S:` kind, open counts, `ROUND IN PROGRESS`, `HEAD MOVED`, `UNPARSED <id>`; it covers only comments since `Inbox since:`, so a round with only an `S:` or only an `R:` verdict may be half-read); read a PR comment only when that line does not explain the state (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
    then `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
 6. Stalls and failures (§7.4): diagnose at once, one `send_message` nudge, respawn from `handoff/<branch>.md`. A
    limit failure is not a stall (§7.7.3). After two failed or stalled sessions in a row read both, log an
@@ -57,8 +57,8 @@ you do not remember.
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
-    pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash, closing
-    keywords and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
+    pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash
+    and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
     from a clean checkout of `origin/main` (7412178313 item 1). An owner-only PR first needs its record: your own
     low-risk `batch approval:` record, only the line `approve_facts.py --low-risk` prints when it passes on the head (owner-only paths only
     app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or `risk:high`; 7680868799), or for a Dependabot bump the 7412178313 item 2 note until the owner decides, else one approver session per wake for all
