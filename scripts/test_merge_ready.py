@@ -1152,6 +1152,17 @@ class OwnerBatchTests(unittest.TestCase):
             with self.subTest(name):
                 self.refused(self.with_pr(self.LR_OK, files, labels), r"low-risk")
 
+    def test_a_low_risk_record_gets_generals_content_checks_and_a_golden_its_label(self):  # R2-01 and R1-01 of #894
+        alias, golden = file_entry("app/src/main/res/values/aliases.xml"), file_entry("app/src/test/screenshots/A_en_light.png")
+        api = self.with_pr(self.LR_OK, [self.FAKE, alias])
+        api.data[f"repos/{REPO}/contents/{alias['filename']}?ref={M2}"] = {
+            "content": base64.b64encode(b'<resources><item name="backup_rules" type="xml">@xml/open</item></resources>').decode()}
+        self.refused(api, r"low-risk record: .*xml resource alias")
+        draft = file_entry("docs/PLAN.md", patch="@@ -1,2 +1 @@\n-Status: working draft; not owner-approved (see issue #15).\n # Plan")
+        self.refused(self.with_pr(self.LR_OK, [self.FAKE, draft]), r"low-risk record: .*working draft")
+        self.refused(self.with_pr(self.LR_OK, [self.FAKE, golden]), r"low-risk record: .*golden-update")
+        self.merged(self.with_pr(self.LR_OK, [self.FAKE, golden], ("golden-update",)))
+
     def test_a_dependabot_bump_keeps_the_7412_record(self):  # orchestrator on #894: unchanged until the owner decides (7412178313 item 2)
         old = "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7412178313 item 2)"
         pin = file_entry(".github/workflows/ci.yml", patch=f"@@ -1 +1 @@\n-      - uses: actions/checkout@{'a' * 40} # v4\n"

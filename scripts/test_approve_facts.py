@@ -272,7 +272,7 @@ class LowRisk(unittest.TestCase):
 
     def test_scope_passes_low_risk_owner_only_paths(self):
         for name in ("app/src/main/kotlin/other/pkg/A.kt", "app/src/test/screenshots/A_en_light.png", "docs/diagram.svg", "docs/tasks.toml",
-                     f"core/testing/src/main/{KT}/testing/More.kt", f"app/src/main/{KT}/ui/Screen.kt", "docs/notes.md"):
+                     f"core/testing/src/main/{KT}/testing/More.kt", f"app/src/main/{KT}/ui/Screen.kt"):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world([entry(name, "+val x = 1")])), "2", "low-risk scope")[0], "PASS")
 
@@ -295,6 +295,14 @@ class LowRisk(unittest.TestCase):
                         ("no patch", entry(f"app/src/main/{KT}/ui/Big.kt"))):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world([f])), "2", "low-risk scope")[0], "FAIL")
+
+    def test_generals_content_checks_fail_the_scope(self):  # R2-01 of #894: the record merges as owner-batch, which skips them
+        alias = entry("app/src/main/res/values/aliases.xml", "+<item/>")
+        xml = {f"repos/{REPO}/contents/{alias['filename']}?ref={HEAD}": {
+            "content": base64.b64encode(b'<resources><item name="r" type="xml">@xml/open</item></resources>').decode()}}
+        self.assertEqual(fact(lr(lr_world([alias], **xml)), "2", "low-risk scope")[0], "FAIL")
+        draft = entry("docs/PLAN.md", "@@ -1,2 +1 @@\n-Status: working draft; not owner-approved (see issue #15).\n # Plan")
+        self.assertIn("working draft", fact(lr(lr_world([draft])), "2", "low-risk scope")[1])
 
     def test_labels_risk_high_and_the_three_areas_fail(self):
         for labels, want in ((("risk:high",), "FAIL"), (("area:security-rules",), "FAIL"), (("area:sync-merge",), "FAIL"), (("area:release",), "FAIL"),
