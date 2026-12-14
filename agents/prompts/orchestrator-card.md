@@ -26,10 +26,11 @@ you do not remember.
    reminder does one `rate_limit_info` read: if it still shows a limit or a 5-hour warning, record the event
    and end the turn (owner messages are still answered); if the read no longer shows a limit or a 5-hour
    warning, run §7.7.4 at once.
-2. Lock check (§5.3): read the state comments since your own last `Updated:`. If the body's `Orchestrator:`
-   line does not name you and a winning claim names another session, post `lock-lost`, delete the triggers
-   you created and stop. An ack for your own handover is not a loss: do §5.1 steps 7 and 8. Otherwise renew
-   your lease with `Updated:`.
+2. Lock check (§5.3): `python3 -I scripts/orch_wake.py --me <your session id>` prints it first, from the state comments it fetches:
+   `LOCK: held`, `LOCK: lost to <session> (comment <id>)` (exit 4), `LOCK: not named ...`, or `LOCK: holder <session> presumed dead if
+   not working (Updated <age>)` (then `get_session` on it is yours to read), and the cadence as `CHECK-IN: 45 min` or `3 h`. On a loss
+   post `lock-lost`, delete the triggers you created and stop. An ack for your own handover is not a loss: do §5.1 steps 7 and 8.
+   Otherwise renew your lease with `Updated:`.
 3. State (§3, §3.4): read the body, then the comments since the last `handover`. Run `scripts/state_body.py
    validate --comments N` on it; a `rotate:` line is a handover-boundary job (§3.5, §5.4). Write state with `scripts/state_body.py
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).

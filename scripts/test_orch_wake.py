@@ -1138,7 +1138,7 @@ class LockVerdictTests(unittest.TestCase):
 
     def test_no_claim_and_not_named_is_not_a_win(self):
         state = test_state_body.changed("orchestrator.session", self.OTHER)
-        lines, lost = self.verdict([], state=state)
+        lines, lost = self.verdict([], state=state, now="2026-11-23T07:00:00Z")
         self.assertFalse(lost)
         self.assertEqual(len(lines), 1)
         self.assertTrue(lines[0].startswith("LOCK: not named"), lines)
@@ -1146,7 +1146,7 @@ class LockVerdictTests(unittest.TestCase):
 
     def test_a_stale_holder_that_is_not_me_prints_the_presumed_dead_age(self):
         state = test_state_body.changed("orchestrator.session", self.OTHER)
-        stale = self.verdict([self.c(10, f"handover-ack: {self.ME}")], state=state, now="2026-11-23T11:00:00Z")  # 4 h 50 m, a running row
+        stale = self.verdict([], state=state, now="2026-11-23T11:00:00Z")  # 4 h 50 m, a running row
         self.assertIn(f"LOCK: holder {self.OTHER} presumed dead if not working (Updated 4 h 50 min)", stale[0])
         fresh = self.verdict([], state=state, now="2026-11-23T07:00:00Z")  # 50 min with work in flight
         self.assertFalse([x for x in fresh[0] if "presumed dead" in x])
@@ -1180,8 +1180,7 @@ class LockVerdictCliTests(unittest.TestCase):
     def test_me_prints_held_and_the_cadence_first(self):
         code, out, _ = self.wake([], "--me", test_state_body.S1)
         self.assertEqual(code, 0, out)
-        head = out.split("\n\n")[0]
-        self.assertIn("LOCK: held\nCHECK-IN: 45 min", head)
+        self.assertEqual(out.splitlines()[2:4], ["LOCK: held", "CHECK-IN: 45 min"])
 
     def test_a_lost_lock_is_exit_4_and_the_digest_still_prints(self):
         cite = api_comment(7, "bondo", 1, "OWNER", "takeover: session_02Other, owner decision 6", created="2026-11-23T06:20:00Z")
@@ -1197,9 +1196,11 @@ class LockVerdictCliTests(unittest.TestCase):
         self.assertNotIn("CHECK-IN:", out)
 
     def test_a_bad_session_id_is_a_usage_error(self):
-        code, _, err = self.wake([], "--me", "sess_1")
-        self.assertEqual(code, 2)
-        self.assertIn("--me", err)
+        err = io.StringIO()
+        with redirect_stderr(err), self.assertRaises(SystemExit) as raised:
+            orch_wake.main(["--offline", str(self.dir), "--me", "sess_1"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--me", err.getvalue())
 
     def test_unusable_state_comments_give_a_problem_and_no_verdict(self):
         write_dir(self.dir, STATE, **{"state-comments.json": "[]"})

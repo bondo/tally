@@ -10,6 +10,10 @@ revert, no label or branch change. An accident hit prints first, as `ACCIDENT:` 
 Usage:
   python3 -I scripts/orch_wake.py                fetch with gh and git (REST only) into a temp dir, then print the digest
   python3 -I scripts/orch_wake.py --offline DIR  read saved JSON from DIR, no network (tests)
+  --me SESSION   also print, first, the 5.3 lock verdict for SESSION and the 1.1 check-in cadence (M1-235): `LOCK: held`,
+                 `LOCK: lost to <session> (comment <id>)` (exit 4) or `LOCK: not named ...`, a `LOCK: holder <session> presumed dead if
+                 not working (Updated <age>)` line for a stale holder, and `CHECK-IN: 45 min` (a running row) or `3 h`. It reads state.md
+                 and state-comments.json; the get_session status of a stale holder stays an agent call.
 
 The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 `Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
@@ -464,7 +468,96 @@ def results_section(texts):
     return "## PR results\n" + "\n".join(lines) if lines else None
 
 
-def digest(dest, fetch_notes=(), follow=None):
+SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
+CLAIM_KINDS = ("handover-ack", "takeover")
+
+
+def _kind(body):
+    m = re.match(r"\s*`?([A-Za-z][A-Za-z0-9-]*)", body)
+    return m.group(1) if m else ""
+
+
+def _minutes(delta):
+    return int(delta.total_seconds() // 60)
+
+
+def _age(minutes):
+    return f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
+
+
+def lock_section(me, data, comments, now):
+    """(lines, lost): the ORCHESTRATION 5.3 verdict for session `me` from the state body `data`, the state comments (REST dicts) and `now`,
+    then the 1.1 check-in line. A claim is a comment whose first word is `handover-ack` or `takeover`, by the first session id in its body.
+    Only claims after the latest `handover` count; an ack after the latest `handover-released` loses; a takeover counts when it was posted more
+    than 4 h (nothing in flight) or 90 min (a running row) after the body's `Updated:`, or cites (`decision <id>`) an owner `decision` comment.
+    The lowest id wins. The named holder loses only to a winning takeover (an ack for its own handover is no loss). Raises ValueError on a
+    comment that is not an API comment."""
+    rows = []
+    for c in comments:
+        if not isinstance(c, dict) or type(c.get("id")) is not int or not isinstance(c.get("body"), str) or not isinstance(c.get("created_at"), str):
+            raise ValueError(f"not a comment with id, body and created_at: {str(c)[:60]}")
+        try:
+            at = datetime.fromisoformat(c["created_at"].replace("Z", "+00:00"))
+        except ValueError as e:
+            raise ValueError(f"comment {c['id']}: created_at {c['created_at']!r} is not a time") from e
+        rows.append((c["id"], _kind(c["body"]), c["body"], c.get("author_association"), at))
+    rows.sort()
+    handover = max((r[0] for r in rows if r[1] == "handover"), default=0)
+    released = max((r[0] for r in rows if r[1] == "handover-released" and r[0] > handover), default=0)
+    owner_decisions = {r[0] for r in rows if r[1] == "decision" and r[3] == "OWNER"}
+    updated = datetime.fromisoformat(data["updated"]["at"].replace("Z", "+00:00")) if data["updated"]["at"].count(":") == 2 else \
+        datetime.strptime(data["updated"]["at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
+    in_flight = any(s["status"] == "running" for s in data["sessions"])
+    limit = 90 if in_flight else 240
+    holder = data["orchestrator"]["session"]
+
+    def dead_at(when):
+        return _minutes(when - updated) > limit
+
+    claims = []
+    for cid, kind, body, _assoc, at in rows:
+        sessions = SESSION_RE.findall(body)
+        if cid <= handover or kind not in CLAIM_KINDS or not sessions:
+            continue
+        if kind == "handover-ack" and released and cid > released:
+            continue
+        if kind == "takeover" and not (dead_at(at) or owner_decisions & {int(n) for n in re.findall(r"decision\s+(\d+)", body)}):
+            continue
+        claims.append((cid, kind, sessions[0]))
+    if holder == me:
+        claims = [c for c in claims if c[1] == "takeover" and c[2] != me]
+    lines, lost = [], False
+    if claims and claims[0][2] != me:
+        lines.append(f"LOCK: lost to {claims[0][2]} (comment {claims[0][0]})")
+        lost = True
+    elif holder == me or (claims and claims[0][2] == me):
+        lines.append("LOCK: held")
+    else:
+        lines.append(f"LOCK: not named (the body names {holder}; no winning claim of {me})")
+    if lines[0].startswith("LOCK: not named") and _minutes(now - updated) > limit:
+        lines.append(f"LOCK: holder {holder} presumed dead if not working (Updated {_age(_minutes(now - updated))})")
+    lines.append("CHECK-IN: 45 min" if in_flight else "CHECK-IN: 3 h")
+    return lines, lost
+
+
+def _lock_lines(me, dest, texts, data, problems):
+    """(lines, lost) of the `--me` verdict; a missing or unusable input is a problem and no verdict, never `held`."""
+    if data is None or "state-comments.json" not in texts:
+        problems.append("LOCK not checked: the state body or state-comments.json is unusable (see the problems above)")
+        return [], False
+    try:
+        comments = _flat(json.loads(texts["state-comments.json"]))
+        if not isinstance(json.loads(texts["state-comments.json"]), list):
+            raise ValueError("state-comments.json is not a list")
+        stamp = (dest / "fetched-at.txt").read_text(encoding="utf-8").strip() if (dest / "fetched-at.txt").is_file() else ""
+        now = datetime.fromisoformat(stamp.replace("Z", "+00:00")) if stamp else datetime.now(UTC)
+        return lock_section(me, data, comments, now)
+    except (ValueError, TypeError) as e:
+        problems.append(f"LOCK not checked: {e}")
+        return [], False
+
+
+def digest(dest, fetch_notes=(), follow=None, me=None):
     """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
     dest = Path(dest)
     texts, problems = read_inputs(dest)
@@ -546,18 +639,31 @@ def digest(dest, fetch_notes=(), follow=None):
 
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]
+    lost = False
+    if me:
+        lock_lines, lost = _lock_lines(me, dest, texts, data, problems)
+        lines += lock_lines
+        if lock_lines:
+            lines.append("")
     lines += [f"ACCIDENT: {h}" for h in hits]  # a hit prints first (7.6 item 2)
     lines += [f"PROBLEM: {p}" for p in problems]
     lines += sorted(notes)
     if problems or notes:
         lines.append("")
     lines += ["\n\n".join(sections), "", f"Fetched files: {dest}"]
-    return "\n".join(lines) + "\n", 3 if hits else 1 if problems else 0
+    return "\n".join(lines) + "\n", 4 if lost else 3 if hits else 1 if problems else 0
+
+
+def _session_arg(v):
+    if not SESSION_RE.fullmatch(v):
+        raise argparse.ArgumentTypeError(f"{v!r} is not a session id (session_ and letters or digits)")
+    return v
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="One wake digest: ready and review lists, state check, collaborator inbox.")
     ap.add_argument("--offline", metavar="DIR", help="read saved JSON from DIR instead of fetching (no network)")
+    ap.add_argument("--me", metavar="SESSION", type=_session_arg, help="print the 5.3 lock verdict and the check-in cadence for this session id first")
     a = ap.parse_args(argv)
     fetch_notes, follow = [], None
     if a.offline is not None:
@@ -575,7 +681,7 @@ def main(argv=None):
             what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
             print(f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
             return 1
-    text, code = digest(dest, fetch_notes, follow)
+    text, code = digest(dest, fetch_notes, follow, a.me)
     sys.stdout.write(text)
     return code
 
