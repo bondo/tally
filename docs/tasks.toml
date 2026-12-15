@@ -5315,6 +5315,16 @@ risk = "normal"
 depends_on = ["M1-233"]
 pr = 894
 notes = "Owner decision 7680868799 on #884: (1) the orchestrator posts its own low-risk batch approval record (widening 7412178313 item 2) for a PR whose owner-only paths are app code, core/testing, docs that are not process files, docs/tasks.toml rows or goldens with their golden-update note, in none of the security-rules, sync-merge or release areas and not risk:high, when approve_facts.py passes on the head; (2) the approver stays for process files, the three areas, risk:high and any PR where approve_facts.py fails or cannot decide; (3) the owner-retained list, veto #N and merge_ready.py are unchanged. approve_facts.py --low-risk adds the scope, label, round, golden and task-row facts and prints the record line naming its passing run; merge_ready.py refuses any other low-risk form and re-checks paths, labels and general's content checks at merge. Dependabot bumps keep the 7412178313 item 2 note until the owner decides. ORCHESTRATION 1.1 and 7.5, the card, orchestrator.md, approver.md, DECISIONS.md and the prompt_rules pins. Tooling env, process files"
+[[task]]
+id = "M1-253"
+title = "scripts/gh_pages.py: one page loop with count checks, failing closed; approve_facts, agent_metrics, orch_wake, status_fetch use it"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of ORCHESTRATION 7.8, one flattener, a count check against .comments, .commits, .changed_files or total_count, a short or error page fails closed; truncated-page tests first. merge_ready.py is not changed (its own GhApi.pages stays). CI step for scripts/test_gh_pages.py needs a tooling session (.github/ is read-only here)"
+
 # slot 4
 [[task]]
 id = "M1-234"
