@@ -481,7 +481,8 @@ OWNER_DECISION_RE = re.compile(r"\s*decision \(owner\b")  # the owner's records;
 
 def _kind(body):
     m = re.match(r"\s*`?([A-Za-z][A-Za-z0-9-]*)", body)
-    return m.group(1) if m else ""
+    kind = m.group(1) if m else ""
+    return "handover-addendum" if kind == "handover" and re.match(r"\s*`?handover\s+addendum\b", body) else kind  # an addendum is no handover
 
 
 def _minutes(delta):
@@ -536,6 +537,8 @@ def lock_section(me, data, comments, now):
         claimant = m.group(1)
         # a takeover counts when its taker is the session the body now names (the body records the win, and the taker's new `Updated:`
         # would otherwise hide it from a revived holder), when posted while the lease was presumed dead, or when it cites an owner decision
+        if kind == "takeover" and claimant != holder and at <= updated:
+            continue  # posted before the body's `Updated:` it belongs to an older lease than the one the body records
         if kind == "takeover" and not (claimant == holder or dead_at(at) or owner_decisions & {int(n) for n in re.findall(r"decision\s+(\d+)", body)}):
             continue
         claims.append((cid, kind, claimant, 0 if kind == "handover-ack" else 1 if claimant == holder else 2))
