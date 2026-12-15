@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 293/301 (97%) | 8 |
+| M1 | Accounts and households | 294/302 (97%) | 8 |
 | M2 | Inventory lists | 94/143 (65%) | 49 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 293/301 done (97%), 8 open.
+**Progress:** 294/302 done (97%), 8 open.
 
 ### Tasks
 
@@ -377,6 +377,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-193 | Process&#58; the orchestrator merges with merge_ready.py itself and approves low-risk owner-only P… | done | none | implementer | [#579](https://github.com/bondo/tally/issues/579) |
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
 | M1-243 | Process&#58; the orchestrator's low-risk record is gated by approve_facts.py --low-risk; the approver… | done | M1-233 | implementer | [#894](https://github.com/bondo/tally/issues/894) |
+| M1-253 | scripts/gh_pages.py&#58; one page loop with count checks, failing closed; approve_facts, agent_metric… | done | none | implementer |  |
 | M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | done | M1-231, M1-232, M1-233 | implementer |  |
 | M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | done | none | implementer |  |
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
@@ -394,7 +395,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-245 | Process&#58; reviewers check their findings block with scripts/review_block.py before posting; a re-… | done | none | implementer |  |
 | M1-246 | Tooling&#58; round_rows.py credits the primary reviewer, not the first-posted comment | done | none | implementer |  |
-| M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | ready | M1-231, M1-232, M1-233, M1-235 | implementer |  |
+| M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | in progress | M1-231, M1-232, M1-233, M1-235 | implementer | [#960](https://github.com/bondo/tally/issues/960) |
 | M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | done | M1-224 | implementer |  |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
@@ -431,7 +432,7 @@ flowchart LR
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-236 Tooling: scripts/handover_check.py prin… (ready)"]:::ready
+    n4["M1-236 Tooling: scripts/handover_check.py prin… (in progress)"]:::progress
     n5["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
     n6["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
     n7["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
@@ -527,7 +528,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-32.3 | Add and edit item 3&#58; the add sheet of wireframes 07 and 23 and the shared name and year fields … | done | M2-32.1 | implementer |  |
 | M2-32.4 | Add and edit item 4&#58; the edit sheet of wireframe 08 with I have it, Cancel and Save, without R… | done | M2-32.3 | implementer |  |
 | M2-32.5 | Add and edit item 5&#58; goldens of the add sheets and the edit sheet over the open list (part 5 of M… | done | M2-32.3, M2-32.4 | implementer |  |
-| M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | ready | M2-32, M2-32.5, M2-20.2, M2-20.2.1 | implementer |  |
+| M2-33 | Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) | in progress | M2-32, M2-32.5, M2-20.2, M2-20.2.1 | implementer | [#962](https://github.com/bondo/tally/issues/962) |
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | done | M2-30.2, M2-34.1 | implementer |  |
 | M2-34.1 | Share and stop sharing&#58; view model and the open list's household and creator state (VIS-02, VIS-0… | done | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | done | M2-31 | implementer |  |
@@ -616,7 +617,7 @@ flowchart LR
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-20.4.1 Data: items 2, after a denied item w… (in progress)"]:::progress
     n3["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
-    n4["M2-33 Remove with Undo and the SYNC-02 mes… (ready)"]:::ready
+    n4["M2-33 Remove with Undo and the SYNC-02 mes… (in progress)"]:::progress
     n5["M2-35.1 Offline banner 2: keep the bar until th… (ready)"]:::ready
     n6["M2-35.2 Offline banner 3: the open-list banner … (ready)"]:::ready
     n7["M2-50.1 Flow tests 1d: sign-up smoke through … (ready)"]:::ready
@@ -978,7 +979,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#940](https://github.com/bondo/tally/issues/940): M1-253&#58; gh_pages.py, one page loop with count checks
 - **PR to merge** [#954](https://github.com/bondo/tally/issues/954): M2-89&#58; screen callbacks without no-op defaults, and an architecture test that rejects them
 - **task** M1-FU: waits on M1-240, M1-236, M1-237 +2
 - **task** M1-240: waits on M1-236
