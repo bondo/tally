@@ -214,6 +214,8 @@ private fun ShareEntries(
                         if (none) {
                             Text(
                                 stringResource(R.string.open_list_need_household),
+                                // Not faded with the disabled entry: the only reason Share is off must stay readable.
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
