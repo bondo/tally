@@ -95,7 +95,7 @@
 <path d="M202 221 H206 V258 H218" class="edge s4 crit" data-from="M1-236" data-to="M1-237" marker-end="url(#ac4)"/>
 <path d="M387 256 H405" class="edge s0 crit" data-from="M1-237" data-to="M1-FU" marker-end="url(#ac0)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 292/300 done, 8 open</text>
-<text x="34" y="362" class="fg h">M2 Inventory lists: 90/142 done, 52 open</text>
+<text x="34" y="362" class="fg h">M2 Inventory lists: 91/143 done, 52 open</text>
 <text x="34" y="1042" class="fg h">M6 Release: 15/23 done, 8 open</text>
 <text x="34" y="1274" class="fg h">MO Owner backlog: 17/29 done, 12 open</text>
 <g data-id="M1-FU" data-state="blocked"><title>M1-FU: Follow-up burn-down for M1 (blocked)</title><rect x="406" y="244" width="168" height="24" rx="4" class="nd-blocked"/><rect x="412" y="252" width="8" height="8" class="warn mk-blocked"/><text x="426" y="261" class="fg n">M1-FU</text></g>
@@ -157,7 +157,7 @@
 <g data-id="M2-39" data-state="blocked"><title>M2-39: R8 milestone quality review for M2 (issue 65 review catalogue) (blocked)</title><rect x="1329" y="626" width="168" height="24" rx="4" class="nd-blocked"/><rect x="1335" y="634" width="8" height="8" class="warn mk-blocked"/><text x="1349" y="643" class="fg n">M2-39</text></g>
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1513" y="698" width="168" height="24" rx="4" class="nd-blocked"/><rect x="1519" y="706" width="8" height="8" class="warn mk-blocked"/><text x="1533" y="715" class="fg n">M2-FU</text></g>
 <g data-id="M2-90" data-state="ready"><title>M2-90: LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945)… (ready)</title><rect x="34" y="794" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="806" r="4.5" class="ok mk-ready"/><text x="54" y="811" class="fg n">M2-90</text></g>
-<g data-id="M2-89" data-state="ready"><title>M2-89: Screen callbacks without no-op defaults, and an architecture test that rejects `on...: () -&gt; Unit … (ready)</title><rect x="34" y="826" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="838" r="4.5" class="ok mk-ready"/><text x="54" y="843" class="fg n">M2-89</text></g>
+<g data-id="M2-89" data-state="review"><title>M2-89: Screen callbacks without no-op defaults, and an architecture test that rejects `on...: () -&gt; Unit … (in progress)</title><rect x="34" y="826" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,842 49,842 44,833" class="info mk-progress"/><text x="54" y="843" class="fg n">M2-89</text></g>
 <g data-id="M6-05.1.1.1.1.1.1" data-state="ready"><title>M6-05.1.1.1.1.1.1: ruff format, chunk 5: the next-smallest unformatted files in scripts (issue 40; about 359 change… (ready)</title><rect x="34" y="1056" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1068" r="4.5" class="ok mk-ready"/><text x="54" y="1073" class="fg n">M6-05.1.1.…</text></g>
 <g data-id="M6-05.1.1.3" data-state="ready"><title>M6-05.1.1.3: ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… (ready)</title><rect x="34" y="1088" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1100" r="4.5" class="ok mk-ready"/><text x="54" y="1105" class="fg n">M6-05.1.1.3</text></g>
 <g data-id="M6-05.1.1.4" data-state="ready"><title>M6-05.1.1.4: ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… (ready)</title><rect x="34" y="1120" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1132" r="4.5" class="ok mk-ready"/><text x="54" y="1137" class="fg n">M6-05.1.1.4</text></g>
@@ -200,5 +200,5 @@
 <text x="24" y="1616" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1636" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1656" class="muted s">80 transitive arrows hidden.</text>
-<text x="24" y="1676" class="muted s">Also not drawn: 567 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1676" class="muted s">Also not drawn: 568 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
