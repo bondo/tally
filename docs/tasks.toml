@@ -5031,6 +5031,16 @@ depends_on = []
 notes = "Tooling review #937 M3 and proposal 3 (owner decision 7724857399 on #910): merge_rows replaced list fields, so a claim edit dropped earlier tasks or in_review. A row list edit now must keep every earlier item, or carry replace: true. Module doc updated; ORCHESTRATION section 3 describes apply without edit syntax, so unchanged"
 
 [[task]]
+id = "M2-90"
+title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, and no acceptance line of LIST-01 asked for it, so no test caught it (M2-88 fixes the wiring, M2-89 adds the compile gate). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Risk class C. Normal env, docs/product/stories.md only (plus one trace tag, below): product doc, so the PR is owner-only and merges through the approver (ORCHESTRATION 1.1, 7.5). Add under LIST-01, after LIST-01.4, the line `* Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->` (docs/TESTING.md section 5: the next number in order, never a reused one; on 2026-12-15 LIST-01 ends at .4). Nothing else in the stories text changes. trace_check.py check passes (M2 is open, so an untraced line is no error). M2-88's navigation test (app/src/test/kotlin/dk/bjarkebjarke/tally/home/OpenListTapNavigationTest.kt, merged in #947) has no trace tag, and trace_check rejects a tag naming LIST-01.5 before this line exists (review R1-03 on #946), so this PR adds `// trace: M2-88 LIST-01.5` on that test's class. About 6 changed lines"
+
+[[task]]
 id = "M1-230"
 title = "Tooling: tasks.py drift checks owner-task issues: one open [owner] <id>: issue with owner-todo per ready owner task, and the title id and the issue field agree"
 milestone = "M1"
@@ -5837,6 +5847,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Tooling review #937 M1 and proposal 1 (owner decision 7724857399 on #910). One findings.open_above_nit() (open and disputed, above nit, not deferred) used by approve_facts.py, defer.py and orch_wake.py, with failing tests first for a disputed major. merge_ready.py is not touched. Environment: normal. Profile implementer-sonnet"
+
+[[task]]
+id = "M2-89"
+title = "Screen callbacks without no-op defaults, and an architecture test that rejects `on...: () -> Unit = {}` on app composables (bug #945)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-88"]
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, because TallyApp's Home entry never passed HomeScreen's onOpenList, whose default `{}` compiled silently (M2-88 fixes the wiring). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Depends on M2-88 (#947). Risk class B. Normal env, app code and an architecture test, no golden changes. Commit 1, the test (failing on main): a new rule in core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture (ArchitectureRules.kt plus a test beside UiNoRawValuesTest) that reports file:line for every @Composable function under app/src/main whose function-typed parameter named `on[A-Z]...` has a no-op default (`= {}`, `= { _ -> }`, `= { _, _ -> }`). Negative cases on fixtures: each of the three no-op forms is reported; a default on a non-@Composable function, a default on a parameter not named on[A-Z] (onboarding, `on: () -> Unit`), a non-empty default lambda and a parameter with no default are not; a reported line with `// justified: <reason>` (the guard's three-word rule) on it is allowed, one without a reason is not; the real sources scan more than one file. Commit 2: drop the defaults that the test reports in the production composables (on 2026-12-15: TallyApp, both overloads, onInviteClose, onAcknowledgeNotice, onDismissTransferFirst, onCreateList; HomeScreen onCreateList, onOpenList, onHousehold; OpenListScreen onBack, onSetHave, onEditItem, onAddItem, onShowOnlyMissing, onRename, onDelete; OpenListRoute onRename, onDelete; VerifyEmailRoute onSignedOut) so a missing callback at the TallyApp or MainActivity call site fails to compile; MainActivity already passes its own. The same for the on-named defaults of the screens' action bundles AccountActions, ExportActions and household ManageActions (data classes: not under the rule, removed by hand), and for the parameters that hold a bundle, so a caller that leaves one out fails to compile instead of getting a no-op bundle (review R1-01 on #946): AccountScreen deleteActions (`= DeleteAccountActions({}, {}, {}, {}, {}, {})`) and exportActions (`= ExportActions()`), HouseholdActions manage (`= ManageActions()`) and the stateless TallyApp's finishActions (`= NoDeleteAccountActions`; the stateful overload already passes the view model's). None of them may become an explicit no-op default such as `= ExportActions({}, {}, {}, {})`. Tests and previews pass explicit lambdas; a test-only TallyApp wrapper that passes no-ops keeps the 40-odd TallyApp test calls small. TallyApp's composable slots (household, join, createList, openList, changePassword) are not on-named and keep their defaults. Trace tag `trace: M2-89` on the rule test. About 390 changed lines (the bundle parameters add about 20 test call sites: AccountScreen 9, HouseholdActions 11); above 400 before round 1, split the action bundles and the parameters that hold them into M2-89.1"
 
 [[task]]
 id = "M1-229"
