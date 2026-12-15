@@ -1235,6 +1235,49 @@ class LockVerdictTests(unittest.TestCase):
         self.assertEqual(self.verdict(comments, state=v, me=self.THIRD, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True))
         self.assertEqual(self.verdict(comments, state=v, me=self.OTHER, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True))
 
+    W = "session_04Wtaker"
+
+    def decision_chain(self, v_wrote):
+        """R5-01: A got the lock by a real ack; W took over per an owner decision and wrote the body; V took over from the dead W."""
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack), self.c(12, f"handover-released: to {self.OTHER}"),
+                    self.c(50, "decision (owner, given directly): take over from A"),
+                    self.c(55, f"takeover: {self.W} per decision 50", created="2026-11-23T07:05:00Z"),
+                    self.c(70, f"takeover: {self.ME}, holder {self.W} presumed dead", created="2026-11-23T11:30:00Z")]
+        state = test_state_body.changed("sessions", [])
+        state = test_state_body.changed("orchestrator.session", self.ME if v_wrote else self.W, state)
+        return comments, test_state_body.changed("updated.at", "2026-11-23T11:35Z" if v_wrote else "2026-11-23T07:10Z", state)
+
+    def test_an_owner_decision_takeover_of_an_older_lease_does_not_beat_the_newer_taker(self):  # R5-01
+        for v_wrote in (True, False):
+            comments, state = self.decision_chain(v_wrote)
+            now = "2026-11-23T12:00:00Z"
+            with self.subTest(v_wrote=v_wrote):
+                self.assertEqual(self.verdict(comments, state=state, me=self.ME, now=now), (["LOCK: held"], False))
+                for old in (self.W, self.OTHER):
+                    self.assertEqual(self.verdict(comments, state=state, me=old, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True), old)
+
+    def test_an_owner_decision_takeover_after_the_holders_updated_still_wins(self):  # R5-01 negative
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack), self.c(12, f"handover-released: to {self.OTHER}"),
+                    self.c(50, "decision (owner, given directly): take over from A"),
+                    self.c(55, f"takeover: {self.W} per decision 50", created="2026-11-23T06:20:00Z")]  # after Updated 06:10Z, nothing in flight
+        state = test_state_body.changed("orchestrator.session", self.OTHER, self.NOTHING)
+        self.assertEqual(self.verdict(comments, state=state, me=self.OTHER, now="2026-11-23T06:30:00Z"), ([f"LOCK: lost to {self.W} (comment 55)"], True))
+        self.assertEqual(self.verdict(comments, state=state, me=self.W, now="2026-11-23T06:30:00Z"), (["LOCK: held"], False))
+
+    def test_a_handover_addendum_is_not_a_handover(self):  # R5-02
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        base = [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack),
+                self.c(13, "handover addendum to 10: the sweep lines were left out (the form of #910 comment 7715055906)")]
+        now = "2026-11-23T06:30:00Z"
+        self.assertEqual(self.verdict(base, state=state, me=self.OTHER, now=now), (["LOCK: claimed (waiting for handover-released)"], False))
+        later_ack = [*base, self.c(14, self.REAL_ACK.format(s=self.ME))]
+        self.assertEqual(self.verdict(later_ack, state=state, me=self.ME, now=now), ([f"LOCK: lost to {self.OTHER} (comment 11)"], True))
+        again = [*base, self.c(14, f"handover to {self.ME}")]  # a real later handover still resets the claims
+        self.assertEqual(self.verdict(again, state=state, me=self.OTHER, now=now)[0][0][:15], "LOCK: not named")
+
     def test_claims_before_the_latest_handover_are_ignored(self):
         old = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T06:15:00Z")
         self.assertEqual(self.verdict([old, self.c(30, f"handover to {self.THIRD}")], state=self.NOTHING, now="2026-11-23T12:00:00Z"), (["LOCK: held"], False))
