@@ -5102,17 +5102,6 @@ notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted script
 
 # slot 1
 [[task]]
-id = "M2-92"
-title = "Open list keeps its first order until the open animation has finished (bug #956)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Bug #956 (owner report in orchestrator session session_013srDQjPbjNm1Yopza4Je43, 2026-12-15). Cause: FirestoreItems.open emits the cache snapshot, then the server and pending-write snapshots, and each reached the screen; a re-order showed while the Lists-to-open-list transition (M2-88 #947) ran. Orchestrator #147 chose a UI-only fix, no data-layer change: OpenListRoute holds the first Loaded rows while transitionRunning (LocalNavAnimatedContentScope.transition.isRunning, passed by MainActivity) and draws the latest state once the transition ends; Gone passes at once. Area: UI. Not caused-by a PR found. Tests: OpenListTransitionOrderTest"
-
-[[task]]
-[[task]]
 id = "M2-91"
 title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
 milestone = "M2"
@@ -5203,6 +5192,16 @@ depends_on = []
 notes = "Owner decision 7724857399 on #937. findings.py accepts a round block only from a comment whose WORKER-RESULT role is a reviewer role; approve_facts head coverage uses the primary reviewer only; orch_wake, spawn_msg, review_block and round_rows read the one parser and session regex. merge_ready.py LOW_RISK_NOTE_RE unchanged. Tooling, scripts"
 
 # slot 2
+
+[[task]]
+id = "M2-92"
+title = "Open list keeps its first order until the open animation has finished (bug #956)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #956 (owner report in orchestrator session session_013srDQjPbjNm1Yopza4Je43, 2026-12-15). Cause: FirestoreItems.open emits the cache snapshot, then the server and pending-write snapshots, and each reached the screen; a re-order showed while the Lists-to-open-list transition (M2-88 #947) ran. Orchestrator #147 chose a UI-only fix, no data-layer change: OpenListRoute holds the first Loaded rows while transitionRunning (LocalNavAnimatedContentScope.transition.isRunning, passed by MainActivity) and draws the latest state once the transition ends; Gone passes at once. Area: UI. Not caused-by a PR found. Tests: OpenListTransitionOrderTest"
 [[task]]
 id = "M1-232"
 title = "Tooling: scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with checked labels, and prints the decision and accepted: text"
