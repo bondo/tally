@@ -110,4 +110,28 @@ class NoNoOpCallbackDefaultsTest {
             "// @Composable fun A(onBack: () -> Unit = {})\nval s = \"@Composable fun A(onBack: () -> Unit = {})\"",
         ).shouldBeEmpty()
     }
+
+    @Test
+    fun reportsACallbackAfterAComparisonInAnEarlierDefault() {
+        violationsOf("@Composable\nfun S(wide: Boolean = width > 600, onBack: () -> Unit = {}) {}").shouldHaveSize(1)
+    }
+
+    @Test
+    fun reportsACallbackAfterAComparisonInsideADefaultLambda() {
+        violationsOf(
+            "@Composable\nfun S(onX: (Int) -> Unit = { if (it > 0) println() }, onBack: () -> Unit = {}) {}",
+        ).shouldHaveSize(1)
+    }
+
+    @Test
+    fun reportsACallbackAfterAGenericParameterWithTwoTypeArguments() {
+        violationsOf(
+            "@Composable\nfun S(m: Map<String, Int> = emptyMap(), onBack: () -> Unit = {}) {}",
+        ).shouldHaveSize(1)
+    }
+
+    @Test
+    fun acceptsAGenericCallbackTypeWithAnEmptyCommentFreeSignature() {
+        violationsOf("@Composable\nfun S(m: Map<String, Int> = emptyMap(), onBack: () -> Unit) {}").shouldBeEmpty()
+    }
 }
