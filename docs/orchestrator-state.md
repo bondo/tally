@@ -5,10 +5,10 @@ Copy everything below the line into the state issue body (label `orchestrator-st
 
 1. **Prose**: the two sentences below and, when needed, short free text for the owner. Nothing in it is read by a script.
 2. **Generated summary**, between the two `state:summary` markers. Never edit it by hand: edit the block and run
-   `scripts/state_body.py render body.md > new.md`. It is lean on purpose (M1-120): counts for the sessions, one row only for a session
-   that is not `running`, one line per branch (no holder), counts for the scheduled tasks and the in-flight decisions. The block has every row.
+   `scripts/state_body.py render body.md > new.md`. It is lean on purpose (M1-120, M1-248): sessions counted by role and status, branches counted by kind (with PR, without PR,
+   parked or superseded), one line naming the PRs in flight, counts for the scheduled tasks and the in-flight decisions, and each Next step cut at about 200 characters. The block has every row and the full text.
 3. **One fenced `json` block**, the state itself (schema 1, checked by `scripts/state_body.py validate`). Every top-level field is mandatory.
-   In a row, the fields that carry the meaning are mandatory too (session: `id`, `role`, `spawned`, `expects`, `checked`, `status`; branch:
+   In a row, the fields that carry the meaning are mandatory too (session: `id`, `role`, `spawned`, `status`, and `expects` unless a branch row for its `branch` or `pr` carries it (`render` then drops `expects`); `checked` is optional and dropped by `render`; branch:
    `name`, `disposition`); the others may be left out when empty (see the field notes). Unknown, missing or wrongly typed fields fail the check. `tasks.py --state` reads the claimed
    and in-review task ids from this block (§4.3).
 
@@ -67,8 +67,8 @@ unless you are the orchestrator named in the block; comment instead.
   "tasks_ref": "main",
   "usage": {"state": "ok", "read_at": "2026-11-23T05:33Z"},
   "sessions": [
-    {"id": "session_EXAMPLE2", "role": "implementer", "tags": ["batch:M1-9", "pr:319"], "branch": "claude/example", "pr": 319, "tasks": ["M1-09"], "spawned": "2026-11-23T04:00Z", "expects": "WORKER-RESULT and push", "checked": "2026-11-23T05:33Z", "status": "running"},
-    {"id": "session_EXAMPLE3", "role": "reviewer", "branch": "claude/example", "pr": 319, "spawned": "2026-11-23T05:00Z", "expects": "WORKER-RESULT", "checked": "2026-11-23T05:33Z", "status": "running"}
+    {"id": "session_EXAMPLE2", "role": "implementer", "tags": ["batch:M1-9", "pr:319"], "branch": "claude/example", "pr": 319, "tasks": ["M1-09"], "spawned": "2026-11-23T04:00Z", "status": "running"},
+    {"id": "session_EXAMPLE3", "role": "reviewer", "branch": "claude/example", "pr": 319, "spawned": "2026-11-23T05:00Z", "status": "running"}
   ],
   "branches": [
     {"name": "claude/example", "pr": 319, "in_review": ["M1-09"], "reviewed_through": "abc1234", "disposition": "next round"}

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,9 +28,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** M2-32.3 (ITEM-01; wireframes 07 and 23): what the add sheet shows and sends, English and Danish. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AddItemSheetTest {
     @get:Rule
     val compose = createComposeRule()
@@ -209,10 +212,53 @@ class AddItemSheetTest {
     }
 
     @Test
-    @Config(qualifiers = "da", fontScale = 2.0f)
+    @Config(qualifiers = "da-$PHONE", fontScale = 2.0f)
     fun aLongDanishErrorWrapsAndStaysShown() {
         show(state(errors = none.copy(releaseYear = YearError.OutOfRange, reReleaseYear = YearError.OutOfRange)))
         compose.onAllNodesWithText("Brug et år fra 1900 til 2076").assertCountEquals(2)
         compose.onNodeWithText("Tilføj").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-$PHONE")
+    fun theYearFieldsSitSideBySideWhenBothEmptyLabelsFit() {
+        show(state())
+        val release = field("Release year").getBoundsInRoot()
+        val reRelease = field("Re-release year").getBoundsInRoot()
+        release.top shouldBe reRelease.top
+    }
+
+    @Test
+    @Config(qualifiers = "da-w411dp-h891dp-xxhdpi")
+    fun theDanishYearFieldsSitSideBySideOnAWiderPhone() {
+        show(state())
+        val release = field("Udgivelsesår").getBoundsInRoot()
+        val reRelease = field("Genudgivelsesår").getBoundsInRoot()
+        release.top shouldBe reRelease.top
+    }
+
+    @Test
+    @Config(qualifiers = "da-$PHONE", fontScale = 1.0f)
+    fun theDanishYearFieldsStackWhenTheEmptyLabelDoesNotFitHalfTheWidth() {
+        show(state())
+        val release = field("Udgivelsesår").getBoundsInRoot()
+        val reRelease = field("Genudgivelsesår").getBoundsInRoot()
+        (reRelease.top >= release.bottom) shouldBe true
+    }
+
+    @Test
+    @Config(qualifiers = "en-$PHONE", fontScale = 2.0f)
+    fun theYearFieldsStackAtLargeFontScaleEvenInEnglish() {
+        // English fits side by side at 1.0 in this window (above), so only the font scale can make it stack.
+        show(state())
+        val name = field("Name").getBoundsInRoot()
+        val release = field("Release year").getBoundsInRoot()
+        val reRelease = field("Re-release year").getBoundsInRoot()
+        (release.top >= name.bottom) shouldBe true
+        (reRelease.top >= release.bottom) shouldBe true
+    }
+
+    private companion object {
+        const val PHONE = "w360dp-h640dp-xhdpi"
     }
 }

@@ -19,13 +19,16 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * [AccountDeletion] over Firebase Auth and Firestore (AUTH-04, PLAN 3.1 Account deletion; M1-32.3): the Google recent
- * sign-in, the server read of a household's members, the delete of `users/{uid}` and of the Auth user. Auth is the
- * app's, Firestore is [session]'s instance. Nothing here throws but `CancellationException`.
+ * sign-in, the server read of a household's members, the delete of `users/{uid}` and of the Auth user; the list calls
+ * are [lists]' (M2-40, M2-24), on the same Auth and session. Auth is the app's, Firestore is [session]'s instance.
+ * Nothing here throws but `CancellationException`.
  */
 class FirebaseAccountDeletion(
     private val auth: FirebaseAuth,
     private val session: FirestoreSession,
 ) : AccountDeletion {
+    private val lists = FirestoreAccountLists(session, auth, { _, _ -> }, {})
+
     /** The app's deletion: on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession) : this(FirebaseAuth.getInstance(), session)
 
@@ -58,6 +61,13 @@ class FirebaseAccountDeletion(
         } catch (expected: FirebaseFirestoreException) {
             null
         }
+
+    override suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ) = lists.anonymiseOwnItems(uid, householdId)
+
+    override suspend fun deleteOwnLists(uid: String) = lists.deleteOwnLists(uid)
 
     /**
      * A write-only transaction with one attempt, for the signed-in [uid] only, not a plain delete: Firestore queues a

@@ -3219,11 +3219,11 @@ notes = "area:sync-merge. The owner sets sharedWith = null on the removed member
 id = "M2-24"
 title = "Account deletion: the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with the resume"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-40", "M2-22"]
-notes = "area:sync-merge. Inserts M2-40's calls into DeleteAccount (M1-32.2) before the users-doc delete: the own-uid anonymise, then Leave (unshares, M2-22), then the delete of every own list; extends AccountDeletion and its Firebase and Hilt bindings (M1-32.3) in the same PR, so no port is left unbound. Tests with fakes: the order, a member, a last member, a failure after each step and the rerun skipping finished steps; emulator: a crash after each step and the rerun at the next start (M1-32.4), then no item names the uid and no own list remains. ~300"
+notes = "area:sync-merge. Inserts M2-40's calls into DeleteAccount (M1-32.2) before the users-doc delete: the own-uid anonymise, then Leave (unshares, M2-22), then the delete of every own list; extends AccountDeletion and its Firebase and Hilt bindings (M1-32.3) in the same PR, so no port is left unbound. Tests with fakes: the order, a member, a last member, a failure after each step and the rerun skipping finished steps; emulator: a crash after each step and the rerun at the next start (M1-32.4), then no item names the uid and no own list remains. ~300. Done: the anonymise runs in the household step for a live household only (a plain member before the leave, the last member before Delete household, never before transfer first); removed or under a tombstone the caller may no longer write, so the lazy anonymise (M2-25) covers it. The Hilt binding is unchanged: FirebaseAccountDeletion builds FirestoreAccountLists on its own Auth and session (AppGraphTest checks it)"
 
 [[task]]
 id = "M2-40"
@@ -3349,7 +3349,7 @@ notes = "Split from M2-30. Adds the open list's menu (rename only; delete in M2-
 id = "M2-30.3"
 title = "Delete list (LIST-04; wireframe 11; confirm with name and item count as <plurals>, #198 item 4; offline M2.md L4)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-30.2", "M2-21.2"]
@@ -3409,7 +3409,7 @@ notes = "Split from M2-31 before review. The empty list (ITEM-05.5): title, body
 id = "M2-32"
 title = "Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-19.1", "M2-19.1.1", "M2-32.1", "M2-32.2", "M2-32.3", "M2-32.4"]
@@ -3459,7 +3459,7 @@ notes = "Split from M2-32 before any implementer started. A stateless ModalBotto
 id = "M2-32.5"
 title = "Add and edit item 5: goldens of the add sheets and the edit sheet over the open list (part 5 of M2-32)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-32.3", "M2-32.4"]
@@ -5510,7 +5510,27 @@ risk = "normal"
 depends_on = []
 notes = "Root cause (PR 833): a test race, not a code bug. synced() returns on the write's ack, which can come before the watch's event for the item; a phone that goes offline in between resumes its items listen from a token that predates the item, so another phone's delete never reaches it and the item stays in its copy (2 of 121 stress runs on ui, state Open(items=[Dune], itemCount=0)). The test now waits for the items listen to hold the server's copy before going offline, and the open-list wait reports what the list showed when it times out. No retry, no longer timeout"
 
+[[task]]
+id = "M1-245"
+title = "Process: reviewers check their findings block with scripts/review_block.py before posting; a re-check restates every field"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
+
 # slot 6
+[[task]]
+id = "M1-246"
+title = "Tooling: round_rows.py credits the primary reviewer, not the first-posted comment"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Asked directly by the owner in orchestrator session #142 (session_013srDQfdgguRUAv7Q3E9Lzd) on 2026-12-14, over the cap, DECISIONS PC4; seen on #912 round 1 (#910 comment 7701831419) and #900 round 5 (#910 comment 7703441378): the second reviewer posted first and the metrics:round row named its session. reviewer_session, base and head now come from the round's primary reviewer comment (R ids, or role reviewer or recheck-reviewer), falling back to the first comment; date stays the first comment; a bulleted `- session:`/`- role:` WORKER-RESULT line is read too (#918 round 1 row had an empty session). Tooling env"
+
 [[task]]
 id = "M2-86"
 title = "Tooling: session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in an <other-session> block (#906)"
@@ -5596,6 +5616,26 @@ notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follo
 
 # slot 7
 [[task]]
+id = "M1-247"
+title = "approve_facts.py: apply the compile-stub rule, read big-pr outside --low-risk, match deferrals to the PR's own findings"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7713124109 item 2 on #910, from the approver refusals 7711083952 (#919) and 7712385661 (#923). Three gaps: (1) a compile stub in the failing-test commit counts as test-first (7688187519 item 1): a commit that changes tests and code passes when a later commit changes code again; (2) the big-pr label with its owner record (7710221310) lets the size pass without --low-risk; (3) a deferral matches only a follow-up whose body names this PR, since finding ids repeat across PRs. Tooling env, scripts/approve_facts.py and its test; test-first, one failing test per gap"
+
+[[task]]
+id = "M2-87"
+title = "Fix: ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #932: main failed the architecture gate UiNoRawValuesTest.realUiSourcesHaveNoRawValues at ItemFields.kt:172 `(2 * FIELD_PADDING_DP).dp`. Replaced by `Spacing.l * 2` (same 32 dp; FIELD_PADDING_DP and the dp import dropped), no allowlist or test change, no golden changes. Caused by: #921"
+
+[[task]]
 id = "M1-237"
 title = "Tooling: scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs the foreign-commit check and prints the size"
 milestone = "M1"
@@ -5656,6 +5696,16 @@ depends_on = []
 notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
 
 # slot 8
+[[task]]
+id = "M1-248"
+title = "Tooling: state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a session row may leave out expects and checked, so the state body grows more slowly"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7714596259 on #910. The 15 KB limit is kept. A body of 14.2 KB renders about 3 KB smaller; old bodies that carry expects and checked still validate"
+
 [[task]]
 id = "M1-228"
 title = "Tooling: accident_check.py (c) accepts a golden-update note whose SHA differs from the head only by update-branch merges of main (#777 false positive)"

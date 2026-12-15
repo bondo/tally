@@ -34,6 +34,13 @@ private class FakeAccountDeletion(
         householdId: String,
     ) = error("not part of the re-auth")
 
+    override suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ) = error("not part of the re-auth")
+
+    override suspend fun deleteOwnLists(uid: String) = error("not part of the re-auth")
+
     override suspend fun deleteUserDoc(uid: String) = error("not part of the re-auth")
 
     override suspend fun deleteAuthUser() = error("not part of the re-auth")

@@ -8,21 +8,34 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,12 +43,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
+// trace: M2-32 ITEM-01.1 ITEM-01.3 ITEM-01.8 ITEM-01.9 ITEM-02.1
 // trace: M2-31 ITEM-04.1 ITEM-05.1 ITEM-05.5 LIST-02.1
 
 private fun list(
     id: String,
     name: String = "Indkøb",
-) = TallyList(id, ListKind.PLAIN, name, "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
+    kind: ListKind = ListKind.PLAIN,
+) = TallyList(id, kind, name, "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
 private fun item(
     id: String,
@@ -43,6 +58,7 @@ private fun item(
 ) = ListItem(id, name, false, null, null, "sam", Instant.ofEpochSecond(1), Instant.EPOCH, "sam")
 
 /** M2-31: the open list's route opens the list it is given, leaves it when it is gone and passes the callbacks on. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class OpenListRouteTest {
@@ -54,20 +70,15 @@ class OpenListRouteTest {
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails()) { 9_000L }
 
+    private val sheet = ItemSheetViewModel(items) { 9_000L }
+
     private var backs = 0
-    private val added = mutableListOf<Unit>()
-    private val edited = mutableListOf<String>()
     private var id by mutableStateOf("l1")
 
     private fun show() =
-        compose.setContent {
-            TallyTheme(false) {
-                OpenListRoute(model, id, onBack = { backs++ }, onAddItem = { added += Unit }, onEditItem = {
-                    edited +=
-                        it
-                })
-            }
-        }
+        compose.setContent { TallyTheme(false) { OpenListRoute(model, id, sheet, onBack = { backs++ }) } }
+
+    private fun names() = (runBlocking { items.open("l1").first() } as OpenList.Open).items.map { it.name }
 
     @Test
     fun opensTheListItIsGivenAndStoresWhenItWasOpened() {
@@ -120,14 +131,151 @@ class OpenListRouteTest {
     }
 
     @Test
-    fun theCallbacksReachTheCaller() {
+    fun addItemOpensTheAddSheetAndTwoItemsAddedInARowAreBothInTheListWithTheSheetStillOpen() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         show()
         compose.waitForIdle()
         compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Bread")
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Eggs")
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForIdle()
+        names().toSet() shouldBe setOf("Milk", "Bread", "Eggs")
+        compose.onNodeWithText("Done").assertIsDisplayed() // the sheet is still open
+    }
+
+    @Test
+    fun theEmptyStatesAddItemOpensTheAddSheetToo() {
+        items.seed(list("l1"))
+        show()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Add item").onLast().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Done").assertIsDisplayed()
+    }
+
+    @Test
+    fun aCollectionsAddSheetAsksForTheYearsAndAPlainOneDoesNot() {
+        items.seed(list("l1", kind = ListKind.COLLECTION))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Release year").assertIsDisplayed()
+    }
+
+    @Test
+    fun doneClosesTheAddSheetAndWritesNothing() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Bread")
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Done").assertDoesNotExist()
+        names() shouldBe listOf("Milk")
+    }
+
+    @Test
+    fun aRowTapOpensTheEditSheetARenameAndSaveShowTheNewName() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
         compose.onNodeWithText("Milk").performClick()
-        added.size shouldBe 1
-        edited shouldBe listOf("1")
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextReplacement("Oat milk")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Oat milk").assertIsDisplayed()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        names() shouldBe listOf("Oat milk")
+    }
+
+    @Test
+    fun cancelClosesTheEditSheetAndWritesNothing() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextReplacement("Oat milk")
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        names() shouldBe listOf("Milk")
+    }
+
+    @Test
+    fun theHintLooksAtAnItemTheFilterHides() {
+        items.seed(list("l1"), listOf(item("1", "Milk").copy(have = true), item("2", "Bread")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Show only missing").performClick()
+        compose.onNodeWithText("Milk").assertDoesNotExist()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("milk")
+        compose.onNodeWithText("Already in this list").assertIsDisplayed()
+    }
+
+    /** R1-01: a transient Loading (the app back after 5 s in the background) is not Gone: the sheet keeps its text. */
+    @Test
+    fun theSheetKeepsItsTextThroughALoadingAndBackToLoaded() {
+        val gate = MutableStateFlow(false)
+        val flaky =
+            object : Items by items {
+                override fun open(listId: String) =
+                    gate.flatMapLatest { loading -> if (loading) flowOf(OpenList.Loading) else items.open(listId) }
+            }
+        val flakySheet = ItemSheetViewModel(flaky) { 9_000L }
+        val flakyModel = OpenListViewModel(flaky, opened, me, FakeHouseholdDetails()) { 9_000L }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        compose.setContent { TallyTheme(false) { OpenListRoute(flakyModel, "l1", flakySheet, onBack = { backs++ }) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Bre")
+        gate.value = true
+        compose.waitForIdle()
+        gate.value = false
+        compose.waitForIdle()
+        flakySheet.uiState.value.name shouldBe "Bre"
+        compose.onNodeWithText("Done").assertIsDisplayed()
+        backs shouldBe 0
+    }
+
+    /** R2-01: leaving the route for real takes its sheet along: the next open of a list does not start with it. */
+    @Test
+    fun leavingTheRouteWithASheetOpenClosesIt() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        var shown by mutableStateOf(true)
+        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", sheet, onBack = { backs++ }) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        shown = false
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        sheet.uiState.value.target shouldBe null
+        compose.onNodeWithText("Done").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSheetClosesWhenTheListIsGone() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        items.seed(list("l1").copy(deleting = true))
+        compose.waitForIdle()
+        sheet.uiState.value.target shouldBe null
     }
 
     @Test
@@ -138,7 +286,7 @@ class OpenListRouteTest {
         compose.onNodeWithContentDescription("I have it: Milk").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("1 of 1").assertIsDisplayed()
-        edited shouldBe emptyList()
+        compose.onNodeWithText("Save").assertDoesNotExist()
     }
 
     /** R1-01: a rotation (or theme or language change) keeps the filter and the open list, and stamps the time once. */
@@ -149,7 +297,9 @@ class OpenListRouteTest {
         val rotating = OpenListViewModel(items, opened, me, FakeHouseholdDetails()) { clock.removeFirst() }
         val tester = StateRestorationTester(compose)
         tester.setContent {
-            TallyTheme(false) { OpenListRoute(rotating, "l1", onBack = { backs++ }, changingConfigurations = { true }) }
+            TallyTheme(
+                false,
+            ) { OpenListRoute(rotating, "l1", sheet, onBack = { backs++ }, changingConfigurations = { true }) }
         }
         compose.waitForIdle()
         compose.onNodeWithText("Show only missing").performClick()
@@ -166,7 +316,7 @@ class OpenListRouteTest {
     fun leavingTheRouteForRealClosesTheListSoTheNextOpenStartsAgain() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         var shown by mutableStateOf(true)
-        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", onBack = { backs++ }) } }
+        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", sheet, onBack = { backs++ }) } }
         compose.waitForIdle()
         compose.onNodeWithText("Show only missing").performClick()
         shown = false
@@ -181,7 +331,7 @@ class OpenListRouteTest {
     fun theOfflineFlagReachesTheScreenAndTheBannerGoesWithIt() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         var offline by mutableStateOf(true)
-        compose.setContent { TallyTheme(false) { OpenListRoute(model, "l1", onBack = {}, offline = offline) } }
+        compose.setContent { TallyTheme(false) { OpenListRoute(model, "l1", sheet, onBack = {}, offline = offline) } }
         compose.waitForIdle()
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
         offline = false

@@ -72,6 +72,13 @@ private class NoHouseholdServer(
         householdId: String,
     ) = ownerWithMembers
 
+    override suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ) = true
+
+    override suspend fun deleteOwnLists(uid: String) = true
+
     override suspend fun deleteUserDoc(uid: String) = true
 
     /** The first call answers [authAnswer], every later one Done (a recent sign-in, then the run again). */
