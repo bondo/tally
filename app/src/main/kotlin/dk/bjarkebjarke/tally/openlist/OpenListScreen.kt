@@ -28,6 +28,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -91,6 +93,8 @@ fun OpenListScreen(
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
     offline: Boolean = false,
+    onShare: (ShareKind, String) -> Unit = { _, _ -> },
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val loaded = state as? OpenListUiState.Loaded
     Scaffold(
@@ -110,9 +114,10 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu({ onRename(it.name) }, { onDelete(it.name, it.progress.total) }) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare) } },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (loaded != null) {
                 ExtendedFloatingActionButton(onAddItem) {
@@ -149,11 +154,16 @@ fun OpenListScreen(
     }
 }
 
-/** The list's menu (wireframe 10): rename and delete here; share comes with M2-34. */
+/**
+ * The list's menu (wireframe 10): rename, Share (disabled with the reason while in no household, OQ-20) or, for the
+ * creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ */
 @Composable
 private fun ListMenu(
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
+    list: OpenListUiState.Loaded,
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
+    onShare: (ShareKind, String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -165,19 +175,64 @@ private fun ListMenu(
                 { Text(stringResource(R.string.open_list_rename)) },
                 onClick = {
                     open = false
-                    onRename()
+                    onRename(list.name)
                 },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
             )
+            ShareEntries(list) {
+                open = false
+                onShare(it, list.household.orEmpty())
+            }
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_delete), color = MaterialTheme.colorScheme.error) },
                 onClick = {
                     open = false
-                    onDelete()
+                    onDelete(list.name, list.progress.total)
                 },
                 leadingIcon = {
                     Icon(painterResource(R.drawable.ic_delete), null, tint = MaterialTheme.colorScheme.error)
                 },
+            )
+        }
+    }
+}
+
+/** Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). */
+@Composable
+private fun ShareEntries(
+    list: OpenListUiState.Loaded,
+    onChoose: (ShareKind) -> Unit,
+) {
+    Column {
+        val shared = list.sharing is Sharing.Shared
+        if (list.mine && !shared) {
+            val none = list.household == null
+            DropdownMenuItem(
+                {
+                    Column {
+                        Text(stringResource(R.string.open_list_share))
+                        if (none) {
+                            Text(
+                                stringResource(R.string.open_list_need_household),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                },
+                onClick = {
+                    onChoose(ShareKind.Share)
+                },
+                enabled = !none,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_group), null) },
+            )
+        }
+        if (list.mine && shared) {
+            DropdownMenuItem(
+                { Text(stringResource(R.string.open_list_stop_sharing)) },
+                onClick = {
+                    onChoose(ShareKind.Stop)
+                },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_lock), null) },
             )
         }
     }

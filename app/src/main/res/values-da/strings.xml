@@ -253,6 +253,17 @@
     </plurals>
     <string name="delete_list_cancel">Annuller</string>
     <string name="delete_list_confirm">Slet</string>
+    <string name="open_list_share">Del med husstanden</string>
+    <string name="open_list_need_household">Du skal være i en husstand for at dele</string>
+    <string name="open_list_stop_sharing">Stop deling</string>
+    <string name="share_list_title">Del med %1$s?</string>
+    <string name="share_list_body">Alle i husstanden kan se og ændre listen. Kun du kan stoppe delingen.</string>
+    <string name="share_list_confirm">Del</string>
+    <string name="share_list_cancel">Annuller</string>
+    <string name="share_list_failed">Delingen kunne ikke ændres. Prøv igen.</string>
+    <string name="stop_sharing_title">Stop deling?</string>
+    <string name="stop_sharing_body">Listen bliver privat for dig igen med alle sine elementer. De andre medlemmer kan ikke længere se den.</string>
+    <string name="stop_sharing_confirm">Stop deling</string>
     <string name="item_sheet_edit_title">Rediger ting</string>
     <string name="item_sheet_have_it">Jeg har den</string>
     <string name="item_sheet_cancel">Annuller</string>

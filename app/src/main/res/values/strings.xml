@@ -254,6 +254,17 @@
     </plurals>
     <string name="delete_list_cancel">Cancel</string>
     <string name="delete_list_confirm">Delete</string>
+    <string name="open_list_share">Share with household</string>
+    <string name="open_list_need_household">You need a household to share</string>
+    <string name="open_list_stop_sharing">Stop sharing</string>
+    <string name="share_list_title">Share with %1$s?</string>
+    <string name="share_list_body">Everyone in the household can see and change this list. Only you can stop sharing it.</string>
+    <string name="share_list_confirm">Share</string>
+    <string name="share_list_cancel">Cancel</string>
+    <string name="share_list_failed">Could not change sharing. Try again.</string>
+    <string name="stop_sharing_title">Stop sharing?</string>
+    <string name="stop_sharing_body">The list becomes private to you again, with all its items. The other members will no longer see it.</string>
+    <string name="stop_sharing_confirm">Stop sharing</string>
     <string name="item_sheet_edit_title">Edit item</string>
     <string name="item_sheet_have_it">I have it</string>
     <string name="item_sheet_cancel">Cancel</string>
