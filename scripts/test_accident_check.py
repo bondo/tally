@@ -17,7 +17,7 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
 def pr(number, ref="claude/work", sha=SHA, draft=True, labels=(), state="clean", repo="bondo/tally"):
-    return {"number": number, "draft": draft, "mergeable_state": state, "labels": [{"name": n} for n in labels],
+    return {"number": number, "draft": draft, "mergeable_state": state, "commits": 1, "labels": [{"name": n} for n in labels],
             "head": {"ref": ref, "sha": sha, "repo": {"full_name": repo} if repo else None}, "base": {"repo": {"full_name": "bondo/tally"}}}
 
 
