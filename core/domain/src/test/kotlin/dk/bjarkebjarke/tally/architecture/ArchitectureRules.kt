@@ -72,6 +72,101 @@ object ArchitectureRules {
     fun rawUiValueViolations(dir: File): List<String> =
         violations(dir, rawUiPatterns, skipImports = true) { relativeParts(dir, it).let { parts -> !isTheme(parts) } }
 
+    private val composableFun =
+        Regex(
+            """@Composable(?:\s*\([^)]*\))?\s+(?:@\w+(?:\([^)]*\))?\s+)*""" +
+                """(?:(?:public|private|internal|inline|suspend|override|open)\s+)*fun\s+""" +
+                """(?:<[^(]*?>\s*)?[\w.]+\s*\(""",
+        )
+    private val noOpLambda = Regex("""\{\s*(?:\w+\s*(?:,\s*\w+\s*)*->\s*)?}""")
+    private val callbackParam = Regex("""^on[A-Z]\w*\s*:""")
+    private val justifiedComment = Regex("""//\s*justified:(.*)$""")
+    private val justifiedWord = Regex("""[A-Za-z]{2,}""")
+
+    /**
+     * A function-typed parameter named `on[A-Z]...` of a `@Composable` function under [dir] must not default to a
+     * no-op lambda (`{}`, `{ _ -> }`, `{ _, _ -> }`): a caller that forgets the callback would compile and do nothing
+     * (bug #945). A `// justified: <reason>` of at least three words on the parameter's line allows it.
+     */
+    fun noOpCallbackDefaultViolations(dir: File): List<String> =
+        files(dir).flatMap { file ->
+            val name = File(file.path).canonicalFile.relativeTo(dir.canonicalFile).path
+            val text = blankCommentsAndStrings(file.text)
+            val raw = file.text.split('\n')
+            composableFun
+                .findAll(text)
+                .flatMap { match -> noOpParams(text, match.range.last + 1) }
+                .map { lineIndex(text, it) }
+                .filterNot { isJustified(raw.getOrElse(it) { "" }) }
+                .map { "$name:${it + 1}: ${raw[it].trim()}" }
+                .toList()
+        }
+
+    private fun isJustified(line: String): Boolean =
+        justifiedComment.find(line)?.let { justifiedWord.findAll(it.groupValues[1]).count() >= 3 } ?: false
+
+    // Offsets of the callback parameters whose default is a no-op lambda, for the parameter list starting at [start].
+    private fun noOpParams(
+        text: String,
+        start: Int,
+    ): List<Int> {
+        var depth = 0
+        var end = start
+        while (end < text.length && !(depth == 0 && text[end] == ')')) {
+            depth += depthDelta(text, end)
+            end++
+        }
+        val offsets = mutableListOf<Int>()
+        var from = start
+        depth = 0
+        for (i in start..end) {
+            if (i == end || (depth == 0 && text[i] == ',')) {
+                noOpOffset(text, from, i)?.let { offsets += it }
+                from = i + 1
+            } else {
+                depth += depthDelta(text, i)
+            }
+        }
+        return offsets
+    }
+
+    private fun depthDelta(
+        text: String,
+        i: Int,
+    ): Int =
+        when (text[i]) {
+            '(', '[', '{', '<' -> 1
+            ')', ']', '}' -> -1
+            '>' -> if (i > 0 && text[i - 1] == '-') 0 else -1
+            else -> 0
+        }
+
+    private fun noOpOffset(
+        text: String,
+        from: Int,
+        to: Int,
+    ): Int? {
+        val param = text.substring(from, to)
+        val lead = param.length - param.trimStart().length
+        val body = param.trimStart()
+        return if (callbackParam.containsMatchIn(body) && hasNoOpDefault(body)) from + lead else null
+    }
+
+    private fun hasNoOpDefault(param: String): Boolean {
+        var depth = 0
+        var result = false
+        var k = 0
+        while (k < param.length) {
+            if (param[k] == '=' && depth == 0 && param.getOrNull(k + 1) != '=') {
+                result = "->" in param.substring(0, k) && noOpLambda.matches(param.substring(k + 1).trim())
+                break
+            }
+            depth += depthDelta(param, k)
+            k++
+        }
+        return result
+    }
+
     // Judged on the path below the scanned directory only, so where the repository is checked out does not matter.
     private fun relativeParts(
         dir: File,
