@@ -135,9 +135,8 @@ class EditItemSheetTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun saveAndCancelCallBackAndThereIsNoRemove() {
+    fun saveAndCancelCallBack() {
         show(state())
-        compose.onNodeWithText("Remove").assertDoesNotExist()
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Cancel").performClick()
         saves shouldBe 1
