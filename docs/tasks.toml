@@ -5626,6 +5626,16 @@ depends_on = []
 notes = "Bug #932: main failed the architecture gate UiNoRawValuesTest.realUiSourcesHaveNoRawValues at ItemFields.kt:172 `(2 * FIELD_PADDING_DP).dp`. Replaced by `Spacing.l * 2` (same 32 dp; FIELD_PADDING_DP and the dp import dropped), no allowlist or test change, no golden changes. Caused by: #921"
 
 [[task]]
+id = "M2-88"
+title = "Fix: a tap on a list in the Lists screen opens it (bug #945)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: TallyApp's StartStep.Home entry did not pass onOpenList to HomeScreen, so a row tap ran the default {}; only a just-created list opened. Now onOpenList = { openedList = it }; test OpenListTapNavigationTest (tap opens the list, Back returns, no tap opens nothing). No golden changes. Caused by: #749"
+
+[[task]]
 id = "M1-237"
 title = "Tooling: scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs the foreign-commit check and prints the size"
 milestone = "M1"
