@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -43,7 +43,7 @@ class JoinRoutingTest {
     private fun show() =
         compose.setContent {
             val invite by pending.code.collectAsState()
-            TallyApp(
+            TallyAppNoOps(
                 StartUiState.Ready(step),
                 pendingInvite = invite,
                 join = { code, onClose -> Button(onClose) { Text("join $code") } },

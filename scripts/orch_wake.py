@@ -55,6 +55,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import accident_check  # noqa: E402  # justified: must follow the sys.path insert above
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import state_body  # noqa: E402  # justified: must follow the sys.path insert above
@@ -130,7 +131,7 @@ def _collaborators(dest, run, slug, paged):
     refused = p.returncode != 0 and bool(why) and "HTTP 403" in why[0]
     if not refused:
         people = _pages(_checked(p, call), "collaborators")
-        flat = [x for page in people for x in (page if isinstance(page, list) else [page])]
+        flat = _flat(people)
         (dest / "collaborators.json").write_text(json.dumps(flat), encoding="utf-8")
         return []
     repo = _pages(_need(run, ["gh", "api", f"repos/{slug}"]), f"repos/{slug}")
@@ -170,7 +171,9 @@ def fetch(dest, run, slug):
         ("prs.json", f"repo:{slug} is:pr is:merged"),
         ("followups.json", f"repo:{slug} is:issue is:open label:follow-up"),
     ):
-        (dest / name).write_text(_need(run, [*search, f"q={q}"]), encoding="utf-8")
+        text = _need(run, [*search, f"q={q}"])
+        _gp(gh_pages.from_slurp, text, key="items")
+        (dest / name).write_text(text, encoding="utf-8")
 
     since = block.get("inbox_since")
     try:
@@ -186,7 +189,7 @@ def fetch(dest, run, slug):
     ):
         (dest / name).write_text(_need(run, [*paged, *since_args, *extra, f"repos/{slug}/{path}"]), encoding="utf-8")
     open_prs = _pages(_need(run, [*paged, "-f", "state=open", f"repos/{slug}/pulls"]), "open pull requests")
-    numbers = [pr["number"] for page in open_prs for pr in page]
+    numbers = [pr["number"] for pr in _flat(open_prs)]
     reviews = []
     for number in numbers:
         call = [*paged, f"repos/{slug}/pulls/{number}/reviews"]
@@ -196,8 +199,16 @@ def fetch(dest, run, slug):
     return _collaborators(dest, run, slug, paged)
 
 
+def _gp(fn, *args, **kw):
+    """A gh_pages call (M1-253) whose PageError is a FetchError."""
+    try:
+        return fn(*args, **kw)
+    except gh_pages.PageError as e:
+        raise FetchError(str(e)) from None
+
+
 def _flat(pages):
-    return [x for page in pages for x in (page if isinstance(page, list) else [page])]
+    return _gp(gh_pages.flatten, pages)
 
 
 def _at_or_after(value, cutoff):
@@ -261,13 +272,19 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     checks, commits, branches = {}, {}, {}
     for pr in prs:
         n, head = pr["number"], pr["head"]
-        checks[str(n)] = [r for page in get(f"repos/{slug}/commits/{head['sha']}/check-runs", *PAGED) for r in page["check_runs"]]
+        pages = get(f"repos/{slug}/commits/{head['sha']}/check-runs", *PAGED)
+        try:
+            checks[str(n)] = gh_pages.flatten(pages, "check_runs")
+            gh_pages.check_count(checks[str(n)], pages[-1].get("total_count") if pages else 0, f"PR {n} check-runs")
+        except (gh_pages.PageError, AttributeError) as e:
+            raise FetchError(f"PR {n} check-runs: {e}") from None
         if accident_check.agent_pr(pr, agent_branches):
-            commits[str(n)] = _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED))
+            commits[str(n)] = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), pr.get("commits"), f"PR {n} commits")
         branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
     for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8")):  # M1-228: a merged golden-update PR's note may name an earlier head
         if any(m.get("name") == "golden-update" for m in p.get("labels") or []):
-            commits[str(p["number"])] = _flat(get(f"repos/{slug}/pulls/{p['number']}/commits", *PAGED))
+            n = p["number"]
+            commits[str(n)] = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), p.get("commits"), f"PR {n} commits")
     save("pr-checks.json", checks)
     save("pr-commits.json", commits)
     save("pr-branches.json", branches)
@@ -443,7 +460,7 @@ def results_section(texts):
     try:
         prs = json.loads(texts["open-prs.json"])
         comments = _flat(json.loads(texts["inbox-comments.json"]))
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, FetchError):
         return unread
     if not isinstance(prs, list):
         return unread
@@ -562,7 +579,7 @@ def _lock_lines(me, dest, texts, data, problems):
         stamp = (dest / "fetched-at.txt").read_text(encoding="utf-8").strip() if (dest / "fetched-at.txt").is_file() else ""
         now = datetime.fromisoformat(stamp.replace("Z", "+00:00")) if stamp else datetime.now(UTC)
         return lock_section(me, data, comments, now)
-    except (ValueError, TypeError) as e:
+    except (ValueError, TypeError, FetchError) as e:
         problems.append(f"LOCK not checked: {e}")
         return [], False
 

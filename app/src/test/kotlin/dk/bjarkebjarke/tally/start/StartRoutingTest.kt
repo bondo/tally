@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
@@ -86,7 +86,7 @@ class StartRoutingTest {
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), applicationScope),
             )
-        compose.setContent { TallyApp(viewModel) }
+        compose.setContent { TallyAppNoOps(viewModel) }
         return viewModel
     }
 

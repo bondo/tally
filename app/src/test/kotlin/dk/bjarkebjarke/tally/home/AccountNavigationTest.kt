@@ -20,7 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -63,7 +63,7 @@ class AccountNavigationTest {
 
     private fun show() =
         compose.setContent {
-            TallyApp(
+            TallyAppNoOps(
                 state,
                 signIn = { Text(SIGN_IN) },
                 account = accountStub,
@@ -123,7 +123,7 @@ class AccountNavigationTest {
     fun accountSurvivesARecreatedActivity() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            TallyApp(state, account = accountStub, changePassword = changePasswordStub, avatarInitial = { "S" })
+            TallyAppNoOps(state, account = accountStub, changePassword = changePasswordStub, avatarInitial = { "S" })
         }
         compose.onNodeWithContentDescription(avatar).performClick()
         restoration.emulateSavedInstanceStateRestore()

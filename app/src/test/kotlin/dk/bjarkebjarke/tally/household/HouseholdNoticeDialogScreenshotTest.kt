@@ -2,7 +2,7 @@ package dk.bjarkebjarke.tally.household
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
@@ -77,7 +77,7 @@ class HouseholdNoticeDialogScreenshotTest {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyApp(StartUiState.Ready(StartStep.Notice(notice)), darkTheme = dark)
+            TallyAppNoOps(StartUiState.Ready(StartStep.Notice(notice)), darkTheme = dark)
         }
         // Two roots: the home, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)

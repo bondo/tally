@@ -50,7 +50,9 @@ class OpenListTransitionOrderTest {
 
     private fun show() =
         compose.setContent {
-            TallyTheme(false) { OpenListRoute(model, "l1", sheet, onBack = {}, transitionRunning = running) }
+            TallyTheme(
+                false,
+            ) { OpenListRoute(model, "l1", sheet, {}, {}, { _, _ -> }, { _, _ -> }, transitionRunning = running) }
         }
 
     private fun top(name: String) = compose.onNodeWithText(name).getBoundsInRoot().top
@@ -103,7 +105,18 @@ class OpenListTransitionOrderTest {
         var backs = 0
         items.seed(list, listOf(item("1", "Milk")))
         compose.setContent {
-            TallyTheme(false) { OpenListRoute(model, "l1", sheet, onBack = { backs++ }, transitionRunning = running) }
+            TallyTheme(false) {
+                OpenListRoute(
+                    model,
+                    "l1",
+                    sheet,
+                    { backs++ },
+                    {},
+                    { _, _ -> },
+                    { _, _ -> },
+                    transitionRunning = running,
+                )
+            }
         }
         compose.waitForIdle()
         items.seed(list.copy(deleting = true))

@@ -52,7 +52,7 @@ def serve(w, method, fields, path, paginate, payload):
     rest, n = parts[3:], str(w["pr"]["number"])
     if method == "GET":
         if rest == ["pulls", n]:
-            return w["pr"]
+            return {**w["pr"], "comments": len(w["comments"])}
         if rest == ["pulls", n, "commits"]:
             return page_of(w["commits"], query, fields, paginate)
         if rest == ["pulls", n, "files"]:
@@ -68,7 +68,7 @@ def serve(w, method, fields, path, paginate, payload):
         if rest == ["issues"]:
             return page_of(list(w["issues"].values()), query, fields, paginate)
         if rest[0] == "issues" and len(rest) == 2:
-            return w["issues"].get(rest[1])
+            return w["issues"].get(rest[1]) or ({"comments": len(w["issue_comments"][rest[1]])} if rest[1] in w["issue_comments"] else None)
         if rest[0] == "compare":
             a, _, b = rest[1].partition("...")
             if a == b:
