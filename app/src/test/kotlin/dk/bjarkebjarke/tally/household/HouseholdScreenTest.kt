@@ -326,16 +326,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live,
-                    HouseholdActions(
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        ManageActions(onAsk = { asked += it }),
-                    ),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions(onAsk = { asked += it })),
                 )
             }
         }
@@ -406,16 +397,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live,
-                    HouseholdActions(
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        ManageActions(onAsk = { asked = it }),
-                    ),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions(onAsk = { asked = it })),
                 )
             }
         }
@@ -432,16 +414,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live.copy(myUid = "anna"),
-                    HouseholdActions(
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        {},
-                        ManageActions(onAsk = { asked = it }),
-                    ),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions(onAsk = { asked = it })),
                 )
             }
         }

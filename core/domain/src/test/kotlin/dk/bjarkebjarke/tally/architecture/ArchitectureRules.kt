@@ -110,24 +110,56 @@ object ArchitectureRules {
         text: String,
         start: Int,
     ): List<Int> {
-        var depth = 0
-        var end = start
-        while (end < text.length && !(depth == 0 && text[end] == ')')) {
-            depth += depthDelta(text, end)
-            end++
-        }
-        val offsets = mutableListOf<Int>()
-        var from = start
-        depth = 0
-        for (i in start..end) {
-            if (i == end || (depth == 0 && text[i] == ',')) {
-                noOpOffset(text, from, i)?.let { offsets += it }
-                from = i + 1
-            } else {
-                depth += depthDelta(text, i)
+        val splitter = ParamSplitter(text, start)
+        return splitter.parts().mapNotNull { (from, to) -> noOpOffset(text, from, to) }
+    }
+
+    /**
+     * Splits a parameter list at its top-level commas. `<` and `>` are type brackets only in a parameter's type, never
+     * in its default (`width > 600`, `{ it > 0 }`), so a comparison does not hide a later parameter.
+     */
+    private class ParamSplitter(
+        private val text: String,
+        private val start: Int,
+    ) {
+        private var depth = 0
+        private var angle = 0
+        private var inDefault = false
+
+        fun parts(): List<Pair<Int, Int>> {
+            val parts = mutableListOf<Pair<Int, Int>>()
+            var from = start
+            var i = start
+            while (i < text.length && !(depth == 0 && text[i] == ')')) {
+                if (step(i)) {
+                    parts += from to i
+                    from = i + 1
+                }
+                i++
             }
+            return parts + (from to i)
         }
-        return offsets
+
+        // True when the character at [i] ends a parameter.
+        private fun step(i: Int): Boolean {
+            val c = text[i]
+            when {
+                c in "([{" -> depth++
+                c in ")]}" -> depth--
+                depth == 0 -> return topLevel(i)
+            }
+            return false
+        }
+
+        private fun topLevel(i: Int): Boolean {
+            val c = text[i]
+            val ends = c == ',' && angle == 0
+            if (ends) inDefault = false
+            if (c == '=' && angle == 0 && text.getOrNull(i + 1) != '=') inDefault = true
+            if (!inDefault && c == '<') angle++
+            if (!inDefault && c == '>' && text.getOrNull(i - 1) != '-') angle = maxOf(0, angle - 1)
+            return ends
+        }
     }
 
     private fun depthDelta(

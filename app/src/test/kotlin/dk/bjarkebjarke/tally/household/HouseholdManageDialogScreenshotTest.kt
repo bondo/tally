@@ -118,9 +118,7 @@ class HouseholdManageDialogScreenshotTest {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyTheme(dark) {
-                HouseholdScreen(live(confirm), HouseholdActions({}, {}, {}, {}, {}, {}, {}))
-            }
+            TallyTheme(dark) { HouseholdScreen(live(confirm), HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
         }
         // Two roots: the screen, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)
