@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
-import dk.bjarkebjarke.tally.AccountScreenNoOps
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
 import dk.bjarkebjarke.tally.TallyAppNoOps
@@ -71,9 +70,9 @@ class AccountScreenScreenshotTest {
                     StartUiState.Ready(StartStep.Home),
                     darkTheme = dark,
                     account = { onBack, _, _ ->
-                        AccountScreenNoOps(
+                        AccountScreen(
                             AccountUiState(PROFILE),
-                            AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}),
+                            AccountActions(onBack, {}, {}, {}, {}, {}),
                             YourNameUiState(PROFILE.name),
                             YourNameActions({}, {}, {}, {}),
                         )

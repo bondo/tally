@@ -119,7 +119,7 @@ class HouseholdManageDialogScreenshotTest {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             TallyTheme(dark) {
-                HouseholdScreen(live(confirm), HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {})))
+                HouseholdScreen(live(confirm), HouseholdActions({}, {}, {}, {}, {}, {}, {}))
             }
         }
         // Two roots: the screen, then the dialog's own window; the golden is the dialog.

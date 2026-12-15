@@ -3,27 +3,14 @@ package dk.bjarkebjarke.tally
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dk.bjarkebjarke.tally.account.AccountActions
-import dk.bjarkebjarke.tally.account.AccountScreen
-import dk.bjarkebjarke.tally.account.AccountUiState
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
-import dk.bjarkebjarke.tally.account.DeleteAccountUiState
-import dk.bjarkebjarke.tally.account.ExportActions
-import dk.bjarkebjarke.tally.account.ExportUiState
-import dk.bjarkebjarke.tally.account.YourNameActions
-import dk.bjarkebjarke.tally.account.YourNameUiState
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsUiState
-import dk.bjarkebjarke.tally.household.ManageActions
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 
 // Tests that do not look at a callback pass these explicitly: the screens have no no-op defaults (M2-89, bug #945).
-
-val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
-val NoOpExportActions = ExportActions({}, {}, {}, {})
-val NoOpManageActions = ManageActions({}, {}, {})
 
 @Composable
 fun HomeScreenNoOps(
@@ -60,19 +47,6 @@ fun OpenListScreenNoOps(
     modifier,
     offline,
 )
-
-@Composable
-fun AccountScreenNoOps(
-    state: AccountUiState,
-    actions: AccountActions,
-    name: YourNameUiState,
-    nameActions: YourNameActions,
-    modifier: Modifier = Modifier,
-    deleting: DeleteAccountUiState = DeleteAccountUiState(),
-    deleteActions: DeleteAccountActions = NoOpDeleteActions,
-    exporting: ExportUiState = ExportUiState(),
-    exportActions: ExportActions = NoOpExportActions,
-) = AccountScreen(state, actions, name, nameActions, deleteActions, exportActions, modifier, deleting, exporting)
 
 @Composable
 fun TallyAppNoOps(
@@ -113,7 +87,7 @@ fun TallyAppNoOps(
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     onAcknowledgeNotice: () -> Unit = {},
-    finishActions: DeleteAccountActions = NoOpDeleteActions,
+    finishActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},

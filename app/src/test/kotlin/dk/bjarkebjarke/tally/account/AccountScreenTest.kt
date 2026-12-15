@@ -24,7 +24,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import dk.bjarkebjarke.tally.AccountScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import io.kotest.matchers.shouldBe
@@ -61,7 +60,7 @@ class AccountScreenTest {
     ) = compose.setContent {
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             TallyTheme(false) {
-                AccountScreenNoOps(
+                AccountScreen(
                     state,
                     AccountActions(
                         onBack = { calls += "back" },

@@ -49,7 +49,7 @@ class ExportDialogScreenshotTest {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyTheme(dark) { ExportDialog(ExportUiState(choosing = true), ExportActions({}, {}, {}, {})) }
+            TallyTheme(dark) { ExportDialog(ExportUiState(choosing = true), ExportActions()) }
         }
         // Two roots: the host, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)

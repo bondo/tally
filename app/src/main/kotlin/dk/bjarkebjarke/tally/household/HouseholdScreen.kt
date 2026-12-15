@@ -70,9 +70,9 @@ const val MEMBER_MENU_TAG_PREFIX = "member_menu_"
 
 /** What the remove and make owner controls do (HH-04, HH-06): ask, then confirm or cancel. */
 data class ManageActions(
-    val onAsk: (ManageConfirm) -> Unit,
-    val onConfirm: () -> Unit,
-    val onCancel: () -> Unit,
+    val onAsk: (ManageConfirm) -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onCancel: () -> Unit = {},
 )
 
 /** What the household screen's controls do. */
@@ -84,7 +84,7 @@ data class HouseholdActions(
     val onRevoke: (String) -> Unit,
     val onShare: (String) -> Unit,
     val onRetryInvites: () -> Unit,
-    val manage: ManageActions,
+    val manage: ManageActions = ManageActions(),
 )
 
 /** Wireframe 14 (no household yet, HH-01) or wireframe 15 (members, invites, HH-02 and HH-04). */

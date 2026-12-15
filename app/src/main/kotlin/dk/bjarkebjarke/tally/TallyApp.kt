@@ -106,7 +106,6 @@ fun TallyApp(
     state: StartUiState,
     onInviteClose: () -> Unit,
     onAcknowledgeNotice: () -> Unit,
-    finishActions: DeleteAccountActions,
     onDismissTransferFirst: () -> Unit,
     onCreateList: () -> Unit,
     modifier: Modifier = Modifier,
@@ -121,6 +120,7 @@ fun TallyApp(
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
+    finishActions: DeleteAccountActions = NoDeleteAccountActions,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -258,6 +258,9 @@ private fun TransferFirstAfterResume(
     DeleteAccountDialogs(DeleteAccountUiState(step = DeleteAccountStep.TransferFirst), actions)
 }
 
+/** The controls of a finish of a deletion that nothing listens to (a preview). */
+private val NoDeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
+
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
 
@@ -298,7 +301,6 @@ private fun SignInPreview() {
         StartUiState.Ready(StartStep.SignIn),
         onInviteClose = {},
         onAcknowledgeNotice = {},
-        finishActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
         onDismissTransferFirst = {},
         onCreateList = {},
     )

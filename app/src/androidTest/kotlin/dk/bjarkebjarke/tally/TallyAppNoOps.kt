@@ -9,8 +9,6 @@ import dk.bjarkebjarke.tally.start.StartUiState
 
 // TallyApp with no-op callbacks for the emulator tests (M2-89, bug #945); the unit tests have their own copy.
 
-private val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
-
 @Composable
 fun TallyAppNoOps(
     state: StartUiState,
@@ -50,7 +48,7 @@ fun TallyAppNoOps(
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     onAcknowledgeNotice: () -> Unit = {},
-    finishActions: DeleteAccountActions = NoOpDeleteActions,
+    finishActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},

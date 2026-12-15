@@ -58,7 +58,7 @@ class HouseholdScreenTest {
                     HouseholdActions({}, { names += it }, { created++ }, { invited++ }, {
                         revoked +=
                             it
-                    }, { shared += it }, { retried++ }, ManageActions({}, {}, {})),
+                    }, { shared += it }, { retried++ }),
                 )
             }
         }
@@ -151,7 +151,7 @@ class HouseholdScreenTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {}))) }
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
         }
         expected.forEach { (message, text) ->
             state = state.copy(message = message)
@@ -334,7 +334,7 @@ class HouseholdScreenTest {
                         {},
                         {},
                         {},
-                        ManageActions(onAsk = { asked += it }, onConfirm = {}, onCancel = {}),
+                        ManageActions(onAsk = { asked += it }),
                     ),
                 )
             }
@@ -414,7 +414,7 @@ class HouseholdScreenTest {
                         {},
                         {},
                         {},
-                        ManageActions(onAsk = { asked = it }, onConfirm = {}, onCancel = {}),
+                        ManageActions(onAsk = { asked = it }),
                     ),
                 )
             }
@@ -440,7 +440,7 @@ class HouseholdScreenTest {
                         {},
                         {},
                         {},
-                        ManageActions(onAsk = { asked = it }, onConfirm = {}, onCancel = {}),
+                        ManageActions(onAsk = { asked = it }),
                     ),
                 )
             }
@@ -457,7 +457,7 @@ class HouseholdScreenTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {}))) }
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
         }
         compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).assertIsNotEnabled()
         state = live.copy(busy = true, myUid = "anna")
@@ -471,7 +471,7 @@ class HouseholdScreenTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {}))) }
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
         }
         compose.onNodeWithText("Forlad husstanden?").assertExists()
         compose.onNodeWithText("Overdrag ejerskab, før du forlader husstanden").assertExists()
@@ -486,7 +486,7 @@ class HouseholdScreenTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {}))) }
+            ) { HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
         }
         compose.onNodeWithTag(DELETE_HOUSEHOLD_BUTTON_TAG).performScrollTo().assertTextEquals("Slet husstand")
         state = live.copy(myUid = "anna")
