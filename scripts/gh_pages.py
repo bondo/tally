@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The one page loop, flattener and count checks for GitHub REST list reads (M1-253; #937 M4, ORCHESTRATION 7.8). Every read fails closed:
-a short list, an error body, a page cap or a count that differs from the API's own (.comments, .commits, .changed_files, total_count) raises PageError.
-fetch(run, path, key, expected): `run(args)` is one `gh api` call answering one page's text. from_slurp(text, key, expected): the same checks on `--paginate --slurp` text."""
+a short list, an error body, a page cap or a count differing from the API's own (.comments, .commits, .changed_files, total_count) raises PageError.
+fetch(run, path, key, expected): `run(args)` is one `gh api` call answering one page's text. from_slurp(...): the same checks on `--paginate --slurp` text."""
 
 from __future__ import annotations
 

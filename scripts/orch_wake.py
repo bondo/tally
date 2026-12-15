@@ -172,7 +172,7 @@ def fetch(dest, run, slug):
         ("followups.json", f"repo:{slug} is:issue is:open label:follow-up"),
     ):
         text = _need(run, [*search, f"q={q}"])
-        _counted(text, f"search {name}", "items")
+        _gp(gh_pages.from_slurp, text, key="items")
         (dest / name).write_text(text, encoding="utf-8")
 
     since = block.get("inbox_since")
@@ -199,26 +199,16 @@ def fetch(dest, run, slug):
     return _collaborators(dest, run, slug, paged)
 
 
-def _counted(text, what, key=None, expected=None):
-    """The flat list of a saved `--paginate --slurp` answer, count-checked by gh_pages (M1-253); a mismatch is a FetchError."""
+def _gp(fn, *args, **kw):
+    """A gh_pages call (M1-253) whose PageError is a FetchError."""
     try:
-        return gh_pages.from_slurp(text, key=key, expected=expected)
-    except gh_pages.PageError as e:
-        raise FetchError(f"{what}: {e}") from None
-
-
-def _counted_list(items, expected, what):
-    try:
-        return gh_pages.check_count(items, expected, what)
+        return fn(*args, **kw)
     except gh_pages.PageError as e:
         raise FetchError(str(e)) from None
 
 
 def _flat(pages):
-    try:
-        return gh_pages.flatten(pages)
-    except gh_pages.PageError as e:
-        raise FetchError(str(e)) from None
+    return _gp(gh_pages.flatten, pages)
 
 
 def _at_or_after(value, cutoff):
@@ -289,12 +279,12 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
         except (gh_pages.PageError, AttributeError) as e:
             raise FetchError(f"PR {n} check-runs: {e}") from None
         if accident_check.agent_pr(pr, agent_branches):
-            commits[str(n)] = _counted_list(_flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), pr.get("commits"), f"PR {n} commits")
+            commits[str(n)] = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), pr.get("commits"), f"PR {n} commits")
         branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
     for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8")):  # M1-228: a merged golden-update PR's note may name an earlier head
         if any(m.get("name") == "golden-update" for m in p.get("labels") or []):
             n = p["number"]
-            commits[str(n)] = _counted_list(_flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), p.get("commits"), f"PR {n} commits")
+            commits[str(n)] = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), p.get("commits"), f"PR {n} commits")
     save("pr-checks.json", checks)
     save("pr-commits.json", commits)
     save("pr-branches.json", branches)
