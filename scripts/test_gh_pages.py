@@ -133,5 +133,14 @@ class FromSlurp(unittest.TestCase):
                 gh_pages.from_slurp(text)
 
 
+class CiWiringTest(unittest.TestCase):
+    def test_ci_runs_this_test_file(self):
+        ci = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml").read_text()
+        self.assertIn("python3 -I scripts/test_gh_pages.py", ci)
+
+    def test_ci_check_catches_a_missing_step(self):
+        self.assertNotIn("python3 -I scripts/test_gh_pages.py", "run: python3 -I scripts/test_other.py")
+
+
 if __name__ == "__main__":
     unittest.main()
