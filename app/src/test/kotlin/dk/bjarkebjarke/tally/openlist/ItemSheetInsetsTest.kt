@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +43,13 @@ class ItemSheetInsetsTest {
             host = LocalView.current
             (host.context as Activity).window.let { WindowCompat.setDecorFitsSystemWindows(it, false) }
             Box(Modifier.fillMaxSize(), Alignment.BottomStart) {
-                Box(Modifier.itemSheetInsets().height(40.dp).testTag("content"))
+                Box(
+                    Modifier
+                        .itemSheetInsets()
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .testTag("content"),
+                )
             }
         }
 
@@ -57,7 +64,7 @@ class ItemSheetInsetsTest {
                 .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigationBar))
                 .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)
                 .build()
-        ViewCompat.dispatchApplyWindowInsets(host.rootView, all)
+        ViewCompat.dispatchApplyWindowInsets(host, all)
     }
 
     private fun contentBottom() = compose.onNodeWithTag("content").getBoundsInRoot().bottom
