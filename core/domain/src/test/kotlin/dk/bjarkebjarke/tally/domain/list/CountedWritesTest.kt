@@ -20,6 +20,7 @@ import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.constant
 import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
@@ -106,5 +107,43 @@ class CountedWritesTest :
                     }
                 }
             }
+        }
+
+        // trace: M2-20.4
+        // M2-20.4, property: the held changes planned again on the server's item, one after the other, each count
+        // exactly the item's real change from the state the ones before leave (L2: the rules take every batch), a
+        // change that changes nothing there sends nothing.
+        test("a replay plans each change on the state the ones before it leave") {
+            checkAll(Arb.list(anyChange, 0..8), Arb.boolean().orNull()) { changes, have ->
+                val batches = CountedWrites.replay(changes, have)
+                batches.size shouldBe changes.size
+                var server = have
+                changes.zip(batches).forEach { (change, batch) ->
+                    val after = afterChange(change, server)
+                    val unchanged = change is SetHave && server == after
+                    val noop = if (change is Create) server != null else server == null || unchanged
+                    withClue("$change on $server in $changes from $have: $batch") {
+                        (batch == null) shouldBe noop
+                        if (batch != null) {
+                            batch.change shouldBe change
+                            batch.itemCountDelta shouldBe after.exists() - server.exists()
+                            batch.haveCountDelta shouldBe after.counted() - server.counted()
+                            server = after
+                        }
+                    }
+                }
+            }
+        }
+
+        // trace: M2-20.4
+        // R4-01 of #667: a Save of a name and "I have it" after a refused Undo, replayed on the Undo's resend (x
+        // unticked), sends both; on another phone's restore with x ticked, only the edit.
+        test("a Save's edit and flip replayed on the restored item") {
+            val save = listOf(Edit("x"), SetHave("x", true))
+            val edit = ItemBatch(Edit("x"), ItemWrite.Update, 0, 0)
+            CountedWrites.replay(save, false) shouldBe
+                listOf(edit, ItemBatch(SetHave("x", true), ItemWrite.Update, 0, 1))
+            CountedWrites.replay(save, true) shouldBe listOf(edit, null)
+            CountedWrites.replay(save, null) shouldBe listOf(null, null)
         }
     })

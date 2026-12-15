@@ -53,7 +53,6 @@ WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wirin
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
-ABOVE_NIT = ("blocker", "major", "minor")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
 
@@ -235,7 +234,7 @@ def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False)
         kind = "kind unknown (merge base unreadable)"
     covers = "covers head" if sha.startswith(last.head or "-") else f"does not cover head (reviewed up to {last.head})"
     latest, links = findings.latest_findings(history), own_links(api, repo, n, pr, owner_comments)
-    above = sorted(f for f, r in latest.items() if r.get("severity") in ABOVE_NIT and r.get("status") == "open" and not findings.is_deferred(r, f, links))
+    above = sorted(findings.open_above_nit(latest, links))
     text = f"last round {last.round} ({kind}), range {last.base}..{last.head}, {covers}; verdict {last.verdict}; open above nit: {', '.join(above) or 'none'}"
     ok = sha.startswith(last.head or "-") and not above and not kind.startswith("kind unknown")  # 7680868799: reviewed through the head
     return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)

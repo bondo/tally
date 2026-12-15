@@ -1279,7 +1279,7 @@ RULES = (
         "lock-takeover", ("orchestrator",),
         (
             r"lock check, first thing on every wake \(§5\.3\)", r"post `lock-lost`", r"the lowest id after the latest `handover`",
-            r"`delete_trigger` the triggers you created", r"post `takeover` with the evidence", r"older than 90 minutes",
+            r"`delete_trigger` the triggers you created", r"post `takeover: <your session id>` first, then the evidence", r"older than 90 minutes",
             r"and `get_session` shows it is not working", r"is stalled, not dead", r"and if nothing follows, ask the owner",
         ),
         "lock check on every wake, lock-lost when another claim wins, takeover only when the holder is presumed dead (§5.3)",
