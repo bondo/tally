@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import org.junit.Rule
@@ -52,7 +53,7 @@ class DeleteListDialogScreenshotTest {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             TallyTheme(dark) {
-                OpenListScreen(OpenListUiState.Loading)
+                OpenListScreenNoOps(OpenListUiState.Loading)
                 DeleteListDialog(DeleteAsk("Christmas mobiles", 30), {}, {})
             }
         }
