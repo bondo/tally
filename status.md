@@ -986,6 +986,7 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#918](https://github.com/bondo/tally/issues/918): M2-35&#58; Offline banner (SYNC-01, OQ-14; wireframe 06)
+- **PR to merge** [#922](https://github.com/bondo/tally/issues/922): M1-235&#58; orch_wake.py --me prints the lock verdict and check-in cadence
 - **task** M1-FU: waits on M1-240, M1-235, M1-236 +3
 - **task** M1-240: waits on M1-235, M1-236
 - **task** M1-236: waits on M1-235
