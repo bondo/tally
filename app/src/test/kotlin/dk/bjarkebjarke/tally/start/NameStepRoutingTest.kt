@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
@@ -82,7 +82,7 @@ class NameStepRoutingTest {
                 StartListDeletes(FakeLists("me"), applicationScope),
             )
         compose.setContent {
-            TallyApp(
+            TallyAppNoOps(
                 start,
                 enterName = {
                     // Records the state the route itself hands its screen, its first frame first.

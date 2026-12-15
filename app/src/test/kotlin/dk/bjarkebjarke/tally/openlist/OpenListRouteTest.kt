@@ -81,7 +81,15 @@ class OpenListRouteTest {
     private var id by mutableStateOf("l1")
 
     private fun show() =
-        compose.setContent { TallyTheme(false) { OpenListRoute(model, id, sheet, onBack = { backs++ }) } }
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListRoute(model, id, sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> })
+            }
+        }
 
     private fun names() = (runBlocking { items.open("l1").first() } as OpenList.Open).items.map { it.name }
 
@@ -240,7 +248,15 @@ class OpenListRouteTest {
         val flakySheet = ItemSheetViewModel(flaky) { 9_000L }
         val flakyModel = OpenListViewModel(flaky, opened, me, FakeHouseholdDetails()) { 9_000L }
         items.seed(list("l1"), listOf(item("1", "Milk")))
-        compose.setContent { TallyTheme(false) { OpenListRoute(flakyModel, "l1", flakySheet, onBack = { backs++ }) } }
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListRoute(flakyModel, "l1", flakySheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> })
+            }
+        }
         compose.waitForIdle()
         compose.onNodeWithText("Add item").performClick()
         compose.waitForIdle()
@@ -259,7 +275,17 @@ class OpenListRouteTest {
     fun leavingTheRouteWithASheetOpenClosesIt() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         var shown by mutableStateOf(true)
-        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", sheet, onBack = { backs++ }) } }
+        compose.setContent {
+            TallyTheme(false) {
+                if (shown) {
+                    OpenListRoute(model, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                        _,
+                        _,
+                        ->
+                    }, onShare = { _, _ -> })
+                }
+            }
+        }
         compose.waitForIdle()
         compose.onNodeWithText("Add item").performClick()
         compose.waitForIdle()
@@ -304,7 +330,13 @@ class OpenListRouteTest {
         tester.setContent {
             TallyTheme(
                 false,
-            ) { OpenListRoute(rotating, "l1", sheet, onBack = { backs++ }, changingConfigurations = { true }) }
+            ) {
+                OpenListRoute(rotating, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> }, changingConfigurations = { true })
+            }
         }
         compose.waitForIdle()
         compose.onNodeWithText("Show only missing").performClick()
@@ -321,7 +353,17 @@ class OpenListRouteTest {
     fun leavingTheRouteForRealClosesTheListSoTheNextOpenStartsAgain() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         var shown by mutableStateOf(true)
-        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", sheet, onBack = { backs++ }) } }
+        compose.setContent {
+            TallyTheme(false) {
+                if (shown) {
+                    OpenListRoute(model, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                        _,
+                        _,
+                        ->
+                    }, onShare = { _, _ -> })
+                }
+            }
+        }
         compose.waitForIdle()
         compose.onNodeWithText("Show only missing").performClick()
         shown = false
@@ -336,7 +378,15 @@ class OpenListRouteTest {
     fun theOfflineFlagReachesTheScreenAndTheBannerGoesWithIt() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         var offline by mutableStateOf(true)
-        compose.setContent { TallyTheme(false) { OpenListRoute(model, "l1", sheet, onBack = {}, offline = offline) } }
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListRoute(model, "l1", sheet, onBack = {}, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> }, offline = offline)
+            }
+        }
         compose.waitForIdle()
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
         offline = false

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -31,20 +32,22 @@ class SignInScreenScreenshotTest {
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun englishLight() =
-        capture("SignInScreen_en_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON) }
+        capture("SignInScreen_en_light.png") { TallyAppNoOps(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun englishDark() = capture("SignInScreen_en_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_ON) }
+    fun englishDark() =
+        capture("SignInScreen_en_dark.png") { TallyAppNoOps(SIGN_IN, darkTheme = true, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun danishLight() =
-        capture("SignInScreen_da_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON) }
+        capture("SignInScreen_da_light.png") { TallyAppNoOps(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun danishDark() = capture("SignInScreen_da_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_ON) }
+    fun danishDark() =
+        capture("SignInScreen_da_dark.png") { TallyAppNoOps(SIGN_IN, darkTheme = true, signIn = GOOGLE_ON) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
@@ -53,7 +56,7 @@ class SignInScreenScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON)
+                TallyAppNoOps(SIGN_IN, darkTheme = false, signIn = GOOGLE_ON)
             }
         }
 
@@ -61,22 +64,22 @@ class SignInScreenScreenshotTest {
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun googleOffEnglishLight() =
-        capture("SignInScreenGoogleOff_en_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_en_light.png") { TallyAppNoOps(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun googleOffEnglishDark() =
-        capture("SignInScreenGoogleOff_en_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_en_dark.png") { TallyAppNoOps(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun googleOffDanishLight() =
-        capture("SignInScreenGoogleOff_da_light.png") { TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_da_light.png") { TallyAppNoOps(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun googleOffDanishDark() =
-        capture("SignInScreenGoogleOff_da_dark.png") { TallyApp(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
+        capture("SignInScreenGoogleOff_da_dark.png") { TallyAppNoOps(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
@@ -85,7 +88,7 @@ class SignInScreenScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyApp(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF)
+                TallyAppNoOps(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF)
             }
         }
 

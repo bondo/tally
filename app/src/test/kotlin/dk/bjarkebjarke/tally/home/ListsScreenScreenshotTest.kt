@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.list.ListRow
@@ -61,7 +62,9 @@ class ListsScreenScreenshotTest {
                         fontScale ?: LocalDensity.current.fontScale,
                     ),
             ) {
-                TallyTheme(dark) { HomeScreen(state = ListsUiState.Loaded(ROWS), avatarInitial = "S", onAccount = {}) }
+                TallyTheme(
+                    dark,
+                ) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS), avatarInitial = "S", onAccount = {}) }
             }
         }
         compose.onRoot().captureGolden(fileName)

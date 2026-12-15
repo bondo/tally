@@ -29,10 +29,10 @@ fun OpenListRoute(
     id: String,
     sheet: ItemSheetViewModel,
     onBack: () -> Unit,
-    onRename: (String) -> Unit = {},
-    onDelete: (String, Int) -> Unit = { _, _ -> },
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
+    onShare: (ShareKind, String) -> Unit,
     offline: Boolean = false,
-    onShare: (ShareKind, String) -> Unit = { _, _ -> },
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {

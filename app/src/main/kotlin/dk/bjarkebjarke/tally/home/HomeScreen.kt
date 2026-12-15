@@ -69,11 +69,11 @@ const val HOME_TAG = "home"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    onCreateList: () -> Unit,
+    onOpenList: (String) -> Unit,
+    onHousehold: () -> Unit,
     modifier: Modifier = Modifier,
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onCreateList: () -> Unit = {},
-    onOpenList: (String) -> Unit = {},
-    onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
     onListNotice: (() -> Unit)? = null,
@@ -258,7 +258,7 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen() }
+    TallyTheme { HomeScreen(onCreateList = {}, onOpenList = {}, onHousehold = {}) }
 }
 
 @Preview(locale = "da")
@@ -272,5 +272,12 @@ private fun HomeScreenListsPreview() {
             ListRow("b", "Indk\u00F8b", Progress(2, 11), Sharing.Shared(null)),
             ListRow("c", "Board games", Progress(0, 0), Sharing.Private),
         )
-    TallyTheme { HomeScreen(state = ListsUiState.Loaded(rows)) }
+    TallyTheme {
+        HomeScreen(
+            state = ListsUiState.Loaded(rows),
+            onCreateList = {},
+            onOpenList = {},
+            onHousehold = {},
+        )
+    }
 }
