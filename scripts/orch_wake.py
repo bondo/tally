@@ -596,7 +596,7 @@ def _lock_lines(me, dest, texts, data, problems):
         stamp = (dest / "fetched-at.txt").read_text(encoding="utf-8").strip() if (dest / "fetched-at.txt").is_file() else ""
         now = datetime.fromisoformat(stamp.replace("Z", "+00:00")) if stamp else datetime.now(UTC)
         return lock_section(me, data, comments, now)
-    except (ValueError, TypeError) as e:
+    except (ValueError, TypeError, FetchError) as e:
         problems.append(f"LOCK not checked: {e}")
         return [], False
 
