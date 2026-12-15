@@ -8,7 +8,8 @@ orchestrator adds the lessons and the open questions.
   incoming --state FILE --sweep FILE [--ls-remote FILE] [--prs FILE] [--log FILE] [--digest-dir DIR]
       FILE state: the state issue body. sweep: the session sweep's output (agents/prompts/session-sweep.md). ls-remote: the output of
       `git ls-remote origin` (read live when left out). prs: JSON list of PR comments ({id, body}). log: the state issue's saved text.
-      Prints one line per mismatch: a branch row whose reviewed_through SHA is not the remote head (or whose branch is gone), a session
+      Prints one line per mismatch: a branch row whose head disagrees with reviewed_through / unreviewed_since (moved with no
+      unreviewed_since, or unmoved with one, or the branch is gone), a session
       row missing from the sweep, a swept session with no row, a status that differs, an `accepted:` comment whose round rows are not in
       the log. With nothing wrong: `no mismatches`. --digest-dir DIR then appends the wake digest (orch_wake.py) of that saved directory.
   outgoing --since ID --state FILE --comments FILE --merged FILE --handover-metrics "first_checkin_pct=N handover_pct=N checkin_turns=N"
