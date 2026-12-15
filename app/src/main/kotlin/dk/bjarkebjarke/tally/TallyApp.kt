@@ -38,6 +38,8 @@ import dk.bjarkebjarke.tally.start.NameStepScreen
 import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
+import dk.bjarkebjarke.tally.transition.heldWhileRunning
+import dk.bjarkebjarke.tally.transition.isTransitioning
 import dk.bjarkebjarke.tally.update.UpdateScreen
 
 /** The app root: collects the start-up state of [viewModel] (checklist sections 1 and 2: state hoisted to the root). */
@@ -167,7 +169,8 @@ fun TallyApp(
                             }
                             entry<StartStep.Home> {
                                 HomeScreen(
-                                    state = lists,
+                                    // the open list's stamp moves it up this screen: not while the open animation runs
+                                    state = heldLists(lists),
                                     onCreateList = onCreateList,
                                     onOpenList = { id -> openedList = id },
                                     onHousehold = { opened = Opened.Household },
@@ -297,3 +300,7 @@ private enum class Opened(
 private fun SignInPreview() {
     TallyApp(StartUiState.Ready(StartStep.SignIn))
 }
+
+/** [lists] as the Lists screen draws it: unchanged while a transition runs (M2-92, #956). */
+@Composable
+private fun heldLists(lists: ListsUiState): ListsUiState = heldWhileRunning(lists, isTransitioning())

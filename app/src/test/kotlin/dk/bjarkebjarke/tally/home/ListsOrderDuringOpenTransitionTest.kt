@@ -53,7 +53,7 @@ class ListsOrderDuringOpenTransitionTest {
     private fun top(name: String) = compose.onNodeWithText(name).getBoundsInRoot().top
 
     @Test
-    fun theListsKeepTheirOrderWhileTheOpenTransitionRunsAndReorderAfterIt() {
+    fun theListsKeepTheirOrderWhileTheOpenTransitionRunsAndAreReorderedWhenBackOnThem() {
         show()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
@@ -64,7 +64,9 @@ class ListsOrderDuringOpenTransitionTest {
         (top("Alpha") < top("Bravo")) shouldBe true // still the order it was in when the list was tapped
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        (top("Bravo") < top("Alpha")) shouldBe true
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        (top("Bravo") < top("Alpha")) shouldBe true // Back shows the order after the stamp
     }
 
     @Test

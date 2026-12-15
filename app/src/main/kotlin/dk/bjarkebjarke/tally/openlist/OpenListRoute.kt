@@ -6,10 +6,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.transition.heldWhileRunning
 
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
@@ -57,7 +57,7 @@ fun OpenListRoute(
     // Only a list that is gone takes its sheet with it: a Loading (the app back after 5 s in the background) keeps it.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     OpenListScreen(
-        heldWhile(transitionRunning, state),
+        heldWhileRunning(state, transitionRunning) { it is OpenListUiState.Loaded },
         onBack = onBack,
         onSetHave = model::setHave,
         onEditItem = { itemId ->
@@ -89,18 +89,4 @@ fun OpenListRoute(
 private fun rememberConfigurationChange(): () -> Boolean {
     val activity = LocalActivity.current
     return { activity?.isChangingConfigurations == true }
-}
-
-/** The first [OpenListUiState.Loaded] seen while [running], until it stops; every other state is passed on as it is. */
-@Composable
-private fun heldWhile(
-    running: Boolean,
-    state: OpenListUiState,
-): OpenListUiState {
-    val held = remember { arrayOfNulls<OpenListUiState.Loaded>(1) }
-    if (!running || state !is OpenListUiState.Loaded) {
-        held[0] = null
-        return state
-    }
-    return held[0] ?: state.also { held[0] = it }
 }

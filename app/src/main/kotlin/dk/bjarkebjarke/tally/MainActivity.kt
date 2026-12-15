@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.account.AccountScreens
 import dk.bjarkebjarke.tally.account.AccountViewModel
@@ -57,6 +56,7 @@ import dk.bjarkebjarke.tally.start.NameStepRoute
 import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
+import dk.bjarkebjarke.tally.transition.isTransitioning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                         onRename = { renameListModel.open(id, it) },
                         onDelete = { name, count -> deleteListModel.open(id, name, count) },
                         offline = offline,
-                        transitionRunning = LocalNavAnimatedContentScope.current.transition.isRunning,
+                        transitionRunning = isTransitioning(),
                     )
                     RenameListRoute(renameListModel, id)
                     DeleteListRoute(deleteListModel, id, onBack)
