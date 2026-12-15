@@ -36,16 +36,19 @@ enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed 
 
 /**
  * "Delete account" (AUTH-04) in the order of PLAN 3.1 Account deletion: the recent sign-in ([Reauthentication]), then
- * the household step until the server says the caller has no household (a plain member leaves; the last member deletes
- * the household, its cleanup and the clear of `householdId` included; a tombstone or a removal an earlier run left is
- * settled as the start-up self-heal settles it, [selfHealStep]); then `users/{uid}`, then the Auth user, then the
- * sign-out steps 2-6 ([SignOut.discardingUnsentChanges]). The household steps read the server first and the last two
- * are safe to repeat, so a run that stopped anywhere (a crash, a failed write) goes on from there when run again (P7).
- * Offline nothing is asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38),
- * with nothing written unless another member made the caller owner during their leave; the membership of one who joins
- * between the read and the Delete household is deleted with it, as in Delete household. M2 adds the list steps: the
- * anonymising before the leave, the own lists after it. M1-32.4: the marker saved between the sign-in and the first
- * write lets the next start go on ([resume]).
+ * the household step until the server says the caller has no household (a plain member anonymises, then leaves, which
+ * unshares their lists; the last member anonymises, then deletes the household, its cleanup and the clear of
+ * `householdId` included; a tombstone or a removal an earlier run left is settled as the start-up self-heal settles it,
+ * [selfHealStep]); then the delete of every own list, `users/{uid}`, the Auth user, and the sign-out steps 2-6
+ * ([SignOut.discardingUnsentChanges]). The anonymise (M2-24) nulls the caller's uid on the items of other people's
+ * lists shared with the household while the caller may still write them; once removed, or under a tombstone, they may
+ * not, and the lazy anonymise of a member who opens the list does it (Q1 A, M2-25). The household and list steps read
+ * the server first and the last two are safe to repeat, so a run that stopped anywhere (a crash, a failed write) goes
+ * on from there when run again, and a list step that finished finds nothing left to write (P7). Offline nothing is
+ * asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38), with nothing
+ * written unless another member made the caller owner during their leave (after the anonymise); the membership of one
+ * who joins between the read and the Delete household is deleted with it, as in Delete household. M1-32.4: the marker
+ * saved between the sign-in and the first write lets the next start go on ([resume]).
  */
 class DeleteAccount(
     private val connectivity: Connectivity,
@@ -161,9 +164,9 @@ class DeleteAccount(
                 is HouseholdFacts.InHousehold -> step(facts) ?: if (tries > 1) leftHousehold(tries - 1) else Failed
             }
 
-        /** `users/{uid}`, then the Auth user, then the sign-out steps 2-6; with no household left. */
+        /** The own lists, `users/{uid}`, then the Auth user, then the sign-out steps 2-6; with no household left. */
         suspend fun gone(): DeleteAccountResult =
-            if (!write { deletion.deleteUserDoc(uid) }) {
+            if (!write { deletion.deleteOwnLists(uid) } || !write { deletion.deleteUserDoc(uid) }) {
                 Failed
             } else {
                 when (write { deletion.deleteAuthUser() }) {
@@ -183,16 +186,31 @@ class DeleteAccount(
             val id = facts.householdId
             val live = facts.household as? HouseholdDoc.Live
             return when {
-                live == null -> Failed.takeUnless { settled(selfHealStep(uid, facts, copy = null)) }
-                live.ownerUid != uid -> Failed.takeIf { write { households.leave(id) } == Leaving.Failed }
-                else -> owned(id)
+                live == null -> {
+                    Failed.takeUnless { settled(selfHealStep(uid, facts, copy = null)) }
+                }
+
+                live.ownerUid != uid -> {
+                    anonymised(id) ?: Failed.takeIf { write { households.leave(id) } == Leaving.Failed }
+                }
+
+                else -> {
+                    owned(id)
+                }
             }
         }
 
-        /** [uid] owns the live household [id]: the last member deletes it; one with other members transfers first. */
+        /** The own-uid anonymise on the lists shared with [id], the live household of [uid]: null once done. */
+        private suspend fun anonymised(id: String): DeleteAccountResult? =
+            Failed.takeUnless { write { deletion.anonymiseOwnItems(uid, id) } }
+
+        /**
+         * [uid] owns the live household [id]: the last member anonymises, then deletes it; one with other members
+         * transfers first.
+         */
         private suspend fun owned(id: String): DeleteAccountResult? =
             when (deletion.hasOtherMembers(uid, id)) {
-                false -> Failed.takeIf { write { households.deleteHousehold(id) } == Deletion.Failed }
+                false -> anonymised(id) ?: Failed.takeIf { write { households.deleteHousehold(id) } == Deletion.Failed }
                 true -> DeleteAccountResult.TransferFirst
                 null -> Failed
             }
