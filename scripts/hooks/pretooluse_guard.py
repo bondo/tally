@@ -998,7 +998,11 @@ def check_git(words, state, assigns_dirty=False):
             if not a.startswith("-"):
                 target = Word(a if os.path.isabs(a) or a.startswith(("~", "$")) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a))
                 target.glob = getattr(a, "glob", False)
-                guard_path(target, cwd, f"git {sub} would overwrite")
+                if sub in ("clone", "worktree"):  # R2-07 of #942: a worktree under .claude/worktrees is fine; only ~/.claude and git internals are not
+                    if protection(target, cwd) == "always":
+                        guard_path(target, cwd, f"git {sub} would overwrite")
+                else:
+                    guard_path(target, cwd, f"git {sub} would overwrite")
     if curs is not None and (moved := moved_by(sub, args, gcwd)) is not None:
         curs[key] = moved
 

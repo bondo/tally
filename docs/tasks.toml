@@ -5203,13 +5203,13 @@ notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (task
 
 [[task]]
 id = "M1-252"
-title = "Tooling: guard hardening: protect ~/.claude, config.worktree, extensions.* and core.hooksPath; deny send-pack, checkout-index -f and worktree remove --force; re-read the branch after a switch or checkout on one line; explicit hook timeout and a matcher pin test (#937 M5)"
+title = "Tooling: guard hardening: protect ~/.claude, config.worktree, extensions.* and core.hooksPath; deny send-pack, checkout-index -f and worktree remove --force; follow the branch after a switch on one line; explicit hook timeout, onFailure block and a matcher pin test (#937 M5)"
 milestone = "M1"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ and .git/config.worktree are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, and a git switch or checkout earlier on the same line moves the branch the push and reset checks read. .claude/settings.json: an explicit timeout on every hook (test_settings_hooks.py pins it with the PreToolUse matcher). Tooling env, process files; touches .claude/settings.json: owner merge"
+notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ (also through a parent directory: cp, mv, rsync, install, tar -C, unzip -d into ~) and the config.worktree files are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, git clone and worktree targets are checked against ~/.claude and git internals, and the branch that a git switch, checkout, branch -m or symbolic-ref earlier on the same line moves to is read per repository by the push and reset checks. .claude/settings.json: an explicit timeout on every hook and onFailure block on the PreToolUse guard (test_settings_hooks.py pins them with the matcher). Fix round 1 of #942 added onFailure, the repository key and the parent-directory and clone checks; about 540 changed lines, over the 400 guideline because the guard and its tests are one concern. Accepted residuals (R2-01 to R2-06 of #942, the hook is a tripwire): abbreviated --force-create=, symbolic-ref -m, rebase onto a branch, writing HEAD in the git dir, tar option clusters with -C, implicit clone destinations. Tooling env, process files; touches .claude/settings.json: owner merge"
 
 # slot 3
 [[task]]
@@ -5847,4 +5847,3 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-188"]
 notes = "Owner decision 7379631488 item 2 on #520 covers every owner-only PR merge, collaborator-side design PRs included (orchestrator #91's ruling of 2026-12-03, sent to the M1-188 implementer session). Also move: agents/prompts/orchestrator.md (collaborator section: 'Design sign-off is owner only', 'sign-off is owner only (D5)', 'the owner decides (D5)' with the pending sign-off), the D5 pin in scripts/prompt_rules.py ('design sign-off is owner only (D5)') with its tests, and the revert line of docs/reviews/collaborator-workflow.md ('a revert is a PR the owner merges'). M1-188 left these texts out to keep #533 within its size. Also by owner decision 7402060404 item 1 on #545: agents/prompts/orchestrator-card.md lines 107-110 (the owner-retained list followed the approver's scope; it names only settings outside git, a PR touching `.claude/`, a network allowlist and a licence or permission acceptance, with the approver's scope after it, 7379631488 item 2) and agents/prompts/orchestrator.md:117 ('owner-only PRs need the owner's batch approval' is now the approver's anchored record, ORCHESTRATION 7.5). Tooling env, process files"
-
