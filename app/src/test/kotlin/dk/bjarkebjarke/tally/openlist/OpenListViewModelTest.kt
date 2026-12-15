@@ -25,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
+// trace: M2-34 VIS-04.2 VIS-02.3 M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
 
 private fun list(
     kind: ListKind = ListKind.PLAIN,
@@ -158,6 +158,30 @@ class OpenListViewModelTest {
             items.seed(list(by = "anna", shared = "h1"))
             details.members.value = listOf(HouseholdMember("sam", "Sam"), HouseholdMember("anna", "Anna"))
             shown(viewModel().apply { open("l1") }).sharing shouldBe Sharing.Shared("Anna")
+        }
+
+    @Test
+    fun theHouseholdIsNamedForShareAndTheCreatorIsMine() =
+        runTest {
+            items.seed(list())
+            val state = shown(viewModel().apply { open("l1") })
+            state.household shouldBe "Vestergade 12"
+            state.mine shouldBe true
+        }
+
+    @Test
+    fun inNoHouseholdThereIsNoHouseholdName() =
+        runTest {
+            me.user = CurrentUser("sam", null)
+            items.seed(list())
+            shown(viewModel().apply { open("l1") }).household shouldBe null
+        }
+
+    @Test
+    fun aListSomeoneElseCreatedIsNotMine() =
+        runTest {
+            items.seed(list(by = "anna", shared = "h1"))
+            shown(viewModel().apply { open("l1") }).mine shouldBe false
         }
 
     @Test

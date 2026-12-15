@@ -3476,14 +3476,24 @@ depends_on = ["M2-32", "M2-32.5", "M2-20.2", "M2-20.2.1"]
 notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until acted on, dismissed or the list is left (OQ-39); Undo restores the item as it was. SYNC-02: 'this item was removed' after a denied edit; a list deleted, unshared or no longer readable leaves the list with a short message; a benign counted denial shows nothing. Compose tests"
 
 [[task]]
+id = "M2-34.1"
+title = "Share and stop sharing: view model and the open list's household and creator state (VIS-02, VIS-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-30.2"]
+notes = "Split from M2-34 (part 1): ShareListViewModel (confirm runs Lists.share or stopSharing through Connectivity.whenOnline, SYNC-03; message once) and the open list state's mine and household fields, with tests. The UI is M2-34"
+
+[[task]]
 id = "M2-34"
 title = "Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-30.2"]
-notes = "List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
+depends_on = ["M2-30.2", "M2-34.1"]
+notes = "Split before review (orchestrator, section 7.1; 578 counted lines): M2-34.1 has the view model; this part is the menu entries, the two confirmations, the offline message, strings and tests. List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
 
 [[task]]
 id = "M2-35"
