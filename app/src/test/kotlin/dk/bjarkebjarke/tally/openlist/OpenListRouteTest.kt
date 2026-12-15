@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -409,7 +410,8 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("Remove").performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Dismiss").performClick()
+        // the Material label carries direction marks around its text
+        compose.onNode(hasContentDescription("Dismiss", substring = true), useUnmergedTree = true).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
         names() shouldBe emptyList()

@@ -109,20 +109,38 @@ class OpenListViewModel(
     val uiState: StateFlow<OpenListUiState> =
         listState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
 
-    private val message = MutableStateFlow<OpenListNotice?>(null)
+    // A SYNC-02 message is shown over a pending Undo and the Undo comes back after it (OQ-39, R1-02).
+    private val undoable = MutableStateFlow<ListItem?>(null)
+    private val info = MutableStateFlow<OpenListNotice?>(null)
+    private val lost = MutableStateFlow<Int?>(null)
 
     /** The message to show, null for none (M2-33). */
-    val notice: StateFlow<OpenListNotice?> = message
+    val notice: StateFlow<OpenListNotice?> =
+        combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         viewModelScope.launch {
             items.denials.collect { denial ->
                 if (denial.listId != request.value?.id) return@collect
                 when (denial.kind) {
-                    DeniedWrite.ItemRemoved -> message.value = OpenListNotice.ItemRemoved
-                    DeniedWrite.ListFull -> message.value = OpenListNotice.ListFull
-                    DeniedWrite.AccessLost -> message.value = OpenListNotice.ListGone
-                    else -> Unit // benign, stale and the rest show nothing (SYNC-02)
+                    DeniedWrite.ItemRemoved -> {
+                        info.value = OpenListNotice.ItemRemoved
+                    }
+
+                    DeniedWrite.ListFull -> {
+                        info.value = OpenListNotice.ListFull
+                    }
+
+                    DeniedWrite.AccessLost -> {
+                        // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
+                        lost.value = request.value?.n
+                        info.value = OpenListNotice.ListGone
+                    }
+
+                    else -> {
+                        return@collect // benign, stale and the rest show nothing (SYNC-02)
+                    }
                 }
             }
         }
@@ -134,7 +152,7 @@ class OpenListViewModel(
         viewModelScope.launch {
             val deleted = items.delete(id, itemId)
             if (deleted is ItemDelete.Deleted && request.value?.id == id) {
-                message.value = OpenListNotice.Removed(deleted.item)
+                undoable.value = deleted.item
             }
         }
     }
@@ -142,22 +160,24 @@ class OpenListViewModel(
     /** Puts the removed item back as it was (ITEM-03.1) and clears the notice. */
     fun undo() {
         val id = request.value?.id ?: return
-        val removed = (message.value as? OpenListNotice.Removed)?.item ?: return
-        message.value = null
+        val removed = undoable.value ?: return
+        undoable.value = null
         viewModelScope.launch {
             // ListFull and Failed: the list tells of a full list itself, through the denials or not at all (L8)
-            if (items.undo(id, removed) == ItemUndo.ListFull) message.value = OpenListNotice.ListFull
+            if (items.undo(id, removed) == ItemUndo.ListFull) info.value = OpenListNotice.ListFull
         }
     }
 
+    /** Clears the message shown: a message over an Undo brings the Undo back. */
     fun dismissNotice() {
-        message.value = null
+        if (info.value != null) info.value = null else undoable.value = null
     }
 
     /** Shows [id]'s list with the filter off; every call reads it afresh, also after it ended as Gone. */
     fun open(id: String) {
         missingOnly.value = false
-        message.value = null
+        undoable.value = null
+        info.value = null
         request.value = Request(id, ++requests)
     }
 
@@ -165,7 +185,8 @@ class OpenListViewModel(
     fun close() {
         request.value = null
         // The Undo goes with the list; the message of a list that is gone outlives its screen (SYNC-02.4)
-        if (message.value != OpenListNotice.ListGone) message.value = null
+        undoable.value = null
+        if (info.value != OpenListNotice.ListGone) info.value = null
     }
 
     /** Whether [id] is the list being shown: a recreated screen keeps it instead of opening it again. */
@@ -195,7 +216,16 @@ class OpenListViewModel(
             ) {
                 flowOf(OpenListUiState.Loading)
             } else {
-                shown(request.id).onStart { emit(OpenListUiState.Loading) }
+                shown(request.id)
+                    .combine(lost) { state, lostRequest ->
+                        if (lostRequest ==
+                            request.n
+                        ) {
+                            OpenListUiState.Gone
+                        } else {
+                            state
+                        }
+                    }.onStart { emit(OpenListUiState.Loading) }
             }
         }
 
@@ -204,7 +234,7 @@ class OpenListViewModel(
         var stamped = false
         val open =
             items.open(id).onEach {
-                if (it == OpenList.AccessLost) message.value = OpenListNotice.ListGone
+                if (it == OpenList.AccessLost) info.value = OpenListNotice.ListGone
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
                     viewModelScope.launch { lastOpened.save(id, now()) }
