@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 287/296 (96%) | 9 |
+| M1 | Accounts and households | 288/296 (97%) | 8 |
 | M2 | Inventory lists | 88/138 (63%) | 50 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 287/296 done (96%), 9 open.
+**Progress:** 288/296 done (97%), 8 open.
 
 ### Tasks
 
@@ -382,7 +382,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
 | M1-244 | Process&#58; drop the no-closing-keyword rule (merge_ready.py, approve_facts.py, approver item 6, pr… | done | none | implementer |  |
-| M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | in progress | M1-231, M1-232, M1-233, M1-234 | implementer | [#922](https://github.com/bondo/tally/issues/922) |
+| M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | done | M1-231, M1-232, M1-233, M1-234 | implementer |  |
 | M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
 | M1-O25 | Add the new Nix check job to the main ruleset required list (M1-213.6 added it; docs list it as … | done | M1-213.6 | owner |  |
@@ -390,7 +390,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-245 | Process&#58; reviewers check their findings block with scripts/review_block.py before posting; a re-… | done | none | implementer |  |
 | M1-246 | Tooling&#58; round_rows.py credits the primary reviewer, not the first-posted comment | done | none | implementer |  |
-| M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | blocked | M1-231, M1-232, M1-233, M1-235 | implementer |  |
+| M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | ready | M1-231, M1-232, M1-233, M1-235 | implementer |  |
 | M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | done | M1-224 | implementer |  |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
@@ -426,26 +426,19 @@ flowchart LR
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-235 Tooling: orch_wake.py --me SESSION pr… (in progress)"]:::progress
-    n5["M1-236 Tooling: scripts/handover_check.py prin… (blocked)"]:::blocked
-    n6["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n7["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n8["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n4["M1-236 Tooling: scripts/handover_check.py prin… (ready)"]:::ready
+    n5["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
+    n6["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
+    n7["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
     n2 --> n0
     n4 --> n0
     n5 --> n0
     n6 --> n0
     n7 --> n0
-    n8 --> n0
     n4 --> n2
-    n5 --> n2
     n4 --> n5
     n4 --> n6
-    n5 --> n6
     n4 --> n7
-    n5 --> n7
-    n4 --> n8
-    n5 --> n8
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -984,10 +977,8 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#922](https://github.com/bondo/tally/issues/922): M1-235&#58; orch_wake.py --me prints the lock verdict and check-in cadence
-- **task** M1-FU: waits on M1-240, M1-235, M1-236 +3
-- **task** M1-240: waits on M1-235, M1-236
-- **task** M1-236: waits on M1-235
-- **task** M1-237: waits on M1-235, M1-236
-- **task** M1-238: waits on M1-235, M1-236
-- **task** M1-239: waits on M1-235, M1-236
+- **task** M1-FU: waits on M1-240, M1-236, M1-237 +2
+- **task** M1-240: waits on M1-236
+- **task** M1-237: waits on M1-236
+- **task** M1-238: waits on M1-236
+- **task** M1-239: waits on M1-236
