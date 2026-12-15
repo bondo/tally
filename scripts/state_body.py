@@ -448,8 +448,8 @@ def merge_rows(rows: Any, patches: Any, field: str) -> list[Any]:
         for k, v in p.items():
             if k == "replace":
                 continue
-            if isinstance(v, list) and isinstance(row.get(k), list) and not replace:
-                dropped = [x for x in row[k] if x not in v]
+            if (isinstance(v, list) or v is None) and isinstance(row.get(k), list) and not replace:
+                dropped = [x for x in row[k] if x not in (v or [])]
                 if dropped:
                     raise StateError([f"{field}[{i}]: {k} would drop {', '.join(map(str, dropped))} from {p[key]}; send the whole list "
                                       "with them kept, or add replace: true to replace it"])
