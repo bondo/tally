@@ -45,6 +45,8 @@ def problems(settings):
                     out.append(f"{label} needs an integer timeout of 1 to {MAX_TIMEOUT} seconds, has {t!r}")
                 elif event == "PreToolUse" and t < GUARD_MIN_TIMEOUT:
                     out.append(f"{label} timeout {t} is below {GUARD_MIN_TIMEOUT}")
+                if event == "PreToolUse" and h.get("onFailure") != "block":  # R1-01 of #942: a guard that times out must block, not let the call run
+                    out.append(f"{label} needs onFailure \"block\", has {h.get('onFailure')!r}")
     return out
 
 
@@ -90,6 +92,17 @@ class SettingsHooks(unittest.TestCase):
                         h.pop("timeout", None)
                     else:
                         h["timeout"] = v
+                self.assertTrue(self.broken(edit))
+
+    def test_a_guard_that_can_time_out_without_blocking_is_a_problem(self):
+        for v in (None, "continue", "", "Block", True):
+            with self.subTest(onFailure=v):
+                def edit(s, x=v):
+                    h = s["hooks"]["PreToolUse"][0]["hooks"][0]
+                    if x is None:
+                        h.pop("onFailure", None)
+                    else:
+                        h["onFailure"] = x
                 self.assertTrue(self.broken(edit))
 
     def test_every_event_needs_its_timeout(self):
