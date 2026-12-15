@@ -36,7 +36,8 @@ private const val HOME = "home"
 private val PASSWORD = RecentSignIn.Password("correct horse battery")
 private val SIGNED_OUT = listOf("clear", "cleared", "deleteMarker", "signOut", "clearCredentialState")
 private val SIGNED_IN = listOf("reauthenticate", "saveMarker")
-private val GONE = listOf("deleteUserDoc", "deleteAuthUser")
+private val GONE = listOf("deleteOwnLists", "deleteUserDoc", "deleteAuthUser")
+private val LIST_STEPS = setOf("anonymise", "deleteOwnLists")
 private val DELETED = DeleteAccountRun(Deleted, wrote = true, resumes = false)
 
 private fun nothingWritten(
@@ -46,14 +47,17 @@ private fun nothingWritten(
 
 // trace: M1-32 AUTH-04.1 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-24 AUTH-04.1
 
 /** The process ends right after a write; thrown as the only exception the interfaces let through. */
 private class Crash : CancellationException("crash")
 
 /**
  * The server of PLAN 3.1 for [ME]: `users/{uid}.householdId`, the household [HOME] with its [owner], [members] and
- * tombstone flag, and the Auth user. A write the rules deny, or one in [refused], is refused; [crashAfter] ends the
- * process right after that write. Every write is appended to [steps] once it is done.
+ * tombstone flag, whether an item on another's list shared with it still [named] [ME], whether [ME] has [ownLists],
+ * and the Auth user. A write the rules deny, or one in [refused], is refused; [crashAfter] ends the process right after
+ * that write. Every write is appended to [steps] once it is done; a list call with nothing left to do writes nothing,
+ * and so does the anonymise once the rules deny it (no longer a member, a tombstone), which then is done, as M2-40's.
  */
 private class Server(
     var householdId: String? = HOME,
@@ -73,6 +77,9 @@ private class Server(
     var transferOnLeave = false
     var deletedElsewhere = false // the last member's other phone deletes the household just before this one does
     var crashAfter: String? = null
+    var named = true
+    var anonymiseCalls = 0 // every call, a denied one too, which writes nothing (R1-01)
+    var ownLists = true
     var refused = emptySet<String>()
     var readCount = 0
 
@@ -165,6 +172,16 @@ private class Server(
         householdId: String,
     ) = (members - uid).isNotEmpty().takeIf { membersRead }
 
+    override suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ): Boolean {
+        anonymiseCalls++
+        return !named || ME !in members || deleted || write("anonymise") { named = false }
+    }
+
+    override suspend fun deleteOwnLists(uid: String) = !ownLists || write("deleteOwnLists") { ownLists = false }
+
     override suspend fun deleteUserDoc(uid: String) = write("deleteUserDoc", householdId == null)
 
     override suspend fun deleteAuthUser(): DeletionAnswer {
@@ -177,17 +194,22 @@ private class Server(
         withClue("householdId") { householdId shouldBe null }
         withClue("Auth user") { authUser shouldBe false }
         withClue("users doc") { steps.contains("deleteUserDoc") shouldBe true }
+        withClue("own lists") { ownLists shouldBe false }
     }
 }
 
-/** Where [ME] starts, by name, each with a users doc and an Auth user, and the household writes it takes in order. */
+/**
+ * Where [ME] starts, by name, each with a users doc, an Auth user, own lists and items on another's list, and the
+ * writes before the own lists' delete, in order: a member of the live household anonymises first, while the rules let
+ * them; a removed member's and a tombstone's items keep the uid until a member opens the list (Q1 A, M2-25).
+ */
 private val scenarios: Map<String, Pair<() -> Server, List<String>>> =
     mapOf(
-        "a plain member" to ({ Server() } to listOf("leave")),
+        "a plain member" to ({ Server() } to listOf("anonymise", "leave")),
         "the last member" to
             (
                 { Server(owner = ME, members = mutableSetOf(ME)) } to
-                    listOf("softDelete", "cleanUp", "unshare", "clearHouseholdId")
+                    listOf("anonymise", "softDelete", "cleanUp", "unshare", "clearHouseholdId")
             ),
         "no household" to ({ Server(householdId = null, members = mutableSetOf(OTHER)) } to emptyList()),
         "removed" to ({ Server(members = mutableSetOf(OTHER)) } to listOf("unshare", "clearHouseholdId")),
@@ -232,7 +254,10 @@ private class DeletingPhone(
 /** AUTH-04, M1-32.2: the order of PLAN 3.1 Account deletion over a model of the server, with fakes for the rest. */
 class DeleteAccountTest :
     FunSpec({
-        test("from every start: the recent sign-in, the household's writes, users/{uid}, the Auth user, the sign-out") {
+        test(
+            "from every start: the sign-in, the anonymise, the household's writes, the own lists, users/{uid}, " +
+                "the Auth user, the sign-out",
+        ) {
             runTest {
                 scenarios.forEach { (name, start) ->
                     val phone = DeletingPhone(start.first(), backgroundScope)
@@ -241,6 +266,8 @@ class DeleteAccountTest :
                         phone.steps shouldBe SIGNED_IN + start.second + GONE + SIGNED_OUT
                         phone.server.accountGone()
                         phone.marker.saved shouldBe null
+                        // A member of the live household only: removed or under a tombstone, not even a denied call.
+                        phone.server.anonymiseCalls shouldBe if ("anonymise" in start.second) 1 else 0
                     }
                 }
             }
@@ -281,7 +308,8 @@ class DeleteAccountTest :
         ) {
             checkAll(Exhaustive.collection(scenarios.keys)) { name ->
                 runTest {
-                    (scenarios.getValue(name).second + GONE).forEach {
+                    val writes = scenarios.getValue(name).second + GONE
+                    writes.forEach {
                         val server = scenarios.getValue(name).first().apply { crashAfter = it }
                         val authGone = it == "deleteAuthUser" // nobody signed in: SignedOutCleanup's clear deletes it
                         withClue("$name, crash after $it") {
@@ -296,6 +324,9 @@ class DeleteAccountTest :
                             restarted.marker.saved shouldBe ME.takeIf { authGone }
                             val signIn = listOf("reauthenticate", "idToken")
                             server.steps.drop(crashedAt).filter { s -> s in signIn } shouldBe emptyList()
+                            // M2-24: a list step the crashed run finished writes nothing again; the ones after it do.
+                            server.steps.drop(crashedAt).filter { s -> s in LIST_STEPS } shouldBe
+                                writes.drop(writes.indexOf(it) + 1).filter { s -> s in LIST_STEPS }
                         }
                     }
                 }
@@ -305,12 +336,16 @@ class DeleteAccountTest :
         test("from every start, a refused write fails after writing, with the Auth user kept; a run again finishes") {
             checkAll(Exhaustive.collection(scenarios.keys)) { name ->
                 runTest {
-                    (scenarios.getValue(name).second + GONE).forEach {
+                    val writes = scenarios.getValue(name).second + GONE
+                    writes.forEach {
                         val server = scenarios.getValue(name).first().apply { refused = setOf(it) }
                         withClue("$name, $it refused") {
                             val failed = DeletingPhone(server, backgroundScope)
                             failed.delete(PASSWORD) shouldBe DeleteAccountRun(Failed, wrote = true, resumes = true)
                             server.authUser shouldBe true
+                            // Nothing after the refused write: no leave after a failed anonymise (M2-24).
+                            server.steps.filter { s -> s in writes }.distinct() shouldBe
+                                writes.takeWhile { w -> w != it }
                             failed.marker.saved shouldBe ME
                             server.refused = emptySet()
                             DeletingPhone(server, backgroundScope, marker = failed.marker).delete.resume() shouldBe
@@ -370,7 +405,7 @@ class DeleteAccountTest :
                 elsewhere.server.deletedElsewhere = true
                 elsewhere.delete(PASSWORD) shouldBe DELETED
                 elsewhere.steps shouldBe
-                    SIGNED_IN + listOf("cleanUp", "unshare", "clearHouseholdId") + GONE + SIGNED_OUT
+                    SIGNED_IN + listOf("anonymise", "cleanUp", "unshare", "clearHouseholdId") + GONE + SIGNED_OUT
             }
         }
 

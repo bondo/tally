@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.ListValidation
@@ -53,7 +56,8 @@ internal data class ItemFieldsActions(
 
 /**
  * The fields of the add and edit sheets (wireframes 07, 08, 23): the name and, on a collection, the two optional
- * years side by side. [nameFocus] goes on the name; the keyboard action of the last field is [ItemFieldsActions.onLast].
+ * years side by side, or stacked when an empty label does not fit half the width. [nameFocus] goes on the name; the
+ * keyboard action of the last field is [ItemFieldsActions.onLast].
  */
 @Composable
 internal fun ItemFields(
@@ -65,10 +69,7 @@ internal fun ItemFields(
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
         NameField(state, actions, nameFocus, hasYears)
         if (hasYears) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.m)) {
-                YearField(state, actions, reRelease = false, Modifier.weight(1f))
-                YearField(state, actions, reRelease = true, Modifier.weight(1f))
-            }
+            YearFields(state, actions)
         }
     }
 }
@@ -149,3 +150,34 @@ private fun NameError.text(): Int =
         NameError.Empty -> R.string.item_sheet_name_empty
         NameError.TooLong -> R.string.item_sheet_name_long
     }
+
+/**
+ * The two years side by side; stacked when an empty label, at the body size it has before it floats, does not fit
+ * half the width on one line (a Danish "Genudgivelsesår" at 360 dp or at a large font scale).
+ */
+@Composable
+private fun YearFields(
+    state: ItemFieldsState,
+    actions: ItemFieldsActions,
+) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyLarge
+    val labels =
+        listOf(R.string.item_sheet_release_year, R.string.item_sheet_re_release_year).map { stringResource(it) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // The field's own padding (Spacing.l, Material's text field) either side of its label.
+        val half = (maxWidth - Spacing.m) / 2 - Spacing.l * 2
+        val widest = labels.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+        if (with(LocalDensity.current) { widest.toDp() } > half) {
+            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
+                YearField(state, actions, reRelease = false, Modifier.fillMaxWidth())
+                YearField(state, actions, reRelease = true, Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.m)) {
+                YearField(state, actions, reRelease = false, Modifier.weight(1f))
+                YearField(state, actions, reRelease = true, Modifier.weight(1f))
+            }
+        }
+    }
+}

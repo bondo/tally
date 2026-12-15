@@ -26,10 +26,13 @@ import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.join.JoinRoute
 import dk.bjarkebjarke.tally.join.JoinViewModel
 import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
+import dk.bjarkebjarke.tally.openlist.DeleteListRoute
+import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
@@ -75,7 +78,9 @@ class MainActivity : ComponentActivity() {
     private val listsModel: ListsViewModel by viewModels()
     private val createListModel: CreateListViewModel by viewModels()
     private val openListModel: OpenListViewModel by viewModels()
+    private val itemSheetModel: ItemSheetViewModel by viewModels()
     private val renameListModel: RenameListViewModel by viewModels()
+    private val deleteListModel: DeleteListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -132,17 +137,17 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
-                // The add and edit sheets are M2-32's: its PR fills these two callbacks.
                 openList = { id, onBack ->
                     OpenListRoute(
                         openListModel,
                         id,
+                        itemSheetModel,
                         onBack,
-                        onAddItem = {},
-                        onEditItem = {},
                         onRename = { renameListModel.open(id, it) },
+                        onDelete = { name, count -> deleteListModel.open(id, name, count) },
                     )
                     RenameListRoute(renameListModel, id)
+                    DeleteListRoute(deleteListModel, id, onBack)
                 },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },

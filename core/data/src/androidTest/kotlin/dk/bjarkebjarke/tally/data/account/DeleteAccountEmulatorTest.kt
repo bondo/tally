@@ -2,12 +2,17 @@ package dk.bjarkebjarke.tally.data.account
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.data.list.FirestoreItems
+import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
@@ -17,8 +22,14 @@ import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.account.RecentSignIn
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
+import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -41,12 +52,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M1-32.3 AUTH-04.1 AUTH-04.2 AUTH-04.3
+// trace: M2-24 AUTH-04.1
 
 /**
  * M1-32.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete account (AUTH-04, PLAN
  * 3.1 Account deletion) as [DeleteAccount] runs it over [FirebaseAccountDeletion] and the household classes, with the
  * users and helpers of [HouseholdsEmulatorTest] as the fixture. The recent sign-in is the Google picker's fake token of
  * the signed-in account (the emulator takes any). What is gone is read with the rules off, once nobody is signed in.
+ * M2-24 adds the list steps: the own-uid anonymise before the leave, the own lists' delete after it.
  */
 @RunWith(AndroidJUnit4::class)
 class DeleteAccountEmulatorTest {
@@ -140,6 +153,50 @@ class DeleteAccountEmulatorTest {
             assertEquals(true, withoutRules { read("households/$home")["deleted"] })
         }
 
+    @Test
+    fun aCrashAfterTheAnonymiseThenTheNextStartFinishes() = endsAfterThenTheNextStartFinishes(ANONYMISE)
+
+    @Test
+    fun aCrashAfterTheLeaveThenTheNextStartFinishes() = endsAfterThenTheNextStartFinishes(LEAVE)
+
+    @Test
+    fun aCrashAfterTheOwnListsDeleteThenTheNextStartFinishes() = endsAfterThenTheNextStartFinishes(OWN_LISTS)
+
+    @Test
+    fun aCrashAfterTheUsersDocDeleteThenTheNextStartFinishes() = endsAfterThenTheNextStartFinishes(USERS_DOC)
+
+    /**
+     * M2-24, P7 (PLAN 3.1 Account deletion): Bob, a member of Ann's Home with an item on her shared list and two lists
+     * of his own (one shared, with an item of Ann's, one private), deletes his account and the process ends right
+     * after [step]; the next start's resume (M1-32.4) finishes: no item names Bob, no list of his remains, the account
+     * is gone.
+     */
+    private fun endsAfterThenTheNextStartFinishes(step: String) =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val code = checkNotNull(households.inviteCode(home))
+            val annsList = newList(home)
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(code))
+            val bobsItem = add(annsList)
+            val (bobsShared, bobsPrivate) = newList(home) to newList(null)
+            signIn("Ann")
+            val annsItem = add(bobsShared) // AUTH-04.1: it goes with Bob's list
+            signIn("Bob")
+
+            val ended = runCatching { deleteAccount("Bob", EndsAfter(step, deletion, households)) }
+            assertTrue("$ended", ended.exceptionOrNull() is ProcessEnd)
+            assertEquals(bob, marker.uid())
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleting().resume())
+
+            val bobs = listOf("lists/$bobsShared/items/$annsItem", "lists/$bobsShared", "lists/$bobsPrivate")
+            assertGone(bob, listOf("households/$home/members/$bob") + bobs)
+            val item = withoutRules { read("lists/$annsList/items/$bobsItem") }
+            assertTrue(item.exists()) // the item stays, without Bob's uid
+            assertEquals(null to null, item.getString("createdBy") to item.getString("updatedBy"))
+        }
+
     /** P7: the users doc went, the process ended before the Auth user; run again, the doc's delete is a no-op. */
     @Test
     fun aCrashAfterTheUsersDocDeleteRunAgainDeletesTheAuthUser() =
@@ -229,11 +286,37 @@ class DeleteAccountEmulatorTest {
             assertNull(deletion.hasOtherMembers(cat, home))
         }
 
+    /** A new list of the signed-in user's, on the server, shared with [home] when set: its id. */
+    private suspend fun HouseholdsEmulatorTest.newList(home: String?): String {
+        val lists = FirestoreLists(session, auth, FirestoreCurrentMembership(session, auth))
+        val id = (lists.create(ListKind.PLAIN, "List") as ListCreation.Created).id
+        session.firestore().waitForPendingWrites().await() // share reads the list from the server
+        if (home != null) assertEquals(ListSharing.Done, lists.share(id))
+        return id
+    }
+
+    /** An item the signed-in user adds to [listId]: its id, once sent. */
+    private suspend fun HouseholdsEmulatorTest.add(listId: String): String {
+        session
+            .firestore()
+            .document("lists/$listId")
+            .get(Source.SERVER)
+            .await() // into the copy, as an open list
+        val added = FirestoreItems(session, auth).add(listId, ItemFields("Item")) as ItemAdd.Added
+        return added.id.also { session.firestore().waitForPendingWrites().await() }
+    }
+
     private suspend fun HouseholdsEmulatorTest.deleteAccount(
         name: String,
+        ends: EndsAfter? = null,
         pick: Boolean = true,
     ): DeleteAccountRun {
         if (pick) picker.answer = GoogleIdToken.Picked(googleToken(name))
+        return deleting(ends)(RecentSignIn.Google)
+    }
+
+    /** Delete account over the emulators; its calls in a process that ends after one of them when [ends] is set. */
+    private fun HouseholdsEmulatorTest.deleting(ends: EndsAfter? = null): DeleteAccount {
         val signOut =
             SignOut(
                 connectivity = { true },
@@ -245,11 +328,11 @@ class DeleteAccountEmulatorTest {
         return DeleteAccount(
             connectivity = { true },
             start = start,
-            households = households,
-            deletion = deletion,
+            households = ends ?: households,
+            deletion = ends ?: deletion,
             reauthentication = Reauthentication(FirebasePasswordAuthentication(auth), picker, deletion),
             phone = DeletionPhone(signOut, marker),
-        )(RecentSignIn.Google)
+        )
     }
 
     /** Signed out; the Auth user and users doc of [uid] and each of [paths] are gone, read with the rules off. */
@@ -282,6 +365,32 @@ class DeleteAccountEmulatorTest {
         override suspend fun clearCredentialState() = Unit
     }
 
+    /** [deletion] and [households] in a process that ends right after the call named [step] returns ([ProcessEnd]). */
+    private class EndsAfter(
+        private val step: String,
+        private val deletion: AccountDeletion,
+        private val households: Households,
+    ) : AccountDeletion by deletion,
+        Households by households {
+        private suspend fun <T> ends(
+            name: String,
+            call: suspend () -> T,
+        ): T = call().also { if (name == step) throw ProcessEnd() }
+
+        override suspend fun anonymiseOwnItems(
+            uid: String,
+            householdId: String,
+        ) = ends(ANONYMISE) { deletion.anonymiseOwnItems(uid, householdId) }
+
+        override suspend fun leave(householdId: String) = ends(LEAVE) { households.leave(householdId) }
+
+        override suspend fun deleteOwnLists(uid: String) = ends(OWN_LISTS) { deletion.deleteOwnLists(uid) }
+
+        override suspend fun deleteUserDoc(uid: String) = ends(USERS_DOC) { deletion.deleteUserDoc(uid) }
+    }
+
+    private class ProcessEnd : RuntimeException("the process ends here")
+
     /** The deletion marker (M1-32.4) in memory; the app keeps it in app-private preferences. */
     private class Marker : DeletionMarker {
         private var marked: String? = null
@@ -295,5 +404,9 @@ class DeleteAccountEmulatorTest {
 
     private companion object {
         const val NOTHING_QUEUED_MS = 3_000L
+        const val ANONYMISE = "anonymise"
+        const val LEAVE = "leave"
+        const val OWN_LISTS = "deleteOwnLists"
+        const val USERS_DOC = "deleteUserDoc"
     }
 }

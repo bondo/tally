@@ -13,8 +13,14 @@ How a round is counted:
 * disputed, withdrawn and deferred count the round's findings whose LATEST status says so (a later round overrides an earlier one). A finding
   also counts as deferred when a decision comment or the PR body's `### Deferred follow-ups` list links it to an issue and its status is not
   fixed, withdrawn or disputed (the round JSON stays `open` after a ready_deferred decision, FOLLOW-UPS 4).
-* date: the first comment of the round; reviewer_session: the WORKER-RESULT `session:` line of that comment (empty when it has none);
-  base and head: its reviewed_range; verdict: changes_requested when any comment of the round says so, else that comment's verdict.
+* date: the first comment of the round (when the round began; M1-246 keeps it, ORCHESTRATION 6.2 gives the date no reviewer meaning).
+  reviewer_session: the WORKER-RESULT `session:` line of the round's PRIMARY reviewer comment (empty when it has none; a `- session:` bullet
+  line counts, #918 round 1; the JSON's own reviewer_session key is not read: the WORKER-RESULT line is the one source, M1-231); base and head: its
+  reviewed_range. The primary comment is the first one that carries an R<round> id, or, with no findings of its own, a WORKER-RESULT role of
+  reviewer or recheck-reviewer (not one that carries S or D ids of the round); a second reviewer (S ids) or design reviewer (D ids) that
+  posted first never names the row. A round with no primary comment (second or design review only)
+  falls back to its first comment. verdict: changes_requested when any comment of the round says so,
+  else the first comment's verdict.
 * A session value that is no session id is an empty field, like a missing line. Until follow-up #858 lands, a round with undecided
   findings carries 0 in disputed, withdrawn and deferred and its verdict never shows ready_deferred.
 * A round in progress is skipped, a comment of a non-owner is ignored, and a findings block that is malformed is an error naming the comment,
@@ -49,10 +55,17 @@ import repo_slug  # noqa: E402  # justified: must follow the sys.path insert abo
 
 HEADER = agent_metrics.ROUND_REQ
 UNDER_REVIEW = ("changes_requested",)
+PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
 
 
 def round_of(fid):
     return int(findings.FINDING_ID_RE.fullmatch(fid).group(1))
+
+
+def is_primary(e, n):
+    """The comment is the round's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
+    kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
+    return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
 
 
 def collect(pr, comments):
@@ -67,13 +80,14 @@ def collect(pr, comments):
         entries = [r for r in history if r.round == n]
         own = {f["id"]: f for e in entries for f in e.findings if round_of(f["id"]) == n}
         status = {fid: latest[fid]["status"] for fid in own}
+        first = next((e for e in entries if is_primary(e, n)), entries[0])
         verdicts = [e.verdict for e in entries]
         out.append({
             "round": n,
             "date": entries[0].created_at,
-            "session": entries[0].session,
-            "base": entries[0].base,
-            "head": entries[0].head,
+            "session": first.session,
+            "base": first.base,
+            "head": first.head,
             "verdict": next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
             "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
             "disputed": sum(s == "disputed" for s in status.values()),
