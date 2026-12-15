@@ -179,11 +179,11 @@ class StatusTest(Base):
         self.assertEqual(rows[1]["minor"], "1")
 
     def test_a_missing_session_line_is_an_empty_field_never_a_guess(self):
-        rows = self.rows([comment(11, 1, f"{R0}..{R1}", [], worker=False)])
+        rows = self.rows([comment(11, 1, f"{R0}..{R1}", [], session="")])
         self.assertEqual(rows[1]["reviewer_session"], "")
 
     def test_a_session_line_outside_the_worker_result_block_is_not_read(self):
-        rows = self.rows([comment(11, 1, f"{R0}..{R1}", [], worker=False, prefix="session: session_wrong")])
+        rows = self.rows([comment(11, 1, f"{R0}..{R1}", [], worker=False, prefix="session: session_wrong\nWORKER-RESULT\nrole: reviewer\n")])
         self.assertEqual(rows[1]["reviewer_session"], "")
 
 
@@ -251,14 +251,17 @@ class PrimaryReviewerTest(Base):
 
     def test_a_bullet_prefix_does_not_make_a_wrong_line_a_session(self):
         c = comment(11, 1, f"{R0}..{R1}", [], worker=False)
-        c["body"] += "\nWORKER-RESULT\n- summary: session: session_x\n- session: =cmd\n"
+        c["body"] += "\nWORKER-RESULT\n- role: reviewer\n- summary: session: session_x\n- session: =cmd\n"
         self.assertEqual(self.row([c])[4], "")
 
-    def test_an_r_id_comment_with_no_readable_role_is_primary_by_its_ids(self):
+    def test_a_comment_with_no_readable_role_is_no_round_even_with_r_ids(self):  # M1-251, #937 M2
         s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="second-reviewer")
         r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], worker=False)
         r["body"] += "\nWORKER-RESULT\nsession: session_r\n"
-        self.assertEqual(self.row([s, r])[4], "session_r")
+        self.assertEqual(self.row([s, r])[4], "session_s")
+        for role in ("implementer", "approver"):
+            q = comment(13, 1, f"{R0}..{R1}", [finding("R1-02")], session="session_q", role=role)
+            self.assertEqual(self.row([s, q])[4], "session_s", role)
 
     def test_a_second_reviewer_whose_role_says_reviewer_is_not_primary_by_role(self):
         s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="reviewer")

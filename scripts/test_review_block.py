@@ -23,11 +23,11 @@ def full(fid="R1-01", **kw):
     return {k: v for k, v in f.items() if v is not None}
 
 
-def block(findings, verdict="changes_requested", session="session_abc123", rng=RANGE):
+def block(findings, verdict="changes_requested", session="session_abc123", rng=RANGE, role_line="role: reviewer"):
     data = {"round": 2, "reviewed_range": rng, "findings": findings, "verdict": verdict}
     body = "Round 2.\n\n```json\n" + json.dumps(data, indent=1) + "\n```\n"
     if session is not None:
-        body += f"\n```\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: {session}\npr: 7\n```\n"
+        body += f"\n```\nWORKER-RESULT\nstatus: done\n{role_line}\nsession: {session}\npr: 7\n```\n"
     return body
 
 
@@ -89,6 +89,14 @@ class Check(unittest.TestCase):
         for s in ("recheck-reviewer", "session_", "none", ""):
             self.assertTrue(any("session" in p for p in problems(block([full()], session=s))), s)
         self.assertTrue(any("WORKER-RESULT" in p for p in problems(block([full()], session=None))))
+
+    def test_a_missing_or_non_reviewer_role_is_named_not_blamed_on_round_in_progress(self):  # R1-01 of #943
+        for line in ("pr: 7", "role: implementer", "  role: reviewer", "role: reviewers"):
+            out = problems(block([full()], role_line=line))
+            self.assertTrue(any("role" in p and "reviewer" in p for p in out), line)
+            self.assertFalse(any("ROUND IN PROGRESS" in p for p in out), line)
+        for role in ("reviewer", "recheck-reviewer", "second-reviewer", "design-reviewer"):
+            self.assertEqual(problems(block([full()], role_line=f"role: {role}")), [], role)
 
     def test_no_block_in_progress_and_bad_json(self):
         self.assertTrue(any("no findings block" in p for p in problems("just words")))

@@ -369,23 +369,6 @@ def accident_part(texts, since, problems, sections, state, follow=None):
     return hits
 
 
-WORKER_RESULT_RE = re.compile(r"^WORKER-RESULT[ \t]*$", re.M)
-RESULT_FIELDS = ("status", "role", "session", "branch", "needs_owner")
-
-
-def _result_fields(body):
-    """{field: value} of the WORKER-RESULT block in body (the lines after the header), or None when there is no status."""
-    m = WORKER_RESULT_RE.search(body)
-    if not m:
-        return None
-    got = {}
-    for ln in body[m.end():].splitlines():
-        key, sep, val = ln.partition(":")
-        if sep and key.strip() in RESULT_FIELDS and key.strip() not in got:
-            got[key.strip()] = val.strip()
-    return got if got.get("status") else None
-
-
 def _issue_number(c):
     tail = str(c.get("issue_url", "")).rsplit("/", 1)[-1]
     return int(tail) if tail.isdigit() else None
@@ -405,9 +388,9 @@ def results_line(pr, comments):
         if body.lstrip().startswith("ROUND IN PROGRESS"):
             progress.append(cid)
             continue
-        if WORKER_RESULT_RE.search(body):
-            fields = _result_fields(body)
-            if fields:
+        if findings.RESULT_HEADER_RE.search(body):
+            fields = findings.result_fields(body)
+            if fields.get("status"):
                 results[(fields.get("role", "?"), fields.get("session", "?"))] = fields  # a later one of the same session replaces it
             else:
                 unparsed.append(cid)
@@ -420,7 +403,7 @@ def results_line(pr, comments):
             rounds += got
             for r in got:  # R2-01: whose verdict it is: the kind of its finding ids, else of the comment's WORKER-RESULT role
                 ids = [f["id"][0] for f in r.findings]
-                role = (_result_fields(body) or {}).get("role", "")
+                role = findings.result_fields(body).get("role", "")
                 kinds[r.cid] = ids[0] if ids else "S" if "second" in role else "R" if "reviewer" in role else "?"
     if not (results or rounds or progress or unparsed):
         return None
@@ -432,9 +415,13 @@ def results_line(pr, comments):
     if rounds:
         top = max(r.round for r in rounds)
         cur = [r for r in rounds if r.round == top]
-        open_ = list({f["id"]: f for r in cur for f in r.findings if f.get("status") == "open"}.values())  # R2-02: each id once
+        latest = {}  # R2-02: each id once; a record still open in either comment of the round wins
+        for f in (f for r in cur for f in r.findings):
+            if f["id"] not in latest or f.get("status") in findings.OPEN_STATUSES:
+                latest[f["id"]] = f
+        open_ = [f for f in latest.values() if f.get("status") in findings.OPEN_STATUSES]  # disputed is still open (#937 M1)
         counts = " ".join(f"{sev}={sum(f.get('severity') == sev for f in open_)}" for sev in findings.SEVERITIES)
-        above = ",".join(sorted(f["id"] for f in open_ if f.get("severity") != "nit")) or "none"
+        above = ",".join(sorted(findings.open_above_nit(latest))) or "none"
         verdicts = ",".join(sorted({f"{kinds.get(r.cid, '?')}:{r.verdict}" for r in cur}))
         parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
         head = str((pr.get("head") or {}).get("sha", ""))

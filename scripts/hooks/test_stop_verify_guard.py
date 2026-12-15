@@ -463,7 +463,7 @@ class Wiring(unittest.TestCase):
         with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as f:
             stop = json.load(f)["hooks"]["Stop"]
         self.assertEqual(stop, [{"hooks": [{"type": "command",
-                                            "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/stop_verify_guard.py"'}]}])
+                                            "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/stop_verify_guard.py"', "timeout": 30}]}])
 
 
 if __name__ == "__main__":
