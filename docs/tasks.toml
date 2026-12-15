@@ -3219,11 +3219,11 @@ notes = "area:sync-merge. The owner sets sharedWith = null on the removed member
 id = "M2-24"
 title = "Account deletion: the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with the resume"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-40", "M2-22"]
-notes = "area:sync-merge. Inserts M2-40's calls into DeleteAccount (M1-32.2) before the users-doc delete: the own-uid anonymise, then Leave (unshares, M2-22), then the delete of every own list; extends AccountDeletion and its Firebase and Hilt bindings (M1-32.3) in the same PR, so no port is left unbound. Tests with fakes: the order, a member, a last member, a failure after each step and the rerun skipping finished steps; emulator: a crash after each step and the rerun at the next start (M1-32.4), then no item names the uid and no own list remains. ~300"
+notes = "area:sync-merge. Inserts M2-40's calls into DeleteAccount (M1-32.2) before the users-doc delete: the own-uid anonymise, then Leave (unshares, M2-22), then the delete of every own list; extends AccountDeletion and its Firebase and Hilt bindings (M1-32.3) in the same PR, so no port is left unbound. Tests with fakes: the order, a member, a last member, a failure after each step and the rerun skipping finished steps; emulator: a crash after each step and the rerun at the next start (M1-32.4), then no item names the uid and no own list remains. ~300. Done: the anonymise runs in the household step for a live household only (a plain member before the leave, the last member before Delete household, never before transfer first); removed or under a tombstone the caller may no longer write, so the lazy anonymise (M2-25) covers it. The Hilt binding is unchanged: FirebaseAccountDeletion builds FirestoreAccountLists on its own Auth and session (AppGraphTest checks it)"
 
 [[task]]
 id = "M2-40"
