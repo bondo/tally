@@ -3499,11 +3499,31 @@ notes = "List menu: share (disabled with the household message when in none, OQ-
 id = "M2-35"
 title = "Offline banner (SYNC-01, OQ-14; wireframe 06)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31"]
-notes = "From snapshot metadata (isFromCache, hasPendingWrites) and the connectivity helper; the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens"
+notes = "Shipped in PR #918 as planned except the source: shown while the phone is offline, from the connectivity helper only (planned: also snapshot metadata isFromCache and hasPendingWrites; split to M2-35.1, see M2.md L14); the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens. The MainActivity to OpenListRoute wiring test is M2-35.2"
+
+[[task]]
+id = "M2-35.1"
+title = "Offline banner 2: keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-35"]
+notes = "Split from M2-35 (PR #918, review R1-01, R2-02). M2-35 shows the bar only while the phone is offline. Wireframe 06 says the bar goes away when everything is sent, and the M2-35 note planned snapshot metadata (isFromCache, hasPendingWrites): after the network is back, writes can still be pending, and a validated network with Firestore unreachable shows no bar. Needs hasPendingWrites as a flow (UnsentChanges is a polled flag for the sign-out wording, L19): the list and item listeners report into a flow that the banner's view models combine with the connectivity state, one source for both screens. No counter (L14). The bar text says Offline, so decide with the owner whether the pending-while-online case needs its own wording before this starts. Test first: the bar stays after the network returns while a write is pending and goes when it is sent; no bar online with nothing pending; the Lists and open-list screens agree"
+
+[[task]]
+id = "M2-35.2"
+title = "Offline banner 3: the open-list banner through MainActivity (SYNC-01)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-35"]
+notes = "Split from M2-35 (PR #918, review R1-03). Test-only: a Hilt wiring test of the real activity (HomeAvatarWiringTest style) with the bound FakeConnectivity offline and fake Lists, Items, LastOpenedStore, CurrentMembership and HouseholdDetails (HouseholdModule and ListModule are uninstalled, so the test binds what the activity needs from them) with one list; open it and assert the offline banner; online: the banner is gone; negative: deleting the offline argument at the route call in MainActivity fails it. About 150 changed lines"
 
 [[task]]
 id = "M2-50"

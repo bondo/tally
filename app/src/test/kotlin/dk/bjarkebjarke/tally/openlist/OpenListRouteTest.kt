@@ -11,11 +11,13 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -323,5 +325,25 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("Milk").assertIsDisplayed()
         opened.times shouldBe mapOf("l1" to 9_000L)
+    }
+
+    @Test
+    fun theOfflineFlagReachesTheScreenAndTheBannerGoesWithIt() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        var offline by mutableStateOf(true)
+        compose.setContent { TallyTheme(false) { OpenListRoute(model, "l1", sheet, onBack = {}, offline = offline) } }
+        compose.waitForIdle()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        offline = false
+        compose.waitForIdle()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun noBannerOnTheOpenListByDefault() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }
 }

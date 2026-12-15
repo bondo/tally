@@ -46,6 +46,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -58,7 +59,8 @@ const val HOME_TAG = "home"
  * empty state of wireframe 02 when there are none, and "Create list" ([onCreateList]) either way; a tap on a row is
  * [onOpenList] with its id. The top bar is the M1 home's (Q1 A): the household icon (M1-19.3) opens the household
  * screen through [onHousehold]; the avatar (M1-123) shows [avatarInitial] and opens Account through [onAccount];
- * without an Account to open there is no avatar button.
+ * without an Account to open there is no avatar button. While [state] is offline, the offline banner shows above the
+ * lists (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,18 +109,21 @@ fun HomeScreen(
             }
         },
     ) { padding ->
-        when (state) {
-            ListsUiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(padding))
-            }
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if ((state as? ListsUiState.Loaded)?.offline == true) OfflineBanner()
+            Box(Modifier.weight(1f)) {
+                when (state) {
+                    ListsUiState.Loading -> {
+                        Box(Modifier.fillMaxSize())
+                    }
 
-            is ListsUiState.Loaded -> {
-                if (state.rows.isEmpty()) {
-                    EmptyLists(
-                        Modifier.padding(padding),
-                    )
-                } else {
-                    Rows(state.rows, onOpenList, padding)
+                    is ListsUiState.Loaded -> {
+                        if (state.rows.isEmpty()) {
+                            EmptyLists()
+                        } else {
+                            Rows(state.rows, onOpenList, PaddingValues())
+                        }
+                    }
                 }
             }
         }

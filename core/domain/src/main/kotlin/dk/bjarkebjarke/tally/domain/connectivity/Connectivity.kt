@@ -1,5 +1,9 @@
 package dk.bjarkebjarke.tally.domain.connectivity
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
 /** Whether the phone can reach the server right now. Actions that need the server check it first (SYNC-03). */
 fun interface Connectivity {
     fun isOnline(): Boolean
@@ -17,3 +21,11 @@ sealed interface ConnectionResult<out T> {
 /** Runs [action] only when online, checked at every call; offline it returns [ConnectionResult.NeedsConnection]. */
 suspend fun <T> Connectivity.whenOnline(action: suspend () -> T): ConnectionResult<T> =
     if (isOnline()) ConnectionResult.Done(action()) else ConnectionResult.NeedsConnection
+
+/** Every change of whether the phone can reach the server, the current state first (SYNC-01). */
+fun interface ConnectivityUpdates {
+    fun updates(): Flow<Boolean>
+}
+
+/** SYNC-01 (OQ-14): the offline banner shows exactly while the phone is offline; a repeated state is not repeated. */
+fun offlineBanner(online: Flow<Boolean>): Flow<Boolean> = online.map { !it }.distinctUntilChanged()
