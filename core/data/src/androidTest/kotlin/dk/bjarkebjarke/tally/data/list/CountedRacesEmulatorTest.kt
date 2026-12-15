@@ -478,6 +478,49 @@ class CountedRacesEmulatorTest {
             assertEquals(emptyList<ItemDenial>(), told.value)
         }
 
+    // M2-20.4.1 (S1-01, R1-01 of #957): Ann's Undo is denied, Bob's restore having landed first; its read-back fails
+    // (no connection), so her create is lost. Her tick of Bob's item, queued before the loss and sent after it, is
+    // denied once Bob deletes the item: classified ItemRemoved, but not told of, as her own create of it was lost.
+    @Test
+    fun aTickMadeBeforeItsCreateWasLostIsNotToldOfAsRemoved() =
+        shared { listId ->
+            val id = added(listId, "Milk")
+            val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
+            ann.synced()
+            bob.shows { it.isEmpty() } // else his Undo finds the item in his copy and sends nothing
+            val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+            val asked = CompletableDeferred<Unit>()
+            val gate = TaskCompletionSource<ServerView>()
+            val held = { db: FirebaseFirestore, list: String, item: String ->
+                if (asked.complete(Unit)) gate.task else on.session.serverView(db, list, item)
+            }
+            val former = FirestoreFormerMembers(on.session, on.auth)
+            val items = FirestoreItems(on.session, on.auth, { YEAR }, former, held) { kinds.trySend(it) }
+            val told = MutableStateFlow<List<ItemDenial>>(emptyList())
+            val telling = collectToldOf(items, told)
+            ann.offline()
+            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
+            assertEquals(ItemUndo.Queued, bob.items.undo(listId, deleted))
+            bob.synced()
+            ann.db.enableNetwork().await()
+            withTimeout(WAIT_MS) { asked.await() } // the Undo was denied and its read-back asked for
+            ann.shows { it.singleOrNull()?.id == id } // Bob's item
+            ann.offline()
+            assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
+            val lost = CompletableDeferred<Unit>() // runs after ItemCommits' listener, which loses the create
+            gate.task.addOnCompleteListener { lost.complete(Unit) }
+            gate.setException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
+            withTimeout(WAIT_MS) { lost.await() }
+            assertEquals(ItemDelete.Deleted::class, bob.items.delete(listId, id)::class)
+            bob.synced()
+            ann.synced()
+            assertEquals(DeniedWrite.ItemRemoved, withTimeout(WAIT_MS) { kinds.receive() })
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+            telling.cancel()
+            assertEquals(emptyList<ItemDenial>(), told.value)
+            on.assertCountsEqualARecount(listId, 0, 0)
+        }
+
     @Test
     fun aRejectedTickIsResentOnceThenDropped() =
         shared { listId ->
