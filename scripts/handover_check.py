@@ -15,7 +15,7 @@ orchestrator adds the lessons and the open questions.
       comments: JSON list of the state issue's comments ({id, body, created_at}); merged: JSON list of merged PRs ({number, title,
       merged_at}); ID: the previous handover comment. Prints the PRs merged since it, the comment ids of each decision kind since it, the
       triggers of the body and the handover-metrics line, checked with agent_metrics.py's parser. An empty list prints `none`.
-Exit status: 0 printed, 1 a problem (`PROBLEM: ...` on stderr, nothing on stdout), 2 bad usage.
+Exit status: 0 printed, 3 the digest found an accident hit, 1 a problem (a digest problem prints its text too), 2 bad usage.
 """
 
 from __future__ import annotations
@@ -96,10 +96,13 @@ def incoming(state_text, sweep_text, ls_remote, prs, log):
         if not recorded:
             continue
         head = heads.get(b["name"])
+        unreviewed = b.get("unreviewed_since")
         if head is None:
             out.append(f"branch {b['name']}: not on the remote (row {recorded})")
-        elif not _sha_match(recorded, head):
-            out.append(f"branch {b['name']}: row {recorded}, remote {head[:7]}")
+        elif unreviewed and _sha_match(recorded, head):
+            out.append(f"branch {b['name']}: row says unreviewed since {unreviewed}, remote head is still {recorded}")
+        elif not unreviewed and not _sha_match(recorded, head):
+            out.append(f"branch {b['name']}: row {recorded}, remote {head[:7]}, commits the row does not record")
     rows = {s["id"]: s for s in data["sessions"]}
     for sid, s in rows.items():
         want = IDLE.get(s["status"], s["status"])
@@ -112,6 +115,10 @@ def incoming(state_text, sweep_text, ls_remote, prs, log):
             out.append(f"session {sid}: row {s['status']}, sweep {got['status']}")
         elif want == "failed" and got["bucket"] != "failed":
             out.append(f"session {sid}: row failed, sweep {got['status']}")
+        elif want == "archived" and got["status"] != "archived" and got["bucket"] != "completed":
+            out.append(f"session {sid}: row archived, sweep {got['status']} ({got['bucket']})")
+        elif want == "interrupted (usage)" and got["bucket"] == "working":
+            out.append(f"session {sid}: row interrupted (usage), sweep {got['status']} (working)")
     out += [f"session {sid} ({s['role']}): in the sweep, no session row" for sid, s in swept.items() if sid not in rows]
     for c in prs:
         for row in _round_rows(str(c.get("body", ""))):
@@ -139,8 +146,8 @@ def outgoing(since, comments, merged, state_text, metrics):
     data = _state(state_text)
     after = [c for c in comments if str(c.get("created_at", "")) >= str(mine.get("created_at", "")) and c.get("id", 0) > since]
     lines = []
-    prs = [f"#{p['number']} {p['title']}" for p in sorted(merged, key=lambda p: p.get("merged_at", ""))
-           if str(p.get("merged_at", "")) > str(mine.get("created_at", ""))]
+    done = [p for p in merged if p.get("merged_at")]  # a closed PR that was never merged has merged_at null
+    prs = [f"#{p['number']} {p['title']}" for p in sorted(done, key=lambda p: p["merged_at"]) if p["merged_at"] > str(mine.get("created_at", ""))]
     lines.append("merged PRs: " + ("; ".join(prs) if prs else "none"))
     for kind in KINDS:
         ids = [str(c["id"]) for c in after if _kind(str(c.get("body", ""))) == kind]
@@ -160,11 +167,18 @@ def _read(path):
         raise HandoverError(f"{path}: cannot read ({e.strerror})") from e
 
 
-def _json(path):
+def _json(path, keys=()):
+    """A JSON list of objects that each carry `keys`."""
     try:
-        return json.loads(_read(path))
+        data = json.loads(_read(path))
     except ValueError as e:
         raise HandoverError(f"{path}: not valid JSON ({e})") from e
+    if not isinstance(data, list) or not all(isinstance(x, dict) and all(k in x for k in keys) for x in data):
+        raise HandoverError(f"{path}: must be a JSON list of objects with {', '.join(keys) or 'fields'}")
+    for x in data:
+        if "merged_at" in x and not isinstance(x["merged_at"], str | None):
+            raise HandoverError(f"{path}: merged_at must be a string or null")
+    return data
 
 
 def main(argv=None):
@@ -181,23 +195,25 @@ def main(argv=None):
         o.add_argument(f"--{name}", required=True)
     o.add_argument("--handover-metrics", required=True)
     args = ap.parse_args(argv)
+    code = 0
     try:
         if args.cmd == "incoming":
             remote = _read(args.ls_remote) if args.ls_remote else subprocess.run(
                 ["git", "ls-remote", "origin"], capture_output=True, text=True, check=True, timeout=120).stdout
-            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs) if args.prs else [],
+            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [],
                              _read(args.log) if args.log else "")
             text = "\n".join(found) + "\n" if found else "no mismatches\n"
             if args.digest_dir:
-                digest, _ = orch_wake.digest(args.digest_dir)
+                digest, code = orch_wake.digest(args.digest_dir)
                 text += "\n" + digest
         else:
-            text = outgoing(args.since, _json(args.comments), _json(args.merged), _read(args.state), args.handover_metrics)
+            text = outgoing(args.since, _json(args.comments, ("id", "body", "created_at")), _json(args.merged, ("number", "title")),
+                            _read(args.state), args.handover_metrics)
     except (HandoverError, subprocess.SubprocessError) as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 1
     sys.stdout.write(text)
-    return 0
+    return code
 
 
 if __name__ == "__main__":

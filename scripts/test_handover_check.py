@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handover_check  # noqa: E402  # justified: must follow the sys.path insert above
@@ -281,25 +282,16 @@ class Cli(unittest.TestCase):
         self.assertIn("PROBLEM", out)
 
     def test_a_digest_exit_code_is_passed_on(self):
-        calls = []
-        real = handover_check.orch_wake.digest
-        handover_check.orch_wake.digest = lambda path: (calls.append(path) or ("## State\nfine\n", 3))
-        try:
-            with tempfile.TemporaryDirectory() as d:
-                code, out, _ = self.run_main(self.digest_args(d, "/some/dir"))
-        finally:
-            handover_check.orch_wake.digest = real
-        self.assertEqual((code, calls), (3, ["/some/dir"]))
+        with mock.patch.object(handover_check.orch_wake, "digest", return_value=("## State\nfine\n", 3)) as digest, \
+                tempfile.TemporaryDirectory() as d:
+            code, out, _ = self.run_main(self.digest_args(d, "/some/dir"))
+        digest.assert_called_once_with("/some/dir")
+        self.assertEqual(code, 3)
         self.assertIn("## State", out)
 
     def test_a_clean_digest_exits_0(self):
-        real = handover_check.orch_wake.digest
-        handover_check.orch_wake.digest = lambda path: ("## State\nfine\n", 0)
-        try:
-            with tempfile.TemporaryDirectory() as d:
-                code, out, _ = self.run_main(self.digest_args(d, "/some/dir"))
-        finally:
-            handover_check.orch_wake.digest = real
+        with mock.patch.object(handover_check.orch_wake, "digest", return_value=("## State\nfine\n", 0)), tempfile.TemporaryDirectory() as d:
+            code, _, _ = self.run_main(self.digest_args(d, "/some/dir"))
         self.assertEqual(code, 0)
 
     def test_missing_file_is_a_problem_not_a_traceback(self):
