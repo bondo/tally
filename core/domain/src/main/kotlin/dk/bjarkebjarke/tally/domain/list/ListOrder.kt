@@ -114,9 +114,10 @@ fun hasDuplicateName(
 fun overviewOrder(
     lists: List<TallyList>,
     lastOpened: Map<String, Instant>,
+    sort: ListSort = ListSort.LAST_OPENED,
 ): List<TallyList> =
     lists
-        .filter { !it.deleting }
+        .filter { !it.deleting && sort.stored.isNotEmpty() }
         .sortedWith(
             compareByDescending<TallyList> { lastOpened[it.id] ?: it.updatedAt }.thenBy { it.id },
         )
