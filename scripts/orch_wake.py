@@ -285,7 +285,8 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
         branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
     for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8")):  # M1-228: a merged golden-update PR's note may name an earlier head
         if any(m.get("name") == "golden-update" for m in p.get("labels") or []):
-            commits[str(p["number"])] = _counted_list(_flat(get(f"repos/{slug}/pulls/{p['number']}/commits", *PAGED)), p.get("commits"), f"PR {p['number']} commits")
+            n = p["number"]
+            commits[str(n)] = _counted_list(_flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), p.get("commits"), f"PR {n} commits")
     save("pr-checks.json", checks)
     save("pr-commits.json", commits)
     save("pr-branches.json", branches)

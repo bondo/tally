@@ -10,6 +10,8 @@ from_slurp(text, key=None, expected=None): the same checks over saved `gh api --
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from typing import Any
 
 PER_PAGE = 100
 MAX_PAGES = 100  # 10,000 items: more is a bug or an attack, not a list to read in one go
@@ -19,7 +21,7 @@ class PageError(Exception):
     pass
 
 
-def _items(page, key):
+def _items(page: Any, key: str | None) -> list[Any]:
     if key is None:
         if isinstance(page, list):
             return page
@@ -31,14 +33,14 @@ def _items(page, key):
     raise PageError(f"a page has no list {key!r} (an API error body or another shape)")
 
 
-def flatten(pages, key=None):
+def flatten(pages: Any, key: str | None = None) -> list[Any]:
     """One list from a list of pages (each a list, a bare object, or with `key` an object holding the list under that key)."""
     if not isinstance(pages, list):
         raise PageError(f"expected a list of pages, got {type(pages).__name__}")
     return [x for page in pages for x in _items(page, key)]
 
 
-def check_count(items, expected, what):
+def check_count(items: list[Any], expected: Any, what: str) -> list[Any]:
     """items when len(items) == expected (None: no count to check); PageError when it differs or the count is not a whole number >= 0."""
     if expected is None:
         return items
@@ -49,12 +51,12 @@ def check_count(items, expected, what):
     return items
 
 
-def _total(page):
+def _total(page: Any) -> int | None:
     total = page.get("total_count") if isinstance(page, dict) else None
     return total if isinstance(total, int) and not isinstance(total, bool) else None
 
 
-def from_slurp(text, key=None, expected=None):
+def from_slurp(text: str, key: str | None = None, expected: int | None = None) -> list[Any]:
     try:
         pages = json.loads(text)
     except (json.JSONDecodeError, TypeError):
@@ -66,10 +68,11 @@ def from_slurp(text, key=None, expected=None):
     return check_count(flatten(pages, key), expected, key or "list")
 
 
-def fetch(run, path, key=None, expected=None, per_page=PER_PAGE, max_pages=MAX_PAGES):
+def fetch(run: Callable[[list[str]], str], path: str, key: str | None = None, expected: int | None = None,
+          per_page: int = PER_PAGE, max_pages: int = MAX_PAGES) -> list[Any]:
     """Every item of a list endpoint, page by page until a short page. `expected` defaults to the pages' total_count when `key` is given."""
     sep = "&" if "?" in path else "?"
-    items, total = [], None
+    items: list[Any] = []
     for n in range(1, max_pages + 1):
         text = run(["-X", "GET", f"{path}{sep}per_page={per_page}&page={n}"])
         try:
