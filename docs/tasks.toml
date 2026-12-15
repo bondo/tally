@@ -5667,6 +5667,16 @@ notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alo
 
 # slot 8
 [[task]]
+id = "M1-248"
+title = "Tooling: state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a session row may leave out expects and checked, so the state body grows more slowly"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7714596259 on #910. The 15 KB limit is kept. A body of 14.2 KB renders about 3 KB smaller; old bodies that carry expects and checked still validate"
+
+[[task]]
 id = "M1-228"
 title = "Tooling: accident_check.py (c) accepts a golden-update note whose SHA differs from the head only by update-branch merges of main (#777 false positive)"
 milestone = "M1"
