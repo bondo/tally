@@ -243,6 +243,14 @@
     <string name="open_list_menu">Listemenu</string>
     <string name="open_list_rename">Omdøb liste</string>
     <string name="rename_list_confirm">Omdøb</string>
+    <string name="open_list_delete">Slet liste</string>
+    <string name="delete_list_title">Slet liste?</string>
+    <plurals name="delete_list_body">
+        <item quantity="one">»%1$s« og dens %2$d ting slettes for alle, der kan se den. Det kan ikke fortrydes.</item>
+        <item quantity="other">»%1$s« og dens %2$d ting slettes for alle, der kan se den. Det kan ikke fortrydes.</item>
+    </plurals>
+    <string name="delete_list_cancel">Annuller</string>
+    <string name="delete_list_confirm">Slet</string>
     <string name="item_sheet_edit_title">Rediger ting</string>
     <string name="item_sheet_have_it">Jeg har den</string>
     <string name="item_sheet_cancel">Annuller</string>

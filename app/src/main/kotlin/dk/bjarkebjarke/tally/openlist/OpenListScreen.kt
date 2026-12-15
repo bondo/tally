@@ -88,6 +88,7 @@ fun OpenListScreen(
     onAddItem: () -> Unit = {},
     onShowOnlyMissing: (Boolean) -> Unit = {},
     onRename: (String) -> Unit = {},
+    onDelete: (String, Int) -> Unit = { _, _ -> },
 ) {
     val loaded = state as? OpenListUiState.Loaded
     Scaffold(
@@ -107,7 +108,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { if (loaded != null) ListMenu { onRename(loaded.name) } },
+                actions = { loaded?.let { ListMenu({ onRename(it.name) }, { onDelete(it.name, it.progress.total) }) } },
             )
         },
         floatingActionButton = {
@@ -145,9 +146,12 @@ fun OpenListScreen(
     }
 }
 
-/** The list's menu (wireframe 10): rename only here; delete and share come with M2-30.3 and M2-34. */
+/** The list's menu (wireframe 10): rename and delete here; share comes with M2-34. */
 @Composable
-private fun ListMenu(onRename: () -> Unit) {
+private fun ListMenu(
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) {
@@ -161,6 +165,16 @@ private fun ListMenu(onRename: () -> Unit) {
                     onRename()
                 },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
+            )
+            DropdownMenuItem(
+                { Text(stringResource(R.string.open_list_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = {
+                    open = false
+                    onDelete()
+                },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.ic_delete), null, tint = MaterialTheme.colorScheme.error)
+                },
             )
         }
     }

@@ -31,6 +31,8 @@ import dk.bjarkebjarke.tally.join.JoinRoute
 import dk.bjarkebjarke.tally.join.JoinViewModel
 import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
+import dk.bjarkebjarke.tally.openlist.DeleteListRoute
+import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
     private val openListModel: OpenListViewModel by viewModels()
     private val itemSheetModel: ItemSheetViewModel by viewModels()
     private val renameListModel: RenameListViewModel by viewModels()
+    private val deleteListModel: DeleteListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -141,8 +144,10 @@ class MainActivity : ComponentActivity() {
                         itemSheetModel,
                         onBack,
                         onRename = { renameListModel.open(id, it) },
+                        onDelete = { name, count -> deleteListModel.open(id, name, count) },
                     )
                     RenameListRoute(renameListModel, id)
+                    DeleteListRoute(deleteListModel, id, onBack)
                 },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },

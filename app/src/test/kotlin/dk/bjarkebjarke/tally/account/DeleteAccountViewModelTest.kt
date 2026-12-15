@@ -91,6 +91,13 @@ private class Server :
         householdId: String,
     ) = othersStay
 
+    override suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ) = true
+
+    override suspend fun deleteOwnLists(uid: String) = true
+
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"
         gate?.await()

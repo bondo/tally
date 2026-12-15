@@ -27,9 +27,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** M2-32.4 (ITEM-02, ITEM-04.4; wireframe 08): what the edit sheet shows and sends, English and Danish. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EditItemSheetTest {
     @get:Rule
     val compose = createComposeRule()
@@ -175,7 +177,7 @@ class EditItemSheetTest {
     }
 
     @Test
-    @Config(qualifiers = "da", fontScale = 2.0f)
+    @Config(qualifiers = "da-w360dp-h640dp-xhdpi", fontScale = 2.0f)
     fun aLongDanishErrorWrapsAndSaveStaysShown() {
         show(state(errors = none.copy(releaseYear = YearError.OutOfRange)))
         compose.onNodeWithText("Brug et år fra 1900 til 2076").assertIsDisplayed()

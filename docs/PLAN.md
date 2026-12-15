@@ -254,7 +254,9 @@ member leaves, and the app deletes the lists the user created (items first, whic
 them), `users/{uid}` and the Auth user. A last member's household cleanup (all pages) and the clear of their
 `householdId` finish before `users/{uid}` and the Auth user are deleted; a crash in between resumes the cleanup first
 (P7, #205 item 5). Test (M1-32): crash after the soft delete, restart, then no member doc remains and the account is
-gone. Deletion needs a recent sign-in[^reauth]
+gone. The anonymise runs before the leave and before Delete household, never before transfer first; if another member
+makes the caller owner during their leave (M2-24), the run ends in transfer first after the anonymise, so the caller's
+items keep no uid even if they then keep the account. Deletion needs a recent sign-in[^reauth]
 (`FirebaseAuthRecentLoginRequiredException`): the app asks for Google, or the password plus a TOTP code when
 two-step verification is on, before it starts, so nothing is left half-done.
 **Was open, deferred to M2 planning by the owner (#15 comment 7000513565, on questions 6992973369 and
@@ -389,6 +391,7 @@ Rules of thumb:
   | Open list, anonymise (M2-25.2) | on each open's first state from the server: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current member's too), the members query (m member docs + 2 rules reads); per page of 3 the rules' get of the list doc (+ at most the household's two); on a shared list 1 `exists()` per former uid per page that nulls it; per read again after a benign page failure (two at most), one transaction: the list doc, the page's items and, on a shared list, their former uids' member docs, each with at most 3 rules reads; 1 per nulled item the open list's own listener returns again (every other open listener of the list returns it too) |
   | List delete, one pass (M2-21) | the items query: n items (at least 1) + 1 rules read of the list (+ the household's two on a shared list); each page batch of 5 reads the list once (+ the household's two for a member); the list delete (+ the household's two for a member); each retry first re-reads the list from the server (1 + the household's two for a member) and then reads the pass again. A 2,000-item shared list: 2,003 query reads + 1,200 page rules reads + 2 |
   | Delete resume at start (M2-21) | the overview's two queries with `deleting == true`, billed as the overview open |
+  | Account deletion, list steps (M2-24) | once per deletion run: the `sharedWith == household` query (its list docs, at least 1, + the household's two rules reads); per other person's list and pass (3 passes at most), the `createdBy` and the `updatedBy` items queries (their items, each at least 1, + 1 rules read of the list + the household's two); per anonymise page of 5, the rules' get of the list (+ the household's two); then the `createdBy == uid` query (the own list docs, at least 1) and one List delete pass (above) per own list. A run again after a crash reads the queries again and finds only what is left |
   | Export (M2-28) | the open-list cost of every visible list, once, from the server |
   | Rename, create | writes, not reads; the overview listener returns the one changed doc |
 
