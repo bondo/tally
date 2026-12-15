@@ -5171,6 +5171,16 @@ risk = "normal"
 depends_on = ["M1-229"]
 notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (tasks.py drift on the fetched files), but the orchestrator card (agents/prompts/orchestrator-card.md) step 4 still says `drift` stays as written and runs `review` and `drift` by hand. The card is a process file: only a session started with TALLY_TASK=tooling may edit it. Change that one sentence to say the wake digest's `## Drift` section carries drift (an unavailable section is a PROBLEM line, never no drift), and keep the by-hand run only for a digest whose Drift section is not available. Test-first where a check reads the card (test_orchestrator_skill.py or prompt_rules, if either covers it). Environment: tooling. Profile implementer-sonnet. About 10 changed lines"
 
+[[task]]
+id = "M1-252"
+title = "Tooling: guard hardening: protect ~/.claude, config.worktree, extensions.* and core.hooksPath; deny send-pack, checkout-index -f and worktree remove --force; re-read the branch after a switch or checkout on one line; explicit hook timeout and a matcher pin test (#937 M5)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ and .git/config.worktree are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, and a git switch or checkout earlier on the same line moves the branch the push and reset checks read. .claude/settings.json: an explicit timeout on every hook (test_settings_hooks.py pins it with the PreToolUse matcher). Tooling env, process files; touches .claude/settings.json: owner merge"
+
 # slot 3
 [[task]]
 id = "M2-83"
@@ -5798,12 +5808,3 @@ risk = "normal"
 depends_on = ["M1-188"]
 notes = "Owner decision 7379631488 item 2 on #520 covers every owner-only PR merge, collaborator-side design PRs included (orchestrator #91's ruling of 2026-12-03, sent to the M1-188 implementer session). Also move: agents/prompts/orchestrator.md (collaborator section: 'Design sign-off is owner only', 'sign-off is owner only (D5)', 'the owner decides (D5)' with the pending sign-off), the D5 pin in scripts/prompt_rules.py ('design sign-off is owner only (D5)') with its tests, and the revert line of docs/reviews/collaborator-workflow.md ('a revert is a PR the owner merges'). M1-188 left these texts out to keep #533 within its size. Also by owner decision 7402060404 item 1 on #545: agents/prompts/orchestrator-card.md lines 107-110 (the owner-retained list followed the approver's scope; it names only settings outside git, a PR touching `.claude/`, a network allowlist and a licence or permission acceptance, with the approver's scope after it, 7379631488 item 2) and agents/prompts/orchestrator.md:117 ('owner-only PRs need the owner's batch approval' is now the approver's anchored record, ORCHESTRATION 7.5). Tooling env, process files"
 
-[[task]]
-id = "M1-252"
-title = "Tooling: guard hardening: protect ~/.claude, config.worktree, extensions.* and core.hooksPath; deny send-pack, checkout-index -f and worktree remove --force; re-read the branch after a switch or checkout on one line; explicit hook timeout and a matcher pin test (#937 M5)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ and .git/config.worktree are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, and a git switch or checkout earlier on the same line moves the branch the push and reset checks read. .claude/settings.json: an explicit timeout on every hook (test_settings_hooks.py pins it with the PreToolUse matcher). Tooling env, process files; touches .claude/settings.json: owner merge"

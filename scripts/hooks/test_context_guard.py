@@ -327,7 +327,8 @@ class Headless(unittest.TestCase):
             settings = json.load(f)
         compact = [e for e in settings["hooks"]["SessionStart"] if e.get("matcher") == "compact"]
         self.assertEqual(len(compact), 1)
-        self.assertEqual(compact[0]["hooks"], [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py"', "timeout": 30}])
+        self.assertEqual(
+            compact[0]["hooks"], [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py"', "timeout": 30}])
 
     def test_with_the_threshold_env_the_single_stage_re_arms_below_half_of_itself(self):
         e = {"TALLY_CONTEXT_THRESHOLD": "50"}

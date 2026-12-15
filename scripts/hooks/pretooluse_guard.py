@@ -151,12 +151,13 @@ MAIN_OPTS = {  # R5-03: main's option tables where this PR changed them; the flo
     "watch": {"-n", "-d"},
     "xargs": {"-I", "-n", "-P", "-d", "-E", "-L", "-s", "-a", "-R", "-S", "--arg-file"},
 }
-GIT_COMMON = {"send-pack", "checkout-index", "status", "log", "diff", "add", "commit", "push", "fetch", "pull", "branch", "checkout", "switch", "restore", "reset", "show",
-              "merge", "rebase", "stash", "clean", "rm", "mv", "config", "remote", "tag", "cherry-pick", "am", "apply", "blame", "grep",
+GIT_COMMON = {"send-pack", "checkout-index", "status", "log", "diff", "add", "commit", "push", "fetch", "pull", "branch", "checkout", "switch",
+              "restore", "reset", "show", "merge", "rebase", "stash", "clean", "rm", "mv", "config", "remote", "tag", "cherry-pick", "am", "apply",
+              "blame", "grep",
               "ls-files", "rev-parse", "init", "clone", "describe", "worktree", "update-ref", "read-tree", "symbolic-ref", "ls-remote",
               "reflog", "shortlog", "bisect", "archive", "show-ref", "for-each-ref", "cat-file", "merge-base", "rev-list", "notes"}
 RISKY_CONFIG = re.compile(r"(?i)^(core\.hookspath|extensions\.|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")
-RISKY_CONFIG_ANY = re.compile(r"(?i)(core\.hookspath|extensions\.|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")  # anywhere in a value
+RISKY_CONFIG_ANY = re.compile(r"(?i)(core\.hookspath|extensions\.|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")  # in a value
 CONFIG_FILE_VARS = {"GIT_CONFIG", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"}
 HOME_GIT = re.compile(r"(^|/)\.gitconfig$|(^|/)\.config/git(/|$)")
 ALL_ARGS_MUTATORS = {"rm", "rmdir", "unlink", "touch", "truncate", "chmod", "chown", "chgrp", "tee", "patch", "shred", "mv", "mkdir"}

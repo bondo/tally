@@ -2,7 +2,6 @@
 git checkout-index -f, git worktree remove --force, and the branch a `git switch`/`git checkout` earlier on the same line moves to.
 Run: python3 -I -m unittest discover -s scripts/hooks"""
 
-import os
 import tempfile
 import unittest
 
