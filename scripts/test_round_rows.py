@@ -224,7 +224,7 @@ class PrimaryReviewerTest(Base):
         d = comment(11, 1, f"{R0}..{R1}", [finding("D1-01")], session="session_d", role="design-reviewer")
         r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r")
         self.assertEqual(self.row([d, r])[4], "session_r")
-        self.assertEqual(self.row([d, r])[3], "1")  # a design reviewer's block is no round block at all (M1-251)
+        self.assertEqual(self.row([d])[4], "session_d")  # only a design review: the first comment
 
     def test_carried_older_r_ids_do_not_make_a_second_reviewer_primary(self):
         s = comment(11, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed"), finding("S2-01")], session="session_s", role="second-reviewer")

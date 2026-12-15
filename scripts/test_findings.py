@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
+import round_rows  # noqa: E402  # justified: must follow the sys.path insert above
 import spawn_msg  # noqa: E402  # justified: must follow the sys.path insert above
 
 R0, R1, R2 = "bbbbbbb", "1111111", "2222222"
@@ -122,7 +123,7 @@ class RoundAuthorshipTest(unittest.TestCase):
         return findings.rounds(comments), findings.rounds(comments, strict=True)
 
     def test_the_three_reviewer_roles_count(self):
-        for role in ("reviewer", "recheck-reviewer", "second-reviewer"):
+        for role in ("reviewer", "recheck-reviewer", "second-reviewer", "design-reviewer"):
             for got in self.both([comment(1, 1, self.RNG, [finding("R1-01")], role=role)]):
                 self.assertEqual([(r.round, r.role) for r in got], [(1, role)], role)
 
@@ -163,6 +164,20 @@ class RoundAuthorshipTest(unittest.TestCase):
         for got in self.both([real, fake]):
             self.assertEqual([r.cid for r in got], [1])
             self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], "open")
+
+
+class PrimaryTest(unittest.TestCase):
+    def test_is_primary_is_decided_by_ids_then_role_and_lives_in_findings(self):  # R1-03 of #943
+        def entry(ids, role):
+            return findings.rounds([comment(1, 1, f"{R0}..{R1}", [finding(i) for i in ids], role=role)], strict=True)[0]
+        self.assertTrue(findings.is_primary(entry(["R1-01"], "second-reviewer"), 1))
+        self.assertTrue(findings.is_primary(entry([], "recheck-reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry(["S1-01"], "reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry(["D1-01"], "reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry([], "second-reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry([], "design-reviewer"), 1))
+        for name in ("is_primary", "round_of"):
+            self.assertNotIn(f"def {name}(", inspect.getsource(round_rows))
 
 
 class ResultParserTest(unittest.TestCase):

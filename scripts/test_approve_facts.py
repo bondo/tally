@@ -192,6 +192,14 @@ class Rounds(unittest.TestCase):
         implementer = [findings_comment(1, 1, new, role="implementer")]
         self.assertIn("no finished findings round", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": implementer})), "4", "round")[1])
 
+    def test_a_second_reviewer_labelled_reviewer_is_not_primary_for_head_coverage(self):  # R1-03 of #943: the ids decide, as in round_rows
+        old, new = f"{BASE[:7]}..{C1[:7]}", f"{BASE[:7]}..{HEAD[:7]}"
+        s_find = [{"id": "S1-01", "severity": "nit", "title": "t", "status": "open"}]
+        comments = [findings_comment(1, 1, old), findings_comment(2, 1, new, s_find, role="reviewer")]
+        text = fact(facts(world(**{f"repos/{REPO}/issues/7/comments": comments})), "4", "round")[1]
+        self.assertIn("does not cover head", text)
+        self.assertIn(f"range {old}", text)
+
     def test_malformed_block_is_a_fail_not_a_crash(self):
         bad = {"id": 3, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z", "body": '```json\n{"round": "x", "findings": []}\n```'}
         self.assertEqual(next(f[2] for f in facts(world(**{f"repos/{REPO}/issues/7/comments": [bad]})) if f[1] == "round"), "FAIL")
