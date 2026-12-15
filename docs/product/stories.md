@@ -267,6 +267,7 @@ ownership or delete the household, so that the household stays under control.
 * Given I have no lists, then I see an empty state that explains lists and offers "Create list". <!-- ac: LIST-01.3 M2 -->
 * Given my lists, then the most recently used is first ("used" = last opened by me, kept on the device only; lists never opened on this device follow their last change: OQ-35), and each shows its progress as
   small text under its name, for example "12 of 30" (OQ-8, OQ-9). There is no search in v1. <!-- ac: LIST-01.4 M2 -->
+* Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.

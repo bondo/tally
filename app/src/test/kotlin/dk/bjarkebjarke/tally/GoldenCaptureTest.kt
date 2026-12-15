@@ -77,7 +77,7 @@ class GoldenCaptureTest {
 
     @Test
     fun theGoldenOfARealScreenIsNotFlatWhenTheWindowFrameWithItWasDropped() {
-        setContentWithTheWindowFrameDropped { TallyApp(StartUiState.Ready(StartStep.Update), darkTheme = false) }
+        setContentWithTheWindowFrameDropped { TallyAppNoOps(StartUiState.Ready(StartStep.Update), darkTheme = false) }
         compose.onRoot().goldenBitmap().isFlat() shouldBe false
     }
 

@@ -165,6 +165,8 @@ step round-rows-tests python3 -I scripts/test_round_rows.py
 step handover-check-tests python3 -I scripts/test_handover_check.py
 step findings-tests python3 -I scripts/test_findings.py
 step defer-tests python3 -I scripts/test_defer.py
+step gh-pages-tests python3 -I scripts/test_gh_pages.py
+step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py

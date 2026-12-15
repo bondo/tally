@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
@@ -37,7 +37,9 @@ class FullyDrawnTest {
 
     private fun show() {
         compose.setContent {
-            CompositionLocalProvider(LocalFullyDrawnReporterOwner provides owner) { TallyApp(state, lists = lists) }
+            CompositionLocalProvider(
+                LocalFullyDrawnReporterOwner provides owner,
+            ) { TallyAppNoOps(state, lists = lists) }
         }
     }
 

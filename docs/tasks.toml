@@ -3159,11 +3159,21 @@ notes = "Split before review (section 7.1, about 610 counted lines in full): #92
 id = "M2-20.4.1"
 title = "Data: items 2, after a denied item write 3: ItemCommits holds a denied create's later ticks and edits and replays them once its item exists (part 6 of M2-20)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.4"]
 notes = "Split from M2-20.4 before review (section 7.1). area:sync-merge. ItemCommits uses M2-20.4's DeniedCreates: commit notes each create (sent) and each tick or edit (updateSent; FirestoreItems' Save names the edit's fields, ItemChange.Edit.fields = ItemSavePlan.changed); a create's denial is noted before its read-back (denied); a denied tick or edit is held (updateDenied: no read-back, not classified) or quiet (an ItemRemoved not told of); a create whose commit succeeds, or whose denial classifies Benign, gives back what it held (back: the changes, less what a tick or edit queued after the create sets again; an edit's fields map keeps only the fields of its given-back Edit), which CountedWrites.replay plans on the created or server have and queues in order as resends (sends + 1), for the same user on the same instance; a create not resent, a failed or skipped read-back, or a commit failing otherwise is lost (gone). The transaction read-back becomes an internal FirestoreSession.serverView, which a held read-back in the tests calls. Emulator tests in CountedRacesEmulatorTest: a Rejected Undo (L5, a removed adder) with a later Save of a name and 'I have it', both landing on its resend; another phone's restore before this phone's held edit and tick are replayed (rules that deny every write, a held read-back: the Undo is Benign, both land in order); the ListFull race with the 2,001st add ticked tells of ListFull only (S1-02 of #667). A first version of all of it, failing tests first, is in M2-20.4's PR at commits d50392a (tests) and 97344f8 (code) (git fetch origin pull/926/head), written before the self-review's API change (updateSent, the changes given back, Edit.fields), so it needs those. About 270 changed lines"
+
+[[task]]
+id = "M2-20.4.2"
+title = "Data: items 2, after a denied item write 4: a denied create found Benign gives back its held ticks and edits only once every change queued before the give-back is answered (part 7 of M2-20)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.4.1"]
+notes = "From M2-20.4.1's self-review (S1-01). area:sync-merge. A denied create whose read-back classifies Benign (another phone's restore landed meanwhile) gives back what it held at once (DeniedCreates.back), but a tick or edit of its item queued before can still be on its way back denied: each rejection restarts the write stream, so its denial can come after the create's read-back. DeniedCreates has forgotten the create, so updateDenied answers Classify and the tick is classified on the server with the later edit as Superseded and lost (R4-01 of #667). The resend path is safe (the resend is queued behind them). Fix: DeniedCreates keeps a found create (its have) holding what is denied of the ticks and edits noted before the give-back, and gives them back once each is answered (ItemCommits notes every update's answer), with table and property tests; a test seam in ItemCommits that holds a commit's answer, and an emulator test in CountedRacesEmulatorTest: the create's read-back answered before the held tick's denial, the tick and a later edit both land on the restored item. The same seam reaches the give-back's user guard (R1-01 of #957: nothing given back after a sign-in as another user before a create's success is answered), with an emulator test. About 200 changed lines"
 
 [[task]]
 id = "M2-21"
@@ -3489,7 +3499,7 @@ notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until
 id = "M2-34"
 title = "Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-30.2", "M2-34.1"]
@@ -3749,7 +3759,7 @@ notes = "Owner decision 7576375018 item 4 (M2.md section 7, F13). Normal env (te
 id = "M2-36"
 title = "Done-when: two-client sync UI test (SYNC-02)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-50.3"]
@@ -5034,7 +5044,7 @@ notes = "Tooling review #937 M3 and proposal 3 (owner decision 7724857399 on #91
 id = "M2-90"
 title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -5406,6 +5416,16 @@ risk = "normal"
 depends_on = ["M1-233"]
 pr = 894
 notes = "Owner decision 7680868799 on #884: (1) the orchestrator posts its own low-risk batch approval record (widening 7412178313 item 2) for a PR whose owner-only paths are app code, core/testing, docs that are not process files, docs/tasks.toml rows or goldens with their golden-update note, in none of the security-rules, sync-merge or release areas and not risk:high, when approve_facts.py passes on the head; (2) the approver stays for process files, the three areas, risk:high and any PR where approve_facts.py fails or cannot decide; (3) the owner-retained list, veto #N and merge_ready.py are unchanged. approve_facts.py --low-risk adds the scope, label, round, golden and task-row facts and prints the record line naming its passing run; merge_ready.py refuses any other low-risk form and re-checks paths, labels and general's content checks at merge. Dependabot bumps keep the 7412178313 item 2 note until the owner decides. ORCHESTRATION 1.1 and 7.5, the card, orchestrator.md, approver.md, DECISIONS.md and the prompt_rules pins. Tooling env, process files"
+[[task]]
+id = "M1-253"
+title = "scripts/gh_pages.py: one page loop with count checks, failing closed; approve_facts, agent_metrics, orch_wake, status_fetch use it"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of ORCHESTRATION 7.8, one flattener, a count check against .comments, .commits, .changed_files or total_count, a short or error page fails closed; truncated-page tests first. merge_ready.py is not changed (its own GhApi.pages stays). The CI step for scripts/test_gh_pages.py is in ci.yml"
+
 # slot 4
 [[task]]
 id = "M1-234"
@@ -5487,6 +5507,87 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7695898772 item 1 on #910: GitHub's auto-close of issues on merge is switched off as a repository setting by the owner, so the closing-keyword rule goes everywhere: merge_ready.py check and docstring, approve_facts.py item 6, the approver's items renumbered (Veto is item 6, items 1 to 6), the implementer and orchestrator prompts, ORCHESTRATION 7.4 and 7.5, FOLLOW-UPS section 7 (the fixing PR may say see #n), prompt_rules and tests. docs/proposals is history and stays. Starts over the cap, asked directly by the owner (DECISIONS PC4). Merges after the owner has switched auto-close off, or issues named after Fixes will close"
+
+[[task]]
+id = "M1-254"
+title = "Tooling: pipeline end-to-end test of the review and merge scripts against a fake gh (#937 proposal 6)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-249", "M1-251"]
+notes = "Owner decision 7724857399 on #884/#910 (tooling review #937, proposal 6, over the cap PC4). scripts/test_pipeline_e2e.py serves one fixture PR world (PR, commits, files, comments as GitHub returns them, state issue, rules, check runs) from scripts/testdata/fake_gh.py, a `gh api` on PATH that answers query strings, -f fields and pages and applies the issue and merge writes, and runs spawn_msg reviewer, a canned reviewer comment, round_rows, defer, approve_facts --low-risk and merge_ready.py owner-batch as real subprocesses with the merge PUT captured. Negative cases: a disputed major (M1-249), a round block quoted by a non-reviewer role (M1-251), a round that stops before the head, a veto on the state issue, risk:high and a red check, and at merge an edited approval, another account, an altered note and a moved head. Wired into scripts/verify.sh and CI. Environment: tooling. Profile implementer-sonnet"
+[[task]]
+id = "M2-94"
+title = "Plan: testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1 to M2-94.6)"
+milestone = "M2"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = []
+pr = 961
+notes = "Owner decision 7744157087 on #910, after bugs #956 (M2-92) and #958 (M2-93). Motion decisions in pure, sans-IO state machines in core/domain (package domain.motion), unit- and property-tested; platform timing in frame-stepped Compose tests (mainClock.autoAdvance = false) and, only for the real keyboard, emulator tests that sample geometry per real frame. M2-92 and M2-93 ship their fixes first; M2-94.3, M2-94.6 and M2-94.4 follow them up. Docs only"
+
+[[task]]
+id = "M2-94.1"
+title = "Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/animation-testing.md section 2. One helper in app/src/test (Robolectric) over the compose rule's mainClock with autoAdvance off: step one frame at a time, sample a value per frame until a condition holds or a frame limit passes (fails with the frame count), and assertions over the samples (never changes, changes at most once, monotone, settles within N frames). Test-first: the helper's self-tests are the first commit, with negative cases: a known tween settles in the expected frame count; a value that jumps, a list reordered mid-transition and a value that never settles each fail with a readable message. Move HomeNavigationTest.aDoubleTapOnBackLeavesTheHomeOnTheStack and StartListDeletesTest.theResumeWaitsForTheFrameAfterTheHome onto it only if each stays a few lines (else leave them). A short docs/TESTING.md paragraph: motion is asserted per frame with the helper, never with a mid-animation golden. No product code. Normal env. About 200 changed lines"
+
+[[task]]
+id = "M2-94.2"
+title = "OrderHold: a pure state machine that holds a list order during a transition, with property tests (core/domain)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/animation-testing.md section 1 (bug #956). core/domain, package dk.bjarkebjarke.tally.domain.motion, generic over the row key: events Arrived(order), MotionStarted, MotionSettled; state the shown order. No clock, coroutine, Flow, Compose or Android type. Test-first, Kotest property tests over generated event sequences: (1) while a motion runs, the order of keys already shown never changes; (2) the shown keys always equal the latest arrival's keys (a new key goes last until the hold ends; a removed key leaves at once); (3) after MotionSettled the shown order equals the latest arrival; (4) with no motion the latest order shows at once; plus unit cases for a settle with nothing pending and a second start before a settle. Not wired into any screen here (M2-94.3). PIT applies as for the rest of core/domain. Normal env. About 200 changed lines"
+
+[[task]]
+id = "M2-94.3"
+title = "Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 test (follow-up of M2-92)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.1", "M2-94.2"]
+notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956). Starts only after M2-92's PR (#959) merges: on 2026-12-15 M2-92's row is not in this file yet (its PR adds it), so the orchestrator adds M2-92 to depends_on when that row lands. M2-92 holds two things with one class, app/.../transition/HeldWhileRunning.kt (whole state frozen while isTransitioning()): the Lists screen behind the transition (TallyApp) and the open list (OpenListRoute, M2-94.6). This row moves the Lists screen only: TallyApp turns isTransitioning() changes into MotionStarted and MotionSettled and renders OrderHold's shown order. Behaviour change against M2-92 (planner decision, in the PR text): only the order is held, so a renamed row or a new count shows at once, an added row shows last and a removed row leaves at once. Test-first on the M2-94.1 helper: tap a list with a fake last-opened store that emits at once, step every frame of the transition, assert the Lists rows' order never changes, then the new order after it settles; plus a list added mid-transition shows last. With OrderHold bypassed the test fails. M2-92's ListsOrderDuringOpenTransitionTest moves onto the helper with its assertions kept (none dropped). HeldWhileRunning stays for OpenListRoute until M2-94.6. Normal env. About 250 changed lines"
+
+[[task]]
+id = "M2-94.4"
+title = "Add item sheet: frame-stepped test of focus and sheet timing on the helper; SheetLift state machine only if M2-93's fix holds a decision (follow-up of M2-93)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.1"]
+notes = "docs/proposals/animation-testing.md sections 2 and 3 (bug #958). Starts only after M2-93's PR merges: on 2026-12-15 M2-93's row is not in this file yet, so the orchestrator adds M2-93 to depends_on when that row lands. On the M2-94.1 helper, assert per frame the order M2-93's fix sets (for example the frame focus is requested against the sheet's own show animation). Try a fake IME inset dispatched by hand to the sheet's window, stepped per frame, and assert the sheet's position follows it; if Robolectric does not deliver those insets to Compose, say so in the test's KDoc and keep the focus test only (M2-94.5 covers the real keyboard). Planner decision: if M2-93's fix branches on timing state (which inset to follow, whether the sheet may move yet), move that branch into a pure SheetLift state machine in core/domain motion with property tests (the sheet's target moves at most once per opening and never down while opening); if the fix is only a platform call or ordering, no state machine, and the PR says why. Normal env. About 250 changed lines"
+
+[[task]]
+id = "M2-94.5"
+title = "Emulator frame-capture test: the Add item sheet rises once with the keyboard and is never covered by it (bug #958)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.4"]
+notes = "docs/proposals/animation-testing.md sections 2 and 3: the real keyboard exists only on the emulator, so this is the test that would have caught #958. app/src/androidTest, run by the ui job only (verify.sh does not run it; read the result there). On the real clock (not the Compose test clock: the IME animates in real time): a Compose test rule installs its test clock for every composition in the process, on the emulator too, so the test launches MainActivity with ActivityScenario and no Compose test rule, and taps and types through Espresso or UiAutomator (if a supported way keeps the rule with a real clock, the PR names it and shows the sheet's samples moving between frames while the test thread does not idle-wait). From the tap on Add item until settled, sample per real frame with a Choreographer frame callback the IME bottom inset and the sheet content's bounds; assert the sheet's top only moves up and on no frame is the sheet's content below the keyboard's top. Precondition, failing and never skipped: the soft keyboard shows (IME inset above 0 at the end). The emulator runner disables animations by default and .github/ is a process file, so the test turns the three animation scales to 1 in its own setup and restores them after. Any pixel or frame tolerance is written in the test with its reason and never raised to pass; no assertion on frame counts (a slow CI emulator drops frames). Test-first: show it fails against M2-93's parent commit (in the PR text), passes on main. Risk: flakiness on the CI emulator, so three green ui runs before review: after the first green run, re-run the whole workflow run twice with gh api -X POST repos/bondo/tally/actions/runs/{run_id}/rerun (never an empty commit) and list the three run ids in the PR text. Normal env. About 200 changed lines"
+
+[[task]]
+id = "M2-94.6"
+title = "Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 test; HeldWhileRunning deleted (follow-up of M2-92)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.3"]
+notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956, the open list re-ordering its own items, the reported symptom). Split from M2-94.3 (review R1-01 on #961) to keep each under about 400 lines. OpenListRoute turns isTransitioning() changes into MotionStarted and MotionSettled and renders OrderHold's shown order of the items, so the cache snapshot's order holds until the transition settles and then the server's applies. HeldWhileRunning and its test are deleted (OpenListRoute is its last user); isTransitioning() stays, it is the Compose-to-event translation. The same behaviour change as M2-94.3 (only the order is held: an item's have or name shows at once, an added item shows last, a removed item leaves at once), in the PR text. Test-first on the M2-94.1 helper: a fake list store emits the cache order, then the server order, while the transition is stepped frame by frame; the items' order never changes until it settles, then it is the server's; an item added by the server snapshot shows last mid-transition. With OrderHold bypassed the test fails. M2-92's OpenListTransitionOrderTest moves onto the helper with its assertions kept. Normal env. About 250 changed lines"
+
 # slot 5
 [[task]]
 id = "M1-235"
@@ -5863,11 +5964,22 @@ notes = "Tooling review #937 M1 and proposal 1 (owner decision 7724857399 on #91
 id = "M2-89"
 title = "Screen callbacks without no-op defaults, and an architecture test that rejects `on...: () -> Unit = {}` on app composables (bug #945)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-88"]
 notes = "Bug #945: a tap on a list in the Lists screen did nothing, because TallyApp's Home entry never passed HomeScreen's onOpenList, whose default `{}` compiled silently (M2-88 fixes the wiring). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Depends on M2-88 (#947). Risk class B. Normal env, app code and an architecture test, no golden changes. Commit 1, the test (failing on main): a new rule in core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture (ArchitectureRules.kt plus a test beside UiNoRawValuesTest) that reports file:line for every @Composable function under app/src/main whose function-typed parameter named `on[A-Z]...` has a no-op default (`= {}`, `= { _ -> }`, `= { _, _ -> }`). Negative cases on fixtures: each of the three no-op forms is reported; a default on a non-@Composable function, a default on a parameter not named on[A-Z] (onboarding, `on: () -> Unit`), a non-empty default lambda and a parameter with no default are not; a reported line with `// justified: <reason>` (the guard's three-word rule) on it is allowed, one without a reason is not; the real sources scan more than one file. Commit 2: drop the defaults that the test reports in the production composables (on 2026-12-15: TallyApp, both overloads, onInviteClose, onAcknowledgeNotice, onDismissTransferFirst, onCreateList; HomeScreen onCreateList, onOpenList, onHousehold; OpenListScreen onBack, onSetHave, onEditItem, onAddItem, onShowOnlyMissing, onRename, onDelete; OpenListRoute onRename, onDelete; VerifyEmailRoute onSignedOut) so a missing callback at the TallyApp or MainActivity call site fails to compile; MainActivity already passes its own. The same for the on-named defaults of the screens' action bundles AccountActions, ExportActions and household ManageActions (data classes: not under the rule, removed by hand), and for the parameters that hold a bundle, so a caller that leaves one out fails to compile instead of getting a no-op bundle (review R1-01 on #946): AccountScreen deleteActions (`= DeleteAccountActions({}, {}, {}, {}, {}, {})`) and exportActions (`= ExportActions()`), HouseholdActions manage (`= ManageActions()`) and the stateless TallyApp's finishActions (`= NoDeleteAccountActions`; the stateful overload already passes the view model's). None of them may become an explicit no-op default such as `= ExportActions({}, {}, {}, {})`. Tests and previews pass explicit lambdas; a test-only TallyApp wrapper that passes no-ops keeps the 40-odd TallyApp test calls small. TallyApp's composable slots (household, join, createList, openList, changePassword) are not on-named and keep their defaults. Trace tag `trace: M2-89` on the rule test. About 390 changed lines (the bundle parameters add about 20 test call sites: AccountScreen 9, HouseholdActions 11); above 400 before round 1, split the action bundles and the parameters that hold them into M2-89.1"
+
+
+[[task]]
+id = "M2-89.1"
+title = "Screen action bundles without no-op defaults: AccountActions, ExportActions, ManageActions and the parameters that hold them (split from M2-89, bug #945)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-89"]
+notes = "Split from M2-89 by the orchestrator (ORCHESTRATION 7.1, #954: the PR was above 500 counted lines). Branches from main after #954 merges. The bundle part of M2-89's notes: drop the on-named defaults of the data classes AccountActions, ExportActions and household ManageActions (not under the architecture rule: removed by hand), and the defaults of the parameters that hold a bundle, so a caller that leaves one out fails to compile instead of getting a no-op bundle (review R1-01 on #946): AccountScreen deleteActions (`= DeleteAccountActions({}, {}, {}, {}, {}, {})`) and exportActions (`= ExportActions()`), HouseholdActions manage (`= ManageActions()`) and the stateless TallyApp's finishActions (`= NoDeleteAccountActions`; the stateful overload already passes the view model's). None of them may become an explicit no-op default. Required parameters go before `modifier` (detekt compose parameter order). Tests and previews pass explicit lambdas (about 20 test call sites: AccountScreen 9, HouseholdActions 11); the test-only wrappers from M2-89 (app/src/test/.../NoOpCallbacks.kt, app/src/androidTest/.../TallyAppNoOps.kt) can take the bundle defaults. Test-first, commit 1 a failing test: extend the M2-89 rule (ArchitectureRules.kt, a sibling check beside noOpCallbackDefaultViolations) to report an on-named constructor parameter of a `data class *Actions` with a no-op lambda default, and a `@Composable` parameter whose type name ends in `Actions` with any default; fixtures for each, with negative cases (a non-Actions data class, an Actions parameter with no default, a `// justified:` line). About 250 changed lines"
 
 [[task]]
 id = "M1-229"
