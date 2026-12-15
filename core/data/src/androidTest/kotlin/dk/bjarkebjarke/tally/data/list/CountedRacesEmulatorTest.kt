@@ -52,6 +52,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Year
 import java.time.ZoneOffset
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 
 // trace: M2-20.1 SYNC-02.2
 // trace: M2-20.2
@@ -450,7 +452,8 @@ class CountedRacesEmulatorTest {
     /**
      * Bob's tick on [listId] after he was removed from Home, denied, with its read-back held (S1-03): once it is asked
      * for, [between] runs and [answer] answers it. Returns what was classified and told of ([Held]), with the counts
-     * as the server had them.
+     * as the server had them. The classification is waited for without suspending: the main thread classifies before
+     * this coroutine waits, the order of the CI failures in #928, and what was told of is read with no turn between.
      */
     private suspend fun heldReadBack(
         listId: String,
@@ -459,12 +462,12 @@ class CountedRacesEmulatorTest {
     ): Held =
         coroutineScope {
             val id = added(listId, "Milk")
-            val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+            val kinds = LinkedBlockingQueue<DeniedWrite>()
             val asked = CompletableDeferred<Unit>()
             val gate = TaskCompletionSource<ServerView>()
             val held = { _: FirebaseFirestore, _: String, _: String -> gate.task.also { asked.complete(Unit) } }
             val former = FirestoreFormerMembers(phone2.session, phone2.auth)
-            val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.trySend(it) }
+            val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.put(it) }
             val told = MutableStateFlow<List<ItemDenial>>(emptyList())
             val telling = launch(start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told.value += it } }
             bob.offline()
@@ -474,7 +477,7 @@ class CountedRacesEmulatorTest {
             withTimeout(WAIT_MS) { asked.await() } // the tick was denied and its read-back asked for (S3-01)
             between()
             answer(gate)
-            val kind = withTimeoutOrNull(QUIET_MS) { kinds.receive() } // a denial is told of before it is classified
+            val kind = kinds.poll(QUIET_MS, TimeUnit.MILLISECONDS) // a denial is told of before it is classified
             telling.cancel()
             on.assertCountsEqualARecount(listId, 1, 0)
             Held(id, kind, told.value)
