@@ -154,10 +154,12 @@ class TwoClientSyncTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitOnB(
             "the shared list on B's Lists screen",
+            SETUP_MS,
         ) { compose.onAllNodes(hasText(LIST)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(LIST).performClick()
         waitOnB(
             "the seeded item on B's open list",
+            SETUP_MS,
         ) { compose.onAllNodes(hasText(ALIEN)).fetchSemanticsNodes().isNotEmpty() }
         // Assertions run no accessibility check; only actions do, so run them on the whole open list.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
@@ -169,10 +171,11 @@ class TwoClientSyncTest {
      */
     private fun waitOnB(
         what: String,
+        timeoutMs: Long = WAIT_MS,
         condition: () -> Boolean,
     ) {
         try {
-            compose.waitUntil(WAIT_MS, condition)
+            compose.waitUntil(timeoutMs, condition)
         } catch (expected: ComposeTimeoutException) {
             // One line first: the ui job prints only the first lines of a failure message (a858bc9 lost A's read).
             val a =
@@ -321,6 +324,9 @@ class TwoClientSyncTest {
         const val ID_LENGTH = 12
         const val WAIT_S = 10L
         const val WAIT_MS = 10_000L
+
+        // The app's cold start and first reads on a CI emulator; SYNC-02's 10 s is the sync waits (WAIT_MS).
+        const val SETUP_MS = 60_000L
         const val DIAGNOSE_MS = 5_000L
         const val DUMP_DEPTH = 40
     }
