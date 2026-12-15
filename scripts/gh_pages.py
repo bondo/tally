@@ -59,6 +59,8 @@ def from_slurp(text, key=None, expected=None):
         pages = json.loads(text)
     except (json.JSONDecodeError, TypeError):
         raise PageError("the answer is not JSON") from None
+    if isinstance(pages, list) and any(isinstance(p, dict) and p.get("incomplete_results") is True for p in pages):
+        raise PageError("the search answered incomplete_results (a timed-out search is not a list)")
     if expected is None and key is not None and isinstance(pages, list) and pages:
         expected = _total(pages[-1])
     return check_count(flatten(pages, key), expected, key or "list")

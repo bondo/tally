@@ -122,6 +122,11 @@ class FromSlurp(unittest.TestCase):
         with self.assertRaises(gh_pages.PageError):
             gh_pages.from_slurp(json.dumps(pages), key="check_runs")
 
+    def test_incomplete_search_results_fail(self):
+        pages = [{"total_count": 1, "incomplete_results": True, "items": [1]}]
+        with self.assertRaises(gh_pages.PageError):
+            gh_pages.from_slurp(json.dumps(pages), key="items")
+
     def test_bad_text_fails(self):
         for text in ("", "nope", '{"message": "x"}'):
             with self.assertRaises(gh_pages.PageError):
