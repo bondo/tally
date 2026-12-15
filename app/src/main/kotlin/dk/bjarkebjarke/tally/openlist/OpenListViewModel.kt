@@ -6,6 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -111,21 +114,58 @@ class OpenListViewModel(
     /** The message to show, null for none (M2-33). */
     val notice: StateFlow<OpenListNotice?> = message
 
-    fun remove(itemId: String) = check(itemId.isNotEmpty()) // stub: the failing tests come first
+    init {
+        viewModelScope.launch {
+            items.denials.collect { denial ->
+                if (denial.listId != request.value?.id) return@collect
+                when (denial.kind) {
+                    DeniedWrite.ItemRemoved -> message.value = OpenListNotice.ItemRemoved
+                    DeniedWrite.ListFull -> message.value = OpenListNotice.ListFull
+                    DeniedWrite.AccessLost -> message.value = OpenListNotice.ListGone
+                    else -> Unit // benign, stale and the rest show nothing (SYNC-02)
+                }
+            }
+        }
+    }
 
-    fun undo() = Unit
+    /** Removes [itemId] at once, no confirmation (ITEM-03.1, OQ-10): the notice then offers [undo] until it is left. */
+    fun remove(itemId: String) {
+        val id = request.value?.id ?: return
+        viewModelScope.launch {
+            val deleted = items.delete(id, itemId)
+            if (deleted is ItemDelete.Deleted && request.value?.id == id) {
+                message.value = OpenListNotice.Removed(deleted.item)
+            }
+        }
+    }
 
-    fun dismissNotice() = Unit
+    /** Puts the removed item back as it was (ITEM-03.1) and clears the notice. */
+    fun undo() {
+        val id = request.value?.id ?: return
+        val removed = (message.value as? OpenListNotice.Removed)?.item ?: return
+        message.value = null
+        viewModelScope.launch {
+            // ListFull and Failed: the list tells of a full list itself, through the denials or not at all (L8)
+            if (items.undo(id, removed) == ItemUndo.ListFull) message.value = OpenListNotice.ListFull
+        }
+    }
+
+    fun dismissNotice() {
+        message.value = null
+    }
 
     /** Shows [id]'s list with the filter off; every call reads it afresh, also after it ended as Gone. */
     fun open(id: String) {
         missingOnly.value = false
+        message.value = null
         request.value = Request(id, ++requests)
     }
 
     /** The screen has left the list: nothing is shown until the next [open]. */
     fun close() {
         request.value = null
+        // The Undo goes with the list; the message of a list that is gone outlives its screen (SYNC-02.4)
+        if (message.value != OpenListNotice.ListGone) message.value = null
     }
 
     /** Whether [id] is the list being shown: a recreated screen keeps it instead of opening it again. */
@@ -164,6 +204,7 @@ class OpenListViewModel(
         var stamped = false
         val open =
             items.open(id).onEach {
+                if (it == OpenList.AccessLost) message.value = OpenListNotice.ListGone
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
                     viewModelScope.launch { lastOpened.save(id, now()) }

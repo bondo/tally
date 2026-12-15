@@ -8,6 +8,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 
 /**
@@ -51,8 +52,12 @@ fun OpenListRoute(
     SideEffect { if (items != null) sheet.listItems(items) }
     // Only a list that is gone takes its sheet with it: a Loading (the app back after 5 s in the background) keeps it.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
+    val notice by model.notice.collectAsStateWithLifecycle()
     OpenListScreen(
         state,
+        notice = notice,
+        onUndo = model::undo,
+        onDismissNotice = model::dismissNotice,
         onBack = onBack,
         onSetHave = model::setHave,
         onEditItem = { itemId ->
@@ -74,7 +79,11 @@ fun OpenListRoute(
             sheet::add,
             sheet::save,
             sheet::close,
-        ),
+        ) {
+            // Gone at once (ITEM-03.1): the sheet closes and the model deletes the item the sheet was opened for.
+            (sheetState.target as? ItemSheetTarget.Edit)?.let { model.remove(it.opened.id) }
+            sheet.close()
+        },
     )
 }
 

@@ -34,6 +34,7 @@ import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.DeleteListRoute
 import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
+import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
@@ -133,6 +134,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val offline by offlineBannerModel.offline.collectAsStateWithLifecycle()
+            val listNotice by openListModel.notice.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
@@ -140,6 +142,7 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
+                onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
                 openList = { id, onBack ->
                     OpenListRoute(
                         openListModel,

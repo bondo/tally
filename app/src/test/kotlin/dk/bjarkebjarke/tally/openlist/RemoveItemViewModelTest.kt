@@ -39,7 +39,7 @@ private fun item(
 class RemoveItemViewModelTest {
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 5_000L }
+    private val model by lazy { OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 5_000L } }
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())

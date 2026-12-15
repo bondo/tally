@@ -257,5 +257,10 @@
     <string name="item_sheet_edit_title">Edit item</string>
     <string name="item_sheet_have_it">I have it</string>
     <string name="item_sheet_cancel">Cancel</string>
+    <string name="item_sheet_remove">Remove</string>
+    <string name="open_list_item_removed">%1$s removed</string>
+    <string name="open_list_undo">Undo</string>
+    <string name="open_list_item_gone">This item was removed</string>
+    <string name="open_list_gone">This list is no longer available</string>
     <string name="item_sheet_save">Save</string>
 </resources>

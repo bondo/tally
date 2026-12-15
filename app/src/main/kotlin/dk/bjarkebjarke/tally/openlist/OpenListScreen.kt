@@ -28,6 +28,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -76,7 +78,9 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. Nothing is drawn while [state] is not
  * loaded: the item sheets (M2-32) are another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
- * hides every item says "You have them all". [offline] shows the offline banner above the summary (SYNC-01).
+ * hides every item says "You have them all". A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
+ * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
+ * [offline] shows the offline banner above the summary (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,10 +95,16 @@ fun OpenListScreen(
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
     offline: Boolean = false,
+    notice: OpenListNotice? = null,
+    onUndo: () -> Unit = {},
+    onDismissNotice: () -> Unit = {},
 ) {
     val loaded = state as? OpenListUiState.Loaded
+    val snackbar = remember { SnackbarHostState() }
+    NoticeSnackbar(snackbar, notice, onUndo, onDismissNotice)
     Scaffold(
         modifier,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {

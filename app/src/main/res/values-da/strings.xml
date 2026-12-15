@@ -256,5 +256,10 @@
     <string name="item_sheet_edit_title">Rediger ting</string>
     <string name="item_sheet_have_it">Jeg har den</string>
     <string name="item_sheet_cancel">Annuller</string>
+    <string name="item_sheet_remove">Fjern</string>
+    <string name="open_list_item_removed">%1$s fjernet</string>
+    <string name="open_list_undo">Fortryd</string>
+    <string name="open_list_item_gone">Dette element er fjernet</string>
+    <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
     <string name="item_sheet_save">Gem</string>
 </resources>
