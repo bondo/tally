@@ -900,6 +900,13 @@ class ResultsLineTests(unittest.TestCase):
         self.assertIn("open blocker=0 major=1 minor=1 nit=1", line)
         self.assertIn("above_nit=R2-01,R2-02", line)
 
+    def test_a_disputed_finding_above_nit_is_open_in_the_counts_and_ids(self):
+        fs = [finding("R2-01", "major", "disputed"), finding("R2-02", "nit", "disputed"), finding("R2-03", "minor", "deferred")]
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="changes_requested", findings=fs))])
+        (line,) = self.results(out)
+        self.assertIn("open blocker=0 major=1 minor=0 nit=1", line)
+        self.assertIn("above_nit=R2-01", line)
+
     def test_a_clean_round_lists_no_ids(self):
         _, out, _ = self.wake([(12, findings_text(verdict="ready", findings=[finding("R1-01", "nit")]))])
         (line,) = self.results(out)

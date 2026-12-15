@@ -370,6 +370,14 @@ class LowRisk(unittest.TestCase):
         nit = [{"id": "R1-01", "severity": "nit", "title": "t", "status": "open"}]
         self.assertEqual(fact(lr(lr_world(comments=[findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", nit)])), "4", "round")[0], "PASS")
 
+    def test_a_disputed_major_blocks_the_low_risk_round_and_is_listed(self):
+        disputed = [{"id": "R1-01", "severity": "major", "title": "t", "status": "disputed"}]
+        comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", disputed, "changes_requested")]
+        got = fact(lr(lr_world(comments=comments)), "4", "round")
+        self.assertEqual(got[0], "FAIL")
+        self.assertIn("open above nit: R1-01", got[1])
+        self.assertIn("open above nit: R1-01", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": comments})), "4", "round")[1])
+
     def test_goldens_need_the_label_and_the_note_naming_this_pr_and_head(self):
         golden = [entry("app/src/test/screenshots/A_en_light.png")]
         note = {"id": 5, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
