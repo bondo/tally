@@ -142,10 +142,9 @@ fun TallyApp(
                 fun close(screen: Opened) {
                     if (opened == screen) opened = screen.back
                 }
-                val onHome = state.route is StartStep.Home
-                val invite = pendingInvite?.takeIf { onHome }
+                val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 val backStack = backStackOf(state.route, account != null, opened, openedList, invite)
-                if (state.transferFirst && onHome) {
+                if (state.transferFirst && state.route is StartStep.Home) {
                     TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
                 }
                 NavDisplay(
@@ -170,6 +169,7 @@ fun TallyApp(
                                 HomeScreen(
                                     state = lists,
                                     onCreateList = onCreateList,
+                                    onOpenList = { id -> openedList = id },
                                     onHousehold = { opened = Opened.Household },
                                     avatarInitial = avatarInitial(),
                                     onAccount = account?.let { { opened = Opened.Account } },
