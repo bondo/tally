@@ -486,8 +486,8 @@ class FakeGh:
             f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo")),
             f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #1")], [acc.note("hello")]]),
             f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #2, recorded before the rotation")]]),
-            "check-runs": json.dumps([{"total_count": 1, "check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]},
-                                      {"total_count": 1, "check_runs": [{"name": "lint", "status": "in_progress", "conclusion": None}]}]),
+            "check-runs": json.dumps([{"total_count": 2, "check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]},
+                                      {"total_count": 2, "check_runs": [{"name": "lint", "status": "in_progress", "conclusion": None}]}]),
             f"repos/{SLUG}/branches/claude/a": json.dumps({"name": "claude/a"}),
             f"repos/{SLUG}/branches/m1/b": json.dumps({"name": "m1/b"}),
             "show origin/main:docs/tasks.toml": TASKS_TOML,
@@ -517,6 +517,7 @@ class FakeGh:
 
 
 class OnlineFetchTests(unittest.TestCase):
+    # M1-253: every paged read is counted against the API's own count and fails closed.
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
@@ -535,6 +536,26 @@ class OnlineFetchTests(unittest.TestCase):
             self.assertTrue((self.dir / name).is_file(), name)
         self.assertEqual((self.dir / "comments.txt").read_text().strip(), "12")
         self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
+
+    def test_check_runs_short_of_total_count_fail_closed(self):
+        short = json.dumps([{"total_count": 5, "check_runs": [{"name": "build"}]}])
+        with self.assertRaisesRegex(orch_wake.FetchError, "check_runs|check-runs"):
+            self.fetch(FakeGh({"check-runs": short}))
+
+    def test_a_search_short_of_total_count_fails_closed(self):
+        short = json.dumps([{"total_count": 3, "incomplete_results": False, "items": [{"number": 1}]}])
+        with self.assertRaises(orch_wake.FetchError):
+            self.fetch(FakeGh({"search/issues": short}))
+
+    def test_a_search_with_incomplete_results_fails_closed(self):
+        part = json.dumps([{"total_count": 0, "incomplete_results": True, "items": []}])
+        with self.assertRaises(orch_wake.FetchError):
+            self.fetch(FakeGh({"search/issues": part}))
+
+    def test_commits_short_of_the_pr_count_fail_closed(self):
+        pr = dict(acc.pr(319, "claude/a", acc.SHA), commits=4)
+        with self.assertRaises(orch_wake.FetchError):
+            self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(pr)}))
 
     def test_the_state_issue_number_comes_from_merge_ready(self):
         gh = self.fetch(FakeGh())

@@ -3489,7 +3489,7 @@ notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until
 id = "M2-34"
 title = "Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-30.2", "M2-34.1"]
@@ -3749,7 +3749,7 @@ notes = "Owner decision 7576375018 item 4 (M2.md section 7, F13). Normal env (te
 id = "M2-36"
 title = "Done-when: two-client sync UI test (SYNC-02)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-50.3"]
@@ -5034,7 +5034,7 @@ notes = "Tooling review #937 M3 and proposal 3 (owner decision 7724857399 on #91
 id = "M2-90"
 title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -5101,6 +5101,17 @@ depends_on = []
 notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
 
 # slot 1
+[[task]]
+id = "M2-91"
+title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+pr = 952
+notes = "Follow-up #928 (four ui-job failures of aDeniedReadBackAnsweredForTheSameUserTellsOfTheLostListOnce, expected [ItemDenial(..., AccessLost)] but was []; owner priority 7730767085). A late collector, not a lost event: ItemCommits emits the denial before it classifies, but heldReadBack's collector ran on the runBlocking loop, so when the main thread classified before the test waited, the receive did not suspend and telling.cancel() took the collector's queued turn. Failing test first: heldReadBack waits for the classification on a blocking queue, pinning that order. Fix: the collector runs on Dispatchers.Unconfined (in the emit); assertion unchanged, no retry or longer wait. area:sync-merge. Caused by: #912"
+
 [[task]]
 id = "M1-231"
 title = "Tooling: scripts/round_rows.py writes the metrics:round rows and the PR review table from the findings comments, run by the sweep's archive mode"
@@ -5395,6 +5406,16 @@ risk = "normal"
 depends_on = ["M1-233"]
 pr = 894
 notes = "Owner decision 7680868799 on #884: (1) the orchestrator posts its own low-risk batch approval record (widening 7412178313 item 2) for a PR whose owner-only paths are app code, core/testing, docs that are not process files, docs/tasks.toml rows or goldens with their golden-update note, in none of the security-rules, sync-merge or release areas and not risk:high, when approve_facts.py passes on the head; (2) the approver stays for process files, the three areas, risk:high and any PR where approve_facts.py fails or cannot decide; (3) the owner-retained list, veto #N and merge_ready.py are unchanged. approve_facts.py --low-risk adds the scope, label, round, golden and task-row facts and prints the record line naming its passing run; merge_ready.py refuses any other low-risk form and re-checks paths, labels and general's content checks at merge. Dependabot bumps keep the 7412178313 item 2 note until the owner decides. ORCHESTRATION 1.1 and 7.5, the card, orchestrator.md, approver.md, DECISIONS.md and the prompt_rules pins. Tooling env, process files"
+[[task]]
+id = "M1-253"
+title = "scripts/gh_pages.py: one page loop with count checks, failing closed; approve_facts, agent_metrics, orch_wake, status_fetch use it"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of ORCHESTRATION 7.8, one flattener, a count check against .comments, .commits, .changed_files or total_count, a short or error page fails closed; truncated-page tests first. merge_ready.py is not changed (its own GhApi.pages stays). The CI step for scripts/test_gh_pages.py is in ci.yml"
+
 # slot 4
 [[task]]
 id = "M1-234"
@@ -5476,6 +5497,17 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7695898772 item 1 on #910: GitHub's auto-close of issues on merge is switched off as a repository setting by the owner, so the closing-keyword rule goes everywhere: merge_ready.py check and docstring, approve_facts.py item 6, the approver's items renumbered (Veto is item 6, items 1 to 6), the implementer and orchestrator prompts, ORCHESTRATION 7.4 and 7.5, FOLLOW-UPS section 7 (the fixing PR may say see #n), prompt_rules and tests. docs/proposals is history and stays. Starts over the cap, asked directly by the owner (DECISIONS PC4). Merges after the owner has switched auto-close off, or issues named after Fixes will close"
+
+[[task]]
+id = "M1-254"
+title = "Tooling: pipeline end-to-end test of the review and merge scripts against a fake gh (#937 proposal 6)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-249", "M1-251"]
+notes = "Owner decision 7724857399 on #884/#910 (tooling review #937, proposal 6, over the cap PC4). scripts/test_pipeline_e2e.py serves one fixture PR world (PR, commits, files, comments as GitHub returns them, state issue, rules, check runs) from scripts/testdata/fake_gh.py, a `gh api` on PATH that answers query strings, -f fields and pages and applies the issue and merge writes, and runs spawn_msg reviewer, a canned reviewer comment, round_rows, defer, approve_facts --low-risk and merge_ready.py owner-batch as real subprocesses with the merge PUT captured. Negative cases: a disputed major (M1-249), a round block quoted by a non-reviewer role (M1-251), a round that stops before the head, a veto on the state issue, risk:high and a red check, and at merge an edited approval, another account, an altered note and a moved head. Wired into scripts/verify.sh and CI. Environment: tooling. Profile implementer-sonnet"
+
 # slot 5
 [[task]]
 id = "M1-235"
