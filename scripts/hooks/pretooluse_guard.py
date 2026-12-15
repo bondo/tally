@@ -86,7 +86,10 @@ MERGE_READY_NAME = re.compile(r"(^|/)merge_ready\.py")  # the start of the name,
 # R1-01 of #387: what Python could import as repo_slug from scripts/ (a package, an extension, a cache file) is a process file to write; the run
 # check (merge_ready_shadow) is the real control, because writes cannot all be caught by name.
 REPO_SLUG_SHADOW = re.compile(r"(^|/)scripts/(__pycache__/)?repo_slug(\.|/|$)")
-ALWAYS = (".git/config", ".git/hooks/")  # no session may write these
+ALWAYS = (".git/config", ".git/config.worktree", ".git/hooks/")  # no session may write these (config.worktree: M1-252, extensions.worktreeConfig)
+WORKTREE_CONFIG = re.compile(r"(^|/)\.git/worktrees/[^/]+/config\.worktree$")  # a linked worktree has its own config.worktree
+# The PreToolUse matcher in .claude/settings.json names exactly these tools; test_settings_hooks.py pins it (a tool missing there is never checked).
+GUARDED_TOOLS = ("Bash", "Edit", "Write", "MultiEdit", "NotebookEdit")
 SHARED = {"main", "master"}
 SCRIPT_ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")  # NAME=value and NAME+=value (bash appends)
@@ -148,12 +151,12 @@ MAIN_OPTS = {  # R5-03: main's option tables where this PR changed them; the flo
     "watch": {"-n", "-d"},
     "xargs": {"-I", "-n", "-P", "-d", "-E", "-L", "-s", "-a", "-R", "-S", "--arg-file"},
 }
-GIT_COMMON = {"status", "log", "diff", "add", "commit", "push", "fetch", "pull", "branch", "checkout", "switch", "restore", "reset", "show",
+GIT_COMMON = {"send-pack", "checkout-index", "status", "log", "diff", "add", "commit", "push", "fetch", "pull", "branch", "checkout", "switch", "restore", "reset", "show",
               "merge", "rebase", "stash", "clean", "rm", "mv", "config", "remote", "tag", "cherry-pick", "am", "apply", "blame", "grep",
               "ls-files", "rev-parse", "init", "clone", "describe", "worktree", "update-ref", "read-tree", "symbolic-ref", "ls-remote",
               "reflog", "shortlog", "bisect", "archive", "show-ref", "for-each-ref", "cat-file", "merge-base", "rev-list", "notes"}
-RISKY_CONFIG = re.compile(r"(?i)^(core\.hookspath|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")
-RISKY_CONFIG_ANY = re.compile(r"(?i)(core\.hookspath|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")  # anywhere in a value
+RISKY_CONFIG = re.compile(r"(?i)^(core\.hookspath|extensions\.|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")
+RISKY_CONFIG_ANY = re.compile(r"(?i)(core\.hookspath|extensions\.|alias\.|include(if\..*)?\.path|remote\..*\.(push|mirror)|push\.default)")  # anywhere in a value
 CONFIG_FILE_VARS = {"GIT_CONFIG", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"}
 HOME_GIT = re.compile(r"(^|/)\.gitconfig$|(^|/)\.config/git(/|$)")
 ALL_ARGS_MUTATORS = {"rm", "rmdir", "unlink", "touch", "truncate", "chmod", "chown", "chgrp", "tee", "patch", "shred", "mv", "mkdir"}
@@ -162,7 +165,7 @@ CODE_WRITES = re.compile(
     r"open\s*\([^,)]+,\s*(?:mode\s*=\s*)?['\"][rwxabt+]*[wax+][rwxabt+]*['\"]|write_text|write_bytes|writeFile|File\.write"
     r"|(?<!stdout)(?<!stderr)\.write\s*\(|\bFileUtils\.")
 PROCESS_CALLS = re.compile(r"subprocess|os\.system|os\.popen|popen|execSync|execFileSync|child_process|spawn|\bsystem\s*\(|\bexec\s*\(|%x")
-SENSITIVE_SUBS = {"reset", "push", "checkout", "restore", "clean", "stash", "commit", "config", "switch", "rm"}
+SENSITIVE_SUBS = {"send-pack", "checkout-index", "worktree", "reset", "push", "checkout", "restore", "clean", "stash", "commit", "config", "switch", "rm"}
 # M1-94: TALLY_TASK only; the old name from before M1-91 no longer makes a session a tooling one.
 TOOLING = os.environ.get("TALLY_TASK") == "tooling"
 
@@ -204,6 +207,8 @@ def project_roots(cwd, extra=()):
 
 
 def _kind(rel):
+    if WORKTREE_CONFIG.search(rel):
+        return "always"
     for pat in ALWAYS:
         if rel == pat.rstrip("/") or (pat.endswith("/") and rel.startswith(pat)):
             return "always"
@@ -214,7 +219,7 @@ def _kind(rel):
 
 
 def _suffix_kind(path):
-    if HOME_GIT.search(path):
+    if HOME_GIT.search(path) or WORKTREE_CONFIG.search(path):
         return "always"
     for pats, kind in ((ALWAYS, "always"), (PROTECTED, "process")):
         for pat in pats:
@@ -294,6 +299,8 @@ def protection(path, cwd):
     if proj:
         path = path.replace("${CLAUDE_PROJECT_DIR}", proj).replace("$CLAUDE_PROJECT_DIR", proj)
     path = path.replace("${PWD}", cwd).replace("$PWD", cwd)
+    home = os.path.expanduser("~")
+    path = path.replace("${HOME}", home).replace("$HOME", home)
     if (m := TILDE_DIR.match(path)) and m.end() > 1:  # expanduser does not know ~+ and ~-; any other directory is unknown, so it reads as an expansion
         path = (cwd if m.group(1) != "-" and int(m.group(2) or 0) == 0 else "$OLDPWD") + path[m.end():]
     if path.startswith("~"):
@@ -319,6 +326,9 @@ def protection(path, cwd):
         return "always" if "always" in kinds else "process" if "process" in kinds else None
     abs_ = os.path.normpath(os.path.join(cwd, path))
     if HOME_GIT.search(os.path.realpath(abs_)):
+        return "always"
+    home_claude = os.path.realpath(os.path.join(home, ".claude"))  # M1-252: the user's own Claude settings, hooks and memory
+    if (os.path.realpath(abs_) + os.sep).startswith(home_claude + os.sep):
         return "always"
     d = abs_
     while d and not os.path.isdir(d) and d != os.path.dirname(d):
@@ -869,10 +879,16 @@ def check_git(words, state, assigns_dirty=False):
     args = git_globbed(args, gcwd)
     flags, pos = split_args(args)
     raw, flags = flags, [re.split(r"[$`]", f, maxsplit=1)[0] for f in flags]  # R1-03: --force$Q is --force followed by whatever $Q holds; R2-01: only to deny
-    cur = branch(gcwd)
+    curs = state.get("curs")  # M1-252: the branch a git switch or checkout earlier on this line moves to, per directory (the disk still holds the old one)
+    cur = curs[gcwd] if curs is not None and gcwd in curs else branch(gcwd)
     if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
         deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
              "-m may hold one)")
+    if sub == "send-pack":
+        deny("git send-pack pushes without running the pre-push hook (the checks of scripts/verify.sh); use git push")
+    if sub == "worktree" and args and args[0] == "remove" and any(
+            re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", f) or opt(f, "--force", 4) for f in flags):
+        deny("git worktree remove --force deletes a worktree with uncommitted or locked work; commit first and remove it without --force")
     if state.get("xargs") and sub in SENSITIVE_SUBS:
         deny(f"git {sub} gets its arguments from xargs, which cannot be checked; write the arguments out")
     if sub not in GIT_COMMON:
@@ -918,20 +934,22 @@ def check_git(words, state, assigns_dirty=False):
             dst = norm_ref(r.split(":")[-1])
             if dst in ("HEAD", "@"):
                 dst = cur
+                if dst == UNKNOWN_BRANCH:
+                    deny("an earlier git switch or checkout on this line moves to a branch the guard cannot read, so HEAD may be main; write the branch out")
             raw = r.split(":")[-1]  # globs match full ref names: refs/h* reaches refs/heads/main although norm_ref shortens it
             glob = re.search(r"[*?\[]", raw) and any(
                 fnmatch.fnmatch(full, pat) for sh in SHARED for full in (sh, "refs/heads/" + sh) for pat in (raw, dst))
             if dst in SHARED or dst == "*" or glob:
                 deny("pushing to main/master is not allowed; open a PR from your branch")
         if not refspecs:
-            up = norm_ref(git_out(gcwd, "config", "--get", f"branch.{cur}.merge") or "") if cur else ""
-            if cur in SHARED or up in SHARED:
+            up = norm_ref(git_out(gcwd, "config", "--get", f"branch.{cur}.merge") or "") if cur and cur != UNKNOWN_BRANCH else ""
+            if cur in SHARED or up in SHARED or cur == UNKNOWN_BRANCH:
                 deny("pushing main/master is not allowed; work on a branch")
 
     destructive = False
     if sub == "reset" and any(opt(f, "--hard", 4) for f in flags):
-        if cur in SHARED:
-            deny("git reset --hard on main/master is not allowed")
+        if cur in SHARED or cur == UNKNOWN_BRANCH:
+            deny("git reset --hard on main/master is not allowed (or the branch an earlier switch or checkout on this line moves to cannot be read)")
         destructive = True
     elif sub == "checkout":
         creating = any(f in ("-b", "-B") or opt(f, "--orphan", 4) for f in raw)
@@ -945,6 +963,8 @@ def check_git(words, state, assigns_dirty=False):
                 is_ref = git_out(gcwd, "rev-parse", "--verify", "-q", t + "^{commit}") is not None
                 if t == "." or re.search(r"[*?\[]", t) or (not is_ref and os.path.exists(os.path.join(gcwd, t))):
                     destructive = True
+    elif sub == "checkout-index" and any(re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", f) or opt(f, "--force", 4) for f in flags):
+        destructive = True  # -f overwrites the files of the working tree with the index
     elif sub == "switch" and any(f == "-f" or opt(f, "--force", 4) or opt(f, "--discard-changes", 4) for f in flags):
         destructive = True
     elif sub == "restore":
@@ -961,7 +981,7 @@ def check_git(words, state, assigns_dirty=False):
         destructive = True
     elif (sub == "update-ref" and "-d" in args) or (sub == "read-tree" and any(opt(f, "--reset", 4) for f in flags)):
         destructive = True
-    if (not destructive and sub in ("reset", "checkout", "restore", "clean", "stash", "switch", "rm")
+    if (not destructive and sub in ("reset", "checkout", "restore", "clean", "stash", "switch", "rm", "checkout-index")
             and any(a.startswith(("$", "`")) for a in args)):
         destructive = True  # an option may hide in the expansion (git reset $(echo --hard)); only matters when there is work to lose
     if destructive and (custom or dirty(gcwd)):
@@ -974,6 +994,44 @@ def check_git(words, state, assigns_dirty=False):
                 target = Word(a if os.path.isabs(a) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a))
                 target.glob = getattr(a, "glob", False)
                 guard_path(target, cwd, f"git {sub} would overwrite")
+    if sub in ("checkout", "switch") and curs is not None and (moved := moved_to(sub, args, gcwd)) is not None:
+        curs[gcwd] = moved
+
+
+UNKNOWN_BRANCH = "?"  # a branch name no git ref can have
+
+
+def moved_to(sub, args, gcwd):
+    """M1-252: the branch HEAD names after `git switch` or `git checkout` runs with args, a ref when it can be told ('' when detached,
+    UNKNOWN_BRANCH when it cannot), or None when the command only restores paths and the branch stays."""
+    flags, pos = split_args(args)
+    target = None
+    for k, a in enumerate(args):
+        if a == "--":
+            break
+        if a in ("-b", "-B", "-c", "-C") or opt(a, "--orphan", 4) and "=" not in a or a in ("--create", "--force-create"):
+            target = args[k + 1] if k + 1 < len(args) else UNKNOWN_BRANCH
+            break
+        if re.fullmatch(r"-[bBcC].+", a):
+            target = a[2:]
+            break
+        if a.startswith("--orphan="):
+            target = a.split("=", 1)[1]
+            break
+    if target is None:
+        if any(f == "-d" or opt(f, "--detach", 3) for f in flags):
+            return ""
+        if sub == "checkout" and ("--" in args or len(pos) != 1 or any(f in ("-p", "--patch") for f in flags)):
+            return None  # checkout <tree> <path>... and checkout -- <path> restore files
+        if not pos:
+            return None
+        target = pos[0]
+        if sub == "checkout" and not re.search(r"[$`*?\[~^@:-]", target) and git_out(gcwd, "rev-parse", "--verify", "-q", target + "^{commit}") is None \
+                and os.path.exists(os.path.join(gcwd, target)):
+            return None  # not a ref but an existing path
+    if re.search(r"[$`*?\[~^@:]", target) or target == "-" or target.startswith("-"):
+        return UNKNOWN_BRANCH
+    return norm_ref(target)
 
 
 # ---------------------------------------------------------------- command checks
@@ -1911,7 +1969,7 @@ def check_bash(command, cwd):
     if re.search("(" + "|".join(map(re.escape, PINNED_WRAPPERS)) + r")\\\r?\n", command):  # R5-02: `mark-ready.sh\<newline>1` joins to a different word
         deny("a line continuation right after a wrapper name is not allowed; write the exact call, e.g. `scripts/mark-ready.sh <PR number>`")
     for floor in (True, False):  # main's verdict is a floor: the line is denied if main's semantics or the model deny it (escalation of #252)
-        check_command_string(command, {"cwd": cwd, "known": True, "vars": {}, "ifs": None, "ifs_unknown": False, "whole": command, "floor": floor})
+        check_command_string(command, {"cwd": cwd, "known": True, "vars": {}, "ifs": None, "ifs_unknown": False, "whole": command, "floor": floor, "curs": {}})
 
 
 def main():
@@ -1924,7 +1982,7 @@ def main():
     cwd = data.get("cwd") or os.getcwd()
     if tool == "Bash":
         check_bash(inp.get("command", ""), cwd)
-    elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+    elif tool in GUARDED_TOOLS:
         guard_path(inp.get("file_path") or inp.get("notebook_path") or "", cwd, "edit of")
     sys.exit(0)
 

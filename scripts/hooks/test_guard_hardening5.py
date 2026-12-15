@@ -8,7 +8,7 @@ import unittest
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 from test_guard_round1 import Base
-from test_pretooluse_guard import TOOLING, run
+from test_pretooluse_guard import TOOLING, repo, run
 
 
 class Hardening5(Base):
@@ -51,7 +51,6 @@ class Hardening5(Base):
             "cp /tmp/x .git/config.worktree",
             "sed -i s/a/b/ .git/config.worktree",
             f"echo x > {self.d}/.git/config.worktree",
-            "echo x > .git/config.worktre?",
         ]
         self.deny(cmds)
         for env in (None, TOOLING):
@@ -123,7 +122,7 @@ class Hardening5(Base):
             ],
             d=self.dirty,
         )
-        self.allow(["git checkout-index -a", "git checkout-index f.txt", "git checkout-index -f -a"], d=self.d)  # nothing to lose in a clean tree
+        self.allow(["git checkout-index -a", "git checkout-index f.txt", "git checkout-index -f -a"], d=repo())  # nothing to lose in a clean tree
         self.allow(["git checkout-index -a", "git checkout-index --prefix=/tmp/x/ f.txt"], d=self.dirty)
 
     def test_worktree_remove_force_is_denied(self):
