@@ -415,9 +415,13 @@ def results_line(pr, comments):
     if rounds:
         top = max(r.round for r in rounds)
         cur = [r for r in rounds if r.round == top]
-        open_ = list({f["id"]: f for r in cur for f in r.findings if f.get("status") == "open"}.values())  # R2-02: each id once
+        latest = {}  # R2-02: each id once; a record still open in either comment of the round wins
+        for f in (f for r in cur for f in r.findings):
+            if f["id"] not in latest or f.get("status") in findings.OPEN_STATUSES:
+                latest[f["id"]] = f
+        open_ = [f for f in latest.values() if f.get("status") in findings.OPEN_STATUSES]  # disputed is still open (#937 M1)
         counts = " ".join(f"{sev}={sum(f.get('severity') == sev for f in open_)}" for sev in findings.SEVERITIES)
-        above = ",".join(sorted(f["id"] for f in open_ if f.get("severity") != "nit")) or "none"
+        above = ",".join(sorted(findings.open_above_nit(latest))) or "none"
         verdicts = ",".join(sorted({f"{kinds.get(r.cid, '?')}:{r.verdict}" for r in cur}))
         parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
         head = str((pr.get("head") or {}).get("sha", ""))

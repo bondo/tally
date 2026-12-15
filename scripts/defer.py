@@ -52,9 +52,8 @@ class Refused(Exception):
 
 
 def open_ids(history, links):
-    """Finding id -> latest record, for the findings still open: open, or disputed until the reviewer withdraws it (FOLLOW-UPS 2)."""
-    latest = findings.latest_findings(history)
-    return {fid: f for fid, f in latest.items() if f.get("status") in ("open", "disputed") and not findings.is_deferred(f, fid, links)}
+    """Finding id -> latest record, for the findings still open above nit: open, or disputed until the reviewer withdraws it (FOLLOW-UPS 2)."""
+    return findings.open_above_nit(findings.latest_findings(history), links)
 
 
 def issue_links(issues, number):

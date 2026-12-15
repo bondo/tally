@@ -3492,8 +3492,18 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+depends_on = ["M2-30.2", "M2-34.1"]
+notes = "Split before review (orchestrator, section 7.1; 578 counted lines): M2-34.1 has the view model; this part is the menu entries, the two confirmations, the offline message, strings and tests. List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-34.1"
+title = "Share and stop sharing: view model and the open list's household and creator state (VIS-02, VIS-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
 depends_on = ["M2-30.2"]
-notes = "List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
+notes = "Split from M2-34 (part 1): ShareListViewModel (confirm runs Lists.share or stopSharing through Connectivity.whenOnline, SYNC-03; message once) and the open list state's mine and household fields, with tests. The UI is M2-34"
 
 [[task]]
 id = "M2-35"
@@ -5717,6 +5727,16 @@ notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alo
 
 # slot 8
 [[task]]
+id = "M2-88"
+title = "Fix: a tap on a list in the Lists screen opens it (bug #945)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: TallyApp's StartStep.Home entry did not pass onOpenList to HomeScreen, so a row tap ran the default {}; only a just-created list opened. Now onOpenList = { openedList = it }; test OpenListTapNavigationTest (tap opens the list, Back returns, no tap opens nothing). No golden changes. Caused by: #749"
+
+[[task]]
 id = "M1-248"
 title = "Tooling: state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a session row may leave out expects and checked, so the state body grows more slowly"
 milestone = "M1"
@@ -5788,6 +5808,16 @@ depends_on = ["M1-214"]
 notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
 
 # slot 9
+[[task]]
+id = "M1-249"
+title = "Tooling: findings.open_above_nit(): open and disputed findings block approve_facts (incl. --low-risk), defer and orch_wake"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling review #937 M1 and proposal 1 (owner decision 7724857399 on #910). One findings.open_above_nit() (open and disputed, above nit, not deferred) used by approve_facts.py, defer.py and orch_wake.py, with failing tests first for a disputed major. merge_ready.py is not touched. Environment: normal. Profile implementer-sonnet"
+
 [[task]]
 id = "M1-229"
 title = "Tooling: tasks.py followups reports unlabelled follow-ups when the total and the severity sum differ, and orch_wake.py runs drift"

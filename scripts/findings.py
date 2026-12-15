@@ -25,6 +25,8 @@ RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range
 RANGE_BASE_RE = re.compile(r"\s*([0-9a-f]{7,40})")
 FINDING_ID_RE = re.compile(r"[RSD]([1-9][0-9]*)-[0-9]+")
 SEVERITIES = ("blocker", "major", "minor", "nit")
+ABOVE_NIT = ("blocker", "major", "minor")
+OPEN_STATUSES = ("open", "disputed")
 STATUSES = ("open", "fixed", "disputed", "withdrawn", "deferred")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
 RESULT_HEADER_RE = re.compile(r"^WORKER-RESULT[ \t]*$", re.M)
@@ -194,6 +196,15 @@ def is_deferred(record, fid, links):
     """A finding counts as deferred when its latest round JSON says `deferred`, or says anything but fixed, withdrawn or disputed while a link
     names it (ready_deferred, FOLLOW-UPS 4 step 3: the round JSON stays `open`)."""
     return record.get("status") == "deferred" or (fid in links and record.get("status") not in ("fixed", "withdrawn", "disputed"))
+
+
+def open_above_nit(latest, links=None):
+    """Finding id -> record, for the findings that still block: open or disputed (until the reviewer withdraws it), above nit, not deferred.
+    `latest` is latest_findings(); a link defers an open finding only, never a disputed one (is_deferred). The one rule behind approve_facts,
+    defer and orch_wake (#937 M1)."""
+    links = links or {}
+    return {fid: f for fid, f in latest.items() if f.get("severity") in ABOVE_NIT and f.get("status") in OPEN_STATUSES
+            and not is_deferred(f, fid, links)}
 
 
 def flatten(data):

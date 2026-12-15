@@ -253,5 +253,26 @@ class ParserTest(unittest.TestCase):
             self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], statuses[max(order)], case)
 
 
+class OpenAboveNitTest(unittest.TestCase):
+    """findings.open_above_nit(latest, links): the one rule for what blocks (#937 M1): open or disputed, above nit, not deferred."""
+
+    def got(self, found, links=None):
+        return findings.open_above_nit({f["id"]: f for f in found}, links or {})
+
+    def test_open_and_disputed_above_nit_are_in_and_everything_else_is_out(self):
+        found = [finding("R1-01", "blocker"), finding("R1-02", "major", "disputed"), finding("R1-03", "minor"), finding("R1-04", "nit"),
+                 finding("R1-05", "nit", "disputed"), finding("R1-06", "major", "fixed"), finding("R1-07", "major", "withdrawn"),
+                 finding("R1-08", "major", "deferred")]
+        self.assertEqual(sorted(self.got(found)), ["R1-01", "R1-02", "R1-03"])
+
+    def test_a_link_defers_an_open_finding_but_never_a_disputed_one(self):
+        found = [finding("R1-01", "major"), finding("R1-02", "major", "disputed")]
+        self.assertEqual(sorted(self.got(found, {"R1-01": "5", "R1-02": "6"})), ["R1-02"])
+
+    def test_it_returns_the_records(self):
+        rec = finding("R1-01", "major", "disputed")
+        self.assertEqual(self.got([rec]), {"R1-01": rec})
+
+
 if __name__ == "__main__":
     unittest.main()
