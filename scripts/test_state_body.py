@@ -774,7 +774,7 @@ class ApplyEdit(unittest.TestCase):
             ("rows not a list", {"sessions": {"id": S2}}, "sessions: expected a list of rows"),
             ("remove of a row that is not there", {"sessions": [{"id": "session_Gone", "remove": True}]}, "no such session"),
             ("remove with other fields", {"sessions": [{"id": S2, "remove": True, "tasks": []}]}, "remove: true takes no other field"),
-            ("the same row twice", {"sessions": [{"id": S2, "tasks": []}, {"id": S2, "note": "x"}]}, "sessions: session_01XyZ twice"),
+            ("the same row twice", {"sessions": [{"id": S2, "note": "y"}, {"id": S2, "note": "x"}]}, "sessions: session_01XyZ twice"),
             ("object edit on a scalar", {"tasks_ref": {"a": 1}}, "tasks_ref"),
         ):
             with self.subTest(what), self.assertRaises(state_body.StateError) as cm:
@@ -835,12 +835,12 @@ class Apply(unittest.TestCase):
         self.gh = FakeGh(body())
 
     def test_a_good_edit_is_validated_and_written_once(self):
-        code, out, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["M1-99"]}], "next": ["one"], "updated": {"after": "claim"}})
+        code, out, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["M1-14", "M1-99"]}], "next": ["one"], "updated": {"after": "claim"}})
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(len(self.gh.patches), 1)
         written = self.gh.patches[0]
         self.assertEqual(errors(written), "")
-        self.assertEqual(state_body.load(written)["sessions"][0]["tasks"], ["M1-99"])
+        self.assertEqual(state_body.load(written)["sessions"][0]["tasks"], ["M1-14", "M1-99"])
         self.assertEqual(state_body.render(written), written, "what is written is already rendered")
         self.assertIn(state_body.BEGIN, written)
         self.assertTrue(written.startswith(PROSE), "the prose stays")
@@ -862,7 +862,7 @@ class Apply(unittest.TestCase):
 
     def test_an_edit_that_fails_validate_writes_nothing(self):
         for what, edit, fragment in (
-            ("bad task id", {"sessions": [{"id": S2, "tasks": ["not-a-task"]}]}, "a task id"),
+            ("bad task id", {"sessions": [{"id": S2, "tasks": ["M1-14", "not-a-task"]}]}, "a task id"),
             ("claimed twice", {"sessions": [{"id": "session_Two", "role": "reviewer", "tasks": ["M1-14"], "spawned": "2026-11-23T06:20Z",
                                              "expects": "x", "checked": "2026-11-23T06:20Z", "status": "running"}]}, "M1-14 is claimed by 2"),
             ("archived keeps its claim", {"sessions": [{"id": S2, "status": "archived"}]}, "release the claim"),
@@ -976,7 +976,7 @@ class Apply(unittest.TestCase):
         self.assertIn("ok:", out)
 
     def test_dry_run_of_a_failing_edit_still_fails(self):
-        code, _, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["bad"]}]}, "--dry-run")
+        code, _, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["M1-14", "bad"]}]}, "--dry-run")
         self.assertEqual(code, 1)
         self.assertIn("a task id", err)
 
