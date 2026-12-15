@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 292/300 (97%) | 8 |
+| M1 | Accounts and households | 293/301 (97%) | 8 |
 | M2 | Inventory lists | 92/143 (64%) | 51 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 292/300 done (97%), 8 open.
+**Progress:** 293/301 done (97%), 8 open.
 
 ### Tasks
 
@@ -385,6 +385,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-194 | Task schema&#58; a &#96;parked&#96; status (deferred, not ready) in docs/tasks.toml; M1-138 moves to it | done | none | implementer |  |
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
 | M1-244 | Process&#58; drop the no-closing-keyword rule (merge_ready.py, approve_facts.py, approver item 6, pr… | done | none | implementer |  |
+| M1-254 | Tooling&#58; pipeline end-to-end test of the review and merge scripts against a fake gh (#937 proposa… | done | M1-249, M1-251 | implementer |  |
 | M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | done | M1-231, M1-232, M1-233, M1-234 | implementer |  |
 | M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
@@ -987,8 +988,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#940](https://github.com/bondo/tally/issues/940): M1-253&#58; gh_pages.py, one page loop with count checks
-- **PR to merge** [#951](https://github.com/bondo/tally/issues/951): M2-34&#58; share and stop sharing from the open list's menu (VIS-02, VIS-04)
-- **PR to merge** [#953](https://github.com/bondo/tally/issues/953): M1-254&#58; pipeline end-to-end test of the review and merge scripts
 - **PR to merge** [#954](https://github.com/bondo/tally/issues/954): M2-89&#58; screen callbacks without no-op defaults, and an architecture test that rejects them
 - **PR to merge** [#955](https://github.com/bondo/tally/issues/955): M2-90&#58; LIST-01.5 in the stories&#58; a tap on a list opens it, and Back returns (bug #945)
 - **task** M1-FU: waits on M1-240, M1-236, M1-237 +2
