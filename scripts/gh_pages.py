@@ -67,17 +67,15 @@ def from_slurp(text: str, key: str | None = None, expected: int | None = None) -
 def fetch(run: Callable[[list[str]], str], path: str, key: str | None = None, expected: int | None = None,
           per_page: int = PER_PAGE, max_pages: int = MAX_PAGES) -> list[Any]:
     """Every item of a list endpoint, page by page until a short page. `expected` defaults to the pages' total_count when `key` is given."""
-    sep = "&" if "?" in path else "?"
     items: list[Any] = []
     for n in range(1, max_pages + 1):
-        text = run(["-X", "GET", f"{path}{sep}per_page={per_page}&page={n}"])
+        text = run(["-X", "GET", f"{path}{'&' if '?' in path else '?'}per_page={per_page}&page={n}"])
         try:
             page = json.loads(text)
         except (json.JSONDecodeError, TypeError):
             raise PageError(f"{path} page {n}: the answer is not JSON") from None
         got = _items(page, key)
         items.extend(got)
-        total = _total(page) if key else None
         if len(got) < per_page:
-            return check_count(items, expected if expected is not None else total, path)
+            return check_count(items, expected if expected is not None else _total(page) if key else None, path)
     raise PageError(f"{path}: more than {max_pages} pages; not read")

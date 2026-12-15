@@ -5363,7 +5363,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of ORCHESTRATION 7.8, one flattener, a count check against .comments, .commits, .changed_files or total_count, a short or error page fails closed; truncated-page tests first. merge_ready.py is not changed (its own GhApi.pages stays). CI step for scripts/test_gh_pages.py needs a tooling session (.github/ is read-only here)"
+notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of ORCHESTRATION 7.8, one flattener, a count check against .comments, .commits, .changed_files or total_count, a short or error page fails closed; truncated-page tests first. merge_ready.py is not changed (its own GhApi.pages stays). The CI step for scripts/test_gh_pages.py is in ci.yml"
 
 # slot 4
 [[task]]
