@@ -145,4 +145,30 @@ class RemoveItemViewModelTest {
             model.dismissNotice()
             model.notice.value shouldBe null
         }
+
+    @Test
+    fun anAccessLostDenialLeavesTheListWhileTheListenerStaysOpen() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Milk")))
+            collecting()
+            model.open("l1")
+            items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+            model.uiState.value shouldBe OpenListUiState.Gone
+            model.notice.value shouldBe OpenListNotice.ListGone
+        }
+
+    @Test
+    fun aDenialDoesNotTakeAPendingUndoAway() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Milk"), item("2", "Eggs")))
+            collecting()
+            model.open("l1")
+            model.remove("1")
+            items.denials.tryEmit(ItemDenial("l1", "2", DeniedWrite.ItemRemoved))
+            model.notice.value shouldBe OpenListNotice.ItemRemoved
+            model.dismissNotice() // the short message is over
+            model.notice.value shouldBe OpenListNotice.Removed(item("1", "Milk"))
+            model.undo()
+            names() shouldBe listOf("Eggs", "Milk")
+        }
 }

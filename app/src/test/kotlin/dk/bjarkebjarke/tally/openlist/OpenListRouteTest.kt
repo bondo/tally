@@ -361,13 +361,13 @@ class OpenListRouteTest {
         compose.waitForIdle()
         names() shouldBe emptyList()
         compose.onNodeWithText("Save").assertDoesNotExist()
-        compose.onNodeWithText("Milk removed").assertIsDisplayed()
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(60_000) // it stays until acted on
-        compose.onNodeWithText("Milk removed").assertIsDisplayed()
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
         compose.onNodeWithText("Undo").performClick()
         compose.waitForIdle()
         names() shouldBe listOf("Milk")
-        compose.onNodeWithText("Milk removed").assertDoesNotExist()
+        compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
     }
 
     @Test
@@ -388,5 +388,30 @@ class OpenListRouteTest {
         items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
         compose.waitForIdle()
         compose.onNodeWithText("This list is full").assertIsDisplayed()
+    }
+
+    @Test
+    fun anAccessLostDenialLeavesTheList() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        compose.waitForIdle()
+        backs shouldBe 1
+    }
+
+    @Test
+    fun dismissingTheUndoSnackbarClearsItWithoutRestoring() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Remove").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Dismiss").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
+        names() shouldBe emptyList()
     }
 }
