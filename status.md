@@ -994,7 +994,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#924](https://github.com/bondo/tally/issues/924): M2-32&#58; add and edit item sheets in the open list's route (ITEM-01, ITEM-02)
-- **PR to merge** [#933](https://github.com/bondo/tally/issues/933): M2-87&#58; ItemFields year-field width uses Spacing.l, not a raw .dp (bug #932)
 - **task** M1-FU: waits on M1-240, M1-235, M1-236 +3
 - **task** M1-240: waits on M1-235, M1-236
 - **task** M1-236: waits on M1-235
