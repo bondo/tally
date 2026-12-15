@@ -17,7 +17,11 @@ import sys
 import time
 from collections.abc import Callable
 from datetime import datetime, UTC
+from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 ISSUE_LABELS = (("owner-todo", "all"), ("needs-owner", "open"), ("blocked", "open"), ("follow-up", "open"))
@@ -30,22 +34,25 @@ class FetchError(Exception):
     pass
 
 
-def gh_api(path: str) -> Any:
-    """GET a REST path with gh; list endpoints are paginated and flattened into one list."""
-    res = subprocess.run(["gh", "api", "--paginate", "--slurp", path], capture_output=True, text=True)
+def _gh(args: list[str]) -> str:
+    res = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
     if res.returncode != 0:
-        raise FetchError(f"gh api {path}: {res.stderr.strip()[:200] or 'failed'}")
+        raise FetchError(f"gh api {args[-1]}: {res.stderr.strip()[:200] or 'failed'}")
+    return res.stdout
+
+
+def gh_api(path: str) -> Any:
+    """GET a REST path with gh. A path with per_page is a list read through the shared page loop (every page, counted, failing closed;
+    check-runs come back as {"check_runs": [...]}); any other path is one object."""
     try:
-        data = json.loads(res.stdout)
-    except json.JSONDecodeError:
-        raise FetchError(f"gh api {path}: not JSON") from None
-    if isinstance(data, list) and all(isinstance(p, list) for p in data):
-        return [x for page in data for x in page]
-    if isinstance(data, list) and data and all(isinstance(p, dict) for p in data):
-        if any("check_runs" in p for p in data):
-            return {"check_runs": [r for p in data for r in p.get("check_runs", [])]}
-        return data[0] if len(data) == 1 else data
-    return data
+        if "per_page=" not in path:
+            return json.loads(_gh(["-X", "GET", path]))
+        base = re.sub(r"[?&]per_page=\d+", "", path).replace("?&", "?").rstrip("?")
+        key = "check_runs" if "/check-runs" in base else None
+        items = gh_pages.fetch(_gh, base, key=key)
+        return {"check_runs": items} if key else items
+    except (json.JSONDecodeError, gh_pages.PageError) as e:
+        raise FetchError(f"gh api {path}: {e}") from None
 
 
 def ci_state(runs: list[dict[str, Any]]) -> str:
