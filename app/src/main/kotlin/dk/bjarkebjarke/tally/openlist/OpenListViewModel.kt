@@ -42,6 +42,7 @@ sealed interface OpenListUiState {
 
     /**
      * [rows] are in the ITEM-05 order, only the unchecked ones while [onlyMissing]; [progress] counts all items.
+     * [items]: all of them, in listener order, for the add and edit sheets' duplicate hint (M2-32).
      * [empty]: the list has no items at all (the filter hiding every item is not empty).
      */
     data class Loaded(
@@ -52,6 +53,7 @@ sealed interface OpenListUiState {
         val rows: List<ListItem>,
         val onlyMissing: Boolean,
         val empty: Boolean,
+        val items: List<ListItem> = rows,
         /** The signed-in user created the list: only they may stop sharing it (OQ-2). */
         val mine: Boolean = false,
         /** The user's household name; null while in none (OQ-20), blank until it is read. */
@@ -186,6 +188,7 @@ class OpenListViewModel(
                     rows = if (only) onlyMissing(sorted) else sorted,
                     onlyMissing = only,
                     empty = read.items.isEmpty(),
+                    items = read.items,
                 )
             }
         }
