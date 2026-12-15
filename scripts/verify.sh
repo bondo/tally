@@ -162,6 +162,7 @@ step orch-wake-tests python3 -I scripts/test_orch_wake.py
 step accident-check-tests python3 -I scripts/test_accident_check.py
 step spawn-msg-tests python3 -I scripts/test_spawn_msg.py
 step round-rows-tests python3 -I scripts/test_round_rows.py
+step handover-check-tests python3 -I scripts/test_handover_check.py
 step findings-tests python3 -I scripts/test_findings.py
 step defer-tests python3 -I scripts/test_defer.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
