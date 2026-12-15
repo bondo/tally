@@ -805,6 +805,19 @@ class ClaimSafe(unittest.TestCase):  # M1-250: a list edit on a row never drops 
             self.assertIn("would drop", msg)
             self.assertIn("replace: true", msg)
 
+    def test_a_null_on_a_row_list_is_a_drop_too(self):  # R1-01
+        for patch, field in (({"id": S2, "tasks": None}, "sessions"), ({"name": "tooling/ci-hardening-44", "in_review": None}, "branches")):
+            with self.subTest(patch), self.assertRaises(state_body.StateError) as cm:
+                self.edit(patch, field)
+            self.assertIn("would drop", "\n".join(cm.exception.errors))
+
+    def test_a_null_with_replace_true_still_clears_and_a_null_on_an_empty_list_is_no_drop(self):
+        out = self.edit({"id": S2, "tasks": None, "replace": True})
+        self.assertNotIn("tasks", self.row(out["sessions"], "id", S2))
+        emptied = self.edit({"id": S2, "tasks": [], "replace": True})
+        out = state_body.apply_edit(emptied, {"sessions": [{"id": S2, "tasks": None}]})  # nothing left to drop
+        self.assertNotIn("tasks", self.row(out["sessions"], "id", S2))
+
     def test_replace_true_replaces_and_is_not_stored(self):
         out = self.edit({"id": S2, "tasks": ["M1-250"], "replace": True})
         row = self.row(out["sessions"], "id", S2)
