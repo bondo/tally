@@ -92,7 +92,7 @@
 <path d="M202 1296 H218" class="edge s5" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah5)"/>
 <path d="M202 221 H206 V258 H218" class="edge s5 crit" data-from="M1-236" data-to="M1-237" marker-end="url(#ac5)"/>
 <path d="M387 256 H403" class="edge s2 crit" data-from="M1-237" data-to="M1-FU" marker-end="url(#ac2)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 290/298 done, 8 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 291/299 done, 8 open</text>
 <text x="34" y="362" class="fg h">M2 Inventory lists: 90/140 done, 50 open</text>
 <text x="34" y="1008" class="fg h">M6 Release: 15/23 done, 8 open</text>
 <text x="34" y="1240" class="fg h">MO Owner backlog: 17/29 done, 12 open</text>
@@ -109,7 +109,7 @@
 <g data-id="M2-20.4.1" data-state="ready"><title>M2-20.4.1: Data: items 2, after a denied item write 3: ItemCommits holds a denied create's later ticks a… (ready)</title><rect x="34" y="376" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="388" r="4.5" class="ok mk-ready"/><text x="54" y="393" class="fg n">M2-20.4.1</text></g>
 <g data-id="M2-23" data-state="blocked"><title>M2-23: Data: list part of Remove member, at removal and at the owner's start (#574) (blocked)</title><rect x="404" y="408" width="168" height="24" rx="4" class="nd-blocked"/><rect x="410" y="416" width="8" height="8" class="warn mk-blocked"/><text x="424" y="425" class="fg n">M2-23</text></g>
 <g data-id="M2-33" data-state="ready"><title>M2-33: Remove with Undo and the SYNC-02 messages (ITEM-03; wireframe 09) (ready)</title><rect x="34" y="440" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="452" r="4.5" class="ok mk-ready"/><text x="54" y="457" class="fg n">M2-33</text></g>
-<g data-id="M2-34" data-state="ready"><title>M2-34: Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) (ready)</title><rect x="34" y="480" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="492" r="4.5" class="ok mk-ready"/><text x="54" y="497" class="fg n">M2-34</text></g>
+<g data-id="M2-34" data-state="review"><title>M2-34: Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) (in progress)</title><rect x="34" y="480" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,496 49,496 44,487" class="info mk-progress"/><text x="54" y="497" class="fg n">M2-34</text></g>
 <g data-id="M2-35.1" data-state="ready"><title>M2-35.1: Offline banner 2: keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06) (ready)</title><rect x="34" y="520" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="532" r="4.5" class="ok mk-ready"/><text x="54" y="537" class="fg n">M2-35.1</text></g>
 <g data-id="M2-35.2" data-state="ready"><title>M2-35.2: Offline banner 3: the open-list banner through MainActivity (SYNC-01) (ready)</title><rect x="34" y="560" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="572" r="4.5" class="ok mk-ready"/><text x="54" y="577" class="fg n">M2-35.2</text></g>
 <g data-id="M2-50.1" data-state="ready"><title>M2-50.1: Flow tests 1d: sign-up smoke through the real UI against the Auth emulator (ready)</title><rect x="34" y="824" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="836" r="4.5" class="ok mk-ready"/><text x="54" y="841" class="fg n">M2-50.1</text></g>
@@ -196,5 +196,5 @@
 <text x="24" y="1582" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1602" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1622" class="muted s">80 transitive arrows hidden.</text>
-<text x="24" y="1642" class="muted s">Also not drawn: 564 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1642" class="muted s">Also not drawn: 565 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
