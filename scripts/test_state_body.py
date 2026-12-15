@@ -24,7 +24,7 @@ STATE = {
     "usage": {"state": "ok", "read_at": "2026-11-23T05:25Z"},
     "sessions": [
         {"id": S2, "role": "implementer", "tags": ["batch:M1-14", "pr:319"], "branch": "m1/auth-data-14", "pr": 319, "tasks": ["M1-14"],
-         "spawned": "2026-11-23T01:00Z", "expects": "WORKER-RESULT + push", "checked": "2026-11-23T06:00Z",
+         "spawned": "2026-11-23T01:00Z", "expects": "WORKER-RESULT + push",
          "status": "running", "note": "fixing the conflict"},
     ],
     "branches": [
@@ -161,7 +161,8 @@ class SchemaTest(unittest.TestCase):
         self.assert_error(changed("next", DELETE), "missing field 'next'")
         self.assert_error(changed("branches.0.disposition", DELETE), "branches[0]: missing field 'disposition'")
         self.assert_error(changed("orchestrator.depth", DELETE), "orchestrator: missing field 'depth'")
-        self.assert_error(changed("sessions.0.expects", DELETE), "sessions[0]: missing field 'expects'")
+        row = {k: v for k, v in session_row(1).items() if k != "expects"}
+        self.assert_error(changed("sessions", [row]), "sessions[0]: needs 'expects' or a branch row for its branch or pr")
 
     def test_wrong_types(self):
         self.assert_error(changed("orchestrator.depth", "4"), "orchestrator.depth: expected a whole number")
@@ -254,8 +255,9 @@ class RenderTest(unittest.TestCase):
                      "open follow-ups: 41 (blocker 0, major 0, minor 29, nit 12)",
                      "1. #319 conflict fix, then a new owner approval", "2. #331 fix push, then R2"):
             self.assertIn(line, summary)
-        for part in ("M1-O5", "#291", "#331", "3bb6976", "1 running"):
-            self.assertIn(part, summary)  # a running session is a count, not a row (M1-120)
+        for part in ("M1-O5", "#291", "#331", "1 running", "1 implementer"):
+            self.assertIn(part, summary)  # sessions and branches are counts, not rows (M1-248)
+        self.assertNotIn("3bb6976", summary)
         self.assertNotIn(S2, summary)
         self.assertLessEqual(len(summary.splitlines()), 40)
 
@@ -352,7 +354,7 @@ class LeanTest(unittest.TestCase):
                          {"pr": None, "in_review": [], "reviewed_through": None, "unreviewed_since": None})
 
     def test_the_meaning_stays_required(self):
-        for key in ("id", "role", "spawned", "expects", "checked", "status"):
+        for key in ("id", "role", "spawned", "status"):
             with self.subTest(key=key):
                 self.assertIn(f"sessions[0]: missing field '{key}'", errors(body(changed("sessions", [{k: v for k, v in session_row(1).items() if k != key}]))))
         for key in ("name", "disposition"):
@@ -406,7 +408,12 @@ class LeanTest(unittest.TestCase):
         for gone in ('"tags": []', '"branch": null', '"pr": null', '"tasks": []', '"in_review": []', '"reviewed_through": null',
                      '"unreviewed_since": null', '"holder"'):
             self.assertNotIn(gone, block)
-        self.assertEqual(state_body.load(out), state_body.load(body(data)))
+        want = state_body.load(body(data))
+        for row in want["sessions"]:
+            row.pop("checked")  # render drops the legacy field (M1-248)
+            if state_body.covered(want, row):
+                row.pop("expects")  # and the expects a branch row covers
+        self.assertEqual(state_body.load(out), want)
         self.assertEqual(state_body.render(out), out)
 
     def test_render_keeps_an_explicit_null_holder_when_one_would_be_derived(self):
@@ -415,22 +422,21 @@ class LeanTest(unittest.TestCase):
         self.assertIn('"holder": null', out)
         self.assertIsNone(state_body.load(out)["branches"][0]["holder"])
 
-    def test_the_summary_counts_running_sessions_and_lists_the_others(self):
+    def test_the_summary_counts_sessions_by_role_and_status_and_lists_no_row(self):
         summary = state_body.summary(state_body.load(body(lean_state())))
-        self.assertIn("**Sessions** (15): 12 running, 3 idle-with-result", summary)
-        for sid in ("session_01Imp00", "session_01Imp04", "session_01Imp08"):
-            self.assertIn(sid, summary)
-        for sid in ("session_01Imp01", "session_01Rev00", "session_01Mer00"):
+        self.assertIn("**Sessions** (15): 11 implementer, 3 reviewer, 1 merge-agent; 12 running, 3 idle-with-result", summary)
+        for sid in ("session_01Imp00", "session_01Imp04", "session_01Imp01", "session_01Rev00", "session_01Mer00"):
             self.assertNotIn(sid, summary)
 
-    def test_the_summary_has_one_line_per_branch_without_the_holder(self):
+    def test_the_summary_counts_branches_by_kind_and_names_the_open_prs(self):
         data = lean_state()
+        data["branches"][0]["disposition"] = "superseded; keep"
+        data["branches"][1]["disposition"] = "bug parked (owner 1)"
+        data["branches"][2].pop("pr")
         summary = state_body.summary(state_body.load(body(data)))
-        rows = [ln for ln in summary.splitlines() if ln.startswith("- `m1/task-")]
-        self.assertEqual(len(rows), 11)
-        self.assertIn("**Branches** (11; holder: the branch's implementer unless the block names one)", summary)  # R1-03
-        self.assertIn("- `m1/task-1` PR #301, in review M1-41, reviewed through `abc1234`: R1; owner", rows[1])
-        self.assertNotIn("holder", "\n".join(rows))
+        self.assertIn("**Branches** (11): 8 with PR, 1 without PR, 2 parked/superseded", summary)
+        self.assertIn("**PRs in flight:** #303, #304, #305, #306, #307, #308, #309, #310", summary)
+        self.assertEqual([ln for ln in summary.splitlines() if ln.startswith("- `m1/task-")], [])
 
     def test_the_summary_keeps_the_owner_queue_and_counts_triggers_and_decisions(self):
         summary = state_body.summary(STATE)
@@ -445,6 +451,95 @@ class LeanTest(unittest.TestCase):
         self.assertEqual(lean, old, "render is canonical: a spelled-out body renders to the same bytes")
         self.assertLess(lean, 7000)  # the same shape was about 13 KB before M1-120 (the PR body has the numbers)
 
+
+LIVE = Path(__file__).resolve().parent / "testdata" / "state_body_live.md"
+
+
+class SlimTest(unittest.TestCase):
+    """M1-248 (owner decision 7714596259 on #910): a slimmer body, the 15000-byte limit kept."""
+
+    def test_the_live_body_validates_and_renders_idempotently(self):
+        text = LIVE.read_text(encoding="utf-8")
+        self.assertEqual(errors(text), "")
+        out = state_body.render(text)
+        self.assertEqual(state_body.render(out), out)
+        self.assertEqual(errors(out), "")
+
+    def test_the_live_body_renders_at_least_3_kb_smaller(self):
+        text = LIVE.read_text(encoding="utf-8")
+        before, after = len(text.encode("utf-8")), len(state_body.render(text).encode("utf-8"))
+        self.assertGreaterEqual(before - after, 3000, f"{before} -> {after}")
+
+    def test_the_live_summary_is_counts_and_one_pr_line(self):
+        summary = state_body.summary(state_body.load(LIVE.read_text(encoding="utf-8")))
+        self.assertIn("**Sessions** (17):", summary)
+        self.assertIn("**Branches** (14):", summary)
+        self.assertIn("**PRs in flight:**", summary)
+        self.assertNotIn("session_013srDQh8khJHCGELhjyFaHE", summary)
+        self.assertNotIn("(checked", summary)
+        self.assertIn("**Owner queue** (1)", summary)
+        self.assertIn("**Next**", summary)
+
+    def test_the_summary_cuts_a_long_next_step_and_the_block_keeps_it(self):
+        long = "step " * 100
+        data = changed("next", [long.strip()])
+        summary = state_body.summary(state_body.load(body(data)))
+        self.assertIn("… (full text in the block)", summary)
+        self.assertLess(len(summary), 1200)
+        self.assertIn(long.strip(), state_body.render(body(data)))
+        self.assertEqual(state_body.load(body(data))["next"], [long.strip()])
+
+    def test_a_session_with_a_branch_or_a_pr_may_leave_out_expects_and_checked(self):
+        lean_rows = [{"id": "session_01A", "role": "implementer", "branch": "m1/x", "spawned": "2026-11-24T15:47Z", "status": "running"},
+                     {"id": "session_01B", "role": "approver", "pr": 5, "spawned": "2026-11-24T15:47Z", "status": "running"}]
+        branches = [{"name": "m1/x", "disposition": "d"}, {"name": "m1/y", "pr": 5, "disposition": "d"}]
+        self.assertEqual(errors(body(changed("branches", branches, changed("sessions", lean_rows)))), "")
+
+    def test_a_session_with_neither_branch_pr_nor_expects_is_invalid(self):
+        row = {"id": "session_01A", "role": "implementer", "spawned": "2026-11-24T15:47Z", "status": "running"}
+        self.assertIn("sessions[0]: needs 'expects' or a branch row for its branch or pr", errors(body(changed("sessions", [row]))))
+        self.assertIn("needs 'expects'", errors(body(changed("sessions", [dict(row, tasks=["M1-99"])]))))
+
+    def test_an_old_row_with_expects_and_checked_still_validates(self):
+        self.assertEqual(errors(body(changed("sessions", [session_row(1), session_row(2, branch="m1/x", pr=3)]))), "")
+
+    def test_a_mandatory_field_still_fails_and_a_bad_checked_still_fails(self):
+        row = {"id": "session_01A", "role": "implementer", "branch": "m1/x", "spawned": "2026-11-24T15:47Z", "status": "running"}
+        for key in ("id", "role", "spawned", "status"):
+            self.assertIn(f"missing field '{key}'", errors(body(changed("sessions", [{k: v for k, v in row.items() if k != key}]))))
+        self.assertIn("sessions[0].checked: expected a UTC time", errors(body(changed("sessions", [dict(row, checked="soon")]))))
+
+    def test_render_drops_checked_and_the_expects_a_branch_row_covers(self):
+        covered = session_row(1, branch="m1/x", pr=3)
+        by_pr = session_row(2, "reviewer", pr=3)
+        bare = session_row(3, "orchestrator")
+        data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [covered, by_pr, bare]))
+        out = state_body.render(body(data))
+        rows = [ln for ln in out[out.index("```json"):].splitlines() if ln.strip().startswith('{"id": "session_')]
+        self.assertEqual(len(rows), 3, rows)
+        for row in rows[:2]:
+            self.assertNotIn('"expects"', row)
+            self.assertNotIn('"checked"', row)
+        self.assertIn('"expects": "WR"', rows[2])  # no branch or pr: keeps it
+        self.assertEqual(state_body.render(out), out)
+        self.assertEqual(errors(out), "")
+
+    def test_render_keeps_expects_when_no_branch_row_covers_the_session(self):
+        data = changed("branches", [{"name": "m1/y", "pr": 4, "disposition": "d"}], changed("sessions", [session_row(1, branch="m1/x", pr=3)]))
+        out = state_body.render(body(data))
+        self.assertIn('"expects": "WR"', out)
+        self.assertEqual(errors(out), "")
+
+    def test_a_row_without_expects_needs_a_branch_row_that_names_its_branch_or_pr(self):  # R1-02
+        row = {"id": "session_01A", "role": "reviewer", "pr": 999, "spawned": "2026-11-24T15:47Z", "status": "running"}
+        other = [{"name": "m1/y", "pr": 331, "disposition": "d"}]
+        msg = errors(body(changed("branches", other, changed("sessions", [row]))))
+        self.assertIn("sessions[0]: needs 'expects' or a branch row for its branch or pr", msg)
+        by_branch = dict(row, branch="m1/y")
+        by_branch.pop("pr")
+        self.assertIn("needs 'expects'", errors(body(changed("branches", [{"name": "m1/z", "disposition": "d"}], changed("sessions", [by_branch])))))
+        for sess, branch in ((dict(row, pr=331), other), (by_branch, other)):
+            self.assertEqual(errors(body(changed("branches", branch, changed("sessions", [sess])))), "")
 
 class CliTest(unittest.TestCase):
     def write(self, text):
