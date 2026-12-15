@@ -1,9 +1,9 @@
 # Testing animations and transitions (M2-94)
 
-Owner decision 7744157087 on #910, after bugs #956 (the Lists screen re-sorts by last-opened time while a list's open transition
-runs) and #958 (the Add item sheet rises in two steps around the keyboard). Neither bug failed a test: the screens were tested
+Owner decision 7744157087 on #910, after bugs #956 (rows re-order while a list's open transition runs: the open list's
+own items, and the Lists screen behind it) and #958 (the Add item sheet rises in two steps around the keyboard). Neither bug failed a test: the screens were tested
 settled, and no test looked at the frames in between. This note says where motion logic lives and how each part is tested. The
-PR-sized rows are M2-94.1 to M2-94.5 in `docs/tasks.toml`. M2-92 and M2-93 ship their fixes first and do not wait for these rows;
+PR-sized rows are M2-94.1 to M2-94.6 in `docs/tasks.toml`. M2-92 and M2-93 ship their fixes first and do not wait for these rows;
 the rows move their logic onto the helper and the state machine afterwards.
 
 ## 1. Decisions in pure state machines
@@ -52,7 +52,11 @@ real soft keyboard and its insets animation, the real window and dialog windows,
 - sample geometry per real frame (a `Choreographer` frame callback reading the IME inset and the target's bounds), not
   pixel screenshots: numbers give a clear failure and no golden to maintain;
 - run on the real clock, not the Compose test clock: the keyboard animates in real time, so a virtual Compose clock
-  beside it would compare two different timelines;
+  beside it would compare two different timelines. A Compose test rule installs its test clock for every composition in
+  the process, on the emulator too, and `autoAdvance = true` does not make it real time. So the test launches
+  `MainActivity` with `ActivityScenario` and no Compose test rule, and taps and types through Espresso or UiAutomator.
+  If an implementer finds a supported way to keep the rule with a real clock, the PR names it and shows the sheet's
+  samples moving between frames while the test thread does not idle-wait;
 - turn animations on in the test's own setup and restore them after (the emulator runner disables animations by default,
   and `.github/` is a process file);
 - check the precondition and fail if it is missing (the soft keyboard really shows: IME inset above 0 at the end), never
@@ -70,12 +74,16 @@ assertions, so none is added for motion.
 | Frame-stepped Compose test (Robolectric) | what each frame composes during Compose-driven motion: a re-sort on any frame of the `NavDisplay` transition, focus requested before or after the sheet's own animation, the wiring of the events | the real keyboard (Robolectric shows none and sends no IME insets animation), real vsync and jank, system-driven animations |
 | Emulator frame captures | the real keyboard and its insets per frame, the sheet window's real position, the order of the two animations as a user sees it | how smooth it feels; other keyboards and devices; timing on a slow CI emulator drops frames, so assertions are on order and position, never on frame counts |
 
-**#956, the open list re-sorts the Lists screen.** Opening a list saves its last-opened time, the Lists flow re-sorts, and
-the Lists screen is still drawn while `NavDisplay` animates the open list in. The state machine test catches the rule
-(order held between "open requested" and "transition settled"). The frame-stepped test catches the bug itself: tap a list
-with a fake last-opened store that emits at once, step every frame of the transition and assert the Lists screen's row order
-never changes, then assert the new order after it settles. It fails on today's main. No emulator test is needed: everything
-involved runs on the Compose clock.
+**#956, rows re-order while the open transition runs.** M2-92 (#959) found two causes. Opening a list saves its
+last-opened time, so the Lists screen behind the transition re-sorts; and the open list first shows the cache snapshot,
+then the server's, in another order. It holds both with one class, `HeldWhileRunning`, which freezes the whole state while
+the transition runs. The state machine test catches the rule (order held between "transition started" and "transition
+settled"). The frame-stepped tests catch the bug itself: tap a list with a fake last-opened store that emits at once (or a
+fake list store that emits the cache order, then the server order), step every frame of the transition and assert the
+row order never changes, then assert the new order after it settles. Both fail on main before M2-92. No emulator test is
+needed: everything involved runs on the Compose clock. Moving onto `OrderHold` changes one thing against M2-92 (planner
+decision, cheap to reverse): only the order is held, so a renamed row or a new count shows at once, an added row shows
+last and a removed row leaves at once, where M2-92 freezes all of it.
 
 **#958, the Add item sheet rises in two steps.** The decision part is small (which inset the sheet follows, the keyboard's
 target or its current height; when focus is requested relative to the sheet's show). A frame-stepped test can check the
@@ -99,6 +107,7 @@ up, and on no frame is the sheet's content below the keyboard's top.
 | M2-94.1 | shared frame-stepped test helper with self-tests, and a `docs/TESTING.md` paragraph | none |
 | M2-94.2 | `OrderHold` state machine in `core/domain` with property tests | none |
 | M2-94.3 | the Lists screen holds its order through `OrderHold`, its #956 test on the helper (follow-up of M2-92) | M2-94.1, M2-94.2, M2-92 merged |
+| M2-94.6 | the open list holds its order through `OrderHold`, its #956 test on the helper; `HeldWhileRunning` is deleted (follow-up of M2-92) | M2-94.3 |
 | M2-94.4 | the Add item sheet's frame-stepped test on the helper; a `SheetLift` state machine only if M2-93's fix holds a decision (follow-up of M2-93) | M2-94.1, M2-93 merged |
 | M2-94.5 | emulator frame-capture test of the sheet and the keyboard (#958) | M2-94.4 |
 
