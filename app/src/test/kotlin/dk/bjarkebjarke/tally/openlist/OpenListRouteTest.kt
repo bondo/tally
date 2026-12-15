@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performTextReplacement
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -345,5 +347,46 @@ class OpenListRouteTest {
         show()
         compose.waitForIdle()
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+    }
+
+    // trace: M2-33 ITEM-03.1 SYNC-02.3
+    @Test
+    fun removeFromTheEditSheetShowsUndoAndUndoBringsTheItemBack() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Remove").performClick()
+        compose.waitForIdle()
+        names() shouldBe emptyList()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("Milk removed").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(60_000) // it stays until acted on
+        compose.onNodeWithText("Milk removed").assertIsDisplayed()
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+        names() shouldBe listOf("Milk")
+        compose.onNodeWithText("Milk removed").assertDoesNotExist()
+    }
+
+    @Test
+    fun anItemRemovedByAnotherMemberIsToldInTheSnackbar() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved))
+        compose.waitForIdle()
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFullListIsToldInTheSnackbar() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
+        compose.waitForIdle()
+        compose.onNodeWithText("This list is full").assertIsDisplayed()
     }
 }

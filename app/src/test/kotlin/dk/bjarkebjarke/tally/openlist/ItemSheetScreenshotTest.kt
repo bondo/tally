@@ -142,7 +142,7 @@ class ItemSheetScreenshotTest {
     private fun EditSheet() =
         EditItemSheet(
             EditItemSheetState(fields(ListKind.COLLECTION, ItemSheetText("Star", "1985", "2015")), have = true),
-            EditItemSheetActions({}, {}, {}, {}, {}, {}),
+            EditItemSheetActions({}, {}, {}, {}, {}, {}, {}),
         )
 
     private fun list(kind: ListKind) =

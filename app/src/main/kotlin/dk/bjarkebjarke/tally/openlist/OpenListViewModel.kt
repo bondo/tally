@@ -61,6 +61,23 @@ sealed interface OpenListUiState {
     ) : OpenListUiState
 }
 
+/** A message over the open list (M2-33): the Undo of a remove, or a SYNC-02 message. */
+sealed interface OpenListNotice {
+    /** [item] was removed from this phone: shown with Undo. */
+    data class Removed(
+        val item: ListItem,
+    ) : OpenListNotice
+
+    /** Another member removed the item an edit, tick or delete of this phone was for (SYNC-02.3). */
+    data object ItemRemoved : OpenListNotice
+
+    /** An add or Undo found the list full (L8). */
+    data object ListFull : OpenListNotice
+
+    /** The list was deleted, unshared or is no longer readable: the screen leaves it (SYNC-02.4, SYNC-02.5). */
+    data object ListGone : OpenListNotice
+}
+
 /**
  * The open list's state (M2-31): the list and its items in order (ITEM-05), the "Show only missing" filter (OQ-8, reset
  * by every [open]) and the tick (ITEM-04). The list's last-opened time is stored once per open, at its first reading
@@ -88,6 +105,17 @@ class OpenListViewModel(
 
     val uiState: StateFlow<OpenListUiState> =
         listState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
+
+    private val message = MutableStateFlow<OpenListNotice?>(null)
+
+    /** The message to show, null for none (M2-33). */
+    val notice: StateFlow<OpenListNotice?> = message
+
+    fun remove(itemId: String) = check(itemId.isNotEmpty()) // stub: the failing tests come first
+
+    fun undo() = Unit
+
+    fun dismissNotice() = Unit
 
     /** Shows [id]'s list with the filter off; every call reads it afresh, also after it ended as Gone. */
     fun open(id: String) {

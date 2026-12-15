@@ -38,6 +38,7 @@ class EditItemSheetTest {
 
     private var saves = 0
     private var cancels = 0
+    private var removes = 0
     private val names = mutableListOf<String>()
     private val haves = mutableListOf<Boolean>()
 
@@ -62,6 +63,7 @@ class EditItemSheetTest {
                         onHave = { haves += it },
                         onSave = { saves++ },
                         onCancel = { cancels++ },
+                        onRemove = { removes++ },
                     ),
                 )
             }
@@ -182,5 +184,21 @@ class EditItemSheetTest {
         show(state(errors = none.copy(releaseYear = YearError.OutOfRange)))
         compose.onNodeWithText("Brug et år fra 1900 til 2076").assertIsDisplayed()
         compose.onNodeWithText("Gem").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun removeIsOnTheSheetAndCallsBackWithoutSaving() {
+        show(state())
+        compose.onNodeWithText("Remove").assertIsDisplayed().performClick()
+        removes shouldBe 1
+        saves shouldBe 0
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun removeIsFjernInDanish() {
+        show(state())
+        compose.onNodeWithText("Fjern").assertIsDisplayed()
     }
 }
