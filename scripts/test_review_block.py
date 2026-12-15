@@ -1,0 +1,149 @@
+"""Tests for scripts/review_block.py: the reviewer's pre-post check of its findings block (M1-245).
+Run: python3 -I scripts/test_review_block.py
+"""
+
+import copy
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_block  # noqa: E402  # justified: must follow the sys.path insert above
+
+RANGE = "96a9e2be22b24195f19ad81c068c986089d93cd1..098c7d46100150a28a7be468cfe6ff3570a8d48f"
+
+
+def full(fid="R1-01", **kw):
+    f = {"id": fid, "severity": "major", "file": "a/B.kt", "line": 4, "title": "t", "detail": "d", "recommendation": "r",
+         "status": "open", "area": "general", "recommend": "fix-now", "recommend_reason": "", "verified": "confirmed"}
+    f.update(kw)
+    return {k: v for k, v in f.items() if v is not None}
+
+
+def block(findings, verdict="changes_requested", session="session_abc123", rng=RANGE):
+    data = {"round": 2, "reviewed_range": rng, "findings": findings, "verdict": verdict}
+    body = "Round 2.\n\n```json\n" + json.dumps(data, indent=1) + "\n```\n"
+    if session is not None:
+        body += f"\n```\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: {session}\npr: 7\n```\n"
+    return body
+
+
+# The two real blocks that made approve_facts.py item 4 fail (#902 comment 7692329162, #907 comment 7693952661).
+REAL_902 = block([{"id": "R1-01", "status": "fixed", "title": "List-full text is a Polite live region, with a test"},
+                  {"id": "R1-02", "status": "fixed", "title": "Negative tests for the quiet hint"}], verdict="approve", session="recheck-reviewer")
+REAL_907 = block([{"id": "R1-01", "severity": "major", "file": "scripts/agent_metrics.py", "line": 433, "title": "reply_json_text finds no JSON",
+                   "status": "fixed", "verified": "confirmed"},
+                  {"id": "R1-02", "severity": "nit", "file": "scripts/test_session_sweep.py", "line": 146, "title": "Prompt-pinning test",
+                   "status": "accepted", "recommend": "defer"}], verdict="approved", session="session_013srDQiaBgupa9KLMLezx76")
+
+
+def problems(text):
+    return review_block.check_text(text)
+
+
+class Check(unittest.TestCase):
+    def test_a_valid_block_passes(self):
+        self.assertEqual(problems(block([full(), full("R1-02", severity="nit", status="fixed", recommend="defer", recommend_reason="taste",
+                                                    verified=None)], verdict="ready_nits_only")), [])
+
+    def test_a_restated_finding_with_all_fields_passes(self):
+        self.assertEqual(problems(block([full(status="fixed")])), [])
+
+    def test_real_902_block_fails_with_every_problem(self):
+        out = " | ".join(problems(REAL_902))
+        for want in ("R1-01", "severity", "file", "line", "area", "recommend", "verdict 'approve'", "session 'recheck-reviewer'"):
+            self.assertIn(want, out)
+
+    def test_real_907_block_fails_on_status_and_missing_fields(self):
+        out = " | ".join(problems(REAL_907))
+        self.assertIn("'accepted'", out)
+        self.assertIn("verdict 'approved'", out)
+        self.assertIn("area", out)
+
+    def test_each_missing_field_is_named(self):
+        for field in ("severity", "file", "line", "title", "detail", "recommendation", "status", "area", "recommend"):
+            out = problems(block([full(**{field: None})]))
+            self.assertTrue(any("R1-01" in p and field in p for p in out), (field, out))
+
+    def test_bad_values(self):
+        for kw, word in ((dict(area="misc"), "area"), (dict(recommend="later"), "recommend"), (dict(line="4"), "line"), (dict(line=0), "line"),
+                         (dict(severity="critical"), "severity"), (dict(file=""), "file")):
+            out = problems(block([full(**kw)]))
+            self.assertTrue(any(word in p for p in out), (kw, out))
+
+    def test_blocker_and_major_need_verified_and_defer_needs_a_reason(self):
+        self.assertTrue(any("verified" in p for p in problems(block([full(verified=None)]))))
+        self.assertTrue(any("verified" in p for p in problems(block([full(verified="yes")]))))
+        out = problems(block([full(severity="minor", verified=None, recommend="defer", recommend_reason="")]))
+        self.assertTrue(any("recommend_reason" in p for p in out), out)
+        self.assertTrue(any("defer" in p for p in problems(block([full(recommend="defer", recommend_reason="x")]))), "a major is never deferred")
+
+    def test_verdict_must_be_the_reviewers(self):
+        for v in ("approve", "ready_deferred", "cap_reached", ""):
+            self.assertTrue(any("verdict" in p for p in problems(block([full()], verdict=v))), v)
+
+    def test_session_must_be_a_session_id(self):
+        for s in ("recheck-reviewer", "session_", "none", ""):
+            self.assertTrue(any("session" in p for p in problems(block([full()], session=s))), s)
+        self.assertTrue(any("WORKER-RESULT" in p for p in problems(block([full()], session=None))))
+
+    def test_no_block_in_progress_and_bad_json(self):
+        self.assertTrue(any("no findings block" in p for p in problems("just words")))
+        self.assertTrue(any("no findings block" in p or "ROUND IN PROGRESS" in p for p in problems("ROUND IN PROGRESS\n" + block([full()]))))
+        self.assertTrue(any("JSON" in p for p in problems("```json\n{\"round\": 1,\n```\n")))
+
+    def test_duplicate_and_bad_ids(self):
+        self.assertTrue(any("twice" in p for p in problems(block([full(), full()]))))
+        self.assertTrue(any("id" in p for p in problems(block([full("X1")]))))
+
+    def test_every_bad_severity_and_status_is_listed_not_only_the_first(self):
+        out = problems(block([full("R1-01", severity=None), full("R1-02", severity=None), full("R1-03", status="accepted")]))
+        for fid, word in (("R1-01", "severity"), ("R1-02", "severity"), ("R1-03", "status")):
+            self.assertTrue(any(fid in p and word in p for p in out), (fid, word, out))
+
+    def test_an_in_progress_edit_fails_only_on_the_two_final_edit_lines(self):
+        out = problems("ROUND IN PROGRESS\n" + block([full()], session=None))
+        self.assertEqual(len(out), 2, out)
+        self.assertTrue(any("ROUND IN PROGRESS" in p for p in out) and any("WORKER-RESULT" in p for p in out))
+
+    def test_the_reviewer_prompt_says_the_check_runs_on_the_final_edit(self):
+        text = (Path(__file__).resolve().parent.parent / "agents/prompts/reviewer.md").read_text()
+        self.assertIn("review_block.py check", text)
+        self.assertRegex(text, r"final edit[^.]*ROUND IN PROGRESS")
+        orch = (Path(__file__).resolve().parent.parent / "docs/ORCHESTRATION.md").read_text()
+        self.assertRegex(orch, r"review_block\.py check FILE`[^.]*final edit")
+
+    def test_the_input_is_not_changed(self):
+        f = [full()]
+        before = copy.deepcopy(f)
+        problems(block(f))
+        self.assertEqual(f, before)
+
+
+class Cli(unittest.TestCase):
+    def run_cli(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "c.md"
+            p.write_text(text)
+            out, err = io.StringIO(), io.StringIO()
+            return review_block.main(["check", str(p)], out=out, err=err), out.getvalue(), err.getvalue()
+
+    def test_exit_0_and_ok_for_a_valid_block(self):
+        code, out, _ = self.run_cli(block([full()]))
+        self.assertEqual((code, out.strip()), (0, "OK: the findings block is valid"))
+
+    def test_exit_1_lists_the_problems(self):
+        code, out, _ = self.run_cli(REAL_902)
+        self.assertEqual(code, 1)
+        self.assertIn("R1-01", out)
+
+    def test_exit_2_for_bad_usage_or_a_missing_file(self):
+        self.assertEqual(review_block.main(["check", "/nonexistent/x.md"], out=io.StringIO(), err=io.StringIO()), 2)
+        self.assertEqual(review_block.main([], out=io.StringIO(), err=io.StringIO()), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

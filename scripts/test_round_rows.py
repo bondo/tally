@@ -28,11 +28,11 @@ def finding(fid, severity="minor", status="open", title="Something wrong"):
 
 
 def comment(cid, rnd, rng, found=(), verdict="changes_requested", session="session_r1", day="2026-12-01", assoc="OWNER",
-            prefix="", worker=True, created=True):
+            prefix="", worker=True, created=True, role="reviewer"):
     data = {"round": rnd, "reviewed_range": rng, "findings": list(found), "verdict": verdict}
     body = prefix + "\n```json\n" + json.dumps(data, indent=1) + "\n```\n"
     if worker:
-        body += "\nWORKER-RESULT\nstatus: done\nrole: reviewer\n" + (f"session: {session}\n" if session else "") + "pr: 7\n"
+        body += f"\nWORKER-RESULT\nstatus: done\nrole: {role}\n" + (f"session: {session}\n" if session else "") + "pr: 7\n"
     out = {"id": cid, "author_association": assoc, "body": body}
     if created:
         out["created_at"] = f"{day}T10:00:00Z"
@@ -185,6 +185,97 @@ class StatusTest(Base):
     def test_a_session_line_outside_the_worker_result_block_is_not_read(self):
         rows = self.rows([comment(11, 1, f"{R0}..{R1}", [], worker=False, prefix="session: session_wrong")])
         self.assertEqual(rows[1]["reviewer_session"], "")
+
+
+class PrimaryReviewerTest(Base):
+    """M1-246: the row names the primary reviewer's comment (R ids, or role reviewer / recheck-reviewer), not the first-posted one."""
+
+    def row(self, comments):
+        code, out, err = self.run_cli(comments, "--batch", "B")
+        self.assertEqual((code, err), (0, ""))
+        return out.splitlines()[2].split(",")  # date,batch,pr,round,session,base,head,...
+
+    def test_the_second_reviewer_posted_first_does_not_name_the_row(self):
+        s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01", "major")], session="session_s", day="2026-12-01", role="second-reviewer")
+        r = comment(12, 1, f"{R0}..{R2}", [finding("R1-01")], session="session_r", day="2026-12-02")
+        f = self.row([s, r])
+        self.assertEqual((f[0], f[4], f[5], f[6]), ("2026-12-01", "session_r", R0, R2))
+
+    def test_r_only(self):
+        self.assertEqual(self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r")])[4], "session_r")
+
+    def test_s_only_falls_back_to_the_first_comment(self):
+        s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="second-reviewer")
+        s2 = comment(12, 1, f"{R0}..{R2}", [finding("S1-02")], session="session_t", role="second-reviewer")
+        f = self.row([s, s2])
+        self.assertEqual((f[4], f[6]), ("session_s", R1))
+
+    def test_r_first_then_s(self):
+        r = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r")
+        s = comment(12, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="second-reviewer")
+        self.assertEqual(self.row([r, s])[4], "session_r")
+
+    def test_a_recheck_reviewer_without_findings_is_primary_by_role(self):
+        s = comment(11, 1, f"{R1}..{R2}", [], session="session_s", role="second-reviewer", verdict="ready_nits_only")
+        c = comment(12, 1, f"{R1}..{R2}", [], session="session_c", role="recheck-reviewer", verdict="ready_nits_only")
+        self.assertEqual(self.row([s, c])[4], "session_c")
+
+    def test_a_design_review_comment_is_never_primary(self):
+        d = comment(11, 1, f"{R0}..{R1}", [finding("D1-01")], session="session_d", role="design-reviewer")
+        r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r")
+        self.assertEqual(self.row([d, r])[4], "session_r")
+        self.assertEqual(self.row([d])[4], "session_d")  # only a design review: the first comment
+
+    def test_carried_older_r_ids_do_not_make_a_second_reviewer_primary(self):
+        s = comment(11, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed"), finding("S2-01")], session="session_s", role="second-reviewer")
+        r = comment(12, 2, f"{R1}..{R2}", [finding("R2-01")], session="session_r")
+        self.assertEqual(self.row([s, r])[4], "session_r")
+
+    def test_the_date_stays_the_first_comment_of_the_round(self):
+        s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", day="2026-12-01", role="second-reviewer")
+        r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r", day="2026-12-04")
+        self.assertEqual(self.row([s, r])[0], "2026-12-01")
+
+    def test_a_bulleted_worker_result_block_is_read(self):
+        """#918 round 1: the reviewer wrote `- session:` and `- role:` lines inside a fenced block; the row was empty."""
+        c = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], worker=False)
+        c["body"] += "\n```\nWORKER-RESULT\n- role: reviewer\n- pr: 7\n- session: session_bullet\n```\n"
+        self.assertEqual(self.row([c])[4], "session_bullet")
+
+    def test_a_bulleted_second_reviewer_posted_first_is_still_not_primary(self):
+        s = comment(11, 1, f"{R0}..{R1}", [], worker=False, verdict="ready_nits_only")
+        s["body"] += "\nWORKER-RESULT\n- role: second-reviewer\n- session: session_s\n"
+        r = comment(12, 1, f"{R0}..{R1}", [], worker=False, verdict="ready_nits_only")
+        r["body"] += "\nWORKER-RESULT\n- role: reviewer\n- session: session_r\n"
+        self.assertEqual(self.row([s, r])[4], "session_r")
+
+    def test_a_bullet_prefix_does_not_make_a_wrong_line_a_session(self):
+        c = comment(11, 1, f"{R0}..{R1}", [], worker=False)
+        c["body"] += "\nWORKER-RESULT\n- summary: session: session_x\n- session: =cmd\n"
+        self.assertEqual(self.row([c])[4], "")
+
+    def test_an_r_id_comment_with_no_readable_role_is_primary_by_its_ids(self):
+        s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="second-reviewer")
+        r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], worker=False)
+        r["body"] += "\nWORKER-RESULT\nsession: session_r\n"
+        self.assertEqual(self.row([s, r])[4], "session_r")
+
+    def test_a_second_reviewer_whose_role_says_reviewer_is_not_primary_by_role(self):
+        s = comment(11, 1, f"{R0}..{R1}", [finding("S1-01")], session="session_s", role="reviewer")
+        r = comment(12, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r")
+        self.assertEqual(self.row([s, r])[4], "session_r")
+        d = comment(13, 2, f"{R1}..{R2}", [finding("D2-01")], session="session_d", role="reviewer")
+        r2 = comment(14, 2, f"{R1}..{R2}", [finding("R2-01")], session="session_r2")
+        self.assertEqual(self.row([d, r2])[4], "session_r2")
+
+    def test_a_role_line_with_trailing_fields_still_reads_the_role(self):
+        """#915 round 3: `role: recheck-reviewer; task: M1-244; pr: #915`."""
+        s = comment(11, 1, f"{R1}..{R2}", [], session="session_s", role="second-reviewer", verdict="ready_nits_only")
+        c = comment(12, 1, f"{R1}..{R2}", [], session="session_c", role="recheck-reviewer; task: M1-244; pr: #915", verdict="ready_nits_only")
+        self.assertEqual(self.row([s, c])[4], "session_c")
+        x = comment(13, 2, f"{R1}..{R2}", [], session="session_x", role="reviewerish; task: x", verdict="ready_nits_only")
+        y = comment(14, 2, f"{R1}..{R2}", [], session="session_y", role="reviewer", verdict="ready_nits_only")
+        self.assertEqual(self.row([x, y])[4], "session_y")
 
 
 class SkipTest(Base):

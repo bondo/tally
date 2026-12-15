@@ -13,7 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
  * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is. [onAddItem] and
  * [onEditItem] (the id of the tapped row) are the item sheets' entries (M2-32); [onRename] gets the
- * list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2).
+ * list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and item count
+ * when "Delete list" is (LIST-04, M2-30.3).
  */
 @Composable
 fun OpenListRoute(
@@ -23,6 +24,7 @@ fun OpenListRoute(
     onAddItem: () -> Unit = {},
     onEditItem: (String) -> Unit = {},
     onRename: (String) -> Unit = {},
+    onDelete: (String, Int) -> Unit = { _, _ -> },
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -44,6 +46,7 @@ fun OpenListRoute(
         onAddItem = onAddItem,
         onShowOnlyMissing = model::showOnlyMissing,
         onRename = onRename,
+        onDelete = onDelete,
     )
 }
 
