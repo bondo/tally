@@ -47,6 +47,9 @@ from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = Path(__file__).resolve().parent.parent
 MARKER = re.compile(r"^\s*#\s*metrics:(\S*)\s*$")
 INT = re.compile(r"^(0|[1-9][0-9]*)$")  # ASCII digits only: \d would accept e.g. Arabic-Indic digits
@@ -458,7 +461,10 @@ def _load_comments(path):
         raise ValueError(f"{path}: not JSON ({e})") from None
     if not isinstance(data, list):
         raise ValueError(f"{path}: expected a JSON list of comments")
-    comments = [c for page in data for c in (page if isinstance(page, list) else [page])]
+    try:
+        comments = gh_pages.flatten(data)
+    except gh_pages.PageError as e:
+        raise ValueError(f"{path}: {e}") from None
     for c in comments:
         if not isinstance(c, dict) or not isinstance(c.get("body") or "", str):
             raise ValueError(f"{path}: every comment must be an object with a text body")
@@ -496,16 +502,19 @@ REPLACES = re.compile(r"\breplaces[ \t]+#(\d+)", re.IGNORECASE)
 
 
 def fetch_issue(number):
-    """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network."""
+    """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network: every comment page
+    through gh_pages, counted against the issue's own `comments` (M1-253)."""
     import subprocess
     repo = "{owner}/{repo}"
+
+    def gh(args):
+        return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True, timeout=300).stdout
+
     try:
-        body = subprocess.run(["gh", "api", f"repos/{repo}/issues/{number}", "--jq", ".body"], capture_output=True, text=True,
-                              check=True, timeout=120).stdout
-        pages = subprocess.run(["gh", "api", "--paginate", "--slurp", f"repos/{repo}/issues/{number}/comments?per_page=100"],
-                               capture_output=True, text=True, check=True, timeout=300).stdout
-        return body, [c for page in json.loads(pages) for c in (page if isinstance(page, list) else [page])]
-    except (OSError, subprocess.SubprocessError, ValueError) as e:
+        issue = json.loads(gh([f"repos/{repo}/issues/{number}"]))
+        comments = gh_pages.fetch(gh, f"repos/{repo}/issues/{number}/comments", expected=issue["comments"])
+        return issue["body"], comments
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, gh_pages.PageError) as e:
         raise ValueError(f"#{number}: cannot read the state issue ({str(e)[:100]})") from None
 
 
