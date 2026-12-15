@@ -6,6 +6,7 @@ import io
 import json
 import math
 import random
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -2397,6 +2398,30 @@ class UnrowedTests(unittest.TestCase):
             am.main(["unrowed", "--help"])
         for word in ("REPLY_JSON", "idle or completed", "running", "cost_usd", "?"):
             self.assertIn(word, out.getvalue())
+
+
+class FetchIssueTests(unittest.TestCase):
+    """fetch_issue reads the issue object, then every comment page through gh_pages, counted against the issue's own `comments` (M1-253)."""
+
+    def run_fetch(self, comments, count):
+        def run(argv, **kw):
+            path = argv[-1]
+            if "/comments" in path:
+                n = int(path.rsplit("page=", 1)[1])
+                return subprocess.CompletedProcess(argv, 0, json.dumps(comments[(n - 1) * 100 : n * 100]), "")
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"body": "the body", "comments": count}), "")
+
+        with mock.patch.object(subprocess, "run", side_effect=run):
+            return am.fetch_issue(5)
+
+    def test_every_page_is_read_and_counted(self):
+        comments = [{"id": i, "body": "x"} for i in range(230)]
+        body, got = self.run_fetch(comments, 230)
+        self.assertEqual((body, got), ("the body", comments))
+
+    def test_a_short_read_is_an_error_not_a_smaller_list(self):
+        with self.assertRaisesRegex(ValueError, "read 3 of 9"):
+            self.run_fetch([{"id": i, "body": "x"} for i in range(3)], 9)
 
 
 if __name__ == "__main__":
