@@ -121,12 +121,10 @@ class ItemSheetViewModel(
         val target = sheet.target as? ItemSheetTarget.Add ?: return
         val fields = state.valid(sheet, target.kind, now(), listItems) ?: return
         write {
-            val added = items.add(target.listId, fields)
+            val added = items.add(target.listId, fields, sheet.have)
             when {
                 added is ItemAdd.Added -> {
-                    state.change(
-                        listItems,
-                    ) { copy(name = "", releaseYear = "", reReleaseYear = "") }
+                    state.change(listItems) { copy(name = "", releaseYear = "", reReleaseYear = "", have = false) }
                 }
 
                 added == ItemAdd.ListFull -> {

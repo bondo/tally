@@ -294,7 +294,7 @@ lists stay tidy.
 **ITEM-01 Add an item.** As a user, I want to add an item with a name (and its years in a collection list), so that
 my list holds what I collect.
 * Given an open list I can see (mine, or shared with me: OQ-3), when I enter a name and confirm, then the item is in
-  the list and not checked. <!-- ac: ITEM-01.1 M2 -->
+  the list and not checked, unless I ticked "I have it" on the sheet (ITEM-01.10). <!-- ac: ITEM-01.1 M2 -->
 * Given a plain list, then the input asks only for a name; there are no year fields. <!-- ac: ITEM-01.2 M2 -->
 * Given a collection list, then the release year and the re-release year are optional (OQ-6), with the rules below. <!-- ac: ITEM-01.3 M2 -->
 * Given the name is empty, when I confirm, then no item is added. <!-- ac: ITEM-01.4 M2 -->
@@ -305,6 +305,9 @@ my list holds what I collect.
   rule between them, each only has to be in the valid range (OQ-19). <!-- ac: ITEM-01.7 M2 -->
 * Given I add several items in a row, then the input stays open for the next item. <!-- ac: ITEM-01.8 M2 -->
 * Given an item with that name is already in the list, when I add another with the same name, then it is saved; a quiet hint ("Already in this list") shows while typing (OQ-11). <!-- ac: ITEM-01.9 M2 -->
+* Given the add sheet, then it has the "I have it" box (ITEM-04.4), unchecked; when I add an item with it ticked, then the
+  item is saved as checked and counts in the list's progress, and the box is unchecked again for the next item while the
+  sheet stays open (ITEM-01.8). <!-- ac: ITEM-01.10 M2 -->
 
 **ITEM-02 Edit an item.** As a user, I want to fix an item's name (or years), so that a typo doesn't stay.
 * Given an item, when I change its name, or in a collection list its release year or re-release year (same rules as

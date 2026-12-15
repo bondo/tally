@@ -74,20 +74,25 @@ class FakeItems(
             open == null -> ItemAdd.Failed
             years != null -> ItemAdd.InvalidYears(years)
             CountedWrites.isFull(open.list.itemCount) -> ItemAdd.ListFull
-            else -> ItemAdd.Added(added(open, fields))
+            else -> ItemAdd.Added(added(open, fields, have))
         }
     }
 
     private fun added(
         open: OpenList.Open,
         fields: ItemFields,
+        have: Boolean,
     ): String {
         val now = next()
         val name = ListValidation.normalizedItemName(fields.name)
-        val item = ListItem("item$tick", name, false, fields.releaseYear, fields.reReleaseYear, uid, now, now, uid)
+        val item = ListItem("item$tick", name, have, fields.releaseYear, fields.reReleaseYear, uid, now, now, uid)
         stored.write(
             OpenList.Open(
-                open.list.copy(itemCount = open.list.itemCount + 1, updatedAt = now),
+                open.list.copy(
+                    itemCount = open.list.itemCount + 1,
+                    haveCount = open.list.haveCount + if (have) 1 else 0,
+                    updatedAt = now,
+                ),
                 open.items + item,
             ),
         )

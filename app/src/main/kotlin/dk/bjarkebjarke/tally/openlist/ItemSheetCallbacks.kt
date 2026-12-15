@@ -33,7 +33,7 @@ internal fun ItemSheetRoute(
     when (target) {
         is ItemSheetTarget.Add -> {
             AddItemSheet(
-                AddItemSheetState(fields, sheet.listFull),
+                AddItemSheetState(fields, sheet.listFull, sheet.have),
                 AddItemSheetActions(
                     calls.onName,
                     calls.onReleaseYear,

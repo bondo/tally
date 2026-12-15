@@ -5510,6 +5510,16 @@ notes = "Owner decision 7724857399 on #884/#910 (tooling review #937, proposal 6
 
 # slot 5
 [[task]]
+id = "M2-95"
+title = "Add item: the I have it box on the add sheet (ITEM-01.10)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-32.3", "M2-32.2", "M2-32"]
+notes = "Owner request in orchestrator #148's session (2026-12-15), issue #965 and decision comment 7749933155 on #910. ITEM-01.1 changed (a new item is unchecked unless the box is ticked) and ITEM-01.10 added; wireframes 07 and 23 notes and render show the box. The add sheet shows M2-32.4's box (shared HaveBox, label I have it / Jeg har den, ITEM-04.4), unchecked, reset to unchecked after each add while the sheet stays open (ITEM-01.8). Items.add takes have (default false) and passes it to the counted create, so itemCount and haveCount both count it; the rules already count a had create, no rules change. Compose tests in en and da, view model tests, an emulator test of a had create. Goldens of the add sheet regenerated in their own commit, kept local until a review round judges them (golden-update label). Overlap: M2-93 (#963) changes the same add sheet; take main in with a merge commit when it merges"
+
+[[task]]
 id = "M1-235"
 title = "Tooling: orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead age) and the check-in cadence"
 milestone = "M1"

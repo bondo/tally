@@ -87,6 +87,7 @@ internal fun AddItemSheet(
                 ItemFieldsActions(actions.onName, actions.onReleaseYear, actions.onReReleaseYear, actions.onAdd),
                 focus,
             )
+            HaveBox(state.have, actions.onHave)
             if (state.listFull) {
                 Text(
                     stringResource(R.string.item_sheet_full),

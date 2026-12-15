@@ -176,14 +176,14 @@ class FirestoreItems internal constructor(
         val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val created =
-            mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to false, CREATED_BY to uid) +
+            mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to have, CREATED_BY to uid) +
                 (CREATED_AT to NOW) + years(fields.releaseYear, fields.reReleaseYear)
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
             commits.commit(
                 listId,
-                checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)),
+                checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, have), null)),
                 created,
                 uid,
             )
