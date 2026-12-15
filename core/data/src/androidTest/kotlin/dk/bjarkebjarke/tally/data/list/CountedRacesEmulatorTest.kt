@@ -150,6 +150,13 @@ class CountedRacesEmulatorTest {
             assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
         }
 
+        /** Every denial classified, the first within [WAIT_MS], then each till none comes for [QUIET_MS]. */
+        suspend fun drained(): List<DeniedWrite> {
+            val got = mutableListOf(withTimeout(WAIT_MS) { kinds.receive() })
+            db.waitForPendingWrites().await()
+            while (true) got += withTimeoutOrNull(QUIET_MS) { kinds.receive() } ?: return got
+        }
+
         /**
          * The denials this phone's items told of, once there are [count]; with none, those so far, which after a
          * [classified] are all: a denial is told of before it is classified.
@@ -341,8 +348,9 @@ class CountedRacesEmulatorTest {
             // Bob ticks his: denied too, as his item is missing, and not "removed" (S1-02 of #667, M2-20.4.1).
             assertEquals(ItemTick.Queued, bob.items.setHave(listId, (adds.last() as ItemAdd.Added).id, true))
             // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, and his phone tells of the full list only.
+            // His tick is held, or, answered after the add's read-back, classified quietly: never told of.
             both.forEach { it.synced() }
-            bob.classified(DeniedWrite.ListFull)
+            assertEquals(listOf(DeniedWrite.ListFull), bob.drained().filter { it != DeniedWrite.ItemRemoved })
             val bobs = (adds.last() as ItemAdd.Added).id
             assertEquals(listOf(ItemDenial(listId, bobs, DeniedWrite.ListFull)), bob.toldOf(1))
             assertEquals(emptyList<ItemDenial>(), ann.toldOf())
