@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
@@ -172,6 +174,7 @@ class TwoClientSyncTest {
         try {
             compose.waitUntil(WAIT_MS, condition)
         } catch (expected: ComposeTimeoutException) {
+            // One line first: the ui job prints only the first lines of a failure message (a858bc9 lost A's read).
             val a =
                 runCatching {
                     runBlocking {
@@ -180,9 +183,16 @@ class TwoClientSyncTest {
                         ) { itemsA.open(listId).first { it !is OpenList.Loading } }
                     }
                 }
-            val screen = runCatching { compose.onRoot(useUnmergedTree = true).printToString(DUMP_DEPTH) }
+            val texts =
+                compose
+                    .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .map { it.config[SemanticsProperties.Text].joinToString("/") }
+            val state = scenario?.state
+            val tree = runCatching { compose.onRoot(useUnmergedTree = true).printToString(DUMP_DEPTH) }
             throw AssertionError(
-                "Timed out waiting for $what.\nB's screen: ${screen.getOrElse { "no tree: $it" }}\nA reads: $a",
+                "Timed out waiting for $what. A reads: $a | B texts: $texts | activity: $state\n" +
+                    "B's screen: ${tree.getOrNull()}",
                 expected,
             )
         }
