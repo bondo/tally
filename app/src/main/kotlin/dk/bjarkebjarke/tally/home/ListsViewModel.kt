@@ -10,6 +10,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListRows
+import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +32,7 @@ sealed interface ListsUiState {
     data class Loaded(
         val rows: List<ListRow>,
         val offline: Boolean = false,
+        val sort: ListSort = ListSort.LAST_OPENED,
     ) : ListsUiState
 }
 
@@ -43,10 +46,14 @@ class ListsViewModel
         me: CurrentMembership,
         details: HouseholdDetails,
         connectivity: ConnectivityUpdates,
+        private val sortStore: ListSortStore,
     ) : ViewModel() {
         val uiState: StateFlow<ListsUiState> =
             listsState(lists, lastOpened, me, details, connectivity)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        /** The user chose [sort] (LIST-01.6): kept on the device. */
+        fun sortBy(sort: ListSort) = sortStore.choice().let { sort }
     }
 
 private const val STOP_TIMEOUT_MS = 5_000L

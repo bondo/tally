@@ -12,10 +12,13 @@ import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
+import dk.bjarkebjarke.tally.list.DataStoreListSortStore
 import dk.bjarkebjarke.tally.list.ListModule
 import dk.bjarkebjarke.tally.list.lastOpenedDataStore
+import dk.bjarkebjarke.tally.list.listSortDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import java.util.UUID
@@ -44,6 +47,18 @@ object ListTestModule {
         DataStoreLastOpenedStore(
             lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
                 context.preferencesDataStoreFile("last_opened-${UUID.randomUUID()}")
+            },
+        )
+
+    @Provides
+    @Singleton
+    fun listSortStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): ListSortStore =
+        DataStoreListSortStore(
+            listSortDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("list_sort-${UUID.randomUUID()}")
             },
         )
 }

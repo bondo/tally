@@ -48,6 +48,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 
@@ -72,6 +73,7 @@ fun HomeScreen(
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
+    @Suppress("UNUSED_PARAMETER") onSort: (ListSort) -> Unit = {}, // justified: stub until the menu is built
 ) {
     val accountDescription = stringResource(R.string.account_open)
     Scaffold(
