@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -67,7 +66,7 @@ internal fun EditItemSheet(
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
+                .itemSheetInsets()
                 .padding(horizontal = Spacing.l)
                 .padding(bottom = Spacing.l),
             Arrangement.spacedBy(Spacing.s),
