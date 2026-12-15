@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -142,7 +145,7 @@ class ShareListDialogTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun offlineConfirmChangesNothingAndTheRouteSaysItNeedsAConnection() {
+    fun offlineConfirmChangesNothingAndTheOpenListsOwnHostSaysItNeedsAConnection() {
         val lists =
             FakeLists("sam", "h1").apply {
                 seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", null, Instant.EPOCH, Instant.EPOCH, 2, 0))
@@ -152,12 +155,48 @@ class ShareListDialogTest {
         val snackbar = SnackbarHostState()
         compose.setContent {
             TallyTheme(false) {
+                OpenListScreen(OpenListUiState.Loading, snackbar = snackbar)
                 ShareListRoute(model, "l1", snackbar)
-                androidx.compose.material3.SnackbarHost(snackbar)
             }
         }
         compose.onNodeWithText("Share").performClick()
         compose.onNodeWithText("This needs a connection").assertIsDisplayed()
         lists.all.single().sharedWith shouldBe null
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aMessageCutShortByLeavingTheListDoesNotComeBackOnTheNext() {
+        val model = ShareListViewModel(FakeLists("sam", "h1"), FakeConnectivity(online = false))
+        model.open("l1", ShareKind.Share, "Home")
+        val snackbar = SnackbarHostState()
+        var shown by mutableStateOf(true)
+        compose.setContent {
+            TallyTheme(false) {
+                if (shown) {
+                    OpenListScreen(OpenListUiState.Loading, snackbar = snackbar)
+                    ShareListRoute(model, "l1", snackbar)
+                }
+            }
+        }
+        compose.onNodeWithText("Share").performClick()
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        shown = false // the list is left while the snackbar shows
+        compose.waitForIdle()
+        model.uiState.value.message shouldBe null
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aBlankHouseholdNameStillGivesAReadableTitle() {
+        compose.setContent { TallyTheme(false) { ShareListDialog(ShareAsk(ShareKind.Share, ""), {}, {}) } }
+        compose.onNodeWithText("Share with your household?").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aBlankHouseholdNameStillGivesAReadableDanishTitle() {
+        compose.setContent { TallyTheme(false) { ShareListDialog(ShareAsk(ShareKind.Share, ""), {}, {}) } }
+        compose.onNodeWithText("Del med husstanden?").assertIsDisplayed()
     }
 }
