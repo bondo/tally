@@ -1,13 +1,16 @@
 package dk.bjarkebjarke.tally
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
+import dk.bjarkebjarke.tally.openlist.ShareKind
 import dk.bjarkebjarke.tally.start.StartUiState
 
 // Tests that do not look at a callback pass these explicitly: the screens have no no-op defaults (M2-89, bug #945).
@@ -34,7 +37,9 @@ fun OpenListScreenNoOps(
     onShowOnlyMissing: (Boolean) -> Unit = {},
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
+    onShare: (ShareKind, String) -> Unit = { _, _ -> },
     offline: Boolean = false,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) = OpenListScreen(
     state,
     onBack,
@@ -44,8 +49,10 @@ fun OpenListScreenNoOps(
     onShowOnlyMissing,
     onRename,
     onDelete,
+    onShare,
     modifier,
     offline,
+    snackbar,
 )
 
 @Composable

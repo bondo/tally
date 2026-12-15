@@ -60,7 +60,7 @@ class CreateListNavigationTest {
                     id,
                     onBack,
                     ->
-                    OpenListRoute(openModel, id, ItemSheetViewModel(items), onBack, {}, { _, _ -> })
+                    OpenListRoute(openModel, id, ItemSheetViewModel(items), onBack, {}, { _, _ -> }, { _, _ -> })
                 },
             )
         }

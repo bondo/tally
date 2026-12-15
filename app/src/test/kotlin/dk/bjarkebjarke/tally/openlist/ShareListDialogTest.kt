@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -57,7 +58,7 @@ class ShareListDialogTest {
     ) {
         compose.setContent {
             TallyTheme(false) {
-                OpenListScreen(
+                OpenListScreenNoOps(
                     OpenListUiState.Loaded(
                         "Board games",
                         ListKind.PLAIN,
@@ -155,7 +156,7 @@ class ShareListDialogTest {
         val snackbar = SnackbarHostState()
         compose.setContent {
             TallyTheme(false) {
-                OpenListScreen(OpenListUiState.Loading, snackbar = snackbar)
+                OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
                 ShareListRoute(model, "l1", snackbar)
             }
         }
@@ -174,7 +175,7 @@ class ShareListDialogTest {
         compose.setContent {
             TallyTheme(false) {
                 if (shown) {
-                    OpenListScreen(OpenListUiState.Loading, snackbar = snackbar)
+                    OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
                     ShareListRoute(model, "l1", snackbar)
                 }
             }

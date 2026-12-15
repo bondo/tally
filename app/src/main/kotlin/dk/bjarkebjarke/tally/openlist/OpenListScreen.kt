@@ -91,9 +91,9 @@ fun OpenListScreen(
     onShowOnlyMissing: (Boolean) -> Unit,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
+    onShare: (ShareKind, String) -> Unit,
     modifier: Modifier = Modifier,
     offline: Boolean = false,
-    onShare: (ShareKind, String) -> Unit = { _, _ -> },
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val loaded = state as? OpenListUiState.Loaded
@@ -452,6 +452,7 @@ private fun OpenListScreenPreview() {
             onShowOnlyMissing = {},
             onRename = {},
             onDelete = { _, _ -> },
+            onShare = { _, _ -> },
         )
     }
 }

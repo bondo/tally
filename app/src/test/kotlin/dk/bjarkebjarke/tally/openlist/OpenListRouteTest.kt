@@ -82,7 +82,7 @@ class OpenListRouteTest {
                     _,
                     _,
                     ->
-                })
+                }, onShare = { _, _ -> })
             }
         }
 
@@ -249,7 +249,7 @@ class OpenListRouteTest {
                     _,
                     _,
                     ->
-                })
+                }, onShare = { _, _ -> })
             }
         }
         compose.waitForIdle()
@@ -277,7 +277,7 @@ class OpenListRouteTest {
                         _,
                         _,
                         ->
-                    })
+                    }, onShare = { _, _ -> })
                 }
             }
         }
@@ -330,7 +330,7 @@ class OpenListRouteTest {
                     _,
                     _,
                     ->
-                }, changingConfigurations = { true })
+                }, onShare = { _, _ -> }, changingConfigurations = { true })
             }
         }
         compose.waitForIdle()
@@ -355,7 +355,7 @@ class OpenListRouteTest {
                         _,
                         _,
                         ->
-                    })
+                    }, onShare = { _, _ -> })
                 }
             }
         }
@@ -379,7 +379,7 @@ class OpenListRouteTest {
                     _,
                     _,
                     ->
-                }, offline = offline)
+                }, onShare = { _, _ -> }, offline = offline)
             }
         }
         compose.waitForIdle()
