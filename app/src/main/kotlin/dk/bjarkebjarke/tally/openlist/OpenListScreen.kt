@@ -61,6 +61,7 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -75,7 +76,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. Nothing is drawn while [state] is not
  * loaded: the item sheets (M2-32) are another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
- * hides every item says "You have them all".
+ * hides every item says "You have them all". [offline] shows the offline banner above the summary (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +90,7 @@ fun OpenListScreen(
     onShowOnlyMissing: (Boolean) -> Unit = {},
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
+    offline: Boolean = false,
 ) {
     val loaded = state as? OpenListUiState.Loaded
     Scaffold(
@@ -125,6 +127,7 @@ fun OpenListScreen(
             Box(Modifier.fillMaxSize().padding(padding))
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
+                if (offline) OfflineBanner()
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                 Header(loaded, onShowOnlyMissing)
                 if (loaded.empty) {

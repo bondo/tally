@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -41,6 +42,7 @@ sealed interface OpenListUiState {
 
     /**
      * [rows] are in the ITEM-05 order, only the unchecked ones while [onlyMissing]; [progress] counts all items.
+     * [items]: all of them, in listener order, for the add and edit sheets' duplicate hint (M2-32).
      * [empty]: the list has no items at all (the filter hiding every item is not empty).
      */
     data class Loaded(
@@ -51,6 +53,11 @@ sealed interface OpenListUiState {
         val rows: List<ListItem>,
         val onlyMissing: Boolean,
         val empty: Boolean,
+        val items: List<ListItem> = rows,
+        /** The signed-in user created the list: only they may stop sharing it (OQ-2). */
+        val mine: Boolean = false,
+        /** The user's household name; null while in none (OQ-20), blank until it is read. */
+        val household: String? = null,
     ) : OpenListUiState
 }
 
@@ -138,6 +145,14 @@ class OpenListViewModel(
             if (user == null) {
                 flowOf(OpenListUiState.Loading)
             } else {
+                val hid = user.householdId
+                val householdName =
+                    hid?.let {
+                        details
+                            .household(it)
+                            .map { h -> (h as? HouseholdState.Live)?.name.orEmpty() }
+                            .onStart { emit("") } // rows at once (offline, no cached household doc); the name fills in
+                    } ?: flowOf(null)
                 val names =
                     user.householdId?.let { hid ->
                         details
@@ -145,7 +160,9 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
-                combine(open, names, missingOnly) { read, byUid, only -> state(read, user.uid, byUid, only) }
+                combine(open, names, missingOnly, householdName) { read, byUid, only, home ->
+                    state(read, user.uid, byUid, only).withHousehold(read, user.uid, home)
+                }
             }
         }
     }
@@ -175,10 +192,22 @@ class OpenListViewModel(
                     rows = if (only) onlyMissing(sorted) else sorted,
                     onlyMissing = only,
                     empty = read.items.isEmpty(),
+                    items = read.items,
                 )
             }
         }
 }
+
+private fun OpenListUiState.withHousehold(
+    read: OpenList,
+    myUid: String,
+    household: String?,
+): OpenListUiState =
+    if (this is OpenListUiState.Loaded && read is OpenList.Open) {
+        copy(mine = read.list.createdBy == myUid, household = household)
+    } else {
+        this
+    }
 
 private const val STOP_TIMEOUT_MS = 5_000L
 

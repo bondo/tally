@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
+import dk.bjarkebjarke.tally.domain.connectivity.offlineBanner
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -27,6 +29,7 @@ sealed interface ListsUiState {
 
     data class Loaded(
         val rows: List<ListRow>,
+        val offline: Boolean = false,
     ) : ListsUiState
 }
 
@@ -39,9 +42,10 @@ class ListsViewModel
         lastOpened: LastOpenedStore,
         me: CurrentMembership,
         details: HouseholdDetails,
+        connectivity: ConnectivityUpdates,
     ) : ViewModel() {
         val uiState: StateFlow<ListsUiState> =
-            listsState(lists, lastOpened, me, details)
+            listsState(lists, lastOpened, me, details, connectivity)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
     }
 
@@ -49,7 +53,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
  * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change of
- * the lists, the household's members, who is signed in or the last-opened times.
+ * the lists, the household's members, who is signed in, the last-opened times or whether the phone is offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun listsState(
@@ -57,6 +61,7 @@ private fun listsState(
     lastOpened: LastOpenedStore,
     me: CurrentMembership,
     details: HouseholdDetails,
+    connectivity: ConnectivityUpdates,
 ): Flow<ListsUiState> =
     me.current().flatMapLatest { user ->
         if (user == null) {
@@ -69,8 +74,10 @@ private fun listsState(
                         .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                         .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                 } ?: flowOf(emptyMap())
-            combine(lists.overview(), names, lastOpened.times()) { visible, byUid, opened ->
-                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid))
+            // No banner until the first report (SYNC-01).
+            val offline = offlineBanner(connectivity.updates()).onStart { emit(false) }
+            combine(lists.overview(), names, lastOpened.times(), offline) { visible, byUid, opened, off ->
+                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid), off)
             }
         }
     }

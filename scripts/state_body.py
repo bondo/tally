@@ -22,6 +22,8 @@ Usage:
       into the row with the same `id` / `name` (a new row is added; it must then carry its mandatory fields); `{"id": ID, "remove": true}`
       (a branch: `{"name": B, "remove": true}`) drops a row and a null clears a field that has
       no null value of its own (`"note": null`).
+      A list in a row (tasks, in_review, tags) must keep every item the row has: an edit (a null too) that would drop one is refused (M1-250); add
+      `"replace": true` to the row to replace the list (the flag is not stored). To add, send the old items and the new one.
       A claim is {"sessions": [{"id": ID, "tasks": ["M1-9"]}]}, a task in review {"branches": [{"name": B, "in_review": ["M1-9"]}]}.
       The one gap left is the instant between the second read and the PATCH: GitHub has no conditional write for an issue body.
 
@@ -437,10 +439,20 @@ def merge_rows(rows: Any, patches: Any, field: str) -> list[Any]:
                 raise StateError([f"{field}[{i}]: no such {field[:-1]} {p[key]} to remove"])
             out.remove(row)
             continue
+        replace = p.get("replace")
+        if "replace" in p and (replace is not True or row is None):
+            raise StateError([f"{field}[{i}]: replace: true goes with an existing row to edit (got {json.dumps(replace)})"])
         if row is None:
             row = {}
             out.append(row)
         for k, v in p.items():
+            if k == "replace":
+                continue
+            if (isinstance(v, list) or v is None) and isinstance(row.get(k), list) and not replace:
+                dropped = [x for x in row[k] if x not in (v or [])]
+                if dropped:
+                    raise StateError([f"{field}[{i}]: {k} would drop {', '.join(map(str, dropped))} from {p[key]}; send the whole list "
+                                      "with them kept, or add replace: true to replace it"])
             if v is None and k not in NULLABLE_ROW_FIELDS:
                 row.pop(k, None)
             else:

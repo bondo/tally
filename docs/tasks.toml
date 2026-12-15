@@ -3147,13 +3147,23 @@ notes = "Split from M2-20.2 before review (section 7.1). area:sync-merge. Items.
 
 [[task]]
 id = "M2-20.4"
-title = "Data: items 2, after a denied item write 2: the replay of later changes once a denied create's item exists again (part 5 of M2-20)"
+title = "Data: items 2, after a denied item write 2: the replay of later changes once a denied create's item exists again, domain half (part 5 of M2-20)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.2", "M2-20.2.1"]
+notes = "Split before review (section 7.1, about 610 counted lines in full): #926 holds the domain half, DeniedCreates (core/domain list/DeniedCreates.kt: a tick or edit denied while the last own create of its item noted before it is denied is held, given back in order once the item exists, dropped with a lost create, after which ItemRemoved is quiet for the changes made before the loss) and CountedWrites.replay (the held changes planned one after the other on the server's item), with table and property tests; ItemCommits' use of it and the emulator tests are M2-20.4.1. Original notes: Split from M2-20.2 in R1 of #822 (R1-03). area:sync-merge. On M2-20.2's per-item record: a create is superseded only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, plan all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included (DeniedWrite.Superseded, CountedWrites.kt); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). Emulator tests with M2-20.1's second phone: a Rejected Undo with a later tick and an edit, both landing once the resend creates the item; another phone's restore before this phone's later tick; no 'item removed' for them. About 300 changed lines"
+
+[[task]]
+id = "M2-20.4.1"
+title = "Data: items 2, after a denied item write 3: ItemCommits holds a denied create's later ticks and edits and replays them once its item exists (part 6 of M2-20)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20.2", "M2-20.2.1"]
-notes = "Split from M2-20.2 in R1 of #822 (R1-03). area:sync-merge. On M2-20.2's per-item record: a create is superseded only by a later delete, so a Rejected Undo with a later tick or edit is resent; once the item exists again, whether by that resend or by another phone's restore, plan all of this client's later ticks and edits of it again on the server state, in order, Superseded ones included (DeniedWrite.Superseded, CountedWrites.kt); denials of an item whose own create from this client was denied show no 'this item was removed' (S1-02, R2-05, R3-01, R4-01 on #667). Emulator tests with M2-20.1's second phone: a Rejected Undo with a later tick and an edit, both landing once the resend creates the item; another phone's restore before this phone's later tick; no 'item removed' for them. About 300 changed lines"
+depends_on = ["M2-20.4"]
+notes = "Split from M2-20.4 before review (section 7.1). area:sync-merge. ItemCommits uses M2-20.4's DeniedCreates: commit notes each create (sent) and each tick or edit (updateSent; FirestoreItems' Save names the edit's fields, ItemChange.Edit.fields = ItemSavePlan.changed); a create's denial is noted before its read-back (denied); a denied tick or edit is held (updateDenied: no read-back, not classified) or quiet (an ItemRemoved not told of); a create whose commit succeeds, or whose denial classifies Benign, gives back what it held (back: the changes, less what a tick or edit queued after the create sets again; an edit's fields map keeps only the fields of its given-back Edit), which CountedWrites.replay plans on the created or server have and queues in order as resends (sends + 1), for the same user on the same instance; a create not resent, a failed or skipped read-back, or a commit failing otherwise is lost (gone). The transaction read-back becomes an internal FirestoreSession.serverView, which a held read-back in the tests calls. Emulator tests in CountedRacesEmulatorTest: a Rejected Undo (L5, a removed adder) with a later Save of a name and 'I have it', both landing on its resend; another phone's restore before this phone's held edit and tick are replayed (rules that deny every write, a held read-back: the Undo is Benign, both land in order); the ListFull race with the 2,001st add ticked tells of ListFull only (S1-02 of #667). A first version of all of it, failing tests first, is in M2-20.4's PR at commits d50392a (tests) and 97344f8 (code) (git fetch origin pull/926/head), written before the self-review's API change (updateSent, the changes given back, Edit.fields), so it needs those. About 270 changed lines"
 
 [[task]]
 id = "M2-21"
@@ -3409,7 +3419,7 @@ notes = "Split from M2-31 before review. The empty list (ITEM-05.5): title, body
 id = "M2-32"
 title = "Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-19.1", "M2-19.1.1", "M2-32.1", "M2-32.2", "M2-32.3", "M2-32.4"]
@@ -3482,18 +3492,48 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+depends_on = ["M2-30.2", "M2-34.1"]
+notes = "Split before review (orchestrator, section 7.1; 578 counted lines): M2-34.1 has the view model; this part is the menu entries, the two confirmations, the offline message, strings and tests. List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
+
+[[task]]
+id = "M2-34.1"
+title = "Share and stop sharing: view model and the open list's household and creator state (VIS-02, VIS-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
 depends_on = ["M2-30.2"]
-notes = "List menu: share (disabled with the household message when in none, OQ-20), confirm, needs a connection (wireframe 33); stop sharing only for the creator, confirm. Compose tests per criterion, goldens"
+notes = "Split from M2-34 (part 1): ShareListViewModel (confirm runs Lists.share or stopSharing through Connectivity.whenOnline, SYNC-03; message once) and the open list state's mine and household fields, with tests. The UI is M2-34"
 
 [[task]]
 id = "M2-35"
 title = "Offline banner (SYNC-01, OQ-14; wireframe 06)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31"]
-notes = "From snapshot metadata (isFromCache, hasPendingWrites) and the connectivity helper; the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens"
+notes = "Shipped in PR #918 as planned except the source: shown while the phone is offline, from the connectivity helper only (planned: also snapshot metadata isFromCache and hasPendingWrites; split to M2-35.1, see M2.md L14); the banner text only, no counter (M2.md L14, #198 item 5); en and da. Compose tests, goldens. The MainActivity to OpenListRoute wiring test is M2-35.2"
+
+[[task]]
+id = "M2-35.1"
+title = "Offline banner 2: keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-35"]
+notes = "Split from M2-35 (PR #918, review R1-01, R2-02). M2-35 shows the bar only while the phone is offline. Wireframe 06 says the bar goes away when everything is sent, and the M2-35 note planned snapshot metadata (isFromCache, hasPendingWrites): after the network is back, writes can still be pending, and a validated network with Firestore unreachable shows no bar. Needs hasPendingWrites as a flow (UnsentChanges is a polled flag for the sign-out wording, L19): the list and item listeners report into a flow that the banner's view models combine with the connectivity state, one source for both screens. No counter (L14). The bar text says Offline, so decide with the owner whether the pending-while-online case needs its own wording before this starts. Test first: the bar stays after the network returns while a write is pending and goes when it is sent; no bar online with nothing pending; the Lists and open-list screens agree"
+
+[[task]]
+id = "M2-35.2"
+title = "Offline banner 3: the open-list banner through MainActivity (SYNC-01)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-35"]
+notes = "Split from M2-35 (PR #918, review R1-03). Test-only: a Hilt wiring test of the real activity (HomeAvatarWiringTest style) with the bound FakeConnectivity offline and fake Lists, Items, LastOpenedStore, CurrentMembership and HouseholdDetails (HouseholdModule and ListModule are uninstalled, so the test binds what the activity needs from them) with one list; open it and assert the offline banner; online: the banner is gone; negative: deleting the offline argument at the route call in MainActivity fails it. About 150 changed lines"
 
 [[task]]
 id = "M2-50"
@@ -3932,8 +3972,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
-depends_on = ["M2-20.4"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4 (M2-20 to M2-20.4) so the item writes are final. About 350 changed lines"
+depends_on = ["M2-20.4.1"]
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines"
 
 [[task]]
 id = "M2-77"
@@ -4102,7 +4142,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-21", "M2-21.1", "M2-21.1.1", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-25.1", "M2-25.2", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-20.4.1", "M2-21", "M2-21.1", "M2-21.1.1", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-25.1", "M2-25.2", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -4981,6 +5021,26 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M1-250"
+title = "Tooling: state_body.py apply keeps existing claims: a list edit that drops items is refused unless the row says replace: true"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling review #937 M3 and proposal 3 (owner decision 7724857399 on #910): merge_rows replaced list fields, so a claim edit dropped earlier tasks or in_review. A row list edit now must keep every earlier item, or carry replace: true. Module doc updated; ORCHESTRATION section 3 describes apply without edit syntax, so unchanged"
+
+[[task]]
+id = "M2-90"
+title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, and no acceptance line of LIST-01 asked for it, so no test caught it (M2-88 fixes the wiring, M2-89 adds the compile gate). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Risk class C. Normal env, docs/product/stories.md only (plus one trace tag, below): product doc, so the PR is owner-only and merges through the approver (ORCHESTRATION 1.1, 7.5). Add under LIST-01, after LIST-01.4, the line `* Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->` (docs/TESTING.md section 5: the next number in order, never a reused one; on 2026-12-15 LIST-01 ends at .4). Nothing else in the stories text changes. trace_check.py check passes (M2 is open, so an untraced line is no error). M2-88's navigation test (app/src/test/kotlin/dk/bjarkebjarke/tally/home/OpenListTapNavigationTest.kt, merged in #947) has no trace tag, and trace_check rejects a tag naming LIST-01.5 before this line exists (review R1-03 on #946), so this PR adds `// trace: M2-88 LIST-01.5` on that test's class. About 6 changed lines"
+
+[[task]]
 id = "M1-230"
 title = "Tooling: tasks.py drift checks owner-task issues: one open [owner] <id>: issue with owner-todo per ready owner task, and the title id and the issue field agree"
 milestone = "M1"
@@ -5041,6 +5101,17 @@ depends_on = []
 notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
 
 # slot 1
+[[task]]
+id = "M2-91"
+title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+pr = 952
+notes = "Follow-up #928 (four ui-job failures of aDeniedReadBackAnsweredForTheSameUserTellsOfTheLostListOnce, expected [ItemDenial(..., AccessLost)] but was []; owner priority 7730767085). A late collector, not a lost event: ItemCommits emits the denial before it classifies, but heldReadBack's collector ran on the runBlocking loop, so when the main thread classified before the test waited, the receive did not suspend and telling.cancel() took the collector's queued turn. Failing test first: heldReadBack waits for the classification on a blocking queue, pinning that order. Fix: the collector runs on Dispatchers.Unconfined (in the emit); assertion unchanged, no retry or longer wait. area:sync-merge. Caused by: #912"
+
 [[task]]
 id = "M1-231"
 title = "Tooling: scripts/round_rows.py writes the metrics:round rows and the PR review table from the findings comments, run by the sweep's archive mode"
@@ -5110,6 +5181,16 @@ risk = "high"
 depends_on = []
 notes = "Found in M2-14 (#794). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Every rules suite in firebase/test calls initializeTestEnvironment in beforeAll with Jest's default 5,000 ms timeout (jest.config.cjs sets none). In two scripts/verify.sh runs on #794 a suite failed whole with 'Exceeded timeout of 5000 ms for a hook' at that call (spike, invites and items in one run; unshare in another), while the fuzz-mutant suites ran beside it under --maxWorkers=3; no test body ran. Jest's default sequencer runs a suite whose last run failed first, beside the two longest fuzz-mutant suites, which load a new rule set for every mutant on a cold emulator, so locally one failure repeats run after run (twice on #794 until its perf-cache entry in Jest's cacheDirectory was deleted; CI starts without one). Fix so a slow emulator start cannot fail a suite: a longer timeout for the setup hook of every suite (jest.config.cjs or each beforeAll), never shorter, with no fuzz case or RUNS lowered. Test first, failing before the change: a check that every test file's beforeAll that calls initializeTestEnvironment gets the longer timeout, with negative cases (a file without it). Changes the rules tests, so label area:security-rules (docs/PLAN.md 9.1). About 50 changed lines"
 
+[[task]]
+id = "M1-251"
+title = "Round blocks count only from reviewer roles; one WORKER-RESULT parser and session-id regex in findings.py (#937 M2, m1)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7724857399 on #937. findings.py accepts a round block only from a comment whose WORKER-RESULT role is a reviewer role; approve_facts head coverage uses the primary reviewer only; orch_wake, spawn_msg, review_block and round_rows read the one parser and session regex. merge_ready.py LOW_RISK_NOTE_RE unchanged. Tooling, scripts"
+
 # slot 2
 [[task]]
 id = "M1-232"
@@ -5170,6 +5251,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-229"]
 notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (tasks.py drift on the fetched files), but the orchestrator card (agents/prompts/orchestrator-card.md) step 4 still says `drift` stays as written and runs `review` and `drift` by hand. The card is a process file: only a session started with TALLY_TASK=tooling may edit it. Change that one sentence to say the wake digest's `## Drift` section carries drift (an unavailable section is a PROBLEM line, never no drift), and keep the by-hand run only for a digest whose Drift section is not available. Test-first where a check reads the card (test_orchestrator_skill.py or prompt_rules, if either covers it). Environment: tooling. Profile implementer-sonnet. About 10 changed lines"
+
+[[task]]
+id = "M1-252"
+title = "Tooling: guard hardening: protect ~/.claude, config.worktree, extensions.* and core.hooksPath; deny send-pack, checkout-index -f and worktree remove --force; follow the branch after a switch on one line; explicit hook timeout, onFailure block and a matcher pin test (#937 M5)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ (also through a parent directory: cp, mv, rsync, install, tar -C, unzip -d into ~) and the config.worktree files are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, git clone and worktree targets are checked against ~/.claude and git internals, and the branch that a git switch, checkout, branch -m or symbolic-ref earlier on the same line moves to is read per repository by the push and reset checks. .claude/settings.json: an explicit timeout on every hook and onFailure block on the PreToolUse guard (test_settings_hooks.py pins them with the matcher). Fix round 1 of #942 added onFailure, the repository key and the parent-directory and clone checks; about 540 changed lines, over the 400 guideline because the guard and its tests are one concern. Accepted residuals (R2-01 to R2-06 of #942, the hook is a tripwire): abbreviated --force-create=, symbolic-ref -m, rebase onto a branch, writing HEAD in the git dir, tar option clusters with -C, implicit clone destinations. Tooling env, process files; touches .claude/settings.json: owner merge"
 
 # slot 3
 [[task]]
@@ -5401,7 +5492,7 @@ notes = "Owner decision 7695898772 item 1 on #910: GitHub's auto-close of issues
 id = "M1-235"
 title = "Tooling: orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead age) and the check-in cadence"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-231", "M1-232", "M1-233", "M1-234"]
@@ -5677,6 +5768,16 @@ notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alo
 
 # slot 8
 [[task]]
+id = "M2-88"
+title = "Fix: a tap on a list in the Lists screen opens it (bug #945)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: TallyApp's StartStep.Home entry did not pass onOpenList to HomeScreen, so a row tap ran the default {}; only a just-created list opened. Now onOpenList = { openedList = it }; test OpenListTapNavigationTest (tap opens the list, Back returns, no tap opens nothing). No golden changes. Caused by: #749"
+
+[[task]]
 id = "M1-248"
 title = "Tooling: state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a session row may leave out expects and checked, so the state body grows more slowly"
 milestone = "M1"
@@ -5748,6 +5849,26 @@ depends_on = ["M1-214"]
 notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
 
 # slot 9
+[[task]]
+id = "M1-249"
+title = "Tooling: findings.open_above_nit(): open and disputed findings block approve_facts (incl. --low-risk), defer and orch_wake"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling review #937 M1 and proposal 1 (owner decision 7724857399 on #910). One findings.open_above_nit() (open and disputed, above nit, not deferred) used by approve_facts.py, defer.py and orch_wake.py, with failing tests first for a disputed major. merge_ready.py is not touched. Environment: normal. Profile implementer-sonnet"
+
+[[task]]
+id = "M2-89"
+title = "Screen callbacks without no-op defaults, and an architecture test that rejects `on...: () -> Unit = {}` on app composables (bug #945)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-88"]
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, because TallyApp's Home entry never passed HomeScreen's onOpenList, whose default `{}` compiled silently (M2-88 fixes the wiring). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Depends on M2-88 (#947). Risk class B. Normal env, app code and an architecture test, no golden changes. Commit 1, the test (failing on main): a new rule in core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture (ArchitectureRules.kt plus a test beside UiNoRawValuesTest) that reports file:line for every @Composable function under app/src/main whose function-typed parameter named `on[A-Z]...` has a no-op default (`= {}`, `= { _ -> }`, `= { _, _ -> }`). Negative cases on fixtures: each of the three no-op forms is reported; a default on a non-@Composable function, a default on a parameter not named on[A-Z] (onboarding, `on: () -> Unit`), a non-empty default lambda and a parameter with no default are not; a reported line with `// justified: <reason>` (the guard's three-word rule) on it is allowed, one without a reason is not; the real sources scan more than one file. Commit 2: drop the defaults that the test reports in the production composables (on 2026-12-15: TallyApp, both overloads, onInviteClose, onAcknowledgeNotice, onDismissTransferFirst, onCreateList; HomeScreen onCreateList, onOpenList, onHousehold; OpenListScreen onBack, onSetHave, onEditItem, onAddItem, onShowOnlyMissing, onRename, onDelete; OpenListRoute onRename, onDelete; VerifyEmailRoute onSignedOut) so a missing callback at the TallyApp or MainActivity call site fails to compile; MainActivity already passes its own. The same for the on-named defaults of the screens' action bundles AccountActions, ExportActions and household ManageActions (data classes: not under the rule, removed by hand), and for the parameters that hold a bundle, so a caller that leaves one out fails to compile instead of getting a no-op bundle (review R1-01 on #946): AccountScreen deleteActions (`= DeleteAccountActions({}, {}, {}, {}, {}, {})`) and exportActions (`= ExportActions()`), HouseholdActions manage (`= ManageActions()`) and the stateless TallyApp's finishActions (`= NoDeleteAccountActions`; the stateful overload already passes the view model's). None of them may become an explicit no-op default such as `= ExportActions({}, {}, {}, {})`. Tests and previews pass explicit lambdas; a test-only TallyApp wrapper that passes no-ops keeps the 40-odd TallyApp test calls small. TallyApp's composable slots (household, join, createList, openList, changePassword) are not on-named and keep their defaults. Trace tag `trace: M2-89` on the rule test. About 390 changed lines (the bundle parameters add about 20 test call sites: AccountScreen 9, HouseholdActions 11); above 400 before round 1, split the action bundles and the parameters that hold them into M2-89.1"
+
 [[task]]
 id = "M1-229"
 title = "Tooling: tasks.py followups reports unlabelled follow-ups when the total and the severity sum differ, and orch_wake.py runs drift"

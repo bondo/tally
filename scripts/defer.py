@@ -52,9 +52,8 @@ class Refused(Exception):
 
 
 def open_ids(history, links):
-    """Finding id -> latest record, for the findings still open: open, or disputed until the reviewer withdraws it (FOLLOW-UPS 2)."""
-    latest = findings.latest_findings(history)
-    return {fid: f for fid, f in latest.items() if f.get("status") in ("open", "disputed") and not findings.is_deferred(f, fid, links)}
+    """Finding id -> latest record, for the findings still open above nit: open, or disputed until the reviewer withdraws it (FOLLOW-UPS 2)."""
+    return findings.open_above_nit(findings.latest_findings(history), links)
 
 
 def issue_links(issues, number):
@@ -115,7 +114,7 @@ def issue_body(rec, number, batch, why, fix, target, owner_ok, decider):
     return "\n".join([
         f"**Finding:** {rec['id']} ({rec['severity']}, area: {rec.get('area', 'general')})",
         f"**Where:** `{where}`",
-        f"**Source:** PR #{number}, review round {round_rows.round_of(rec['id'])}, batch {batch}",
+        f"**Source:** PR #{number}, review round {findings.round_of(rec['id'])}, batch {batch}",
         f"**Problem:** {problem}",
         f"**Why deferred:** not small: {why[0]}; acceptance criteria and tests do not depend on it: {why[1]}; not a regression of this PR: {why[2]}"
         + (f"; reviewer: {rec['recommend_reason']}" if rec.get("recommend_reason") else ""),

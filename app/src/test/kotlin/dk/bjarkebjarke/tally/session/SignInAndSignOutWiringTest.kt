@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
@@ -77,6 +78,10 @@ class SignInAndSignOutWiringTest {
     @BindValue
     @JvmField
     val connectivity: Connectivity = network
+
+    @BindValue
+    @JvmField
+    val connectivityUpdates: ConnectivityUpdates = network
 
     @BindValue
     @JvmField

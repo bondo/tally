@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
+import round_rows  # noqa: E402  # justified: must follow the sys.path insert above
 import spawn_msg  # noqa: E402  # justified: must follow the sys.path insert above
 
 R0, R1, R2 = "bbbbbbb", "1111111", "2222222"
@@ -20,11 +21,11 @@ def finding(fid, severity="minor", status="open", title="Something wrong"):
     return {"id": fid, "severity": severity, "title": title, "status": status}
 
 
-def comment(cid, rnd, rng, found=(), verdict="changes_requested", session="session_r1", prefix="", assoc="OWNER", created=True, worker=True):
+def comment(cid, rnd, rng, found=(), verdict="changes_requested", session="session_r1", prefix="", assoc="OWNER", created=True, worker=True, role="reviewer"):
     data = {"round": rnd, "reviewed_range": rng, "findings": list(found), "verdict": verdict}
     body = prefix + "\n```json\n" + json.dumps(data, indent=1) + "\n```\n"
     if worker:
-        body += "\nWORKER-RESULT\nstatus: done\nrole: reviewer\n" + (f"session: {session}\n" if session else "") + "pr: 7\n"
+        body += f"\nWORKER-RESULT\nstatus: done\nrole: {role}\n" + (f"session: {session}\n" if session else "") + "pr: 7\n"
     out = {"id": cid, "author_association": assoc, "body": body}
     if created:
         out["created_at"] = "2026-12-01T10:00:00Z"
@@ -106,11 +107,98 @@ class SkipTest(unittest.TestCase):
         self.assertEqual(findings.rounds([]), [])
 
     def test_a_session_line_outside_the_worker_result_is_not_read(self):
-        got = findings.rounds([comment(11, 1, f"{R0}..{R1}", [], worker=False, prefix="session: session_wrong")], strict=True)
+        got = findings.rounds([comment(11, 1, f"{R0}..{R1}", [], worker=False, prefix="session: session_wrong\nWORKER-RESULT\nrole: reviewer\n")], strict=True)
         self.assertEqual(got[0].session, "")
 
     def test_a_missing_session_line_is_an_empty_field_never_a_guess(self):
         self.assertEqual(findings.rounds([comment(11, 1, f"{R0}..{R1}", [], session="")], strict=True)[0].session, "")
+
+
+class RoundAuthorshipTest(unittest.TestCase):
+    """M1-251 (#937 M2, m1): a round block counts only from a comment whose WORKER-RESULT role is a reviewer role."""
+
+    RNG = f"{R0}..{R1}"
+
+    def both(self, comments):
+        return findings.rounds(comments), findings.rounds(comments, strict=True)
+
+    def test_the_three_reviewer_roles_count(self):
+        for role in ("reviewer", "recheck-reviewer", "second-reviewer", "design-reviewer"):
+            for got in self.both([comment(1, 1, self.RNG, [finding("R1-01")], role=role)]):
+                self.assertEqual([(r.round, r.role) for r in got], [(1, role)], role)
+
+    def test_other_roles_never_count(self):
+        for role in ("implementer", "approver", "orchestrator", "reviewers", "reviewer-x", "design", ""):
+            for got in self.both([comment(1, 1, self.RNG, [finding("R1-01")], role=role)]):
+                self.assertEqual(got, [], role)
+
+    def test_a_block_with_no_worker_result_never_counts(self):
+        for got in self.both([comment(1, 1, self.RNG, [], worker=False)]):
+            self.assertEqual(got, [])
+
+    def test_a_quoted_worker_result_or_block_never_counts(self):
+        quoted = "> WORKER-RESULT\n> role: reviewer\n> session: session_q\n"
+        for got in self.both([comment(1, 1, self.RNG, [], worker=False, prefix=quoted)]):
+            self.assertEqual(got, [])
+        c = comment(2, 1, self.RNG, [finding("R1-01")], role="implementer")
+        c["body"] = "Replying to this review:\n\n" + "".join("> " + ln + "\n" for ln in c["body"].splitlines()) + "\nWORKER-RESULT\nrole: implementer\n"
+        for got in self.both([c]):
+            self.assertEqual(got, [])
+
+    def test_an_implementer_comment_that_pastes_a_reviewer_result_line_after_its_own_never_counts(self):
+        c = comment(1, 1, self.RNG, [finding("R1-01")], role="implementer")
+        c["body"] += "\nWORKER-RESULT\nrole: reviewer\n"
+        for got in self.both([c]):
+            self.assertEqual(got, [])
+
+    def test_a_malformed_block_from_a_non_reviewer_is_not_an_error(self):
+        c = raw(5, '```json\n{"round": 2, "findings": [\n```\n\nWORKER-RESULT\nrole: implementer\n')
+        self.assertEqual(findings.rounds([c], strict=True), [])
+        c = raw(6, '```json\n{"round": 2, "findings": [\n```\n\nWORKER-RESULT\nrole: reviewer\n')
+        with self.assertRaises(findings.FindingsError):
+            findings.rounds([c], strict=True)
+
+    def test_an_implementer_round_does_not_displace_the_reviewers(self):
+        real = comment(1, 1, self.RNG, [finding("R1-01")])
+        fake = comment(2, 1, f"{R1}..{R2}", [finding("R1-01", status="fixed")], role="implementer")
+        for got in self.both([real, fake]):
+            self.assertEqual([r.cid for r in got], [1])
+            self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], "open")
+
+
+class PrimaryTest(unittest.TestCase):
+    def test_is_primary_is_decided_by_ids_then_role_and_lives_in_findings(self):  # R1-03 of #943
+        def entry(ids, role):
+            return findings.rounds([comment(1, 1, f"{R0}..{R1}", [finding(i) for i in ids], role=role)], strict=True)[0]
+        self.assertTrue(findings.is_primary(entry(["R1-01"], "second-reviewer"), 1))
+        self.assertTrue(findings.is_primary(entry([], "recheck-reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry(["S1-01"], "reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry(["D1-01"], "reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry([], "second-reviewer"), 1))
+        self.assertFalse(findings.is_primary(entry([], "design-reviewer"), 1))
+        for name in ("is_primary", "round_of"):
+            self.assertNotIn(f"def {name}(", inspect.getsource(round_rows))
+
+
+class ResultParserTest(unittest.TestCase):
+    def test_result_fields_reads_the_first_block_only_with_bullets_and_trailing_fields(self):
+        body = "x\nWORKER-RESULT\n- status: done\n- role: recheck-reviewer; task: M1-1\nsession: session_a\nsession: session_b\n"
+        got = findings.result_fields(body)
+        self.assertEqual((got["status"], got["role"], got["session"]), ("done", "recheck-reviewer", "session_a"))
+        self.assertEqual(findings.result_fields("> WORKER-RESULT\nrole: reviewer\n"), {})
+        self.assertEqual(findings.result_fields("role: reviewer\n"), {})
+
+    def test_a_value_that_is_no_session_id_is_empty(self):
+        for bad in ("=cmd", "a b", "x" * 101, ""):
+            self.assertEqual(findings.result_fields(f"WORKER-RESULT\nsession: {bad}\n").get("session", ""), "", bad)
+
+    def test_one_parser_and_one_session_regex(self):
+        import orch_wake
+        import review_block
+        self.assertIs(spawn_msg.SESSION_RE, findings.SESSION_RE)
+        self.assertNotIn("RESULT_FIELDS", inspect.getsource(orch_wake))
+        self.assertNotIn("WORKER_RESULT_RE", inspect.getsource(orch_wake))
+        self.assertNotIn("WORKER-RESULT[ \\t]*$.*?", inspect.getsource(review_block))
 
 
 class ParserTest(unittest.TestCase):
@@ -163,6 +251,27 @@ class ParserTest(unittest.TestCase):
             got = findings.rounds(comments, strict=True)
             self.assertEqual([r.round for r in got], sorted(order), case)
             self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], statuses[max(order)], case)
+
+
+class OpenAboveNitTest(unittest.TestCase):
+    """findings.open_above_nit(latest, links): the one rule for what blocks (#937 M1): open or disputed, above nit, not deferred."""
+
+    def got(self, found, links=None):
+        return findings.open_above_nit({f["id"]: f for f in found}, links or {})
+
+    def test_open_and_disputed_above_nit_are_in_and_everything_else_is_out(self):
+        found = [finding("R1-01", "blocker"), finding("R1-02", "major", "disputed"), finding("R1-03", "minor"), finding("R1-04", "nit"),
+                 finding("R1-05", "nit", "disputed"), finding("R1-06", "major", "fixed"), finding("R1-07", "major", "withdrawn"),
+                 finding("R1-08", "major", "deferred")]
+        self.assertEqual(sorted(self.got(found)), ["R1-01", "R1-02", "R1-03"])
+
+    def test_a_link_defers_an_open_finding_but_never_a_disputed_one(self):
+        found = [finding("R1-01", "major"), finding("R1-02", "major", "disputed")]
+        self.assertEqual(sorted(self.got(found, {"R1-01": "5", "R1-02": "6"})), ["R1-02"])
+
+    def test_it_returns_the_records(self):
+        rec = finding("R1-01", "major", "disputed")
+        self.assertEqual(self.got([rec]), {"R1-01": rec})
 
 
 if __name__ == "__main__":
