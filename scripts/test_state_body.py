@@ -729,8 +729,8 @@ class ApplyEdit(unittest.TestCase):
 
     def test_session_and_branch_rows_merge_by_key_and_new_rows_are_added(self):
         out = state_body.apply_edit(copy.deepcopy(STATE), {
-            "sessions": [{"id": S2, "tasks": [], "status": "archived"}, {"id": "session_New1", "role": "reviewer"}],
-            "branches": [{"name": "tooling/ci-hardening-44", "in_review": []}]})
+            "sessions": [{"id": S2, "tasks": [], "status": "archived", "replace": True}, {"id": "session_New1", "role": "reviewer"}],
+            "branches": [{"name": "tooling/ci-hardening-44", "in_review": [], "replace": True}]})
         self.assertEqual(out["sessions"][0]["tasks"], [])
         self.assertEqual(out["sessions"][0]["branch"], "m1/auth-data-14", "fields the edit leaves out stay")
         self.assertEqual(out["sessions"][1], {"id": "session_New1", "role": "reviewer"})
@@ -780,6 +780,54 @@ class ApplyEdit(unittest.TestCase):
             with self.subTest(what), self.assertRaises(state_body.StateError) as cm:
                 state_body.apply_edit(copy.deepcopy(STATE), edit)
             self.assertIn(fragment, "\n".join(cm.exception.errors))
+
+
+class ClaimSafe(unittest.TestCase):  # M1-250: a list edit on a row never drops earlier items unless it says replace: true
+    def row(self, rows, key, val):
+        return next(r for r in rows if r[key] == val)
+
+    def edit(self, patch, field="sessions"):
+        return state_body.apply_edit(copy.deepcopy(STATE), {field: [patch]})
+
+    def test_a_list_that_keeps_every_earlier_item_adds(self):
+        old = self.row(STATE["sessions"], "id", S2)["tasks"]
+        out = self.edit({"id": S2, "tasks": [*old, "M1-250"]})
+        self.assertEqual(self.row(out["sessions"], "id", S2)["tasks"], [*old, "M1-250"])
+
+    def test_a_list_that_drops_an_item_is_refused(self):
+        old = self.row(STATE["sessions"], "id", S2)["tasks"]
+        self.assertTrue(old, "fixture: the session claims something")
+        for patch, field in (({"id": S2, "tasks": ["M1-250"]}, "sessions"), ({"id": S2, "tasks": []}, "sessions"),
+                             ({"name": "tooling/ci-hardening-44", "in_review": ["M1-250"]}, "branches")):
+            with self.subTest(patch), self.assertRaises(state_body.StateError) as cm:
+                self.edit(patch, field)
+            msg = "\n".join(cm.exception.errors)
+            self.assertIn("would drop", msg)
+            self.assertIn("replace: true", msg)
+
+    def test_replace_true_replaces_and_is_not_stored(self):
+        out = self.edit({"id": S2, "tasks": ["M1-250"], "replace": True})
+        row = self.row(out["sessions"], "id", S2)
+        self.assertEqual(row["tasks"], ["M1-250"])
+        self.assertNotIn("replace", row)
+
+    def test_replace_must_be_true_and_stands_with_a_row_to_edit(self):
+        for what, patch in (("false value", {"id": S2, "tasks": [], "replace": False}), ("string", {"id": S2, "replace": "yes"}),
+                            ("remove", {"id": S2, "remove": True, "replace": True}), ("new row", {"id": "session_New1", "role": "reviewer", "replace": True})):
+            with self.subTest(what), self.assertRaises(state_body.StateError):
+                self.edit(patch)
+
+    def test_a_new_row_and_the_same_list_are_not_a_drop(self):
+        out = self.edit({"id": "session_New1", "role": "reviewer", "tasks": ["M1-250"]})
+        self.assertEqual(self.row(out["sessions"], "id", "session_New1")["tasks"], ["M1-250"])
+        old = self.row(STATE["sessions"], "id", S2)["tasks"]
+        self.assertEqual(self.row(self.edit({"id": S2, "tasks": old})["sessions"], "id", S2)["tasks"], old)
+
+    def test_top_level_lists_still_replace(self):
+        self.assertEqual(self.edit_top(), ["a"])
+
+    def edit_top(self):
+        return state_body.apply_edit(copy.deepcopy(STATE), {"next": ["a"]})["next"]
 
 
 class Apply(unittest.TestCase):
