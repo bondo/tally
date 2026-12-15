@@ -10,6 +10,7 @@ import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.account.PreferencesDeletionMarker
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
+import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -349,12 +350,16 @@ class AppGraphTest {
         field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
     }
 
-    /** M1-32.3: Delete account is built from the app's Firebase classes, over its one Firestore session and picker. */
+    /** M1-32.3, M2-24: Delete account is built from the app's Firebase classes, over its one session and picker. */
     @Test
     fun deleteAccountIsBuiltFromTheAppsFirebaseClasses() {
         hilt.inject()
         accountDeletion.shouldBeInstanceOf<FirebaseAccountDeletion>()
         field<FirestoreSession>(accountDeletion, "session") shouldBeSameInstanceAs firestoreSession
+        // M2-24: the list calls of AUTH-04 on the same session and Auth.
+        val lists = field<FirestoreAccountLists>(accountDeletion, "lists")
+        field<FirestoreSession>(lists, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(lists, "auth") shouldBeSameInstanceAs field<Any>(accountDeletion, "auth")
         field<HouseholdStart>(deleteAccount, "start").shouldBeInstanceOf<FirestoreHouseholdStart>()
         field<Households>(deleteAccount, "households").shouldBeInstanceOf<FirestoreHouseholds>()
         field<AccountDeletion>(deleteAccount, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()

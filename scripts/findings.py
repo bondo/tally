@@ -151,13 +151,14 @@ def owner_texts(comments):
     return [c["body"] for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
 
 
-def deferral_links(pr, comments):
-    """Finding id -> follow-up issue number, from the PR body's `### Deferred follow-ups` list (an owner-written PR only) and the owner's comments."""
+def deferral_links(pr, comments, keep=None):
+    """Finding id -> follow-up issue number, from the PR body's `### Deferred follow-ups` list (an owner-written PR only) and the owner's comments.
+    keep(id, issue), when given, filters each pair before the last one per id wins."""
     texts = owner_texts(comments)
     body = pr.get("body")
     section = DEFERRED_SECTION_RE.search(body) if pr.get("author_association") == "OWNER" and isinstance(body, str) else None
     texts += [section.group(1)] if section else []
-    return {m.group(1): m.group(2) for t in texts for m in DEFER_RE.finditer(t)}
+    return {m.group(1): m.group(2) for t in texts for m in DEFER_RE.finditer(t) if keep is None or keep(m.group(1), m.group(2))}
 
 
 def is_deferred(record, fid, links):
