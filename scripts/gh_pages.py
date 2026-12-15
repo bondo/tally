@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""The one page loop, the one flattener and the count checks for GitHub REST list reads (M1-253; #937 M4, ORCHESTRATION 7.8: REST only,
-paginate with &page=N). Every read fails closed: a short list, an error body, a page cap hit or a count that disagrees with the API's own
-count (an object's `.comments`, `.commits`, `.changed_files`, or a search/check-runs `total_count`) raises PageError, never a partial list.
-
-fetch(run, path, key=None, expected=None): `run(args)` is one `gh api` call answering the text of one page (args end with the path and query).
-from_slurp(text, key=None, expected=None): the same checks over saved `gh api --paginate --slurp` output.
-"""
+"""The one page loop, flattener and count checks for GitHub REST list reads (M1-253; #937 M4, ORCHESTRATION 7.8). Every read fails closed:
+a short list, an error body, a page cap or a count that differs from the API's own (.comments, .commits, .changed_files, total_count) raises PageError.
+fetch(run, path, key, expected): `run(args)` is one `gh api` call answering one page's text. from_slurp(text, key, expected): the same checks on `--paginate --slurp` text."""
 
 from __future__ import annotations
 
