@@ -61,6 +61,7 @@ import java.util.concurrent.atomic.AtomicReference
 // trace: M2-20.1 SYNC-02.2
 // trace: M2-20.2
 // trace: M2-20.2.1
+// trace: M2-20.4.1
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -71,6 +72,8 @@ import java.util.concurrent.atomic.AtomicReference
  * open list show them; the 2,001st item's race checks the server and the ListFull answers. M2-20.2: each denied
  * batch is classified (M2-06's DeniedWrite) as the races and the tests after them make each kind, then dropped,
  * or resent; M2-20.2.1: or told of, on the phone's Items.denials (ItemRemoved, ListFull, AccessLost), each once.
+ * M2-20.4.1: a tick or edit made after the phone's own denied create of its item is held, not classified, and lands
+ * once the item exists again, or is dropped unseen with the create.
  */
 @RunWith(AndroidJUnit4::class)
 class CountedRacesEmulatorTest {
@@ -175,10 +178,11 @@ class CountedRacesEmulatorTest {
 
     /**
      * [block] on Ann's new list, shared with Home, the household she and Bob are in, with Ann signed in on her phone
-     * and Bob on his; open on both phones when [open] is set.
+     * and Bob on his; open on both phones when [open] is set. The list is a [kind] list.
      */
     private fun shared(
         open: Boolean = true,
+        kind: ListKind = ListKind.PLAIN,
         block: suspend CoroutineScope.(listId: String) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
@@ -187,7 +191,7 @@ class CountedRacesEmulatorTest {
         on.signIn("Bob")
         on.households.join(code)
         on.signIn("Ann")
-        val listId = (lists.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
+        val listId = (lists.create(kind, "Groceries") as ListCreation.Created).id
         ann.synced() // share reads the list from the server
         assertEquals(ListSharing.Done, lists.share(listId))
         bobUid = phone2.signIn("Bob")
@@ -334,7 +338,9 @@ class CountedRacesEmulatorTest {
             both.forEach { it.offline() }
             val adds = both.map { it.items.add(listId, ItemFields("Last")) }
             assertEquals(listOf(ItemAdd.Added::class, ItemAdd.Added::class), adds.map { it::class })
-            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, and his phone tells of the full list.
+            // Bob ticks his: denied too, as his item is missing, and not "removed" (S1-02 of #667, M2-20.4.1).
+            assertEquals(ItemTick.Queued, bob.items.setHave(listId, (adds.last() as ItemAdd.Added).id, true))
+            // Ann's add is the 2,000th; Bob's would be the 2,001st: denied, and his phone tells of the full list only.
             both.forEach { it.synced() }
             bob.classified(DeniedWrite.ListFull)
             val bobs = (adds.last() as ItemAdd.Added).id
@@ -390,6 +396,78 @@ class CountedRacesEmulatorTest {
             assertEquals(listOf("Milk", null), listOf(back["name"], back["createdBy"]))
             on.assertCountsEqualARecount(listId, 1, 0)
             assertEquals(emptyList<ItemDenial>(), ann.toldOf())
+        }
+
+    // M2-20.4.1 (R3-01, R4-01 of #667): offline, Ann taps Undo, naming Bob, removed since (L5), and saves the item with
+    // a new name and "I have it". The Undo is denied, and so are the edit and the tick, as the item is missing: they
+    // wait for the Undo's resend, which names no adder, and land on the item it creates, in order. Nothing is told of.
+    @Test
+    fun aRejectedUndosLaterEditAndTickLandOnceItsResendCreatesTheItem() =
+        shared { listId ->
+            val id = added(listId, "Milk", by = bob)
+            val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
+            ann.synced()
+            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+            ann.offline()
+            assertEquals(ItemUndo.Queued, ann.items.undo(listId, deleted))
+            assertEquals(ItemSave.Saved, ann.items.save(listId, deleted, ItemFields("Oat milk"), true))
+            ann.synced()
+            ann.classified(DeniedWrite.Rejected) // the Undo; its edit and tick are held, not classified
+            ann.shows { it.singleOrNull()?.let { item -> item.name == "Oat milk" && item.have } == true }
+            val back = on.read("lists/$listId/items/$id")
+            assertEquals(listOf("Oat milk", true, null), listOf(back["name"], back["have"], back["createdBy"]))
+            on.assertCountsEqualARecount(listId, 1, 1)
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
+        }
+
+    // M2-20.4.1: Ann's Undo and her Save of a new name, a year and "I have it" are denied (rules that deny every
+    // write); before her phone reads the server, Bob's Undo restores the item, and Ann renames it again. Ann's Undo
+    // finds the item there (Benign); her held edit and tick land on it in order, the edit with the year only: her
+    // later name wins.
+    @Test
+    fun aDeniedUndosLaterEditAndTickLandOnAnotherPhonesRestore() =
+        shared(kind = ListKind.COLLECTION) { listId ->
+            val id = added(listId, "Milk")
+            val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
+            ann.synced()
+            bob.shows { it.isEmpty() }
+            val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+            val asked = CompletableDeferred<Unit>()
+            val gate = TaskCompletionSource<Unit>()
+            val held = { db: FirebaseFirestore, list: String, item: String ->
+                asked.complete(Unit)
+                gate.task.continueWithTask { on.session.serverView(db, list, item) }
+            }
+            val former = FirestoreFormerMembers(on.session, on.auth)
+            val items = FirestoreItems(on.session, on.auth, { YEAR }, former, held) { kinds.trySend(it) }
+            val told = MutableStateFlow<List<ItemDenial>>(emptyList())
+            val telling = collectToldOf(items, told)
+            ann.offline()
+            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
+            assertEquals(ItemSave.Saved, items.save(listId, deleted, ItemFields("Oat milk", OLD), true))
+            FirebaseEmulator.loadWritesDeniedRules()
+            try {
+                ann.db.enableNetwork().await()
+                withTimeout(WAIT_MS) { asked.await() }
+                ann.db.waitForPendingWrites().await() // the edit and the tick were answered too: denied
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            assertEquals(ItemUndo.Queued, bob.items.undo(listId, deleted))
+            bob.synced()
+            ann.shows { it.singleOrNull()?.name == "Milk" }
+            assertEquals(ItemSave.Saved, items.save(listId, deleted, ItemFields("Soy milk"), false))
+            ann.db.waitForPendingWrites().await()
+            gate.setResult(Unit)
+            assertEquals(DeniedWrite.Benign, withTimeout(WAIT_MS) { kinds.receive() })
+            ann.db.waitForPendingWrites().await()
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+            telling.cancel()
+            on.assertCountsEqualARecount(listId, 1, 1)
+            both.forEach { phone ->
+                phone.shows { items -> items.singleOrNull()?.let { listOf(it.name, it.releaseYear, it.have) } == BACK }
+            }
+            assertEquals(emptyList<ItemDenial>(), told.value)
         }
 
     @Test
@@ -572,6 +650,8 @@ class CountedRacesEmulatorTest {
         const val POLL_MS = 50L
         const val QUIET_MS = 3_000L
         val YEAR = Year.now(ZoneOffset.UTC).value
+        const val OLD = 2000
+        val BACK = listOf("Soy milk", OLD, true) // the restore test's item: her later name, the held year and tick
         const val SEEDED = CountedWrites.MAX_ITEMS - 1
         const val PAGE = 400 // a commit takes at most 500 writes
         val FALSE: JSONObject = JSONObject().put("booleanValue", false)

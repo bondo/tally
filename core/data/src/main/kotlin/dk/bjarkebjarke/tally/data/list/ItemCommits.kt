@@ -90,7 +90,7 @@ internal class ItemCommits(
     private fun denied(sent: Sent) {
         val db = session.firestore()
         val itemId = sent.batch.change.itemId
-        val readBack = readBack ?: ::serverView
+        val readBack = readBack ?: session::serverView
         started { readBack(db, sent.listId, itemId) }.addOnCompleteListener { read ->
             val denied = (read.exception as? FirebaseFirestoreException)?.code == Code.PERMISSION_DENIED
             val server = if (read.isSuccessful) read.result else ServerView.Unreadable.takeIf { denied }
@@ -124,28 +124,6 @@ internal class ItemCommits(
         }
     }
 
-    /**
-     * The list's `itemCount` and the item's `have` in one transaction's reads; a list not there or being deleted
-     * (M2.md L4), which the open list leaves too, is unreadable.
-     */
-    private fun serverView(
-        db: FirebaseFirestore,
-        listId: String,
-        itemId: String,
-    ): Task<ServerView> {
-        val list = session.list(listId)
-        val item = session.items(listId).document(itemId)
-        return db.runTransaction<ServerView> { tx ->
-            val doc = tx.get(list)
-            if (!doc.exists() || doc.getBoolean("deleting") == true) {
-                ServerView.Unreadable
-            } else {
-                val have = tx.get(item).takeIf { it.exists() }?.let { it.getBoolean(HAVE) ?: false }
-                ServerView.Readable((doc.getLong(ITEM_COUNT) ?: 0L).toInt(), have)
-            }
-        }
-    }
-
     /** One batch as queued: its change's [number] in the [record] and how often it was sent, the first time 1. */
     private data class Sent(
         val listId: String,
@@ -157,7 +135,31 @@ internal class ItemCommits(
     )
 
     private companion object {
-        const val ITEM_COUNT = "itemCount"
         const val DENIALS = 16
+    }
+}
+
+private const val ITEM_COUNT = "itemCount"
+
+/**
+ * The list's `itemCount` and the item's `have` in one transaction's reads; a list not there or being deleted
+ * (M2.md L4), which the open list leaves too, is unreadable. [ItemCommits]' read-back after a denial, which the
+ * emulator tests' held read-backs call too.
+ */
+internal fun FirestoreSession.serverView(
+    db: FirebaseFirestore,
+    listId: String,
+    itemId: String,
+): Task<ServerView> {
+    val list = list(listId)
+    val item = items(listId).document(itemId)
+    return db.runTransaction<ServerView> { tx ->
+        val doc = tx.get(list)
+        if (!doc.exists() || doc.getBoolean("deleting") == true) {
+            ServerView.Unreadable
+        } else {
+            val have = tx.get(item).takeIf { it.exists() }?.let { it.getBoolean(HAVE) ?: false }
+            ServerView.Readable((doc.getLong(ITEM_COUNT) ?: 0L).toInt(), have)
+        }
     }
 }
