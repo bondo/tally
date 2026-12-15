@@ -56,8 +56,8 @@ def make_world(comments, labels=()):
         "commits": [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "test first"}},
                     {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "code"}}],
         "commit_files": {C1: ["app/src/test/kotlin/x/YTest.kt"], HEAD: ["app/src/main/kotlin/x/Y.kt"]},
-        "files": [{"filename": "app/src/test/kotlin/x/YTest.kt", "status": "added", "additions": 40, "deletions": 0},
-                  {"filename": "app/src/main/kotlin/x/Y.kt", "status": "added", "additions": 30, "deletions": 0}],
+        "files": [{"filename": "app/src/test/kotlin/x/YTest.kt", "status": "added", "additions": 40, "deletions": 0, "patch": "@@ -0,0 +1 @@\n+test"},
+                  {"filename": "app/src/main/kotlin/x/Y.kt", "status": "added", "additions": 30, "deletions": 0, "patch": "@@ -0,0 +1 @@\n+code"}],
     }
 
 
@@ -110,7 +110,8 @@ class Pipeline(World):
         self.put(make_world([comment(1, block(1, [finding()]))]))
         rc, out, err = self.run_script("spawn_msg.py", "reviewer", "--pr", "7", "--orchestrator", ORCH)
         self.assertEqual(rc, 0, err)
-        self.assertIn("m1/thing-7", out)
+        self.assertIn("PR #7, round 2", out)  # the canned round 1 is read as the history
+        self.assertIn("R1-01 Missing check", out)
         self.assertIn(ORCH, out)
         rc, out, err = self.run_script("round_rows.py", "--pr", "7", "--batch", "M1-254")
         self.assertEqual(rc, 0, err)
