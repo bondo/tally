@@ -102,6 +102,40 @@ class Incoming(unittest.TestCase):
     def test_a_comment_that_only_quotes_accepted_is_ignored(self):
         self.assertEqual(incoming(prs=[comment(11, "I think accepted: is wrong here\n# metrics:round\n" + ROUND_ROW)]), [])
 
+    def test_unreviewed_commits_recorded_in_the_row_are_no_mismatch(self):
+        data = copy.deepcopy(test_state_body.STATE)
+        data["branches"][0]["unreviewed_since"] = "ccccccc"
+        self.assertEqual(incoming(state=test_state_body.body(data), remote=f"{'c' * 40}\trefs/heads/{BRANCH}\n"), [])
+
+    def test_unreviewed_since_with_a_head_still_at_reviewed_through_is_a_mismatch(self):
+        data = copy.deepcopy(test_state_body.STATE)
+        data["branches"][0]["unreviewed_since"] = "ccccccc"
+        out = incoming(state=test_state_body.body(data))
+        self.assertEqual(len(out), 1)
+        self.assertIn("unreviewed", out[0])
+
+    def test_an_archived_row_whose_session_is_running(self):
+        data = copy.deepcopy(test_state_body.STATE)
+        data["sessions"][0]["status"] = "archived"
+        data["sessions"][0]["tasks"] = []
+        out = incoming(state=test_state_body.body(data))
+        self.assertEqual(len(out), 1)
+        self.assertIn("archived", out[0])
+
+    def test_an_interrupted_row_whose_session_is_working(self):
+        data = copy.deepcopy(test_state_body.STATE)
+        data["sessions"][0]["status"] = "interrupted (usage)"
+        out = incoming(state=test_state_body.body(data))
+        self.assertEqual(len(out), 1)
+        self.assertIn("interrupted", out[0])
+
+    def test_a_failed_row_whose_session_is_not_failed(self):
+        data = copy.deepcopy(test_state_body.STATE)
+        data["sessions"][0]["status"] = "failed"
+        data["sessions"][0]["tasks"] = []
+        self.assertEqual(len(incoming(state=test_state_body.body(data))), 1)
+        self.assertEqual(incoming(state=test_state_body.body(data), sweep_text=sweep(line(status="failed", bucket="failed"))), [])
+
     def test_a_malformed_state_body_raises(self):
         with self.assertRaises(handover_check.HandoverError):
             incoming(state="no block here")
@@ -170,6 +204,16 @@ class Outgoing(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(handover_check.HandoverError):
                 outgoing(comments=[self.HAND], metrics=bad)
 
+    def test_a_pr_that_was_closed_not_merged_is_not_listed(self):
+        merged = [{"number": 7, "title": "closed", "merged_at": None},
+                  {"number": 8, "title": "M1-8: eight", "merged_at": "2026-12-02T00:00:00Z"}]
+        out = outgoing(comments=[self.HAND], merged=merged)
+        self.assertIn("#8 M1-8: eight", out)
+        self.assertNotIn("closed", out)
+
+    def test_merged_only_unmerged_prs_prints_none(self):
+        self.assertIn("merged PRs: none", outgoing(comments=[self.HAND], merged=[{"number": 7, "title": "x", "merged_at": None}]))
+
     def test_an_unknown_since_id_refuses(self):
         with self.assertRaises(handover_check.HandoverError) as e:
             outgoing(since=555, comments=[self.HAND])
@@ -213,6 +257,50 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out, "")
         self.assertIn("PROBLEM", err)
+
+    def test_a_json_input_that_is_not_a_list_is_a_problem(self):
+        for name, files in (("merged", {"comments": [Outgoing.HAND], "merged": {"a": 1}}),
+                            ("comments", {"comments": {"a": 1}, "merged": []}),
+                            ("entry", {"comments": [Outgoing.HAND], "merged": [{"title": "no number", "merged_at": "2026-12-02T00:00:00Z"}]})):
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                self.files(d, state=STATE, **files)
+                code, out, err = self.run_main(["outgoing", "--since", "100", "--state", f"{d}/state", "--comments", f"{d}/comments",
+                                                "--merged", f"{d}/merged", "--handover-metrics", METRICS])
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn("PROBLEM", err)
+
+    def digest_args(self, d, digest_dir):
+        self.files(d, state=STATE, sweep=sweep(line()), remote=f"{FULL}\trefs/heads/{BRANCH}\n")
+        return ["incoming", "--state", f"{d}/state", "--sweep", f"{d}/sweep", "--ls-remote", f"{d}/remote", "--digest-dir", digest_dir]
+
+    def test_a_digest_dir_with_missing_inputs_exits_1_with_the_problems(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as empty:
+            code, out, _ = self.run_main(self.digest_args(d, empty))
+        self.assertEqual(code, 1)
+        self.assertTrue(out.startswith("no mismatches\n"))
+        self.assertIn("PROBLEM", out)
+
+    def test_a_digest_exit_code_is_passed_on(self):
+        calls = []
+        real = handover_check.orch_wake.digest
+        handover_check.orch_wake.digest = lambda path: (calls.append(path) or ("## State\nfine\n", 3))
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                code, out, _ = self.run_main(self.digest_args(d, "/some/dir"))
+        finally:
+            handover_check.orch_wake.digest = real
+        self.assertEqual((code, calls), (3, ["/some/dir"]))
+        self.assertIn("## State", out)
+
+    def test_a_clean_digest_exits_0(self):
+        real = handover_check.orch_wake.digest
+        handover_check.orch_wake.digest = lambda path: ("## State\nfine\n", 0)
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                code, out, _ = self.run_main(self.digest_args(d, "/some/dir"))
+        finally:
+            handover_check.orch_wake.digest = real
+        self.assertEqual(code, 0)
 
     def test_missing_file_is_a_problem_not_a_traceback(self):
         code, out, err = self.run_main(["incoming", "--state", "/nonexistent/x", "--sweep", "/nonexistent/y", "--ls-remote", "/nonexistent/z"])
