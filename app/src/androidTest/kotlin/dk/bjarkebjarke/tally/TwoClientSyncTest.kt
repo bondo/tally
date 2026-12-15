@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
@@ -9,7 +10,9 @@ import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -113,7 +116,7 @@ class TwoClientSyncTest {
         val ticked = untilOnA { open -> open.items.single { it.id == alien }.have }.items.single { it.id == alien }
         runBlocking { itemsA.save(listId, ticked, ItemFields(RENAMED, ticked.releaseYear), true) }
 
-        waitOnB { compose.onAllNodes(hasText(RENAMED)).fetchSemanticsNodes().isNotEmpty() }
+        waitOnB("the renamed item") { compose.onAllNodes(hasText(RENAMED)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(haveIt(RENAMED)).assertIsOn()
         compose.onNodeWithText(HEAT).assertExists() // the item A did not touch is still there
         compose.onNodeWithContentDescription(haveIt(HEAT)).assertIsOff()
@@ -130,7 +133,7 @@ class TwoClientSyncTest {
         Tasks.await(firestoreA().disableNetwork(), WAIT_S, TimeUnit.SECONDS)
 
         compose.onNodeWithContentDescription(haveIt(HEAT)).performClick()
-        waitOnB { serverHave(heat) } // B's tick reached the server
+        waitOnB("B's tick on the server") { serverHave(heat) } // B's tick reached the server
 
         // A is offline: its copy still holds Heat unticked, so the catch-up below is not already there.
         assertFalse("A's offline copy must not see B's tick yet", haveOnA(heat))
@@ -147,14 +150,43 @@ class TwoClientSyncTest {
         val b = newUser(FirebaseAuth.getInstance(), "b")
         seedHousehold(a, b)
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        waitOnB { compose.onAllNodes(hasText(LIST)).fetchSemanticsNodes().isNotEmpty() }
+        waitOnB(
+            "the shared list on B's Lists screen",
+        ) { compose.onAllNodes(hasText(LIST)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(LIST).performClick()
-        waitOnB { compose.onAllNodes(hasText(ALIEN)).fetchSemanticsNodes().isNotEmpty() }
+        waitOnB(
+            "the seeded item on B's open list",
+        ) { compose.onAllNodes(hasText(ALIEN)).fetchSemanticsNodes().isNotEmpty() }
         // Assertions run no accessibility check; only actions do, so run them on the whole open list.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
-    private fun waitOnB(condition: () -> Boolean) = compose.waitUntil(WAIT_MS, condition)
+    /**
+     * Waits for [condition] on B. A timeout (R1-01 of PR 938: CI printed only the wait) fails with B's screen tree and
+     * what A reads of the same list under the same rules, so the next ui run names the cause.
+     */
+    private fun waitOnB(
+        what: String,
+        condition: () -> Boolean,
+    ) {
+        try {
+            compose.waitUntil(WAIT_MS, condition)
+        } catch (expected: ComposeTimeoutException) {
+            val a =
+                runCatching {
+                    runBlocking {
+                        withTimeout(
+                            DIAGNOSE_MS,
+                        ) { itemsA.open(listId).first { it !is OpenList.Loading } }
+                    }
+                }
+            val screen = runCatching { compose.onRoot(useUnmergedTree = true).printToString(DUMP_DEPTH) }
+            throw AssertionError(
+                "Timed out waiting for $what.\nB's screen: ${screen.getOrElse { "no tree: $it" }}\nA reads: $a",
+                expected,
+            )
+        }
+    }
 
     private fun haveIt(name: String) = context.getString(R.string.open_list_have_it, name)
 
@@ -279,5 +311,7 @@ class TwoClientSyncTest {
         const val ID_LENGTH = 12
         const val WAIT_S = 10L
         const val WAIT_MS = 10_000L
+        const val DIAGNOSE_MS = 5_000L
+        const val DUMP_DEPTH = 40
     }
 }
