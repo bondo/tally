@@ -5272,6 +5272,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
+pr = 963
 notes = "Bug #958, owner report in orchestrator session session_013srDQjPbjNm1Yopza4Je43 (2026-12-15): the sheet slid up, the keyboard then covered it, and the sheet moved up a second time. Cause: the sheets' content only kept clear of the navigation bar (navigationBarsPadding), so nothing in the content followed the keyboard's inset as it animated; the window was resized after the keyboard finished. Fix: Modifier.itemSheetInsets() (navigation bars union ime, read per frame) on the add and edit sheets. UI task: scripts/verify.sh --fast. Test ItemSheetInsetsTest (commit 1, failing before the fix) dispatches an IME inset and asserts the content lifts by it, and keeps clear of the navigation bar without it; the real slide is not covered by a unit test (no device here), so a before/after screen recording is left to the owner's device"
 [[task]]
 id = "M2-83"
