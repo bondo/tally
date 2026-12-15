@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.openlist
 
+import android.app.Activity
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
@@ -38,6 +40,7 @@ class ItemSheetInsetsTest {
     private fun show() =
         compose.setContent {
             host = LocalView.current
+            (host.context as Activity).window.let { WindowCompat.setDecorFitsSystemWindows(it, false) }
             Box(Modifier.fillMaxSize(), Alignment.BottomStart) {
                 Box(Modifier.itemSheetInsets().height(40.dp).testTag("content"))
             }
@@ -54,7 +57,7 @@ class ItemSheetInsetsTest {
                 .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigationBar))
                 .setVisible(WindowInsetsCompat.Type.ime(), ime > 0)
                 .build()
-        ViewCompat.dispatchApplyWindowInsets(host, all)
+        ViewCompat.dispatchApplyWindowInsets(host.rootView, all)
     }
 
     private fun contentBottom() = compose.onNodeWithTag("content").getBoundsInRoot().bottom
