@@ -39,7 +39,7 @@ class ListsLoadingDuringTransitionTest {
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         start = StartUiState.Ready(StartStep.Home)
-        compose.mainClock.advanceTimeByFrame()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() } // the Home is composed, its transition still runs
         lists = ListsUiState.Loaded(listOf(ListRow("a", "Alpha", Progress(1, 2), Sharing.Private)))
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithText("Alpha").assertExists()
