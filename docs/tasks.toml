@@ -5739,6 +5739,16 @@ notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.househ
 
 # slot 9
 [[task]]
+id = "M1-249"
+title = "Tooling: findings.open_above_nit(): open and disputed findings block approve_facts (incl. --low-risk), defer and orch_wake"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling review #937 M1 and proposal 1 (owner decision 7724857399 on #910). One findings.open_above_nit() (open and disputed, above nit, not deferred) used by approve_facts.py, defer.py and orch_wake.py, with failing tests first for a disputed major. merge_ready.py is not touched. Environment: normal. Profile implementer-sonnet"
+
+[[task]]
 id = "M1-229"
 title = "Tooling: tasks.py followups reports unlabelled follow-ups when the total and the severity sum differ, and orch_wake.py runs drift"
 milestone = "M1"
