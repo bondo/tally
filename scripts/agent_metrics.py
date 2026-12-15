@@ -502,14 +502,12 @@ REPLACES = re.compile(r"\breplaces[ \t]+#(\d+)", re.IGNORECASE)
 
 
 def fetch_issue(number):
-    """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network: every comment page
-    through gh_pages, counted against the issue's own `comments` (M1-253)."""
+    """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network."""
     import subprocess
     repo = "{owner}/{repo}"
 
-    def gh(args):
+    def gh(args):  # every comment page goes through gh_pages, counted against the issue's own `comments` (M1-253)
         return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True, timeout=300).stdout
-
     try:
         issue = json.loads(gh([f"repos/{repo}/issues/{number}"]))
         comments = gh_pages.fetch(gh, f"repos/{repo}/issues/{number}/comments", expected=issue["comments"])
