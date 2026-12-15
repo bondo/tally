@@ -8,7 +8,6 @@ compare, check_runs, rules, statuses, commit_files {sha: [..]}, tasks_toml {ref:
 import base64
 import json
 import os
-import re
 import sys
 from urllib.parse import parse_qs, urlsplit
 
@@ -88,7 +87,8 @@ def serve(w, method, fields, path, paginate, payload):
             if rest[1:] == ["docs", "tasks.toml"] and text is not None:
                 return {"content": base64.b64encode(text.encode()).decode()}
     if method == "POST" and rest == ["issues"]:
-        data = json.loads(open(payload, encoding="utf-8").read())
+        with open(payload, encoding="utf-8") as fh:
+            data = json.load(fh)
         num = w["next_issue"]
         w["next_issue"] = num + 1
         keep = [x for x in data["labels"] if x not in w.get("labels_dropped", [])]

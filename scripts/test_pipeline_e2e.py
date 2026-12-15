@@ -179,7 +179,7 @@ class Pipeline(World):
         self.put(make_world([comment(1, block(1, [], verdict="ready_nits_only"))], labels=["risk:high"]))
         rc, out, _ = self.facts("--record", APPROVER)
         self.assertEqual(rc, 1, out)
-        self.assertIn("risk:high", out)
+        self.assertRegex(out, r"2 low-risk labels: FAIL .*risk:high")
         w = make_world([comment(1, block(1, [], verdict="ready_nits_only"))])
         w["check_runs"][0]["conclusion"] = "failure"
         self.put(w)
