@@ -154,30 +154,26 @@ class TwoClientSyncTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitOnB(
             "the shared list on B's Lists screen",
-            SETUP_MS,
         ) { compose.onAllNodes(hasText(LIST)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(LIST).performClick()
         waitOnB(
             "the seeded item on B's open list",
-            SETUP_MS,
         ) { compose.onAllNodes(hasText(ALIEN)).fetchSemanticsNodes().isNotEmpty() }
         // Assertions run no accessibility check; only actions do, so run them on the whole open list.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
     /**
-     * Waits for [condition] on B. A timeout (R1-01 of PR 938: CI printed only the wait) fails with B's screen tree and
-     * what A reads of the same list under the same rules, so the next ui run names the cause.
+     * Waits for [condition] on B. A timeout fails with B's texts, the activity state, what A reads of the same list
+     * under the same rules and B's screen tree, so a ui run names the cause (R1-01 of PR 938, bug #945).
      */
     private fun waitOnB(
         what: String,
-        timeoutMs: Long = WAIT_MS,
         condition: () -> Boolean,
     ) {
         try {
-            compose.waitUntil(timeoutMs, condition)
+            compose.waitUntil(WAIT_MS, condition)
         } catch (expected: ComposeTimeoutException) {
-            // One line first: the ui job prints only the first lines of a failure message (a858bc9 lost A's read).
             val a =
                 runCatching {
                     runBlocking {
@@ -194,12 +190,20 @@ class TwoClientSyncTest {
             val state = scenario?.state
             val tree = runCatching { compose.onRoot(useUnmergedTree = true).printToString(DUMP_DEPTH) }
             throw AssertionError(
-                "Timed out waiting for $what. A reads: $a | B texts: $texts | activity: $state\n" +
+                // The ui job cuts a message at 300 characters: what fits there comes first, the long tree last.
+                "Timed out: $what. B texts: $texts | activity: $state | A reads: ${short(a.getOrNull())}\n" +
                     "B's screen: ${tree.getOrNull()}",
                 expected,
             )
         }
     }
+
+    private fun short(read: OpenList?): String =
+        when (read) {
+            null -> "nothing"
+            is OpenList.Open -> "${read.items.size} items"
+            else -> read.toString()
+        }
 
     private fun haveIt(name: String) = context.getString(R.string.open_list_have_it, name)
 
@@ -325,8 +329,6 @@ class TwoClientSyncTest {
         const val WAIT_S = 10L
         const val WAIT_MS = 10_000L
 
-        // The app's cold start and first reads on a CI emulator; SYNC-02's 10 s is the sync waits (WAIT_MS).
-        const val SETUP_MS = 60_000L
         const val DIAGNOSE_MS = 5_000L
         const val DUMP_DEPTH = 40
     }
