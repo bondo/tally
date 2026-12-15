@@ -855,9 +855,10 @@ def result_text(status="done", role="implementer", session="session_abc", branch
             f"summary: s\nopen_items: none\nneeds_owner: {needs}\nhandoff: none\n")
 
 
-def findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}", verdict="changes_requested", findings=(), prefix=""):
+def findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}", verdict="changes_requested", findings=(), prefix="", role="reviewer"):
     block = json.dumps({"round": rnd, "reviewed_range": rng, "verdict": verdict, "findings": list(findings)})
-    return f"{prefix}Round {rnd}\n\n```json\n{block}\n```\n"
+    tail = f"\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_{role[:3]}\n" if role else ""  # M1-251: only a reviewer's comment carries a round
+    return f"{prefix}Round {rnd}\n\n```json\n{block}\n```\n{tail}"
 
 
 def finding(fid, severity, status="open"):
@@ -959,12 +960,16 @@ class ResultsLineTests(unittest.TestCase):
         self.assertIn("verdict=S:ready_nits_only", line)
         self.assertNotIn("R:", line)
 
-    def test_a_round_without_ids_takes_the_kind_of_its_worker_result_role_or_a_question_mark(self):  # R2-01
-        clean = findings_text(rnd=2, verdict="ready")
-        _, out, _ = self.wake([(12, clean + result_text(role="second-reviewer"))])
+    def test_a_round_without_ids_takes_the_kind_of_its_worker_result_role(self):  # R2-01
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="ready", role="second-reviewer"))])
         self.assertIn("verdict=S:ready", self.results(out)[0])
-        _, out, _ = self.wake([(12, clean)])
-        self.assertIn("verdict=?:ready", self.results(out)[0])
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="ready", role="recheck-reviewer"))])
+        self.assertIn("verdict=R:ready", self.results(out)[0])
+
+    def test_a_findings_block_from_a_comment_with_no_reviewer_result_is_no_round(self):  # M1-251, #937 M2
+        for text in (findings_text(rnd=2, verdict="ready", role=""), findings_text(rnd=2, verdict="ready", role="implementer")):
+            _, out, _ = self.wake([(12, text)])
+            self.assertNotIn("verdict=", "".join(self.results(out)))
 
     def test_a_finding_listed_in_both_comments_of_a_round_is_counted_once(self):  # R2-02
         both = [finding("S1-01", "minor")]

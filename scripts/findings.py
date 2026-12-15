@@ -1,7 +1,8 @@
 """The findings parser shared by spawn_msg.py and round_rows.py (M1-231), and by the scripts that follow (M1-232, M1-233, M1-234).
 
 Reads a PR's comment list (REST `issues/N/comments` items) and returns the review rounds in the fenced `json` findings blocks of the
-OWNER's finished round comments (REVIEW.md "Findings format"; a comment that starts `ROUND IN PROGRESS` is skipped, its findings are partial).
+OWNER's finished round comments whose WORKER-RESULT role is reviewer, recheck-reviewer, second-reviewer or design-reviewer (REVIEW.md "Findings format";
+a comment that starts `ROUND IN PROGRESS` is skipped, its findings are partial).
 
 Two modes of `rounds`:
   lenient (default, spawn_msg.py): a block it cannot read is skipped, as a spawn message must still be written.
@@ -28,8 +29,12 @@ ABOVE_NIT = ("blocker", "major", "minor")
 OPEN_STATUSES = ("open", "disputed")
 STATUSES = ("open", "fixed", "disputed", "withdrawn", "deferred")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
-RESULT_ROLE_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?role:[ \t]*([A-Za-z-]+)(?![^ \t;,\n])", re.S | re.M)
-RESULT_SESSION_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?session:[ \t]*(.*?)[ \t]*$", re.S | re.M)
+RESULT_HEADER_RE = re.compile(r"^WORKER-RESULT[ \t]*$", re.M)
+RESULT_LINE_RE = re.compile(r"(?:[-*][ \t]+)?([a-z_]+):[ \t]*(.*?)[ \t]*")
+RESULT_FIELDS = ("status", "role", "session", "branch", "needs_owner")
+ROLE_RE = re.compile(r"([A-Za-z-]+)(?![^ \t;,])")  # `role: recheck-reviewer; task: M1-244` still reads the role
+PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
+ROUND_ROLES = PRIMARY_ROLES + ("second-reviewer", "design-reviewer")  # the only WORKER-RESULT roles whose comment's round block counts (#937 M2, M1-251)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
@@ -52,6 +57,16 @@ class Round(NamedTuple):
     created_at: str = ""  # the comment's date, YYYY-MM-DD (strict mode only)
     session: str = ""  # the `session:` line of the comment's WORKER-RESULT ("" when it has none)
     role: str = ""  # the `role:` line of the comment's WORKER-RESULT ("" when it has none)
+
+
+def round_of(fid):
+    return int(FINDING_ID_RE.fullmatch(fid).group(1))
+
+
+def is_primary(e, n):
+    """The comment is round n's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
+    kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
+    return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
 
 
 def one_line(text):
@@ -94,20 +109,27 @@ def _strict_round(cid, data, created):
     return rnd, head_m.group(1), one_line(verdict), found, base_m.group(1), created[:10]
 
 
-def result_session(cid, body, strict):
-    """The `session:` line of the comment's WORKER-RESULT block: "" when there is none or it is no session id."""
-    m = RESULT_SESSION_RE.search(body)
-    if not m:
-        return ""
-    if SESSION_RE.fullmatch(m.group(1)):
-        return m.group(1)
-    return ""  # a value that is no session id is as unknown as a missing line, and is never written (R1-04)
+def result_lines(body):
+    """{field: raw value} of the first WORKER-RESULT block of body (the lines after the header at a line start, so a quoted block never
+    counts); the first line of a field wins and a `- ` bullet counts. {} when there is no header."""
+    m = RESULT_HEADER_RE.search(body)
+    got = {}
+    for ln in body[m.end():].splitlines() if m else ():
+        line = RESULT_LINE_RE.fullmatch(ln)
+        if line and line.group(1) in RESULT_FIELDS and line.group(1) not in got:
+            got[line.group(1)] = line.group(2)
+    return got
 
 
-def result_role(body):
-    """The `role:` line of the comment's WORKER-RESULT block ("" when there is none)."""
-    m = RESULT_ROLE_RE.search(body)
-    return m.group(1) if m else ""
+def result_fields(body):
+    """result_lines with the role cut to its word ("" when it has none) and a session that is no session id emptied (R1-04: never written)."""
+    got = result_lines(body)
+    if "role" in got:
+        role = ROLE_RE.match(got["role"])
+        got["role"] = role.group(1) if role else ""
+    if "session" in got and not SESSION_RE.fullmatch(got["session"]):
+        got["session"] = ""
+    return got
 
 
 def rounds(comments, strict=False):
@@ -118,6 +140,12 @@ def rounds(comments, strict=False):
             continue
         if c["body"].lstrip().startswith("ROUND IN PROGRESS"):
             continue
+        fields = result_fields(c["body"])
+        role = fields.get("role", "")
+        if role and role not in ROUND_ROLES:
+            continue  # another role's comment (an implementer's reply, an approver's note) carries no round, whatever block it quotes or pastes
+        # no role at all: the block is still checked in strict mode (a reviewer that forgot its WORKER-RESULT is told), but never counted
+        counts = role in ROUND_ROLES
         cid = c.get("id", "?")
         for m in JSON_BLOCK_RE.finditer(c["body"]):
             try:
@@ -128,14 +156,15 @@ def rounds(comments, strict=False):
                 continue
             if strict and isinstance(data, dict) and any(k in data for k in ("round", "reviewed_range", "findings")):
                 rnd, head, verdict, found, base, day = _strict_round(cid, data, c.get("created_at"))
-                out.append(Round(rnd, head, verdict, cid, found, base, day, result_session(cid, c["body"], True), result_role(c["body"])))
+                if counts:
+                    out.append(Round(rnd, head, verdict, cid, found, base, day, fields.get("session", ""), role))
                 break
-            if not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
+            if not counts or not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
                 continue
             found = [f for f in data["findings"] if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
             head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
             out.append(Round(data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), cid, found,
-                             session=result_session(cid, c["body"], False), role=result_role(c["body"])))
+                             session=fields.get("session", ""), role=role))
             break
     return sorted(out, key=lambda r: r.round)
 

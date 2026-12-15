@@ -220,7 +220,13 @@ def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False)
         return [("4", "round", "FAIL", f"a findings block is malformed: {e}")]
     if not history:
         return [("4", "round", "FAIL" if low_risk else "INFO", "no finished findings round in the PR comments")]
-    last = [r for r in history if r.round == history[-1].round][-1]
+    in_last = [r for r in history if r.round == history[-1].round]
+    primary = [r for r in in_last if findings.is_primary(r, r.round)]  # head coverage is the primary reviewer's (7680868799, #937 M2)
+    primary = primary or [r for r in in_last if r.role == "design-reviewer"]  # a design PR's delta round has no R id of its own (#246)
+    if not primary:
+        roles = ", ".join(sorted({r.role for r in in_last}))
+        return [("4", "round", "FAIL" if low_risk else "INFO", f"round {in_last[-1].round} has no primary reviewer comment (only {roles})")]
+    last = primary[-1]
     try:
         merge_base = api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"]
         kind = "whole-diff" if merge_base.startswith(last.base or "-") else "delta"
