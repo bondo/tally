@@ -5512,16 +5512,6 @@ depends_on = []
 notes = "Asked directly by the owner in orchestrator session #142 (session_013srDQfdgguRUAv7Q3E9Lzd) on 2026-12-14, over the cap, DECISIONS PC4; seen on #912 round 1 (#910 comment 7701831419) and #900 round 5 (#910 comment 7703441378): the second reviewer posted first and the metrics:round row named its session. reviewer_session, base and head now come from the round's primary reviewer comment (R ids, or role reviewer or recheck-reviewer), falling back to the first comment; date stays the first comment; a bulleted `- session:`/`- role:` WORKER-RESULT line is read too (#918 round 1 row had an empty session). Tooling env"
 
 [[task]]
-id = "M2-87"
-title = "Fix: ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Bug #932: main failed the architecture gate UiNoRawValuesTest.realUiSourcesHaveNoRawValues at ItemFields.kt:172 `(2 * FIELD_PADDING_DP).dp`. Replaced by `Spacing.l * 2` (same 32 dp; FIELD_PADDING_DP and the dp import dropped), no allowlist or test change, no golden changes. Caused by: #921"
-
-[[task]]
 id = "M2-86"
 title = "Tooling: session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in an <other-session> block (#906)"
 milestone = "M2"
@@ -5605,6 +5595,16 @@ depends_on = ["M1-27"]
 notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
 
 # slot 7
+[[task]]
+id = "M2-87"
+title = "Fix: ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #932: main failed the architecture gate UiNoRawValuesTest.realUiSourcesHaveNoRawValues at ItemFields.kt:172 `(2 * FIELD_PADDING_DP).dp`. Replaced by `Spacing.l * 2` (same 32 dp; FIELD_PADDING_DP and the dp import dropped), no allowlist or test change, no golden changes. Caused by: #921"
+
 [[task]]
 id = "M1-237"
 title = "Tooling: scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs the foreign-commit check and prints the size"
