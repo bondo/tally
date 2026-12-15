@@ -5939,3 +5939,13 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-188"]
 notes = "Owner decision 7379631488 item 2 on #520 covers every owner-only PR merge, collaborator-side design PRs included (orchestrator #91's ruling of 2026-12-03, sent to the M1-188 implementer session). Also move: agents/prompts/orchestrator.md (collaborator section: 'Design sign-off is owner only', 'sign-off is owner only (D5)', 'the owner decides (D5)' with the pending sign-off), the D5 pin in scripts/prompt_rules.py ('design sign-off is owner only (D5)') with its tests, and the revert line of docs/reviews/collaborator-workflow.md ('a revert is a PR the owner merges'). M1-188 left these texts out to keep #533 within its size. Also by owner decision 7402060404 item 1 on #545: agents/prompts/orchestrator-card.md lines 107-110 (the owner-retained list followed the approver's scope; it names only settings outside git, a PR touching `.claude/`, a network allowlist and a licence or permission acceptance, with the approver's scope after it, 7379631488 item 2) and agents/prompts/orchestrator.md:117 ('owner-only PRs need the owner's batch approval' is now the approver's anchored record, ORCHESTRATION 7.5). Tooling env, process files"
+
+[[task]]
+id = "M2-93"
+title = "Fix: the add item sheet and the keyboard rise together in one movement (bug #958)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #958, owner report in orchestrator session session_013srDQjPbjNm1Yopza4Je43 (2026-12-15): the sheet slid up, the keyboard then covered it, and the sheet moved up a second time. Cause: the sheets' content only kept clear of the navigation bar (navigationBarsPadding), so nothing in the content followed the keyboard's inset as it animated; the window was resized after the keyboard finished. Fix: Modifier.itemSheetInsets() (navigation bars union ime, read per frame) on the add and edit sheets. UI task: scripts/verify.sh --fast. Test ItemSheetInsetsTest (commit 1, failing before the fix) dispatches an IME inset and asserts the content lifts by it, and keeps clear of the navigation bar without it; the real slide is not covered by a unit test (no device here), so a before/after screen recording is left to the owner's device"
