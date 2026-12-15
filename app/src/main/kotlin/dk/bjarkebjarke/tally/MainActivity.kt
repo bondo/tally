@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.ExportViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
+import dk.bjarkebjarke.tally.connectivity.OfflineBannerViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private val listsModel: ListsViewModel by viewModels()
     private val createListModel: CreateListViewModel by viewModels()
     private val openListModel: OpenListViewModel by viewModels()
+    private val offlineBannerModel: OfflineBannerViewModel by viewModels()
     private val itemSheetModel: ItemSheetViewModel by viewModels()
     private val renameListModel: RenameListViewModel by viewModels()
     private val deleteListModel: DeleteListViewModel by viewModels()
@@ -130,6 +132,7 @@ class MainActivity : ComponentActivity() {
             AccountScreens(accountModel, yourNameModel, deleteAccountModel, exportModel, changePasswordModel)
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
+            val offline by offlineBannerModel.offline.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
@@ -145,6 +148,7 @@ class MainActivity : ComponentActivity() {
                         onBack,
                         onRename = { renameListModel.open(id, it) },
                         onDelete = { name, count -> deleteListModel.open(id, name, count) },
+                        offline = offline,
                     )
                     RenameListRoute(renameListModel, id)
                     DeleteListRoute(deleteListModel, id, onBack)
