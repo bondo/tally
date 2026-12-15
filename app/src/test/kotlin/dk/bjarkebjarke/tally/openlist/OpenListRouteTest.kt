@@ -419,7 +419,7 @@ class OpenListRouteTest {
         names() shouldBe emptyList()
     }
 
-    // trace: M2-33 ITEM-03.1 VIS-02.5
+    // trace: M2-33 ITEM-03.1
     @Test
     fun aShareMessageShowsOverAPendingUndoWithoutDroppingIt() {
         val host = SnackbarHostState()
