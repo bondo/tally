@@ -53,6 +53,7 @@ class Round1Fixes(Base):
         home = tempfile.mkdtemp()
         os.makedirs(os.path.join(home, "notes"))
         env = {"HOME": home}
+        out = tempfile.mkdtemp()  # a sibling of the home directory, not its parent (a temp HOME sits under /tmp, which would then be an ancestor)
         deny = [
             "cp -r /tmp/s/.claude ~/",
             "cp -r /tmp/s/.claude ~",
@@ -72,8 +73,8 @@ class Round1Fixes(Base):
             for tooling in ({}, TOOLING):
                 with self.subTest(c=c, tooling=bool(tooling)):
                     self.assertEqual(self.bash(c, {**env, **tooling}), 2)
-        for c in ["cp x ~/notes/", "cp -r d /tmp/", "tar xf /tmp/a.tar -C /tmp/out", "unzip -o /tmp/a.zip -d /tmp/out", "tar czf /tmp/a.tgz ~/notes",
-                  "git clone /tmp/r /tmp/r2", "git clone /tmp/r ~/notes/r", "unzip -l /tmp/a.zip", "ls ~", "cat ~/.claude/settings.json"]:
+        for c in ["cp x ~/notes/", f"cp -r d {out}/", f"tar xf /tmp/a.tar -C {out}", f"unzip -o /tmp/a.zip -d {out}", "tar czf /tmp/a.tgz ~/notes",
+                  f"git clone /tmp/r {out}/r2", "git clone /tmp/r ~/notes/r", "unzip -l /tmp/a.zip", "ls ~", "cat ~/.claude/settings.json"]:
             with self.subTest(c=c):
                 self.assertEqual(self.bash(c, env), 0)
         self.assertEqual(run("Edit", {"file_path": f"{home}/notes/a.txt"}, self.d, env), 0)

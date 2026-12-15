@@ -28,7 +28,7 @@
     "PreToolUse": [
       {
         "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/pretooluse_guard.py\"", "timeout": 60 }]
+        "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/pretooluse_guard.py\"", "timeout": 60, "onFailure": "block" }]
       }
     ],
     "PostToolUse": [

@@ -331,6 +331,9 @@ def protection(path, cwd):
     home_claude = os.path.realpath(os.path.join(home, ".claude"))  # M1-252: the user's own Claude settings, hooks and memory
     if (os.path.realpath(abs_) + os.sep).startswith(home_claude + os.sep):
         return "always"
+    real_dir = os.path.realpath(abs_)  # R1-03 of #942: cp -r x/.claude ~/ , tar -C ~ and unzip -d ~ put files into ~/.claude from its parent
+    if os.path.isdir(real_dir) and real_dir != home_claude and (home_claude + os.sep).startswith(real_dir.rstrip(os.sep) + os.sep):
+        return "always"
     d = abs_
     while d and not os.path.isdir(d) and d != os.path.dirname(d):
         d = os.path.dirname(d)
@@ -881,7 +884,8 @@ def check_git(words, state, assigns_dirty=False):
     flags, pos = split_args(args)
     raw, flags = flags, [re.split(r"[$`]", f, maxsplit=1)[0] for f in flags]  # R1-03: --force$Q is --force followed by whatever $Q holds; R2-01: only to deny
     curs = state.get("curs")  # M1-252: the branch a git switch or checkout earlier on this line moves to, per directory (the disk still holds the old one)
-    cur = curs[gcwd] if curs is not None and gcwd in curs else branch(gcwd)
+    key = repo_key(gcwd)  # R1-02 of #942: the whole repository, so cd sub and git -C sub see the move too
+    cur = curs[key] if curs is not None and key in curs else branch(gcwd)
     if sub in GIT_VALUE_OPTS and not state.get("floor") and (bad := unexpanded_word(sub, args)):
         deny(f"git {sub} {bad}: a variable or substitution the guard cannot expand may be a flag; write it out (the value of an option such as "
              "-m may hold one)")
@@ -989,17 +993,35 @@ def check_git(words, state, assigns_dirty=False):
         deny(f"git {sub} with uncommitted changes can lose work (a previous session did). "
              "Commit first (a WIP commit is fine), then retry.")
 
-    if sub in ("checkout", "restore", "rm", "mv", "switch", "clean"):
+    if sub in ("checkout", "restore", "rm", "mv", "switch", "clean", "clone", "worktree"):
         for a in args:
             if not a.startswith("-"):
-                target = Word(a if os.path.isabs(a) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a))
+                target = Word(a if os.path.isabs(a) or a.startswith(("~", "$")) else os.path.join(os.path.relpath(gcwd, cwd) if gcwd != cwd else ".", a))
                 target.glob = getattr(a, "glob", False)
                 guard_path(target, cwd, f"git {sub} would overwrite")
-    if sub in ("checkout", "switch") and curs is not None and (moved := moved_to(sub, args, gcwd)) is not None:
-        curs[gcwd] = moved
+    if curs is not None and (moved := moved_by(sub, args, gcwd)) is not None:
+        curs[key] = moved
 
 
 UNKNOWN_BRANCH = "?"  # a branch name no git ref can have
+
+
+def repo_key(gcwd):
+    return git_out(gcwd, "rev-parse", "--show-toplevel") or gcwd
+
+
+def moved_by(sub, args, gcwd):
+    """The branch HEAD names after `git <sub> <args>` (see moved_to; also branch -m/-M and symbolic-ref HEAD), or None when it stays."""
+    flags, pos = split_args(args)
+    if sub in ("checkout", "switch"):
+        return moved_to(sub, args, gcwd)
+    if sub == "branch" and pos and any(re.fullmatch(r"-[a-zA-Z]*[mM][a-zA-Z]*", f) or opt(f, "--move", 4) for f in flags):
+        target = pos[-1]  # `branch -m new` renames the current branch, `branch -m old new` may
+    elif sub == "symbolic-ref" and len(pos) >= 2 and pos[0] == "HEAD":
+        target = pos[1]
+    else:
+        return None
+    return UNKNOWN_BRANCH if re.search(r"[$`*?\[~^@:]", target) or target.startswith("-") else norm_ref(target)
 
 
 def moved_to(sub, args, gcwd):
@@ -1010,14 +1032,12 @@ def moved_to(sub, args, gcwd):
     for k, a in enumerate(args):
         if a == "--":
             break
-        if a in ("-b", "-B", "-c", "-C") or opt(a, "--orphan", 4) and "=" not in a or a in ("--create", "--force-create"):
-            target = args[k + 1] if k + 1 < len(args) else UNKNOWN_BRANCH
-            break
-        if re.fullmatch(r"-[bBcC].+", a):
-            target = a[2:]
-            break
-        if a.startswith("--orphan="):
+        if a.startswith(("--orphan=", "--create=", "--force-create=")):
             target = a.split("=", 1)[1]
+            break
+        short = re.fullmatch(r"-([A-Za-z]*?)([bBcC])(.*)", a) if not a.startswith("--") else None  # -b x, -fBx, -fc x
+        if short or opt(a, "--orphan", 4) or a in ("--create", "--force-create"):
+            target = (short.group(3) if short and short.group(3) else None) or (args[k + 1] if k + 1 < len(args) else UNKNOWN_BRANCH)
             break
     if target is None:
         if any(f == "-d" or opt(f, "--detach", 3) for f in flags):
@@ -1244,6 +1264,19 @@ def check_assign(a):
         deny("GIT_CONFIG_* must not override core.hooksPath, include.path, push targets or define aliases")
 
 
+def dest_dirs(args, names):
+    """The values of the directory options in names: -C DIR, -CDIR, --directory DIR, --directory=DIR (and -d DIR for unzip)."""
+    out = []
+    for k, a in enumerate(args):
+        if a in names and k + 1 < len(args):
+            out.append(args[k + 1])
+        elif a.startswith("--") and "=" in a and a.split("=", 1)[0] in names:
+            out.append(a.split("=", 1)[1])
+        elif not a.startswith("--") and any(len(n) == 2 and a.startswith(n) and len(a) > 2 for n in names):
+            out.append(a[2:])
+    return out
+
+
 def write_targets(prog, args):
     flags, pos = split_args(args)
     if prog in ALL_ARGS_MUTATORS:
@@ -1257,6 +1290,11 @@ def write_targets(prog, args):
         return pos[-1:] if len(pos) >= 2 else []
     if prog == "dd":
         return [a[3:] for a in args if a.startswith("of=")]
+    if prog == "tar" and (any(a in ("--extract", "--get") or re.fullmatch(r"-[A-Za-z]*x[A-Za-z]*", a) for a in args)
+                          or (args and re.fullmatch(r"[A-Za-z]*x[A-Za-z]*", args[0]))):
+        return dest_dirs(args, ("-C", "--directory")) or ["."]  # extracts into -C DIR, else the current directory
+    if prog == "unzip" and not any(re.fullmatch(r"-[A-Za-z]*[lptvZ][A-Za-z]*", a) for a in args):
+        return dest_dirs(args, ("-d",)) or ["."]
     inplace = {
         "sed": lambda a: re.fullmatch(r"-[A-Za-z]*i[A-Za-z0-9.~_-]*", a) or opt(a, "--in-place", 4),
         "gsed": lambda a: re.fullmatch(r"-[A-Za-z]*i[A-Za-z0-9.~_-]*", a) or opt(a, "--in-place", 4),
