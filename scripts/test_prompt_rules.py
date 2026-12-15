@@ -227,6 +227,13 @@ class M011AlignmentTests(unittest.TestCase):
         self.assertIn(old, norm)
         self.assertIn(rule_id, ids(prompt_rules.check_text(role, norm.replace(old, new, 1))))
 
+    def test_the_real_orchestrator_prompt_keeps_the_takeover_format(self):  # R4-01: the rule pins the reworded sentence, not the old one
+        norm = prompt_rules.normalize(real("orchestrator"))
+        new = "post `takeover: <your session id>` first, then the evidence"
+        self.assertNotIn("lock-takeover", ids(prompt_rules.check_text("orchestrator", norm)))
+        for worse in ("post `takeover` with the evidence", "post a takeover"):
+            self.assertIn("lock-takeover", ids(prompt_rules.check_text("orchestrator", norm.replace(new, worse))))
+
     def test_deleting_one_clause_fails_its_rule(self):
         for role, rule_id, old in (
             ("orchestrator", "autonomy", "merges of PRs that stay with the owner (below); "),
@@ -235,6 +242,7 @@ class M011AlignmentTests(unittest.TestCase):
             ("orchestrator", "handover", "ask the owner to start the next orchestrator from a top-level session"),  # R1-04 of #179
             ("orchestrator", "lock-takeover", "and if nothing follows, ask the owner"),
             ("orchestrator", "lock-takeover", "and `get_session` shows it is not working"),
+            ("orchestrator", "lock-takeover", "post `takeover: <your session id>` first, then the evidence"),  # M1-235 R3-01/R4-01: the claimant comes first
             ("orchestrator", "lock-takeover", "A holder that is working but has a stale `Updated:` is stalled, not dead:"),
             ("reviewer", "reviewer-report-only", ", and tests without negative cases"),
             ("orchestrator", "orch-deferral", "Never defer a blocker;"),

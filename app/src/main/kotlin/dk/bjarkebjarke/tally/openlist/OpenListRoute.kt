@@ -16,7 +16,7 @@ import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
  * add and edit item sheets (M2-32): Add item opens the add sheet for the list's kind, a row tap the edit sheet with the
  * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone. [onRename]
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
- * item count when "Delete list" is (LIST-04, M2-30.3).
+ * item count when "Delete list" is (LIST-04, M2-30.3). [offline] shows the offline banner (SYNC-01).
  */
 @Composable
 fun OpenListRoute(
@@ -26,6 +26,7 @@ fun OpenListRoute(
     onBack: () -> Unit,
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
+    offline: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -61,6 +62,7 @@ fun OpenListRoute(
         onShowOnlyMissing = model::showOnlyMissing,
         onRename = onRename,
         onDelete = onDelete,
+        offline = offline,
     )
     ItemSheetRoute(
         sheetState,

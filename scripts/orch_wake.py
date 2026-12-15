@@ -10,6 +10,13 @@ revert, no label or branch change. An accident hit prints first, as `ACCIDENT:` 
 Usage:
   python3 -I scripts/orch_wake.py                fetch with gh and git (REST only) into a temp dir, then print the digest
   python3 -I scripts/orch_wake.py --offline DIR  read saved JSON from DIR, no network (tests)
+  --me SESSION   also print, first, the 5.3 lock verdict for SESSION and the 1.1 check-in cadence (M1-235): `LOCK: held`,
+                 `LOCK: lost to <session> (comment <id>)` (exit 4) or `LOCK: not named ...`, a `LOCK: holder <session> presumed dead if
+                 not working (Updated <age>)` line for a stale holder, and `CHECK-IN: 45 min` (a running row) or `3 h`. It reads state.md
+                 and state-comments.json; the get_session status of a stale holder stays an agent call.
+                 The lock lines print before an ACCIDENT hit, and exit 4 takes precedence over exit 3. A claim is `handover-ack: session_X` or
+                 `takeover: session_X` (the claimant: the first session id on the first line, within 40 characters of the colon);
+                 a `LOCK: claimed (waiting for handover-released)` ack is not yet the lock.
 
 The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 `Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
@@ -27,7 +34,8 @@ first, as `PROBLEM: ...`, and the exit status is 1; a part whose inputs are unus
 A state id that exists only on a PR branch makes tasks.py --state print `warning: ...` and ignore it (M1-163); the digest shows
 each such stderr line of tasks.py as a `NOTE:` line (exit 0). An empty or unreadable tasks.py, and a tasks.py that prints
 nothing, is a problem (it always prints at least one line).
-Exit status: 0 clean, 1 a problem, 2 bad usage, 3 an accident hit (also when there are problems).
+Exit status: 0 clean, 1 a problem, 2 bad usage, 3 an accident hit (also when there are problems),
+4 with --me: the lock is lost (it takes precedence over 3).
 """
 
 from __future__ import annotations
@@ -468,7 +476,115 @@ def results_section(texts):
     return "## PR results\n" + "\n".join(lines) if lines else None
 
 
-def digest(dest, fetch_notes=(), follow=None):
+SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
+CLAIM_KINDS = ("handover-ack", "takeover")
+# the claimant is the first session id on the claim's first line, 40 characters after `kind:` at most (`orchestrator #N` may come first)
+CLAIMANT_RE = re.compile(r"\s*`?(?:handover-ack|takeover)`?[ \t]*:[^\n]{0,40}?`?(session_[A-Za-z0-9]+)")
+OWNER_DECISION_RE = re.compile(r"\s*decision \(owner\b")  # the owner's records; every agent comment is posted from the owner's account too
+
+
+def _kind(body):
+    m = re.match(r"\s*`?([A-Za-z][A-Za-z0-9-]*)", body)
+    kind = m.group(1) if m else ""
+    return "handover-addendum" if kind == "handover" and re.match(r"\s*`?handover\s+addendum\b", body) else kind  # an addendum is no handover
+
+
+def _minutes(delta):
+    return int(delta.total_seconds() // 60)
+
+
+def _age(minutes):
+    return f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
+
+
+def lock_section(me, data, comments, now):
+    """(lines, lost): the ORCHESTRATION 5.3 verdict for session `me` from the state body `data`, the state comments (REST dicts) and `now`,
+    then the 1.1 check-in line. A claim is a comment whose first word is `handover-ack` or `takeover`, by the first session id in its body.
+    Only claims after the latest `handover` count; an ack after the latest `handover-released` loses; a takeover counts when it was posted more
+    than 4 h (nothing in flight) or 90 min (a running row) after the body's `Updated:`, or names the session the body now names, or cites
+    (`decision <id>`) an OWNER-account comment that starts `decision (owner`.
+    A takeover outranks the acks of the lease it replaced (one found valid against the body outranks the one the body records), and within a kind the
+    lowest id wins. The named holder loses only to a winning takeover (an ack for its own handover is no loss). Raises ValueError on a
+    comment that is not an API comment."""
+    rows = []
+    for c in comments:
+        if not isinstance(c, dict) or type(c.get("id")) is not int or not isinstance(c.get("body"), str) or not isinstance(c.get("created_at"), str):
+            raise ValueError(f"not a comment with id, body and created_at: {str(c)[:60]}")
+        try:
+            at = datetime.fromisoformat(c["created_at"].replace("Z", "+00:00"))
+        except ValueError as e:
+            raise ValueError(f"comment {c['id']}: created_at {c['created_at']!r} is not a time") from e
+        rows.append((c["id"], _kind(c["body"]), c["body"], c.get("author_association"), at))
+    rows.sort()
+    handover = max((r[0] for r in rows if r[1] == "handover"), default=0)
+    released = max((r[0] for r in rows if r[1] == "handover-released" and r[0] > handover), default=0)
+    owner_decisions = {r[0] for r in rows if r[1] == "decision" and r[3] == "OWNER" and OWNER_DECISION_RE.match(r[2])}
+    updated = datetime.fromisoformat(data["updated"]["at"].replace("Z", "+00:00")) if data["updated"]["at"].count(":") == 2 else \
+        datetime.strptime(data["updated"]["at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
+    in_flight = any(s["status"] == "running" for s in data["sessions"])
+    limit = 90 if in_flight else 240
+    holder = data["orchestrator"]["session"]
+
+    def dead_at(when):
+        return _minutes(when - updated) > limit
+
+    claims, notes = [], []
+    for cid, kind, body, _assoc, at in rows:
+        if cid <= handover or kind not in CLAIM_KINDS:
+            continue
+        m = CLAIMANT_RE.match(body)
+        if not m:
+            notes.append(f"NOTE: comment {cid} is a {kind} without a session id right after the keyword and its colon; it is not counted")
+            continue
+        if kind == "handover-ack" and released and cid > released:
+            continue
+        claimant = m.group(1)
+        # a takeover counts when its taker is the session the body now names (the body records the win, and the taker's new `Updated:`
+        # would otherwise hide it from a revived holder), when posted while the lease was presumed dead, or when it cites an owner decision
+        if kind == "takeover" and claimant != holder and at <= updated:
+            continue  # posted before the body's `Updated:` it belongs to an older lease than the one the body records
+        if kind == "takeover" and not (claimant == holder or dead_at(at) or owner_decisions & {int(n) for n in re.findall(r"decision\s+(\d+)", body)}):
+            continue
+        claims.append((cid, kind, claimant, 0 if kind == "handover-ack" else 1 if claimant == holder else 2))
+    if holder == me:
+        claims = [c for c in claims if c[1] == "takeover" and c[2] != me]
+    claims.sort(key=lambda c: (-c[3], c[0]))  # a valid takeover outranks the acks of the lease it replaced; a takeover found valid against the body
+    # outranks the one the body records (a later taker replaced it); within a tier the lowest id wins
+    lines, lost = [], False
+    if claims and claims[0][2] != me:
+        lines.append(f"LOCK: lost to {claims[0][2]} (comment {claims[0][0]})")
+        lost = True
+    elif holder == me:
+        lines.append("LOCK: held")
+    elif claims:  # my claim won; an ack does not change `Orchestrator:` until the release (5.2 steps 4 and 5)
+        lines.append("LOCK: claimed (waiting for handover-released)" if claims[0][1] == "handover-ack" and not released else "LOCK: held")
+    else:
+        lines.append(f"LOCK: not named (the body names {holder}; no winning claim of {me})")
+    if lines[0].startswith("LOCK: not named") and _minutes(now - updated) > limit:
+        lines.append(f"LOCK: holder {holder} presumed dead if not working (Updated {_age(_minutes(now - updated))})")
+    lines += notes
+    lines.append("CHECK-IN: 45 min" if in_flight else "CHECK-IN: 3 h")
+    return lines, lost
+
+
+def _lock_lines(me, dest, texts, data, problems):
+    """(lines, lost) of the `--me` verdict; a missing or unusable input is a problem and no verdict, never `held`."""
+    if data is None or "state-comments.json" not in texts:
+        problems.append("LOCK not checked: the state body or state-comments.json is unusable (see the problems above)")
+        return [], False
+    try:
+        comments = _flat(json.loads(texts["state-comments.json"]))
+        if not isinstance(json.loads(texts["state-comments.json"]), list):
+            raise ValueError("state-comments.json is not a list")
+        stamp = (dest / "fetched-at.txt").read_text(encoding="utf-8").strip() if (dest / "fetched-at.txt").is_file() else ""
+        now = datetime.fromisoformat(stamp.replace("Z", "+00:00")) if stamp else datetime.now(UTC)
+        return lock_section(me, data, comments, now)
+    except (ValueError, TypeError) as e:
+        problems.append(f"LOCK not checked: {e}")
+        return [], False
+
+
+def digest(dest, fetch_notes=(), follow=None, me=None):
     """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
     dest = Path(dest)
     texts, problems = read_inputs(dest)
@@ -550,18 +666,31 @@ def digest(dest, fetch_notes=(), follow=None):
 
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]
+    lost = False
+    if me:
+        lock_lines, lost = _lock_lines(me, dest, texts, data, problems)
+        lines += lock_lines
+        if lock_lines:
+            lines.append("")
     lines += [f"ACCIDENT: {h}" for h in hits]  # a hit prints first (7.6 item 2)
     lines += [f"PROBLEM: {p}" for p in problems]
     lines += sorted(notes)
     if problems or notes:
         lines.append("")
     lines += ["\n\n".join(sections), "", f"Fetched files: {dest}"]
-    return "\n".join(lines) + "\n", 3 if hits else 1 if problems else 0
+    return "\n".join(lines) + "\n", 4 if lost else 3 if hits else 1 if problems else 0
+
+
+def _session_arg(v):
+    if not SESSION_RE.fullmatch(v):
+        raise argparse.ArgumentTypeError(f"{v!r} is not a session id (session_ and letters or digits)")
+    return v
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="One wake digest: ready and review lists, state check, collaborator inbox.")
     ap.add_argument("--offline", metavar="DIR", help="read saved JSON from DIR instead of fetching (no network)")
+    ap.add_argument("--me", metavar="SESSION", type=_session_arg, help="print the 5.3 lock verdict and the check-in cadence for this session id first")
     a = ap.parse_args(argv)
     fetch_notes, follow = [], None
     if a.offline is not None:
@@ -579,7 +708,7 @@ def main(argv=None):
             what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
             print(f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
             return 1
-    text, code = digest(dest, fetch_notes, follow)
+    text, code = digest(dest, fetch_notes, follow, a.me)
     sys.stdout.write(text)
     return code
 
