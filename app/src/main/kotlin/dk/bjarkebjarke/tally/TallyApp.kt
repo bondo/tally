@@ -301,6 +301,7 @@ private fun SignInPreview() {
     TallyApp(StartUiState.Ready(StartStep.SignIn))
 }
 
-/** [lists] as the Lists screen draws it: unchanged while a transition runs (M2-92, #956). */
+/** [lists] as the Lists screen draws it: its rows keep their order while a transition runs (M2-92, #956). */
 @Composable
-private fun heldLists(lists: ListsUiState): ListsUiState = heldWhileRunning(lists, isTransitioning())
+private fun heldLists(lists: ListsUiState): ListsUiState =
+    heldWhileRunning(lists, isTransitioning()) { it is ListsUiState.Loaded }
