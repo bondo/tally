@@ -654,23 +654,10 @@ class M015Tests(unittest.TestCase):
             ("(1) the pr body is refreshed (scope, review table, test evidence;", "(1) the pr body is written once (scope;"),
             ('no "still to do" or "not yet reviewed")', 'a "still to do" list is fine)'),
             ("(2) the request says squash", "(2) the request says merge"),
-            ("resolve, resolves or resolved directly before an issue number", "resolve, resolves or resolved before an issue number"),
-            ('write "gated on #n", "see #n" or "mark #n done"', "write nothing"),
-            ("scan the body for them first", "skip the scan"),
             ("before you merge, or send the batch-approval request for an owner-only pr (the approver, or the owner for the "
              "retained list, 7379631488)", "after the owner merged"),
         ):
             self.assert_fails("orchestrator", "orch-merge-request", old, new)
-        # each closing word is pinned, so one dropped from the list fails the rule
-        seg = "close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved"
-        text = prompt_rules.normalize(real("orchestrator")).lower()
-        self.assertEqual(text.count(seg), 1)
-        words = re.split(r", | or ", seg)
-        self.assertEqual(len(words), 9)
-        for word in words:
-            with self.subTest(word=word):
-                kept = ", ".join(w for w in words if w != word)
-                self.assertIn("orch-merge-request", ids(prompt_rules.check_text("orchestrator", text.replace(seg, kept, 1))))
 
     def test_design_review_orchestration_weakened(self):
         for old, new in (
@@ -784,8 +771,6 @@ class M015Tests(unittest.TestCase):
             ("when a batch closes and before the pr is declared ready", "never"),
             ("review table from the findings comments", "your memory"),
             ('no "still to do" or "not yet reviewed"', 'a "still to do" list is fine'),
-            ("resolve, resolves or resolved directly before an issue number", "resolve, resolves or resolved before an issue number"),
-            ('"gated on #n", "see #n" or "mark #n done"', "any wording"),
             ("§7.5", "§7.4"),
         ):
             self.assert_fails("implementer", "impl-pr-body", old, new)
@@ -831,12 +816,6 @@ class M015Tests(unittest.TestCase):
     def test_m015_row_is_done_in_tasks_toml(self):  # ORCHESTRATION 4.4: the PR that finishes a task sets it done
         row = tasks.parse((ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8")).by_id["M0.5-15"]
         self.assertEqual(row.status, "done")
-
-    def test_no_closing_keyword_before_an_issue_number_in_the_new_text(self):  # CLAUDE.md-level rule of ORCHESTRATION 7.5 (3)
-        for role in ROLES:
-            self.assertNotRegex(
-                prompt_rules.normalize(real(role)),
-                r"\b(close[sd]?|fix(es|ed)?|resolve[sd]?)\s+#\d+", role)
 
     def test_cli_fails_when_the_design_reviewer_prompt_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2790,7 +2769,7 @@ class DelegatedDecisionsTests(unittest.TestCase):
              "an approver agent's comment is advice"),
             ("(`agents/prompts/approver.md`, Opus high, `agents/roles.yaml`)", "(Sonnet)"),
             ("with the PR number, the head SHA, the round history and the deferral records", "with the PR number"),
-            ("It checks `REVIEW.md`, the clean final round, CI, that no closing keyword precedes an issue number, the PR's changed paths against the "
+            ("It checks `REVIEW.md`, the clean final round, CI, the PR's changed paths against the "
              "owner-retained list (§1.1) and the owner's veto", "It checks CI"),
             ("it never merges, edits or pushes", "it may merge"),
             ("The orchestrator merges each listed PR as `owner-batch` with `--approval <comment-id>`", "The owner merges the PR"),
@@ -2906,7 +2885,7 @@ class DelegatedDecisionsTests(unittest.TestCase):
             "you do not change your own effort or model)",
             "Inputs (from the spawn message): the PR number, the head SHA, the round history and the deferral records",
             "1. Head:", "every owner-only PR merge is yours, including tooling", "3. REVIEW.md:", "4. Clean final round:", "5. CI:",
-            "6. No closing keyword:", "7. Veto:", "refuse if one fails",
+            "6. Veto:", "refuse if one fails",
             "security-rules content (`firebase/` rules and their tests)", "a privacy doc (`docs/privacy/**`)",
             "a PR in the security-rules, sync-merge or release area also has a clean independent second-reviewer pass (§7.2.2)",
             "whose first line is `batch approval: #A@<full head sha>, #B@<full head sha> (approver session <your session id>)`",
@@ -3060,7 +3039,7 @@ class SpeedWordingTests(unittest.TestCase):
     def test_orchestration_has_one_home_for_the_push_rule_and_the_other_sections_link_to_it(self):
         norm = prompt_rules.normalize(self.doc("docs/ORCHESTRATION.md"))
         self.assertIn(self.PUSH_BULLET.lower(), norm.lower())
-        for old in (self.PUSH_BULLET, "(4) CI is green on the PR head (§7.1)",
+        for old in (self.PUSH_BULLET, "(3) CI is green on the PR head (§7.1)",
                     "marks a draft PR ready after clean review rounds and with CI green on the head (§7.1)",
                     "do not loop-wait for CI after every fix push (reviews start on push, §7.1)",
                     "After every fix push do not wait in a loop for CI: the reviewer starts on your push (ORCHESTRATION §7.1)"):
@@ -3764,7 +3743,7 @@ class Decisions7368963250Tests(unittest.TestCase):
                      "ready"),
         ("approver", "batch (owner decision 7368963250 item 2 on #520): your spawn message names every ready owner-only pr in your scope at that "
                      "wake, or exactly one pr when it is a security-rules, sync-merge or release pr (those keep one approver each); run items 1 "
-                     "to 7 for each pr separately, and a pr that fails any item is refused alone without holding back the others"),
+                     "to 6 for each pr separately, and a pr that fails any item is refused alone without holding back the others"),
         ("approver", "if at least one pr passes every item, post one comment on #15 whose first line is `batch approval: #a@<full head sha>, "
                      "#b@<full head sha> (approver session <your session id>)` listing every pr that passed"),
         ("approver", "a pr that fails an item is left out of the list and gets its own pr comment `approval refused` with the failed items and "
@@ -4384,7 +4363,7 @@ class Decisions7379631488Tests(unittest.TestCase):
                "every owner-only pr merge, as `owner-batch`, including process files (including changes to who may approve or merge what), "
                "sync-merge prs (after the existing independent second-reviewer pass, §7.2.2) and prs that implement design or product changes."),
         (ORCH, "the owner is asked only for what no agent can do through a merge: the list below."),
-        (ORCH, "the approver keeps all its checks: review.md, the clean final round, the deferral records, ci, closing keywords, the "
+        (ORCH, "the approver keeps all its checks: review.md, the clean final round, the deferral records, ci, the "
                "owner-retained list and the veto (§7.5), the review-round checks of new or changed tasks, of goldens and of a process-file "
                "pr's changed lines against the owner decisions it cites (7239676323 items 1 and 4, 7243276183) and the clean "
                "second-reviewer pass of a security-rules, sync-merge or release pr."),
@@ -4874,7 +4853,7 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
 
 
 class FollowUpSeeNTests(unittest.TestCase):
-    """Owner decision 7315685273 item 2 (state issue #490): a follow-up's fixing PR says `see #<n>`, never a closing keyword."""
+    """Owner decision 7695898772 item 1 (state issue #910): the fixing PR may say `see #<n>`; a closing keyword is no longer refused or forbidden."""
 
     PATH = "docs/FOLLOW-UPS.md"
 
@@ -4885,16 +4864,35 @@ class FollowUpSeeNTests(unittest.TestCase):
         self.assertIn("followups-see-n", {r.id for r in prompt_rules.DOC_RULES})
         self.assertEqual(prompt_rules.check_doc_text(self.PATH, self.text()), [])
 
-    def test_the_old_closing_keyword_wording_is_rejected(self):
-        for old in ("Closing: fixing PR says `Closes #<n>`.", "the fixing PR says `Fixes #<n>`", "the PR says `Resolves #<n>`",
-                    "the PR says `Fix #<n>`", "the PR says `Close #<n>`", "the PR says `Closed #<n>`", "the PR says `Fixed: #<n>`",
-                    "the PR says `Resolve #<n>`", "the PR says `Resolved #<n>`", "the PR says `CLOSES: #<n>`"):
-            with self.subTest(old=old):
-                self.assertIn("followups-see-n", ids(prompt_rules.check_doc_text(self.PATH, self.text() + "\n" + old + "\n")))
+    def test_the_text_no_longer_requires_see_n_or_names_a_refusal(self):
+        text = self.text()
+        self.assertIn("the fixing PR may say `see #<n>`", text)
+        self.assertNotIn("no closing keyword", text)
+        self.assertNotIn("refuse", text[text.index("Closing: the fixing PR"):][:400])
+
+    def test_the_closing_keyword_wording_is_allowed(self):
+        self.assertEqual(prompt_rules.check_doc_text(self.PATH, self.text() + "\nthe PR says `Fixes #<n>`\n"), [])
 
     def test_dropping_the_orchestrator_close_is_rejected(self):
         weak = self.text().replace("the orchestrator closes the follow-up as completed after the merge", "")
         self.assertIn("followups-see-n", ids(prompt_rules.check_doc_text(self.PATH, weak)))
+
+
+class ApproverNumberingTests(unittest.TestCase):
+    """Owner decision 7695898772 item 1 (#910): the approver has no closing-keyword item; Veto is item 6 and the items run 1 to 6."""
+
+    def test_no_text_names_a_closing_keyword_rule(self):
+        for rel in ("agents/prompts/approver.md", "agents/prompts/implementer.md", "agents/prompts/orchestrator.md",
+                    "agents/prompts/orchestrator-card.md", "docs/ORCHESTRATION.md", "scripts/merge_ready.py", "scripts/approve_facts.py"):
+            with self.subTest(rel):
+                self.assertNotRegex((ROOT / rel).read_text(encoding="utf-8").lower(), r"closing keyword|directly before an issue number")
+
+    def test_the_approver_numbering(self):
+        text = (ROOT / "agents/prompts/approver.md").read_text(encoding="utf-8")
+        self.assertIn("\n6. Veto:", text)
+        self.assertNotIn("7. Veto", text)
+        self.assertIn("run items 1 to 6 for each PR", text)
+        self.assertIn("for items 1, 3 (size and test-first order), 5 and 6", text)
 
 
 class SessionRowScriptDocTests(unittest.TestCase):

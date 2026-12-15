@@ -82,7 +82,7 @@ def fact(fs, item, label):
 class Items(unittest.TestCase):
     def test_all_pass_and_a_moved_head_fails(self):
         fs = facts(world())
-        for item, label in (("1", "head"), ("3", "size"), ("3", "test-first"), ("5", "checks"), ("6", "closing"), ("7", "veto")):
+        for item, label in (("1", "head"), ("3", "size"), ("3", "test-first"), ("5", "checks"), ("6", "veto")):
             self.assertEqual(fact(fs, item, label)[0], "PASS", fs)
         self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
         self.assertEqual(fact(facts(world(), sha="e" * 40), "1", "head")[0], "FAIL")
@@ -121,6 +121,20 @@ class Items(unittest.TestCase):
                 f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "docs/a.md"}]}}
         self.assertEqual(next(f[2] for f in facts(world(**docs)) if f[1] == "test-first"), "PASS")
 
+    def test_test_first_accepts_a_compile_stub_in_the_failing_test_commit(self):  # owner decision 7688187519 item 1 on #910
+        def run(stub_files, later_files, tail=()):
+            commits = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "failing tests and a stub"}},
+                       {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "real code"}}]
+            d = {f"repos/{REPO}/pulls/7/commits": commits, f"repos/{REPO}/commits/{C1}": {"files": [{"filename": n} for n in stub_files]},
+                 f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": n} for n in later_files]}}
+            return fact(facts(world(**d)), "3", "test-first")
+        status, text = run(["scripts/test_x.py", "scripts/x.py"], ["scripts/x.py"])
+        self.assertEqual(status, "PASS", text)
+        self.assertIn("stub", text)
+        self.assertEqual(run(["scripts/test_x.py", "scripts/x.py"], ["docs/a.md"])[0], "FAIL", "the real code must follow in a later commit")
+        self.assertEqual(run(["scripts/x.py"], ["scripts/test_x.py"])[0], "FAIL", "code before any test is not a stub")
+        self.assertEqual(run(["scripts/x.py", "scripts/y.py"], ["scripts/test_x.py", "scripts/x.py"])[0], "FAIL", "a code-only commit before the tests")
+
     def test_test_first_skips_update_branch_merges(self):
         merge = {"sha": "f" * 40, "parents": [{"sha": C1}, {"sha": BASE}], "commit": {"message": "Merge branch 'main'"}}
         commits = [world()[f"repos/{REPO}/pulls/7/commits"][0], merge, world()[f"repos/{REPO}/pulls/7/commits"][1]]
@@ -130,33 +144,35 @@ class Items(unittest.TestCase):
         red = [{"id": 1, "name": "unit", "status": "completed", "conclusion": "failure", "app": {"id": 1}}]
         self.assertEqual(fact(facts(world(**{f"repos/{REPO}/commits/{HEAD}/check-runs": red})), "5", "checks")[0], "FAIL")
 
-    def test_closing_keywords(self):
-        for where in ("body", "title"):
-            pr = dict(world()[f"repos/{REPO}/pulls/7"], **{where: "Closes #12"})
-            self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7": pr})), "6", "closing")[0], "FAIL", where)
+    def test_no_closing_keyword_fact(self):  # owner decision 7695898772 item 1 on #910: the rule is gone, so no item 6 closing line and no FAIL
+        pr = dict(world()[f"repos/{REPO}/pulls/7"], title="Fixes #12", body="Closes #12")
         commits = world()[f"repos/{REPO}/pulls/7/commits"]
         commits[0] = dict(commits[0], commit={"message": "fixes #3"})
-        self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7/commits": commits})), "6", "closing")[0], "FAIL")
+        fs = facts(world(**{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/commits": commits}))
+        self.assertFalse([f for f in fs if f[1] == "closing"], fs)
+        self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
+        self.assertFalse([f for f in fs if f[0] == "7"], fs)
 
     def test_veto_on_current_and_previous_state_issue_only_for_this_pr(self):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
-            self.assertEqual(fact(facts(d), "7", "veto")[0], "FAIL", issue)
+            self.assertEqual(fact(facts(d), "6", "veto")[0], "FAIL", issue)
         fails = ("\n veto #5, #7: hold", "> **veto #7**", "**Veto** #7: holding this", "veto: #7", "- veto #7", "veto #5 and #7")
         for body, want in [(b, "FAIL") for b in fails] + [(b, "PASS") for b in ("veto #70, veto #17", "Basis: no `veto #7` on #15", "veto #12 until #7 merges",
                            f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why")]:
             d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
-            self.assertEqual(fact(facts(d), "7", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
+            self.assertEqual(fact(facts(d), "6", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
 
-def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True, **finding):
+def deferral_world(labels=("follow-up", "severity:minor", "target:M1"), decision=True, link=True,
+                   source="**Finding:** R1-01\n**Source:** PR #7, review round 1", **finding):
     found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "deferred", **finding}]
     comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found)]
     if decision:
         comments.append({"id": 2, "author_association": "OWNER", "body": "decision: defer R1-01 -> #52 (target M1)"})
     pr = dict(world()[f"repos/{REPO}/pulls/7"], body="### Deferred follow-ups\n- R1-01 minor -> #52 (target M1)\n" if link else "x")
     return world(**{f"repos/{REPO}/issues/7/comments": comments, f"repos/{REPO}/pulls/7": pr,
-                    f"repos/{REPO}/issues/52": {"number": 52, "labels": [{"name": n} for n in labels]}})
+                    f"repos/{REPO}/issues/52": {"number": 52, "labels": [{"name": n} for n in labels], "body": source}})
 
 
 class Rounds(unittest.TestCase):
@@ -171,6 +187,37 @@ class Rounds(unittest.TestCase):
 
     def test_deferral_pass(self):
         self.assertEqual(next(f[2] for f in facts(deferral_world()) if f[1] == "deferral R1-01"), "PASS")
+
+    def test_deferral_matches_only_a_follow_up_that_names_this_pr(self):  # #919: R1-02 matched #908, PR #904's R1-02
+        for name, source in (("another PR", "**Source:** PR #904, review round 1"), ("a longer number", "**Source:** PR #70"), ("none", ""),
+                             ("PR named off the Source line", "**Source:** PR #904, review round 1\n**Problem:** same gap as PR #7 had"),
+                             ("Source not at a line start", "see **Source:** PR #7")):
+            with self.subTest(name):
+                fs = facts(deferral_world(source=source))
+                self.assertEqual(fact(fs, "4", "deferral R1-01")[0], "FAIL")
+                self.assertIn("PR #7", fact(fs, "4", "deferral R1-01")[1])
+        self.assertEqual(fact(facts(deferral_world(source="**Source:** PR #7, review round 2")), "4", "deferral R1-01")[0], "PASS")
+
+    def test_a_later_decision_for_another_pr_does_not_remove_this_prs_link(self):  # R1-02 of #929
+        d = deferral_world(link=False)
+        comments = d[f"repos/{REPO}/issues/7/comments"]
+        d[f"repos/{REPO}/issues/7/comments"] = [*comments, {"id": 3, "author_association": "OWNER", "body": "decision: defer R1-01 -> #60 (target M2)"}]
+        d[f"repos/{REPO}/issues/60"] = {"number": 60, "labels": [{"name": "follow-up"}], "body": "**Source:** PR #904"}
+        self.assertEqual(fact(facts(d), "4", "deferral R1-01")[0], "PASS")
+        d[f"repos/{REPO}/issues/52"] = dict(d[f"repos/{REPO}/issues/52"], body="**Source:** PR #904")
+        self.assertEqual(fact(facts(d), "4", "deferral R1-01")[0], "FAIL", "no follow-up names this PR")
+
+    def test_an_open_finding_linked_to_another_prs_follow_up_stays_open(self):
+        found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}]
+        d = deferral_world(source="**Source:** PR #904")
+        decision = d[f"repos/{REPO}/issues/7/comments"][1]
+        d[f"repos/{REPO}/issues/7/comments"] = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found, "changes_requested"), decision]
+        fs = facts(d)
+        self.assertIn("open above nit: R1-01", fact(fs, "4", "round")[1])
+        self.assertFalse([f for f in fs if f[1] == "deferral R1-01"], fs)
+        good = deferral_world()
+        good[f"repos/{REPO}/issues/7/comments"] = d[f"repos/{REPO}/issues/7/comments"]
+        self.assertIn("open above nit: none", fact(facts(good), "4", "round")[1])
 
     def test_deferral_without_decision_comment_issue_link_or_label(self):
         self.assertEqual(fact(facts(deferral_world(decision=False)), "4", "deferral R1-01"), ("FAIL", "no `decision` comment names it"))
@@ -358,17 +405,19 @@ class LowRisk(unittest.TestCase):
                 self.assertEqual(self.rows(head, base=base)[0], want)
         self.assertEqual(fact(lr(lr_world([entry("docs/tasks.toml", "+x")])), "2", "task rows")[0], "FAIL", "unreadable at the base or head")
 
-    def test_big_pr_label_and_its_record_let_the_size_pass_for_the_low_risk_record_only(self):
+    def test_big_pr_label_and_its_record_let_the_size_pass(self):
         big = [{"filename": "a.kt", "additions": 600, "deletions": 0}]
         record = [{"id": 6, "author_association": "OWNER", "body": "big-pr: #7, one concern (sync engine), cannot be split"}]
         data = lr_world(big, labels=("big-pr",), state=record)
         self.assertEqual(fact(lr(data), "3", "size")[0], "PASS")
         self.assertIn("big-pr", fact(lr(data), "3", "size")[1])
-        self.assertEqual(fact(facts(data), "3", "size")[0], "FAIL", "the approver reads big-pr itself (REVIEW.md)")
+        self.assertEqual(fact(facts(data), "3", "size")[0], "PASS", "the approver reads big-pr too (REVIEW.md, 7710221310)")
         for name, d in (("no label", lr_world(big, state=record)), ("no record", lr_world(big, labels=("big-pr",))),
-                        ("record for another PR", lr_world(big, labels=("big-pr",), state=[dict(record[0], body="big-pr: #70")]))):
+                        ("record for another PR", lr_world(big, labels=("big-pr",), state=[dict(record[0], body="big-pr: #70")])),
+                        ("record not by the owner", lr_world(big, labels=("big-pr",), state=[dict(record[0], author_association="CONTRIBUTOR")]))):
             with self.subTest(name):
                 self.assertEqual(fact(lr(d), "3", "size")[0], "FAIL")
+                self.assertEqual(fact(facts(d), "3", "size")[0], "FAIL")
 
 
 class Main(unittest.TestCase):

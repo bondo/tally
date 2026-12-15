@@ -2,18 +2,22 @@
 """The approver's mechanical facts as PASS/FAIL lines, and the record line with a checked session id (M1-233; candidate 4 of
 docs/proposals/scripts-over-agents.md). It reads and prints; it never merges, posts or edits anything.
 
-Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6 closing keywords, item 7
+`big-pr` with its owner record lets the size pass in either mode (7710221310); a compile stub in the failing-test commit counts as
+test-first (7688187519 item 1);
+a deferral matches only a follow-up whose `**Source:** PR #N` line names this PR (M1-247).
+
+Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6
 a `veto #N` comment (its first line) on both state issues, and the shape facts of item 4 (the last round: its kind, its range, whether it covers the
 head, findings above nit still open; each deferral: its issue, labels and `decision` comment). Items 2 (scope) and 4 (the quality of the
 last round) stay with the approver: INFO lines are facts to read, not verdicts, and PASS on every line is not an approval.
 
-Head, checks and closing keywords are merge_ready.py's own functions (imported, not copied). The size is counted with the CI diff guard's
+Head and checks are merge_ready.py's own functions (imported, not copied). The size is counted with the CI diff guard's
 pathspec (SIZE_EXCLUDES; a test compares it with scripts/guards.sh), over the PR files API (additions + deletions).
 
 --low-risk (owner decision 7680868799 item 1, #884): the orchestrator's own record. Items 2 and 4 become PASS/FAIL facts too: every owner-only path is
 low-risk and passes general's content checks, no risk:high or area label, the last round covers the head with nothing above nit open, goldens have
-their label and note, each new task row is named by a round (an existing row may only flip an agent task todo to done), and `big-pr` with its record
-lets the size pass. A FAIL or exit 2 sends the PR to the approver.
+their label and note, and each new task row is named by a round (an existing row may only flip an agent task todo to done).
+A FAIL or exit 2 sends the PR to the approver.
 
 Usage:
   python3 -I scripts/approve_facts.py --pr N --sha S [--pr M --sha T ...] [--state-issue N] [--low-risk] [--record SESSION_ID]
@@ -37,6 +41,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import defer  # noqa: E402  # justified: must follow the sys.path insert above
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
@@ -123,20 +128,25 @@ def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
 
 
 def test_first(api, repo, commits, files):
-    """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped)."""
+    """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped). Owner decision
+    7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
+    changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
+    own = [c for c in commits if len(c.get("parents", [])) <= 1]
+    names = [[f["filename"] for f in api.get(f"repos/{repo}/commits/{c['sha']}").get("files", [])] for c in own]
+    kinds = [{kind_of(n) for n in ns} for ns in names]
     seen_test = False
-    for c in commits:
-        if len(c.get("parents", [])) > 1:
-            continue
-        names = [f["filename"] for f in api.get(f"repos/{repo}/commits/{c['sha']}").get("files", [])]
-        kinds = {kind_of(n) for n in names}
-        if "code" in kinds:
-            code = next(n for n in names if kind_of(n) == "code")
-            return ("PASS", f"a test commit comes before the first code commit {c['sha'][:7]}") if seen_test else \
-                   ("FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test")
-        seen_test = seen_test or "test" in kinds
+    for i, c in enumerate(own):
+        if "code" in kinds[i]:
+            code = next(n for n in names[i] if kind_of(n) == "code")
+            if seen_test:
+                return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}"
+            if "test" in kinds[i] and any("code" in k for k in kinds[i + 1:]):
+                return "PASS", (f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
+                                "(7688187519 item 1: read it as a stub)")
+            return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test"
+        seen_test = seen_test or "test" in kinds[i]
     return "FAIL", "no commit changes code or tests the files list shows"
 
 
@@ -156,9 +166,25 @@ def veto_facts(api, repo, n, state_issue):
     return ("FAIL", f"veto #{n} at {', '.join(hits)}", texts) if hits else ("PASS", f"no veto #{n} on {where}", texts)
 
 
-def deferral_facts(api, repo, pr, history, owner_comments):
+def own_links(api, repo, n, pr, owner_comments):
+    """findings.deferral_links, keeping only follow-ups whose `**Source:** PR #n` line names this PR (the follow-up template, defer.SOURCE_RE):
+    finding ids repeat across PRs (R1-02 of #919 matched #908, which is PR #904's R1-02). The pairs are filtered before the last one per id wins
+    (R1-02 of #929). An unreadable issue stays linked, so deferral_facts reports it."""
+    seen = {}
+
+    def names_this_pr(_fid, issue):
+        if issue not in seen:
+            try:
+                m = defer.SOURCE_RE.search(api.get(f"repos/{repo}/issues/{issue}").get("body") or "")
+                seen[issue] = bool(m) and int(m.group(1)) == n
+            except merge_ready.ApiError:
+                seen[issue] = True
+        return seen[issue]
+    return findings.deferral_links(pr, owner_comments, names_this_pr)
+
+
+def deferral_facts(api, repo, n, pr, history, owner_comments, links):
     latest = findings.latest_findings(history)
-    links = findings.deferral_links(pr, owner_comments)
     out = []
     for fid in sorted(latest):
         if not findings.is_deferred(latest[fid], fid, links):
@@ -168,7 +194,8 @@ def deferral_facts(api, repo, pr, history, owner_comments):
             out.append(("4", label, "FAIL", "a blocker is never deferred (FOLLOW-UPS 2)"))
             continue
         if fid not in links:
-            out.append(("4", label, "FAIL", "deferred but no follow-up issue is linked (PR body list or decision comment)"))
+            out.append(("4", label, "FAIL", f"deferred but no follow-up issue that names PR #{n} is linked "
+                                           f"(PR body list or decision comment; its Source line says `PR #{n}`)"))
             continue
         issue = links[fid]
         decision = [c.get("id") for c in owner_comments
@@ -186,7 +213,7 @@ def deferral_facts(api, repo, pr, history, owner_comments):
     return out
 
 
-def round_facts(api, repo, pr, sha, comments, state_comments, low_risk=False):
+def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False):
     owner_comments = [c for c in comments + state_comments if isinstance(c, dict) and c.get("author_association") == "OWNER"]
     try:
         history = findings.rounds(comments, strict=True)
@@ -201,11 +228,11 @@ def round_facts(api, repo, pr, sha, comments, state_comments, low_risk=False):
     except (merge_ready.ApiError, KeyError, TypeError):
         kind = "kind unknown (merge base unreadable)"
     covers = "covers head" if sha.startswith(last.head or "-") else f"does not cover head (reviewed up to {last.head})"
-    latest, links = findings.latest_findings(history), findings.deferral_links(pr, owner_comments)
+    latest, links = findings.latest_findings(history), own_links(api, repo, n, pr, owner_comments)
     above = sorted(f for f, r in latest.items() if r.get("severity") in ABOVE_NIT and r.get("status") == "open" and not findings.is_deferred(r, f, links))
     text = f"last round {last.round} ({kind}), range {last.base}..{last.head}, {covers}; verdict {last.verdict}; open above nit: {', '.join(above) or 'none'}"
     ok = sha.startswith(last.head or "-") and not above and not kind.startswith("kind unknown")  # 7680868799: reviewed through the head
-    return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, pr, history, owner_comments)
+    return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)
 
 
 def facts(api, repo, n, sha, state_issue, low_risk=False):
@@ -219,7 +246,7 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     short = [f"{what} {len(got)} of {pr.get(key)}" for what, got, key in listed if len(got) != pr.get(key)]
     veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue)
     count = counted_lines(files)
-    big = low_risk and any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1); the approver reads it
+    big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1), read by the approver too (7710221310)
         c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
     out.append(("3", "size", "FAIL" if short or count > SIZE_LIMIT and not big else "PASS", f"list truncated ({', '.join(short)})" if short else
                 f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400"
@@ -231,13 +258,9 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     except merge_ready.ApiError as e:
         problems = [f"checks of {sha[:7]} unreadable: {e}"]
     out.append(("5", "checks", "FAIL" if problems else "PASS", "; ".join(problems) or "every required check succeeded on the head"))
-    texts = {"title": pr.get("title") or "", "body": pr.get("body") or ""}
-    texts.update({f"commit {i + 1}": c["commit"]["message"] for i, c in enumerate(commits)})
-    hits = [f"{where}: {m.group(0)!r}" for where, t in texts.items() if (m := merge_ready.CLOSING_RE.search(t))]
-    out.append(("6", "closing", "FAIL" if hits else "PASS", "; ".join(hits) or "no closing keyword in the title, body or commits"))
-    out.append(("7", "veto", veto, veto_text))
+    out.append(("6", "veto", veto, veto_text))
     comments = api.pages(f"repos/{repo}/issues/{n}/comments")
-    rounds = round_facts(api, repo, pr, sha, comments, state_comments, low_risk)
+    rounds = round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk)
     return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 
 

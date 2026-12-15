@@ -241,6 +241,17 @@
     <string name="item_sheet_full">This list is full</string>
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
+    <string name="open_list_menu">List menu</string>
+    <string name="open_list_rename">Rename list</string>
+    <string name="rename_list_confirm">Rename</string>
+    <string name="open_list_delete">Delete list</string>
+    <string name="delete_list_title">Delete list?</string>
+    <plurals name="delete_list_body">
+        <item quantity="one">“%1$s” and its %2$d item will be deleted for everyone who can see it. This cannot be undone.</item>
+        <item quantity="other">“%1$s” and its %2$d items will be deleted for everyone who can see it. This cannot be undone.</item>
+    </plurals>
+    <string name="delete_list_cancel">Cancel</string>
+    <string name="delete_list_confirm">Delete</string>
     <string name="item_sheet_edit_title">Edit item</string>
     <string name="item_sheet_have_it">I have it</string>
     <string name="item_sheet_cancel">Cancel</string>

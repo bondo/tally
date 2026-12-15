@@ -204,17 +204,12 @@ class RefusalTests(unittest.TestCase):
     def test_no_required_checks_configured_fails_closed(self):
         self.refused(make_api(required=[]), r"required (status )?checks")
 
-    def test_closing_keyword_in_body_title_or_commit(self):
+    def test_closing_keywords_are_allowed(self):  # owner decision 7695898772 item 1 on #910: GitHub's auto-close is off, so the rule is gone
         cases = [{"body": t} for t in ("Fixes #12", "closes #12", "This will resolve #12.", "Closed: #12", "fix owner/repo#12", "RESOLVED #12")]
-        cases += [{"body": f"fixes {host}/{REPO}/issues/12"} for host in ("https://github.com", "http://github.com", "https://www.github.com")]
         cases += [{"title": "Fix #12 in the plan"}, {"commits": [{"commit": {"message": "Edit flow doc\n\nCloses #12"}}]}]
         for kwargs in cases:
             with self.subTest(**kwargs):
-                self.refused(make_api(**kwargs), r"closing keyword")
-
-    def test_prose_without_issue_number_is_fine(self):
-        api = make_api(body="Fixes the typo in the prefix. Closed beta, see #12. Issue 136. Fix 12 items.")
-        self.assertEqual(go(api)[0], 0)
+                self.assertEqual(go(make_api(**kwargs))[0], 0)
 
     def test_path_outside_docs_kind(self):
         owner_only = ("docs/product/naming.md", "docs/reviews/README.md", "docs/reviews/collaborator-workflow.md", "docs/reviews/new.md")  # R3-01
@@ -308,10 +303,10 @@ class RefusalTests(unittest.TestCase):
         self.refused(make_api(files=[]), r"no changed files")
 
     def test_all_failures_are_listed(self):
-        api = make_api(state="behind", body="fixes #1", files=[file_entry("CLAUDE.md")])
+        api = make_api(state="behind", files=[file_entry("CLAUDE.md")])
         code, text = go(api)
         self.assertNotEqual(code, 0)
-        for reason in ("behind", "closing keyword", "CLAUDE.md"):
+        for reason in ("behind", "CLAUDE.md"):
             self.assertIn(reason, text)
         self.assertEqual(api.merged, [])
 
@@ -1021,7 +1016,6 @@ class GeneralKindTests(unittest.TestCase):
 
     def test_the_common_checks_still_apply(self):
         self.refused(make_api(files=[file_entry(self.ALLOWED[0])], state="behind"), r"mergeable_state.*behind")
-        self.refused(make_api(files=[file_entry(self.ALLOWED[0])], body="Fixes #1"), r"closing keyword")
         self.refused(make_api(files=[file_entry(self.ALLOWED[0])], checks=[run("guards"), run("tasks")]), r"static.*missing")
 
 
@@ -1254,9 +1248,6 @@ class OwnerBatchTests(unittest.TestCase):
         api = batch_api()
         api.data[f"repos/{REPO}/pulls/{N}"]["mergeable_state"] = "behind"
         self.refused(api, r"mergeable_state.*behind")
-        api = batch_api()
-        api.data[f"repos/{REPO}/pulls/{N}"]["body"] = "closes #12"
-        self.refused(api, r"closing keyword")
 
 
 class StateIssueRotationTests(unittest.TestCase):
@@ -1510,7 +1501,7 @@ class WaitTests(unittest.TestCase):
 
     def test_other_problems_refuse_at_once_even_when_a_check_is_pending(self):
         queued = run("static", status="queued", conclusion=None)
-        cases = {"behind": dict(state="behind"), "head moved": dict(sha=OTHER_SHA), "closing keyword": dict(body="fixes #12"),
+        cases = {"behind": dict(state="behind"), "head moved": dict(sha=OTHER_SHA),
                  "path": dict(files=[file_entry("CLAUDE.md")]), "base": dict(base="release"),
                  "red check": dict(checks=[run("guards"), run("tasks", conclusion="failure"), queued])}
         for name, kwargs in cases.items():
@@ -1748,10 +1739,9 @@ class MergeRaceTests(unittest.TestCase):
         self.assertIn("merge main into the PR and let CI run", text)
 
     def test_the_refusal_is_one_reason_among_the_others(self):
-        api = self.race_api([file_entry(self.PR_FILE)], body="Fixes #1")
+        api = self.race_api([file_entry(self.PR_FILE)])
         code, text = go(api)
         self.assertEqual(code, 1, text)
-        self.assertRegex(text, r"closing keyword")
         self.assertIn("merge main into the PR and let CI run", text)
 
     def test_a_long_list_is_shortened_but_the_count_is_kept(self):
