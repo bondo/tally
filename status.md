@@ -977,6 +977,8 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#939](https://github.com/bondo/tally/issues/939): M2-34.1&#58; ShareListViewModel and the open list's creator and household state (VIS-02, VIS-04)
+- **PR to merge** [#947](https://github.com/bondo/tally/issues/947): M2-88&#58; a tap on a list in the Lists screen opens it (bug #945)
 - **task** M1-FU: waits on M1-240, M1-236, M1-237 +2
 - **task** M1-240: waits on M1-236
 - **task** M1-237: waits on M1-236
