@@ -61,6 +61,16 @@ class ItemSheetViewModelTest {
     private fun ItemSheetViewModel.state() = uiState.value
 
     @Test
+    fun theLargestYearForTheYearErrorIsFiftyYearsAheadOfTheClockOnBothSheets() {
+        val m = model()
+        m.state().maxYear shouldBe 2076
+        m.openAdd("l1", ListKind.COLLECTION, emptyList())
+        m.state().maxYear shouldBe 2076
+        m.openEdit("l1", ListKind.COLLECTION, item("1", "Alien"), emptyList())
+        m.state().maxYear shouldBe 2076
+    }
+
+    @Test
     fun addWritesAnItemNotHadAndLeavesTheInputOpenAndEmpty() =
         runTest {
             fake.seed(list())
