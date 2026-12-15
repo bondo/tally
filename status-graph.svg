@@ -100,7 +100,7 @@
 <path d="M202 226 H219" class="edge s5 crit" data-from="M1-235" data-to="M1-236" marker-end="url(#ac5)"/>
 <path d="M388 221 H392 V258 H405" class="edge s0 crit" data-from="M1-236" data-to="M1-237" marker-end="url(#ac0)"/>
 <path d="M574 256 H588" class="edge s1 crit" data-from="M1-237" data-to="M1-FU" marker-end="url(#ac1)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 286/295 done, 9 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 287/296 done, 9 open</text>
 <text x="34" y="362" class="fg h">M2 Inventory lists: 83/134 done, 51 open</text>
 <text x="34" y="936" class="fg h">M6 Release: 15/23 done, 8 open</text>
 <text x="34" y="1166" class="fg h">MO Owner backlog: 17/29 done, 12 open</text>
@@ -206,5 +206,5 @@
 <text x="24" y="1508" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1528" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1548" class="muted s">94 transitive arrows hidden.</text>
-<text x="24" y="1568" class="muted s">Also not drawn: 544 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1568" class="muted s">Also not drawn: 545 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>

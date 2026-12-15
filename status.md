@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 286/295 (96%) | 9 |
+| M1 | Accounts and households | 287/296 (96%) | 9 |
 | M2 | Inventory lists | 83/134 (61%) | 51 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 286/295 done (96%), 9 open.
+**Progress:** 287/296 done (96%), 9 open.
 
 ### Tasks
 
@@ -402,6 +402,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | done | M1-217.1 | implementer |  |
 | M1-217.1 | Tooling&#58; carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardeni… | done | none | implementer |  |
+| M1-248 | Tooling&#58; state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a… | done | none | implementer |  |
 | M1-228 | Tooling&#58; accident_check.py (c) accepts a golden-update note whose SHA differs from the head only … | done | none | implementer |  |
 | M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | blocked | M1-234, M1-235, M1-236 | implementer |  |
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
@@ -997,7 +998,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#924](https://github.com/bondo/tally/issues/924): M2-32&#58; add and edit item sheets in the open list's route (ITEM-01, ITEM-02)
-- **PR to merge** [#931](https://github.com/bondo/tally/issues/931): M1-248&#58; slim state body summary; expects and checked optional
 - **PR to merge** [#933](https://github.com/bondo/tally/issues/933): M2-87&#58; ItemFields year-field width uses Spacing.l, not a raw .dp (bug #932)
 - **task** M1-FU: waits on M1-240, M1-235, M1-236 +3
 - **task** M1-240: waits on M1-235, M1-236
