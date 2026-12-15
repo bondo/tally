@@ -17,6 +17,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M2-88 LIST-01.5
+
 /** M2-88 (bug #945): a tap on a list in the Lists screen opens that list; Back returns to the Lists screen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
