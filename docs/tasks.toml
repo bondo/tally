@@ -5021,6 +5021,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M1-250"
+title = "Tooling: state_body.py apply keeps existing claims: a list edit that drops items is refused unless the row says replace: true"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling review #937 M3 and proposal 3 (owner decision 7724857399 on #910): merge_rows replaced list fields, so a claim edit dropped earlier tasks or in_review. A row list edit now must keep every earlier item, or carry replace: true. Module doc updated; ORCHESTRATION section 3 describes apply without edit syntax, so unchanged"
+
+[[task]]
 id = "M2-90"
 title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
 milestone = "M2"
