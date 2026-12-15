@@ -467,6 +467,7 @@ class CountedRacesEmulatorTest {
      * for, [between] runs and [answer] answers it. Returns what was classified and told of ([Held]), with the counts
      * as the server had them. The classification is waited for without suspending: the main thread classifies before
      * this coroutine waits, the order of the CI failures in #928, and what was told of is read with no turn between.
+     * Deliberately blocking, not a suspending receive: that pins the order on every run (see [collectToldOf]).
      */
     private suspend fun heldReadBack(
         listId: String,
