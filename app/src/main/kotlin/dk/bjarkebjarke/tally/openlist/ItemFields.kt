@@ -31,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.ListValidation
@@ -152,9 +151,6 @@ private fun NameError.text(): Int =
         NameError.TooLong -> R.string.item_sheet_name_long
     }
 
-/** The field's own padding either side of its label (Material's text field), in dp. */
-private const val FIELD_PADDING_DP = 16
-
 /**
  * The two years side by side; stacked when an empty label, at the body size it has before it floats, does not fit
  * half the width on one line (a Danish "Genudgivelsesår" at 360 dp or at a large font scale).
@@ -169,7 +165,8 @@ private fun YearFields(
     val labels =
         listOf(R.string.item_sheet_release_year, R.string.item_sheet_re_release_year).map { stringResource(it) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val half = (maxWidth - Spacing.m) / 2 - (2 * FIELD_PADDING_DP).dp
+        // The field's own padding (Spacing.l, Material's text field) either side of its label.
+        val half = (maxWidth - Spacing.m) / 2 - Spacing.l * 2
         val widest = labels.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
         if (with(LocalDensity.current) { widest.toDp() } > half) {
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
