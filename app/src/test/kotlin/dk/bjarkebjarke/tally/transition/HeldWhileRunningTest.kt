@@ -3,7 +3,7 @@ package dk.bjarkebjarke.tally.transition
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 
-// trace: M2-92 LIST-01.5
+// trace: M2-92 LIST-01.1
 
 class HeldWhileRunningTest {
     @Test
