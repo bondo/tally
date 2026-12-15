@@ -147,8 +147,12 @@ class OpenListViewModel(
             } else {
                 val hid = user.householdId
                 val householdName =
-                    hid?.let { details.household(it).map { h -> (h as? HouseholdState.Live)?.name.orEmpty() } }
-                        ?: flowOf(null)
+                    hid?.let {
+                        details
+                            .household(it)
+                            .map { h -> (h as? HouseholdState.Live)?.name.orEmpty() }
+                            .onStart { emit("") } // rows at once (offline, no cached household doc); the name fills in
+                    } ?: flowOf(null)
                 val names =
                     user.householdId?.let { hid ->
                         details
