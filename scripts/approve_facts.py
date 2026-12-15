@@ -164,7 +164,7 @@ def veto_facts(api, repo, n, state_issue):
         return "FAIL", str(e), []
     pattern, hits, texts = re.compile(r"[\W_]*veto\W*((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I), [], []  # a veto comment: first line `veto #A, #B`
     for issue in sorted(issues, reverse=True):
-        for c in all_pages(api, f"repos/{repo}/issues/{issue}/comments"):
+        for c in all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"]):
             texts.append(c)
             if (m := pattern.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
                 hits.append(f"#{issue} comment {c.get('id')}")

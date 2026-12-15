@@ -876,6 +876,13 @@ class GhApi(unittest.TestCase):
         with self.assertRaises(status_fetch.FetchError):
             self.call("repos/o/r/commits/s/check-runs?per_page=100", [json.dumps({"total_count": 3, "check_runs": [{"name": "a"}]})])
 
+    def test_per_page_is_dropped_wherever_it_sits_in_the_query(self):
+        for path, want in (("repos/o/r/issues?per_page=100", "repos/o/r/issues?per_page=100&page=1"),
+                           ("repos/o/r/issues?per_page=100&state=open", "repos/o/r/issues?state=open&per_page=100&page=1"),
+                           ("repos/o/r/issues?state=open&per_page=100", "repos/o/r/issues?state=open&per_page=100&page=1")):
+            _, m = self.call(path, ["[]"])
+            self.assertEqual(m.call_args.args[0][-1], want)
+
     def test_an_empty_array_stays_empty(self):
         self.assertEqual(self.call("repos/o/r/issues?per_page=100", ["[]"])[0], [])
 

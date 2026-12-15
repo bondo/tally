@@ -47,7 +47,7 @@ def gh_api(path: str) -> Any:
     try:
         if "per_page=" not in path:
             return json.loads(_gh(["-X", "GET", path]))
-        base = re.sub(r"[?&]per_page=\d+", "", path).replace("?&", "?").rstrip("?")
+        base = re.sub(r"([?&])per_page=\d+&?", r"\1", path).rstrip("?&")
         key = "check_runs" if "/check-runs" in base else None
         items = gh_pages.fetch(_gh, base, key=key)
         return {"check_runs": items} if key else items
