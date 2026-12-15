@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
@@ -476,7 +477,7 @@ class OpenListRouteTest {
         val removed = OpenListNotice.Removed(item("1", "Milk"))
         compose.setContent {
             TallyTheme(false) {
-                OpenListScreen(OpenListUiState.Loading, notice = removed, snackbar = host)
+                OpenListScreenNoOps(OpenListUiState.Loading, notice = removed, snackbar = host)
                 LaunchedEffect(Unit) { host.showSnackbar("This needs a connection") }
             }
         }
