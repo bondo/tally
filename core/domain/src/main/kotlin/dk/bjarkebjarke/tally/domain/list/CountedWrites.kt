@@ -18,9 +18,10 @@ sealed interface ItemChange {
         val have: Boolean,
     ) : ItemChange
 
-    /** A name or year edit: `update()` of the changed fields only (PLAN 3.2); it does not write the list (L2). */
+    /** A name or year edit: `update()` of the changed [fields] only (PLAN 3.2); it does not write the list (L2). */
     data class Edit(
         override val itemId: String,
+        val fields: Set<ItemField> = ItemField.entries.toSet(),
     ) : ItemChange
 
     data class Delete(
@@ -80,7 +81,8 @@ enum class DeniedWrite {
 
     /**
      * A tick or edit of an item deleted meanwhile: "this item was removed" (PLAN 3.2). Not shown for an item whose own
-     * create from this client was denied (M2-20.4).
+     * create from this client was denied: held while that create is answered, quiet once it is lost ([DeniedCreates];
+     * the data layer's use of it is M2-20.4.1).
      */
     ItemRemoved,
 
@@ -104,9 +106,10 @@ enum class DeniedWrite {
      * This client changed the item again after the denied batch (queued, sent or answered: the SDK sends a phone's
      * batches without waiting for the answers, so the read can show that change). It says what the client wants now:
      * no resend and no message. Never for [ListFull] or [AccessLost], which are still shown. A create only by a later
-     * delete: a later tick or edit needs it, so a [Rejected] Undo is resent. Once the item exists again, whether by
-     * that resend or by another phone's restore, M2-20.4 plans all of this client's later ticks and edits of it again
-     * on the server state, in order, [Superseded] ones included. M2-20.4 owns that rule.
+     * delete: a later tick or edit needs it, so a [Rejected] Undo is resent. Those ticks and edits, denied as the item
+     * is missing, are held and not classified; once the item exists again, whether by that resend or by another
+     * phone's restore, all of them are planned again on the server state, in order ([DeniedCreates],
+     * [CountedWrites.replay]; M2-20.4.1 sends them), so none is lost as [Superseded] by another.
      */
     Superseded,
 
@@ -200,6 +203,30 @@ object CountedWrites {
             is ItemChange.Edit -> ItemBatch(change, ItemWrite.Update, 0, 0)
             is ItemChange.Delete -> ItemBatch(change, ItemWrite.Delete, -1, if (have == true) -1 else 0)
             is ItemChange.Create -> ItemBatch(change, ItemWrite.Create, 1, if (change.have) 1 else 0)
+        }
+    }
+
+    /**
+     * M2-20.4: [changes], this client's ticks and edits of an item held while its own create was denied
+     * ([DeniedCreates]), in the order it made them, planned again one after the other on [have], the server's item
+     * once it exists again: each on the item the ones before it leave, so every batch counts the item's real change
+     * (L2); null for one that changes nothing there (a tick of an item another phone's restore brought back ticked).
+     */
+    fun replay(
+        changes: List<ItemChange>,
+        have: Boolean?,
+    ): List<ItemBatch?> {
+        var now = have
+        return changes.map { change ->
+            batch(change, now)?.also {
+                now =
+                    when (change) {
+                        is ItemChange.SetHave -> change.have
+                        is ItemChange.Edit -> now
+                        is ItemChange.Delete -> null
+                        is ItemChange.Create -> change.have
+                    }
+            }
         }
     }
 
