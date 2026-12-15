@@ -6,8 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -38,6 +40,8 @@ import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.openlist.ShareListRoute
+import dk.bjarkebjarke.tally.openlist.ShareListViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -84,6 +88,7 @@ class MainActivity : ComponentActivity() {
     private val itemSheetModel: ItemSheetViewModel by viewModels()
     private val renameListModel: RenameListViewModel by viewModels()
     private val deleteListModel: DeleteListViewModel by viewModels()
+    private val shareListModel: ShareListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -141,20 +146,7 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
-                openList = { id, onBack ->
-                    OpenListRoute(
-                        openListModel,
-                        id,
-                        itemSheetModel,
-                        onBack,
-                        onRename = { renameListModel.open(id, it) },
-                        onDelete = { name, count -> deleteListModel.open(id, name, count) },
-                        offline = offline,
-                        transitionRunning = isTransitioning(),
-                    )
-                    RenameListRoute(renameListModel, id)
-                    DeleteListRoute(deleteListModel, id, onBack)
-                },
+                openList = { id, onBack -> OpenListContent(id, onBack, offline) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -172,6 +164,32 @@ class MainActivity : ComponentActivity() {
                 signIn = { SignInContent() },
             )
         }
+    }
+
+    /** The open list with the screens it opens over itself: rename, delete and share (M2-30, M2-34). */
+    @Composable
+    private fun OpenListContent(
+        id: String,
+        onBack: () -> Unit,
+        offline: Boolean,
+    ) {
+        val snackbar = remember { SnackbarHostState() }
+        OpenListRoute(
+            openListModel,
+            id,
+            itemSheetModel,
+            onBack,
+            onRename = { renameListModel.open(id, it) },
+            onDelete = { name, count -> deleteListModel.open(id, name, count) },
+            offline = offline,
+            // the open animation: the rows keep their order until it has finished (M2-92, #956)
+            transitionRunning = isTransitioning(),
+            onShare = { kind, household -> shareListModel.open(id, kind, household) },
+            snackbar = snackbar,
+        )
+        RenameListRoute(renameListModel, id)
+        DeleteListRoute(deleteListModel, id, onBack)
+        ShareListRoute(shareListModel, id, snackbar)
     }
 
     @Composable
