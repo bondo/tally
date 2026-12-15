@@ -200,6 +200,16 @@ class Rounds(unittest.TestCase):
         self.assertIn("does not cover head", text)
         self.assertIn(f"range {old}", text)
 
+    def test_a_design_reviewer_only_last_round_still_gives_head_coverage(self):  # R2-01 of #943: #246 had this shape
+        r1 = findings_comment(1, 1, f"{BASE[:7]}..{C1[:7]}", [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}])
+        d2 = findings_comment(2, 2, f"{C1[:7]}..{HEAD[:7]}", [{"id": "R1-01", "severity": "minor", "title": "t", "status": "fixed"}], role="design-reviewer")
+        text = fact(facts(world(**{f"repos/{REPO}/issues/7/comments": [r1, d2]})), "4", "round")[1]
+        self.assertRegex(text, r"last round 2 \(delta\), range .*, covers head")
+        d_only = findings_comment(3, 2, f"{C1[:7]}..{C1[:7]}", role="design-reviewer")
+        self.assertIn("does not cover head", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": [r1, d_only]})), "4", "round")[1])
+        second = findings_comment(3, 2, f"{C1[:7]}..{HEAD[:7]}", role="second-reviewer")
+        self.assertIn("no primary reviewer", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": [r1, second]})), "4", "round")[1])
+
     def test_malformed_block_is_a_fail_not_a_crash(self):
         bad = {"id": 3, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z", "body": '```json\n{"round": "x", "findings": []}\n```'}
         self.assertEqual(next(f[2] for f in facts(world(**{f"repos/{REPO}/issues/7/comments": [bad]})) if f[1] == "round"), "FAIL")
