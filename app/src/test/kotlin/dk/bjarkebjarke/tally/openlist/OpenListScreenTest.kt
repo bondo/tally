@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -60,19 +61,22 @@ class OpenListScreenTest {
     private var backs = 0
     private val filters = mutableListOf<Boolean>()
 
-    private fun show(state: OpenListUiState) =
-        compose.setContent {
-            TallyTheme(false) {
-                OpenListScreen(
-                    state,
-                    onBack = { backs++ },
-                    onSetHave = { id, have -> ticks += id to have },
-                    onEditItem = { edits += it },
-                    onAddItem = { added++ },
-                    onShowOnlyMissing = { filters += it },
-                )
-            }
+    private fun show(
+        state: OpenListUiState,
+        offline: Boolean = false,
+    ) = compose.setContent {
+        TallyTheme(false) {
+            OpenListScreen(
+                state,
+                onBack = { backs++ },
+                onSetHave = { id, have -> ticks += id to have },
+                onEditItem = { edits += it },
+                onAddItem = { added++ },
+                onShowOnlyMissing = { filters += it },
+                offline = offline,
+            )
         }
+    }
 
     private val rows =
         listOf(
@@ -288,6 +292,27 @@ class OpenListScreenTest {
     fun whileLoadingNothingIsDrawn() {
         show(OpenListUiState.Loading)
         compose.onNodeWithText("Add item").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theOfflineBannerShowsWhileOfflineAndTickingStillWorks() {
+        show(loaded(listOf(item("a", "Heart"))), offline = true)
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithContentDescription("I have it: Heart").performClick()
+        ticks shouldBe listOf("a" to true)
+    }
+
+    @Test
+    fun noBannerWhileOnline() {
+        show(loaded(listOf(item("a", "Heart"))), offline = false)
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun noBannerOverAListThatIsNotShownYet() {
+        show(OpenListUiState.Loading, offline = true)
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }
 }
 

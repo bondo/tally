@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
@@ -41,6 +42,7 @@ class ListsViewModelTest {
     private val opened = FakeLastOpenedStore()
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val details = FakeHouseholdDetails()
+    private val connectivity = FakeConnectivity()
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -48,7 +50,7 @@ class ListsViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = ListsViewModel(lists, opened, me, details)
+    private fun viewModel() = ListsViewModel(lists, opened, me, details, connectivity)
 
     private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()
@@ -120,5 +122,15 @@ class ListsViewModelTest {
             lists.seed(list("a", "sam", updated = 1))
             states(viewModel()).last() shouldBe
                 ListsUiState.Loaded(listOf(ListRow("a", "na", Progress(12, 30), Sharing.Private)))
+        }
+
+    @Test
+    fun offlineIsOnTheLoadedStateWhileThePhoneIsOffline() =
+        runTest {
+            val seen = states(viewModel())
+            connectivity.online = false
+            connectivity.online = true
+            seen.filterIsInstance<ListsUiState.Loaded>().map { it.offline }.distinct() shouldBe listOf(false, true)
+            (seen.last() as ListsUiState.Loaded).offline shouldBe false
         }
 }
