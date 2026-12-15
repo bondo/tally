@@ -849,34 +849,42 @@ class Fetch(unittest.TestCase):
 
 
 class GhApi(unittest.TestCase):
-    """gh_api against a fake `gh` process: --paginate --slurp output shapes."""
+    """gh_api against a fake `gh` process: one object per call, lists through the shared page loop with count checks (M1-253)."""
 
-    def call(self, stdout, returncode=0, stderr=""):
-        done = subprocess.CompletedProcess([], returncode, stdout, stderr)
-        with mock.patch.object(status_fetch.subprocess, "run", return_value=done) as m:
-            result = status_fetch.gh_api("repos/o/r/x")
+    def call(self, path, outputs, returncode=0, stderr=""):
+        done = [subprocess.CompletedProcess([], returncode, o, stderr) for o in outputs]
+        with mock.patch.object(status_fetch.subprocess, "run", side_effect=done) as m:
+            result = status_fetch.gh_api(path)
         self.assertEqual(m.call_args.args[0][:2], ["gh", "api"])
-        return result
+        return result, m
 
     def test_pages_of_arrays_are_flattened(self):
-        self.assertEqual(self.call('[[{"n": 1}, {"n": 2}], [{"n": 3}]]'), [{"n": 1}, {"n": 2}, {"n": 3}])
+        first, second = json.dumps([{"n": i} for i in range(100)]), json.dumps([{"n": 100}])
+        result, m = self.call("repos/o/r/issues?state=open&per_page=100", [first, second])
+        self.assertEqual([x["n"] for x in result], list(range(101)))
+        self.assertIn("page=2", m.call_args.args[0][-1])
 
     def test_one_object_comes_back_as_the_object(self):
-        self.assertEqual(self.call('[{"mergeable_state": "clean"}]'), {"mergeable_state": "clean"})
+        self.assertEqual(self.call("repos/o/r/pulls/7", ['{"mergeable_state": "clean"}'])[0], {"mergeable_state": "clean"})
 
-    def test_pages_of_check_runs_are_merged(self):
-        pages = [{"total_count": 3, "check_runs": [{"name": "a"}, {"name": "b"}]}, {"total_count": 3, "check_runs": [{"name": "c"}]}]
-        self.assertEqual([r["name"] for r in self.call(json.dumps(pages))["check_runs"]], ["a", "b", "c"])
+    def test_pages_of_check_runs_are_merged_and_counted(self):
+        runs = [{"name": f"r{i}"} for i in range(130)]
+        pages = [json.dumps({"total_count": 130, "check_runs": runs[:100]}), json.dumps({"total_count": 130, "check_runs": runs[100:]})]
+        self.assertEqual(self.call("repos/o/r/commits/s/check-runs?per_page=100", pages)[0]["check_runs"], runs)
+
+    def test_check_runs_short_of_total_count_fail_closed(self):
+        with self.assertRaises(status_fetch.FetchError):
+            self.call("repos/o/r/commits/s/check-runs?per_page=100", [json.dumps({"total_count": 3, "check_runs": [{"name": "a"}]})])
 
     def test_an_empty_array_stays_empty(self):
-        self.assertEqual(self.call("[]"), [])
-        self.assertEqual(self.call("[[]]"), [])
+        self.assertEqual(self.call("repos/o/r/issues?per_page=100", ["[]"])[0], [])
 
     def test_failures_raise_fetch_error(self):
         with self.assertRaises(status_fetch.FetchError):
-            self.call("", returncode=1, stderr="HTTP 403")
-        with self.assertRaises(status_fetch.FetchError):
-            self.call("not json")
+            self.call("repos/o/r/x?per_page=100", [""], returncode=1, stderr="HTTP 403")
+        for bad in ("not json", '{"message": "Bad credentials"}'):
+            with self.assertRaises(status_fetch.FetchError):
+                self.call("repos/o/r/x?per_page=100", [bad])
 
 
 if __name__ == "__main__":
