@@ -222,7 +222,7 @@ def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False)
     if not history:
         return [("4", "round", "FAIL" if low_risk else "INFO", "no finished findings round in the PR comments")]
     in_last = [r for r in history if r.round == history[-1].round]
-    primary = [r for r in in_last if r.role in findings.PRIMARY_ROLES]  # 7680868799 + #937 M2: head coverage is the primary reviewer's, never a second one's
+    primary = [r for r in in_last if findings.is_primary(r, r.round)]  # head coverage is the primary reviewer's (7680868799, #937 M2)
     if not primary:
         roles = ", ".join(sorted({r.role for r in in_last}))
         return [("4", "round", "FAIL" if low_risk else "INFO", f"round {in_last[-1].round} has no primary reviewer comment (only {roles})")]

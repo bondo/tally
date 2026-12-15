@@ -115,7 +115,7 @@ def issue_body(rec, number, batch, why, fix, target, owner_ok, decider):
     return "\n".join([
         f"**Finding:** {rec['id']} ({rec['severity']}, area: {rec.get('area', 'general')})",
         f"**Where:** `{where}`",
-        f"**Source:** PR #{number}, review round {round_rows.round_of(rec['id'])}, batch {batch}",
+        f"**Source:** PR #{number}, review round {findings.round_of(rec['id'])}, batch {batch}",
         f"**Problem:** {problem}",
         f"**Why deferred:** not small: {why[0]}; acceptance criteria and tests do not depend on it: {why[1]}; not a regression of this PR: {why[2]}"
         + (f"; reviewer: {rec['recommend_reason']}" if rec.get("recommend_reason") else ""),

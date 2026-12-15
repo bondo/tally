@@ -1,7 +1,7 @@
 """The findings parser shared by spawn_msg.py and round_rows.py (M1-231), and by the scripts that follow (M1-232, M1-233, M1-234).
 
 Reads a PR's comment list (REST `issues/N/comments` items) and returns the review rounds in the fenced `json` findings blocks of the
-OWNER's finished round comments whose WORKER-RESULT role is reviewer, recheck-reviewer or second-reviewer (REVIEW.md "Findings format";
+OWNER's finished round comments whose WORKER-RESULT role is reviewer, recheck-reviewer, second-reviewer or design-reviewer (REVIEW.md "Findings format";
 a comment that starts `ROUND IN PROGRESS` is skipped, its findings are partial).
 
 Two modes of `rounds`:
@@ -32,7 +32,7 @@ RESULT_LINE_RE = re.compile(r"(?:[-*][ \t]+)?([a-z_]+):[ \t]*(.*?)[ \t]*")
 RESULT_FIELDS = ("status", "role", "session", "branch", "needs_owner")
 ROLE_RE = re.compile(r"([A-Za-z-]+)(?![^ \t;,])")  # `role: recheck-reviewer; task: M1-244` still reads the role
 PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
-ROUND_ROLES = PRIMARY_ROLES + ("second-reviewer",)  # the only WORKER-RESULT roles whose comment's round block counts (#937 M2, M1-251)
+ROUND_ROLES = PRIMARY_ROLES + ("second-reviewer", "design-reviewer")  # the only WORKER-RESULT roles whose comment's round block counts (#937 M2, M1-251)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
@@ -55,6 +55,16 @@ class Round(NamedTuple):
     created_at: str = ""  # the comment's date, YYYY-MM-DD (strict mode only)
     session: str = ""  # the `session:` line of the comment's WORKER-RESULT ("" when it has none)
     role: str = ""  # the `role:` line of the comment's WORKER-RESULT ("" when it has none)
+
+
+def round_of(fid):
+    return int(FINDING_ID_RE.fullmatch(fid).group(1))
+
+
+def is_primary(e, n):
+    """The comment is round n's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
+    kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
+    return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
 
 
 def one_line(text):

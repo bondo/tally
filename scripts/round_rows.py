@@ -55,17 +55,6 @@ import repo_slug  # noqa: E402  # justified: must follow the sys.path insert abo
 
 HEADER = agent_metrics.ROUND_REQ
 UNDER_REVIEW = ("changes_requested",)
-PRIMARY_ROLES = findings.PRIMARY_ROLES
-
-
-def round_of(fid):
-    return int(findings.FINDING_ID_RE.fullmatch(fid).group(1))
-
-
-def is_primary(e, n):
-    """The comment is the round's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
-    kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
-    return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
 
 
 def collect(pr, comments):
@@ -78,9 +67,9 @@ def collect(pr, comments):
     out = []
     for n in sorted({r.round for r in history}):
         entries = [r for r in history if r.round == n]
-        own = {f["id"]: f for e in entries for f in e.findings if round_of(f["id"]) == n}
+        own = {f["id"]: f for e in entries for f in e.findings if findings.round_of(f["id"]) == n}
         status = {fid: latest[fid]["status"] for fid in own}
-        first = next((e for e in entries if is_primary(e, n)), entries[0])
+        first = next((e for e in entries if findings.is_primary(e, n)), entries[0])
         verdicts = [e.verdict for e in entries]
         out.append({
             "round": n,
