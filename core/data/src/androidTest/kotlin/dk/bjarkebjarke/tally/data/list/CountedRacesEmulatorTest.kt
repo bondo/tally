@@ -31,8 +31,10 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -450,6 +452,17 @@ class CountedRacesEmulatorTest {
     }
 
     /**
+     * Collects what [items] tell of into [told], on [dispatcher]. Unconfined: a denial's emit, on the main thread, runs
+     * the collector there, before the denial is classified. On the test's loop the emit only queues the collector's
+     * turn, which a cancel right after the classification takes away (#928): a late collector, not a lost denial.
+     */
+    private fun CoroutineScope.collectToldOf(
+        items: FirestoreItems,
+        told: MutableStateFlow<List<ItemDenial>>,
+        dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+    ) = launch(dispatcher, start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told.value += it } }
+
+    /**
      * Bob's tick on [listId] after he was removed from Home, denied, with its read-back held (S1-03): once it is asked
      * for, [between] runs and [answer] answers it. Returns what was classified and told of ([Held]), with the counts
      * as the server had them. The classification is waited for without suspending: the main thread classifies before
@@ -469,7 +482,7 @@ class CountedRacesEmulatorTest {
             val former = FirestoreFormerMembers(phone2.session, phone2.auth)
             val items = FirestoreItems(phone2.session, phone2.auth, { YEAR }, former, held) { kinds.put(it) }
             val told = MutableStateFlow<List<ItemDenial>>(emptyList())
-            val telling = launch(start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told.value += it } }
+            val telling = collectToldOf(items, told)
             bob.offline()
             assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
             assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
