@@ -5140,6 +5140,16 @@ risk = "high"
 depends_on = []
 notes = "Found in M2-14 (#794). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Every rules suite in firebase/test calls initializeTestEnvironment in beforeAll with Jest's default 5,000 ms timeout (jest.config.cjs sets none). In two scripts/verify.sh runs on #794 a suite failed whole with 'Exceeded timeout of 5000 ms for a hook' at that call (spike, invites and items in one run; unshare in another), while the fuzz-mutant suites ran beside it under --maxWorkers=3; no test body ran. Jest's default sequencer runs a suite whose last run failed first, beside the two longest fuzz-mutant suites, which load a new rule set for every mutant on a cold emulator, so locally one failure repeats run after run (twice on #794 until its perf-cache entry in Jest's cacheDirectory was deleted; CI starts without one). Fix so a slow emulator start cannot fail a suite: a longer timeout for the setup hook of every suite (jest.config.cjs or each beforeAll), never shorter, with no fuzz case or RUNS lowered. Test first, failing before the change: a check that every test file's beforeAll that calls initializeTestEnvironment gets the longer timeout, with negative cases (a file without it). Changes the rules tests, so label area:security-rules (docs/PLAN.md 9.1). About 50 changed lines"
 
+[[task]]
+id = "M2-91"
+title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Follow-up #928 (four ui-job failures of aDeniedReadBackAnsweredForTheSameUserTellsOfTheLostListOnce, expected [ItemDenial(..., AccessLost)] but was []; owner priority 7730767085). A late collector, not a lost event: ItemCommits emits the denial before it classifies, but heldReadBack's collector ran on the runBlocking loop, so when the main thread classified before the test waited, the receive did not suspend and telling.cancel() took the collector's queued turn. Failing test first: heldReadBack waits for the classification on a blocking queue, pinning that order. Fix: the collector runs on Dispatchers.Unconfined (in the emit); assertion unchanged, no retry or longer wait. area:sync-merge. Caused by: #912"
+
 # slot 2
 [[task]]
 id = "M1-232"
