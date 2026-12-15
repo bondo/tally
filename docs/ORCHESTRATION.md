@@ -160,10 +160,10 @@ Never edit the summary by hand. History goes to comments or onto the PR concerne
 ### 3.1 Required fields
 
 All of these are fields of the JSON block (schema in `scripts/state_body.py`); every top-level field is mandatory, and so are the row fields that carry the meaning
-(session: id, role, spawned, expects, checked, status; branch: name, disposition). The other row fields may be left out when empty, to keep the body lean
+(session: id, role, spawned, status, and `expects` unless a branch row named like its `branch` or holding its `pr` exists, whose `disposition` then carries it (`render` drops `expects` from such a row); branch: name, disposition). `checked` is optional and `render` drops it (M1-248, owner decision 7714596259 on #910); a body that still carries it validates. The other row fields may be left out when empty, to keep the body lean
 (M1-120, owner decision 7140391316 item 3; the field notes in [`orchestrator-state.md`](orchestrator-state.md) list them and the holder rule). Elsewhere in this file and in the prompts,
 `Orchestrator:`, `Updated:`, `Usage:`, `Tasks ref:`, `Inbox since:`, `Next:` and `Follow-ups:` name the matching fields as the generated summary prints them.
-The summary is lean: session counts and a row only for a session that is not `running`, one line per branch, counts for scheduled tasks and decisions; the block holds every row.
+The summary is lean (M1-248): sessions counted by role and status, branches counted by kind (with PR, without PR, parked or superseded), one line naming the PRs in flight, counts for scheduled tasks and decisions, and each Next step cut at about 200 characters; the block holds every row and the full text.
 
 * `orchestrator`: session id, `since`, `predecessor` session id (or null), **lineage depth** (`get_session` → `lineage.depth` read on your own session, no `session_id`; never the predecessor's depth plus one and never a count of handovers; an owner-started orchestrator reads 0; owner decision 7292827906).
 * `updated`: UTC time of the last edit and what triggered it (`after`). This is where a quiet wake is recorded (§3.3).
@@ -171,7 +171,7 @@ The summary is lean: session counts and a row only for a session that is not `ru
 * `inbox_since`: the collaborator inbox cursor (§7.6).
 * `usage`: `state` is one of `ok | near limit (5-hour[, forecast | rateLimitType unknown]) | near limit (7-day) | near limit (overage) | paused until HH:MM UTC`, with `read_at`, when it was read (§7.7.1). The owner reads this first.
 * **Sessions**: one row per live worker: id, role, tags, branch, PR, **task ids** (the claims), spawned-at,
-  expected output, last checked, status (`running | idle-with-result | idle-no-result | failed | archived | interrupted (usage)`; the last is set by §7.7.2 and cleared by §7.7.4), optional note. A row that is `archived` or `failed` holds no claims. (Block key `sessions`.)
+  expected output (left out when a branch row for its branch or PR carries it; `render` drops it then), status (`running | idle-with-result | idle-no-result | failed | archived | interrupted (usage)`; the last is set by §7.7.2 and cleared by §7.7.4), optional note. A row that is `archived` or `failed` holds no claims. (Block key `sessions`.)
 * `branches`: one row per active branch: holder (session id or null), PR,
   **tasks awaiting review/merge** (`in_review`: committed, not yet `done` in the file),
   `reviewed_through` SHA, `unreviewed_since` commit and the disposition.
