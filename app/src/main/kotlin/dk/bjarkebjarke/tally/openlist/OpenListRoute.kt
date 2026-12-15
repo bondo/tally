@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -16,7 +17,10 @@ import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
  * add and edit item sheets (M2-32): Add item opens the add sheet for the list's kind, a row tap the edit sheet with the
  * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone. [onRename]
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
- * item count when "Delete list" is (LIST-04, M2-30.3). [offline] shows the offline banner (SYNC-01).
+ * item count when "Delete list" is (LIST-04, M2-30.3). [offline] shows the offline banner (SYNC-01). While
+ * [transitionRunning] (the open animation, M2-92, #956) the screen keeps the first rows it was given: the cache's
+ * and the server's snapshots follow each other, and a re-order must not show during the animation; the latest state
+ * is drawn once when it has finished.
  */
 @Composable
 fun OpenListRoute(
@@ -27,6 +31,7 @@ fun OpenListRoute(
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
     offline: Boolean = false,
+    transitionRunning: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -52,7 +57,7 @@ fun OpenListRoute(
     // Only a list that is gone takes its sheet with it: a Loading (the app back after 5 s in the background) keeps it.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     OpenListScreen(
-        state,
+        heldWhile(transitionRunning, state),
         onBack = onBack,
         onSetHave = model::setHave,
         onEditItem = { itemId ->
@@ -84,4 +89,18 @@ fun OpenListRoute(
 private fun rememberConfigurationChange(): () -> Boolean {
     val activity = LocalActivity.current
     return { activity?.isChangingConfigurations == true }
+}
+
+/** The first [OpenListUiState.Loaded] seen while [running], until it stops; every other state is passed on as it is. */
+@Composable
+private fun heldWhile(
+    running: Boolean,
+    state: OpenListUiState,
+): OpenListUiState {
+    val held = remember { arrayOfNulls<OpenListUiState.Loaded>(1) }
+    if (!running || state !is OpenListUiState.Loaded) {
+        held[0] = null
+        return state
+    }
+    return held[0] ?: state.also { held[0] = it }
 }

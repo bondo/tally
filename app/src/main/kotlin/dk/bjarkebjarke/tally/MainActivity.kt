@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import dagger.hilt.android.AndroidEntryPoint
 import dk.bjarkebjarke.tally.account.AccountScreens
 import dk.bjarkebjarke.tally.account.AccountViewModel
@@ -149,6 +150,7 @@ class MainActivity : ComponentActivity() {
                         onRename = { renameListModel.open(id, it) },
                         onDelete = { name, count -> deleteListModel.open(id, name, count) },
                         offline = offline,
+                        transitionRunning = LocalNavAnimatedContentScope.current.transition.isRunning,
                     )
                     RenameListRoute(renameListModel, id)
                     DeleteListRoute(deleteListModel, id, onBack)
