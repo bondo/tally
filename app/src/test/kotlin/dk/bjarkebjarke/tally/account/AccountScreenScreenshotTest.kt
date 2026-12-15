@@ -7,8 +7,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import dk.bjarkebjarke.tally.AccountScreenNoOps
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.start.StartStep
@@ -65,13 +67,13 @@ class AccountScreenScreenshotTest {
                         fontScale ?: LocalDensity.current.fontScale,
                     ),
             ) {
-                TallyApp(
+                TallyAppNoOps(
                     StartUiState.Ready(StartStep.Home),
                     darkTheme = dark,
                     account = { onBack, _, _ ->
-                        AccountScreen(
+                        AccountScreenNoOps(
                             AccountUiState(PROFILE),
-                            AccountActions(onBack, {}, {}, {}, {}, {}),
+                            AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}),
                             YourNameUiState(PROFILE.name),
                             YourNameActions({}, {}, {}, {}),
                         )

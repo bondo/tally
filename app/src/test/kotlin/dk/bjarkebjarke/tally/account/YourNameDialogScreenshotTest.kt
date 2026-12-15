@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.account
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.AccountScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -75,9 +76,9 @@ class YourNameDialogScreenshotTest {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             TallyTheme(dark) {
-                AccountScreen(
+                AccountScreenNoOps(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
                     YourNameUiState("Sam Jensen", edit),
                     YourNameActions({}, {}, {}, {}),
                 )

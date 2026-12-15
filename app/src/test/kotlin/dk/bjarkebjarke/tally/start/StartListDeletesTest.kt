@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
@@ -115,7 +115,7 @@ class StartListDeletesTest {
                 deletes,
             )
         compose.setContent {
-            TallyApp(viewModel)
+            TallyAppNoOps(viewModel)
             val shown = viewModel.uiState.collectAsStateWithLifecycle().value
             SideEffect { composed += shown }
         }

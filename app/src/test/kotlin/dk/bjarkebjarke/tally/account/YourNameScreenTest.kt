@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
+import dk.bjarkebjarke.tally.AccountScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -38,9 +39,9 @@ class YourNameScreenTest {
         profile: AccountProfile = AccountProfile("Sam G. Jensen", "sam@example.com"),
     ) = compose.setContent {
         TallyTheme(false) {
-            AccountScreen(
+            AccountScreenNoOps(
                 AccountUiState(profile),
-                AccountActions({}, {}, {}, {}, {}, {}),
+                AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
                 name,
                 YourNameActions(
                     onEdit = { calls += "edit" },

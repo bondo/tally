@@ -5,7 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -26,7 +26,7 @@ class OpenListTapNavigationTest {
 
     private fun show() =
         compose.setContent {
-            TallyApp(
+            TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 lists = ListsUiState.Loaded(listOf(ListRow("l1", "Groceries", Progress(1, 2), Sharing.Private))),
                 openList = { id, _ ->

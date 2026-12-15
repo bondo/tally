@@ -117,7 +117,17 @@ fun AccountRoute(
             }
         }
     }
-    AccountScreen(state, actions, name, nameActions, modifier, deleting, deleteActions, exporting, exportActions)
+    AccountScreen(
+        state,
+        actions,
+        name,
+        nameActions,
+        deleteActions,
+        exportActions,
+        modifier,
+        deleting,
+        exporting,
+    )
 }
 
 private const val JSON_MIME = "application/json"
@@ -135,11 +145,11 @@ fun AccountScreen(
     actions: AccountActions,
     name: YourNameUiState,
     nameActions: YourNameActions,
+    deleteActions: DeleteAccountActions,
+    exportActions: ExportActions,
     modifier: Modifier = Modifier,
     deleting: DeleteAccountUiState = DeleteAccountUiState(),
-    deleteActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     exporting: ExportUiState = ExportUiState(),
-    exportActions: ExportActions = ExportActions(),
 ) {
     val snackbar = remember { SnackbarHostState() }
     SnackbarMessage(snackbar, state.failed, R.string.account_sign_out_failed, actions.onFailureShown)
@@ -344,9 +354,11 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-            AccountActions({}, {}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),
+            deleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
+            exportActions = ExportActions({}, {}, {}, {}),
         )
     }
 }

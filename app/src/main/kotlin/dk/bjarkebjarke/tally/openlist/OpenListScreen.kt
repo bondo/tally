@@ -82,14 +82,14 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
 @Composable
 fun OpenListScreen(
     state: OpenListUiState,
+    onBack: () -> Unit,
+    onSetHave: (String, Boolean) -> Unit,
+    onEditItem: (String) -> Unit,
+    onAddItem: () -> Unit,
+    onShowOnlyMissing: (Boolean) -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
     modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-    onSetHave: (String, Boolean) -> Unit = { _, _ -> },
-    onEditItem: (String) -> Unit = {},
-    onAddItem: () -> Unit = {},
-    onShowOnlyMissing: (Boolean) -> Unit = {},
-    onRename: (String) -> Unit = {},
-    onDelete: (String, Int) -> Unit = { _, _ -> },
     offline: Boolean = false,
 ) {
     val loaded = state as? OpenListUiState.Loaded
@@ -388,6 +388,13 @@ private fun OpenListScreenPreview() {
                 false,
                 false,
             ),
+            onBack = {},
+            onSetHave = { _, _ -> },
+            onEditItem = {},
+            onAddItem = {},
+            onShowOnlyMissing = {},
+            onRename = {},
+            onDelete = { _, _ -> },
         )
     }
 }

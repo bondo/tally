@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.YearError
@@ -103,7 +104,7 @@ class ItemSheetScreenshotTest {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             TallyTheme(dark) {
-                OpenListScreen(list(ListKind.COLLECTION))
+                OpenListScreenNoOps(list(ListKind.COLLECTION))
                 sheet()
             }
         }

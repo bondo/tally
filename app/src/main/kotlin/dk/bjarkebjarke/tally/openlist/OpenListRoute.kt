@@ -24,8 +24,8 @@ fun OpenListRoute(
     id: String,
     sheet: ItemSheetViewModel,
     onBack: () -> Unit,
-    onRename: (String) -> Unit = {},
-    onDelete: (String, Int) -> Unit = { _, _ -> },
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
     offline: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {

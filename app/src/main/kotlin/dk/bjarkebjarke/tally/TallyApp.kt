@@ -44,6 +44,8 @@ import dk.bjarkebjarke.tally.update.UpdateScreen
 @Composable
 fun TallyApp(
     viewModel: StartViewModel,
+    onInviteClose: () -> Unit,
+    onCreateList: () -> Unit,
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
@@ -51,12 +53,10 @@ fun TallyApp(
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
-    onInviteClose: () -> Unit = {},
     account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -68,7 +68,7 @@ fun TallyApp(
     }
     TallyApp(
         state,
-        modifier,
+        modifier = modifier,
         signIn = signIn,
         verifyEmail = verifyEmail,
         enterName = enterName,
@@ -104,6 +104,11 @@ fun TallyApp(
 @Composable
 fun TallyApp(
     state: StartUiState,
+    onInviteClose: () -> Unit,
+    onAcknowledgeNotice: () -> Unit,
+    finishActions: DeleteAccountActions,
+    onDismissTransferFirst: () -> Unit,
+    onCreateList: () -> Unit,
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
@@ -112,15 +117,10 @@ fun TallyApp(
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
-    onInviteClose: () -> Unit = {},
     account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onAcknowledgeNotice: () -> Unit = {},
-    finishActions: DeleteAccountActions = NoDeleteAccountActions,
-    onDismissTransferFirst: () -> Unit = {},
-    onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -235,6 +235,8 @@ private fun NoticeOverHome(
 ) {
     HomeScreen(
         state = lists,
+        onCreateList = {},
+        onOpenList = {},
         onHousehold = {},
         avatarInitial = avatarInitial,
         onAccount = if (hasAccount) ({}) else null,
@@ -255,9 +257,6 @@ private fun TransferFirstAfterResume(
         }
     DeleteAccountDialogs(DeleteAccountUiState(step = DeleteAccountStep.TransferFirst), actions)
 }
-
-/** The controls of a finish of a deletion that nothing listens to (a preview). */
-private val NoDeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
 
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
@@ -295,5 +294,12 @@ private enum class Opened(
 @PreviewLightDark
 @Composable
 private fun SignInPreview() {
-    TallyApp(StartUiState.Ready(StartStep.SignIn))
+    TallyApp(
+        StartUiState.Ready(StartStep.SignIn),
+        onInviteClose = {},
+        onAcknowledgeNotice = {},
+        finishActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
+        onDismissTransferFirst = {},
+        onCreateList = {},
+    )
 }

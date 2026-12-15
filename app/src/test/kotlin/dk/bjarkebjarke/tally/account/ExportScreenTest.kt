@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dk.bjarkebjarke.tally.AccountScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.export.ExportFile
@@ -37,9 +38,9 @@ class ExportScreenTest {
     private fun show(state: ExportUiState = ExportUiState()) =
         compose.setContent {
             TallyTheme(false) {
-                AccountScreen(
+                AccountScreenNoOps(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
                     YourNameUiState(),
                     YourNameActions({}, {}, {}, {}),
                     exporting = state,
