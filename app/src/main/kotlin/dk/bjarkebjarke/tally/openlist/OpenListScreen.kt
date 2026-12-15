@@ -102,7 +102,9 @@ fun OpenListScreen(
     onDismissNotice: () -> Unit = {},
 ) {
     val loaded = state as? OpenListUiState.Loaded
-    NoticeSnackbar(snackbar, notice, onUndo, onDismissNotice)
+    // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
+    val notices = remember { SnackbarHostState() }
+    NoticeSnackbar(notices, notice, onUndo, onDismissNotice)
     Scaffold(
         modifier,
         topBar = {
@@ -123,7 +125,7 @@ fun OpenListScreen(
                 actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare) } },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHosts(snackbar, notices) },
         floatingActionButton = {
             if (loaded != null) {
                 ExtendedFloatingActionButton(onAddItem) {

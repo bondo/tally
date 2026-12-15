@@ -430,7 +430,7 @@ class OpenListRouteTest {
                 LaunchedEffect(Unit) { host.showSnackbar("This needs a connection") }
             }
         }
-        compose.mainClock.advanceTimeBy(10_000)
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("This needs a connection").assertIsDisplayed()
         compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
     }

@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -43,5 +45,17 @@ internal fun NoticeSnackbar(
                 duration = if (removed) SnackbarDuration.Indefinite else SnackbarDuration.Short,
             )
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
+    }
+}
+
+/** The open list's two snackbar hosts: [shared], for the share messages, and [notices], for [NoticeSnackbar]. */
+@Composable
+internal fun SnackbarHosts(
+    shared: SnackbarHostState,
+    notices: SnackbarHostState,
+) {
+    Column {
+        SnackbarHost(shared)
+        SnackbarHost(notices)
     }
 }
