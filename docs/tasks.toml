@@ -3489,7 +3489,7 @@ notes = "Remove from the edit sheet, gone at once; the Undo snackbar stays until
 id = "M2-34"
 title = "Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-30.2", "M2-34.1"]
@@ -5034,7 +5034,7 @@ notes = "Tooling review #937 M3 and proposal 3 (owner decision 7724857399 on #91
 id = "M2-90"
 title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -5487,6 +5487,17 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7695898772 item 1 on #910: GitHub's auto-close of issues on merge is switched off as a repository setting by the owner, so the closing-keyword rule goes everywhere: merge_ready.py check and docstring, approve_facts.py item 6, the approver's items renumbered (Veto is item 6, items 1 to 6), the implementer and orchestrator prompts, ORCHESTRATION 7.4 and 7.5, FOLLOW-UPS section 7 (the fixing PR may say see #n), prompt_rules and tests. docs/proposals is history and stays. Starts over the cap, asked directly by the owner (DECISIONS PC4). Merges after the owner has switched auto-close off, or issues named after Fixes will close"
+
+[[task]]
+id = "M1-254"
+title = "Tooling: pipeline end-to-end test of the review and merge scripts against a fake gh (#937 proposal 6)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-249", "M1-251"]
+notes = "Owner decision 7724857399 on #884/#910 (tooling review #937, proposal 6, over the cap PC4). scripts/test_pipeline_e2e.py serves one fixture PR world (PR, commits, files, comments as GitHub returns them, state issue, rules, check runs) from scripts/testdata/fake_gh.py, a `gh api` on PATH that answers query strings, -f fields and pages and applies the issue and merge writes, and runs spawn_msg reviewer, a canned reviewer comment, round_rows, defer, approve_facts --low-risk and merge_ready.py owner-batch as real subprocesses with the merge PUT captured. Negative cases: a disputed major (M1-249), a round block quoted by a non-reviewer role (M1-251), a round that stops before the head, a veto on the state issue, risk:high and a red check, and at merge an edited approval, another account, an altered note and a moved head. Wired into scripts/verify.sh and CI. Environment: tooling. Profile implementer-sonnet"
+
 # slot 5
 [[task]]
 id = "M1-235"

@@ -6,8 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -39,6 +41,8 @@ import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.openlist.ShareListRoute
+import dk.bjarkebjarke.tally.openlist.ShareListViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -84,6 +88,7 @@ class MainActivity : ComponentActivity() {
     private val itemSheetModel: ItemSheetViewModel by viewModels()
     private val renameListModel: RenameListViewModel by viewModels()
     private val deleteListModel: DeleteListViewModel by viewModels()
+    private val shareListModel: ShareListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -107,6 +112,13 @@ class MainActivity : ComponentActivity() {
         pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
     }
 
+    private fun cleanUpWhenSignedOut() {
+        lifecycleScope.launch {
+            start.uiState.first { it is StartUiState.Ready }
+            signedOutCleanup.start()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
@@ -122,10 +134,7 @@ class MainActivity : ComponentActivity() {
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
         // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
         // sign-out, and then reads again on the new instance once that clear has ended (#407).
-        lifecycleScope.launch {
-            start.uiState.first { it is StartUiState.Ready }
-            signedOutCleanup.start()
-        }
+        cleanUpWhenSignedOut()
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
@@ -144,6 +153,7 @@ class MainActivity : ComponentActivity() {
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
                 openList = { id, onBack ->
+                    val snackbar = remember { SnackbarHostState() }
                     OpenListRoute(
                         openListModel,
                         id,
@@ -152,9 +162,12 @@ class MainActivity : ComponentActivity() {
                         onRename = { renameListModel.open(id, it) },
                         onDelete = { name, count -> deleteListModel.open(id, name, count) },
                         offline = offline,
+                        onShare = { kind, household -> shareListModel.open(id, kind, household) },
+                        snackbar = snackbar,
                     )
                     RenameListRoute(renameListModel, id)
                     DeleteListRoute(deleteListModel, id, onBack)
+                    ShareListRoute(shareListModel, id, snackbar)
                 },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },

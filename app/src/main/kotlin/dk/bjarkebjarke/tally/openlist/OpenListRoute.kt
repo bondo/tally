@@ -1,11 +1,13 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
@@ -18,6 +20,8 @@ import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
  * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone. [onRename]
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
  * item count when "Delete list" is (LIST-04, M2-30.3). [offline] shows the offline banner (SYNC-01).
+ * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34); [snackbar] is
+ * where the share confirmation's messages show.
  */
 @Composable
 fun OpenListRoute(
@@ -28,6 +32,8 @@ fun OpenListRoute(
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
     offline: Boolean = false,
+    onShare: (ShareKind, String) -> Unit = { _, _ -> },
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -68,6 +74,8 @@ fun OpenListRoute(
         onRename = onRename,
         onDelete = onDelete,
         offline = offline,
+        onShare = onShare,
+        snackbar = snackbar,
     )
     ItemSheetRoute(
         sheetState,
