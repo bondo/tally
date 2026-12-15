@@ -303,4 +303,5 @@ private fun SignInPreview() {
 
 /** [lists] as the Lists screen draws it: its rows keep their order while a transition runs (M2-92, #956). */
 @Composable
-private fun heldLists(lists: ListsUiState): ListsUiState = heldWhileRunning(lists, isTransitioning())
+private fun heldLists(lists: ListsUiState): ListsUiState =
+    heldWhileRunning(lists, isTransitioning()) { it is ListsUiState.Loaded }
