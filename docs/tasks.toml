@@ -5708,13 +5708,23 @@ notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follo
 
 [[task]]
 id = "M2-96"
-title = "Lists screen: choose the order of lists (name or last opened)"
+title = "Lists order choice, part 1: domain ordering, device preference and view model (no UI)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-29"]
-notes = "Owner request in orchestrator #148's session (2026-12-15), issue #966, decision comment 7750041686 on #910. A sort icon in the Lists top bar (before the household icon) opens a menu: Last opened (default, today's order) and Name (A to Z, the item-name collation of OQ-33, ties by id). Chosen for the top bar: one tap, no extra row, the usual Material place for a sort. The choice is kept in a local DataStore (not synced, no Firestore or rules change), survives a restart, is not deleted at sign-out (it is a device setting, not user data). Stories LIST-01.6 and LIST-01.7, OQ-8 amended, wireframe 03 note. Pure ordering in core/domain (ListSort, overviewOrder) with property tests. Overlap: #959 (M2-92) holds the order during the open transition; it must work with either order, merge main when it lands. Profile implementer-sonnet. Goldens in their own commit, kept local until a review round judges them"
+notes = "Owner request in orchestrator #148's session (2026-12-15), issue #966, decision comment 7750041686 on #910. A sort icon in the Lists top bar (before the household icon) opens a menu: Last opened (default, today's order) and Name (A to Z, the item-name collation of OQ-33, ties by id). Chosen for the top bar: one tap, no extra row, the usual Material place for a sort. The choice is kept in a local DataStore (not synced, no Firestore or rules change), survives a restart, is not deleted at sign-out (it is a device setting, not user data). Stories LIST-01.6 and LIST-01.7, OQ-8 amended, wireframe 03 note. Pure ordering in core/domain (ListSort, overviewOrder) with property tests. Overlap: #959 (M2-92) holds the order during the open transition; it must work with either order, merge main when it lands. Profile implementer-sonnet. Goldens in their own commit, kept local until a review round judges them. Split (orchestrator #148, #968 over 500 counted lines): part 1 is the domain ordering with property tests, the DataStore preference and the view-model wiring (ListsUiState.Loaded.sort, ListsViewModel.sortBy), and the stories, OQ-8 and wireframe text; the Lists screen menu is M2-96.2"
+
+[[task]]
+id = "M2-96.2"
+title = "Lists screen: the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests, goldens"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-96"]
+notes = "Part 2 of M2-96 (issue #966; split by orchestrator #148). A sort icon in the Lists top bar before the household icon opens a menu with Last opened and Name, the current one marked and selected (LIST-01.6); the choice goes to ListsViewModel.sortBy. ListsActions bundles onCreate and onSort for HomeScreen and TallyApp (keeps TallyApp and MainActivity.onCreate under detekt's LongMethod). Strings in values/ and values-da/, HomeScreenSortTest in en and da, the five ListsScreen_* goldens in their own commit kept local until a review round judges them. Work exists on branch m2/list-order-choice-96-2 (full M2-96 as first built); continue there after the first PR merges: merge main with a merge commit, drop the part 1 files it already has, own PR. Overlap: #959 (M2-92) holds the order during the open transition; must work with either order. Profile implementer-sonnet"
 
 # slot 7
 [[task]]

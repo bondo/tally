@@ -26,7 +26,6 @@ import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
-import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
@@ -57,7 +56,7 @@ fun TallyApp(
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
-    listsActions: ListsActions = ListsActions(),
+    onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -84,7 +83,7 @@ fun TallyApp(
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
-        listsActions = listsActions,
+        onCreateList = onCreateList,
         createList = createList,
         openList = openList,
     )
@@ -121,7 +120,7 @@ fun TallyApp(
     onAcknowledgeNotice: () -> Unit = {},
     finishActions: DeleteAccountActions = NoDeleteAccountActions,
     onDismissTransferFirst: () -> Unit = {},
-    listsActions: ListsActions = ListsActions(),
+    onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -169,7 +168,7 @@ fun TallyApp(
                             entry<StartStep.Home> {
                                 HomeScreen(
                                     state = lists,
-                                    actions = listsActions,
+                                    onCreateList = onCreateList,
                                     onOpenList = { id -> openedList = id },
                                     onHousehold = { opened = Opened.Household },
                                     avatarInitial = avatarInitial(),
