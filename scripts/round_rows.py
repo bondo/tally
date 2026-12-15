@@ -55,7 +55,7 @@ import repo_slug  # noqa: E402  # justified: must follow the sys.path insert abo
 
 HEADER = agent_metrics.ROUND_REQ
 UNDER_REVIEW = ("changes_requested",)
-PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
+PRIMARY_ROLES = findings.PRIMARY_ROLES
 
 
 def round_of(fid):

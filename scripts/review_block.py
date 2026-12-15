@@ -94,11 +94,11 @@ def check_text(text):
         out += finding_problems(f)
     if history == [] or text.lstrip().startswith("ROUND IN PROGRESS"):
         out.append("the comment starts ROUND IN PROGRESS, so the approver skips it: drop that line when the round is finished")
-    m = re.search(r"^WORKER-RESULT[ \t]*$.*?^session:[ \t]*(.*?)[ \t]*$", text, re.S | re.M)
-    if not m:
+    session = findings.result_lines(text).get("session")
+    if session is None:
         out.append("no WORKER-RESULT block with a `session:` line (append it to the findings comment, ORCHESTRATION 7.3)")
-    elif not RESULT_SESSION.fullmatch(m.group(1)):
-        out.append(f"WORKER-RESULT session {m.group(1)!r} is not your session id of the form session_<x> (get_session with no id)")
+    elif not RESULT_SESSION.fullmatch(session):
+        out.append(f"WORKER-RESULT session {session!r} is not your session id of the form session_<x> (get_session with no id)")
     return out
 
 

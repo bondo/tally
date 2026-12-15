@@ -106,7 +106,7 @@ class SkipTest(unittest.TestCase):
         self.assertEqual(findings.rounds([]), [])
 
     def test_a_session_line_outside_the_worker_result_is_not_read(self):
-        got = findings.rounds([comment(11, 1, f"{R0}..{R1}", [], worker=False, prefix="session: session_wrong")], strict=True)
+        got = findings.rounds([comment(11, 1, f"{R0}..{R1}", [], worker=False, prefix="session: session_wrong\nWORKER-RESULT\nrole: reviewer\n")], strict=True)
         self.assertEqual(got[0].session, "")
 
     def test_a_missing_session_line_is_an_empty_field_never_a_guess(self):
@@ -181,7 +181,8 @@ class ResultParserTest(unittest.TestCase):
         import orch_wake
         import review_block
         self.assertIs(spawn_msg.SESSION_RE, findings.SESSION_RE)
-        self.assertNotIn("_result_fields", inspect.getsource(orch_wake).replace("findings.result_fields", ""))
+        self.assertNotIn("RESULT_FIELDS", inspect.getsource(orch_wake))
+        self.assertNotIn("WORKER_RESULT_RE", inspect.getsource(orch_wake))
         self.assertNotIn("WORKER-RESULT[ \\t]*$.*?", inspect.getsource(review_block))
 
 
