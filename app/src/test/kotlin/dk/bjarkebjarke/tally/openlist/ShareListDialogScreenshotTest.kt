@@ -14,7 +14,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * M2-34 goldens of "Share with Home?" (VIS-02, wireframe 12), light and dark in English and Danish and Danish light at
- * 200 % font scale (owner decision Q3 A), and of "Stop sharing?" (VIS-04) in light English and Danish.
+ * 200 % font scale (owner decision Q3 A), and the same set for "Stop sharing?" (VIS-04).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,8 +48,21 @@ class ShareListDialogScreenshotTest {
     fun stopEnglishLight() = capture("StopSharing_en_light.png", ShareKind.Stop, dark = false)
 
     @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun stopEnglishDark() = capture("StopSharing_en_dark.png", ShareKind.Stop, dark = true)
+
+    @Test
     @Config(qualifiers = "da-$DEVICE")
     fun stopDanishLight() = capture("StopSharing_da_light.png", ShareKind.Stop, dark = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun stopDanishDark() = capture("StopSharing_da_dark.png", ShareKind.Stop, dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun stopDanishLightAt200PercentFontScale() =
+        capture("StopSharing_da_light_font200.png", ShareKind.Stop, dark = false, fontScale = FONT_SCALE_200)
 
     private fun capture(
         fileName: String,

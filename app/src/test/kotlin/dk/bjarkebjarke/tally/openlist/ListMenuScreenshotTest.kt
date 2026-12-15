@@ -18,9 +18,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * M2-34 goldens of the open list's menu (wireframe 10): in no household (Share disabled with the reason; English
- * light, Danish light and Danish at 200 % font scale), and Stop sharing for the creator of a shared list (English
- * light, Danish light).
+ * M2-34 goldens of the open list's menu (wireframe 10): in no household (Share disabled with the reason, screen
+ * ListMenuNoHousehold) and Stop sharing for the creator of a shared list (ListMenuShared); each light and dark in
+ * English and Danish and Danish light at 200 % font scale (owner decision Q3 A).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -30,54 +30,99 @@ class ListMenuScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun noHouseholdEnglish() = capture("ListMenu_noHousehold_en_light.png", "List menu", Sharing.Private, null)
-
-    @Test
-    @Config(qualifiers = "da-$DEVICE")
-    fun noHouseholdDanish() = capture("ListMenu_noHousehold_da_light.png", "Listemenu", Sharing.Private, null)
-
-    @Test
-    @Config(qualifiers = "da-$DEVICE")
-    fun noHouseholdDanishAt200PercentFontScale() =
-        capture("ListMenu_noHousehold_da_light_font200.png", "Listemenu", Sharing.Private, null, FONT_SCALE_200)
+    fun noHouseholdEnglishLight() =
+        capture("ListMenuNoHousehold_en_light.png", MenuCase("List menu", Sharing.Private, null), dark = false)
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun sharedEnglish() = capture("ListMenu_shared_en_light.png", "List menu", Sharing.Shared(null), "Home")
+    fun noHouseholdEnglishDark() =
+        capture("ListMenuNoHousehold_en_dark.png", MenuCase("List menu", Sharing.Private, null), dark = true)
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun sharedDanish() = capture("ListMenu_shared_da_light.png", "Listemenu", Sharing.Shared(null), "Home")
+    fun noHouseholdDanishLight() =
+        capture("ListMenuNoHousehold_da_light.png", MenuCase("Listemenu", Sharing.Private, null), dark = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun noHouseholdDanishDark() =
+        capture("ListMenuNoHousehold_da_dark.png", MenuCase("Listemenu", Sharing.Private, null), dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun noHouseholdDanishLightAt200PercentFontScale() =
+        capture(
+            "ListMenuNoHousehold_da_light_font200.png",
+            MenuCase("Listemenu", Sharing.Private, null),
+            dark = false,
+            fontScale = FONT_SCALE_200,
+        )
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun sharedEnglishLight() =
+        capture("ListMenuShared_en_light.png", MenuCase("List menu", Sharing.Shared(null), "Home"), dark = false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun sharedEnglishDark() =
+        capture("ListMenuShared_en_dark.png", MenuCase("List menu", Sharing.Shared(null), "Home"), dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun sharedDanishLight() =
+        capture("ListMenuShared_da_light.png", MenuCase("Listemenu", Sharing.Shared(null), "Home"), dark = false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun sharedDanishDark() =
+        capture("ListMenuShared_da_dark.png", MenuCase("Listemenu", Sharing.Shared(null), "Home"), dark = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun sharedDanishLightAt200PercentFontScale() =
+        capture(
+            "ListMenuShared_da_light_font200.png",
+            MenuCase("Listemenu", Sharing.Shared(null), "Home"),
+            dark = false,
+            fontScale = FONT_SCALE_200,
+        )
 
     private fun capture(
         fileName: String,
-        menuDescription: String,
-        sharing: Sharing,
-        household: String?,
+        menu: MenuCase,
+        dark: Boolean,
         fontScale: Float? = null,
     ) {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyTheme(false) {
+            TallyTheme(dark) {
                 OpenListScreen(
                     OpenListUiState.Loaded(
                         "Board games",
                         ListKind.PLAIN,
                         Progress(2, 30),
-                        sharing,
+                        menu.sharing,
                         emptyList(),
                         onlyMissing = false,
                         empty = false,
                         mine = true,
-                        household = household,
+                        household = menu.household,
                     ),
                 )
             }
         }
-        compose.onNodeWithContentDescription(menuDescription).performClick()
+        compose.onNodeWithContentDescription(menu.description).performClick()
         // Two roots: the screen, then the menu's own popup window; the golden is the menu.
         compose.onAllNodes(isRoot()).let { it[it.fetchSemanticsNodes().lastIndex] }.captureGolden(fileName)
     }
+
+    /** The list menu's button label (by language) and the list's sharing and household behind it. */
+    private data class MenuCase(
+        val description: String,
+        val sharing: Sharing,
+        val household: String?,
+    )
 
     private companion object {
         const val DEVICE = "w360dp-h640dp-xhdpi"
