@@ -15,7 +15,7 @@ Copy everything below the line into the state issue body (label `orchestrator-st
 One command does the whole round trip (M1-158): `python3 -I scripts/state_body.py apply --issue <state issue> EDIT` (EDIT is a JSON file or `-`;
 `--dry-run` prints the diff and writes nothing). It fetches the body, lays EDIT over the block, renders, runs `validate` with the issue's comment
 count and PATCHes once, only when the result is valid and the body is unchanged since the fetch. EDIT merges objects and replaces other fields;
-`sessions` / `branches` take rows merged by `id` / `name` (`{"id": ID, "remove": true}` or, for a branch, `{"name": B, "remove": true}` drops one; a null clears an optional field such as `"note": null`). A claim:
+`sessions` / `branches` take rows merged by `id` / `name` (`{"id": ID, "remove": true}` or, for a branch, `{"name": B, "remove": true}` drops one; a null clears an optional field such as `"note": null`). A list in a row (`tasks`, `in_review`, `tags`) must keep every item the row has; an edit that drops one, a null too, is refused unless the row carries `"replace": true` (M1-250). A claim (a first claim; for a second one send the old ids and the new one):
 `{"sessions": [{"id": "session_X", "tasks": ["M1-9"]}], "updated": {"at": "...", "after": "..."}}`; a task in review:
 `{"branches": [{"name": "m1/x", "in_review": ["M1-9"]}]}`; `{"next": ["..."]}` replaces the next steps. Prose edits still use the steps below.
 
@@ -42,7 +42,7 @@ Field notes (the schema in `scripts/state_body.py` wins):
   spells them out shrinks on the next render). An **omitted `holder`** is the one `implementer` session whose `branch` is this branch (none:
   no holder); with two implementers on a branch it is an error, name the holder. Write `"holder": null` to say no holder although an
   implementer sits on the branch. `tasks.py --state` treats a row without `tasks` or `in_review` as empty.
-* `sessions[].tasks` are the claims; release them (empty list) when a row is `archived` or `failed`. `branches[].in_review` are the tasks
+* `sessions[].tasks` are the claims; release them when a row is `archived` or `failed`: `{"id": ID, "tasks": [], "status": "archived", "replace": true}`. `branches[].in_review` are the tasks
   awaiting review or merge. A task id appears in at most one session row.
 * `owner_queue[].kind` is `todo`, `question` or `approval`; `then` is the orchestrator's follow-up action.
 * `follow_ups` is the count line of `tasks.py followups`; `open` is the sum of the four severities.

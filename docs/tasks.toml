@@ -5021,6 +5021,26 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M1-250"
+title = "Tooling: state_body.py apply keeps existing claims: a list edit that drops items is refused unless the row says replace: true"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Tooling review #937 M3 and proposal 3 (owner decision 7724857399 on #910): merge_rows replaced list fields, so a claim edit dropped earlier tasks or in_review. A row list edit now must keep every earlier item, or carry replace: true. Module doc updated; ORCHESTRATION section 3 describes apply without edit syntax, so unchanged"
+
+[[task]]
+id = "M2-90"
+title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, and no acceptance line of LIST-01 asked for it, so no test caught it (M2-88 fixes the wiring, M2-89 adds the compile gate). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Risk class C. Normal env, docs/product/stories.md only (plus one trace tag, below): product doc, so the PR is owner-only and merges through the approver (ORCHESTRATION 1.1, 7.5). Add under LIST-01, after LIST-01.4, the line `* Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->` (docs/TESTING.md section 5: the next number in order, never a reused one; on 2026-12-15 LIST-01 ends at .4). Nothing else in the stories text changes. trace_check.py check passes (M2 is open, so an untraced line is no error). M2-88's navigation test (app/src/test/kotlin/dk/bjarkebjarke/tally/home/OpenListTapNavigationTest.kt, merged in #947) has no trace tag, and trace_check rejects a tag naming LIST-01.5 before this line exists (review R1-03 on #946), so this PR adds `// trace: M2-88 LIST-01.5` on that test's class. About 6 changed lines"
+
+[[task]]
 id = "M1-230"
 title = "Tooling: tasks.py drift checks owner-task issues: one open [owner] <id>: issue with owner-todo per ready owner task, and the title id and the issue field agree"
 milestone = "M1"
@@ -5081,6 +5101,17 @@ depends_on = []
 notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
 
 # slot 1
+[[task]]
+id = "M2-91"
+title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+pr = 952
+notes = "Follow-up #928 (four ui-job failures of aDeniedReadBackAnsweredForTheSameUserTellsOfTheLostListOnce, expected [ItemDenial(..., AccessLost)] but was []; owner priority 7730767085). A late collector, not a lost event: ItemCommits emits the denial before it classifies, but heldReadBack's collector ran on the runBlocking loop, so when the main thread classified before the test waited, the receive did not suspend and telling.cancel() took the collector's queued turn. Failing test first: heldReadBack waits for the classification on a blocking queue, pinning that order. Fix: the collector runs on Dispatchers.Unconfined (in the emit); assertion unchanged, no retry or longer wait. area:sync-merge. Caused by: #912"
+
 [[task]]
 id = "M1-231"
 title = "Tooling: scripts/round_rows.py writes the metrics:round rows and the PR review table from the findings comments, run by the sweep's archive mode"
@@ -5150,6 +5181,16 @@ risk = "high"
 depends_on = []
 notes = "Found in M2-14 (#794). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Every rules suite in firebase/test calls initializeTestEnvironment in beforeAll with Jest's default 5,000 ms timeout (jest.config.cjs sets none). In two scripts/verify.sh runs on #794 a suite failed whole with 'Exceeded timeout of 5000 ms for a hook' at that call (spike, invites and items in one run; unshare in another), while the fuzz-mutant suites ran beside it under --maxWorkers=3; no test body ran. Jest's default sequencer runs a suite whose last run failed first, beside the two longest fuzz-mutant suites, which load a new rule set for every mutant on a cold emulator, so locally one failure repeats run after run (twice on #794 until its perf-cache entry in Jest's cacheDirectory was deleted; CI starts without one). Fix so a slow emulator start cannot fail a suite: a longer timeout for the setup hook of every suite (jest.config.cjs or each beforeAll), never shorter, with no fuzz case or RUNS lowered. Test first, failing before the change: a check that every test file's beforeAll that calls initializeTestEnvironment gets the longer timeout, with negative cases (a file without it). Changes the rules tests, so label area:security-rules (docs/PLAN.md 9.1). About 50 changed lines"
 
+[[task]]
+id = "M1-251"
+title = "Round blocks count only from reviewer roles; one WORKER-RESULT parser and session-id regex in findings.py (#937 M2, m1)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7724857399 on #937. findings.py accepts a round block only from a comment whose WORKER-RESULT role is a reviewer role; approve_facts head coverage uses the primary reviewer only; orch_wake, spawn_msg, review_block and round_rows read the one parser and session regex. merge_ready.py LOW_RISK_NOTE_RE unchanged. Tooling, scripts"
+
 # slot 2
 [[task]]
 id = "M1-232"
@@ -5210,6 +5251,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-229"]
 notes = "Review R1-02 on #837 (M1-229): orch_wake.py now prints `## Drift` (tasks.py drift on the fetched files), but the orchestrator card (agents/prompts/orchestrator-card.md) step 4 still says `drift` stays as written and runs `review` and `drift` by hand. The card is a process file: only a session started with TALLY_TASK=tooling may edit it. Change that one sentence to say the wake digest's `## Drift` section carries drift (an unavailable section is a PROBLEM line, never no drift), and keep the by-hand run only for a digest whose Drift section is not available. Test-first where a check reads the card (test_orchestrator_skill.py or prompt_rules, if either covers it). Environment: tooling. Profile implementer-sonnet. About 10 changed lines"
+
+[[task]]
+id = "M1-252"
+title = "Tooling: guard hardening: protect ~/.claude, config.worktree, extensions.* and core.hooksPath; deny send-pack, checkout-index -f and worktree remove --force; follow the branch after a switch on one line; explicit hook timeout, onFailure block and a matcher pin test (#937 M5)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ (also through a parent directory: cp, mv, rsync, install, tar -C, unzip -d into ~) and the config.worktree files are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, git clone and worktree targets are checked against ~/.claude and git internals, and the branch that a git switch, checkout, branch -m or symbolic-ref earlier on the same line moves to is read per repository by the push and reset checks. .claude/settings.json: an explicit timeout on every hook and onFailure block on the PreToolUse guard (test_settings_hooks.py pins them with the matcher). Fix round 1 of #942 added onFailure, the repository key and the parent-directory and clone checks; about 540 changed lines, over the 400 guideline because the guard and its tests are one concern. Accepted residuals (R2-01 to R2-06 of #942, the hook is a tripwire): abbreviated --force-create=, symbolic-ref -m, rebase onto a branch, writing HEAD in the git dir, tar option clusters with -C, implicit clone destinations. Tooling env, process files; touches .claude/settings.json: owner merge"
 
 # slot 3
 [[task]]
@@ -5817,6 +5868,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Tooling review #937 M1 and proposal 1 (owner decision 7724857399 on #910). One findings.open_above_nit() (open and disputed, above nit, not deferred) used by approve_facts.py, defer.py and orch_wake.py, with failing tests first for a disputed major. merge_ready.py is not touched. Environment: normal. Profile implementer-sonnet"
+
+[[task]]
+id = "M2-89"
+title = "Screen callbacks without no-op defaults, and an architecture test that rejects `on...: () -> Unit = {}` on app composables (bug #945)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-88"]
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, because TallyApp's Home entry never passed HomeScreen's onOpenList, whose default `{}` compiled silently (M2-88 fixes the wiring). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Depends on M2-88 (#947). Risk class B. Normal env, app code and an architecture test, no golden changes. Commit 1, the test (failing on main): a new rule in core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture (ArchitectureRules.kt plus a test beside UiNoRawValuesTest) that reports file:line for every @Composable function under app/src/main whose function-typed parameter named `on[A-Z]...` has a no-op default (`= {}`, `= { _ -> }`, `= { _, _ -> }`). Negative cases on fixtures: each of the three no-op forms is reported; a default on a non-@Composable function, a default on a parameter not named on[A-Z] (onboarding, `on: () -> Unit`), a non-empty default lambda and a parameter with no default are not; a reported line with `// justified: <reason>` (the guard's three-word rule) on it is allowed, one without a reason is not; the real sources scan more than one file. Commit 2: drop the defaults that the test reports in the production composables (on 2026-12-15: TallyApp, both overloads, onInviteClose, onAcknowledgeNotice, onDismissTransferFirst, onCreateList; HomeScreen onCreateList, onOpenList, onHousehold; OpenListScreen onBack, onSetHave, onEditItem, onAddItem, onShowOnlyMissing, onRename, onDelete; OpenListRoute onRename, onDelete; VerifyEmailRoute onSignedOut) so a missing callback at the TallyApp or MainActivity call site fails to compile; MainActivity already passes its own. The same for the on-named defaults of the screens' action bundles AccountActions, ExportActions and household ManageActions (data classes: not under the rule, removed by hand), and for the parameters that hold a bundle, so a caller that leaves one out fails to compile instead of getting a no-op bundle (review R1-01 on #946): AccountScreen deleteActions (`= DeleteAccountActions({}, {}, {}, {}, {}, {})`) and exportActions (`= ExportActions()`), HouseholdActions manage (`= ManageActions()`) and the stateless TallyApp's finishActions (`= NoDeleteAccountActions`; the stateful overload already passes the view model's). None of them may become an explicit no-op default such as `= ExportActions({}, {}, {}, {})`. Tests and previews pass explicit lambdas; a test-only TallyApp wrapper that passes no-ops keeps the 40-odd TallyApp test calls small. TallyApp's composable slots (household, join, createList, openList, changePassword) are not on-named and keep their defaults. Trace tag `trace: M2-89` on the rule test. About 390 changed lines (the bundle parameters add about 20 test call sites: AccountScreen 9, HouseholdActions 11); above 400 before round 1, split the action bundles and the parameters that hold them into M2-89.1"
 
 [[task]]
 id = "M1-229"
