@@ -28,7 +28,14 @@ class HomeScreenSortTest {
     private fun show(sort: ListSort = ListSort.LAST_OPENED) =
         compose.setContent {
             TallyTheme(false) {
-                HomeScreen(state = ListsUiState.Loaded(emptyList(), sort = sort), onSort = { chosen += it })
+                HomeScreen(
+                    state = ListsUiState.Loaded(emptyList(), sort = sort),
+                    actions =
+                        ListsActions(onSort = {
+                            chosen +=
+                                it
+                        }),
+                )
             }
         }
 

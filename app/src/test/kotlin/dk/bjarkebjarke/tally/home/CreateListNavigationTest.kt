@@ -54,7 +54,7 @@ class CreateListNavigationTest {
         compose.setContent {
             TallyApp(
                 StartUiState.Ready(StartStep.Home),
-                onCreateList = model::open,
+                listsActions = ListsActions(model::open),
                 createList = { onCreated -> CreateListRoute(model, onCreated) },
                 openList = { id, onBack -> OpenListRoute(openModel, id, ItemSheetViewModel(items), onBack) },
             )

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -27,6 +29,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,23 +64,22 @@ const val HOME_TAG = "home"
 
 /**
  * The Lists screen (LIST-01; wireframes 02 and 03, M2-29): the lists in [state] (nothing drawn while it loads), the
- * empty state of wireframe 02 when there are none, and "Create list" ([onCreateList]) either way; a tap on a row is
- * [onOpenList] with its id. The top bar is the M1 home's (Q1 A): the household icon (M1-19.3) opens the household
- * screen through [onHousehold]; the avatar (M1-123) shows [avatarInitial] and opens Account through [onAccount];
- * without an Account to open there is no avatar button. While [state] is offline, the offline banner shows above the
- * lists (SYNC-01).
+ * empty state of wireframe 02 when there are none, and "Create list" ([actions]) either way; a tap on a row is
+ * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
+ * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
+ * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
+ * button. While [state] is offline, the offline banner shows above the lists (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onCreateList: () -> Unit = {},
+    actions: ListsActions = ListsActions(),
     onOpenList: (String) -> Unit = {},
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
-    @Suppress("UNUSED_PARAMETER") onSort: (ListSort) -> Unit = {}, // justified: stub until the menu is built
 ) {
     val accountDescription = stringResource(R.string.account_open)
     Scaffold(
@@ -82,6 +88,7 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },
                 actions = {
+                    SortMenu((state as? ListsUiState.Loaded)?.sort ?: ListSort.LAST_OPENED, actions.onSort)
                     IconButton(onHousehold) {
                         Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home_household))
                     }
@@ -104,7 +111,7 @@ fun HomeScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onCreateList) {
+            ExtendedFloatingActionButton(actions.onCreate) {
                 Icon(painterResource(R.drawable.ic_add), null)
                 Spacer(Modifier.width(Spacing.s))
                 Text(stringResource(R.string.lists_create))
@@ -128,6 +135,39 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The sort icon and its menu (LIST-01.6): Last opened and Name, the current one marked and selected. */
+@Composable
+private fun SortMenu(
+    current: ListSort,
+    onSort: (ListSort) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    IconButton({ open = true }) {
+        Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.lists_sort))
+    }
+    DropdownMenu(open, { open = false }) {
+        ListSort.entries.forEach { sort ->
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(
+                            if (sort == ListSort.NAME) R.string.lists_sort_name else R.string.lists_sort_last_opened,
+                        ),
+                    )
+                },
+                onClick = {
+                    open = false
+                    onSort(sort)
+                },
+                modifier = Modifier.semantics { selected = sort == current },
+                trailingIcon = {
+                    if (sort == current) Icon(painterResource(R.drawable.ic_check), null)
+                },
+            )
         }
     }
 }

@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** What the Lists screen shows (LIST-01): nothing until the overview's first value, then the rows. */
@@ -48,27 +50,45 @@ class ListsViewModel
         connectivity: ConnectivityUpdates,
         private val sortStore: ListSortStore,
     ) : ViewModel() {
+        private val chosen = MutableStateFlow<ListSort?>(null)
+
         val uiState: StateFlow<ListsUiState> =
-            listsState(lists, lastOpened, me, details, connectivity)
+            listsState(lists, me, details, connectivity, order(lastOpened, sortStore.choice(), chosen))
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
 
         /** The user chose [sort] (LIST-01.6): kept on the device. */
-        fun sortBy(sort: ListSort) = sortStore.choice().let { sort }
+        fun sortBy(sort: ListSort) {
+            chosen.value = sort // at once, also when it cannot be saved
+            viewModelScope.launch { sortStore.save(sort) }
+        }
     }
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
+/** What orders the rows: the last-opened times (epoch ms by list id) and the chosen [sort]. */
+private data class Order(
+    val opened: Map<String, Long>,
+    val sort: ListSort,
+)
+
+/** The stored choice, or the one made on this screen since: it applies at once, also when it is not saved. */
+private fun order(
+    lastOpened: LastOpenedStore,
+    stored: Flow<ListSort>,
+    chosen: Flow<ListSort?>,
+): Flow<Order> = combine(lastOpened.times(), stored, chosen) { opened, kept, now -> Order(opened, now ?: kept) }
+
 /**
- * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change of
- * the lists, the household's members, who is signed in, the last-opened times or whether the phone is offline.
+ * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
+ * of the lists, the household's members, who is signed in, the [order] or whether the phone is offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun listsState(
     lists: Lists,
-    lastOpened: LastOpenedStore,
     me: CurrentMembership,
     details: HouseholdDetails,
     connectivity: ConnectivityUpdates,
+    order: Flow<Order>,
 ): Flow<ListsUiState> =
     me.current().flatMapLatest { user ->
         if (user == null) {
@@ -83,8 +103,8 @@ private fun listsState(
                 } ?: flowOf(emptyMap())
             // No banner until the first report (SYNC-01).
             val offline = offlineBanner(connectivity.updates()).onStart { emit(false) }
-            combine(lists.overview(), names, lastOpened.times(), offline) { visible, byUid, opened, off ->
-                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid), off)
+            combine(lists.overview(), names, order, offline) { visible, byUid, (opened, sort), off ->
+                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid, sort), off, sort)
             }
         }
     }

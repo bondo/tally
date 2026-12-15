@@ -42,7 +42,12 @@ class HomeScreenListsTest {
 
     private fun show(state: ListsUiState) =
         compose.setContent {
-            TallyTheme(false) { HomeScreen(state = state, onCreateList = { created++ }, onOpenList = { opened += it }) }
+            TallyTheme(false) {
+                HomeScreen(state = state, actions = ListsActions({ created++ }), onOpenList = {
+                    opened +=
+                        it
+                })
+            }
         }
 
     @Test
