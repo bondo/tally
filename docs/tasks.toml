@@ -3409,7 +3409,7 @@ notes = "Split from M2-31 before review. The empty list (ITEM-05.5): title, body
 id = "M2-32"
 title = "Add and edit item (ITEM-01, ITEM-02; wireframes 07, 08, 23)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-31", "M2-19.1", "M2-19.1.1", "M2-32.1", "M2-32.2", "M2-32.3", "M2-32.4"]
@@ -5604,6 +5604,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7713124109 item 2 on #910, from the approver refusals 7711083952 (#919) and 7712385661 (#923). Three gaps: (1) a compile stub in the failing-test commit counts as test-first (7688187519 item 1): a commit that changes tests and code passes when a later commit changes code again; (2) the big-pr label with its owner record (7710221310) lets the size pass without --low-risk; (3) a deferral matches only a follow-up whose body names this PR, since finding ids repeat across PRs. Tooling env, scripts/approve_facts.py and its test; test-first, one failing test per gap"
+
+[[task]]
+id = "M2-87"
+title = "Fix: ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #932: main failed the architecture gate UiNoRawValuesTest.realUiSourcesHaveNoRawValues at ItemFields.kt:172 `(2 * FIELD_PADDING_DP).dp`. Replaced by `Spacing.l * 2` (same 32 dp; FIELD_PADDING_DP and the dp import dropped), no allowlist or test change, no golden changes. Caused by: #921"
 
 [[task]]
 id = "M1-237"

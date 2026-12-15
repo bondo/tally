@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.itemsheet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDraft
 import dk.bjarkebjarke.tally.domain.list.ItemDraftCheck
@@ -23,14 +24,16 @@ import java.time.ZoneOffset
 import javax.inject.Inject
 
 sealed interface ItemSheetTarget {
+    val kind: ListKind
+
     data class Add(
         val listId: String,
-        val kind: ListKind,
+        override val kind: ListKind,
     ) : ItemSheetTarget
 
     data class Edit(
         val listId: String,
-        val kind: ListKind,
+        override val kind: ListKind,
         val opened: ListItem,
     ) : ItemSheetTarget
 }
@@ -45,6 +48,7 @@ data class ItemSheetUiState(
     val errors: ItemDraftErrors = ItemDraftErrors(null, null, null),
     val duplicateHint: Boolean = false,
     val listFull: Boolean = false,
+    val maxYear: Int = 0,
 )
 
 /**
@@ -58,7 +62,7 @@ class ItemSheetViewModel(
     @Inject
     constructor(items: Items) : this(items, System::currentTimeMillis)
 
-    private val state = MutableStateFlow(ItemSheetUiState())
+    private val state = MutableStateFlow(fresh())
     val uiState: StateFlow<ItemSheetUiState> = state.asStateFlow()
 
     private var listItems = emptyList<ListItem>()
@@ -70,7 +74,7 @@ class ItemSheetViewModel(
         listItems: List<ListItem>,
     ) {
         this.listItems = listItems
-        state.value = withHint(ItemSheetUiState(target = ItemSheetTarget.Add(listId, kind)), listItems)
+        state.value = withHint(fresh().copy(target = ItemSheetTarget.Add(listId, kind)), listItems)
     }
 
     fun openEdit(
@@ -81,7 +85,7 @@ class ItemSheetViewModel(
     ) {
         this.listItems = listItems
         val opened =
-            ItemSheetUiState(
+            fresh().copy(
                 target = ItemSheetTarget.Edit(listId, kind, item),
                 name = item.name,
                 releaseYear = item.releaseYear?.toString().orEmpty(),
@@ -146,8 +150,11 @@ class ItemSheetViewModel(
     }
 
     fun close() {
-        state.value = ItemSheetUiState()
+        state.value = fresh()
     }
+
+    /** No sheet; [ItemSheetUiState.maxYear] is the largest year the fields accept now (L15). */
+    private fun fresh() = ItemSheetUiState(maxYear = ListValidation.maxYear(yearOf(now())))
 
     private val write: (suspend () -> Unit) -> Unit = { block ->
         if (!writing) {
@@ -170,7 +177,7 @@ private fun MutableStateFlow<ItemSheetUiState>.valid(
     nowMillis: Long,
     listItems: List<ListItem>,
 ): ItemFields? {
-    val year = Instant.ofEpochMilli(nowMillis).atZone(ZoneOffset.UTC).year
+    val year = yearOf(nowMillis)
     return when (val check = ItemDraft.check(kind, sheet.name, sheet.releaseYear, sheet.reReleaseYear, year)) {
         is ItemDraftCheck.Valid -> {
             check.fields
@@ -196,3 +203,5 @@ private fun withHint(
     val edited = (sheet.target as? ItemSheetTarget.Edit)?.opened?.id
     return sheet.copy(duplicateHint = hasDuplicateName(sheet.name, listItems, edited))
 }
+
+private fun yearOf(nowMillis: Long): Int = Instant.ofEpochMilli(nowMillis).atZone(ZoneOffset.UTC).year
