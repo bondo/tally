@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -415,5 +417,21 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
         names() shouldBe emptyList()
+    }
+
+    // trace: M2-33 ITEM-03.1 VIS-02.5
+    @Test
+    fun aShareMessageShowsOverAPendingUndoWithoutDroppingIt() {
+        val host = SnackbarHostState()
+        val removed = OpenListNotice.Removed(item("1", "Milk"))
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListScreen(OpenListUiState.Loading, notice = removed, snackbar = host)
+                LaunchedEffect(Unit) { host.showSnackbar("This needs a connection") }
+            }
+        }
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
     }
 }
