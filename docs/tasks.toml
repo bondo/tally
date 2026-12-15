@@ -4991,6 +4991,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M2-90"
+title = "LIST-01.5 in the stories: a tap on a list opens it, and Back returns to the Lists screen (bug #945) (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, and no acceptance line of LIST-01 asked for it, so no test caught it (M2-88 fixes the wiring, M2-89 adds the compile gate). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Risk class C. Normal env, docs/product/stories.md only (plus one trace tag, below): product doc, so the PR is owner-only and merges through the approver (ORCHESTRATION 1.1, 7.5). Add under LIST-01, after LIST-01.4, the line `* Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->` (docs/TESTING.md section 5: the next number in order, never a reused one; on 2026-12-15 LIST-01 ends at .4). Nothing else in the stories text changes. trace_check.py check passes (M2 is open, so an untraced line is no error). If M2-88's TallyApp navigation test is on main by then, add LIST-01.5 to its trace tag (`trace: M2-88 LIST-01.5`) in this PR; if this PR merges first, M2-88 names the line itself. About 5 changed lines"
+
+[[task]]
 id = "M1-230"
 title = "Tooling: tasks.py drift checks owner-task issues: one open [owner] <id>: issue with owner-todo per ready owner task, and the title id and the issue field agree"
 milestone = "M1"
@@ -5758,6 +5768,16 @@ depends_on = ["M1-214"]
 notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
 
 # slot 9
+[[task]]
+id = "M2-89"
+title = "Screen callbacks without no-op defaults, and an architecture test that rejects `on...: () -> Unit = {}` on app composables (bug #945)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Bug #945: a tap on a list in the Lists screen did nothing, because TallyApp's Home entry never passed HomeScreen's onOpenList, whose default `{}` compiled silently (M2-88 fixes the wiring). Caused by: #749 (M2-29). Owner request in orchestrator session session_013srDQgv7vtdeXZKuiy4wgy (2026-12-15). Start after M2-88 merges: M2-88's row lands with its fix PR (like M2-87's), so it is not in depends_on yet; the PR that merges second adds `depends_on = [\"M2-88\"]` here if M2-88's row is on main by then. Risk class B. Normal env, app code and an architecture test, no golden changes. Commit 1, the test (failing on main): a new rule in core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture (ArchitectureRules.kt plus a test beside UiNoRawValuesTest) that reports file:line for every @Composable function under app/src/main whose function-typed parameter named `on[A-Z]...` has a no-op default (`= {}`, `= { _ -> }`, `= { _, _ -> }`). Negative cases on fixtures: each of the three no-op forms is reported; a default on a non-@Composable function, a default on a parameter not named on[A-Z] (onboarding, `on: () -> Unit`), a non-empty default lambda and a parameter with no default are not; a reported line with `// justified: <reason>` (the guard's three-word rule) on it is allowed, one without a reason is not; the real sources scan more than one file. Commit 2: drop the defaults that the test reports in the production composables (on 2026-12-15: TallyApp, both overloads, onInviteClose, onAcknowledgeNotice, onDismissTransferFirst, onCreateList; HomeScreen onCreateList, onOpenList, onHousehold; OpenListScreen onBack, onSetHave, onEditItem, onAddItem, onShowOnlyMissing, onRename, onDelete; OpenListRoute onRename, onDelete; VerifyEmailScreen onSignedOut) so a missing callback at the TallyApp or MainActivity call site fails to compile; MainActivity already passes its own. The same for the on-named defaults of the screens' action bundles AccountActions, ExportActions and household ManageActions (data classes: not under the rule, removed by hand). Tests and previews pass explicit lambdas; a test-only TallyApp wrapper that passes no-ops keeps the 40-odd TallyApp test calls small. TallyApp's composable slots (household, join, createList, openList, changePassword) are not on-named and keep their defaults. Trace tag `trace: M2-89` on the rule test. About 350 changed lines; above 400 before round 1, split the action bundles into M2-89.1"
+
 [[task]]
 id = "M1-229"
 title = "Tooling: tasks.py followups reports unlabelled follow-ups when the total and the severity sum differ, and orch_wake.py runs drift"
