@@ -5706,6 +5706,16 @@ risk = "normal"
 depends_on = ["M1-27"]
 notes = "Owner decision 7522837739 on #663 item 1 (START-01, wireframe 41; follows the GitHub APK drop, 7459587617). Normal env, size S. app/src/main/kotlin/dk/bjarkebjarke/tally/update/UpdateScreen.kt: replace RELEASES_URL by an intent to market://details?id=dk.bjarkebjarke.tally, and https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally when no app handles the market link. The gate_update_note string changes in values/ and values-da/. No in-app update API. Test-first: a test that the link is the market one, that the https URL is the fallback when no store handles it, and that no github.com URL is left in the screen; the existing screen test and its golden follow the note change."
 
+[[task]]
+id = "M2-96"
+title = "Lists screen: choose the order of lists (name or last opened)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-29"]
+notes = "Owner request in orchestrator #148's session (2026-12-15), issue #966, decision comment 7750041686 on #910. A sort icon in the Lists top bar (before the household icon) opens a menu: Last opened (default, today's order) and Name (A to Z, the item-name collation of OQ-33, ties by id). Chosen for the top bar: one tap, no extra row, the usual Material place for a sort. The choice is kept in a local DataStore (not synced, no Firestore or rules change), survives a restart, is not deleted at sign-out (it is a device setting, not user data). Stories LIST-01.6 and LIST-01.7, OQ-8 amended, wireframe 03 note. Pure ordering in core/domain (ListSort, overviewOrder) with property tests. Overlap: #959 (M2-92) holds the order during the open transition; it must work with either order, merge main when it lands. Profile implementer-sonnet. Goldens in their own commit, kept local until a review round judges them"
+
 # slot 7
 [[task]]
 id = "M1-247"
