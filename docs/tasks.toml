@@ -3159,11 +3159,21 @@ notes = "Split before review (section 7.1, about 610 counted lines in full): #92
 id = "M2-20.4.1"
 title = "Data: items 2, after a denied item write 3: ItemCommits holds a denied create's later ticks and edits and replays them once its item exists (part 6 of M2-20)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.4"]
 notes = "Split from M2-20.4 before review (section 7.1). area:sync-merge. ItemCommits uses M2-20.4's DeniedCreates: commit notes each create (sent) and each tick or edit (updateSent; FirestoreItems' Save names the edit's fields, ItemChange.Edit.fields = ItemSavePlan.changed); a create's denial is noted before its read-back (denied); a denied tick or edit is held (updateDenied: no read-back, not classified) or quiet (an ItemRemoved not told of); a create whose commit succeeds, or whose denial classifies Benign, gives back what it held (back: the changes, less what a tick or edit queued after the create sets again; an edit's fields map keeps only the fields of its given-back Edit), which CountedWrites.replay plans on the created or server have and queues in order as resends (sends + 1), for the same user on the same instance; a create not resent, a failed or skipped read-back, or a commit failing otherwise is lost (gone). The transaction read-back becomes an internal FirestoreSession.serverView, which a held read-back in the tests calls. Emulator tests in CountedRacesEmulatorTest: a Rejected Undo (L5, a removed adder) with a later Save of a name and 'I have it', both landing on its resend; another phone's restore before this phone's held edit and tick are replayed (rules that deny every write, a held read-back: the Undo is Benign, both land in order); the ListFull race with the 2,001st add ticked tells of ListFull only (S1-02 of #667). A first version of all of it, failing tests first, is in M2-20.4's PR at commits d50392a (tests) and 97344f8 (code) (git fetch origin pull/926/head), written before the self-review's API change (updateSent, the changes given back, Edit.fields), so it needs those. About 270 changed lines"
+
+[[task]]
+id = "M2-20.4.2"
+title = "Data: items 2, after a denied item write 4: a denied create found Benign gives back its held ticks and edits only once every change queued before the give-back is answered (part 7 of M2-20)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.4.1"]
+notes = "From M2-20.4.1's self-review (S1-01). area:sync-merge. A denied create whose read-back classifies Benign (another phone's restore landed meanwhile) gives back what it held at once (DeniedCreates.back), but a tick or edit of its item queued before can still be on its way back denied: each rejection restarts the write stream, so its denial can come after the create's read-back. DeniedCreates has forgotten the create, so updateDenied answers Classify and the tick is classified on the server with the later edit as Superseded and lost (R4-01 of #667). The resend path is safe (the resend is queued behind them). Fix: DeniedCreates keeps a found create (its have) holding what is denied of the ticks and edits noted before the give-back, and gives them back once each is answered (ItemCommits notes every update's answer), with table and property tests; a test seam in ItemCommits that holds a commit's answer, and an emulator test in CountedRacesEmulatorTest: the create's read-back answered before the held tick's denial, the tick and a later edit both land on the restored item. The same seam reaches the give-back's user guard (R1-01 of #957: nothing given back after a sign-in as another user before a create's success is answered), with an emulator test. About 200 changed lines"
 
 [[task]]
 id = "M2-21"
