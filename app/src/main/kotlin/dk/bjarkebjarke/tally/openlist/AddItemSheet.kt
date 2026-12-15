@@ -41,12 +41,14 @@ internal data class ItemSheetText(
 internal data class AddItemSheetState(
     val fields: ItemFieldsState,
     val listFull: Boolean,
+    val have: Boolean = false,
 )
 
 internal data class AddItemSheetActions(
     val onName: (String) -> Unit,
     val onReleaseYear: (String) -> Unit,
     val onReReleaseYear: (String) -> Unit,
+    val onHave: (Boolean) -> Unit,
     val onAdd: () -> Unit,
     val onDone: () -> Unit,
 )

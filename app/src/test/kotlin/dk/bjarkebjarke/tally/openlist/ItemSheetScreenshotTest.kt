@@ -128,14 +128,14 @@ class ItemSheetScreenshotTest {
                 ),
                 listFull = false,
             ),
-            AddItemSheetActions({}, {}, {}, {}, {}),
+            AddItemSheetActions({}, {}, {}, {}, {}, {}),
         )
 
     @Composable
     private fun PlainAddSheet() =
         AddItemSheet(
             AddItemSheetState(fields(ListKind.PLAIN, ItemSheetText("Milk", "", "")), listFull = false),
-            AddItemSheetActions({}, {}, {}, {}, {}),
+            AddItemSheetActions({}, {}, {}, {}, {}, {}),
         )
 
     @Composable

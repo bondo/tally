@@ -170,6 +170,7 @@ class FirestoreItems internal constructor(
     override suspend fun add(
         listId: String,
         fields: ItemFields,
+        have: Boolean,
     ): ItemAdd {
         val uid = auth.currentUser?.uid
         val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })

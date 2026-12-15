@@ -64,6 +64,7 @@ class FakeItems(
     override suspend fun add(
         listId: String,
         fields: ItemFields,
+        have: Boolean,
     ): ItemAdd {
         val open = visible(listId)
         val name = ListValidation.itemName(fields.name)

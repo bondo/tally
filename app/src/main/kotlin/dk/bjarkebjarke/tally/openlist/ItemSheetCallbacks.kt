@@ -38,6 +38,7 @@ internal fun ItemSheetRoute(
                     calls.onName,
                     calls.onReleaseYear,
                     calls.onReReleaseYear,
+                    calls.onHave,
                     calls.onAdd,
                     calls.onClose,
                 ),
