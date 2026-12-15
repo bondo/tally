@@ -14,6 +14,8 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,7 +27,8 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-34 VIS-04.2 VIS-02.3 M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
+// trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
+// trace: M2-34 VIS-04.2 VIS-02.3
 
 private fun list(
     kind: ListKind = ListKind.PLAIN,
@@ -180,6 +183,16 @@ class OpenListViewModelTest {
             val state = shown(viewModel().apply { open("l1") })
             state.household shouldBe "Vestergade 12"
             state.mine shouldBe true
+        }
+
+    @Test
+    fun theRowsShowAtOnceWhileTheHouseholdDocIsNotCached() =
+        runTest {
+            details.scripted.addLast(flow { awaitCancellation() }) // offline, no cached household doc: nothing emitted
+            items.seed(list())
+            val state = shown(viewModel().apply { open("l1") })
+            state.name shouldBe "Indkøb"
+            state.household shouldBe ""
         }
 
     @Test
