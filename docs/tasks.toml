@@ -5497,6 +5497,66 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-249", "M1-251"]
 notes = "Owner decision 7724857399 on #884/#910 (tooling review #937, proposal 6, over the cap PC4). scripts/test_pipeline_e2e.py serves one fixture PR world (PR, commits, files, comments as GitHub returns them, state issue, rules, check runs) from scripts/testdata/fake_gh.py, a `gh api` on PATH that answers query strings, -f fields and pages and applies the issue and merge writes, and runs spawn_msg reviewer, a canned reviewer comment, round_rows, defer, approve_facts --low-risk and merge_ready.py owner-batch as real subprocesses with the merge PUT captured. Negative cases: a disputed major (M1-249), a round block quoted by a non-reviewer role (M1-251), a round that stops before the head, a veto on the state issue, risk:high and a red check, and at merge an edited approval, another account, an altered note and a moved head. Wired into scripts/verify.sh and CI. Environment: tooling. Profile implementer-sonnet"
+[[task]]
+id = "M2-94"
+title = "Plan: testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1 to M2-94.5)"
+milestone = "M2"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7744157087 on #910, after bugs #956 (M2-92) and #958 (M2-93). Motion decisions in pure, sans-IO state machines in core/domain (package domain.motion), unit- and property-tested; platform timing in frame-stepped Compose tests (mainClock.autoAdvance = false) and, only for the real keyboard, emulator tests that sample geometry per real frame. M2-92 and M2-93 ship their fixes first; M2-94.3 and M2-94.4 follow them up. Docs only"
+
+[[task]]
+id = "M2-94.1"
+title = "Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/animation-testing.md section 2. One helper in app/src/test (Robolectric) over the compose rule's mainClock with autoAdvance off: step one frame at a time, sample a value per frame until a condition holds or a frame limit passes (fails with the frame count), and assertions over the samples (never changes, changes at most once, monotone, settles within N frames). Test-first: the helper's self-tests are the first commit, with negative cases: a known tween settles in the expected frame count; a value that jumps, a list reordered mid-transition and a value that never settles each fail with a readable message. Move HomeNavigationTest.aDoubleTapOnBackLeavesTheHomeOnTheStack and StartListDeletesTest.theResumeWaitsForTheFrameAfterTheHome onto it only if each stays a few lines (else leave them). A short docs/TESTING.md paragraph: motion is asserted per frame with the helper, never with a mid-animation golden. No product code. Normal env. About 200 changed lines"
+
+[[task]]
+id = "M2-94.2"
+title = "OrderHold: a pure state machine that holds a list order during a transition, with property tests (core/domain)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "docs/proposals/animation-testing.md section 1 (bug #956). core/domain, package dk.bjarkebjarke.tally.domain.motion, generic over the row key: events Arrived(order), MotionStarted, MotionSettled; state the shown order. No clock, coroutine, Flow, Compose or Android type. Test-first, Kotest property tests over generated event sequences: (1) while a motion runs, the order of keys already shown never changes; (2) the shown keys always equal the latest arrival's keys (a new key goes last until the hold ends; a removed key leaves at once); (3) after MotionSettled the shown order equals the latest arrival; (4) with no motion the latest order shows at once; plus unit cases for a settle with nothing pending and a second start before a settle. Not wired into any screen here (M2-94.3). PIT applies as for the rest of core/domain. Normal env. About 200 changed lines"
+
+[[task]]
+id = "M2-94.3"
+title = "Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 test (follow-up of M2-92)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.1", "M2-94.2"]
+notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956). Starts only after M2-92's PR merges: on 2026-12-15 M2-92's row is not in this file yet (its PR adds it), so the orchestrator adds M2-92 to depends_on when that row lands. Replace M2-92's own hold logic with OrderHold: the screen sends MotionStarted when a list is opened and MotionSettled when the NavDisplay transition has settled, and renders the shown order. Test-first on the M2-94.1 helper: tap a list with a fake last-opened store that emits at once, step every frame of the transition, assert the Lists rows' order never changes, then the new order after it settles; with OrderHold bypassed (or on main before M2-92) the test fails. M2-92's existing test stays green. Normal env. About 250 changed lines"
+
+[[task]]
+id = "M2-94.4"
+title = "Add item sheet: frame-stepped test of focus and sheet timing on the helper; SheetLift state machine only if M2-93's fix holds a decision (follow-up of M2-93)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.1"]
+notes = "docs/proposals/animation-testing.md sections 2 and 3 (bug #958). Starts only after M2-93's PR merges: on 2026-12-15 M2-93's row is not in this file yet, so the orchestrator adds M2-93 to depends_on when that row lands. On the M2-94.1 helper, assert per frame the order M2-93's fix sets (for example the frame focus is requested against the sheet's own show animation). Try a fake IME inset dispatched by hand to the sheet's window, stepped per frame, and assert the sheet's position follows it; if Robolectric does not deliver those insets to Compose, say so in the test's KDoc and keep the focus test only (M2-94.5 covers the real keyboard). Planner decision: if M2-93's fix branches on timing state (which inset to follow, whether the sheet may move yet), move that branch into a pure SheetLift state machine in core/domain motion with property tests (the sheet's target moves at most once per opening and never down while opening); if the fix is only a platform call or ordering, no state machine, and the PR says why. Normal env. About 250 changed lines"
+
+[[task]]
+id = "M2-94.5"
+title = "Emulator frame-capture test: the Add item sheet rises once with the keyboard and is never covered by it (bug #958)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-94.4"]
+notes = "docs/proposals/animation-testing.md sections 2 and 3: the real keyboard exists only on the emulator, so this is the test that would have caught #958. app/src/androidTest, run by the ui job only (verify.sh does not run it; read the result there). On the real clock (not the Compose test clock: the IME animates in real time), from the tap on Add item until settled, sample per real frame with a Choreographer frame callback the IME bottom inset and the sheet content's bounds; assert the sheet's top only moves up and on no frame is the sheet's content below the keyboard's top. Precondition, failing and never skipped: the soft keyboard shows (IME inset above 0 at the end). The emulator runner disables animations by default and .github/ is a process file, so the test turns the three animation scales to 1 in its own setup and restores them after. Any pixel or frame tolerance is written in the test with its reason and never raised to pass; no assertion on frame counts (a slow CI emulator drops frames). Test-first: show it fails against M2-93's parent commit (in the PR text), passes on main. Risk: flakiness on the CI emulator; three green ui runs before review. Normal env. About 200 changed lines"
+
 
 # slot 5
 [[task]]
