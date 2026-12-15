@@ -5505,6 +5505,7 @@ status = "done"
 assignee = "planner"
 risk = "normal"
 depends_on = []
+pr = 961
 notes = "Owner decision 7744157087 on #910, after bugs #956 (M2-92) and #958 (M2-93). Motion decisions in pure, sans-IO state machines in core/domain (package domain.motion), unit- and property-tested; platform timing in frame-stepped Compose tests (mainClock.autoAdvance = false) and, only for the real keyboard, emulator tests that sample geometry per real frame. M2-92 and M2-93 ship their fixes first; M2-94.3 and M2-94.4 follow them up. Docs only"
 
 [[task]]
