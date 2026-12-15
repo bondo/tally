@@ -22,7 +22,7 @@ Usage:
       into the row with the same `id` / `name` (a new row is added; it must then carry its mandatory fields); `{"id": ID, "remove": true}`
       (a branch: `{"name": B, "remove": true}`) drops a row and a null clears a field that has
       no null value of its own (`"note": null`).
-      A list in a row (tasks, in_review, tags) must keep every item the row has: an edit that would drop one is refused (M1-250); add
+      A list in a row (tasks, in_review, tags) must keep every item the row has: an edit (a null too) that would drop one is refused (M1-250); add
       `"replace": true` to the row to replace the list (the flag is not stored). To add, send the old items and the new one.
       A claim is {"sessions": [{"id": ID, "tasks": ["M1-9"]}]}, a task in review {"branches": [{"name": B, "in_review": ["M1-9"]}]}.
       The one gap left is the instant between the second read and the PATCH: GitHub has no conditional write for an issue body.
