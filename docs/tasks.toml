@@ -5102,6 +5102,17 @@ notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted script
 
 # slot 1
 [[task]]
+id = "M2-91"
+title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+pr = 952
+notes = "Follow-up #928 (four ui-job failures of aDeniedReadBackAnsweredForTheSameUserTellsOfTheLostListOnce, expected [ItemDenial(..., AccessLost)] but was []; owner priority 7730767085). A late collector, not a lost event: ItemCommits emits the denial before it classifies, but heldReadBack's collector ran on the runBlocking loop, so when the main thread classified before the test waited, the receive did not suspend and telling.cancel() took the collector's queued turn. Failing test first: heldReadBack waits for the classification on a blocking queue, pinning that order. Fix: the collector runs on Dispatchers.Unconfined (in the emit); assertion unchanged, no retry or longer wait. area:sync-merge. Caused by: #912"
+
+[[task]]
 id = "M1-231"
 title = "Tooling: scripts/round_rows.py writes the metrics:round rows and the PR review table from the findings comments, run by the sweep's archive mode"
 milestone = "M1"
