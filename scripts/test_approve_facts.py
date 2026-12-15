@@ -38,10 +38,10 @@ class FakeApi:
         return self.get(path)
 
 
-def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only"):
+def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only", role="reviewer"):
     data = {"round": rnd, "reviewed_range": rng, "findings": list(found), "verdict": verdict}
     return {"id": cid, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z",
-            "body": "```json\n" + json.dumps(data) + "\n```\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_r\n"}
+            "body": "```json\n" + json.dumps(data) + f"\n```\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_r\n"}
 
 
 def world(**over):
@@ -180,6 +180,17 @@ class Rounds(unittest.TestCase):
         self.assertRegex(fact(facts(world()), "4", "round")[1], r"round 1 \(whole-diff\), range .*, covers head")
         delta = world(**{f"repos/{REPO}/issues/7/comments": [findings_comment(1, 2, f"{C1[:7]}..{C2[:7]}")]})
         self.assertRegex(fact(facts(delta), "4", "round")[1], r"round 2 \(delta\), .*does not cover head")
+
+    def test_head_coverage_is_the_primary_reviewers_never_a_later_second_reviewers(self):  # M1-251, #937 M2
+        old, new = f"{BASE[:7]}..{C1[:7]}", f"{BASE[:7]}..{HEAD[:7]}"
+        late_second = [findings_comment(1, 1, old), findings_comment(2, 1, new, role="second-reviewer")]
+        text = fact(facts(world(**{f"repos/{REPO}/issues/7/comments": late_second})), "4", "round")[1]
+        self.assertIn("does not cover head", text)
+        self.assertIn(f"range {BASE[:7]}..{C1[:7]}", text)
+        only_second = [findings_comment(1, 1, new, role="second-reviewer")]
+        self.assertIn("no primary reviewer", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": only_second})), "4", "round")[1])
+        implementer = [findings_comment(1, 1, new, role="implementer")]
+        self.assertIn("no finished findings round", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": implementer})), "4", "round")[1])
 
     def test_malformed_block_is_a_fail_not_a_crash(self):
         bad = {"id": 3, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z", "body": '```json\n{"round": "x", "findings": []}\n```'}
