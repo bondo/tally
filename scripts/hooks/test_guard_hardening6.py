@@ -79,6 +79,16 @@ class Round1Fixes(Base):
                 self.assertEqual(self.bash(c, env), 0)
         self.assertEqual(run("Edit", {"file_path": f"{home}/notes/a.txt"}, self.d, env), 0)
 
+    def test_r2_07_worktrees_under_dot_claude_are_allowed_in_a_normal_session(self):
+        """R2-07 of #942: clone and worktree targets are judged against ~/.claude and git internals only, not the repo process files."""
+        for c in ["git worktree add .claude/worktrees/r2 HEAD", "git worktree remove .claude/worktrees/w",
+                  f"git worktree add {self.d}/.claude/worktrees/w HEAD", f"git worktree remove {self.d}/.claude/worktrees/w",
+                  "git clone /tmp/r .claude/worktrees/c"]:
+            for env in (None, TOOLING):
+                with self.subTest(c=c, env=env):
+                    self.assertEqual(self.bash(c, env), 0)
+        self.deny(["git worktree add .git/hooks/w HEAD", "git clone /tmp/r .git/hooks/x"])
+
 
 if __name__ == "__main__":
     unittest.main()
