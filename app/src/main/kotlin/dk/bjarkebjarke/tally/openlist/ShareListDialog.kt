@@ -34,8 +34,12 @@ fun ShareListRoute(
         }
     LaunchedEffect(text) {
         if (text != null) {
-            snackbar.showSnackbar(text)
-            model.messageShown()
+            // Shown or cut short by leaving the list, the message is spent: it must not come back on the next list.
+            try {
+                snackbar.showSnackbar(text)
+            } finally {
+                model.messageShown()
+            }
         }
     }
     val ask = state.ask ?: return
@@ -55,10 +59,10 @@ internal fun ShareListDialog(
         icon = { Icon(painterResource(if (share) R.drawable.ic_group else R.drawable.ic_lock), null) },
         title = {
             val title =
-                if (share) {
-                    stringResource(R.string.share_list_title, ask.household)
-                } else {
-                    stringResource(R.string.stop_sharing_title)
+                when {
+                    !share -> stringResource(R.string.stop_sharing_title)
+                    ask.household.isBlank() -> stringResource(R.string.share_list_title_unnamed)
+                    else -> stringResource(R.string.share_list_title, ask.household)
                 }
             Text(title, Modifier.semantics { heading() })
         },
