@@ -32,6 +32,9 @@ class FakeApi:
 
     def get(self, path):
         if path not in self.data:
+            m = re.fullmatch(r"(.*/issues/\d+)", path)
+            if m and f"{path}/comments" in self.data:  # a state issue object: its own comment count, as GitHub reports it
+                return {"comments": len(self.data[f"{path}/comments"])}
             raise merge_ready.ApiError(path)
         if path.endswith("/pulls/7"):  # the PR's own comment count, as GitHub reports it, unless a test sets one
             counts = {"comments": path.replace("pulls", "issues") + "/comments", "commits": path + "/commits", "changed_files": path + "/files"}
@@ -106,6 +109,13 @@ class Truncated(unittest.TestCase):
             code, err = self.run_main(world(**{f"repos/{REPO}/pulls/7": pr}))
             self.assertEqual(code, 2, field)
             self.assertIn(f"{path}: read ", err)
+
+    def test_a_short_state_issue_read_never_passes_a_veto(self):  # R1-01: the veto read is counted too
+        for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
+            data = world(**{f"repos/{REPO}/issues/{issue}": {"comments": 3}})
+            code, err = self.run_main(data)
+            self.assertEqual(code, 2, issue)
+            self.assertIn(f"issues/{issue}/comments: read 0 of 3", err)
 
     def test_more_than_one_page_is_read(self):
         many = [{"id": i, "author_association": "NONE", "body": "x"} for i in range(2, 252)]
