@@ -44,7 +44,7 @@ internal data class EditItemSheetActions(
 
 /**
  * Wireframe 08 (ITEM-02, ITEM-03, ITEM-04.4): stateless, over plain parameters. The name has focus on open,
- * the last field's keyboard action is Save, and a swipe down is Cancel.
+ * the last field's keyboard action is Save, and a drag down on the handle is Cancel.
  */
 @Composable
 internal fun EditItemSheet(

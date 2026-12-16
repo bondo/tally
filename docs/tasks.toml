@@ -5596,7 +5596,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-94.1"]
+depends_on = ["M2-94.1", "M2-93"]
 notes = "docs/proposals/animation-testing.md sections 2 and 3 (bug #958). Starts only after M2-93's PR merges: on 2026-12-15 M2-93's row is not in this file yet, so the orchestrator adds M2-93 to depends_on when that row lands. On the M2-94.1 helper, assert per frame the order M2-93's fix sets (for example the frame focus is requested against the sheet's own show animation). Try a fake IME inset dispatched by hand to the sheet's window, stepped per frame, and assert the sheet's position follows it; if Robolectric does not deliver those insets to Compose, say so in the test's KDoc and keep the focus test only (M2-94.5 covers the real keyboard). Planner decision: if M2-93's fix branches on timing state (which inset to follow, whether the sheet may move yet), move that branch into a pure SheetLift state machine in core/domain motion with property tests (the sheet's target moves at most once per opening and never down while opening); if the fix is only a platform call or ordering, no state machine, and the PR says why. Normal env. About 250 changed lines"
 
 [[task]]

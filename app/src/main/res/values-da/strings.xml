@@ -240,6 +240,7 @@
     <string name="item_sheet_year_range">Brug et år fra %1$d til %2$d</string>
     <string name="item_sheet_duplicate">Findes allerede på listen</string>
     <string name="item_sheet_full">Listen er fuld</string>
+    <string name="item_sheet_close">Luk arket</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
     <string name="open_list_menu">Listemenu</string>

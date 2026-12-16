@@ -52,7 +52,8 @@ internal data class AddItemSheetActions(
 
 /**
  * Wireframes 07 and 23 (ITEM-01): stateless, over plain parameters. The name has focus on open, the last field's
- * keyboard action is Add, and a swipe down is Done. The duplicate hint is quiet and Add stays enabled (ITEM-01.9).
+ * keyboard action is Add, and a drag down on the handle is Done. The duplicate hint is quiet and Add stays enabled
+ * (ITEM-01.9).
  */
 @Composable
 internal fun AddItemSheet(
