@@ -187,8 +187,8 @@ class PrePushHook(unittest.TestCase):
         sentinel_cfg = subprocess.run(["git", "config", "--local", "--list"], cwd=sentinel, capture_output=True, text=True).stdout
         self.assertNotIn("leak.probe", sentinel_cfg)
 
-    def test_new_branch_without_origin_main_builds(self):
-        self.commit("docs/a.md", "x")
+    def test_new_branch_builds(self):  # a missing origin/main no longer reaches the scope: the hook refuses first (M1-237)
+        self.commit("app/src/main/A.kt", "x")
         self.assertEqual(self.push(stdin=f"refs/heads/b {self.rev()} refs/heads/b {ZERO}\n")[0], 0)
         self.assertTrue(self.gradle_called())
 
@@ -241,7 +241,6 @@ class PrePushHook(unittest.TestCase):
             "",
             f"refs/heads/b {self.rev()} refs/heads/b {'1' * 40}\n",
             f"refs/heads/b {self.rev()} refs/heads/b {self.rev()}\n",
-            f"refs/heads/b {self.rev()} refs/heads/b {ZERO}\n",
         ):
             with self.subTest(stdin):
                 rc, out = self.push(stdin=stdin)

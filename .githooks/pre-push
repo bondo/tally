@@ -6,6 +6,10 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 # Pushing from a linked worktree exports GIT_DIR and friends; the guards and tests below must not inherit them (R11-51).
 while read -r v; do unset "$v"; done < <(git rev-parse --local-env-vars)
 input=$(cat)  # git's pre-push stdin, read once for both questions
+# Foreign commits (ORCHESTRATION 7.6 item 2(e)) and the counted size, from the one script CI's diff guard also uses (M1-237). A missing origin/main fails closed.
+python3 -I scripts/pr_size.py --foreign || { echo "pre-push: refused: a commit on this branch is neither the owner's nor Claude <noreply@anthropic.com>'s (or origin/main is unreadable); stop and report" >&2; exit 1; }
+size=$(python3 -I scripts/pr_size.py) || exit 1
+echo "pre-push: $size"
 scope=$(printf '%s\n' "$input" | python3 -I scripts/hooks/prepush_scope.py)
 hooks=$(printf '%s\n' "$input" | python3 -I scripts/hooks/prepush_scope.py --hook-tests)
 echo "pre-push: scope=$scope hook-tests=${hooks:-run}"

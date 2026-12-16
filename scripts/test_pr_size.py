@@ -2,6 +2,7 @@
 Run: python3 -I scripts/test_pr_size.py"""
 
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -104,7 +105,7 @@ class SharedCountingTests(Case):
         self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)
 
     def test_guards_sh_has_no_pathspec_of_its_own_and_calls_pr_size(self):
-        text = open(os.path.join(HERE, "guards.sh"), encoding="utf-8").read()
+        text = pathlib.Path(HERE, "guards.sh").read_text(encoding="utf-8")
         self.assertIn("scripts/pr_size.py", text)
         self.assertNotRegex(text, r"numstat[^\n]*\n?[^\n]*':!\*\.lock'")
 
@@ -178,7 +179,7 @@ class ForeignTests(Case):
 class WiringTests(unittest.TestCase):
     def test_wired_into_verify_and_ci(self):
         for rel in ("scripts/verify.sh", ".github/workflows/ci.yml"):
-            text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+            text = pathlib.Path(ROOT, rel).read_text(encoding="utf-8")
             self.assertTrue(re.search(r"scripts/test_pr_size\.py", text), rel)
 
 
