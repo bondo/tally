@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -39,6 +41,7 @@ class AddItemSheetTest {
 
     private var adds = 0
     private var dones = 0
+    private val haves = mutableListOf<Boolean>()
     private val names = mutableListOf<String>()
     private val releases = mutableListOf<String>()
     private val reReleases = mutableListOf<String>()
@@ -49,7 +52,12 @@ class AddItemSheetTest {
         kind: ListKind = ListKind.COLLECTION,
         text: ItemSheetText = ItemSheetText("", "", ""),
         errors: ItemDraftErrors? = null,
-    ) = AddItemSheetState(ItemFieldsState(kind, text, errors, duplicateHint = false, maxYear = 2076), listFull = false)
+        have: Boolean = false,
+    ) = AddItemSheetState(
+        ItemFieldsState(kind, text, errors, duplicateHint = false, maxYear = 2076),
+        listFull = false,
+        have = have,
+    )
 
     private fun AddItemSheetState.withFields(change: ItemFieldsState.() -> ItemFieldsState) =
         copy(fields = fields.change())
@@ -63,6 +71,7 @@ class AddItemSheetTest {
                         onName = { names += it },
                         onReleaseYear = { releases += it },
                         onReReleaseYear = { reReleases += it },
+                        onHave = { haves += it },
                         onAdd = { adds++ },
                         onDone = { dones++ },
                     ),
@@ -71,6 +80,25 @@ class AddItemSheetTest {
         }
 
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label))
+
+    // trace: M2-95 ITEM-01.10 ITEM-04.4
+    @Test
+    @Config(qualifiers = "en")
+    fun theHaveBoxIsShownUncheckedWithItsLabelAndTapsCallBack() {
+        show(state(ListKind.PLAIN))
+        compose.onNodeWithText("I have it").assertIsDisplayed().assertIsOff()
+        compose.onNodeWithText("I have it").performClick()
+        haves shouldBe listOf(true)
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theHaveBoxHasTheDanishLabelAndShowsATickedState() {
+        show(state(ListKind.COLLECTION, have = true))
+        compose.onNodeWithText("Jeg har den").assertIsDisplayed().assertIsOn()
+        compose.onNodeWithText("Jeg har den").performClick()
+        haves shouldBe listOf(false)
+    }
 
     @Test
     @Config(qualifiers = "en")
