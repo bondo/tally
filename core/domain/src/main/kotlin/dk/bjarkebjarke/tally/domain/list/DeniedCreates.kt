@@ -34,7 +34,8 @@ data class GivenBack<T>(
  * made, so once a create is answered [back] forgets it and the item's older creates. M2-20.4.2: a denied create whose
  * read-back found its item ([found]) came after its own denial, not after the ticks and edits queued before the
  * read-back: a rejection restarts the write stream. It holds their denials too and gives all back once each of them is
- * [answered] (S1-01 of #957, R4-01 of #667). Only while the process lives.
+ * [answered] (S1-01 of #957, R4-01 of #667); till then a later create's give-back does not forget it, and each found
+ * create done waiting gives back, the oldest first (S1-01 of #973). Only while the process lives.
  */
 class DeniedCreates<T : Any> {
     private val creates = HashMap<Pair<String, String>, TreeMap<Long, Create<T>>>()
@@ -118,7 +119,8 @@ class DeniedCreates<T : Any> {
     /**
      * The item of the create numbered [number] exists on the server (the create or its resend committed, or a denial
      * found it there): what it held, in the order the changes were made, without what a later tick or edit queued since
-     * it changes again (an edit keeps its other fields). Given back once; nothing for a lost create.
+     * it changes again (an edit keeps its other fields). Given back once; nothing for a lost create. It and the item's
+     * older creates are forgotten, but for a [found] one still waiting for answers (S1-01 of #973).
      */
     @Synchronized
     fun back(
@@ -128,7 +130,8 @@ class DeniedCreates<T : Any> {
     ): List<Pair<T, ItemChange>> {
         val item = creates[listId to itemId]
         val create = item?.get(number)?.takeIf { it.state != State.Gone } ?: return emptyList()
-        item.headMap(number, true).clear()
+        item.remove(number)
+        item.headMap(number).values.removeIf { it.state != State.Found || it.open.isEmpty() } // S1-01 of #973
         if (item.isEmpty()) creates -= listId to itemId
         return create.held.mapNotNull { (made, held) ->
             rest(held.second, create.queued.tailMap(made, false).values)?.let { held.first to it }
@@ -156,8 +159,8 @@ class DeniedCreates<T : Any> {
 
     /**
      * M2-20.4.2: the tick or edit numbered [number] of [itemId] on [listId] was answered (landed, denied after
-     * [updateDenied], or failed): once a [found] create has every change queued before it answered, what it gives back
-     * as [back] does, with the server's item it was found with; else null.
+     * [updateDenied], or failed): what each [found] create with every change queued before it now answered gives back,
+     * as [back] does, with the server's item it was found with, the oldest first (S1-01 of #973); none when none is.
      */
     @Synchronized
     fun answered(
@@ -165,10 +168,10 @@ class DeniedCreates<T : Any> {
         itemId: String,
         number: Long,
     ): List<GivenBack<T>> {
-        val item = creates[listId to itemId]
-        item?.values?.forEach { it.open -= number }
-        val found = item?.entries?.lastOrNull { it.value.state == State.Found && it.value.open.isEmpty() }
-        return listOfNotNull(found?.let { (at, create) -> GivenBack(create.have, back(listId, itemId, at)) })
+        val item = creates[listId to itemId] ?: return emptyList()
+        item.values.forEach { it.open -= number }
+        val ready = item.filterValues { it.state == State.Found && it.open.isEmpty() }
+        return ready.map { (at, create) -> GivenBack(create.have, back(listId, itemId, at)) }
     }
 
     /** The create numbered [number] will not be sent again, its item not there: what it held is dropped. */

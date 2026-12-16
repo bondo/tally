@@ -119,9 +119,10 @@ internal class ItemCommits(
     }
 
     /**
-     * M2-20.4.2: [sent], a tick or edit queued on [db], was answered (after [denied] held it, if it did): once a found
-     * create has every change queued before it answered, what it held is given back ([giveBack]), guarded by [sent]'s
-     * user and instance: those of the held changes too, as a change of user clears the instance.
+     * M2-20.4.2: [sent], a tick or edit queued on [db], was answered (after [denied] held it, if it did): each found
+     * create with every change queued before it now answered gives back what it held, the oldest first ([giveBack],
+     * S1-01 of #973), guarded by [sent]'s user and instance: those of the held changes too, as a change of user
+     * clears the instance.
      */
     private fun answered(
         sent: Sent,
