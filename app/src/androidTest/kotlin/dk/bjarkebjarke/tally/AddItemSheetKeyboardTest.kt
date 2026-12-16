@@ -148,12 +148,20 @@ class AddItemSheetKeyboardTest {
         }
     }
 
+    private fun trace(frames: List<Sample>): String {
+        val first = frames.first().timeMillis
+        return frames.joinToString {
+            "(${it.timeMillis - first}, ${it.sheet!!.top}, ${it.sheet.bottom}, ${it.keyboardInset}, ${it.keyboardTop})"
+        }
+    }
+
     private fun assertNeverCovered(frames: List<Sample>) {
         val first = frames.first().timeMillis
         frames.filter { it.timeMillis >= first + SLIDE_MILLIS + FRAME_MARGIN_MILLIS }.forEach {
             assertTrue(
                 "at ${it.timeMillis - first} ms the sheet's bottom ${it.sheet!!.bottom} is below the keyboard top " +
-                    "${it.keyboardTop} (inset ${it.keyboardInset})",
+                    "${it.keyboardTop} (inset ${it.keyboardInset}); frames (ms, top, bottom, inset, keyboard top): " +
+                    trace(frames),
                 it.sheet.bottom <= it.keyboardTop + ROUNDING_PX,
             )
         }
