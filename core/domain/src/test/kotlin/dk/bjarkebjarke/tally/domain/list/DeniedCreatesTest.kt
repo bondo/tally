@@ -14,6 +14,7 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.bind
 import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.choice
+import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.enum
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
@@ -25,6 +26,13 @@ import io.kotest.property.checkAll
 // trace: M2-20.4.2
 
 private const val RUNS = 2000
+
+/**
+ * The property's steps by their op: a create sent (0), a tick or edit queued (1), denied (2) or landed (6), a create
+ * denied (3), answered (4), lost (5) or found (7); weighted to queued, denied and held changes, so the runs reach a
+ * give-back of several changes and one cut by a later change often enough.
+ */
+private val OPS = listOf(0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6, 7)
 
 private val anyUpdate: Arb<ItemChange> =
     Arb.choice(Arb.boolean().map { SetHave("x", it) }, Arb.set(Arb.enum<ItemField>(), 1..2).map { Edit("x", it) })
@@ -265,7 +273,7 @@ class DeniedCreatesTest :
         test("each denied tick or edit is held, quiet or classified as its create's state says") {
             val step =
                 Arb.bind(
-                    Arb.int(0..7),
+                    Arb.element(OPS),
                     Arb.int(0..7),
                     anyUpdate,
                 ) { op, pick, change -> Triple(op, pick, change) }
@@ -310,6 +318,7 @@ class DeniedCreatesTest :
                                 creates.found("l", "x", create, have) shouldBe expected
                             }
                             if (oracle.creates[create]?.state == "found") seen += "waits"
+                            if (expected.size > 1) seen += "given back"
                         }
 
                         op == 3 && create != null -> {
@@ -349,4 +358,5 @@ private fun answered(
     val expected = oracle.answered(number)?.let { (have, held) -> GivenBack(have, held) }
     withClue("answered $number after $steps") { creates.answered("l", "x", number) shouldBe expected }
     if (expected != null && expected.changes.isNotEmpty()) seen += "given back late"
+    if (expected != null && expected.changes.size > 1) seen += "given back"
 }

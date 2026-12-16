@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 /** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
 internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
 
-/** What the answer of a queued batch's commit waits for, when anything (the tests' seam that holds it): the batch. */
+/** The tests' seam: a task the answer of a queued batch's commit waits for, or null: the batch. */
 internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
 
 /** [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]). */
@@ -120,7 +120,8 @@ internal class ItemCommits(
 
     /**
      * M2-20.4.2: [sent], a tick or edit queued on [db], was answered (after [denied] held it, if it did): once a found
-     * create has every change queued before it answered, what it held is given back ([giveBack]).
+     * create has every change queued before it answered, what it held is given back ([giveBack]), guarded by [sent]'s
+     * user and instance: those of the held changes too, as a change of user clears the instance.
      */
     private fun answered(
         sent: Sent,
