@@ -290,7 +290,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-42.1 | M1-FU batch&#58; guards check 2c&#58; actionlint and ruff flag gaps (#164, #174) | done | none | implementer | [#989](https://github.com/bondo/tally/issues/989) |
 | M1-43 | prompt_rules.py&#58; sentence-level negation for the resolve-thread rule (issue 153) | done | M1-01 | implementer |  |
 | M1-44 | CI hardening nits&#58; job timeouts, pinned python and node, gitleaks download, npm install scripts … | done | M1-01 | implementer | [#331](https://github.com/bondo/tally/issues/331) |
-| M1-44.1 | M1-FU batch&#58; CI hardening&#58; wireframes checker end-tag regex, ui job name, Gradle-python rule, d… | ready | none | implementer |  |
+| M1-44.1 | M1-FU batch&#58; CI hardening&#58; wireframes checker end-tag regex, ui job name, Gradle-python rule, d… | in progress | none | implementer | [#995](https://github.com/bondo/tally/issues/995) |
 | M1-73 | Advanced CodeQL workflow&#58; java-kotlin with a Gradle build, plus actions, javascript-typescript a… | done | M1-01 | implementer |  |
 | M1-74 | Hash-locked pip requirements for the lint tools (issue 189 item 5) | done | M1-44 | implementer | [#355](https://github.com/bondo/tally/issues/355) |
 | M1-45 | merge_ready.py nits still open after PRs 248 and 245 (issue 148) | done | M1-01 | implementer | [#292](https://github.com/bondo/tally/issues/292) |
@@ -455,7 +455,7 @@ flowchart LR
     n7["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
     n8["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
     n9["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
-    n10["M1-44.1 M1-FU batch: CI hardening: wireframe… (ready)"]:::ready
+    n10["M1-44.1 M1-FU batch: CI hardening: wireframe… (in progress)"]:::progress
     n11["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
     n12["M1-84.1 M1-FU batch: Gradle and Kover check ga… (ready)"]:::ready
     n13["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
@@ -1021,6 +1021,10 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#985](https://github.com/bondo/tally/issues/985): M2-50.1&#58; sign-up smoke through the real UI against the Auth emulator
+- **PR to merge** [#988](https://github.com/bondo/tally/issues/988): M2-94.4&#58; frame-stepped test of the add sheet's focus and rise (bug #958)
+- **PR to merge** [#991](https://github.com/bondo/tally/issues/991): M1-255&#58; the orchestrator delegates read-heavy lookups to cheap subagents (owner decision 77782941…
+- **PR to merge** [#993](https://github.com/bondo/tally/issues/993): M1-256&#58; ready query orders M1-FU batches; PR results carry the goldens verdict
 - **task** M1-35.2: waits on M1-35.1
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
