@@ -1160,7 +1160,8 @@ class ProfileTagsTest(Base):
     def test_the_new_refusals_exit_2_with_their_own_text(self):
         base = ("--orchestrator", ORCH, "--offline", str(self.dir))
         write_review_dir(self.dir)
-        for argv, text in ((("implementer", "--role", "planner", "--branch", "b", "--task", "M1-9", "--inputs", "x", "--orchestrator", ORCH), "--role is for oneoff only"),
+        role_argv = ("implementer", "--role", "planner", "--branch", "b", "--task", "M1-9", "--inputs", "x", "--orchestrator", ORCH)
+        for argv, text in ((role_argv, "--role is for oneoff only"),
                            (("approver", *base, "--owner-handle", "bondo"), "for design only"),
                            (("implementer", *base, "--collaborator-handle", "x"), "for design only"),
                            (("reviewer", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only"),

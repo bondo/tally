@@ -398,8 +398,8 @@ def pr_numbers(a, dests):
 
 
 def pr_done_ids(dests):
-    """The task ids the PRs mark done in docs/tasks.toml (their milestones tag a design or approver session)."""
-    return [t for d in dests for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0]]
+    """The task ids the PRs mark done in docs/tasks.toml (their milestones tag a design or approver session); a dir without files.json has none."""
+    return [t for d in dests if (Path(d) / "files.json").is_file() for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0]]
 
 
 def profile_line(a, dest, values, dests):
