@@ -1151,17 +1151,37 @@ class ProfileTagsTest(Base):
         code, out, _ = self.batch(7, 8, extra_files={8: [{"filename": "CLAUDE.md", "patch": "@@ -1 +1 @@\n-a\n+b\n"}]})
         self.assertIn("profile: approver model=opus effort=high", out)
 
-    def test_the_new_refusals(self):
+    def refusal(self, *argv):
+        err = io.StringIO()
+        with redirect_stderr(err), redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            spawn_msg.main(list(argv))
+        return caught.exception.code, err.getvalue()
+
+    def test_the_new_refusals_exit_2_with_their_own_text(self):
         base = ("--orchestrator", ORCH, "--offline", str(self.dir))
         write_review_dir(self.dir)
-        for argv in (("implementer", "--role", "planner", "--task", "M1-9", "--inputs", "x"),
-                     ("approver", *base, "--owner-handle", "bondo"), ("implementer", *base, "--collaborator-handle", "x"),
-                     ("reviewer", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), ("approver", "--pr", "1", "--pr", "2", "--orchestrator", ORCH)):
-            with self.assertRaises(SystemExit, msg=argv):
-                run(*argv)
+        for argv, text in ((("implementer", "--role", "planner", "--branch", "b", "--task", "M1-9", "--inputs", "x", "--orchestrator", ORCH), "--role is for oneoff only"),
+                           (("approver", *base, "--owner-handle", "bondo"), "for design only"),
+                           (("implementer", *base, "--collaborator-handle", "x"), "for design only"),
+                           (("reviewer", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only"),
+                           (("approver", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only")):
+            code, err = self.refusal(*argv)
+            self.assertEqual(code, 2, argv)
+            self.assertIn(text, err, argv)
         code, out, err = run("reviewer", "--profile", *base)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("not supported", err)
+
+    def test_an_offline_approver_dir_without_files_json_still_gives_a_profile_with_changed_path(self):
+        for name in ("pr.json", "comments.json"):
+            (self.dir / name).write_text(json.dumps(pr_json() if name == "pr.json" else []), encoding="utf-8")
+        code, out, err = run("approver", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--changed-path", "docs/tasks.toml")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(self.tags(out), ["tally:process", "role:approver", "pr:7"])
+        self.assertIn("profile: approver-sonnet", out)
+        code, out, err = run("approver", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, out), (1, ""))  # no files.json and no --changed-path: the paths are unknown, never guessed
+        self.assertIn("files.json", err)
 
 
 if __name__ == "__main__":
