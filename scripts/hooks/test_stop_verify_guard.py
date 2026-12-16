@@ -5,6 +5,7 @@ import contextlib
 import functools
 import json
 import os
+import random
 import re
 import shutil
 import signal
@@ -20,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 HOOK = os.path.join(HERE, "stop_verify_guard.py")
 VERIFY = os.path.join(ROOT, "scripts", "verify.sh")
+STRESS_RUNS = 30  # random-instant interrupts in test_random_instant_interrupts_are_never_dropped
 SID = "11111111-2222-3333-4444-555555555555"
 ENV_NAMES = ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
 
@@ -94,6 +96,15 @@ def comsubs_after_signal_traps(script):
 def marker_pid(repo):
     (name,) = markers(repo)
     return int(name.split("-")[2].split(".")[0])
+
+
+def exec_done(pid):
+    """True once `pid` runs bash on verify.sh (its command line names it), i.e. the fork's exec is through."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return b"verify.sh" in f.read()
+    except OSError:
+        return False
 
 
 def ended(p):
@@ -301,15 +312,18 @@ class VerifyMarker(HookCase):
                 self.allowed(run_hook(self.repo))
 
     def held_mv(self):
-        """A directory with an `mv` that ignores HUP, INT and TERM, writes `started`, renames only once the test writes `go`, then
-        writes `done`. A signal sent between `started` and `go` lands while verify.sh waits for the marker's rename, and the child
-        then exits normally: as the real mv does when the signal arrives as it exits or between fork and exec (issue 486)."""
+        return self.held("mv")
+
+    def held(self, name):
+        """A directory with a `name` command that ignores HUP, INT and TERM, writes `started`, runs the real command only once the test
+        writes `go`, then writes `done`. A signal sent between `started` and `go` lands while verify.sh waits for that command, and the
+        child then exits normally: as the real mv does when the signal arrives as it exits or between fork and exec (issue 486; #489)."""
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, True)
-        with open(os.path.join(d, "mv"), "w") as f:
+        with open(os.path.join(d, name), "w") as f:
             f.write(f"#!/bin/sh\ntrap '' HUP INT TERM\n: >'{d}/started'\nwhile [ ! -e '{d}/go' ]; do sleep 0.05; done\n"
-                    f"'{shutil.which('mv')}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n")
-        os.chmod(os.path.join(d, "mv"), 0o755)
+                    f"'{shutil.which(name)}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n")
+        os.chmod(os.path.join(d, name), 0o755)
         return d
 
     def assert_stopped_cleanly(self, p, sig):
@@ -417,6 +431,44 @@ class VerifyMarker(HookCase):
                     with contextlib.suppress(FileNotFoundError):
                         os.remove(peer)
 
+    def test_a_signal_during_any_command_verify_sh_starts_before_its_first_step_stops_the_run(self):
+        """#489: a regression net for the commands the run starts before its first step (`git rev-parse`, `mkdir`, `rm`, the `ci_scope.py`
+        scope queries): a signal that lands while one runs, and that the command ignores, still stops the run at once."""
+        self.checkout("sleep 60")
+        for name in ("git", "mkdir", "rm", "python3"):
+            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+                with self.subTest(command=name, sig=sig):
+                    held = self.held(name)
+                    started, go, done = (os.path.join(held, n) for n in ("started", "go", "done"))
+                    p = self.start(path_prefix=held)
+                    try:
+                        self.assertTrue(wait_for(functools.partial(os.path.exists, started)), f"verify.sh never ran {name}")
+                        os.killpg(p.pid, sig)
+                        open(go, "w").close()
+                        self.assertTrue(wait_for(functools.partial(os.path.exists, done)), f"{name} never finished")
+                        self.assert_stopped_cleanly(p, sig)
+                    finally:
+                        self.reset(p)
+
+    def test_random_instant_interrupts_are_never_dropped(self):
+        """#489: SIGINT to the whole group at a random instant of the startup (the window measured at 12 of 4000 runs dropped before the
+        fix). A small sample as a regression net: the held-command test above is the deterministic one."""
+        self.checkout("sleep 60")
+        rng = random.Random(489)
+        for i in range(STRESS_RUNS):
+            with self.subTest(run=i):
+                p = self.start()
+                try:
+                    # Signal only once bash has exec'd: a signal sent to the forked child before its exec is lost to the test harness.
+                    self.assertTrue(wait_for(functools.partial(exec_done, p.pid)), "verify.sh never started")
+                    time.sleep(rng.uniform(0, 0.15))
+                    os.killpg(p.pid, signal.SIGINT)
+                    self.assertTrue(wait_for(functools.partial(ended, p), 15), f"run {i}: verify.sh kept running after SIGINT")
+                    self.assertEqual(p.returncode, -signal.SIGINT)
+                    self.assertEqual(markers(self.repo), [])
+                finally:
+                    self.reset(p)
+
     def test_a_run_without_a_session_id_does_not_block(self):
         self.checkout("sleep 60")
         self.start(session=None)
@@ -434,6 +486,43 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
     def test_verify_sh_runs_none_under_its_traps(self):
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(comsubs_after_signal_traps(f.read()), [], "None: verify.sh has no signal trap line to scan from")
+
+    @staticmethod
+    def code(script):
+        return [ln for ln in script.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+
+    def test_the_signal_traps_are_set_before_anything_else_runs(self):
+        """#489 (a): the `cd`, the git directory and the clock read ran before the traps (an untrapped startup window). Now the traps come
+        before the first `cd`, so the substitution scan above covers the whole script."""
+        with open(VERIFY, encoding="utf-8") as f:
+            lines = self.code(f.read())
+        trapped = [i for i, ln in enumerate(lines) if re.match(r"\s*trap '.*' (HUP|INT|TERM)$", ln)]
+        first_cd = next(i for i, ln in enumerate(lines) if re.match(r"\s*(if \[\[.*\]\]; then )?cd\b", ln))
+        self.assertEqual(len(trapped), 3, "the HUP, INT and TERM traps")
+        self.assertLess(max(trapped), first_cd)
+
+    FOREGROUND = re.compile(r"(?:^|&&|\|\||;|\bthen|\bdo|\bif)\s*(?:mkdir|rm|mv|python3|git|ps|date|dirname|sleep)\b")
+
+    def foreground_commands(self, script):
+        """Lines that run a bare external command once the traps are set (#489 (b): bash 5.2 jobs.c acts on a SIGINT that landed during
+        a foreground child only when it reaps the child, so one landing after the child's cleanup is lost). `step` runs its command
+        in the background under `wait`, as does `verify_run`; neither is flagged."""
+        lines = self.code(script)
+        first = next(i for i, ln in enumerate(lines) if re.match(r"\s*trap '.*' (HUP|INT|TERM)$", ln))
+        return [ln.strip() for ln in lines[first:] if self.FOREGROUND.search(re.sub(r"'[^']*'|\"[^\"]*\"", "''", ln))]
+
+    def test_verify_sh_runs_no_bare_external_command_under_its_traps(self):
+        with open(VERIFY, encoding="utf-8") as f:
+            self.assertEqual(self.foreground_commands(f.read()), [])
+
+    def test_the_foreground_check_flags_a_bare_command_and_allows_the_runners(self):
+        traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
+        for line in ("mkdir -p x", "x=1 && rm -f y", "if python3 -I a.py; then", "[ -z a ] || mv a b", "ps -A >o"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
+        for line in ("verify_run mkdir -p x", "step a python3 -I a.py", 'printf "%s" "rm -f x"', "echo 'a && mv b c'", ": >\"$log.time\""):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
 
     def test_the_check_finds_the_traps_in_any_form(self):
         """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
