@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 295/302 (97%) | 7 |
-| M2 | Inventory lists | 101/156 (64%) | 55 |
+| M2 | Inventory lists | 102/156 (65%) | 54 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -346,7 +346,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-182 | Tooling&#58; merge_ready.py&#58; the owner-decided CodeQL case refuses when the CodeQL check runs on the… | done | none | implementer | [#524](https://github.com/bondo/tally/issues/524) |
 | M1-250 | Tooling&#58; state_body.py apply keeps existing claims&#58; a list edit that drops items is refused unles… | done | none | implementer |  |
 | M1-230 | Tooling&#58; tasks.py drift checks owner-task issues&#58; one open &#91;owner&#93; &lt;id&gt;&#58; issue with owner-todo … | done | M1-229 | implementer |  |
-| M1-240 | Tooling&#58; agent_metrics.py digest and ledger for the R3 weekly digest and the review ledger | ready | M1-234, M1-235, M1-236 | implementer |  |
+| M1-240 | Tooling&#58; agent_metrics.py digest and ledger for the R3 weekly digest and the review ledger | in progress | M1-234, M1-235, M1-236 | implementer | [#970](https://github.com/bondo/tally/issues/970) |
 | M1-190 | Process&#58; /orchestrator skill that starts an orchestrator with the ORCHESTRATION 8.1 bootstrap, so … | done | none | implementer |  |
 | M1-200 | Migrate detekt to 2.x so the compose-rules bump can land | done | none | implementer |  |
 | M1-210 | Orchestrator handover metrics&#58; context % at startup and at handover, check-in turns | done | M1-209 | implementer |  |
@@ -401,7 +401,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
 | M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
-| M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | ready | M1-234, M1-235, M1-236 | implementer |  |
+| M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | in progress | M1-234, M1-235, M1-236 | implementer | [#974](https://github.com/bondo/tally/issues/974) |
 | M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | done | M1-224 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
@@ -409,14 +409,14 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-217.1 | Tooling&#58; carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardeni… | done | none | implementer |  |
 | M1-248 | Tooling&#58; state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a… | done | none | implementer |  |
 | M1-228 | Tooling&#58; accident_check.py (c) accepts a golden-update note whose SHA differs from the head only … | done | none | implementer |  |
-| M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | ready | M1-234, M1-235, M1-236 | implementer |  |
+| M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | in progress | M1-234, M1-235, M1-236 | implementer | [#976](https://github.com/bondo/tally/issues/976) |
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
-| M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | ready | M1-234, M1-235, M1-236 | implementer |  |
+| M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | in progress | M1-234, M1-235, M1-236 | implementer | [#971](https://github.com/bondo/tally/issues/971) |
 | M1-219 | Process&#58; align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, dec… | done | none | implementer |  |
 | M1-209 | Analysis&#58; orchestrator cost per hour against the handover point | done | M1-207 | implementer |  |
 | M1-199 | Regenerate gradle/verification-metadata.xml and drop stale entries | done | none | implementer |  |
@@ -430,11 +430,11 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n2["M1-240 Tooling: agent_metrics.py digest and l… (ready)"]:::ready
+    n2["M1-240 Tooling: agent_metrics.py digest and l… (in progress)"]:::progress
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-237 Tooling: scripts/pr_size.py prints the … (ready)"]:::ready
-    n5["M1-238 Tooling: spawn_msg.py oneoff and desi… (ready)"]:::ready
-    n6["M1-239 Tooling: scripts/usage_gate.py prints t… (ready)"]:::ready
+    n4["M1-237 Tooling: scripts/pr_size.py prints the … (in progress)"]:::progress
+    n5["M1-238 Tooling: spawn_msg.py oneoff and desi… (in progress)"]:::progress
+    n6["M1-239 Tooling: scripts/usage_gate.py prints t… (in progress)"]:::progress
     n2 --> n0
     n4 --> n0
     n5 --> n0
@@ -451,7 +451,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 101/156 done (64%), 55 open.
+**Progress:** 102/156 done (65%), 54 open.
 
 ### Tasks
 
@@ -491,7 +491,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-20.2.1 | Data&#58; items 2, after a denied item write 1b&#58; the messages, ItemRemoved, ListFull and AccessLo… | done | M2-20.2 | implementer |  |
 | M2-20.4 | Data&#58; items 2, after a denied item write 2&#58; the replay of later changes once a denied create's i… | done | M2-20.2, M2-20.2.1 | implementer |  |
 | M2-20.4.1 | Data&#58; items 2, after a denied item write 3&#58; ItemCommits holds a denied create's later ticks a… | done | M2-20.4 | implementer |  |
-| M2-20.4.2 | Data&#58; items 2, after a denied item write 4&#58; a denied create found Benign gives back its held tic… | ready | M2-20.4.1 | implementer |  |
+| M2-20.4.2 | Data&#58; items 2, after a denied item write 4&#58; a denied create found Benign gives back its held tic… | in progress | M2-20.4.1 | implementer | [#973](https://github.com/bondo/tally/issues/973) |
 | M2-21 | Data&#58; share, stop sharing and the two-phase list delete's pass (part 1 of M2-21) | done | M2-20, M2-11 | implementer |  |
 | M2-21.1 | Data&#58; the list delete's resume at an app start and the two-client tests (part 2 of M2-21) | done | M2-21 | implementer |  |
 | M2-21.1.1 | Domain&#58; count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-2… | done | M2-21, M2-21.1 | implementer |  |
@@ -598,7 +598,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
-| M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | ready | none | implementer |  |
+| M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | in progress | none | implementer | [#975](https://github.com/bondo/tally/issues/975) |
 | M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | ready | none | implementer |  |
 | M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | blocked | M2-94.1, M2-94.2 | implementer |  |
 | M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | blocked | M2-94.1 | implementer |  |
@@ -608,11 +608,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-86 | Tooling&#58; session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in … | done | none | implementer |  |
 | M2-96 | Lists order choice, part 1&#58; domain ordering, device preference and view model (no UI) | done | M2-29 | implementer |  |
-| M2-96.2 | Lists screen&#58; the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests… | ready | M2-96 | implementer |  |
+| M2-96.2 | Lists screen&#58; the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests… | in progress | M2-96 | implementer | [#969](https://github.com/bondo/tally/issues/969) |
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-89 | Screen callbacks without no-op defaults, and an architecture test that rejects &#96;on...&#58; () -&gt; Unit … | done | M2-88 | implementer |  |
-| M2-89.1 | Screen action bundles without no-op defaults&#58; AccountActions, ExportActions, ManageActions and th… | ready | M2-89 | implementer |  |
+| M2-89.1 | Screen action bundles without no-op defaults&#58; AccountActions, ExportActions, ManageActions and th… | done | M2-89 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -622,7 +622,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-20.4.2 Data: items 2, after a denied item w… (ready)"]:::ready
+    n2["M2-20.4.2 Data: items 2, after a denied item w… (in progress)"]:::progress
     n3["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n4["M2-35.1 Offline banner 2: keep the bar until th… (ready)"]:::ready
     n5["M2-35.2 Offline banner 3: the open-list banner … (ready)"]:::ready
@@ -667,14 +667,13 @@ flowchart LR
     n44["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n45["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n46["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n47["M2-94.1 Shared frame-stepped Compose test hel… (ready)"]:::ready
+    n47["M2-94.1 Shared frame-stepped Compose test hel… (in progress)"]:::progress
     n48["M2-94.2 OrderHold: a pure state machine that h… (ready)"]:::ready
     n49["M2-94.3 Lists screen holds its order through th… (blocked)"]:::blocked
     n50["M2-94.4 Add item sheet: frame-stepped test of… (blocked)"]:::blocked
     n51["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
     n52["M2-94.6 Open list holds its order through the o… (blocked)"]:::blocked
-    n53["M2-96.2 Lists screen: the sort menu in the top… (ready)"]:::ready
-    n54["M2-89.1 Screen action bundles without no-op de… (ready)"]:::ready
+    n53["M2-96.2 Lists screen: the sort menu in the top… (in progress)"]:::progress
     n22 --> n1
     n22 --> n3
     n6 --> n7
@@ -806,7 +805,6 @@ flowchart LR
     n51 --> n46
     n52 --> n46
     n53 --> n46
-    n54 --> n46
     n47 --> n49
     n48 --> n49
     n47 --> n50
@@ -995,4 +993,5 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#969](https://github.com/bondo/tally/issues/969): M2-96.2&#58; the sort menu on the Lists screen (Last opened, Name)
 - **task** M1-FU: waits on M1-240, M1-237, M1-238 +1

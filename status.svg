@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2520" viewBox="0 0 880 2520" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 295/302; M2 Inventory lists 101/156; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 9 PRs waiting, 9 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2520" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2542" viewBox="0 0 880 2542" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 295/302; M2 Inventory lists 102/156; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 10 PRs waiting, 10 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2542" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-16 03:27 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-16 06:25 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 117. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -38,34 +38,34 @@
 <text x="60" y="472" class="muted">parked</text>
 <text x="180" y="472" class="fg h">M1-138</text>
 <text x="262" y="472" class="fg">Java API level check: also look up classes named only in annotations on record…</text>
-<circle cx="44" cy="488" r="4.5" class="ok mk-ready"/>
-<text x="60" y="492" class="ok">ready</text>
+<polygon points="39,492 49,492 44,483" class="info mk-progress"/>
+<text x="60" y="492" class="info">in progress #970</text>
 <text x="180" y="492" class="fg h">M1-240</text>
 <text x="262" y="492" class="fg">Tooling: agent_metrics.py digest and ledger for the R3 weekly digest and the …</text>
 <rect x="39" y="507" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="512" class="muted">parked</text>
 <text x="180" y="512" class="fg h">M1-O23</text>
 <text x="262" y="512" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
-<circle cx="44" cy="528" r="4.5" class="ok mk-ready"/>
-<text x="60" y="532" class="ok">ready</text>
+<polygon points="39,532 49,532 44,523" class="info mk-progress"/>
+<text x="60" y="532" class="info">in progress #974</text>
 <text x="180" y="532" class="fg h">M1-237</text>
 <text x="262" y="532" class="fg">Tooling: scripts/pr_size.py prints the counted size with the guard&apos;s pathspec,…</text>
-<circle cx="44" cy="548" r="4.5" class="ok mk-ready"/>
-<text x="60" y="552" class="ok">ready</text>
+<polygon points="39,552 49,552 44,543" class="info mk-progress"/>
+<text x="60" y="552" class="info">in progress #976</text>
 <text x="180" y="552" class="fg h">M1-238</text>
 <text x="262" y="552" class="fg">Tooling: spawn_msg.py oneoff and design, and a --profile line (model, effort…</text>
-<circle cx="44" cy="568" r="4.5" class="ok mk-ready"/>
-<text x="60" y="572" class="ok">ready</text>
+<polygon points="39,572 49,572 44,563" class="info mk-progress"/>
+<text x="60" y="572" class="info">in progress #971</text>
 <text x="180" y="572" class="fg h">M1-239</text>
 <text x="262" y="572" class="fg">Tooling: scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle …</text>
 <rect x="24" y="596" width="832" height="442" rx="6" class="card"/>
 <text x="40" y="620" class="fg h">M2 Inventory lists</text>
-<text x="840" y="620" class="fg" text-anchor="end">64%  101/156</text>
+<text x="840" y="620" class="fg" text-anchor="end">65%  102/156</text>
 <text x="40" y="638" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="650" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="650" width="414" height="8" rx="3" class="bar"/>
+<rect x="40" y="650" width="418" height="8" rx="3" class="bar"/>
 <polyline points="40,678 43,681 48,674" class="tick mk-done"/>
-<text x="60" y="682" class="ok">101 done</text>
+<text x="60" y="682" class="ok">102 done</text>
 <polygon points="39,698 44,693 49,698 44,703" class="bad mk-owner"/>
 <text x="60" y="702" class="bad">owner to-do</text>
 <text x="180" y="702" class="fg h">M2-O2</text>
@@ -75,8 +75,8 @@
 <text x="180" y="722" class="fg h">M2-O3</text>
 <text x="262" y="722" class="fg">Decide the #713 startup fixes from the CI before figures: gate semantics for …</text>
 <text x="262" y="736" class="muted s">waits on M2-44</text>
-<circle cx="44" cy="752" r="4.5" class="ok mk-ready"/>
-<text x="60" y="756" class="ok">ready</text>
+<polygon points="39,756 49,756 44,747" class="info mk-progress"/>
+<text x="60" y="756" class="info">in progress #973</text>
 <text x="180" y="756" class="fg h">M2-20.4.2</text>
 <text x="262" y="756" class="fg">Data: items 2, after a denied item write 4: a denied create found Benign giv…</text>
 <rect x="40" y="768" width="8" height="8" class="warn mk-blocked"/>
@@ -120,7 +120,7 @@
 <text x="180" y="992" class="fg h">M2-56</text>
 <text x="262" y="992" class="fg">Device coverage 2: household management on the emulator (remove member an…</text>
 <text x="262" y="1006" class="muted s">waits on M2-51</text>
-<text x="60" y="1026" class="muted">+43 more open tasks</text>
+<text x="60" y="1026" class="muted">+42 more open tasks</text>
 <rect x="24" y="1050" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1074" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1074" class="fg" text-anchor="end">100%  2/2</text>
@@ -266,9 +266,9 @@
 <text x="24" y="2228" class="fg h">#935</text>
 <text x="80" y="2228" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
 <text x="856" y="2228" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2250" class="muted">+1 more</text>
+<text x="24" y="2250" class="muted">+2 more</text>
 <text x="24" y="2284" class="fg h">BLOCKERS</text>
-<text x="856" y="2284" class="muted s" text-anchor="end">9 open</text>
+<text x="856" y="2284" class="muted s" text-anchor="end">10 open</text>
 <line x1="24" y1="2292" x2="856" y2="2292" class="rule"/>
 <text x="24" y="2316" class="bad">owner to-do</text>
 <text x="120" y="2316" class="fg h">#688</text>
@@ -302,7 +302,10 @@
 <text x="120" y="2470" class="fg h">#846</text>
 <text x="190" y="2470" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
 <text x="856" y="2470" class="muted" text-anchor="end">3d</text>
-<text x="24" y="2492" class="warn">task</text>
-<text x="120" y="2492" class="fg h">M1-FU</text>
-<text x="190" y="2492" class="fg">waits on M1-240, M1-237, M1-238 +1</text>
+<text x="24" y="2492" class="info">PR to merge</text>
+<text x="120" y="2492" class="fg h">#969</text>
+<text x="190" y="2492" class="fg">M2-96.2: the sort menu on the Lists screen (Last opened, …</text>
+<text x="24" y="2514" class="warn">task</text>
+<text x="120" y="2514" class="fg h">M1-FU</text>
+<text x="190" y="2514" class="fg">waits on M1-240, M1-237, M1-238 +1</text>
 </svg>
