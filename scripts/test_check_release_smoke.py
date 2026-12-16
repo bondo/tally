@@ -1,4 +1,4 @@
-"""Tests for scripts/check_release_smoke.py, the release smoke build with R8 in CI (M1-33, checklist follow-up 7).
+"""Tests for scripts/check_release_smoke.py, the release smoke build with R8 in CI (M1-33, checklist follow-up 7) and its launch (M2-54).
 
 Run: python3 -I scripts/test_check_release_smoke.py
 
@@ -6,6 +6,7 @@ The check runs on the real files first, then on copies with one defect each, whi
 build without -Ptally.allowStandInRelease=true still fails) is tested by scripts/test_google_services_release_gate.py.
 """
 
+import json
 import shutil
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_release_smoke as c  # noqa: E402  # justified: must follow the sys.path insert above
+import check_ui_emulators as ui  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
@@ -24,6 +26,76 @@ APP_BUILD = "app/build.gradle.kts"
 PROPERTIES = "gradle.properties"
 FLAG = "-Ptally.allowStandInRelease=true"
 JOB_PROBLEM = c.JOB_PROBLEM
+
+
+def job_steps():
+    return c.EXPECTED_JOB["steps"]
+
+
+def step_named(fragment):
+    return next(s for s in job_steps() if fragment in s.get("name", ""))
+
+
+def emulator_step(steps):
+    return next(s for s in steps if str(s.get("uses", "")).startswith("reactivecircus/android-emulator-runner@"))
+
+
+class LaunchStep(unittest.TestCase):
+    """M2-54 (M2.md section 7 F7): the job installs and launches a signed copy of the R8 APK on the emulator."""
+
+    def test_the_emulator_runner_is_pinned_and_configured_as_in_the_ui_job(self):
+        mine, theirs = emulator_step(job_steps()), emulator_step(ui.EXPECTED_UI["steps"])
+        self.assertEqual(mine["uses"], theirs["uses"])
+        for key in ("api-level", "arch", "target"):
+            self.assertEqual(mine["with"][key], theirs["with"][key], key)
+
+    def test_kvm_is_enabled_as_in_the_ui_job_and_before_the_emulator(self):
+        kvm = next(s for s in ui.EXPECTED_UI["steps"] if s.get("name") == "enable KVM")
+        self.assertIn(kvm, job_steps())
+        self.assertLess(job_steps().index(kvm), job_steps().index(emulator_step(job_steps())))
+
+    def test_the_emulator_runs_release_launch_py_on_the_signed_copy_only(self):
+        script = emulator_step(job_steps())["with"]["script"]
+        self.assertEqual(script, "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk")
+
+    def test_the_order_is_build_unsigned_check_sign_then_launch(self):
+        steps = job_steps()
+        runs = [s.get("run", "") for s in steps]
+        build = next(i for i, r in enumerate(runs) if "assembleRelease" in r)
+        unsigned = next(i for i, r in enumerate(runs) if "-release-unsigned.apk" in r and "apksigner" not in r)
+        sign = next(i for i, r in enumerate(runs) if "apksigner" in r)
+        launch = steps.index(emulator_step(steps))
+        self.assertLess(build, unsigned)
+        self.assertLess(unsigned, sign)
+        self.assertLess(sign, launch)
+
+    def test_the_signing_key_is_made_in_the_job_with_a_random_password_never_a_secret(self):
+        run = step_named("sign a copy")["run"]
+        self.assertIn("keytool -genkeypair", run)
+        self.assertIn("openssl rand", run)
+        self.assertIn("$RUNNER_TEMP/smoke.jks", run)  # the keystore lives in the runner's temp dir, not in the repository or the build output
+        self.assertIn("apksigner", run)
+        self.assertIn("verify", run)
+
+    def test_the_password_never_reaches_a_command_line(self):
+        run = step_named("sign a copy")["run"]
+        self.assertIn("-storepass:env", run)
+        self.assertIn("--ks-pass env:", run)
+        self.assertNotIn("pass:", run.replace("--ks-pass env:", "").replace("-storepass:env", ""))
+
+    def test_the_build_output_is_never_overwritten_by_the_signed_copy(self):
+        run = step_named("sign a copy")["run"]
+        self.assertIn("--out app/build/release-smoke/signed.apk", run)
+        self.assertNotIn("--out app/build/outputs", run)
+
+    def test_no_secret_upload_or_outside_key_appears_in_the_job(self):
+        text = json.dumps([{k: v for k, v in s.items() if k != "name"} for s in job_steps()])  # a step's name is prose, not what runs
+        for forbidden in ("secrets.", "upload-artifact", "upload", "KEYSTORE", "storeFile", "signingConfig", "${{"):
+            self.assertNotIn(forbidden, text, forbidden)
+        self.assertNotIn("env", c.EXPECTED_JOB)
+
+    def test_the_stand_in_flag_is_still_in_this_job_only(self):
+        self.assertIn(c.FLAG, json.dumps(c.EXPECTED_JOB))
 
 
 class Wiring(unittest.TestCase):
@@ -101,13 +173,22 @@ class Wiring(unittest.TestCase):
         self.assertEqual(self.mutated(CI, old, old.replace("ubuntu-latest", "macos-latest")), [JOB_PROBLEM])
 
     def test_a_missing_timeout_is_reported(self):
-        old = "  release-smoke:\n    name: release-smoke\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n"
-        self.assertEqual(self.mutated(CI, old, old.replace("    timeout-minutes: 30\n", "")), [JOB_PROBLEM])
+        old = "  release-smoke:\n    name: release-smoke\n    runs-on: ubuntu-latest\n    timeout-minutes: 45\n"
+        self.assertEqual(self.mutated(CI, old, old.replace("    timeout-minutes: 45\n", "")), [JOB_PROBLEM])
+
+    def test_the_old_thirty_minute_timeout_is_reported_because_the_emulator_needs_forty_five(self):
+        self.assertEqual(c.EXPECTED_JOB["timeout-minutes"], 45)
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        (self.root / CI).write_text(text[:start] + text[start:].replace("timeout-minutes: 45", "timeout-minutes: 30", 1))
+        self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     # The flag is for this one job only (M1-30: any other release build must still fail).
     def test_the_flag_in_another_ci_job_is_reported(self):
         got = self.mutated(
-            CI, ":app:assembleDebugAndroidTest -x :core:domain:pitest\n", f":app:assembleDebugAndroidTest -x :core:domain:pitest {FLAG}\n"  # M1-213.5
+            CI,
+            ":app:assembleDebugAndroidTest -x :core:domain:pitest\n",
+            f":app:assembleDebugAndroidTest -x :core:domain:pitest {FLAG}\n",  # M1-213.5
         )
         self.assertEqual(got, [c.flag_problem("ci.yml job unit")])
 
@@ -171,6 +252,50 @@ class Wiring(unittest.TestCase):
         got = self.mutated(APP_BUILD, "        release {\n", "        staging {\n")
         self.assertEqual(got, [c.MINIFY_PROBLEM])
 
+    # M2-54: the launch is part of the frozen job.
+    def test_dropping_the_launch_step_is_reported(self):
+        got = self.mutated(CI, "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk", "true")
+        self.assertEqual(got, [JOB_PROBLEM])
+
+    def test_launching_the_unsigned_output_instead_of_the_signed_copy_is_reported(self):
+        got = self.mutated(CI, "--apk app/build/release-smoke/signed.apk", "--apk app/build/outputs/apk/release/app-release-unsigned.apk")
+        self.assertEqual(got, [JOB_PROBLEM])
+
+    def test_a_different_emulator_api_level_is_reported(self):
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        end = text.index("\n  guards:\n")
+        job = text[start:end].replace("api-level: 34", "api-level: 35")
+        self.assertNotEqual(job, text[start:end], "the job has no api-level 34: update the test")
+        (self.root / CI).write_text(text[:start] + job + text[end:])
+        self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+
+    def test_a_secret_in_the_signing_step_is_reported(self):
+        got = self.mutated(CI, "export SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)", "export SMOKE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}")
+        self.assertEqual(got, [JOB_PROBLEM])
+
+    def test_an_upload_of_the_signed_copy_is_reported(self):
+        upload = (
+            "      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\n"
+            "        with: { name: apk, path: app/build/release-smoke/signed.apk }\n"
+        )
+        marker = "      - name: enable KVM\n"
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        at = text.index(marker, start)
+        (self.root / CI).write_text(text[:at] + upload + text[at:])
+        self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+
+    def test_enabling_the_kvm_only_in_the_ui_job_is_reported(self):
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        end = text.index("\n  guards:\n")
+        job = text[start:end]
+        at = job.index("      - name: enable KVM\n")
+        stop = job.index("      - ", at + 10)
+        (self.root / CI).write_text(text[:start] + job[:at] + job[stop:] + text[end:])
+        self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+
     # Wiring: verify.sh and the tasks job run the check and its tests.
     def test_verify_sh_must_run_the_tests_and_the_check(self):
         for step in c.VERIFY_STEPS:
@@ -183,7 +308,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(self.mutated(VERIFY, step + "\n", "# " + step + "\n"), [f"verify.sh has no active step: {step}"])
 
     def test_the_tasks_job_must_run_the_tests_and_the_check(self):
-        for cmd in (c.TESTS_CMD, c.CHECK_CMD):
+        for cmd in (c.TESTS_CMD, c.LAUNCH_TESTS_CMD, c.CHECK_CMD):
             got = self.mutated(CI, f"        run: {cmd}\n", "        run: true\n")
             self.assertEqual(got, [f"ci.yml tasks job has no step running: {cmd}"])
             self.setUp()
