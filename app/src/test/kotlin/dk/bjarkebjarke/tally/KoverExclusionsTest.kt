@@ -16,8 +16,9 @@ import java.net.JarURLConnection
  * Owner decisions 7127528405 and 7129260438 (PR 381): coverage leaves out what Dagger generates (factories, their
  * nested instance holders, members injectors) and counts the hand-written classes below, with every class Kotlin
  * compiles from them (lambdas, say), so their uncovered lines still count against the 80% gate. Judged on the app's
- * compiled classes against every filter of app/build.gradle.kts's total report, the one koverVerify checks (the root
- * copy is not read; follow-up #386).
+ * compiled classes against every filter of app/build.gradle.kts's total report, the one koverVerify checks. The root
+ * build.gradle.kts copy (the aggregate rule's filters) is not read here: check 6 of scripts/check_build_guards.py
+ * requires it to hold the same code as :app's (issue 386).
  */
 class KoverExclusionsTest {
     private val configured =

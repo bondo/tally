@@ -70,7 +70,12 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    project(':b')` list.
    Every module in settings.gradle.kts
    `include(...)` applies exactly one module convention plugin (MODULE_CONVENTION) and does not set again what they own (see OWNED). build-logic/ sets no
-   targetSdk (check 1 reads Gradle files only). No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
+   targetSdk (check 1 reads Gradle files only).
+
+6. Kover filters (issue 386). The `filters { }` of the `kover { }` block in the root build.gradle.kts, which the aggregate "overall line coverage" rule
+   applies, and in app/build.gradle.kts, which KoverExclusionsTest judges, hold the same code (comments and layout aside): a root filter that
+   is too broad (say `annotatedBy("javax.inject.Singleton")`) leaves out hand-written classes while every gate stays green. A missing
+   filters block fails; no `kover { }` block in either file skips it. No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
    `tallyChecks` by task path (aggregation_problems; M1-68 part B2: each module runs its own checks, the root reads none).
 
@@ -971,6 +976,44 @@ def detekt_type_resolution_problems(root):
             for name in TYPE_RESOLVED_DETEKT if name not in named]
 
 
+# -- 6. Kover filters of the root and :app (issue 386) ------------------------------------------------------------------------------------
+
+KOVER_BLOCK = re.compile(r"(?<![\w$.])kover\s*\{")
+FILTERS_BLOCK = re.compile(r"(?<![\w$.])filters\s*\{")
+KOVER_FILES = ("build.gradle.kts", "app/build.gradle.kts")
+
+
+def kover_filter_bodies(raw):
+    """The `filters { }` bodies of the `kover { }` blocks of a build file, comments dropped and whitespace removed, so only the code
+    is compared (a commented-out filter is not one). Brace matching reads the text with strings blanked."""
+    code, blank = strip(raw, kotlin=True), strip(raw, blank_strings=True, kotlin=True)
+    bodies = []
+    for kover in KOVER_BLOCK.finditer(blank):
+        end = closer(blank, kover.end() - 1)
+        for m in FILTERS_BLOCK.finditer(blank, kover.end(), end):
+            bodies.append(re.sub(r"\s+", "", code[m.end() : closer(blank, m.end() - 1) - 1]))
+    return bodies
+
+
+def kover_problems(root):
+    """The aggregate "overall line coverage" rule applies the root build.gradle.kts filters, and KoverExclusionsTest judges :app's: the
+    two files must hold the same filters (a root filter that is too broad leaves out hand-written classes and every gate stays green).
+    Skipped when neither file has a `kover { }` block."""
+    bodies, has_kover = [], False
+    for rel in KOVER_FILES:
+        raw = read(root, rel) if os.path.isfile(os.path.join(root, *rel.split("/"))) else ""
+        has_kover = has_kover or KOVER_BLOCK.search(strip(raw, blank_strings=True, kotlin=True)) is not None
+        bodies.append(kover_filter_bodies(raw))
+    if not has_kover:
+        return []
+    if bodies[0] != bodies[1] or not bodies[0]:
+        return [
+            f"kover filters of {KOVER_FILES[0]} and {KOVER_FILES[1]} differ or are missing: the root's decide the aggregate coverage rule, "
+            "KoverExclusionsTest judges :app's, so both must list the same filters"
+        ]
+    return []
+
+
 # -- 5. isolated projects (M1-98) --------------------------------------------------------------------------------------------------
 
 ISOLATED_PROJECTS = "org.gradle.unsafe.isolated-projects"
@@ -1062,7 +1105,7 @@ def isolated_projects_problems(root):
 def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
-    problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root)
+    problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")
