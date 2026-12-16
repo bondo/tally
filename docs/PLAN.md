@@ -231,8 +231,8 @@ merging, "Expired invites" below), so there is no `firestore.indexes.json`; a ta
   code point next to one (allow);
 * **Item document ids** are not checked (#203; lists and households must match `^[A-Za-z0-9]{20}$`, items need not): the app writes Firestore
   auto-ids (`FirestoreItems.kt`), and a client that writes another id is bounded by Firestore's 1,500-byte id limit and the 2,000-item cap. The
-  list's `countedItem`, which takes an item's id, is bounded the same way. Residual, not yet accepted by the owner: a check
-  `iid.matches('^[A-Za-z0-9]{20}$')` on the item create, with allow and deny tests, closes it if the owner wants it.
+  list's `countedItem`, which takes an item's id, is bounded the same way. Residual: the check
+  `iid.matches('^[A-Za-z0-9]{20}$')` on the item create, with allow and deny tests, is follow-up #996.
 * years: whole numbers from 1900 to `request.time.year() + 50`, both optional, no rule between them (OQ-6, OQ-19);
 * on documents that have those fields (items have `updatedBy`, lists do not; P5, #210 item 6), `updatedBy == request.auth.uid` and
   `updatedAt == request.time`; a `removed` marker's `removedAt == request.time`;
