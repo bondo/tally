@@ -99,6 +99,7 @@ class AddItemSheetFramesTest {
         open()
         compose.mainClock.advanceTimeBy(SLIDE_SETTLED_MILLIS)
         val rest = sheetTop()
+        withClue("the sheet is not shown (its title was not found)") { (rest < Float.MAX_VALUE) shouldBe true }
         val density = compose.density.density
         var frame = 0
         val tops =
@@ -111,12 +112,15 @@ class AddItemSheetFramesTest {
             ) { frame > KEYBOARD_FRAMES + SETTLE_FRAMES }
         tops.assertMonotone(increasing = false)
         // on every keyboard frame the sheet is already at least as high as the inset of the frame before (one frame of
-        // lag at most), so a sheet that waits for the keyboard and jumps at the end fails here
+        // lag at most), so a sheet that waits for the keyboard and jumps at the end, or jumps ahead of it, fails here
         tops.values.forEachIndexed { i, top ->
             val keyboard = minOf(i, KEYBOARD_FRAMES)
             val expected = rest - (maxOf(keyboard - 1, 0) * STEP_PX) / density
-            withClue("frame $i: top $top, expected at most $expected (rest $rest); tops ${tops.values}") {
+            val ahead = rest - keyboard * STEP_PX / density
+            withClue("frame $i: top $top, expected within $ahead and $expected (rest $rest); tops ${tops.values}") {
                 (top <= expected + TOLERANCE_DP) shouldBe true
+                // and not ahead of the keyboard either
+                (top >= ahead - TOLERANCE_DP) shouldBe true
             }
         }
         // and it ends the full keyboard height up
