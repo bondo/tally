@@ -52,9 +52,10 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    `propertyDescriptors`, `readMethod`, `writeMethod`, `Expression`), and the packages `java.beans`, `java.lang.reflect`,
    `java.lang.invoke`, `kotlin.reflect`, `org.gradle.internal` and the Groovy runtime (`groovy.lang`, `org.codehaus.groovy`) by name,
    any identifier ending in `DynamicObject` or starting `invokeMethod` (issue 400), and `property`/`findProperty`/`hasProperty` with
-   anything but a plain string literal that is not a denied name. So do the APIs that hand out a Project without naming it: `.project`/`getProject()` on a task or any other
-   receiver and `::getProject`, `findByPath`, `getByPath`, `dependencyProject`, `taskGraph`, and the APIs that hand out another project's
-   tasks: `buildDependencies`, `taskDependencies` and `getDependencies` (PROJECT_GETTERS), and `GroovyObject`, `InvokerHelper`,
+   anything but a plain string literal that is not a denied name. So do the APIs that hand out a Project without naming it:
+   `.project`/`getProject()` on a task or any other receiver and `::getProject`, `findByPath`, `getByPath`, `dependencyProject`,
+   `taskGraph`, and the APIs that hand out another project's tasks: `buildDependencies`, `taskDependencies` and `getDependencies`
+   (PROJECT_GETTERS), and `GroovyObject`, `InvokerHelper`,
    `asDynamicObject` and `MethodHandles`. Kotlin text is lexed as Kotlin: block comments nest and a backticked name is one token. Groovy
    resolves every name at run time, so a .gradle file is read by allowlist: it uses only the identifiers in GROOVY_IDENTIFIERS (what the
    licensee policy needs, keywords and the plugins and dependencies DSL), and none of the forms that name something without an identifier:
