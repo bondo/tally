@@ -15,9 +15,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.noOpAccountActions
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +43,7 @@ class YourNameScreenTest {
         TallyTheme(false) {
             AccountScreen(
                 AccountUiState(profile),
-                AccountActions({}, {}, {}, {}, {}, {}),
+                noOpAccountActions(),
                 name,
                 YourNameActions(
                     onEdit = { calls += "edit" },
@@ -48,6 +51,8 @@ class YourNameScreenTest {
                     onSave = { calls += "save" },
                     onCancel = { calls += "cancel" },
                 ),
+                deleteActions = NoOpDeleteActions,
+                exportActions = NoOpExportActions,
             )
         }
     }

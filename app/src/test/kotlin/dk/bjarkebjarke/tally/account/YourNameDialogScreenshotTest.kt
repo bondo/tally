@@ -2,9 +2,12 @@ package dk.bjarkebjarke.tally.account
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.noOpAccountActions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,9 +80,11 @@ class YourNameDialogScreenshotTest {
             TallyTheme(dark) {
                 AccountScreen(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    noOpAccountActions(),
                     YourNameUiState("Sam Jensen", edit),
                     YourNameActions({}, {}, {}, {}),
+                    deleteActions = NoOpDeleteActions,
+                    exportActions = NoOpExportActions,
                 )
             }
         }
