@@ -2559,11 +2559,12 @@ notes = "Tooling env (process file), owner merge"
 id = "M1-42.1"
 title = "M1-FU batch: guards check 2c: actionlint and ruff flag gaps (#164, #174)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/hooks/test_guards_sh.py, test_guards_cli_flags.py, test_guard_actionlint.py. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both"
+pr = 989
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/hooks/test_guards_sh.py, test_guards_cli_flags.py, test_guard_actionlint.py. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both. Verified on main: M1-42 (PR 321) and the allowlist of issue 177 already cover every item (no code change in this batch): actionlint -ignore and empty -pyflakes=/-shellcheck= (test_guards_cli_flags.py ActionlintFlags and UNKNOWN), the justified: reason in scripts/install_linters.sh line 64, .github/actionlint.y*ml in check 2b, ruff check --fix and --target-version (UNKNOWN), the YAML args keys and the npm -- tails (R1-06, R2-05); the per-flag blocklist concern of #174 is closed by the per-tool allowlist"
 
 [[task]]
 id = "M1-43"
