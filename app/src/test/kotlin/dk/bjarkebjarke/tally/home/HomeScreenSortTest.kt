@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.home
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -66,6 +67,7 @@ class HomeScreenSortTest {
         show(ListSort.NAME)
         compose.onNodeWithContentDescription("Sort lists").performClick()
         compose.onNodeWithText("Name").assertIsSelected()
+        compose.onNodeWithText("Last opened").assertIsNotSelected()
         compose.onNodeWithText("Last opened").performClick()
         chosen shouldBe listOf(ListSort.LAST_OPENED)
     }
@@ -77,5 +79,14 @@ class HomeScreenSortTest {
         compose.onNodeWithContentDescription("Sort lists").performClick()
         compose.onNodeWithText("Name").performClick()
         compose.onNodeWithText("Last opened").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun withLastOpenedChosenOnlyLastOpenedIsMarked() {
+        show(ListSort.LAST_OPENED)
+        compose.onNodeWithContentDescription("Sort lists").performClick()
+        compose.onNodeWithText("Last opened").assertIsSelected()
+        compose.onNodeWithText("Name").assertIsNotSelected()
     }
 }
