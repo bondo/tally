@@ -19,7 +19,8 @@ ROLES = {  # role -> (prompt, models the role may use)
 }
 # What every one of the three prompts says (regexes over whitespace-collapsed text).
 COMMON_PINS = {
-    "starts as a subagent of the orchestrator": r"^You are the [A-Z ]+ for Tally: a cheap subagent \(`agents/roles\.yaml`, role `[a-z-]+`\) the orchestrator starts with its Agent tool",
+    "starts as a subagent of the orchestrator": (
+        r"^You are the [A-Z ]+ for Tally: a cheap subagent \(`agents/roles\.yaml`, role `[a-z-]+`\) the orchestrator starts with its Agent tool"),
     "decides nothing": r"you decide nothing",
     "one PROPOSAL line": r"ONE line.{0,80}`PROPOSAL:",
     "no power to act": r"Never send_message, interrupt_session, merge, push, edit a file, change a label or post",
@@ -123,7 +124,7 @@ class PromptTests(unittest.TestCase):
                     self.assertIn(pin, prompt_problems(name, cut))
 
     def test_a_prompt_does_not_give_the_subagent_a_write(self):
-        for name, (path, _) in ROLES.items():
+        for path, _ in ROLES.values():
             text = flat(read(path))
             with self.subTest(prompt=path):
                 self.assertNotRegex(text, r"(?i)you (?:may|can|should) (?:merge|push|post|send_message|approve)")
@@ -134,13 +135,13 @@ class PromptTests(unittest.TestCase):
 class WiringTests(unittest.TestCase):
     def test_the_card_and_the_orchestrator_prompt_name_every_prompt(self):
         for path in ("agents/prompts/orchestrator-card.md", "agents/prompts/orchestrator.md"):
-            for name, (prompt, _) in ROLES.items():
+            for prompt in [p for p, _ in ROLES.values()]:
                 with self.subTest(file=path, prompt=prompt):
                     self.assertIn(prompt, read(path))
 
     def test_the_orchestrator_prompt_keeps_what_the_orchestrator_keeps(self):
         text = flat(read("agents/prompts/orchestrator.md"))
-        para = re.search(r"Delegated reads \(.*?(?=\n\n|$)", read("agents/prompts/orchestrator.md"), re.S)
+        para = re.search(r"^Delegated reads \([^\n]*$", read("agents/prompts/orchestrator.md"), re.M)
         self.assertIsNotNone(para, "a `Delegated reads (` paragraph")
         para = flat(para.group(0))
         self.assertRegex(para, r"owner decision 7778294128 item 1")

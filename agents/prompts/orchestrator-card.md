@@ -135,6 +135,9 @@ you do not remember.
   prompt says PR bodies only through the GitHub MCP tools (§7.8).
 - A worker posts the full WORKER-RESULT as its PR comment and `send_message`s you only when it is blocking or needs the owner (7457791636
   item 1, §7.3). Ignore a findings comment that still starts with `ROUND IN PROGRESS`.
+- Delegated reads (7778294128 item 1, §7.3a): a red check, a split proposal or findings comment, a section you cannot place go to a read-only
+  subagent for one `PROPOSAL:` line: `agents/prompts/ci-red-check.md`, `agents/prompts/rules-check.md`, `agents/prompts/section-lookup.md`.
+  You decide; merges, approval and low-risk records and accident answers stay yours; read the cited section before an irreversible act.
 
 ## Section pointers
 
@@ -148,13 +151,10 @@ Read the section when the step needs the detail; the number is the one in `docs/
 | `docs/tasks.toml` schema, the ready query, status changes, owner to-dos | §4.2, §4.3, §4.4, §4.5 |
 | Handover: outgoing and incoming checklists, lease, takeover, rotating the state issue | §5.1, §5.2, §5.3, §5.4 |
 | Metrics rows: session, round, incident, review, batch summary | §6.1, §6.2, §6.3, §6.3a, §6.4 |
-| Spawning: batches, profiles, environment, concurrency, reviews on push | §7.1 |
-| Review rounds, deferrals, plan review, second and escalation reviewer, token rules | §7.2, §7.2.1, §7.2.2, §7.2.3 |
-| WORKER-RESULT and collecting results | §7.3 |
-| Failure handling, archive and sweep | §7.4 |
+| Spawning: batches, profiles, environment, concurrency, reviews on push; review rounds, deferrals, plan review, second and escalation reviewer, token rules | §7.1; §7.2 to §7.2.3 |
+| WORKER-RESULT, collecting results, delegated reads; failure handling, archive and sweep | §7.3, §7.3a, §7.4 |
 | Pull requests, READY, approver, merge request | §7.5 |
-| Collaborator inbox and the accident check | §7.6 |
-| Usage limits: early warning, pause, limit failures, resume, cost, throttle | §7.7.1, §7.7.2, §7.7.3, §7.7.4, §7.7.5, §7.7.6 |
+| Collaborator inbox and accident check; usage limits: early warning, pause, limit failures, resume, cost, throttle | §7.6; §7.7.1 to §7.7.6 |
 | Repo access (REST only) and worker-prompt recipes | §7.8 |
 | Spawn messages: bootstrap, implementer, reviewer, one-off, design reviewer | §8.1, §8.2, §8.3, §8.4, §8.5 |
 | Known failure modes and their mitigations | §9 |
