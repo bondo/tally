@@ -2,6 +2,7 @@
 
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -26,7 +27,7 @@ def info(status="allowed", typ="five_hour", overage=False, resets=FUTURE, **extr
     return d
 
 
-def decide(data, state=None, now=NOW):
+def decide(data, state=None, now=NOW, extra=()):
     with tempfile.TemporaryDirectory() as t:
         args = []
         if data is not usage_gate:
@@ -39,7 +40,7 @@ def decide(data, state=None, now=NOW):
             args += ["--state", str(s)]
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = usage_gate.main(args + ["--now", now])
+            code = usage_gate.main(args + ["--now", now, *extra])
         return code, out.getvalue(), err.getvalue()
 
 
@@ -172,6 +173,74 @@ class TestStateAware(unittest.TestCase):
         code, out, err = decide(info(), state="no block here\n")
         self.assertEqual((code, out), (1, ""))
         self.assertIn("json block", err)
+
+
+PAUSED = state_with("paused until 10:30 UTC", "2026-12-16T08:00Z")
+REMINDER_WAKE = ("--resume-wake",)
+RESUME_EXPECT = {
+    FUTURE: ("2026-12-16T12:05:00Z", "paused until 12:00 UTC"),
+    PAST: ("2026-12-16T11:00:00Z", "paused until 11:00 UTC"),
+    None: ("2026-12-16T11:00:00Z", "paused until 11:00 UTC"),
+}
+
+
+class TestResumeReminderWake(unittest.TestCase):
+    """ORCHESTRATION 7.7.4 step 1: the reminder wake that still sees a limit sets a new paused-until and a new reminder (R1-01)."""
+
+    def test_still_limited_gives_a_new_pause_and_reminder(self):
+        for resets, (remind, paused) in RESUME_EXPECT.items():
+            f = run(info("rejected", resets=resets), state=PAUSED, extra=REMINDER_WAKE)
+            self.assertEqual(f["action"], "re-pause (ORCHESTRATION 7.7.4 step 1)", resets)
+            self.assertEqual(f["reminder"], remind, resets)
+            self.assertEqual(f["usage"], paused, resets)
+            self.assertEqual(f["edit"]["usage"]["state"], paused, resets)
+
+    def test_five_hour_warning_still_there_gives_a_new_pause_too(self):
+        f = run(info("allowed_warning"), state=PAUSED, extra=REMINDER_WAKE)
+        self.assertEqual((f["action"], f["reminder"]), ("re-pause (ORCHESTRATION 7.7.4 step 1)", "2026-12-16T12:05:00Z"))
+
+    def test_no_limit_any_more_resumes_without_a_reminder(self):
+        f = run(info(), state=PAUSED, extra=REMINDER_WAKE)
+        self.assertEqual(f["action"], "resume (ORCHESTRATION 7.7.4)")
+        self.assertNotIn("reminder", f)
+
+    def test_a_seven_day_warning_only_resumes(self):
+        f = run(info("allowed_warning", "seven_day"), state=PAUSED, extra=REMINDER_WAKE)
+        self.assertEqual(f["action"], "resume (ORCHESTRATION 7.7.4)")
+
+    def test_without_the_flag_a_limited_wake_still_stays_paused(self):
+        f = run(info("rejected"), state=PAUSED)
+        self.assertEqual((f["action"], f["edit"]), ("stay paused", {}))
+        self.assertNotIn("reminder", f)
+
+    def test_flag_while_not_paused_changes_nothing(self):
+        self.assertEqual(run(info(), extra=REMINDER_WAKE)["action"], "continue")
+        self.assertEqual(run(info("rejected"), extra=REMINDER_WAKE)["action"], "pause")
+
+
+SCRIPT = Path(__file__).resolve().parent / "usage_gate.py"
+
+
+def isolated(text, *extra):
+    """The command the card documents, as a subprocess: python3 -I scripts/usage_gate.py FILE (R1-02)."""
+    with tempfile.TemporaryDirectory() as t:
+        p = Path(t, "rl.json")
+        p.write_text(text)
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), str(p), "--now", NOW, *extra],
+                              capture_output=True, text=True, check=False, cwd=t)
+
+
+class TestAsDocumented(unittest.TestCase):
+    def test_isolated_run_from_another_directory_works(self):
+        r = isolated("{}")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        self.assertTrue(r.stdout.startswith("usage: ok (rate_limit_info missing)\n"), r.stdout)
+
+    def test_isolated_run_with_bad_json_fails_cleanly(self):
+        r = isolated("{nope")
+        self.assertEqual((r.returncode, r.stdout), (1, ""))
+        self.assertIn("RATE_LIMIT_JSON", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
 
 class TestBadInput(unittest.TestCase):
