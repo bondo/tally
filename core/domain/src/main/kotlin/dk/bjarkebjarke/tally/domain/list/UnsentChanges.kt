@@ -23,7 +23,8 @@ class UnsentChanges {
     val updates: StateFlow<Boolean> = state
 
     private val latest = HashMap<String, Boolean>()
-    private val detached = HashSet<String>() // kept pending entries of listeners that are gone
+    private val detached = HashMap<String, Long>() // kept pending entries of listeners that are gone, by detach number
+    private var detaches = 0L
 
     val seen: Boolean get() = synchronized(latest) { latest.values.any { it } }
 
@@ -45,19 +46,19 @@ class UnsentChanges {
     fun detach(listener: String): Boolean {
         synchronized(latest) {
             val kept = latest[listener] == true
-            if (kept) detached.add(listener) else latest.remove(listener)
+            if (kept) detached[listener] = ++detaches else latest.remove(listener)
             publish()
             return kept
         }
     }
 
     /** The listeners that left with a pending write kept: what a wait started now covers (R2-07). */
-    fun detachedNames(): Set<String> = synchronized(latest) { detached.toSet() }
+    fun detachedNames(): Map<String, Long> = synchronized(latest) { detached.toMap() }
 
-    /** Firestore sent what [names] kept: it no longer counts. A listener that attached again or left later stays. */
-    fun settle(names: Set<String>) {
+    /** Firestore sent what [names] kept (each detach, not each name): it no longer counts; a newer detach stays. */
+    fun settle(names: Map<String, Long>) {
         synchronized(latest) {
-            names.filter { it in detached }.forEach {
+            names.filter { (name, detach) -> detached[name] == detach }.keys.forEach {
                 latest.remove(it)
                 detached.remove(it)
             }
