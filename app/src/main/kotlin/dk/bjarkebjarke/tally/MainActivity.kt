@@ -61,6 +61,7 @@ import dk.bjarkebjarke.tally.start.NameStepRoute
 import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
+import dk.bjarkebjarke.tally.transition.isTransitioning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -152,23 +153,7 @@ class MainActivity : ComponentActivity() {
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
-                openList = { id, onBack ->
-                    val snackbar = remember { SnackbarHostState() }
-                    OpenListRoute(
-                        openListModel,
-                        id,
-                        itemSheetModel,
-                        onBack,
-                        onRename = { renameListModel.open(id, it) },
-                        onDelete = { name, count -> deleteListModel.open(id, name, count) },
-                        offline = offline,
-                        onShare = { kind, household -> shareListModel.open(id, kind, household) },
-                        snackbar = snackbar,
-                    )
-                    RenameListRoute(renameListModel, id)
-                    DeleteListRoute(deleteListModel, id, onBack)
-                    ShareListRoute(shareListModel, id, snackbar)
-                },
+                openList = { id, onBack -> OpenListContent(id, onBack, offline) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -186,6 +171,32 @@ class MainActivity : ComponentActivity() {
                 signIn = { SignInContent() },
             )
         }
+    }
+
+    /** The open list with the screens it opens over itself: rename, delete and share (M2-30, M2-34). */
+    @Composable
+    private fun OpenListContent(
+        id: String,
+        onBack: () -> Unit,
+        offline: Boolean,
+    ) {
+        val snackbar = remember { SnackbarHostState() }
+        OpenListRoute(
+            openListModel,
+            id,
+            itemSheetModel,
+            onBack,
+            onRename = { renameListModel.open(id, it) },
+            onDelete = { name, count -> deleteListModel.open(id, name, count) },
+            offline = offline,
+            // the open animation: the rows keep their order until it has finished (M2-92, #956)
+            transitionRunning = isTransitioning(),
+            onShare = { kind, household -> shareListModel.open(id, kind, household) },
+            snackbar = snackbar,
+        )
+        RenameListRoute(renameListModel, id)
+        DeleteListRoute(deleteListModel, id, onBack)
+        ShareListRoute(shareListModel, id, snackbar)
     }
 
     @Composable
