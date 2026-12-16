@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2520" viewBox="0 0 880 2520" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 295/302; M2 Inventory lists 102/156; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 10 PRs waiting, 9 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2520" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2520" viewBox="0 0 880 2520" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 295/302; M2 Inventory lists 103/156; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 10 PRs waiting, 9 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2520" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-16 07:54 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-16 07:59 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 118. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -60,12 +60,12 @@
 <text x="262" y="572" class="fg">Tooling: scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle …</text>
 <rect x="24" y="596" width="832" height="442" rx="6" class="card"/>
 <text x="40" y="620" class="fg h">M2 Inventory lists</text>
-<text x="840" y="620" class="fg" text-anchor="end">65%  102/156</text>
+<text x="840" y="620" class="fg" text-anchor="end">66%  103/156</text>
 <text x="40" y="638" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="650" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="650" width="418" height="8" rx="3" class="bar"/>
+<rect x="40" y="650" width="422" height="8" rx="3" class="bar"/>
 <polyline points="40,678 43,681 48,674" class="tick mk-done"/>
-<text x="60" y="682" class="ok">102 done</text>
+<text x="60" y="682" class="ok">103 done</text>
 <polygon points="39,698 44,693 49,698 44,703" class="bad mk-owner"/>
 <text x="60" y="702" class="bad">owner to-do</text>
 <text x="180" y="702" class="fg h">M2-O2</text>
@@ -120,7 +120,7 @@
 <text x="180" y="992" class="fg h">M2-56</text>
 <text x="262" y="992" class="fg">Device coverage 2: household management on the emulator (remove member an…</text>
 <text x="262" y="1006" class="muted s">waits on M2-51</text>
-<text x="60" y="1026" class="muted">+42 more open tasks</text>
+<text x="60" y="1026" class="muted">+41 more open tasks</text>
 <rect x="24" y="1050" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1074" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1074" class="fg" text-anchor="end">100%  2/2</text>

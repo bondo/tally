@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 295/302 (97%) | 7 |
-| M2 | Inventory lists | 102/156 (65%) | 54 |
+| M2 | Inventory lists | 103/156 (66%) | 53 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -451,7 +451,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 102/156 done (65%), 54 open.
+**Progress:** 103/156 done (66%), 53 open.
 
 ### Tasks
 
@@ -598,10 +598,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
-| M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | in progress | none | implementer | [#975](https://github.com/bondo/tally/issues/975) |
+| M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
 | M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | ready | none | implementer |  |
 | M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | blocked | M2-94.1, M2-94.2 | implementer |  |
-| M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | blocked | M2-94.1 | implementer |  |
+| M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | ready | M2-94.1 | implementer |  |
 | M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | blocked | M2-94.4 | implementer |  |
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | blocked | M2-94.3 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
@@ -667,13 +667,12 @@ flowchart LR
     n44["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n45["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n46["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n47["M2-94.1 Shared frame-stepped Compose test hel… (in progress)"]:::progress
-    n48["M2-94.2 OrderHold: a pure state machine that h… (ready)"]:::ready
-    n49["M2-94.3 Lists screen holds its order through th… (blocked)"]:::blocked
-    n50["M2-94.4 Add item sheet: frame-stepped test of… (blocked)"]:::blocked
-    n51["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
-    n52["M2-94.6 Open list holds its order through the o… (blocked)"]:::blocked
-    n53["M2-96.2 Lists screen: the sort menu in the top… (in progress)"]:::progress
+    n47["M2-94.2 OrderHold: a pure state machine that h… (ready)"]:::ready
+    n48["M2-94.3 Lists screen holds its order through th… (blocked)"]:::blocked
+    n49["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
+    n50["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
+    n51["M2-94.6 Open list holds its order through the o… (blocked)"]:::blocked
+    n52["M2-96.2 Lists screen: the sort menu in the top… (in progress)"]:::progress
     n22 --> n1
     n22 --> n3
     n6 --> n7
@@ -804,12 +803,9 @@ flowchart LR
     n50 --> n46
     n51 --> n46
     n52 --> n46
-    n53 --> n46
-    n47 --> n49
-    n48 --> n49
-    n47 --> n50
-    n50 --> n51
-    n49 --> n52
+    n47 --> n48
+    n49 --> n50
+    n48 --> n51
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
