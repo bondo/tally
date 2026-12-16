@@ -164,6 +164,18 @@ class ItemsEmulatorTest {
             assertEquals(listOf(1L, 0L, id), listOf(list["itemCount"], list["haveCount"], list["countedItem"]))
         }
 
+    // trace: M2-95 ITEM-01.10
+    @Test
+    fun anAddWithHaveIsACountedHadCreateAndHaveCountCountsIt() =
+        withOpen { listId, shown ->
+            val id = (items.add(listId, ItemFields("Milk"), have = true) as ItemAdd.Added).id
+            shown.until { (it as? OpenList.Open)?.items?.any { item -> item.id == id && item.have } == true }
+            synced()
+            assertEquals(true, on.read("lists/$listId/items/$id")["have"])
+            val list = on.read("lists/$listId")
+            assertEquals(listOf(1L, 1L, id), listOf(list["itemCount"], list["haveCount"], list["countedItem"]))
+        }
+
     /** Seeds what another flow writes (M2-21's delete flag, 2,000 adds) with the rules off. */
     private suspend fun seed(
         listId: String,
