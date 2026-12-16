@@ -16,10 +16,12 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -178,7 +180,14 @@ class ItemCapListTest {
                     .fetchSemanticsNodes()
                     .take(DUMP_TEXTS)
                     .map { it.config[SemanticsProperties.Text].joinToString("/") }
-            throw AssertionError("Timed out waiting for \"$text\". Texts on screen: $texts", expected)
+            val count = runCatching { serverItemCount() }
+            val tree = runCatching { compose.onRoot(useUnmergedTree = true).printToString(DUMP_DEPTH) }
+            // The ui job cuts a message at 300 characters: the short facts come first, the long tree last.
+            throw AssertionError(
+                "Timed out waiting for \"$text\". list doc itemCount: ${count.getOrNull()} | texts: $texts\n" +
+                    "screen: ${tree.getOrNull()}",
+                expected,
+            )
         }
     }
 
@@ -245,6 +254,13 @@ class ItemCapListTest {
         }
     }
 
+    private fun serverItemCount(): Int =
+        get(EmulatorRest.document("lists/$listId"))
+            .getJSONObject("fields")
+            .getJSONObject("itemCount")
+            .getString("integerValue")
+            .toInt()
+
     private fun serverHaveCount(): Int =
         get(EmulatorRest.document("lists/$listId"))
             .getJSONObject("fields")
@@ -284,6 +300,7 @@ class ItemCapListTest {
         const val LOAD_MS = 90_000L
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 25
+        const val DUMP_DEPTH = 40
         const val NEW = "One too many"
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.
