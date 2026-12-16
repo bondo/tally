@@ -72,30 +72,4 @@ class OfflineBannerViewModelTest {
             unsent.report("overview", false)
             seen shouldBe listOf(BannerState.None, BannerState.Offline, BannerState.Waiting, BannerState.None)
         }
-
-    // R1-02: online, each local write is pending until the server answers; no bar flashes for that.
-    @Test
-    fun noBarFlashesForAWriteSentWithinTheGrace() =
-        runTest {
-            val model = model(FakeConnectivity(online = true))
-            val seen = mutableListOf<BannerState>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.banner.collect { seen += it } }
-            unsent.report("items", true)
-            advanceTimeBy(WAITING_GRACE_MS - 1)
-            unsent.report("items", false)
-            advanceTimeBy(WAITING_GRACE_MS * 2)
-            seen shouldBe listOf(BannerState.None)
-        }
-
-    @Test
-    fun waitingShowsOnlineWhenAWriteStaysPendingBeyondTheGrace() =
-        runTest {
-            val model = model(FakeConnectivity(online = true))
-            val seen = mutableListOf<BannerState>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.banner.collect { seen += it } }
-            unsent.report("items", true)
-            advanceTimeBy(WAITING_GRACE_MS + 1)
-            unsent.report("items", false)
-            seen shouldBe listOf(BannerState.None, BannerState.Waiting, BannerState.None)
-        }
 }

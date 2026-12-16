@@ -201,7 +201,7 @@ class AppGraphTest {
     /** M2-42 (R1-01, R2-01 of PR 757): on the benchmark build's emulator, every instance the session makes. */
     @Test
     fun aSessionOnAnEmulatorConnectsEachNewInstanceThere() {
-        val session = SessionModule.firestoreSession(Optional.of(FirestoreEmulator("10.0.2.2", 8080)))
+        val session = SessionModule.firestoreSession(Optional.of(FirestoreEmulator("10.0.2.2", 8080)), scope)
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
     }

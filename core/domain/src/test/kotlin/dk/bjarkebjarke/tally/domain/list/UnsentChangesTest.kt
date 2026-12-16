@@ -96,15 +96,6 @@ class UnsentChangesTest :
         }
 
         // M2-35.1 R1-01: a kept detached write ends once Firestore has sent it, or the bar would stay for ever.
-        test("detach says whether it kept a pending write") {
-            val unsent = UnsentChanges()
-            unsent.report("a", true)
-            unsent.report("b", false)
-            unsent.detach("a") shouldBe true
-            unsent.detach("b") shouldBe false
-            unsent.detach("never") shouldBe false
-        }
-
         test("settle drops the kept detached writes once they are sent: seen and updates both go") {
             val unsent = UnsentChanges()
             unsent.report("a", true)

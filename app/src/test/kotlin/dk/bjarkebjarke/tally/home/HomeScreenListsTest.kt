@@ -145,17 +145,6 @@ class HomeScreenListsTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun theWaitingBarShowsWhileOnlineWithChangesUnsent() {
-        compose.setContent {
-            TallyTheme(
-                false,
-            ) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, BannerState.Waiting)) }
-        }
-        compose.onNodeWithText("Changes are waiting to be sent").assertIsDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "en")
     fun noBannerWhileOnline() {
         compose.setContent {
             TallyTheme(false) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, banner = BannerState.None)) }

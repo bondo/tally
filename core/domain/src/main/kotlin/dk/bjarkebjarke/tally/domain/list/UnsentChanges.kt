@@ -52,15 +52,19 @@ class UnsentChanges {
         }
     }
 
-    /** Stub: the failing-test step. */
-    fun detachedNames(): Set<String> = emptySet()
+    /** The listeners that left with a pending write kept: what a wait started now covers (R2-07). */
+    fun detachedNames(): Set<String> = synchronized(latest) { detached.toSet() }
 
-    /** Stub: the failing-test step. */
+    /**
+     * Firestore sent the writes queued when [names] had left: what they kept is sent, so it no longer counts, for the
+     * banner or for the sign-out question. A listener that attached again, or left later, is not dropped.
+     */
     fun settle(names: Set<String>) {
-        if (names.isEmpty()) return
         synchronized(latest) {
-            detached.forEach { latest.remove(it) }
-            detached.clear()
+            names.filter { it in detached }.forEach {
+                latest.remove(it)
+                detached.remove(it)
+            }
             publish()
         }
     }
@@ -78,12 +82,17 @@ class UnsentChanges {
     }
 }
 
-/** Stub: the failing-test step. */
+/**
+ * [listener] is gone (M2-35.1, R1-01). A pending write it saw stays in Firestore's queue and counts as unsent (L19).
+ * When [sent] says Firestore has sent every write queued now, it and the other kept writes no longer count, or the
+ * offline bar would stay for ever. A failed wait (user changed, instance ended) keeps them: sign-out still asks.
+ */
 fun UnsentChanges.detachUntilSent(
     listener: String,
     scope: CoroutineScope,
     sent: suspend () -> Boolean,
 ) {
-    detach(listener)
-    scope.launch { sent() }
+    if (!detach(listener)) return
+    val covered = detachedNames()
+    scope.launch { if (sent()) settle(covered) }
 }

@@ -4,12 +4,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
+import dk.bjarkebjarke.tally.domain.list.detachUntilSent
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -28,11 +28,13 @@ import kotlinx.coroutines.withContext
  * clear that one works on a new, empty instance; while another runs, on the same one (terminating it again is a no-op).
  */
 class FirestoreSession(
+    private val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData,
     UnsentUpdates {
     /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
-    constructor(emulator: FirestoreEmulator? = null) : this(
+    constructor(emulator: FirestoreEmulator? = null, settling: CoroutineScope = CoroutineScope(SupervisorJob())) : this(
+        settling,
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
             ?: { FirebaseFirestore.getInstance() },
     )
@@ -70,22 +72,11 @@ class FirestoreSession(
 
     override fun unsentChangesSeen(): Boolean = unsent.seen
 
-    private val settling = CoroutineScope(SupervisorJob())
-
-    /**
-     * A listener is gone. A pending write it saw stays in Firestore's queue and counts as unsent (L19); once Firestore
-     * has sent every write queued now, it no longer does, or the offline bar would stay for ever (M2-35.1, R1-01). A
-     * failed wait (the user changed, the instance ended) keeps it: the sign-out question still asks.
-     */
-    internal fun detachUnsent(listener: String) {
-        if (!unsent.detach(listener)) return
-        settling.launch {
-            if (awaitPendingWrites()) unsent.settle(unsent.detachedNames())
-        }
-    }
-
     /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
     override fun updates(): Flow<Boolean> = unsent.updates
+
+    /** A listener is gone: its pending write counts as unsent until Firestore has sent it (M2-35.1, R1-01). */
+    internal fun detachUnsent(listener: String) = unsent.detachUntilSent(listener, settling) { awaitPendingWrites() }
 
     /**
      * Once started it finishes, also for a cancelled caller, so it never leaves a terminated instance over files it has

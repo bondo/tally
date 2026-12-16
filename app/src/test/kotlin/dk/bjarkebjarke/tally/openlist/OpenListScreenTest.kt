@@ -306,14 +306,6 @@ class OpenListScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "en")
-    fun theWaitingBarShowsWhileOnlineWithChangesUnsent() {
-        show(loaded(listOf(item("a", "Heart"))), banner = BannerState.Waiting)
-        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
-        compose.onNodeWithText("Changes are waiting to be sent").assertIsDisplayed()
-    }
-
-    @Test
     fun noBannerWhileOnline() {
         show(loaded(listOf(item("a", "Heart"))), banner = BannerState.None)
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()

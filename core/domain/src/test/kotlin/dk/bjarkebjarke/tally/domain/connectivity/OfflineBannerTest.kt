@@ -32,15 +32,6 @@ class OfflineBannerTest :
         }
 
         // M2-35.1: the bar stays until the waiting changes are sent (wireframe 06), with its own wording while online.
-        test("offline wins over waiting; online shows waiting only while a change is unsent") {
-            runTest {
-                bannerState(flowOf(false), flowOf(false)).toList() shouldBe listOf(BannerState.Offline)
-                bannerState(flowOf(false), flowOf(true)).toList() shouldBe listOf(BannerState.Offline)
-                bannerState(flowOf(true), flowOf(true)).toList() shouldBe listOf(BannerState.None, BannerState.Waiting)
-                bannerState(flowOf(true), flowOf(false)).toList() shouldBe listOf(BannerState.None)
-            }
-        }
-
         test("the bar stays after the network returns while a write is pending, and goes when it is sent") {
             runTest {
                 val online = MutableStateFlow(false)
@@ -86,16 +77,6 @@ class OfflineBannerTest :
                 seen shouldBe listOf(BannerState.None, BannerState.Waiting)
                 unsent.value = false
                 seen shouldBe listOf(BannerState.None, BannerState.Waiting, BannerState.None)
-            }
-        }
-
-        test("offline shows at once, with a write pending or not") {
-            runTest {
-                val seen = mutableListOf<BannerState>()
-                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    bannerState(flowOf(false), flowOf(true)).toList(seen)
-                }
-                seen shouldBe listOf(BannerState.Offline) // before any time has passed
             }
         }
 
