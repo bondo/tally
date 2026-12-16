@@ -24,6 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
+// trace: M2-95 ITEM-01.10
 // trace: M2-32.2 ITEM-01.1 ITEM-01.4 ITEM-01.5 ITEM-01.6 ITEM-01.7 ITEM-01.8 ITEM-01.9 ITEM-02.1 ITEM-02.2 ITEM-02.3
 
 private val NOW_2026 = Instant.parse("2026-06-01T00:00:00Z").toEpochMilli()
@@ -80,6 +81,53 @@ class ItemSheetViewModelTest {
             stored().items.map { it.name to it.have } shouldBe listOf("Milk" to false)
             m.state().target shouldBe ItemSheetTarget.Add("l1", ListKind.PLAIN)
             m.state().name shouldBe ""
+        }
+
+    @Test
+    fun theAddSheetStartsWithTheHaveBoxUnchecked() {
+        val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+        m.state().have shouldBe false
+    }
+
+    @Test
+    fun anItemAddedWithTheHaveBoxTickedIsSavedAsHadAndCountedInTheProgress() =
+        runTest {
+            fake.seed(list())
+            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            m.setName("Milk")
+            m.setHave(true)
+            m.add()
+            val open = stored()
+            open.items.map { it.name to it.have } shouldBe listOf("Milk" to true)
+            open.list.haveCount shouldBe 1
+            open.list.itemCount shouldBe 1
+        }
+
+    @Test
+    fun theHaveBoxResetsToUncheckedForTheNextItemWhileTheSheetStaysOpen() =
+        runTest {
+            fake.seed(list())
+            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            m.setName("Milk")
+            m.setHave(true)
+            m.add()
+            m.state().have shouldBe false
+            m.state().target shouldBe ItemSheetTarget.Add("l1", ListKind.PLAIN)
+            m.setName("Bread")
+            m.add()
+            stored().items.map { it.name to it.have } shouldBe listOf("Milk" to true, "Bread" to false)
+            stored().list.haveCount shouldBe 1
+        }
+
+    @Test
+    fun anInvalidAddWritesNothingAndKeepsTheTickedBox() =
+        runTest {
+            fake.seed(list())
+            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            m.setHave(true)
+            m.add() // empty name: nothing written
+            m.state().have shouldBe true
+            names() shouldBe emptyList()
         }
 
     @Test
@@ -288,7 +336,8 @@ class ItemSheetViewModelTest {
             override suspend fun add(
                 listId: String,
                 fields: ItemFields,
-            ): ItemAdd = gate.await().let { fake.add(listId, fields) }
+                have: Boolean,
+            ): ItemAdd = gate.await().let { fake.add(listId, fields, have) }
         }
 
     @Test
