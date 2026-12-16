@@ -9,7 +9,7 @@ input=$(cat)  # git's pre-push stdin, read once for both questions
 # Foreign commits (ORCHESTRATION 7.6 item 2(e)) and the counted size, from the one script CI's diff guard also uses (M1-237), for each pushed
 # local sha (R1-01 of #974: not the checked-out HEAD; a delete has no sha). With no readable sha in the input the check falls back to HEAD.
 # A missing origin/main fails closed.
-shas=$(printf '%s\n' "$input" | awk 'NF >= 4 && $2 ~ /^[0-9a-f]{40}$/ && $2 !~ /^0+$/ {print $2}' | sort -u)
+shas=$(printf '%s\n' "$input" | awk 'NF >= 4 && length($2) == 40 && $2 ~ /^[0-9a-f]+$/ && $2 !~ /^0+$/ {print $2}' | sort -u)
 if [ -z "$shas" ] && ! printf '%s\n' "$input" | grep -qE ' 0{40} '; then shas=HEAD; fi
 for sha in $shas; do
   python3 -I scripts/pr_size.py --foreign --head "$sha" || { echo "pre-push: refused: a commit on this branch is neither the owner's nor Claude <noreply@anthropic.com>'s (or origin/main is unreadable); stop and report" >&2; exit 1; }

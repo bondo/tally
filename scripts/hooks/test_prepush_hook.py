@@ -105,6 +105,15 @@ class PrePushHook(unittest.TestCase):
         rc, out = self.push(stdin=f"refs/heads/c {clean} refs/heads/c {ZERO}\n")
         self.assertEqual(rc, 0, out)
 
+    def test_unreadable_stdin_still_judges_head(self):  # R2-01 of #974: the fallback is fail-closed, only a delete is skipped
+        self.foreign_commit("friend@example.com")
+        for stdin in ("", "nonsense\n"):
+            with self.subTest(stdin=stdin):
+                rc, out = self.push(stdin=stdin)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("friend@example.com", out)
+                self.assertFalse(self.gradle_called())
+
     def test_a_delete_push_is_not_judged(self):
         self.foreign_commit("friend@example.com")
         rc, out = self.push(stdin=f"(delete) {ZERO} refs/heads/b {self.base}\n")
