@@ -47,10 +47,12 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    `.&project`) and a quoted `project`/`findProject` call. A backticked name counts as the plain one. Kotlin reaches a name at run time
    only through Gradle's property lookup, the Groovy builder and reflection, so those fail as a class (DYNAMIC_API): `withGroovyBuilder`,
    `properties`, the KClass members API, `javaClass`, method lookups (`getMethod`, `methods` and the like), field lookups (`getField(s)`,
-   `getDeclaredField(s)`, a `.fields` or `.declaredFields` member), bean lookups (`Introspector`, `BeanInfo`, `PropertyDescriptor`,
+   `getDeclaredField(s)`, a `.fields` member, a bare `declaredFields`, a bare `fields` unless the file declares its own
+   `val`/`var fields`; issue 400), bean lookups (`Introspector`, `BeanInfo`, `PropertyDescriptor`,
    `propertyDescriptors`, `readMethod`, `writeMethod`, `Expression`), and the packages `java.beans`, `java.lang.reflect`,
-   `java.lang.invoke` and `kotlin.reflect` by name, and `property`/`findProperty`/`hasProperty` with anything but a plain string literal
-   that is not a denied name. So do the APIs that hand out a Project without naming it: `.project`/`getProject()` on a task or any other
+   `java.lang.invoke`, `kotlin.reflect`, `org.gradle.internal` and the Groovy runtime (`groovy.lang`, `org.codehaus.groovy`) by name,
+   any identifier ending in `DynamicObject` or starting `invokeMethod` (issue 400), and `property`/`findProperty`/`hasProperty` with
+   anything but a plain string literal that is not a denied name. So do the APIs that hand out a Project without naming it: `.project`/`getProject()` on a task or any other
    receiver and `::getProject`, `findByPath`, `getByPath`, `dependencyProject`, `taskGraph`, and the APIs that hand out another project's
    tasks: `buildDependencies`, `taskDependencies` and `getDependencies` (PROJECT_GETTERS), and `GroovyObject`, `InvokerHelper`,
    `asDynamicObject` and `MethodHandles`. Kotlin text is lexed as Kotlin: block comments nest and a backticked name is one token. Groovy
@@ -700,17 +702,24 @@ DENIED_NAMES = {"parent", "getParent", "rootProject", "getRootProject", "allproj
                 "childProjects", "getChildProjects"}
 # Kotlin reaches a name at run time only through Gradle's property lookup, the Groovy builder and reflection (R3 self-review).
 DYNAMIC_API = re.compile(
-    r"(?<![\w$])(?:withGroovyBuilder|invokeMethod|metaClass|getMetaClass|getMetaMethod|javaClass|getMethod|getMethods|getDeclaredMethod"
+    r"(?<![\w$])(?:withGroovyBuilder|invokeMethod[\w$]*|metaClass|getMetaClass|getMetaMethod|javaClass|getMethod|getMethods|getDeclaredMethod"
     r"|getDeclaredMethods|methods|declaredMethods|members|declaredMembers|memberFunctions|memberProperties|declaredMemberFunctions"
     r"|declaredMemberProperties|memberExtensionFunctions|memberExtensionProperties|staticProperties|staticFunctions|functions"
     r"|declaredFunctions|callBy|forName|getAt|evaluate|GroovyShell|Eval|GroovyObject|InvokerHelper|asDynamicObject|getAsDynamicObject"
-    r"|DynamicObject|DynamicObjectAware|MethodHandles|findVirtual|findGetter"
+    r"|[\w$]*DynamicObject|DynamicObjectAware|MethodHandles|findVirtual|findGetter"
     # PR 384 R4-02: bean and field lookups, and the reflective packages by name (an import or a qualified name).
     r"|Introspector|BeanInfo|getBeanInfo|PropertyDescriptor|propertyDescriptors|getPropertyDescriptors|readMethod|getReadMethod"
     r"|writeMethod|getWriteMethod|Expression|getField|getFields|getDeclaredField|getDeclaredFields)(?![\w$])"
-    r"|\.\s*`?(?:fields|declaredFields)`?(?![\w$])"  # a member, not a local `val fields`
-    r"|(?<![\w$])(?:java\s*\.\s*beans|java\s*\.\s*lang\s*\.\s*(?:reflect|invoke)|kotlin\s*\.\s*reflect)(?![\w$])"
+    r"|\.\s*`?fields`?(?![\w$])"  # a member; a bare `fields` is LOCAL_FIELDS
+    # Issue 400 (PR 384 R5-01 to R5-03): a bare declaredFields (an implicit receiver, `it.run { declaredFields }`), the reflective packages
+    # of Gradle's dynamic objects and of Groovy's run-time dispatch (a Kotlin build file has no use for any of them).
+    r"|(?<![\w$])`?declaredFields`?(?![\w$])"
+    r"|(?<![\w$])(?:java\s*\.\s*beans|java\s*\.\s*lang\s*\.\s*(?:reflect|invoke)|kotlin\s*\.\s*reflect"
+    r"|org\s*\.\s*gradle\s*\.\s*internal|org\s*\.\s*codehaus\s*\.\s*groovy|groovy\s*\.\s*lang)(?![\w$])"
 )
+# A bare `fields` (no receiver) is a field lookup on an implicit receiver, `it.run { fields }`, unless the file declares its own.
+BARE_FIELDS = re.compile(r"(?<![\w$.`])`?fields`?(?![\w$`])")
+LOCAL_FIELDS = re.compile(r"(?<![\w$])(?:val|var)\s+`?fields`?(?![\w$`])")
 # A property lookup by name passes only with a plain string literal that is not a denied name: inputs.property("taskCount", x).
 PROPERTY_CALL = re.compile(r"(?<![\w$])(?:property|findProperty|hasProperty|getProperty|setProperty)\s*\(\s*")
 CLASS_ARGUMENT = re.compile(r"[\w.]+\s*::\s*class(?:\s*\.\s*java)?\s*[,)]")  # objects.property(String::class.java)
@@ -788,6 +797,8 @@ def dynamic_lookups(text, lits):
     """Offsets of a run-time name lookup (DYNAMIC_API, or PROPERTY_CALL without a plain, allowed literal); lits maps a literal's
     quote offset to (end, contents)."""
     found = [m.start() for p in (DYNAMIC_API, PROJECT_GETTERS, PROPERTIES_USE) for m in p.finditer(text)]
+    if not LOCAL_FIELDS.search(text):
+        found += [m.start() for m in BARE_FIELDS.finditer(text)]
     for m in PROPERTY_CALL.finditer(text):
         if CLASS_ARGUMENT.match(text, m.end()):
             continue
