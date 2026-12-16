@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountError
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
@@ -94,7 +94,7 @@ class StartResumeRoutingTest {
                 ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
                 StartListDeletes(FakeLists("me"), scope),
             )
-        compose.setContent { TallyApp(viewModel, household = { Text(householdScreen) }) }
+        compose.setContent { TallyAppNoOps(viewModel, household = { Text(householdScreen) }) }
         return viewModel
     }
 
@@ -200,7 +200,7 @@ class StartResumeRoutingTest {
 
     @Test
     fun wireframe38WaitsForTheHomeAndDoesNotShowOverAnotherGate() {
-        compose.setContent { TallyApp(StartUiState.Ready(StartStep.Update, transferFirst = true)) }
+        compose.setContent { TallyAppNoOps(StartUiState.Ready(StartStep.Update, transferFirst = true)) }
         compose.onNodeWithText(text(R.string.delete_account_transfer_title)).assertDoesNotExist()
     }
 

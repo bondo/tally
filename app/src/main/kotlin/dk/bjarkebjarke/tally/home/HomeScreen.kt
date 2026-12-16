@@ -25,6 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -53,6 +55,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.account.SnackbarMessage
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
@@ -73,17 +76,21 @@ const val HOME_TAG = "home"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    actions: ListsActions,
+    onOpenList: (String) -> Unit,
+    onHousehold: () -> Unit,
     modifier: Modifier = Modifier,
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
-    actions: ListsActions = ListsActions(),
-    onOpenList: (String) -> Unit = {},
-    onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
+    onListNotice: (() -> Unit)? = null,
 ) {
     val accountDescription = stringResource(R.string.account_open)
+    val snackbar = remember { SnackbarHostState() }
+    SnackbarMessage(snackbar, onListNotice != null, R.string.open_list_gone) { onListNotice?.invoke() }
     Scaffold(
         modifier.testTag(HOME_TAG),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },
@@ -292,7 +299,7 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen() }
+    TallyTheme { HomeScreen(actions = ListsActions({}, {}), onOpenList = {}, onHousehold = {}) }
 }
 
 @Preview(locale = "da")
@@ -306,5 +313,12 @@ private fun HomeScreenListsPreview() {
             ListRow("b", "Indk\u00F8b", Progress(2, 11), Sharing.Shared(null)),
             ListRow("c", "Board games", Progress(0, 0), Sharing.Private),
         )
-    TallyTheme { HomeScreen(state = ListsUiState.Loaded(rows)) }
+    TallyTheme {
+        HomeScreen(
+            state = ListsUiState.Loaded(rows),
+            actions = ListsActions({}, {}),
+            onOpenList = {},
+            onHousehold = {},
+        )
+    }
 }

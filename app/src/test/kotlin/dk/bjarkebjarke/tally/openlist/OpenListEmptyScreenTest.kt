@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -45,7 +46,7 @@ class OpenListEmptyScreenTest {
     private fun show(state: OpenListUiState) =
         compose.setContent {
             TallyTheme(false) {
-                OpenListScreen(state, onAddItem = { added++ }, onShowOnlyMissing = { filters += it })
+                OpenListScreenNoOps(state, onAddItem = { added++ }, onShowOnlyMissing = { filters += it })
             }
         }
 

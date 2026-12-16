@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -46,11 +47,12 @@ internal data class EditItemSheetActions(
     val onHave: (Boolean) -> Unit,
     val onSave: () -> Unit,
     val onCancel: () -> Unit,
+    val onRemove: () -> Unit = {},
 )
 
 /**
- * Wireframe 08 (ITEM-02, ITEM-04.4): stateless, over plain parameters, without Remove (M2-33). The name has focus on
- * open, the last field's keyboard action is Save, and a swipe down is Cancel.
+ * Wireframe 08 (ITEM-02, ITEM-03, ITEM-04.4): stateless, over plain parameters. The name has focus on open,
+ * the last field's keyboard action is Save, and a swipe down is Cancel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,6 +100,10 @@ internal fun EditItemSheet(
                 Arrangement.spacedBy(Spacing.s, Alignment.End),
                 Alignment.CenterVertically,
             ) {
+                TextButton(actions.onRemove) {
+                    Text(stringResource(R.string.item_sheet_remove), color = MaterialTheme.colorScheme.error)
+                }
+                Spacer(Modifier.weight(1f))
                 TextButton(actions.onCancel) { Text(stringResource(R.string.item_sheet_cancel)) }
                 Button(actions.onSave) { Text(stringResource(R.string.item_sheet_save)) }
             }

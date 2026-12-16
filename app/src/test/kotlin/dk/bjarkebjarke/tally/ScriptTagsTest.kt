@@ -38,7 +38,7 @@ class ScriptTagsTest {
     @Test
     fun theRootExposesTestTagsAsResourceIdsInEveryState() {
         var state by mutableStateOf<StartUiState>(StartUiState.Loading)
-        compose.setContent { TallyApp(state) }
+        compose.setContent { TallyAppNoOps(state) }
         compose.onNode(exposed).assertExists()
         listOf(StartStep.Update, StartStep.SignIn, StartStep.VerifyEmail, StartStep.EnterName, StartStep.Home).forEach {
             state = StartUiState.Ready(it)
@@ -50,7 +50,7 @@ class ScriptTagsTest {
     @Test
     fun theSignInScreenTagsItsEmailButtonAndOnlyTheHomeHasTheHomeTag() {
         var step by mutableStateOf<StartStep>(StartStep.SignIn)
-        compose.setContent { TallyApp(StartUiState.Ready(step)) }
+        compose.setContent { TallyAppNoOps(StartUiState.Ready(step)) }
         compose.onNodeWithTag("signin_email_button").assertHasClickAction()
         compose.onNodeWithTag("home").assertDoesNotExist()
         step = StartStep.Home

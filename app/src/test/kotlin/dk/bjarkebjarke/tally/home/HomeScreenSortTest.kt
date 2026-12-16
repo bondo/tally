@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import io.kotest.matchers.shouldBe
@@ -15,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-96 LIST-01.6
+// trace: M2-96.2 LIST-01.6
 
 /** M2-96 (LIST-01.6): the sort menu in the Lists top bar, in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -28,13 +29,9 @@ class HomeScreenSortTest {
     private fun show(sort: ListSort = ListSort.LAST_OPENED) =
         compose.setContent {
             TallyTheme(false) {
-                HomeScreen(
+                HomeScreenNoOps(
                     state = ListsUiState.Loaded(emptyList(), sort = sort),
-                    actions =
-                        ListsActions(onSort = {
-                            chosen +=
-                                it
-                        }),
+                    onSort = { chosen += it },
                 )
             }
         }

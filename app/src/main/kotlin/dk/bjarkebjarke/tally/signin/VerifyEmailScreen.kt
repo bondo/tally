@@ -54,7 +54,7 @@ fun VerifyEmailRoute(
     viewModel: VerifyEmailViewModel,
     modifier: Modifier = Modifier,
     email: String? = null,
-    onSignedOut: () -> Unit = {},
+    onSignedOut: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SideEffect(Unit) { viewModel.opened() }
