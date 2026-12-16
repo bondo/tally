@@ -36,7 +36,7 @@ class OfflineBannerTest :
             runTest {
                 bannerState(flowOf(false), flowOf(false)).toList() shouldBe listOf(BannerState.Offline)
                 bannerState(flowOf(false), flowOf(true)).toList() shouldBe listOf(BannerState.Offline)
-                bannerState(flowOf(true), flowOf(true)).toList() shouldBe listOf(BannerState.Waiting)
+                bannerState(flowOf(true), flowOf(true)).toList() shouldBe listOf(BannerState.None, BannerState.Waiting)
                 bannerState(flowOf(true), flowOf(false)).toList() shouldBe listOf(BannerState.None)
             }
         }
