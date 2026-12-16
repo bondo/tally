@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 295/302 (97%) | 7 |
+| M1 | Accounts and households | 296/302 (98%) | 6 |
 | M2 | Inventory lists | 104/156 (66%) | 52 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 295/302 done (97%), 7 open.
+**Progress:** 296/302 done (98%), 6 open.
 
 ### Tasks
 
@@ -416,7 +416,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
-| M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | in progress | M1-234, M1-235, M1-236 | implementer | [#971](https://github.com/bondo/tally/issues/971) |
+| M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | done | M1-234, M1-235, M1-236 | implementer |  |
 | M1-219 | Process&#58; align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, dec… | done | none | implementer |  |
 | M1-209 | Analysis&#58; orchestrator cost per hour against the handover point | done | M1-207 | implementer |  |
 | M1-199 | Regenerate gradle/verification-metadata.xml and drop stale entries | done | none | implementer |  |
@@ -434,11 +434,9 @@ flowchart LR
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n4["M1-237 Tooling: scripts/pr_size.py prints the … (in progress)"]:::progress
     n5["M1-238 Tooling: spawn_msg.py oneoff and desi… (in progress)"]:::progress
-    n6["M1-239 Tooling: scripts/usage_gate.py prints t… (in progress)"]:::progress
     n2 --> n0
     n4 --> n0
     n5 --> n0
-    n6 --> n0
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -987,5 +985,4 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#971](https://github.com/bondo/tally/issues/971): M1-239&#58; usage_gate.py prints the 7.7.1 decision
-- **task** M1-FU: waits on M1-240, M1-237, M1-238 +1
+- **task** M1-FU: waits on M1-240, M1-237, M1-238
