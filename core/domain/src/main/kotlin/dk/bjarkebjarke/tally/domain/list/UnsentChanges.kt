@@ -21,6 +21,7 @@ class UnsentChanges {
     val updates: StateFlow<Boolean> = state
 
     private val latest = HashMap<String, Boolean>()
+    private val detached = HashSet<String>() // kept pending entries of listeners that are gone
 
     val seen: Boolean get() = synchronized(latest) { latest.values.any { it } }
 
@@ -30,28 +31,41 @@ class UnsentChanges {
     ) {
         synchronized(latest) {
             latest[listener] = pending
+            detached.remove(listener) // it listens again, and its snapshots speak for it
             publish()
         }
     }
 
     /**
      * A detached listener keeps a pending write it saw: no later snapshot can report it sent, and the write stays in
-     * Firestore's queue (L19). One whose last snapshot had none no longer counts; [clear] forgets all.
+     * Firestore's queue (L19). One whose last snapshot had none no longer counts; [clear] forgets all. True when a
+     * pending write is kept: the caller then waits for Firestore to send it and calls [settle] (M2-35.1, R1-01).
      */
     fun detach(listener: String): Boolean {
         synchronized(latest) {
-            if (latest[listener] == false) latest.remove(listener)
+            val kept = latest[listener] == true
+            if (kept) detached.add(listener) else latest.remove(listener)
             publish()
-            return false // stub
+            return kept
         }
     }
 
-    /** Stub: the failing-test step. */
-    fun settle() = Unit
+    /**
+     * Firestore sent every write queued when the detached listeners left: what they kept is sent, so it no longer
+     * counts, for the banner or for the sign-out question. A listener that attached again is not dropped.
+     */
+    fun settle() {
+        synchronized(latest) {
+            detached.forEach { latest.remove(it) }
+            detached.clear()
+            publish()
+        }
+    }
 
     fun clear() {
         synchronized(latest) {
             latest.clear()
+            detached.clear()
             publish()
         }
     }

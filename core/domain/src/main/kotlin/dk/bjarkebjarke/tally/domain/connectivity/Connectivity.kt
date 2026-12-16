@@ -1,9 +1,12 @@
 package dk.bjarkebjarke.tally.domain.connectivity
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 
 /** Whether the phone can reach the server right now. Actions that need the server check it first (SYNC-03). */
 fun interface Connectivity {
@@ -28,9 +31,6 @@ fun interface ConnectivityUpdates {
     fun updates(): Flow<Boolean>
 }
 
-/** SYNC-01 (OQ-14): the offline banner shows exactly while the phone is offline; a repeated state is not repeated. */
-fun offlineBanner(online: Flow<Boolean>): Flow<Boolean> = online.map { !it }.distinctUntilChanged()
-
 /** SYNC-01 (M2-35.1): which bar shows, if any: [Offline] while offline, [Waiting] online with a change unsent. */
 enum class BannerState { None, Offline, Waiting }
 
@@ -39,22 +39,34 @@ fun interface BannerUpdates {
     fun updates(): Flow<BannerState>
 }
 
-/** Stub: the failing-test step. */
+/**
+ * How long a write may stay unsent online before the bar says so: online, every write is pending until the server
+ * answers, and a bar that comes and goes on each tap would move the rows (R1-02).
+ */
 const val WAITING_GRACE_MS = 2_500L
 
 /**
- * The bar stays until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06): offline always shows it, and
- * online it stays while [unsent] says a snapshot had a write not yet sent. A repeated state is not repeated.
+ * The bar stays until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06): offline always shows it at once,
+ * and online it stays while [unsent] says a snapshot had a write not yet sent for longer than [graceMs]. It goes at
+ * once when the write is sent. A repeated state is not repeated.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 fun bannerState(
     online: Flow<Boolean>,
     unsent: Flow<Boolean>,
     graceMs: Long = WAITING_GRACE_MS,
-): Flow<BannerState> =
-    combine(online, unsent.also { check(graceMs > 0) }) { on, waiting ->
+): Flow<BannerState> {
+    val waiting =
+        unsent
+            .transformLatest { pending ->
+                if (pending) delay(graceMs)
+                emit(pending)
+            }.onStart { emit(false) }
+    return combine(online, waiting) { on, stuck ->
         when {
             !on -> BannerState.Offline
-            waiting -> BannerState.Waiting
+            stuck -> BannerState.Waiting
             else -> BannerState.None
         }
     }.distinctUntilChanged()
+}

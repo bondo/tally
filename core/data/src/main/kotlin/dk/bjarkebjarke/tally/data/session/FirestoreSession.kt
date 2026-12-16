@@ -5,8 +5,11 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -66,6 +69,20 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     override fun unsentChangesSeen(): Boolean = unsent.seen
+
+    private val settling = CoroutineScope(SupervisorJob())
+
+    /**
+     * A listener is gone. A pending write it saw stays in Firestore's queue and counts as unsent (L19); once Firestore
+     * has sent every write queued now, it no longer does, or the offline bar would stay for ever (M2-35.1, R1-01). A
+     * failed wait (the user changed, the instance ended) keeps it: the sign-out question still asks.
+     */
+    internal fun detachUnsent(listener: String) {
+        if (!unsent.detach(listener)) return
+        settling.launch {
+            if (awaitPendingWrites()) unsent.settle()
+        }
+    }
 
     /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
     override fun updates(): Flow<Boolean> = unsent.updates

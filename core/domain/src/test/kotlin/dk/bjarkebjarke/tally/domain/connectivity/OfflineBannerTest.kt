@@ -20,34 +20,6 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class OfflineBannerTest :
     FunSpec({
-        test("the banner shows while offline and goes when online") {
-            offlineBanner(flowOf(true, false, true)).toList() shouldBe listOf(false, true, false)
-        }
-
-        test("a repeated state is not repeated") {
-            offlineBanner(flowOf(false, false, true, true, true, false)).toList() shouldBe listOf(true, false, true)
-        }
-
-        test("no connectivity report shows no banner") {
-            offlineBanner(flowOf()).toList() shouldBe emptyList()
-        }
-
-        test("the banner is the negation of online, with repeats dropped") {
-            checkAll(Arb.list(Arb.boolean(), 0..30)) { reports ->
-                val expected =
-                    reports.map { !it }.fold(emptyList<Boolean>()) { acc, v ->
-                        if (acc.lastOrNull() ==
-                            v
-                        ) {
-                            acc
-                        } else {
-                            acc + v
-                        }
-                    }
-                offlineBanner(flowOf(*reports.toTypedArray())).toList() shouldBe expected
-            }
-        }
-
         test("the fake reports its current state first, then each change") {
             runTest {
                 val fake = FakeConnectivity(online = false)

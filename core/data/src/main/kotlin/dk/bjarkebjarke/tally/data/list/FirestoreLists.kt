@@ -92,7 +92,7 @@ class FirestoreLists internal constructor(
                     session.firestore().collection(LISTS),
                 ).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
                     if (snap == null || error != null) {
-                        session.unsent.detach(key)
+                        session.detachUnsent(key)
                         trySend(emptyList())
                     } else {
                         session.unsent.report(key, snap.metadata.hasPendingWrites())
@@ -101,7 +101,7 @@ class FirestoreLists internal constructor(
                 }
             awaitClose {
                 registration.remove()
-                session.unsent.detach(key)
+                session.detachUnsent(key)
             }
         }
 
