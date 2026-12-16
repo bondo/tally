@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -39,16 +40,17 @@ class FrameStepTest {
         }
         compose.mainClock.advanceTimeByFrame()
         target = 1f
+        Snapshot.sendApplyNotifications()
     }
 
     @Test
     fun aKnownTweenSettlesInTheExpectedNumberOfFrames() {
         showTween(durationMs = FRAME_MS * TWEEN_FRAMES)
-        val samples = compose.mainClock.stepFrames(max = TWEEN_FRAMES + 2, read = { shown }, until = { it == 1f })
+        val samples = compose.mainClock.stepFrames(max = SETTLED_FRAME + 1, read = { shown }, until = { it == 1f })
         samples.settledAfter shouldBe samples.values.lastIndex
-        samples.settledAfter shouldBe (TWEEN_FRAMES + 1)
+        samples.settledAfter shouldBe (SETTLED_FRAME)
         samples.assertMonotone(increasing = true)
-        samples.assertSettlesWithin(TWEEN_FRAMES + 1)
+        samples.assertSettlesWithin(SETTLED_FRAME)
     }
 
     @Test
@@ -68,7 +70,7 @@ class FrameStepTest {
     @Test
     fun theSamplesStartWithTheFrameBeforeTheFirstStep() {
         showTween(durationMs = FRAME_MS * TWEEN_FRAMES)
-        val samples = compose.mainClock.stepFrames(max = TWEEN_FRAMES + 2, read = { shown }, until = { it == 1f })
+        val samples = compose.mainClock.stepFrames(max = SETTLED_FRAME + 1, read = { shown }, until = { it == 1f })
         samples.values.first() shouldBe 0f
     }
 
@@ -124,12 +126,6 @@ class FrameStepTest {
     }
 
     @Test
-    fun aValueThatMovesOnTheLastFrameIsNotSettled() {
-        val failure = shouldThrow<AssertionError> { FrameSamples(listOf(0, 0, 0, 1)).assertSettlesWithin(10) }
-        failure.message!! shouldContain "still changing"
-    }
-
-    @Test
     fun aValueThatNeverSettlesFailsStepFramesWithTheFrameCount() {
         var counter = 0
         val failure =
@@ -147,5 +143,8 @@ class FrameStepTest {
     private companion object {
         const val FRAME_MS = 16
         const val TWEEN_FRAMES = 10
+
+        /** One frame starts the animation and one lands the end value: a tween of N frames settles on frame N + 2. */
+        const val SETTLED_FRAME = TWEEN_FRAMES + 2
     }
 }

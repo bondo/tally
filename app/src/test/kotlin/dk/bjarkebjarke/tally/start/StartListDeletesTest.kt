@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.framestep.stepFrames
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
@@ -162,9 +163,9 @@ class StartListDeletesTest {
         try {
             compose.mainClock.autoAdvance = false
             startViewModel(StartListDeletes(lists, atOnce))
-            var frames = 0
-            while (composed.lastOrNull() != StartUiState.Ready(StartStep.Home) && frames++ < MAX_FRAMES) {
-                compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.stepFrames(MAX_FRAMES, { composed.lastOrNull() }) {
+                it ==
+                    StartUiState.Ready(StartStep.Home)
             }
             composed.last() shouldBe StartUiState.Ready(StartStep.Home)
             runs shouldBe emptyList()
