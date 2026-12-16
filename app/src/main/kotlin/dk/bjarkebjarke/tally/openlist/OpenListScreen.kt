@@ -33,6 +33,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -300,7 +301,7 @@ private fun Header(
             state.onlyMissing,
             { onShowOnlyMissing(!state.onlyMissing) },
             { Text(stringResource(R.string.open_list_show_only_missing)) },
-            Modifier.padding(top = Spacing.s),
+            Modifier.padding(top = Spacing.s).minimumInteractiveComponentSize(),
             leadingIcon =
                 if (state.onlyMissing) {
                     { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SummaryIconSize)) }

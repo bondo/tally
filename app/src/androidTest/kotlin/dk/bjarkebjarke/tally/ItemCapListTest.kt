@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
@@ -144,7 +148,8 @@ class ItemCapListTest {
         compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
         val nameField = hasSetTextAction() and hasText(context.getString(R.string.item_sheet_name))
         compose.onNode(nameField).performTextInput(NEW)
-        compose.onNodeWithText(context.getString(R.string.item_sheet_add), useUnmergedTree = true).performClick()
+        // The keyboard action of the name field is Add: no button hunt in a sheet that may be cut off.
+        compose.onNode(nameField).performImeAction()
 
         waitForText(context.getString(R.string.item_sheet_full))
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -163,8 +168,19 @@ class ItemCapListTest {
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
-    private fun waitForText(text: String) =
-        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitForText(text: String) {
+        try {
+            compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+        } catch (expected: ComposeTimeoutException) {
+            val texts =
+                compose
+                    .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .take(DUMP_TEXTS)
+                    .map { it.config[SemanticsProperties.Text].joinToString("/") }
+            throw AssertionError("Timed out waiting for \"$text\". Texts on screen: $texts", expected)
+        }
+    }
 
     private fun progress(k: Int) = context.getString(R.string.lists_progress, k, ITEM_CAP)
 
@@ -267,6 +283,7 @@ class ItemCapListTest {
         const val WAIT_MS = 15_000L
         const val LOAD_MS = 90_000L
         const val LOG_CHARS = 600
+        const val DUMP_TEXTS = 25
         const val NEW = "One too many"
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.
