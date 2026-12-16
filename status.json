@@ -1,8 +1,8 @@
 {
-  "blockers": 8,
+  "blockers": 9,
   "current_milestone": "M1",
-  "followups": 118,
-  "generated_at": "2026-12-16T11:08:52Z",
+  "followups": 119,
+  "generated_at": "2026-12-16T12:14:08Z",
   "milestones": [
     {
       "done": 28,
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 9
+  "owner_queue": 11
 }

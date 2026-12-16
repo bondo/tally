@@ -519,7 +519,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | done | M2-30.2, M2-34.1 | implementer |  |
 | M2-34.1 | Share and stop sharing&#58; view model and the open list's household and creator state (VIS-02, VIS-0… | done | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | done | M2-31 | implementer |  |
-| M2-35.1 | Offline banner 2&#58; keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06) | ready | M2-35 | implementer |  |
+| M2-35.1 | Offline banner 2&#58; keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06) | in progress | M2-35 | implementer | [#982](https://github.com/bondo/tally/issues/982) |
 | M2-35.2 | Offline banner 3&#58; the open-list banner through MainActivity (SYNC-01) | done | M2-35 | implementer |  |
 | M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
 | M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | done | M2-50 | implementer |  |
@@ -592,7 +592,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
 | M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | done | none | implementer |  |
-| M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | ready | M2-94.1, M2-94.2 | implementer |  |
+| M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | in progress | M2-94.1, M2-94.2 | implementer | [#981](https://github.com/bondo/tally/issues/981) |
 | M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | ready | M2-94.1 | implementer |  |
 | M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | blocked | M2-94.4 | implementer |  |
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | blocked | M2-94.3 | implementer |  |
@@ -616,7 +616,7 @@ flowchart LR
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-20.4.2 Data: items 2, after a denied item w… (in progress)"]:::progress
     n3["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
-    n4["M2-35.1 Offline banner 2: keep the bar until th… (ready)"]:::ready
+    n4["M2-35.1 Offline banner 2: keep the bar until th… (in progress)"]:::progress
     n5["M2-50.1 Flow tests 1d: sign-up smoke through … (ready)"]:::ready
     n6["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
     n7["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
@@ -658,7 +658,7 @@ flowchart LR
     n43["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n44["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n45["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n46["M2-94.3 Lists screen holds its order through th… (ready)"]:::ready
+    n46["M2-94.3 Lists screen holds its order through th… (in progress)"]:::progress
     n47["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
     n48["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
     n49["M2-94.6 Open list holds its order through the o… (blocked)"]:::blocked
@@ -974,3 +974,4 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#978](https://github.com/bondo/tally/issues/978): M2-93.1&#58; one shared item sheet so the add sheet rises with the keyboard (bug #958, step 1)
