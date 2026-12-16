@@ -12,6 +12,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
@@ -144,11 +145,8 @@ class Items(unittest.TestCase):
         with self.assertRaises(gh_pages.PageError):  # a files list shorter than changed_files is never counted as small
             facts(world(**{f"repos/{REPO}/pulls/7": dict(world()[f"repos/{REPO}/pulls/7"], changed_files=9)}))
 
-    def test_size_excludes_match_guards_sh(self):
-        text = (Path(__file__).resolve().parent / "guards.sh").read_text(encoding="utf-8")
-        m = re.search(r'git diff --numstat "\$MB" HEAD -- \. (.*?)\|', text, re.S)
-        self.assertTrue(m, "the diff size line of guards.sh moved: update this test and SIZE_EXCLUDES together")
-        self.assertEqual(set(re.findall(r"':!([^']+)'", m.group(1))), set(approve_facts.SIZE_EXCLUDES))
+    def test_size_excludes_are_pr_sizes(self):  # the one pathspec (M1-237): pr_size.py, which guards.sh runs
+        self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)
 
     def test_test_first(self):
         code_first = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},

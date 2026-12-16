@@ -217,13 +217,13 @@ class BranchModeTest(Base):
             self.assertEqual((code, out), (1, ""), extra)
             self.assertIn("PROBLEM", err)
 
-    def test_the_foreign_commit_check_works_before_a_pr_exists(self):
-        """R1-01: the block must not send a branch without a PR to an API commit list that does not exist yet."""
-        cmd = 'git log origin/main..origin/m1/nine-9 --format="%ae %ce"'
+    def test_the_foreign_commit_check_is_the_pre_push_hooks_not_a_hand_check(self):
+        """M1-237: the block names the hook (scripts/pr_size.py --foreign), which works before a PR exists, and drops the hand-run git log."""
         for out in (self.spawn_branch("--branch", "m1/nine-9", *ARGS)[1], self.spawn(*ARGS)[1]):
-            self.assertIn(cmd, out)
-            self.assertIn("the PR commit list once a PR exists", out)
-            self.assertIn("if any, stop and report", out)
+            self.assertIn("the pre-push hook runs the §7.6 item 2(e) check", out)
+            self.assertIn("scripts/pr_size.py --foreign", out)
+            self.assertIn("if it refuses, stop and report", out)
+            self.assertNotIn("git log origin/main", out)
 
     def test_an_existing_row_title_still_comes_from_tasks_toml(self):
         _, out, _ = self.spawn_branch("--branch", "m1/new-201", *ARGS)
