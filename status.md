@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 297/302 (98%) | 5 |
+| M1 | Accounts and households | 298/302 (98%) | 4 |
 | M2 | Inventory lists | 106/156 (67%) | 50 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 297/302 done (98%), 5 open.
+**Progress:** 298/302 done (98%), 4 open.
 
 ### Tasks
 
@@ -401,7 +401,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
 | M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
-| M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | in progress | M1-234, M1-235, M1-236 | implementer | [#974](https://github.com/bondo/tally/issues/974) |
+| M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | done | M1-234, M1-235, M1-236 | implementer |  |
 | M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | done | M1-224 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
@@ -431,10 +431,8 @@ flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n3["M1-237 Tooling: scripts/pr_size.py prints the … (in progress)"]:::progress
-    n4["M1-238 Tooling: spawn_msg.py oneoff and desi… (in progress)"]:::progress
+    n3["M1-238 Tooling: spawn_msg.py oneoff and desi… (in progress)"]:::progress
     n3 --> n0
-    n4 --> n0
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -978,4 +976,4 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **task** M1-FU: waits on M1-237, M1-238
+- **task** M1-FU: waits on M1-238
