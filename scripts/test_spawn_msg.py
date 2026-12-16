@@ -1071,7 +1071,8 @@ class ProfileTest(Base):
         self.assertIn("model=opus effort=high environment=normal tags=role:design-reviewer,pr:7,round:D1", out)
 
     def test_a_profile_is_never_part_of_a_message(self):
-        code, out, _ = run("implementer", "--branch", "b", "--task", "M2-5", "--inputs", "x", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"))
+        tasks = str(self.dir / "tasks.toml")
+        code, out, _ = run("implementer", "--branch", "b", "--task", "M2-5", "--inputs", "x", "--orchestrator", ORCH, "--tasks-toml", tasks)
         self.assertEqual(code, 0)
         self.assertNotIn("profile:", out)
 

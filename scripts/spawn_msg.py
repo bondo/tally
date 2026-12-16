@@ -66,7 +66,7 @@ import repo_slug  # noqa: E402  # justified: must follow the sys.path insert abo
 FetchError = orch_wake.FetchError
 SECTION = {"implementer": "8.2", "reviewer": "8.3", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
 ROLES = ROOT / "agents" / "roles.yaml"
-PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1: the process files
+PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
 TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env\b|TALLY_TASK=tooling", re.I)
 NOTES_PROFILE_RE = re.compile(r"\bProfile (implementer-sonnet|implementer)\b")
 HANDLE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
@@ -327,7 +327,8 @@ def design(a, dest):
     v = build("reviewer", dest, a)
     return {
         "pr": v["pr"], "round": v["round"], "base_sha": v["base_sha"], "head_sha": v["head_sha"], "orchestrator_session": a.orchestrator,
-        "ids with one line each or none": v["ids with one line each"], "owner_handle": a.owner_handle, "collaborator_handle or none": a.collaborator_handle, "collaborator_handle": a.collaborator_handle,
+        "ids with one line each or none": v["ids with one line each"], "owner_handle": a.owner_handle,
+        "collaborator_handle or none": a.collaborator_handle, "collaborator_handle": a.collaborator_handle,
     }
 
 
@@ -369,7 +370,10 @@ def pick_environment(notes, paths):
 
 def approver_profile(paths_per_pr):
     """`approver-sonnet` only when docs/tasks.toml is the only owner-only path of every PR (owner decision 7254118509 item 4, 7368963250 item 2)."""
-    only_tasks = bool(paths_per_pr) and all({p for p in paths if p == merge_ready.TASKS_TOML or merge_ready.owner_only(p)} == {merge_ready.TASKS_TOML} for paths in paths_per_pr)
+    def owner_only(paths):
+        return {p for p in paths if p == merge_ready.TASKS_TOML or merge_ready.owner_only(p)}
+
+    only_tasks = bool(paths_per_pr) and all(owner_only(paths) == {merge_ready.TASKS_TOML} for paths in paths_per_pr)
     return "approver-sonnet" if only_tasks else "approver"
 
 
@@ -400,9 +404,7 @@ def profile_line(a, dest, values):
         tags = [f"role:{name}", f"pr:{values['pr']}", f"round:D{values['round']}"]
     else:
         raise Problem(f"--profile is not supported for the {a.role}")
-    if a.role == "design" and dest is not None and not paths:
-        paths = changed_paths(dest)
-    elif a.role == "implementer" and dest is not None and not paths:
+    if a.role in ("design", "implementer") and dest is not None and not paths:
         paths = changed_paths(dest)
     env, why = pick_environment(notes, paths)
     spec = read_profile(a, name)
