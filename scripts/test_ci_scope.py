@@ -270,6 +270,11 @@ def pit_job_problems(text):
     return problems
 
 
+def check_name_problems(texts):
+    """Stand-ins for a required check: `texts` maps a workflow file name to its text; returns messages (issue #297)."""
+    return []
+
+
 def wiring_problems(text):
     """What is wrong with a ci.yml text, as a list of messages (empty when the wiring is right)."""
     problems = pit_history_problems(text)
@@ -342,6 +347,57 @@ def verify_problems(verify):
         for _job, cmd, _source in CI_STEPS
         if not any(re.fullmatch(rf"step \S+ {re.escape(cmd)}", ln) for ln in lines)
     ]
+
+
+class CheckNameStandIns(unittest.TestCase):
+    """Issue #297: no job other than the canonical one may carry the check name of a required job, in any workflow file."""
+
+    def texts(self):
+        return {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))}
+
+    def test_real_workflows_have_no_stand_in(self):
+        self.assertEqual(check_name_problems(self.texts()), [])
+
+    def test_the_required_jobs_are_canonical_in_ci_yml(self):
+        texts = self.texts()
+        for name in REQUIRED_JOBS:
+            self.assertIn(name, job_names(texts["ci.yml"]), name)
+
+    def with_job(self, file, job):
+        texts = self.texts()
+        if file in texts:
+            texts[file] = texts[file].rstrip("\n") + "\n\n" + job
+        else:
+            texts[file] = "name: other\non: push\njobs:\n" + job
+        return texts
+
+    def test_a_second_job_with_a_required_check_name_is_flagged(self):
+        step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+        for name in REQUIRED_JOBS:
+            for label, file, job in (
+                ("same file, name override", "ci.yml", f"  {name}-api35:\n    name: {name}\n    needs: [{name}]\n    if: always()\n{step}"),
+                ("same file, quoted name", "ci.yml", f"  copy:\n    name: \"{name}\"\n{step}"),
+                ("same file, single-quoted name with comment", "ci.yml", f"  copy:\n    name: '{name}'  # stand-in\n{step}"),
+                ("other file, same id and name", "extra.yml", f"  {name}:\n    name: {name}\n{step}"),
+                ("other file, unnamed job with the id", "extra.yml", f"  {name}:\n{step}"),
+                ("existing other file", "pages.yml", f"  {name}:\n    name: {name}\n{step}"),
+            ):
+                with self.subTest(name=name, case=label):
+                    got = check_name_problems(self.with_job(file, job))
+                    self.assertEqual(len(got), 1, got)
+                    self.assertIn(f"check name {name}", got[0])
+
+    def test_unrelated_names_and_the_canonical_job_pass(self):
+        step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+        for file, job in (("ci.yml", f"  extra:\n    name: extra\n{step}"), ("extra.yml", f"  uiish:\n    name: ui-like\n{step}"),
+                          ("extra.yml", f"  build:\n{step}")):
+            self.assertEqual(check_name_problems(self.with_job(file, job)), [], (file, job))
+
+    def test_a_canonical_job_that_lost_its_name_is_flagged(self):
+        texts = self.texts()
+        self.assertIn("    name: ui\n", texts["ci.yml"])
+        texts["ci.yml"] = texts["ci.yml"].replace("    name: ui\n", "    name: ui-renamed\n", 1)
+        self.assertTrue(any("ui" in p for p in check_name_problems(texts)))
 
 
 class CiWiring(unittest.TestCase):
