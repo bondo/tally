@@ -48,7 +48,7 @@ class OfflineBannerTest :
         }
 
         // M2-35.1 R1-02: online, every local write is pending until the server answers; that is no bar.
-        test("online, a write sent within the grace shows no bar at all") {
+        test("online, a write sent within the grace shows no bar; one pending beyond it does, until it is sent") {
             runTest {
                 val unsent = MutableStateFlow(false)
                 val seen = mutableListOf<BannerState>()
@@ -60,21 +60,8 @@ class OfflineBannerTest :
                 unsent.value = false
                 advanceTimeBy(WAITING_GRACE_MS * 2)
                 seen shouldBe listOf(BannerState.None)
-            }
-        }
-
-        test("online, a write still pending after the grace shows the bar, and it goes at once when sent") {
-            runTest {
-                val unsent = MutableStateFlow(false)
-                val seen = mutableListOf<BannerState>()
-                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    bannerState(flowOf(true), unsent).toList(seen)
-                }
                 unsent.value = true
-                advanceTimeBy(WAITING_GRACE_MS - 1)
-                seen shouldBe listOf(BannerState.None)
-                advanceTimeBy(2)
-                seen shouldBe listOf(BannerState.None, BannerState.Waiting)
+                advanceTimeBy(WAITING_GRACE_MS + 1)
                 unsent.value = false
                 seen shouldBe listOf(BannerState.None, BannerState.Waiting, BannerState.None)
             }

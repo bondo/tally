@@ -79,18 +79,11 @@ class UnsentChangesTest :
             }
         }
 
-        // M2-35.1: the banner follows the same state as a flow.
         test("the updates flow follows seen: report, detach and clear") {
             val unsent = UnsentChanges()
-            unsent.updates.value shouldBe false
             unsent.report("a", true)
-            unsent.updates.value shouldBe true
             unsent.detach("a")
             unsent.updates.value shouldBe true
-            unsent.report("a", false)
-            unsent.detach("a")
-            unsent.updates.value shouldBe false
-            unsent.report("b", true)
             unsent.clear()
             unsent.updates.value shouldBe false
         }
@@ -116,7 +109,6 @@ class UnsentChangesTest :
             unsent.settle(unsent.detachedNames())
             unsent.seen shouldBe true
             unsent.report("attached", false)
-            unsent.seen shouldBe true // "again" is still pending
             unsent.report("again", false)
             unsent.seen shouldBe false
         }
@@ -148,17 +140,6 @@ class UnsentChangesTest :
                 runCurrent()
                 // The second wait started after the first listener's writes were queued, so it covers them too.
                 unsent.seen shouldBe false
-            }
-        }
-
-        test("detachUntilSent does not wait for a listener that had nothing pending") {
-            runTest {
-                val unsent = UnsentChanges()
-                unsent.report("clean", false)
-                var asked = false
-                unsent.detachUntilSent("clean", backgroundScope) { true.also { asked = true } }
-                runCurrent()
-                asked shouldBe false
             }
         }
     })

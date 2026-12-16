@@ -39,9 +39,8 @@ class UnsentChanges {
     }
 
     /**
-     * A detached listener keeps a pending write it saw: no later snapshot can report it sent, and the write stays in
-     * Firestore's queue (L19). One whose last snapshot had none no longer counts; [clear] forgets all. True when a
-     * pending write is kept: the caller then waits for Firestore to send it and calls [settle] (M2-35.1, R1-01).
+     * A detached listener keeps a pending write it saw: no later snapshot can report it sent (L19). One whose last
+     * snapshot had none no longer counts; [clear] forgets all. True when a write is kept: then [settle] it when sent.
      */
     fun detach(listener: String): Boolean {
         synchronized(latest) {
@@ -55,10 +54,7 @@ class UnsentChanges {
     /** The listeners that left with a pending write kept: what a wait started now covers (R2-07). */
     fun detachedNames(): Set<String> = synchronized(latest) { detached.toSet() }
 
-    /**
-     * Firestore sent the writes queued when [names] had left: what they kept is sent, so it no longer counts, for the
-     * banner or for the sign-out question. A listener that attached again, or left later, is not dropped.
-     */
+    /** Firestore sent what [names] kept: it no longer counts. A listener that attached again or left later stays. */
     fun settle(names: Set<String>) {
         synchronized(latest) {
             names.filter { it in detached }.forEach {
