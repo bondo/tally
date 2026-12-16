@@ -908,5 +908,282 @@ class TemplateTest(Base):
         self.assertNotIn("You are its only writer", source)
 
 
+PROFILE_TOML = TASKS_TOML + '''
+[[task]]
+id = "M1-40"
+title = "Tooling: forty"
+milestone = "M1"
+status = "todo"
+notes = "Environment: tooling. Profile implementer-sonnet."
+
+[[task]]
+id = "M1-41"
+title = "Tooling: forty-one"
+milestone = "M1"
+status = "todo"
+notes = "Environment: normal. Profile implementer."
+
+[[task]]
+id = "M2-5"
+title = "Strings"
+milestone = "M2"
+status = "todo"
+notes = "Strings only."
+'''
+
+
+class OneoffTest(Base):
+    def oneoff(self, *extra):
+        return run("oneoff", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), *extra)
+
+    def test_fills_the_one_off_message(self):
+        code, out, err = self.oneoff("--role", "planner", "--task", "M1-9", "--branch", "m1/nine-9", "--inputs", "docs/PLAN.md 3")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("You are a fresh-context planner for Tally (bondo/tally). Task M1-9: Tooling: the nine.", out)
+        self.assertIn("Inputs: docs/PLAN.md 3. Push only to m1/nine-9;", out)
+        self.assertIn(f"Orchestrator session: {ORCH}.", out)
+        self.assertIn("never your task: none\n", out)
+        self.assertNotRegex(out, r"[{}]")
+
+    def test_bad_inputs_are_errors(self):
+        for extra in (("--role", "planner", "--task", "M1-999", "--branch", "b", "--inputs", "x"),
+                      ("--role", "planner", "--task", "M1-9", "--branch", "b c", "--inputs", "x"),
+                      ("--role", "planner", "--task", "M1-9", "--branch", "b"),
+                      ("--task", "M1-9", "--branch", "b", "--inputs", "x"),
+                      ("--role", "nobody", "--task", "M1-9", "--branch", "b", "--inputs", "x")):
+            code, out, err = self.oneoff(*extra)
+            self.assertEqual((code, out), (1, ""), extra)
+            self.assertIn("PROBLEM", err)
+
+    def test_an_unknown_placeholder_in_the_block_is_an_error(self):
+        doc = self.dir / "doc.md"
+        doc.write_text("### 8.4 One-off\n\n```\nTask {task id} {surprise}\n```\n", encoding="utf-8")
+        code, out, err = self.oneoff("--role", "planner", "--task", "M1-9", "--branch", "b", "--inputs", "x", "--doc", str(doc))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("surprise", err)
+
+    def test_a_pr_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.oneoff("--role", "planner", "--task", "M1-9", "--branch", "b", "--inputs", "x", "--pr", "3")
+
+
+class DesignTest(Base):
+    def design(self, *extra, comments=(), handles=("--owner-handle", "bondo")):
+        write_review_dir(self.dir, comments)
+        return run("design", "--offline", str(self.dir), "--orchestrator", ORCH, *handles, *extra)
+
+    def test_fills_the_design_reviewer_message(self):
+        code, out, err = self.design()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn(f"Role: agents/prompts/design-reviewer.md. PR #7, round 1, range {BASE}..{HEAD}.", out)
+        self.assertIn("Open findings to re-check: none.", out)
+        self.assertIn("owner_handle: bondo. collaborator_handle: none.", out)
+        self.assertIn(f"Orchestrator session: {ORCH}.", out)
+        self.assertNotRegex(out, r"[{}]")
+
+    def test_the_round_follows_the_history_and_the_collaborator_handle_is_passed(self):
+        found = [finding("D1", title="Contrast too low")]
+        code, out, err = self.design("--collaborator-handle", "pal", comments=[comment(11, 1, findings=found, head=MID)])
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("round 2", out)
+        self.assertIn("D1 Contrast too low", out)
+        self.assertIn("collaborator_handle: pal.", out)
+
+    def test_a_missing_or_unsafe_handle_is_an_error(self):
+        for handles, extra in (((), ()), (("--owner-handle", "bo ndo"), ()), (("--owner-handle", "@bondo"), ()),
+                               (("--owner-handle", "bondo"), ("--collaborator-handle", "x y"))):
+            code, out, err = self.design(*extra, handles=handles)
+            self.assertEqual((code, out), (1, ""), (handles, extra))
+            self.assertIn("PROBLEM", err)
+
+    def test_a_branch_is_refused(self):
+        with self.assertRaises(SystemExit):
+            run("design", "--branch", "b", "--orchestrator", ORCH, "--owner-handle", "bondo")
+
+
+class EnvironmentTest(unittest.TestCase):
+    def test_notes_naming_tooling_pick_tooling(self):
+        for notes in ("Environment: tooling. About 200 lines", "x. Tooling env, owner merge (.github/)", "set TALLY_TASK=tooling"):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "tooling", notes)
+
+    def test_notes_that_do_not_name_tooling_pick_normal(self):
+        for notes in ("Strings only.", "Environment: normal. Tooling is out of scope here", ""):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "normal", notes)
+
+    def test_a_process_file_path_forces_tooling_over_the_notes(self):
+        for path in ("agents/prompts/x.md", ".claude/settings.json", ".github/workflows/ci.yml", ".githooks/pre-commit", "scripts/guards.sh",
+                     "scripts/hooks/a.py", "CLAUDE.md", "REVIEW.md"):
+            env, why = spawn_msg.pick_environment(["Environment: normal"], ["app/Main.kt", path])
+            self.assertEqual(env, "tooling", path)
+            self.assertIn(path, why)
+
+    def test_other_paths_do_not(self):
+        for path in ("scripts/spawn_msg.py", "docs/ORCHESTRATION.md", "agents_notes.md", "myscripts/hooks/a.py", "app/src/main/kotlin/A.kt"):
+            self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
+
+
+class ApproverProfileTest(unittest.TestCase):
+    def test_sonnet_only_when_tasks_toml_is_the_only_owner_only_path_in_every_pr(self):
+        tasks = ["docs/tasks.toml"]
+        self.assertEqual(spawn_msg.approver_profile([tasks]), "approver-sonnet")
+        self.assertEqual(spawn_msg.approver_profile([tasks, [*tasks, "app/src/main/kotlin/dk/bjarkebjarke/tally/A.kt"]]), "approver-sonnet")
+        self.assertEqual(spawn_msg.approver_profile([tasks, tasks]), "approver-sonnet")
+
+    def test_any_other_owner_only_path_or_none_at_all_keeps_opus(self):
+        tasks = ["docs/tasks.toml"]
+        self.assertEqual(spawn_msg.approver_profile([[*tasks, "CLAUDE.md"]]), "approver")
+        self.assertEqual(spawn_msg.approver_profile([tasks, ["agents/roles.yaml"]]), "approver")
+        self.assertEqual(spawn_msg.approver_profile([["app/src/main/kotlin/dk/bjarkebjarke/tally/A.kt"]]), "approver")
+        self.assertEqual(spawn_msg.approver_profile([]), "approver")
+
+
+class ProfileTest(Base):
+    def setUp(self):
+        super().setUp()
+        (self.dir / "tasks.toml").write_text(PROFILE_TOML, encoding="utf-8")
+
+    def profile(self, *extra, role="implementer"):
+        return run(role, "--profile", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), *extra)
+
+    def test_a_tooling_task_gets_sonnet_high_in_the_tooling_environment_with_tags(self):
+        code, out, err = self.profile("--branch", "m1/forty-40", "--task", "M1-40", "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(out, "profile: implementer-sonnet model=sonnet effort=high environment=tooling "
+                              "tags=tally:M1,role:implementer,batch:M1-40,task:M1-40\n")
+
+    def test_the_profile_named_in_the_notes_is_used_and_a_changed_path_forces_tooling(self):
+        code, out, _ = self.profile("--branch", "b", "--task", "M1-41", "--inputs", "x", "--changed-path", ".github/workflows/ci.yml")
+        self.assertEqual(code, 0)
+        self.assertIn("profile: implementer model=opus effort=high environment=tooling", out)
+
+    def test_the_default_is_sonnet_medium_normal(self):
+        code, out, _ = self.profile("--branch", "b", "--task", "M2-5", "--inputs", "x")
+        self.assertEqual(code, 0)
+        self.assertIn("profile: implementer-sonnet model=sonnet effort=medium environment=normal tags=tally:M2,role:implementer,batch:M2-5,task:M2-5", out)
+
+    def test_oneoff_and_design_profiles(self):
+        code, out, _ = self.profile("--role", "retro", "--branch", "b", "--task", "M2-5", "--inputs", "x", role="oneoff")
+        self.assertEqual(code, 0)
+        self.assertIn("model=opus effort=high environment=normal tags=tally:M2,role:retro,task:M2-5", out)
+        write_review_dir(self.dir)
+        code, out, _ = run("design", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--owner-handle", "bondo")
+        self.assertEqual(code, 0)
+        self.assertIn("model=opus effort=high environment=normal tags=tally:M1,role:design-reviewer,pr:7,round:D1", out)
+
+    def test_a_profile_is_never_part_of_a_message(self):
+        tasks = str(self.dir / "tasks.toml")
+        code, out, _ = run("implementer", "--branch", "b", "--task", "M2-5", "--inputs", "x", "--orchestrator", ORCH, "--tasks-toml", tasks)
+        self.assertEqual(code, 0)
+        self.assertNotIn("profile:", out)
+
+    def test_a_role_missing_from_roles_yaml_is_an_error(self):
+        roles = self.dir / "roles.yaml"
+        roles.write_text("roles:\n  planner:\n    model: opus\n    effort: high\n", encoding="utf-8")
+        code, out, err = self.profile("--branch", "b", "--task", "M2-5", "--inputs", "x", "--roles", str(roles))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("implementer-sonnet", err)
+
+    def test_the_real_roles_file_has_every_profile_the_script_can_pick(self):
+        roles = spawn_msg.read_roles(spawn_msg.ROLES)
+        for name in ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro"):
+            self.assertIn(name, roles)
+            self.assertEqual(set(roles[name]), {"model", "effort"})
+
+
+class ProfileTagsTest(Base):
+    """R1-01 to R1-04 of round 1: every profile line has a tally:* tag and the PR's number, and the new CLI paths and refusals are tested end to end."""
+
+    def setUp(self):
+        super().setUp()
+        (self.dir / "tasks.toml").write_text(PROFILE_TOML, encoding="utf-8")
+
+    def tags(self, out):
+        self.assertEqual(out.count("\n"), 1, out)
+        tags = out.split(" tags=")[1].strip().split(",")
+        self.assertNotIn("", tags)
+        self.assertTrue(any(t.startswith("tally:") for t in tags), out)
+        return tags
+
+    def run_offline(self, role, *extra, patch=STATUS_PATCH, files=None):
+        write_review_dir(self.dir, patch=patch, files=files)
+        return run(role, "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), *extra)
+
+    def test_design_and_approver_take_tally_from_the_tasks_the_pr_marks_done_else_process(self):
+        code, out, _ = self.run_offline("design", "--owner-handle", "bondo")
+        self.assertEqual((code, self.tags(out)), (0, ["tally:M1", "role:design-reviewer", "pr:7", "round:D1"]))
+        code, out, _ = self.run_offline("approver", "--changed-path", "docs/tasks.toml")
+        self.assertEqual((code, self.tags(out)), (0, ["tally:M1", "role:approver", "pr:7"]))
+        other = [{"filename": "docs/other.md", "patch": "@@ -1 +1 @@\n-a\n+b\n"}]
+        code, out, _ = self.run_offline("approver", files=other)
+        self.assertEqual((code, self.tags(out)), (0, ["tally:process", "role:approver", "pr:7"]))
+
+    def test_a_new_task_id_without_a_row_takes_its_milestone_prefix(self):
+        code, out, err = run("implementer", "--profile", "--branch", "m1/new-777", "--task", "M1-777", "--title", "A new one", "--inputs", "x",
+                             "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"))
+        self.assertEqual((code, err, self.tags(out)), (0, "", ["tally:M1", "role:implementer", "batch:M1-777", "task:M1-777"]))
+
+    def test_an_offline_implementer_profile_has_the_pr_tag(self):
+        code, out, _ = self.run_offline("implementer", "--task", "M1-40", "--inputs", "x")
+        self.assertEqual((code, self.tags(out)), (0, ["tally:M1", "role:implementer", "pr:7", "batch:M1-40", "task:M1-40"]))
+
+    def test_oneoff_implementer_is_picked_like_an_implementer(self):
+        code, out, _ = run("oneoff", "--profile", "--role", "implementer", "--branch", "b", "--task", "M1-40", "--inputs", "x", "--orchestrator", ORCH,
+                           "--tasks-toml", str(self.dir / "tasks.toml"))
+        self.assertEqual(code, 0)
+        self.assertIn("profile: implementer-sonnet model=sonnet effort=high environment=tooling", out)
+
+    def fake_fetch(self, dest, run_, slug, number):
+        write_review_dir(dest, files=[{"filename": "docs/tasks.toml", "patch": STATUS_PATCH}, *self.extra_files.get(number, [])],
+                         **{"pr.json": json.dumps({**pr_json(), "number": number})})
+
+    def batch(self, *numbers, extra_files=None):
+        self.extra_files = extra_files or {}
+        with mock.patch.object(spawn_msg, "fetch", self.fake_fetch), mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="o/r"), \
+                mock.patch.object(spawn_msg.orch_wake, "make_runner", return_value=None):
+            args = [x for n in numbers for x in ("--pr", str(n))]
+            return run("approver", "--profile", *args, "--orchestrator", ORCH)
+
+    def test_approver_batch_is_sonnet_only_when_every_pr_is_tasks_toml_only(self):
+        code, out, err = self.batch(7, 8)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("profile: approver-sonnet model=sonnet effort=medium environment=normal", out)
+        self.assertEqual(self.tags(out), ["tally:M1", "role:approver", "pr:7", "pr:8"])
+        code, out, _ = self.batch(7, 8, extra_files={8: [{"filename": "CLAUDE.md", "patch": "@@ -1 +1 @@\n-a\n+b\n"}]})
+        self.assertIn("profile: approver model=opus effort=high", out)
+
+    def refusal(self, *argv):
+        err = io.StringIO()
+        with redirect_stderr(err), redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            spawn_msg.main(list(argv))
+        return caught.exception.code, err.getvalue()
+
+    def test_the_new_refusals_exit_2_with_their_own_text(self):
+        base = ("--orchestrator", ORCH, "--offline", str(self.dir))
+        write_review_dir(self.dir)
+        role_argv = ("implementer", "--role", "planner", "--branch", "b", "--task", "M1-9", "--inputs", "x", "--orchestrator", ORCH)
+        for argv, text in ((role_argv, "--role is for oneoff only"),
+                           (("approver", *base, "--owner-handle", "bondo"), "for design only"),
+                           (("implementer", *base, "--collaborator-handle", "x"), "for design only"),
+                           (("reviewer", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only"),
+                           (("approver", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only")):
+            code, err = self.refusal(*argv)
+            self.assertEqual(code, 2, argv)
+            self.assertIn(text, err, argv)
+        code, out, err = run("reviewer", "--profile", *base)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("not supported", err)
+
+    def test_an_offline_approver_dir_without_files_json_still_gives_a_profile_with_changed_path(self):
+        for name in ("pr.json", "comments.json"):
+            (self.dir / name).write_text(json.dumps(pr_json() if name == "pr.json" else []), encoding="utf-8")
+        code, out, err = run("approver", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--changed-path", "docs/tasks.toml")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(self.tags(out), ["tally:process", "role:approver", "pr:7"])
+        self.assertIn("profile: approver-sonnet", out)
+        code, out, err = run("approver", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, out), (1, ""))  # no files.json and no --changed-path: the paths are unknown, never guessed
+        self.assertIn("files.json", err)
+
+
 if __name__ == "__main__":
     unittest.main()
