@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -52,11 +52,16 @@ class CreateListNavigationTest {
 
     private fun show() =
         compose.setContent {
-            TallyApp(
+            TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 onCreateList = model::open,
                 createList = { onCreated -> CreateListRoute(model, onCreated) },
-                openList = { id, onBack -> OpenListRoute(openModel, id, ItemSheetViewModel(items), onBack) },
+                openList = {
+                    id,
+                    onBack,
+                    ->
+                    OpenListRoute(openModel, id, ItemSheetViewModel(items), onBack, {}, { _, _ -> }, { _, _ -> })
+                },
             )
         }
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.transition.heldWhileRunning
 
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
@@ -20,7 +21,9 @@ import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
  * item count when "Delete list" is (LIST-04, M2-30.3). [offline] shows the offline banner (SYNC-01).
  * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34); [snackbar] is
- * where the share confirmation's messages show.
+ * where the share confirmation's messages show. While [transitionRunning] (the open animation, M2-92, #956) the screen
+ * keeps the rows it was showing when the animation started: the cache's and the server's snapshots follow each other,
+ * and a re-order must not show during the animation; the latest state is drawn once when it has finished.
  */
 @Composable
 fun OpenListRoute(
@@ -28,10 +31,11 @@ fun OpenListRoute(
     id: String,
     sheet: ItemSheetViewModel,
     onBack: () -> Unit,
-    onRename: (String) -> Unit = {},
-    onDelete: (String, Int) -> Unit = { _, _ -> },
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
+    onShare: (ShareKind, String) -> Unit,
     offline: Boolean = false,
-    onShare: (ShareKind, String) -> Unit = { _, _ -> },
+    transitionRunning: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
@@ -58,7 +62,7 @@ fun OpenListRoute(
     // Only a list that is gone takes its sheet with it: a Loading (the app back after 5 s in the background) keeps it.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     OpenListScreen(
-        state,
+        heldWhileRunning(state, transitionRunning) { it is OpenListUiState.Loaded },
         onBack = onBack,
         onSetHave = model::setHave,
         onEditItem = { itemId ->

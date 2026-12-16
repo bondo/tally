@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.home
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.NameError
@@ -54,7 +55,7 @@ class CreateListDialogScreenshotTest {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             TallyTheme(dark) {
-                HomeScreen()
+                HomeScreenNoOps()
                 CreateListDialog(
                     CreateListDraft("", ListKind.PLAIN, NameError.Empty),
                     CreateListActions({}, {}, {}, {}),
