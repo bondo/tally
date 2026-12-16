@@ -61,7 +61,7 @@ class ListsOrderDuringOpenTransitionTest {
     /** The names on the Lists screen from top to bottom, or null once the screen has left the composition. */
     private fun order(): String? {
         val names =
-            listOf("Alpha", "Bravo", "Charlie", "Delta").filter {
+            listOf("Alpha", "Bravo", "Bravo renamed", "Charlie").filter {
                 compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
             }
         return names.takeIf { it.isNotEmpty() }?.sortedBy { top(it) }?.joinToString()
