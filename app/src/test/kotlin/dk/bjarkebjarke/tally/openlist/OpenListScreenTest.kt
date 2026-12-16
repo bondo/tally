@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -64,7 +65,7 @@ class OpenListScreenTest {
 
     private fun show(
         state: OpenListUiState,
-        offline: Boolean = false,
+        banner: BannerState = BannerState.None,
     ) = compose.setContent {
         TallyTheme(false) {
             OpenListScreenNoOps(
@@ -74,7 +75,7 @@ class OpenListScreenTest {
                 onEditItem = { edits += it },
                 onAddItem = { added++ },
                 onShowOnlyMissing = { filters += it },
-                offline = offline,
+                banner = banner,
             )
         }
     }
@@ -298,21 +299,29 @@ class OpenListScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun theOfflineBannerShowsWhileOfflineAndTickingStillWorks() {
-        show(loaded(listOf(item("a", "Heart"))), offline = true)
+        show(loaded(listOf(item("a", "Heart"))), banner = BannerState.Offline)
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
         compose.onNodeWithContentDescription("I have it: Heart").performClick()
         ticks shouldBe listOf("a" to true)
     }
 
     @Test
+    @Config(qualifiers = "en")
+    fun theWaitingBarShowsWhileOnlineWithChangesUnsent() {
+        show(loaded(listOf(item("a", "Heart"))), banner = BannerState.Waiting)
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithText("Changes are waiting to be sent").assertIsDisplayed()
+    }
+
+    @Test
     fun noBannerWhileOnline() {
-        show(loaded(listOf(item("a", "Heart"))), offline = false)
+        show(loaded(listOf(item("a", "Heart"))), banner = BannerState.None)
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }
 
     @Test
     fun noBannerOverAListThatIsNotShownYet() {
-        show(OpenListUiState.Loading, offline = true)
+        show(OpenListUiState.Loading, banner = BannerState.Offline)
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }
 }

@@ -31,12 +31,26 @@ fun interface ConnectivityUpdates {
 /** SYNC-01 (OQ-14): the offline banner shows exactly while the phone is offline; a repeated state is not repeated. */
 fun offlineBanner(online: Flow<Boolean>): Flow<Boolean> = online.map { !it }.distinctUntilChanged()
 
-/** M2-35.1 (SYNC-01): which bar shows, if any. */
+/** M2-35.1 (SYNC-01): which bar shows, if any: [Offline] while offline, [Waiting] online with a change still unsent. */
 enum class BannerState { None, Offline, Waiting }
 
-/** Stub: the failing-test step; only connectivity decides. */
+/** The bar to show, as it changes: one source for the Lists and open-list screens (M2-35.1). */
+fun interface BannerUpdates {
+    fun updates(): Flow<BannerState>
+}
+
+/**
+/** SYNC-01 (M2-35.1): which bar shows, if any: [Offline] while offline, [Waiting] online with a change unsent. */
+ * stays while [unsent] says a snapshot had a write not yet sent. A repeated state is not repeated.
+ */
 fun bannerState(
     online: Flow<Boolean>,
     unsent: Flow<Boolean>,
 ): Flow<BannerState> =
-    combine(online, unsent) { on, _ -> if (on) BannerState.None else BannerState.Offline }.distinctUntilChanged()
+    combine(online, unsent) { on, waiting ->
+        when {
+            !on -> BannerState.Offline
+            waiting -> BannerState.Waiting
+            else -> BannerState.None
+        }
+    }.distinctUntilChanged()

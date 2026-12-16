@@ -3,8 +3,10 @@ package dk.bjarkebjarke.tally.data.session
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
+import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -24,7 +26,8 @@ import kotlinx.coroutines.withContext
  */
 class FirestoreSession(
     private val newInstance: () -> FirebaseFirestore,
-) : LocalUserData {
+) : LocalUserData,
+    UnsentUpdates {
     /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
     constructor(emulator: FirestoreEmulator? = null) : this(
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
@@ -63,6 +66,9 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     override fun unsentChangesSeen(): Boolean = unsent.seen
+
+    /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
+    override fun updates(): Flow<Boolean> = unsent.updates
 
     /**
      * Once started it finishes, also for a cancelled caller, so it never leaves a terminated instance over files it has

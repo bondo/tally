@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.home
 
+import dk.bjarkebjarke.tally.connectivity.DeviceBannerUpdates
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -46,6 +48,7 @@ class ListsViewModelTest {
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val details = FakeHouseholdDetails()
     private val connectivity = FakeConnectivity()
+    private val banners = DeviceBannerUpdates(connectivity) { lists.unsent.updates }
     private val sortStore = FakeListSortStore()
 
     @Before
@@ -54,7 +57,7 @@ class ListsViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = ListsViewModel(lists, opened, me, details, connectivity, sortStore)
+    private fun viewModel() = ListsViewModel(lists, opened, me, details, banners, sortStore)
 
     private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()
@@ -134,8 +137,22 @@ class ListsViewModelTest {
             val seen = states(viewModel())
             connectivity.online = false
             connectivity.online = true
-            seen.filterIsInstance<ListsUiState.Loaded>().map { it.offline }.distinct() shouldBe listOf(false, true)
-            (seen.last() as ListsUiState.Loaded).offline shouldBe false
+            seen.filterIsInstance<ListsUiState.Loaded>().map { it.banner }.distinct() shouldBe
+                listOf(BannerState.None, BannerState.Offline)
+            (seen.last() as ListsUiState.Loaded).banner shouldBe BannerState.None
+        }
+
+    // M2-35.1: the bar stays after the network returns while a write is pending, and goes when it is sent.
+    @Test
+    fun theBarStaysAfterTheNetworkReturnsUntilTheWaitingChangesAreSent() =
+        runTest {
+            val seen = states(viewModel())
+            connectivity.online = false
+            lists.create(ListKind.PLAIN, "x") // a write that waits: FakeLists reports it unsent until acknowledged
+            connectivity.online = true
+            (seen.last() as ListsUiState.Loaded).banner shouldBe BannerState.Waiting
+            lists.acknowledge()
+            (seen.last() as ListsUiState.Loaded).banner shouldBe BannerState.None
         }
 
     private fun ids(state: ListsUiState) = (state as ListsUiState.Loaded).rows.map { it.id }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.transition.heldWhileRunning
@@ -20,7 +21,7 @@ import dk.bjarkebjarke.tally.transition.heldWhileRunning
  * add and edit item sheets (M2-32): Add item opens the add sheet for the list's kind, a row tap the edit sheet with the
  * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone. [onRename]
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
- * item count when "Delete list" is (LIST-04, M2-30.3). [offline] shows the offline banner (SYNC-01).
+ * item count when "Delete list" is (LIST-04, M2-30.3). [banner] shows the offline or waiting bar (SYNC-01).
  * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34); [snackbar] is
  * where the share confirmation's messages show. While [transitionRunning] (the open animation, M2-92, #956) the screen
  * keeps the rows it was showing when the animation started: the cache's and the server's snapshots follow each other,
@@ -35,7 +36,7 @@ fun OpenListRoute(
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
-    offline: Boolean = false,
+    banner: BannerState = BannerState.None,
     transitionRunning: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
@@ -77,7 +78,7 @@ fun OpenListRoute(
         onShowOnlyMissing = model::showOnlyMissing,
         onRename = onRename,
         onDelete = onDelete,
-        offline = offline,
+        banner = banner,
         onShare = onShare,
         snackbar = snackbar,
     )

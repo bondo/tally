@@ -19,15 +19,20 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 
 const val OFFLINE_BANNER_TAG = "offline_banner"
 
 /**
  * SYNC-01 (OQ-14; wireframe 06): the bar that says the phone is offline and that changes are sent when it is online
- * again. The text only, no count of waiting changes (M2 plan L14). A live region, so TalkBack says it when it appears.
+ * again, or, while online with changes still unsent, that they are waiting (M2-35.1). The text only, no count of
+ * waiting changes (M2 plan L14). A live region, so TalkBack says it when it appears.
  */
 @Composable
-fun OfflineBanner(modifier: Modifier = Modifier) {
+fun OfflineBanner(
+    state: BannerState,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier.fillMaxWidth().testTag(OFFLINE_BANNER_TAG).semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -39,7 +44,13 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(painterResource(R.drawable.ic_cloud_off), null)
-            Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(state.text()), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
+
+private fun BannerState.text(): Int =
+    when (this) {
+        BannerState.Waiting -> R.string.offline_banner_waiting
+        else -> R.string.offline_banner
+    }

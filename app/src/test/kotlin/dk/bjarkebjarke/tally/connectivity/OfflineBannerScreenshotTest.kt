@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,7 +58,7 @@ class OfflineBannerScreenshotTest {
                         fontScale ?: LocalDensity.current.fontScale,
                     ),
             ) {
-                TallyTheme(dark) { OfflineBanner() }
+                TallyTheme(dark) { OfflineBanner(BannerState.Offline) }
             }
         }
         compose.onRoot().captureGolden(fileName)

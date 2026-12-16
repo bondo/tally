@@ -1,13 +1,24 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Whether a change of this phone is still unsent, as it changes (SYNC-01 banner); the current state first. */
+fun interface UnsentUpdates {
+    fun updates(): Flow<Boolean>
+}
+
 /**
  * Whether an active listener's latest snapshot had a write not yet sent (M2.md L19): each listener reports its
  * snapshot's `hasPendingWrites` under its own name, and a detached one keeps what it saw if that was pending. It only
  * picks the sign-out question's wording (wireframe 39, not 45). Thread-safe: listeners report from Firestore's threads.
  */
 class UnsentChanges {
-    /** Stub: the failing-test step. */
-    val updates: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val state = MutableStateFlow(false)
+
+    /** [seen] as a flow, for the offline banner (SYNC-01): it stays while a change waits to be sent. */
+    val updates: StateFlow<Boolean> = state
 
     private val latest = HashMap<String, Boolean>()
 
@@ -17,7 +28,10 @@ class UnsentChanges {
         listener: String,
         pending: Boolean,
     ) {
-        synchronized(latest) { latest[listener] = pending }
+        synchronized(latest) {
+            latest[listener] = pending
+            publish()
+        }
     }
 
     /**
@@ -25,10 +39,20 @@ class UnsentChanges {
      * Firestore's queue (L19). One whose last snapshot had none no longer counts; [clear] forgets all.
      */
     fun detach(listener: String) {
-        synchronized(latest) { if (latest[listener] == false) latest.remove(listener) }
+        synchronized(latest) {
+            if (latest[listener] == false) latest.remove(listener)
+            publish()
+        }
     }
 
     fun clear() {
-        synchronized(latest) { latest.clear() }
+        synchronized(latest) {
+            latest.clear()
+            publish()
+        }
+    }
+
+    private fun publish() {
+        state.value = latest.values.any { it }
     }
 }
