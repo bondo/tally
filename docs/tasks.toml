@@ -1234,6 +1234,16 @@ depends_on = ["M1-136"]
 notes = "Split from M1-136 (about 790 counted lines in full): CreateAccountScreen and its test, the en/da strings, the SignInFlow create-account step and its test, the MainActivity wiring of CreateAccountViewModel (M1-136). Branch m1/email-create-account-136 holds the work (head 77bf3bf at the split); merge main into it with a merge commit after M1-136 merges, drop its own tasks.toml M1-136 edit, mark only M1-143 done. Wireframe 26. Ends on the start gates' VerifyEmail placeholder; M1-17 replaces it with screen 27"
 
 [[task]]
+id = "M1-143.1"
+title = "M1-FU batch: screenshot goldens: create-account and household screens (#461, #551)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-143, where most of its issues came from, the M1-89.1 pattern). Issues #461, #551. Files: app/src/test (screenshot tests), goldens under app/src/test/screenshots, CreateAccountScreen.kt, HouseholdScreen.kt. Environment: normal. Size: about 400 changed lines. Light and dark x en and da plus a 200 percent Danish light golden per screen (PLAN accessibility). Needs the golden-update label. Over 500 counted lines: one PR per screen"
+
+[[task]]
 id = "M1-17"
 title = "Email UI part 4 (AUTH-05..08, AUTH-10): check your email (screen 27) replacing the VerifyEmail placeholder, with the R3-01 cold-start test; done when the email flows are complete"
 milestone = "M1"
@@ -1646,6 +1656,16 @@ depends_on = ["M1-31.5"]
 notes = "Split from M1-31.5 (size, orchestrator #96 on 2026-12-04). PLAN 3.1 Delete household: a crash between the soft delete and the end of the cleanup, or before the owner's clear, resumes at the next start of the tombstone's own owner (householdId still set; the start where selfHealStep raises nothing for the owner, next to M1-31.3.1's marker resume): the cleanup again, then the clear, then the household-name copy's deletion, with no HH-06 state. Written and tested already in commit e6acb07, parked by a40705f (PR 576); after its squash merge both are reachable through git fetch origin pull/576/head, and git diff a40705f a40705f~1 | git apply restores the part (adapt to main as merged). It holds: SelfHealStep.cleanUpIn (property test: only the tombstone's own owner, no notice, clear true), SelfHealNotices running the cleanup, then the clear, then names.delete() within the collection, bounded by timeoutMs (a failed or hung one keeps householdId and the copy and runs again at the next collection), HouseholdStart.cleanUpDeleted (and HouseholdLocalUserDataTest's RemovedStart stub) and FirestoreHouseholdStart's version over FirestoreDeleteHousehold's cleanUpTombstone and deletePaged (deleteRemovedMarkers reuses deletePaged), the SelfHealTest cases, HouseholdsEmulatorTest's owner-start part (the owner's start no longer leaves householdId), and DeleteHouseholdEmulatorTest's aCrashBeforeTheCleanupEndedResumesAtTheOwnersNextStartWhichClearsWithNoHh06 plus the cleanUpDeleted negatives (another uid, a plain member live and under the tombstone, signed out, a terminated instance). #574 interaction: it adds the tombstone owner's cleanup and clear to the owner start's in-collection wait, bounded by timeoutMs, only on a tombstone owner's start. Its PR also sets M1-31 done"
 
 [[task]]
+id = "M1-31.6"
+title = "M1-FU batch: shared HouseholdsEmulatorFixture (#572)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-31, where most of its issues came from, the M1-89.1 pattern). Issues #572. Files: core/data/src/androidTest/.../household/HouseholdsEmulatorTest.kt, RemoveMemberEmulatorTest.kt. Environment: normal. Size: about 150 changed lines. Test code only: extract the repeated setup (signing in the test users, creating a household with members) into one fixture. No behaviour change"
+
+[[task]]
 id = "M1-19"
 title = "Household UI: create, members, invite share sheet, revoke (HH-01, HH-02, HH-04)"
 milestone = "M1"
@@ -1915,6 +1935,16 @@ depends_on = ["M1-22.2", "M1-22.4", "M1-22.5", "M1-123"]
 notes = "Split from M1-22 (size). The Change password row on Account for password accounts only (AccountProfile.hasPassword), Account to Change password and Back, back on Account with a Password changed message after success, the Account goldens, and the Change password screen's goldens moved here from M1-22.2 by size (R1-01 of PR 595): light and dark in en and da plus the Danish light at 200 % font scale (PLAN.md screenshot goldens), for the empty form and each error and needs-connection state the screen has. About 280 counted lines"
 
 [[task]]
+id = "M1-22.6"
+title = "M1-FU batch: change-password nits (#599, #612)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-22, where most of its issues came from, the M1-89.1 pattern). Issues #599, #612. Files: core/domain/.../session/PasswordAccount.kt, FirebasePasswordAuthentication.kt, ChangePasswordViewModel.kt and tests. Environment: normal. Size: about 100 changed lines. #599: a disabled or deleted account at re-auth no longer answers WrongPassword. #612: a test that fails when submit does not clear currentWrong, newTooShort and error (mutant: only busy = true)"
+
+[[task]]
 id = "M1-32"
 title = "Account: delete account (AUTH-04) with recent sign-in, resumable"
 milestone = "M1"
@@ -2091,6 +2121,16 @@ notes = "The Firestore source and its binding are M1-82 (needs :app on :core:dat
 pr = 343
 
 [[task]]
+id = "M1-27.1"
+title = "M1-FU batch: update screen: DataStore and wireframe 41 art (#344, #345)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-27, where most of its issues came from, the M1-89.1 pattern). Issues #344, #345. Files: app/src/main/kotlin/dk/bjarkebjarke/tally/update/PreferencesMinVersionStore.kt, UpdateScreen.kt, strings, goldens. Environment: normal. Size: about 200 changed lines. #344: Preferences DataStore for the min-version store, or an ADR in docs/adr recording the SharedPreferences choice (new dependency needs verification metadata and licensee review; the ADR is the small route). #345: app mark and download icon from wireframe 41 (wireframes are owner-approved since 2026-11-18). Strings in en and da; goldens with the golden-update label"
+
+[[task]]
 id = "M1-28"
 title = "Privacy text draft in English and Danish (OQ-30)"
 milestone = "M1"
@@ -2232,6 +2272,16 @@ depends_on = ["M1-70"]
 notes = "Owner request, #15 decision comment of 2026-11-23: (1) order the boxes in each column by barycentre sweeps so connected tasks sit near each other (never more crossings than the model order); (2) arrows run in the gaps between rows and columns, never through a box, a small offset per arrow where they share a gap. Test-first, measurable properties (crossing count, no arrow segment inside a box, distinct offsets, deterministic bytes). Styling is M1-76"
 
 [[task]]
+id = "M1-75.1"
+title = "M1-FU batch: status graph ports, verify.sh SIGINT, golden capture check (#341, #489, #506)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-75, where most of its issues came from, the M1-89.1 pattern). Issues #341, #489, #506. Files: scripts/status_graph.py, scripts/verify.sh, scripts/check_screenshots.py and their tests. Environment: tooling. Size: about 300 changed lines. Tooling env. #341: more than 8 bent arrows on one side of a box reuse ports. #489: verify.sh process-group SIGINT dropped (startup window, bash 5.2 jobs.c gap). #506: check_screenshots.py reports captureRoboImage outside GoldenCapture. Mixed sources (M1-75, M1-166 area, M1-03); M1-75 named for #341. Each test first"
+
+[[task]]
 id = "M1-76"
 title = "Status graph styling: a colour-blind-safe colour per source task, thicker critical path"
 milestone = "M1"
@@ -2308,6 +2358,26 @@ notes = "Docs only, area:security-rules; before M1-08. Issues #200, #203, #204 (
 pr = 265
 
 [[task]]
+id = "M1-35.1"
+title = "M1-FU batch: rules: field allowlists, quotas, member doc id (#203, #204, #206, #210)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-35, where most of its issues came from, the M1-89.1 pattern). Issues #203, #204, #206, #210. Files: firebase/firestore.rules, firebase/test, docs/PLAN.md 3.1. Environment: normal. Size: about 400 changed lines. Risk high as M1-35, area security-rules. Allow and deny tests in firebase/test first. #203: key allowlist and length limits on creates and updates. #204: bounds on lists, items and invites (decide what rules enforce; the 2,000-item cap is UI only). #206: member doc id must be the caller. #210: users-doc delete reading, tombstone re-point, invite code format, updatedBy scope. Check main first: part may be done by M1-35 and M2-01 (done); list those in the PR body. Split #204 off if over 500 lines"
+
+[[task]]
+id = "M1-35.2"
+title = "M1-FU batch: rules: household name on join, tombstone leftovers, invite name copies (#200, #242, #250, #281)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-35.1"]
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-35, where most of its issues came from, the M1-89.1 pattern). Issues #200, #242, #250, #281. Files: firebase/firestore.rules, firebase/test, docs/PLAN.md 3.1, docs/milestones/M1.md. Environment: normal. Size: about 350 changed lines. Risk high as M1-35, area security-rules. Depends on M1-35.1 (same rules and tests). #200: the join screen needs the household name for a non-member (invite carries it). #281: invite householdName copies outlive a soft-deleted household (R1-A-02, R1-B-07; M2-01 notes mention it, check). #242: other members' member docs stay under a tombstone if the owner never finishes cleanup. #250: removal notice names the household after the name copy is deleted (HH-06). Allow and deny tests first"
+
+[[task]]
 id = "M1-36"
 title = "Product docs: start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 A)"
 milestone = "M1"
@@ -2316,6 +2386,16 @@ assignee = "planner"
 risk = "normal"
 depends_on = ["M1-O7"]
 notes = "Owner merge (signed-off docs). Issues #194, #195, #196, #198 items 1 and 9, #210 item 4, #258 (naming.md says the rename is the owner's, M1-O10), #260 items 7 and 8 (pr fields, after v1)"
+
+[[task]]
+id = "M1-36.1"
+title = "M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-36, where most of its issues came from, the M1-89.1 pattern). Issues #198, #254, #258, #260, #569, #570, #598. Files: docs/PLAN.md, docs/BRANCH-PROTECTION.md, docs/FOLLOW-UPS.md, docs/ORCHESTRATION.md, design/tokens.json, wireframes.html, docs/tasks.toml. Environment: tooling. Size: about 250 changed lines. Tooling env (process docs). Read each item against main first; list those already fixed in the PR body. Seen already fixed on main: #254 (PLAN 514 and 561 say 80) and, in #260, the eight-jobs count and the ARCHITECTURE.md line. #258: owner tasks M1-O9 and M1-O10 exist and are done; check the rest. #198: design nits need re-rendered PNGs, split them off if over 400 lines"
 
 [[task]]
 id = "M1-37"
@@ -2393,6 +2473,16 @@ depends_on = ["M1-39.3", "M1-25", "M1-123"]
 notes = "Split from M1-39. Account's \"Your name\" row opens wireframe 43, prefilled with the saved name, saved by M1-39.3's rename; the needs-a-connection and failure messages; strings en/da; Compose tests for the AUTH-12 edit lines. M1-22 also edits the Account screen. Split 2026-12-05 (729 counted lines; decision 7441881513 on #593) into two PRs from main, in order: part A, ProfileRepository.savedName (emulator test) and YourNameViewModel with its tests, no UI (branch m1/your-name-39-4); part B after A merges, the Account row, the wireframe 43 dialog, strings en/da, MainActivity wiring, Compose and screenshot tests and goldens, from commits 7e0ee82 (failing tests) then ce0535f, which stay reachable after A merges (its branch is deleted) with `git fetch origin pull/615/head`; part B sets this row done"
 
 [[task]]
+id = "M1-39.5"
+title = "M1-FU batch: profile rename race and offline first start (#604, #609)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-39, where most of its issues came from, the M1-89.1 pattern). Issues #604, #609. Files: core/data/.../account/FirestoreProfileRepository.kt, the root users-doc state, core/data androidTest. Environment: normal. Size: about 300 changed lines. #604: a rename racing the same user's join leaves the member displayName stale (P9). #609: an offline first start with no cached users doc stays on Loading. Emulator or unit test first for each"
+
+[[task]]
 id = "M1-195"
 title = "Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName"
 milestone = "M1"
@@ -2412,6 +2502,26 @@ risk = "normal"
 depends_on = ["M1-01"]
 pr = 293
 notes = "Tooling env (process docs and prompts), rule test first, owner merge; after the #255/#256 process-docs PR. Also #260 items 1, 9-11 and the token rules of #15 comment 7070278995 (ORCHESTRATION 7.2.3). Then the detekt 2.0 tracking of issue 218 moves to M6 (Q7): the orchestrator re-labels #218 target:M6 after the merge; no M6 task row (M6 has no agent task)"
+
+[[task]]
+id = "M1-40.1"
+title = "M1-FU batch: owner-merge and approval wording in process docs (#147, #563, #564, #567, #568)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-40, where most of its issues came from, the M1-89.1 pattern). Issues #147, #563, #564, #567, #568. Files: docs/ORCHESTRATION.md 1, 7.2.1, 7.5, 7.6, 9 F18, agents/prompts/orchestrator.md, agents/prompts/implementer.md. Environment: tooling. Size: about 250 changed lines. Tooling env (process files). Wording only, each with a rule test where the doc checks allow one. #567: ORCHESTRATION says strict up-to-date stays ON while the strict-off trial is live (the exact phrase is gone from ORCHESTRATION; check 761-772 and the orchestrator prompt before editing)"
+
+[[task]]
+id = "M1-40.2"
+title = "M1-FU batch: process text: pacing, wake rule, handoff, protected-path lists, check-in (#442, #561, #562, #565, #566)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-40.1"]
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-40, where most of its issues came from, the M1-89.1 pattern). Issues #442, #561, #562, #565, #566. Files: docs/ORCHESTRATION.md 7.1 and 7.7, agents/prompts/orchestrator-card.md, orchestrator.md, CLAUDE.md, REVIEW.md, docs/orchestrator-state.md, docs/reviews/README.md, PLAN 9.3. Environment: tooling. Size: about 350 changed lines. Tooling env (process files). Depends on M1-40.1 (same ORCHESTRATION sections). #442: the 45-minute check-in is still named at docs/orchestrator-state.md:49, :77 and docs/reviews/README.md:22. #561: worker cap and daily pacing. #562: post-reset wake rule 7402172642. #565: one implementer per PR against the 30 percent handoff. #566: CLAUDE.md process-file list and environment pick omit guard-protected paths"
 
 [[task]]
 id = "M1-41"
@@ -2446,6 +2556,16 @@ pr = 321
 notes = "Tooling env (process file), owner merge"
 
 [[task]]
+id = "M1-42.1"
+title = "M1-FU batch: guards check 2c: actionlint and ruff flag gaps (#164, #174)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/test_guards.sh. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both"
+
+[[task]]
 id = "M1-43"
 title = "prompt_rules.py: sentence-level negation for the resolve-thread rule (issue 153)"
 milestone = "M1"
@@ -2465,6 +2585,16 @@ risk = "normal"
 depends_on = ["M1-01"]
 pr = 331
 notes = "Tooling env (.github), owner merge. Issue 189 item 6 as an ADR line (docs/adr/0003). Split for the size guard (600 lines, the generated hash lock alone is 287): the CodeQL workflow of Q6 A (7058176190) is M1-73, the pip hash lock (issue 189 item 5) is M1-74. npm ci --ignore-scripts needs no npm rebuild: the emulators and the rules tests pass without re2 (an optional dependency of the hosting emulator)"
+
+[[task]]
+id = "M1-44.1"
+title = "M1-FU batch: CI hardening nits (#127, #189, #297, #336, #494)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-44, where most of its issues came from, the M1-89.1 pattern). Issues #127, #189, #297, #336, #494. Files: scripts/check_ci_hardening.py, check_ui_emulators.py, check_rules_deploy.py, check_pages_deploy.py, test_ci_scope.py, wireframes checker, .github/workflows/ci.yml. Environment: tooling. Size: about 400 changed lines. Tooling env (.github and scripts, owner merge). #127: wireframes checker script end-tag regex and setup-node pin for the tasks job. #189: job timeouts, setup-python, gitleaks download, npm install scripts, pip hashes, CodeQL scope. #297: a second job named ui cannot stand in. #336: the Gradle-python rule reads the build files, not a fixed task list. #494: the deploy-pages pin is checked against the real commit. Split into two PRs if it passes 500 counted lines"
 
 [[task]]
 id = "M1-73"
@@ -2529,6 +2659,16 @@ risk = "normal"
 depends_on = ["M1-68"]
 pr = 384
 notes = "Found in the M1-68 part B3 self-review. Isolated projects rejects rootProject.<member> reads: rootProject.file in app/build.gradle.kts (policy.gradle, check_test_results.py), core/data (firestore.rules) and core/domain (policy.gradle), rootProject.layout in app. Move them to isolated.rootProject.projectDirectory, then add check 4 deny cases for rootProject.<member> (not isolated.rootProject), parent, gradle.rootProject { }, a project(...) held in a variable and configure(listOf(project(...))) { } (scripts/check_build_guards.py known gaps). Tooling env, test-first with negative cases. Done (PR 384): the modules and policy.gradle read through isolated.rootProject.projectDirectory; check 4 denies any other rootProject (settings: only the descriptor name/buildFileName/projectDir), gradle.projectsLoaded/projectsEvaluated, parent, and a project(...) that is not a direct argument of a statement-level dependency declaration (an allowlist)"
+
+[[task]]
+id = "M1-84.1"
+title = "M1-FU batch: Gradle and Kover check gaps (#217, #386, #400)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-84, where most of its issues came from, the M1-89.1 pattern). Issues #217, #386, #400. Files: scripts/check_build_guards.py, build.gradle.kts, app/build.gradle.kts, core/*/build.gradle.kts, KoverExclusionsTest. Environment: tooling. Size: about 350 changed lines. Tooling env (scripts). #400: check 4 passes reflection helpers, Groovy dynamic dispatch and implicit-receiver declaredFields (R5-01..R5-03). #386: a test ties the root Kover Dagger exclusion to the app one. #217: build nits (convention plugins, :core:testing classpath, fixture verification), the ones still open on main; list any not applicable in the PR body"
 
 [[task]]
 id = "M1-69"
@@ -4632,6 +4772,16 @@ depends_on = ["M1-25", "M1-125"]
 notes = "Split from M1-25. The owner accepted the Google Android SDK terms of com.google.firebase:firebase-measurement-connector:20.0.1 (#399 comment 7239508302 item 3, widened by the standing acceptance 7239863908): this PR adds that exact line to config/licensee/google-sdk-terms.txt citing them, and lists it in its PR body. Plan and tests: the handoff file of PR 419 at commit 42a7cd9 (handoff/m1-account-25.md): libs.firebase.crashlytics and its verification metadata, the manifest flag firebase_crashlytics_collection_enabled=false, CrashReports and PreferencesCrashReports, the Send crash reports switch row in the Account screen (M1-125), tests that no Analytics class is on the classpath and that no source sets a user id or custom keys; privacy Q3 and Q13"
 
 [[task]]
+id = "M1-122.1"
+title = "M1-FU batch: Crashlytics mapping upload or build id (#540)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-122, where most of its issues came from, the M1-89.1 pattern). Issues #540. Files: app/src/main/res/values/crashlytics.xml, app/build.gradle.kts, docs/RELEASE.md. Environment: normal. Size: about 100 changed lines. Area release. Release builds are minified with no R8 mapping uploaded, so every report sits under the fixed build ID tally-no-mapping-upload. Decide: upload mappings (needs a credential, owner task) or record the accepted residual in docs/adr. Ask the owner if it needs a secret"
+
+[[task]]
 id = "M1-123"
 title = "Account navigation (part B of M1-25): home top-bar avatar opens Account over the home, wiring in MainActivity; sign-out returns to sign-in"
 milestone = "M1"
@@ -5437,6 +5587,16 @@ risk = "normal"
 depends_on = []
 notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of ORCHESTRATION 7.8, one flattener, a count check against .comments, .commits, .changed_files or total_count, a short or error page fails closed; truncated-page tests first. merge_ready.py is not changed (its own GhApi.pages stays). The CI step for scripts/test_gh_pages.py is in ci.yml"
 
+[[task]]
+id = "M1-253.1"
+title = "M1-FU batch: orchestration script paging and approval facts (#858, #917, #948, #949)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, where most of its issues came from, the M1-89.1 pattern). Issues #858, #917, #948, #949. Files: scripts/round_rows.py, scripts/approve_facts.py, scripts/orch_wake.py and their tests. Environment: tooling. Size: about 400 changed lines. Tooling env. #858: undecided counts and accepted: for ready_deferred (R1-02, R1-03). #917: deferral lines matched by PR, not finding id alone. #948: the merged-PR search past 1000 results (599 today). #949: --paginate --slurp lists in orch_wake (inbox lists, state-comments.json) page by page. Tests first"
+
 # slot 4
 [[task]]
 id = "M1-234"
@@ -5928,6 +6088,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7714596259 on #910. The 15 KB limit is kept. A body of 14.2 KB renders about 3 KB smaller; old bodies that carry expects and checked still validate"
+
+[[task]]
+id = "M1-248.1"
+title = "M1-FU batch: merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275, #276)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-248, where most of its issues came from, the M1-89.1 pattern). Issues #273, #274, #275, #276. Files: scripts/merge_ready.py, scripts/test_merge_ready.py, docs/ORCHESTRATION.md 4.4 and 7.5, agents/prompts/planner.md. Environment: tooling. Size: about 300 changed lines. Tooling env (process files). #273: screenshot goldens under app/src/test/screenshots in GENERAL_ALLOW. #274: gate tests found by package, not by name. #275: tasks-sync content check on docs/tasks.toml. #276: ORCHESTRATION 4.4 owner-task wording against general's refusal. Tests first in scripts/test_merge_ready.py"
 
 [[task]]
 id = "M1-228"
