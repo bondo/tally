@@ -12,7 +12,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
-import dk.bjarkebjarke.tally.transition.heldWhileRunning
 
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
@@ -22,9 +21,10 @@ import dk.bjarkebjarke.tally.transition.heldWhileRunning
  * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
  * item count when "Delete list" is (LIST-04, M2-30.3). [offline] shows the offline banner (SYNC-01).
  * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34); [snackbar] is
- * where the share confirmation's messages show. While [transitionRunning] (the open animation, M2-92, #956) the screen
- * keeps the rows it was showing when the animation started: the cache's and the server's snapshots follow each other,
- * and a re-order must not show during the animation; the latest state is drawn once when it has finished.
+ * where the share confirmation's messages show. While [transitionRunning] (the open animation, M2-92, #956) the items
+ * keep the order they were shown in when the animation started (M2-94.6, OrderHold): the cache's and the server's
+ * snapshots follow each other, and a re-order must not show during the animation; an item's name or have shows at once,
+ * an added item shows last and a removed one leaves at once, and the server's order applies once it has finished.
  */
 @Composable
 fun OpenListRoute(
@@ -64,7 +64,7 @@ fun OpenListRoute(
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     val notice by model.notice.collectAsStateWithLifecycle()
     OpenListScreen(
-        heldWhileRunning(state, transitionRunning) { it is OpenListUiState.Loaded },
+        heldOpenItems(state, transitionRunning),
         notice = notice,
         onUndo = model::undo,
         onDismissNotice = model::dismissNotice,
