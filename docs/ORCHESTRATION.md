@@ -320,6 +320,7 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
   `--json` gives the same list as JSON. `--assignee agent` or `--assignee owner` splits it.
   `status` shows every task with its derived state (`done | dropped | parked | claimed | in-review | ready | blocked`)
   and what it waits on.
+* Batch rows (`Mx-FU batch` titles) are reordered among their places by worst severity of their issues, then the oldest issue (TO3, M1-256). The line before the follow-up count is `burn-down batches: N of 2 running; ...`.
 * The last line is the open follow-up count by severity, and a ready `Mx-FU` line shows its own milestone's count.
   Copy the count to the block's `follow_ups` field. `--json` output of `ready` is unchanged;
   `tasks.py --followups … followups` lists the issues by severity.
@@ -614,7 +615,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
 
 ### 7.1 Spawning
 
-* Start only tasks that the ready query (§4.3) lists, in the order it lists them. The query lists the `M1-FU batch` rows oldest and most severe first (worst severity of the issues in a title, then the lowest issue number) and ends with `burn-down batches: N of 2 running; ...` (TO3, M1-256): start the batch it names only while fewer than two run. The exceptions are review rounds
+* Start only tasks that the ready query (§4.3) lists, in the order it lists them. The query lists the `M1-FU batch` rows oldest and most severe first (worst severity of the issues in a title, then the lowest issue number) and prints `burn-down batches: N of 2 running; ...` before the follow-up count (TO3, M1-256): start the batch it names only while fewer than two run. The exceptions are review rounds
   (from `review`), fix-round implementers after `changes_requested` (their tasks are in `review`, §7.2), the escalation and
   failure respawns of §7.4, the status-sync sessions of §4.4, and the environment smoke tasks (§7.1 smoke bullet; spawn with the §8.4 one-off template, role implementer). Batching several ready
   tasks of one PR into one session is fine; claim them all. **One batch = one PR, no stacking** (retro R3): the next batch
