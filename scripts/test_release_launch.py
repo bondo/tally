@@ -31,8 +31,11 @@ def screen(*tags, package=PKG):
 
 
 def crash(package, kind="java"):
-    if kind == "native":
-        return f"12-16 10:00:00.100 1000 1000 F libc    : Fatal signal 11 (SIGSEGV), code 1, fault addr 0x0 in tid 1000 (RenderThread), pid 1000 ({package})\n"
+    if kind in ("native", "native-full"):
+        # R1-01: bionic writes the main thread's name, which zygote cuts to the last 15 characters of a long package name
+        # ('rkebjarke.tally' for this app), never the full name; "native-full" is the short-name or full-name form some builds write.
+        comm = package if kind == "native-full" else package[-15:]
+        return f"12-16 10:00:00.100 1000 1000 F libc    : Fatal signal 11 (SIGSEGV), code 1, fault addr 0x0 in tid 1000 (RenderThread), pid 1000 ({comm})\n"
     return (
         "12-16 10:00:00.100  1000  1000 E AndroidRuntime: FATAL EXCEPTION: main\n"
         f"12-16 10:00:00.100  1000  1000 E AndroidRuntime: Process: {package}, PID: 1000\n"
@@ -178,7 +181,16 @@ class Launch(unittest.TestCase):
         self.fails(FakeAdb(screens=[screen(TAG)], log=crash(PKG)), "FATAL EXCEPTION", PKG)
 
     def test_a_native_crash_of_the_package_fails(self):
-        self.fails(FakeAdb(screens=[screen(TAG)], log=crash(PKG, "native")), "Fatal signal", PKG)
+        log = crash(PKG, "native")
+        self.assertIn("(rkebjarke.tally)", log)  # the real, truncated form
+        self.fails(FakeAdb(screens=[screen(TAG)], log=log), "Fatal signal", PKG)
+
+    def test_a_native_crash_that_names_the_full_package_fails_too(self):
+        self.fails(FakeAdb(screens=[screen(TAG)], log=crash(PKG, "native-full")), "Fatal signal", PKG)
+
+    def test_a_native_crash_of_another_package_with_a_truncated_name_does_not_fail(self):
+        for other in ("com.google.android.gms", "com.android.systemui", "com.example.myapplication", PKG + ".benchmark"):
+            run(FakeAdb(screens=[screen(TAG)], log=crash(other, "native")))
 
     def test_a_crash_of_another_package_does_not_fail(self):
         run(FakeAdb(screens=[screen(TAG)], log=crash("com.google.android.gms") + crash("com.google.android.gms", "native")))
