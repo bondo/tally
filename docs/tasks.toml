@@ -5288,11 +5288,12 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 id = "M2-93"
 title = "Fix: the add item sheet and the keyboard rise together in one movement (bug #958)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-93.1"]
-notes = "Bug #958, owner report in orchestrator session session_013srDQjPbjNm1Yopza4Je43 (2026-12-15). Cause shown by the frame-stepped AddItemSheetRiseTest: ModalBottomSheet resizes with the keyboard inset each frame, its anchors move and its slide stalls until the keyboard is done. Owner decision 7759872691 and 7760058623 on #910: one movement, the no-stall test stays strict, so M2-93.1 first replaces the sheet container, then this PR (#963) finishes on top (merge main, the strict test goes green). UI task: scripts/verify.sh --fast"
+pr = 963
+notes = "Bug #958, owner report in orchestrator session session_013srDQjPbjNm1Yopza4Je43 (2026-12-15). Cause shown by the frame-stepped AddItemSheetRiseTest: ModalBottomSheet resizes with the keyboard inset each frame, its anchors move and its slide stalls until the keyboard is done. Owner decisions 7759872691 and 7760058623 on #910: one movement, the no-stall test stays strict. Fixed by M2-93.1 (#978, the shared ItemSheet), which holds the strict test (AddItemSheetRiseTest) and the keyboard-clearance test; this PR (#963) is left with the row and with dropping its first attempt (Modifier.itemSheetInsets and its test, which added nothing inside ModalBottomSheet). Device check of the motion: the owner, after the merge (decision 7765978250). UI task: scripts/verify.sh --fast"
 
 [[task]]
 id = "M2-93.1"
