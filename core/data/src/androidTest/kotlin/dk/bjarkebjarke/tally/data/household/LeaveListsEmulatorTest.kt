@@ -2,7 +2,7 @@ package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest.EndsBeforeTheClear
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture.EndsBeforeTheClear
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
@@ -35,11 +35,11 @@ import org.junit.runner.RunWith
  * self-heal (PLAN 3.1 Leave, users/{uid} self-heal order, Delete household). The user's own lists shared with the
  * household are unshared, in pages, before the Leave batch, before P6 and the clear, and before the owner's clear after
  * the cleanup; a process that ends after the unshare is resumed; afterwards the others no longer read those lists. The
- * users and helpers of [HouseholdsEmulatorTest] are the fixture.
+ * users and helpers of [HouseholdsEmulatorFixture] are the fixture.
  */
 @RunWith(AndroidJUnit4::class)
 class LeaveListsEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    private val on = HouseholdsEmulatorFixture()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
 
     @Before
@@ -48,7 +48,7 @@ class LeaveListsEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+    private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     @Test
     fun leaveUnsharesTheLeaversListsInPagesBeforeItsBatchAndTheOthersNoLongerReadThem() =
@@ -158,7 +158,7 @@ class LeaveListsEmulatorTest {
         val bobs: List<String>,
     )
 
-    private suspend fun HouseholdsEmulatorTest.withBob(bobShares: Int): Home {
+    private suspend fun HouseholdsEmulatorFixture.withBob(bobShares: Int): Home {
         val ann = signIn("Ann")
         val id = member(households.create("Home"))
         val code = checkNotNull(households.inviteCode(id))
@@ -169,21 +169,21 @@ class LeaveListsEmulatorTest {
     }
 
     /** [count] new lists of the signed-in user, each shared with their household. */
-    private suspend fun HouseholdsEmulatorTest.shared(count: Int): List<String> {
+    private suspend fun HouseholdsEmulatorFixture.shared(count: Int): List<String> {
         val ids = List(count) { created("Shared $it") }
         ids.forEach { assertEquals(ListSharing.Done, lists.share(it)) }
         return ids
     }
 
     /** A new private list of the signed-in user, on the server. */
-    private suspend fun HouseholdsEmulatorTest.created(name: String): String {
+    private suspend fun HouseholdsEmulatorFixture.created(name: String): String {
         val id = (lists.create(ListKind.PLAIN, name) as ListCreation.Created).id
         session.firestore().waitForPendingWrites().await()
         return id
     }
 
     /** Each list's `sharedWith`, read from the server by its signed-in creator. */
-    private suspend fun HouseholdsEmulatorTest.sharedWith(ids: List<String>) =
+    private suspend fun HouseholdsEmulatorFixture.sharedWith(ids: List<String>) =
         ids.map { read("lists/$it")["sharedWith"] }
 
     /** The list [id]'s `schemaVersion` set to [value] past the rules (a string fails `listInts` in every update). */
@@ -198,7 +198,7 @@ class LeaveListsEmulatorTest {
     }
 
     /** Whether the rules let the signed-in user read the list [id] from the server. */
-    private suspend fun HouseholdsEmulatorTest.readable(id: String) =
+    private suspend fun HouseholdsEmulatorFixture.readable(id: String) =
         runCatching {
             session
                 .firestore()
@@ -208,7 +208,7 @@ class LeaveListsEmulatorTest {
         }.isSuccess
 
     /** A start over [start] whose notice [expected] allows, acknowledged. */
-    private suspend fun HouseholdsEmulatorTest.heal(
+    private suspend fun HouseholdsEmulatorFixture.heal(
         start: HouseholdStart,
         expected: (HouseholdNotice?) -> Boolean,
     ) = SelfHealNotices(start, names).run {
