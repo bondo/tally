@@ -10,7 +10,7 @@ import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import java.time.Instant
 
-// trace: M2-96 LIST-01.6 LIST-01.7
+// trace: M2-96 LIST-01.7
 
 private fun named(
     id: String,
