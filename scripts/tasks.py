@@ -693,6 +693,44 @@ def followup_drift(graph: Graph, fus: list[FollowUp]) -> list[str]:
     return msgs
 
 
+BATCH_CAP = 2  # TO3: up to two burn-down batches at once
+BATCH_TITLE = re.compile(r"^M\d+(?:\.\d+)?-FU batch\b")
+
+
+def is_batch(t: Task) -> bool:
+    return BATCH_TITLE.match(t.title) is not None
+
+
+def batch_key(t: Task, fus: list[FollowUp]) -> tuple[int, int]:
+    """M1-256 (TO3): (worst severity of the batch's issues named in its title, oldest of them); an issue with no known severity ranks last."""
+    nums = [int(n) for n in re.findall(r"#(\d+)", t.title)]
+    sev = {f.number: SEVERITIES.index(f.severity) for f in fus if f.severity in SEVERITIES}
+    return (min((sev.get(n, len(SEVERITIES)) for n in nums), default=len(SEVERITIES)), min(nums, default=10**9))
+
+
+def order_batches(rows: list[Task], fus: list[FollowUp]) -> list[Task]:
+    """`rows` with the batch rows reordered among the places the batch rows hold; every other row keeps its place."""
+    batches = sorted((t for t in rows if is_batch(t)), key=lambda t: (batch_key(t, fus), t.index))
+    it = iter(batches)
+    return [next(it) if is_batch(t) else t for t in rows]
+
+
+def batch_line(graph: Graph, derived: dict[str, dict[str, Any]], fus: list[FollowUp]) -> str | None:
+    """The `ready` line that says how many burn-down batches run and which starts next (None when no batch row is open)."""
+    batches = [t for t in graph.tasks if is_batch(t) and derived[t.id]["state"] not in ("done", "dropped", "parked")]
+    if not batches:
+        return None
+    running = sum(derived[t.id]["state"] in ("claimed", "in-review") for t in batches)
+    ready = order_batches([t for t in batches if derived[t.id]["state"] == "ready"], fus)
+    if running >= BATCH_CAP:
+        tail = "no batch starts"
+    elif ready:
+        tail = f"start {ready[0].id} next"
+    else:
+        tail = "no batch is ready"
+    return f"burn-down batches: {running} of {BATCH_CAP} running; {tail} (TO3)"
+
+
 def order_key(graph: Graph, t: Task) -> tuple[int, int]:
     return (graph.milestones.index(t.milestone), t.index)
 
@@ -895,6 +933,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.command in ("ready", "review"):
         want = "ready" if a.command == "ready" else "in-review"
         rows = [t for t in rows if derived[t.id]["state"] == want]
+        if a.command == "ready":
+            rows = order_batches(rows, fus)
     notes = followup_notes(graph, fus)
     if a.json:
         print(json.dumps([{
@@ -917,6 +957,8 @@ def main(argv: list[str] | None = None) -> int:
         print(line)
     if a.command in ("ready", "review") and not rows:
         print(f"no {'ready' if a.command == 'ready' else 'in-review'} tasks")
+    if a.command == "ready" and (summary := batch_line(graph, derived, fus)):
+        print(summary)
     if a.followups and a.command == "ready":
         print(followup_summary(fus))
     return 0
