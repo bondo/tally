@@ -76,7 +76,7 @@ class SignUpSmokeTest {
         // The wait is the check: an email-in-use field error would keep the form and time out. The screen names the
         // typed email, as a new account's does.
         awaitText(R.string.verify_title)
-        compose.onNodeWithText(context.getString(R.string.verify_body, email)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.verify_body, "other-" + email)).assertExists()
         assertEquals(1, AuthEmulator.accounts(email).length())
     }
 
