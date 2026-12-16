@@ -22,12 +22,12 @@ import java.util.UUID
 /**
  * M2-60 (M2.md F14) against the Auth and Firestore emulators (`ui` job) with the project's rules: each shape of
  * [OldShape] is seeded past the rules, today's readers give the expected state, and the first write today's
- * app makes on it is allowed by today's rules. The signed-in users are those of [HouseholdsEmulatorTest]; a shape's
+ * app makes on it is allowed by today's rules. The signed-in users are those of [HouseholdsEmulatorFixture]; a shape's
  * uids are theirs.
  */
 @RunWith(AndroidJUnit4::class)
 class OldShapesEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    private val on = HouseholdsEmulatorFixture()
     private val profiles by lazy { FirestoreProfileRepository(on.session, on.auth) }
 
     @Before
@@ -36,7 +36,7 @@ class OldShapesEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+    private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     /** A Firestore auto-id's shape: 20 letters and digits, which an invite code's pattern requires. */
     private fun hid() =
