@@ -33,10 +33,14 @@ SPECIFIC_PINS = {
         "first real failure": r"FIRST real failure",
         "the ci-triage definition": r"`\.claude/agents/ci-triage\.md`",
         "never reruns": r"never re-?run",
+        "an infrastructure error is not-ours even on a green base": r"infrastructure error[^.]{0,120}`not-ours` even when the base is green",
+        "green on the base alone is unknown": r"green on the base[^.]{0,80}alone[^.]{0,60}`unknown`",
+        "mixed facts are unknown": r"an `ours` fact and a `not-ours` fact[^.]{0,60}`unknown`",
     },
     "rules-check": {
         "the two modes": r"## Mode: split.*## Mode: findings",
         "the size script": r"python3 -I scripts/pr_size\.py",
+        "pr_size takes the head, no checkout": r"pr_size\.py --base origin/main --head <head sha>.{0,200}never a checkout",
         "the 500 line rule": r"500 counted lines",
         "the findings script": r"python3 -I scripts/review_block\.py check",
         "the deferral rules": r"docs/FOLLOW-UPS\.md",
@@ -123,6 +127,11 @@ class PromptTests(unittest.TestCase):
                     cut = flat(text).replace(m.group(0), "", 1)
                     self.assertIn(pin, prompt_problems(name, cut))
 
+    def test_rules_check_never_moves_the_orchestrators_checkout(self):  # R1-03 of PR 991
+        text = flat(read("agents/prompts/rules-check.md"))
+        self.assertNotRegex(text, r"(?i)from a checkout of the PR head")
+        self.assertNotRegex(text, r"(?i)\bgit (?:checkout|switch|worktree add)\b")
+
     def test_a_prompt_does_not_give_the_subagent_a_write(self):
         for path, _ in ROLES.values():
             text = flat(read(path))
@@ -174,6 +183,14 @@ class WiringTests(unittest.TestCase):
         self.assertRegex(sec, r"owner decision 7778294128 item 1")
         self.assertRegex(sec, r"handover-metrics")  # the measure the decision names
         self.assertRegex(sec, r"before (?:it acts|an irreversible act)[^.]*reads the section")  # the line is a pointer, not a ruling
+
+    def test_the_context_cost_is_called_one_thing_in_73a_and_74(self):  # R1-02 of PR 991
+        doc = read("docs/ORCHESTRATION.md")
+        s73a = flat(re.search(r"^### 7\.3a .*?(?=^#{1,3} )", doc, re.S | re.M).group(0))
+        s74 = flat(re.search(r"^### 7\.4 .*?(?=^### 7\.5)", doc, re.S | re.M).group(0))
+        self.assertNotRegex(s73a, r"main cost")
+        self.assertNotRegex(s74, r"context is a minor cost")
+        self.assertRegex(s74, r"Diagnose in a subagent \(§7\.3a\)")
 
     def test_the_role_table_and_the_failure_table_point_to_it(self):
         doc = read("docs/ORCHESTRATION.md")
