@@ -648,11 +648,11 @@ class BatchOrderTest(unittest.TestCase):
         return [ln.split()[0] for ln in out.splitlines() if ln.startswith("M0-")]
 
     def test_most_severe_batch_first_then_oldest_issue(self):
-        text = (task("M0-01") + batch("M0-05.1", [30]) + batch("M0-05.2", [40, 41]) + batch("M0-05.3", [20]))
+        text = batch("M0-05.1", [30]) + batch("M0-05.2", [40, 41]) + batch("M0-05.3", [20]) + task("M0-01")
         items = [fu_issue(30, "nit"), fu_issue(40, "nit"), fu_issue(41, "major"), fu_issue(20, "nit")]
         code, out, _ = self.run_ready(text, items)
         self.assertEqual(code, 0)
-        self.assertEqual(self.ids(out), ["M0-01", "M0-05.2", "M0-05.3", "M0-05.1"])  # M0-01 is no batch: its place stays
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.3", "M0-05.1", "M0-01"])  # M0-01 is no batch: its place stays
 
     def test_equal_severity_goes_by_oldest_issue_number(self):
         text = batch("M0-05.1", [90]) + batch("M0-05.2", [12, 99]) + batch("M0-05.3", [50])

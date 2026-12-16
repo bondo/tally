@@ -57,6 +57,7 @@ class Round(NamedTuple):
     created_at: str = ""  # the comment's date, YYYY-MM-DD (strict mode only)
     session: str = ""  # the `session:` line of the comment's WORKER-RESULT ("" when it has none)
     role: str = ""  # the `role:` line of the comment's WORKER-RESULT ("" when it has none)
+    goldens: tuple | None = None  # M1-256: (verdict, files) of the block's optional `goldens` key; None when it has none
 
 
 def round_of(fid):
@@ -86,6 +87,18 @@ def _check_finding(cid, f):
         _fail(cid, f"finding {f['id']} has status {f.get('status')!r}, not one of {', '.join(STATUSES)}")
 
 
+GOLDENS_VERDICTS = ("intended", "not_intended")
+
+
+def _check_goldens(cid, g):
+    """(verdict, sorted file names) of a block's `goldens` key (M1-256), or a FindingsError: never read as intended when unclear."""
+    ok = (isinstance(g, dict) and g.get("verdict") in GOLDENS_VERDICTS and isinstance(g.get("files"), list) and g["files"]
+          and all(isinstance(f, str) and f.strip() and not re.search(r"[\s,()]", f) for f in g["files"]))
+    if not ok:
+        _fail(cid, 'goldens is not {"verdict": "intended" or "not_intended", "files": [names without spaces, commas or brackets]}')
+    return g["verdict"], tuple(sorted(set(g["files"])))
+
+
 def _strict_round(cid, data, created):
     """The checked Round of one findings block, or a FindingsError naming the comment."""
     rnd = data.get("round")
@@ -106,7 +119,8 @@ def _strict_round(cid, data, created):
         _fail(cid, "verdict is missing")
     if not isinstance(created, str) or not re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", created):
         _fail(cid, "created_at is missing or not a date (the row's date is never guessed)")
-    return rnd, head_m.group(1), one_line(verdict), found, base_m.group(1), created[:10]
+    goldens = _check_goldens(cid, data["goldens"]) if "goldens" in data else None
+    return rnd, head_m.group(1), one_line(verdict), found, base_m.group(1), created[:10], goldens
 
 
 def result_lines(body):
@@ -155,9 +169,9 @@ def rounds(comments, strict=False):
                     _fail(cid, "the findings block is not valid JSON")
                 continue
             if strict and isinstance(data, dict) and any(k in data for k in ("round", "reviewed_range", "findings")):
-                rnd, head, verdict, found, base, day = _strict_round(cid, data, c.get("created_at"))
+                rnd, head, verdict, found, base, day, goldens = _strict_round(cid, data, c.get("created_at"))
                 if counts:
-                    out.append(Round(rnd, head, verdict, cid, found, base, day, fields.get("session", ""), role))
+                    out.append(Round(rnd, head, verdict, cid, found, base, day, fields.get("session", ""), role, goldens))
                 break
             if not counts or not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
                 continue
