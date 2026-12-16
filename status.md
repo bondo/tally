@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 294/302 (97%) | 8 |
+| M1 | Accounts and households | 295/302 (97%) | 7 |
 | M2 | Inventory lists | 97/152 (63%) | 55 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 294/302 done (97%), 8 open.
+**Progress:** 295/302 done (97%), 7 open.
 
 ### Tasks
 
@@ -346,7 +346,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-182 | Tooling&#58; merge_ready.py&#58; the owner-decided CodeQL case refuses when the CodeQL check runs on the… | done | none | implementer | [#524](https://github.com/bondo/tally/issues/524) |
 | M1-250 | Tooling&#58; state_body.py apply keeps existing claims&#58; a list edit that drops items is refused unles… | done | none | implementer |  |
 | M1-230 | Tooling&#58; tasks.py drift checks owner-task issues&#58; one open &#91;owner&#93; &lt;id&gt;&#58; issue with owner-todo … | done | M1-229 | implementer |  |
-| M1-240 | Tooling&#58; agent_metrics.py digest and ledger for the R3 weekly digest and the review ledger | blocked | M1-234, M1-235, M1-236 | implementer |  |
+| M1-240 | Tooling&#58; agent_metrics.py digest and ledger for the R3 weekly digest and the review ledger | ready | M1-234, M1-235, M1-236 | implementer |  |
 | M1-190 | Process&#58; /orchestrator skill that starts an orchestrator with the ORCHESTRATION 8.1 bootstrap, so … | done | none | implementer |  |
 | M1-200 | Migrate detekt to 2.x so the compose-rules bump can land | done | none | implementer |  |
 | M1-210 | Orchestrator handover metrics&#58; context % at startup and at handover, check-in turns | done | M1-209 | implementer |  |
@@ -395,13 +395,13 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-245 | Process&#58; reviewers check their findings block with scripts/review_block.py before posting; a re-… | done | none | implementer |  |
 | M1-246 | Tooling&#58; round_rows.py credits the primary reviewer, not the first-posted comment | done | none | implementer |  |
-| M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | in progress | M1-231, M1-232, M1-233, M1-235 | implementer | [#960](https://github.com/bondo/tally/issues/960) |
+| M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | done | M1-231, M1-232, M1-233, M1-235 | implementer |  |
 | M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | done | M1-224 | implementer |  |
 | M1-196 | Process&#58; the orchestrator may prune superseded decisions from the state block; rotation stays for… | done | none | implementer | [#622](https://github.com/bondo/tally/issues/622) |
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
 | M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
-| M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | blocked | M1-234, M1-235, M1-236 | implementer |  |
+| M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | ready | M1-234, M1-235, M1-236 | implementer |  |
 | M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | done | M1-224 | implementer |  |
 | M1-207 | Process&#58; the orchestrator sweeps sessions through a cheap subagent; routine worker results send n… | done | none | implementer |  |
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
@@ -409,14 +409,14 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-217.1 | Tooling&#58; carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardeni… | done | none | implementer |  |
 | M1-248 | Tooling&#58; state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a… | done | none | implementer |  |
 | M1-228 | Tooling&#58; accident_check.py (c) accepts a golden-update note whose SHA differs from the head only … | done | none | implementer |  |
-| M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | blocked | M1-234, M1-235, M1-236 | implementer |  |
+| M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | ready | M1-234, M1-235, M1-236 | implementer |  |
 | M1-198 | Tooling&#58; the Gradle gate self-tests get their own CI job (selftests), so the static job's 30 minu… | done | none | implementer |  |
 | M1-188 | Process&#58; the approver takes every owner-only PR merge (owner decision 7379631488 on #520) | done | none | implementer |  |
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
-| M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | blocked | M1-234, M1-235, M1-236 | implementer |  |
+| M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | ready | M1-234, M1-235, M1-236 | implementer |  |
 | M1-219 | Process&#58; align the process docs with docs/DECISIONS.md (50 % handover, pacing ceil and 100 %, dec… | done | none | implementer |  |
 | M1-209 | Analysis&#58; orchestrator cost per hour against the handover point | done | M1-207 | implementer |  |
 | M1-199 | Regenerate gradle/verification-metadata.xml and drop stale entries | done | none | implementer |  |
@@ -430,21 +430,15 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n2["M1-240 Tooling: agent_metrics.py digest and l… (blocked)"]:::blocked
+    n2["M1-240 Tooling: agent_metrics.py digest and l… (ready)"]:::ready
     n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-236 Tooling: scripts/handover_check.py prin… (in progress)"]:::progress
-    n5["M1-237 Tooling: scripts/pr_size.py prints the … (blocked)"]:::blocked
-    n6["M1-238 Tooling: spawn_msg.py oneoff and desi… (blocked)"]:::blocked
-    n7["M1-239 Tooling: scripts/usage_gate.py prints t… (blocked)"]:::blocked
+    n4["M1-237 Tooling: scripts/pr_size.py prints the … (ready)"]:::ready
+    n5["M1-238 Tooling: spawn_msg.py oneoff and desi… (ready)"]:::ready
+    n6["M1-239 Tooling: scripts/usage_gate.py prints t… (ready)"]:::ready
     n2 --> n0
     n4 --> n0
     n5 --> n0
     n6 --> n0
-    n7 --> n0
-    n4 --> n2
-    n4 --> n5
-    n4 --> n6
-    n4 --> n7
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1003,9 +997,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#959](https://github.com/bondo/tally/issues/959): M2-92&#58; no re-order shows while the open-list transition runs&#58; the Lists screen and the open list…
 - **PR to merge** [#962](https://github.com/bondo/tally/issues/962): M2-33&#58; Remove with Undo and the SYNC-02 messages
-- **task** M1-FU: waits on M1-240, M1-236, M1-237 +2
-- **task** M1-240: waits on M1-236
-- **task** M1-237: waits on M1-236
-- **task** M1-238: waits on M1-236
-- **task** M1-239: waits on M1-236
+- **task** M1-FU: waits on M1-240, M1-237, M1-238 +1
