@@ -441,6 +441,10 @@ def results_line(pr, comments):
         above = ",".join(sorted(findings.open_above_nit(latest))) or "none"
         verdicts = ",".join(sorted({f"{kinds.get(r.cid, '?')}:{r.verdict}" for r in cur}))
         parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
+        marks = [r.goldens for r in cur if r.goldens]  # M1-256: the reviewer's goldens verdict; any not_intended of the round wins
+        if marks:
+            verdict = "not_intended" if any(m[0] == "not_intended" for m in marks) else "intended"
+            parts.append(f"goldens={verdict}({','.join(sorted({f for m in marks for f in m[1]}))})")
         head = str((pr.get("head") or {}).get("sha", ""))
         moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
         if moved:

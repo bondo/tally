@@ -876,8 +876,11 @@ def result_text(status="done", role="implementer", session="session_abc", branch
             f"summary: s\nopen_items: none\nneeds_owner: {needs}\nhandoff: none\n")
 
 
-def findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}", verdict="changes_requested", findings=(), prefix="", role="reviewer"):
-    block = json.dumps({"round": rnd, "reviewed_range": rng, "verdict": verdict, "findings": list(findings)})
+def findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}", verdict="changes_requested", findings=(), prefix="", role="reviewer", goldens=None):
+    data = {"round": rnd, "reviewed_range": rng, "verdict": verdict, "findings": list(findings)}
+    if goldens is not None:
+        data["goldens"] = goldens  # M1-256: {"verdict": "intended" | "not_intended", "files": [...]}
+    block = json.dumps(data)
     tail = f"\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_{role[:3]}\n" if role else ""  # M1-251: only a reviewer's comment carries a round
     return f"{prefix}Round {rnd}\n\n```json\n{block}\n```\n{tail}"
 
@@ -942,6 +945,44 @@ class ResultsLineTests(unittest.TestCase):
         (line,) = self.results(out)
         self.assertIn("round=2", line)
         self.assertIn("open blocker=0 major=0", line)
+
+    def test_a_goldens_verdict_prints_with_its_file_names(self):  # M1-256
+        g = {"verdict": "intended", "files": ["app/src/test/screenshots/b.png", "app/src/test/screenshots/a.png"]}
+        _, out, _ = self.wake([(12, findings_text(verdict="ready", goldens=g))])
+        (line,) = self.results(out)
+        self.assertIn("goldens=intended(app/src/test/screenshots/a.png,app/src/test/screenshots/b.png)", line)
+
+    def test_not_intended_goldens_are_shown_as_such(self):  # M1-256
+        g = {"verdict": "not_intended", "files": ["a.png"]}
+        _, out, _ = self.wake([(12, findings_text(goldens=g))])
+        self.assertIn("goldens=not_intended(a.png)", self.results(out)[0])
+
+    def test_no_goldens_key_prints_no_goldens_part(self):  # M1-256
+        _, out, _ = self.wake([(12, findings_text(verdict="ready"))])
+        self.assertNotIn("goldens", self.results(out)[0])
+
+    def test_any_not_intended_verdict_of_the_round_wins_over_an_intended_one(self):  # M1-256
+        a = findings_text(rnd=2, findings=[finding("R2-01", "nit")], goldens={"verdict": "intended", "files": ["a.png"]})
+        b = findings_text(rnd=2, findings=[finding("S2-01", "nit")], goldens={"verdict": "not_intended", "files": ["b.png"]})
+        for order in ((a, b), (b, a)):
+            _, out, _ = self.wake([(12, order[0]), (12, order[1])])
+            self.assertIn("goldens=not_intended(a.png,b.png)", self.results(out)[0])
+
+    def test_only_the_newest_round_counts_for_goldens(self):  # M1-256
+        old = findings_text(rnd=1, goldens={"verdict": "not_intended", "files": ["a.png"]})
+        new = findings_text(rnd=2, verdict="ready", goldens={"verdict": "intended", "files": ["a.png"]})
+        _, out, _ = self.wake([(12, old), (12, new)])
+        self.assertIn("goldens=intended(a.png)", self.results(out)[0])
+        self.assertNotIn("not_intended", self.results(out)[0])
+
+    def test_a_malformed_goldens_block_is_unparsed_never_read_as_intended(self):  # M1-256
+        for bad in ({"verdict": "fine", "files": ["a.png"]}, {"verdict": "intended"}, {"verdict": "intended", "files": "a.png"},
+                    {"verdict": "intended", "files": []}, {"verdict": "intended", "files": [3]}, "intended"):
+            with self.subTest(bad=bad):
+                _, out, _ = self.wake([(12, findings_text(goldens=bad))])
+                (line,) = self.results(out)
+                self.assertIn("UNPARSED", line)
+                self.assertNotIn("goldens=intended", line)
 
     def test_a_round_in_progress_is_flagged_and_its_findings_are_not_read(self):
         _, out, _ = self.wake([(12, findings_text(rnd=1, verdict="ready")),
