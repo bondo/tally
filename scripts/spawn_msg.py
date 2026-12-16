@@ -383,25 +383,41 @@ def changed_paths(dest):
     return [n for f in files if isinstance(f, dict) for n in (f.get("filename"), f.get("previous_filename")) if isinstance(n, str)]
 
 
-def profile_line(a, dest, values):
+def milestone_tags(ids, rows):
+    """`tally:<milestone>` for each task id: the row's milestone, else the id's prefix (a new row), else `tally:process` (ORCHESTRATION 2.1)."""
+    found = []
+    for t in ids:
+        m = re.match(r"(M[0-9.]+)-", t)
+        found.append(str(rows.get(t, {}).get("milestone") or (m.group(1) if m else "")))
+    return [f"tally:{m}" for m in dict.fromkeys(f for f in found if f)] or ["tally:process"]
+
+
+def pr_numbers(a, dests):
+    """The PR numbers of the profile's PRs, from each pr.json (--offline has no --pr)."""
+    return [str(field(findings.read_json(d, "pr.json"), "number", "pr.json", kind=int)) for d in dests] if dests else []
+
+
+def pr_done_ids(dests):
+    """The task ids the PRs mark done in docs/tasks.toml (their milestones tag a design or approver session)."""
+    return [t for d in dests for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0]]
+
+
+def profile_line(a, dest, values, dests):
     """The one `profile:` line: profile name, model, effort, environment and the §2.1 tags (a PR number, round and task rows as the role has them)."""
-    notes, tags, rows = [], [], {}
+    notes, rows = [], {}
     paths = list(a.changed_path or [])
-    pr_numbers = list(a.pr or [])
+    prs = [f"pr:{n}" for n in pr_numbers(a, dests)]
     if a.role in ("implementer", "oneoff"):
         _, _, rows = task_data(a, None if a.pr is None else a.pr[0])
         notes = [str(rows[t].get("notes", "")) for t in a.task if t in rows]
-        base = "implementer" if a.role == "implementer" else a.role_name
-        miles = list(dict.fromkeys(str(rows[t].get("milestone", "")) for t in a.task if t in rows and rows[t].get("milestone")))
-        tags = [f"tally:{m}" for m in miles] + [f"role:{base}"] + [f"pr:{n}" for n in pr_numbers]
+        base = "implementer" if a.role == "implementer" or a.role_name == "implementer" else a.role_name
+        named = [m.group(1) for m in map(NOTES_PROFILE_RE.search, notes) if m]
+        name = (named[0] if named else "implementer-sonnet") if base == "implementer" else base
+        tags = milestone_tags(a.task, rows) + [f"role:{base}"] + prs
         tags += ([f"batch:{values['batch']}"] if a.role == "implementer" else []) + [f"task:{t}" for t in a.task]
-        name = base
-        if a.role == "implementer":
-            named = [m.group(1) for m in map(NOTES_PROFILE_RE.search, notes) if m]
-            name = named[0] if named else "implementer-sonnet"
     elif a.role == "design":
         name = "design-reviewer"
-        tags = [f"role:{name}", f"pr:{values['pr']}", f"round:D{values['round']}"]
+        tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:D{values['round']}"]
     else:
         raise Problem(f"--profile is not supported for the {a.role}")
     if a.role in ("design", "implementer") and dest is not None and not paths:
@@ -415,11 +431,12 @@ def profile_line(a, dest, values):
 
 
 def approver_profile_line(a, dests):
-    """The profile line of an approver message for one PR or a batch (a.pr repeats): the batch decides sonnet, not one PR."""
+    """The profile line of an approver message for one PR or a batch (--pr repeats): the batch decides sonnet, not one PR."""
     paths = [list(a.changed_path)] if a.changed_path else [changed_paths(d) for d in dests]
     name = approver_profile(paths)
     spec = read_profile(a, name)
-    return f"profile: {name} model={spec['model']} effort={spec['effort']} environment=normal tags=role:approver,{','.join(f'pr:{n}' for n in a.pr or [])}\n"
+    tags = [*milestone_tags(pr_done_ids(dests), {}), "role:approver", *(f"pr:{n}" for n in pr_numbers(a, dests))]
+    return f"profile: {name} model={spec['model']} effort={spec['effort']} environment=normal tags={','.join(tags)}\n"
 
 
 def fetch(dest, run, slug, number):
@@ -481,7 +498,7 @@ def main(argv=None):
                 ap.error("oneoff needs --branch and excludes --pr and --offline")
         elif a.role_name is not None:
             ap.error("--role is for oneoff only")
-        if a.role not in ("design", "approver") and (a.owner_handle is not None or a.collaborator_handle != "none"):
+        if a.role != "design" and (a.owner_handle is not None or a.collaborator_handle != "none"):
             ap.error("--owner-handle and --collaborator-handle are for design only")
         if a.pr is not None and len(a.pr) > 1 and not (a.profile and a.role == "approver"):
             ap.error("--pr repeats only for the approver's --profile")
@@ -517,7 +534,7 @@ def main(argv=None):
             values = build(a.role, dest, a)
             text = fill(template(a.doc, a.role), values)
             if a.profile:
-                text = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dest, values)
+                text = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dest, values, dests)
     except Problem as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 1

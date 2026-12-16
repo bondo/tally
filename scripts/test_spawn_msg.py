@@ -1118,8 +1118,8 @@ class ProfileTagsTest(Base):
         self.assertEqual((code, self.tags(out)), (0, ["tally:process", "role:approver", "pr:7"]))
 
     def test_a_new_task_id_without_a_row_takes_its_milestone_prefix(self):
-        code, out, err = run("implementer", "--profile", "--branch", "m1/new-777", "--task", "M1-777", "--title", "A new one", "--inputs", "x", "--orchestrator", ORCH,
-                             "--tasks-toml", str(self.dir / "tasks.toml"))
+        code, out, err = run("implementer", "--profile", "--branch", "m1/new-777", "--task", "M1-777", "--title", "A new one", "--inputs", "x",
+                             "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"))
         self.assertEqual((code, err, self.tags(out)), (0, "", ["tally:M1", "role:implementer", "batch:M1-777", "task:M1-777"]))
 
     def test_an_offline_implementer_profile_has_the_pr_tag(self):
