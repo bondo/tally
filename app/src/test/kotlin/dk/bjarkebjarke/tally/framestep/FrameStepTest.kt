@@ -69,9 +69,9 @@ class FrameStepTest {
 
     @Test
     fun theSamplesStartWithTheFrameBeforeTheFirstStep() {
-        showTween(durationMs = FRAME_MS * TWEEN_FRAMES)
-        val samples = compose.mainClock.stepFrames(max = SETTLED_FRAME + 1, read = { shown }, until = { it == 1f })
-        samples.values.first() shouldBe 0f
+        var counter = 0
+        val samples = compose.mainClock.stepFrames(max = 3, read = { counter++ }, until = { it == 2 })
+        samples.values shouldBe listOf(0, 1, 2)
     }
 
     @Test
@@ -114,6 +114,10 @@ class FrameStepTest {
         failure.message!! shouldContain "frame 2"
         failure.message!! shouldContain "0.6"
         failure.message!! shouldContain "0.4"
+        val decreasing =
+            shouldThrow<AssertionError> { FrameSamples(listOf(1f, 0.4f, 0.6f, 0f)).assertMonotone(increasing = false) }
+        decreasing.message!! shouldContain "decreasing"
+        decreasing.message!! shouldContain "frame 2"
     }
 
     @Test
