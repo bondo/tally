@@ -300,7 +300,7 @@ private fun Header(
             state.onlyMissing,
             { onShowOnlyMissing(!state.onlyMissing) },
             { Text(stringResource(R.string.open_list_show_only_missing)) },
-            Modifier.padding(top = Spacing.s).heightIn(min = Sizes.minTouchTarget),
+            Modifier.padding(top = Spacing.s),
             leadingIcon =
                 if (state.onlyMissing) {
                     { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SummaryIconSize)) }

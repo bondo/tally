@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -138,7 +139,15 @@ class ItemCapListTest {
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToNode(hasText(LAST))
         compose.onNodeWithText(LAST).assertIsDisplayed()
 
-        compose.onNodeWithContentDescription(context.getString(R.string.open_list_have_it, LAST)).performClick()
+        try {
+            compose.onNodeWithContentDescription(context.getString(R.string.open_list_have_it, LAST)).performClick()
+        } catch (expected: Throwable) {
+            // An accessibility check names only bounds: say which semantics nodes sit there.
+            throw AssertionError(
+                "${expected.message.orEmpty().take(ATF_CHARS)} | at those bounds: ${nodesAt()}",
+                expected,
+            )
+        }
         waitForText(progress(have + 1))
         compose.waitUntil(WAIT_MS) { serverHaveCount() == have + 1 }
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -182,8 +191,10 @@ class ItemCapListTest {
                 compose
                     .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
                     .fetchSemanticsNodes()
-                    .takeLast(DUMP_TEXTS)
                     .map { it.config[SemanticsProperties.Text].joinToString("/") }
+                    .filter { name -> name.none { it.isDigit() } }
+                    .distinct()
+                    .take(DUMP_TEXTS)
             val count = runCatching { serverItemCount() }
             // The ui job cuts a message at 300 characters: the sheet (the last windows) and the count come first.
             throw AssertionError(
@@ -192,6 +203,22 @@ class ItemCapListTest {
             )
         }
     }
+
+    /** The semantics nodes (unmerged) inside the 16..168 by 120..152 box of the ATF report: role, text, actions. */
+    private fun nodesAt(): List<String> =
+        compose
+            .onAllNodes(isRoot(), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .flatMap { root -> listOf(root) + root.children.flatMap { listOf(it) + it.children } }
+            .filter {
+                it.boundsInWindow.top >= BOX_TOP && it.boundsInWindow.bottom <= BOX_BOTTOM &&
+                    it.boundsInWindow.left >= BOX_LEFT &&
+                    it.boundsInWindow.right <= BOX_RIGHT
+            }.map { node ->
+                val c = node.config
+                "${node.boundsInWindow} role=${c.getOrNull(SemanticsProperties.Role)} " +
+                    "text=${c.getOrNull(SemanticsProperties.Text)} actions=${c.map { it.key.name }}"
+            }
 
     private fun progress(k: Int) = context.getString(R.string.lists_progress, k, ITEM_CAP)
 
@@ -302,6 +329,11 @@ class ItemCapListTest {
         const val LOAD_MS = 90_000L
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 14
+        const val ATF_CHARS = 60
+        const val BOX_LEFT = 10f
+        const val BOX_TOP = 100f
+        const val BOX_RIGHT = 200f
+        const val BOX_BOTTOM = 200f
         const val NEW = "One too many"
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.
