@@ -2592,6 +2592,11 @@ class DigestLedgerDocsTests(unittest.TestCase):
         self.assertIn("ISO week that ended on the Sunday before the wake", text)  # R1-01: Monday's current week is nearly empty
         self.assertNotIn("rows of the last 7 days", text)
 
+    def test_the_reviews_readme_names_the_same_week_as_the_prompt(self):  # R2-01
+        text = (ROOT / "docs/reviews/README.md").read_text(encoding="utf-8")
+        self.assertNotIn("rows of the last 7 days", text)
+        self.assertIn("ISO week that ended on the Sunday before the wake", text)
+
 
 if __name__ == "__main__":
     unittest.main()
