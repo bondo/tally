@@ -1068,7 +1068,7 @@ class ProfileTest(Base):
         write_review_dir(self.dir)
         code, out, _ = run("design", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--owner-handle", "bondo")
         self.assertEqual(code, 0)
-        self.assertIn("model=opus effort=high environment=normal tags=role:design-reviewer,pr:7,round:D1", out)
+        self.assertIn("model=opus effort=high environment=normal tags=tally:M1,role:design-reviewer,pr:7,round:D1", out)
 
     def test_a_profile_is_never_part_of_a_message(self):
         tasks = str(self.dir / "tasks.toml")
@@ -1088,6 +1088,80 @@ class ProfileTest(Base):
         for name in ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro"):
             self.assertIn(name, roles)
             self.assertEqual(set(roles[name]), {"model", "effort"})
+
+
+class ProfileTagsTest(Base):
+    """R1-01 to R1-04 of round 1: every profile line has a tally:* tag and the PR's number, and the new CLI paths and refusals are tested end to end."""
+
+    def setUp(self):
+        super().setUp()
+        (self.dir / "tasks.toml").write_text(PROFILE_TOML, encoding="utf-8")
+
+    def tags(self, out):
+        self.assertEqual(out.count("\n"), 1, out)
+        tags = out.split(" tags=")[1].strip().split(",")
+        self.assertNotIn("", tags)
+        self.assertTrue(any(t.startswith("tally:") for t in tags), out)
+        return tags
+
+    def run_offline(self, role, *extra, patch=STATUS_PATCH, files=None):
+        write_review_dir(self.dir, patch=patch, files=files)
+        return run(role, "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), *extra)
+
+    def test_design_and_approver_take_tally_from_the_tasks_the_pr_marks_done_else_process(self):
+        code, out, _ = self.run_offline("design", "--owner-handle", "bondo")
+        self.assertEqual((code, self.tags(out)), (0, ["tally:M1", "role:design-reviewer", "pr:7", "round:D1"]))
+        code, out, _ = self.run_offline("approver", "--changed-path", "docs/tasks.toml")
+        self.assertEqual((code, self.tags(out)), (0, ["tally:M1", "role:approver", "pr:7"]))
+        other = [{"filename": "docs/other.md", "patch": "@@ -1 +1 @@\n-a\n+b\n"}]
+        code, out, _ = self.run_offline("approver", files=other)
+        self.assertEqual((code, self.tags(out)), (0, ["tally:process", "role:approver", "pr:7"]))
+
+    def test_a_new_task_id_without_a_row_takes_its_milestone_prefix(self):
+        code, out, err = run("implementer", "--profile", "--branch", "m1/new-777", "--task", "M1-777", "--title", "A new one", "--inputs", "x", "--orchestrator", ORCH,
+                             "--tasks-toml", str(self.dir / "tasks.toml"))
+        self.assertEqual((code, err, self.tags(out)), (0, "", ["tally:M1", "role:implementer", "batch:M1-777", "task:M1-777"]))
+
+    def test_an_offline_implementer_profile_has_the_pr_tag(self):
+        code, out, _ = self.run_offline("implementer", "--task", "M1-40", "--inputs", "x")
+        self.assertEqual((code, self.tags(out)), (0, ["tally:M1", "role:implementer", "pr:7", "batch:M1-40", "task:M1-40"]))
+
+    def test_oneoff_implementer_is_picked_like_an_implementer(self):
+        code, out, _ = run("oneoff", "--profile", "--role", "implementer", "--branch", "b", "--task", "M1-40", "--inputs", "x", "--orchestrator", ORCH,
+                           "--tasks-toml", str(self.dir / "tasks.toml"))
+        self.assertEqual(code, 0)
+        self.assertIn("profile: implementer-sonnet model=sonnet effort=high environment=tooling", out)
+
+    def fake_fetch(self, dest, run_, slug, number):
+        write_review_dir(dest, files=[{"filename": "docs/tasks.toml", "patch": STATUS_PATCH}, *self.extra_files.get(number, [])],
+                         **{"pr.json": json.dumps({**pr_json(), "number": number})})
+
+    def batch(self, *numbers, extra_files=None):
+        self.extra_files = extra_files or {}
+        with mock.patch.object(spawn_msg, "fetch", self.fake_fetch), mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="o/r"), \
+                mock.patch.object(spawn_msg.orch_wake, "make_runner", return_value=None):
+            args = [x for n in numbers for x in ("--pr", str(n))]
+            return run("approver", "--profile", *args, "--orchestrator", ORCH)
+
+    def test_approver_batch_is_sonnet_only_when_every_pr_is_tasks_toml_only(self):
+        code, out, err = self.batch(7, 8)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("profile: approver-sonnet model=sonnet effort=medium environment=normal", out)
+        self.assertEqual(self.tags(out), ["tally:M1", "role:approver", "pr:7", "pr:8"])
+        code, out, _ = self.batch(7, 8, extra_files={8: [{"filename": "CLAUDE.md", "patch": "@@ -1 +1 @@\n-a\n+b\n"}]})
+        self.assertIn("profile: approver model=opus effort=high", out)
+
+    def test_the_new_refusals(self):
+        base = ("--orchestrator", ORCH, "--offline", str(self.dir))
+        write_review_dir(self.dir)
+        for argv in (("implementer", "--role", "planner", "--task", "M1-9", "--inputs", "x"),
+                     ("approver", *base, "--owner-handle", "bondo"), ("implementer", *base, "--collaborator-handle", "x"),
+                     ("reviewer", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), ("approver", "--pr", "1", "--pr", "2", "--orchestrator", ORCH)):
+            with self.assertRaises(SystemExit, msg=argv):
+                run(*argv)
+        code, out, err = run("reviewer", "--profile", *base)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("not supported", err)
 
 
 if __name__ == "__main__":
