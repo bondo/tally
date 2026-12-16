@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -94,9 +93,11 @@ class OpenListTransitionOrderTest {
     fun everyFrameOfTheTransitionKeepsTheFirstOrderAndTheServersOrderShowsAfterIt() {
         val seen =
             stepTransition(FRAMES) { frame ->
-                if (frame == 2) items.seed(list, listOf(item("1", "Zulu"), item("2", "Zebra")))
+                if (frame == 2) items.seed(list, listOf(item("1", "Zulu"), item("2", "Zebra"))) // sorts after Zebra
             }
-        seen.toSet() shouldBe setOf("Milk, Zebra")
+        seen.toSet() shouldBe setOf("Milk, Zebra", "Zulu, Zebra") // the name at once, never the order
+        seen.first() shouldBe "Milk, Zebra"
+        seen.last() shouldBe "Zulu, Zebra"
         running = false
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
@@ -130,12 +131,10 @@ class OpenListTransitionOrderTest {
         (top("Milk") < top("Zebra")) shouldBe true
         items.seed(list, listOf(item("1", "Zulu"), item("2", "Zebra"))) // the server's snapshot re-orders
         compose.waitForIdle()
-        (top("Milk") < top("Zebra")) shouldBe true // still the first order
-        compose.onNodeWithText("Zulu").assertDoesNotExist()
+        (top("Zulu") < top("Zebra")) shouldBe true // still the first order, with the new name
         running = false
         compose.waitForIdle()
         (top("Zebra") < top("Zulu")) shouldBe true
-        compose.onNodeWithText("Milk").assertDoesNotExist()
     }
 
     @Test
@@ -157,12 +156,11 @@ class OpenListTransitionOrderTest {
         compose.waitForIdle()
         items.seed(list, listOf(item("2", "Zebra"), item("3", "Apple")))
         compose.waitForIdle()
-        compose.onNodeWithText("Milk").assertIsDisplayed()
-        compose.onNodeWithText("Apple").assertDoesNotExist()
+        compose.onNodeWithText("Milk").assertDoesNotExist() // a removed item leaves at once
+        (top("Zebra") < top("Apple")) shouldBe true // an added item shows last
         running = false
         compose.waitForIdle()
-        compose.onNodeWithText("Milk").assertDoesNotExist()
-        (top("Apple") < top("Zebra")) shouldBe true
+        (top("Apple") < top("Zebra")) shouldBe true // then the server's order
     }
 
     @Test
