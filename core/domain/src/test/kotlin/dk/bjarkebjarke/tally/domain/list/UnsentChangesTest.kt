@@ -69,6 +69,7 @@ class UnsentChangesTest :
             unsent.report("a", true)
             unsent.clear()
             unsent.seen shouldBe false
+            unsent.updates.value shouldBe false
         }
 
         test("seen is true exactly when the latest report of some listener was pending") {
