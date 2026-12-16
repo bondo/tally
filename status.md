@@ -268,7 +268,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-58 | Build guard&#58; manifest cleartext and backup (checklist follow-up 5), in scripts/check_build_guards… | done | M1-51 | implementer | [#308](https://github.com/bondo/tally/issues/308) |
 | M1-59 | Build guard&#58; catalog-only coordinates (checklist follow-up 3), in scripts/check_build_guards.py | done | M1-51 | implementer | [#310](https://github.com/bondo/tally/issues/310) |
 | M1-35 | PLAN amendments from the follow-up triage (P1-P9 rules and users name, quota risk, PIT 80, ui … | done | M1-01 | planner | [#265](https://github.com/bondo/tally/issues/265) |
-| M1-35.1 | M1-FU batch&#58; rules&#58; field allowlists, quotas, member doc id (#203, #204, #206, #210) | ready | none | implementer |  |
+| M1-35.1 | M1-FU batch&#58; rules&#58; field allowlists, quotas, member doc id (#203, #204, #206, #210) | in progress | none | implementer | [#994](https://github.com/bondo/tally/issues/994) |
 | M1-35.2 | M1-FU batch&#58; rules&#58; household name on join, tombstone leftovers, invite name copies (#200, #242… | blocked | M1-35.1 | implementer |  |
 | M1-36 | Product docs&#58; start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 … | done | M1-O7 | planner |  |
 | M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | blocked | M1-35.2, M1-40.2 | implementer |  |
@@ -449,7 +449,7 @@ flowchart LR
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
     n2["M1-27.1 M1-FU batch: update screen: DataStore … (ready)"]:::ready
     n3["M1-75.1 M1-FU batch: status graph ports, verif… (ready)"]:::ready
-    n4["M1-35.1 M1-FU batch: rules: field allowlists,… (ready)"]:::ready
+    n4["M1-35.1 M1-FU batch: rules: field allowlists,… (in progress)"]:::progress
     n5["M1-35.2 M1-FU batch: rules: household name on… (blocked)"]:::blocked
     n6["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
     n7["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
