@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -99,7 +100,7 @@ class OpenListScreenshotTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                TallyTheme(dark) { OpenListScreen(state) }
+                TallyTheme(dark) { OpenListScreenNoOps(state) }
             }
         }
         compose.onRoot().captureGolden(fileName)

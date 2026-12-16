@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -72,7 +72,7 @@ class AccountScreensTest {
 
     private fun openAccount() {
         compose.setContent {
-            TallyApp(
+            TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 account = { onBack, onChangePassword, onHousehold ->
                     screens.Account(onBack, onChangePassword, onHousehold)

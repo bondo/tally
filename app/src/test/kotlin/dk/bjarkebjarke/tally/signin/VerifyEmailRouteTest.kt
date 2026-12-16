@@ -45,7 +45,7 @@ class VerifyEmailRouteTest {
     @Test
     fun openingShowsTheAccountSignedInNow() {
         profiles.profile = AccountProfile("Alex", "alex@example.com")
-        compose.setContent { TallyTheme(false) { VerifyEmailRoute(viewModel) } }
+        compose.setContent { TallyTheme(false) { VerifyEmailRoute(viewModel, onSignedOut = {}) } }
         compose.waitForIdle()
         viewModel.uiState.value.email shouldBe "alex@example.com"
         compose.onNodeWithText("alex@example.com", substring = true).assertExists()

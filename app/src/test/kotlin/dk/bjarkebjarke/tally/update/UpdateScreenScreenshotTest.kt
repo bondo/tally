@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -30,19 +31,19 @@ class UpdateScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun englishLight() = capture("UpdateScreen_en_light.png") { TallyApp(UPDATE, darkTheme = false) }
+    fun englishLight() = capture("UpdateScreen_en_light.png") { TallyAppNoOps(UPDATE, darkTheme = false) }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
-    fun englishDark() = capture("UpdateScreen_en_dark.png") { TallyApp(UPDATE, darkTheme = true) }
+    fun englishDark() = capture("UpdateScreen_en_dark.png") { TallyAppNoOps(UPDATE, darkTheme = true) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun danishLight() = capture("UpdateScreen_da_light.png") { TallyApp(UPDATE, darkTheme = false) }
+    fun danishLight() = capture("UpdateScreen_da_light.png") { TallyAppNoOps(UPDATE, darkTheme = false) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun danishDark() = capture("UpdateScreen_da_dark.png") { TallyApp(UPDATE, darkTheme = true) }
+    fun danishDark() = capture("UpdateScreen_da_dark.png") { TallyAppNoOps(UPDATE, darkTheme = true) }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
@@ -51,7 +52,7 @@ class UpdateScreenScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyApp(UPDATE, darkTheme = false)
+                TallyAppNoOps(UPDATE, darkTheme = false)
             }
         }
 
