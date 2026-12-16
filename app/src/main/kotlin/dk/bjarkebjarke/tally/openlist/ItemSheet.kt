@@ -69,7 +69,7 @@ internal fun ItemSheet(
                     .fillMaxSize()
                     .alpha(slide.value)
                     .background(Color.Black.copy(alpha = SCRIM_ALPHA))
-                    .clickable(MutableInteractionSource(), null, onClick = onDismiss)
+                    .clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss)
                     .testTag(ItemSheetTags.SCRIM),
             )
             Surface(
