@@ -66,6 +66,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -201,7 +202,11 @@ class AppGraphTest {
     /** M2-42 (R1-01, R2-01 of PR 757): on the benchmark build's emulator, every instance the session makes. */
     @Test
     fun aSessionOnAnEmulatorConnectsEachNewInstanceThere() {
-        val session = SessionModule.firestoreSession(Optional.of(FirestoreEmulator("10.0.2.2", 8080)), scope)
+        val session =
+            SessionModule.firestoreSession(
+                Optional.of(FirestoreEmulator("10.0.2.2", 8080)),
+                CoroutineScope(SupervisorJob()),
+            )
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
     }
