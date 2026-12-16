@@ -201,6 +201,7 @@ CI_STEPS = [
     ("tasks", "python3 -I scripts/check_build_guards.py", "M1-51"),
     ("tasks", "python3 -I scripts/test_state_body.py", "M1-77"),
     ("tasks", "python3 -I scripts/test_verify_steps.py", "M1-174, see #512"),
+    ("workflow-lint", "python3 -I scripts/test_check_action_pins.py", "#494"),
 ]
 
 

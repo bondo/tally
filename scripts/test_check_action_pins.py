@@ -99,7 +99,7 @@ class Pins(unittest.TestCase):
         self.workflow("codeql.yml", f"uses: github/codeql-action/init@{sha} # v4.39.5", f"uses: github/codeql-action/analyze@{'3' * 40} # v4.39.5")
         found = self.found()
         self.assertEqual(len(found), 1, found)
-        self.assertIn("analyze", found[0] + "")  # the second pin is the wrong one
+        self.assertIn("333333333333", found[0])  # the second pin is the wrong one; the first matched the repository
 
     def test_every_workflow_file_is_checked_and_local_actions_are_skipped(self):
         sha = self.remote("actions/checkout", tags=["v7.0.1"])["v7.0.1"]

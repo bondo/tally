@@ -535,6 +535,10 @@ jobs:
         run: pip install --require-hashes -r scripts/requirements-ci.txt
       - name: lint tests (deliberate violations must fail; the pinned linters are installed by scripts/install_linters.sh, sha256-checked)
         run: python3 -I scripts/test_lint_workflows.py
+      - name: pinned action shas are the commits of their version tags (offline tests; #494)
+        run: python3 -I scripts/test_check_action_pins.py
+      - name: every pinned action sha is the commit of its version tag in the action's own repository (needs the network; impostor commits, #494)
+        run: python3 -I scripts/check_action_pins.py
       - name: shellcheck (-S warning), actionlint, zizmor (--offline)
         run: ./scripts/lint_workflows.sh
 
