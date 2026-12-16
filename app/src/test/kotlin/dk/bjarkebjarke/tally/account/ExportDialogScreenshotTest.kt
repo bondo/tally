@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.account
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import org.junit.Rule
@@ -49,7 +50,7 @@ class ExportDialogScreenshotTest {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyTheme(dark) { ExportDialog(ExportUiState(choosing = true), ExportActions()) }
+            TallyTheme(dark) { ExportDialog(ExportUiState(choosing = true), NoOpExportActions) }
         }
         // Two roots: the host, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)

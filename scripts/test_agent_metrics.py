@@ -2424,5 +2424,179 @@ class FetchIssueTests(unittest.TestCase):
             self.run_fetch([{"id": i, "body": "x"} for i in range(3)], 9)
 
 
+class DigestLedgerTests(unittest.TestCase):
+    """`digest --week` and `ledger` (M1-240): the R3 digest body and the review ledger, from the CSV."""
+
+    WEEK = ("2026-12-07", "2026-12-08")  # Monday and Tuesday of 2026-W50
+
+    def csv_file(self, *texts):
+        rows, errors = am.build(list(texts))
+        self.assertEqual(errors, [])
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "metrics.csv"
+        path.write_text(am.render(rows), encoding="utf-8")
+        return str(path)
+
+    def sess(self, date, pr, role, cost, sid):
+        return f"{date},M1-240,{pr},M1-240,{role},{sid},claude-sonnet-5-5,medium,tooling,done,{cost},1,1,1,1,0,0,0,0,0"
+
+    def rnd(self, date, pr, n):
+        return f"{date},M1-240,{pr},{n},rev_{pr}_{n},abc1234,def5678,0,1,2,3,0,0,0,changes_requested"
+
+    def sessions(self, *rows):
+        return block("session", SESSION_HDR, *rows)
+
+    def reviews(self, *rows):
+        return block("review", "date,review_id,run_ref,findings,acted_on,ignored,disputed,deferred,cost_usd,window_end", *rows)
+
+    def call(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                code = am.main(list(argv))
+            except SystemExit as e:  # argparse usage errors
+                code = e.code
+        return code, out.getvalue(), err.getvalue()
+
+    def open_file(self, text):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "open.txt"
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    def test_digest_sums_sessions_per_role_and_per_pr(self):
+        csv_path = self.csv_file(self.sessions(
+            self.sess(self.WEEK[0], 10, "implementer", "1.50", "s1"), self.sess(self.WEEK[1], 10, "reviewer", "0.50", "s2"),
+            self.sess(self.WEEK[1], 11, "implementer", "1.00", "s3")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("implementer $2.50", out)
+        self.assertIn("reviewer $0.50", out)
+        self.assertIn("#10 $2.00", out)
+        self.assertIn("#11 $1.00", out)
+        self.assertIn("$3.00 of the $3 cap", out)
+
+    def test_review_rows_are_never_added_to_cost(self):
+        csv_path = self.csv_file(
+            self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")),
+            self.reviews("2026-12-08,R3,2026-W49,4,2,1,1,0,9.99,2026-12-22"))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("$1.00 of the $3 cap", out)
+        self.assertNotIn("9.99", out)
+        self.assertNotIn("10.99", out)
+
+    def test_rows_outside_the_week_are_left_out(self):
+        csv_path = self.csv_file(self.sessions(
+            self.sess("2026-12-06", 10, "implementer", "5.00", "s1"), self.sess("2026-12-14", 12, "implementer", "7.00", "s2"),
+            self.sess(self.WEEK[0], 11, "implementer", "1.00", "s4")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("$1.00 of the $3 cap", out)
+        self.assertNotIn("#10", out)
+        self.assertNotIn("#12", out)
+
+    def test_an_empty_week_prints_the_skip_line(self):
+        csv_path = self.csv_file(self.sessions(self.sess("2026-12-14", 10, "implementer", "1.00", "s1")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "2026-W50: no session rows in the week, digest skipped")
+
+    def test_a_week_of_rows_on_two_state_issues(self):
+        csv_path = self.csv_file(
+            self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1"), self.sess(self.WEEK[0], 10, "reviewer", "0.25", "s2")),
+            self.sessions(self.sess(self.WEEK[1], 10, "implementer", "0.75", "s3")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("implementer $1.75", out)
+        self.assertIn("#10 $2.00", out)
+
+    def test_rounds_per_pr_and_incidents_by_kind(self):
+        csv_path = self.csv_file(
+            self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")),
+            block("round", ROUND_HDR, self.rnd(self.WEEK[0], 10, 1), self.rnd(self.WEEK[1], 10, 2), self.rnd(self.WEEK[1], 11, 1)),
+            block("incident", INCIDENT_HDR, f"{self.WEEK[0]},M1-240,s1,dead-session,x,y,z", f"{self.WEEK[1]},M1-240,s1,dead-session,x,y,z",
+                  f"{self.WEEK[1]},M1-240,s1,usage-limit,x,y,z", "2026-11-10,M0-1,s1,usage-limit,x,y,z"))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        rounds = out.split("rounds", 1)[1].splitlines()[0]
+        self.assertIn("#10 2", rounds)
+        self.assertIn("#11 1", rounds)
+        self.assertIn("dead-session 2", out)
+        self.assertIn("usage-limit 1", out)
+
+    def test_the_body_is_at_most_25_lines_however_many_prs(self):
+        rows = [self.sess(self.WEEK[0], 100 + n, "implementer", "0.01", f"s{n}") for n in range(60)]
+        csv_path = self.csv_file(self.sessions(*rows))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertLessEqual(len(out.splitlines()), 25)
+        self.assertIn("+54 more", out.split("cost per PR", 1)[1].splitlines()[0])
+
+    def test_a_week_number_the_year_does_not_have_names_the_week(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        code, out, err = self.call("digest", "--week", "2025-W53", "--csv", csv_path)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("2025-W53", err)
+
+    def test_a_bad_week_or_missing_csv_is_an_error(self):
+        for argv in (("digest", "--week", "2026-50"), ("digest", "--week", "2026-W54"), ("digest", "--week", "2026-W00"),
+            ("digest", "--week", "2025-W53"),
+                     ("digest", "--week", "2026-W50", "--csv", "/nonexistent/metrics.csv"), ("digest",)):
+            with self.subTest(argv=argv):
+                code, out, err = self.call(*argv)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(out, "")
+
+    def test_ledger_lists_open_runs_and_those_past_window_end(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        opened = self.open_file("# open review runs\nR3 2026-W49 2026-12-30\nR1 55 2026-12-10\n")
+        code, out, _ = self.call("ledger", "--csv", csv_path, "--open", opened, "--today", "2026-12-16")
+        self.assertEqual(code, 0)
+        self.assertIn("open: R3 2026-W49 window_end 2026-12-30", out)
+        self.assertIn("PAST window_end: R1 55 window_end 2026-12-10", out)
+
+    def test_a_run_with_its_review_row_is_not_listed(self):
+        csv_path = self.csv_file(self.reviews("2026-12-10,R1,55,2,1,1,0,0,,2026-12-10"))
+        opened = self.open_file("R1 55 2026-12-10\n")
+        code, out, _ = self.call("ledger", "--csv", csv_path, "--open", opened, "--today", "2026-12-16")
+        self.assertEqual(code, 0)
+        self.assertNotIn("R1 55", out)
+        self.assertIn("nothing open", out)
+
+    def test_window_end_today_is_still_open(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        opened = self.open_file("R3 2026-W50 2026-12-16\n")
+        code, out, _ = self.call("ledger", "--csv", csv_path, "--open", opened, "--today", "2026-12-16")
+        self.assertIn("open: R3", out)
+        self.assertNotIn("PAST", out)
+
+    def test_ledger_rejects_bad_open_lines(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        for bad in ("R2 2026-W49 2026-12-30", "R3 nope 2026-12-30", "R3 2026-W49 2026-02-31", "R3 2026-W49", "R3 2026-W49 2026-12-30 extra"):
+            with self.subTest(bad=bad):
+                code, out, err = self.call("ledger", "--csv", csv_path, "--open", self.open_file(bad + "\n"), "--today", "2026-12-16")
+                self.assertNotEqual(code, 0)
+                self.assertIn(":1:", err)
+                self.assertEqual(out, "")
+
+
+class DigestLedgerDocsTests(unittest.TestCase):
+    def test_the_orchestrator_prompt_names_the_commands(self):
+        text = (ROOT / "agents/prompts/orchestrator.md").read_text(encoding="utf-8")
+        self.assertIn("agent_metrics.py digest --week", text)
+        self.assertIn("agent_metrics.py ledger", text)
+        self.assertNotIn("The first two digests are written by hand", text)
+        self.assertIn("ISO week that ended on the Sunday before the wake", text)  # R1-01: Monday's current week is nearly empty
+        self.assertNotIn("rows of the last 7 days", text)
+
+    def test_the_reviews_readme_names_the_same_week_as_the_prompt(self):  # R2-01
+        text = (ROOT / "docs/reviews/README.md").read_text(encoding="utf-8")
+        self.assertNotIn("rows of the last 7 days", text)
+        self.assertIn("ISO week that ended on the Sunday before the wake", text)
+
+
 if __name__ == "__main__":
     unittest.main()

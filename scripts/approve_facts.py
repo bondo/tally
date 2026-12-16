@@ -12,7 +12,7 @@ head, findings above nit still open; each deferral: its issue, labels and `decis
 last round) stay with the approver: INFO lines are facts to read, not verdicts, and PASS on every line is not an approval.
 
 Head and checks are merge_ready.py's own functions (imported, not copied). The size is counted with the CI diff guard's
-pathspec (SIZE_EXCLUDES; a test compares it with scripts/guards.sh), over the PR files API (additions + deletions).
+pathspec (SIZE_EXCLUDES is pr_size.EXCLUDES, which guards.sh runs), over the PR files API (additions + deletions).
 
 --low-risk (owner decision 7680868799 item 1, #884): the orchestrator's own record. Items 2 and 4 become PASS/FAIL facts too: every owner-only path is
 low-risk and passes general's content checks, no risk:high or area label, the last round covers the head with nothing above nit open, goldens have
@@ -45,10 +45,11 @@ import defer  # noqa: E402  # justified: must follow the sys.path insert above
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 SIZE_LIMIT = 500  # counted lines; the plan is about 400 and a PR above 500 is split before its first review round (REVIEW.md, implementer prompt)
-SIZE_EXCLUDES = ("*.lock", "gradle/wrapper", "gradlew", "gradlew.bat", "gradle/verification-metadata.xml", "*package-lock.json", "*.png", "*.jar")
+SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guards.sh runs (M1-237)
 WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wiring may sit in the test commit
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
