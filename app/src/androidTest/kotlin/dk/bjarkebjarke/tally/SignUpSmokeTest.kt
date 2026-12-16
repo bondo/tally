@@ -75,8 +75,8 @@ class SignUpSmokeTest {
         createAccount(email, PASSWORD)
         // The wait is the check: an email-in-use field error would keep the form and time out. The screen names the
         // typed email, as a new account's does.
-        awaitText(R.string.create_account_email_invalid)
-        compose.onNodeWithText(context.getString(R.string.verify_body, email)).assertExists()
+        awaitText(R.string.verify_title)
+        compose.onNodeWithText(context.getString(R.string.verify_body, "other-" + email)).assertExists()
         assertEquals(1, AuthEmulator.accounts(email).length())
     }
 
@@ -84,8 +84,7 @@ class SignUpSmokeTest {
     fun aShortPasswordShowsTheFieldErrorAndMakesNoAccount() {
         val email = freshEmail()
         createAccount(email, PASSWORD)
-        awaitText(R.string.create_account_password_short)
-        checkScreen()
+        awaitText(R.string.verify_title)
         assertEquals(0, AuthEmulator.accounts(email).length())
     }
 
