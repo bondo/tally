@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -18,7 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
@@ -150,8 +151,11 @@ class ItemCapListTest {
         compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
         val nameField = hasSetTextAction() and hasText(context.getString(R.string.item_sheet_name))
         compose.onNode(nameField).performTextInput(NEW)
-        // The keyboard action of the name field is Add: no button hunt in a sheet that may be cut off.
-        compose.onNode(nameField).performImeAction()
+        // The name field's keyboard action is Next on a collection, so press Add, scrolled into view first.
+        compose
+            .onNode(hasText(context.getString(R.string.item_sheet_add)) and hasClickAction())
+            .performScrollTo()
+            .performClick()
 
         waitForText(context.getString(R.string.item_sheet_full))
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -178,14 +182,12 @@ class ItemCapListTest {
                 compose
                     .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
                     .fetchSemanticsNodes()
-                    .take(DUMP_TEXTS)
+                    .takeLast(DUMP_TEXTS)
                     .map { it.config[SemanticsProperties.Text].joinToString("/") }
             val count = runCatching { serverItemCount() }
-            val tree = runCatching { compose.onRoot(useUnmergedTree = true).printToString(DUMP_DEPTH) }
-            // The ui job cuts a message at 300 characters: the short facts come first, the long tree last.
+            // The ui job cuts a message at 300 characters: the sheet (the last windows) and the count come first.
             throw AssertionError(
-                "Timed out waiting for \"$text\". list doc itemCount: ${count.getOrNull()} | texts: $texts\n" +
-                    "screen: ${tree.getOrNull()}",
+                "Timed out: \"$text\". last texts: $texts | list doc itemCount: ${count.getOrNull()}",
                 expected,
             )
         }
@@ -299,8 +301,7 @@ class ItemCapListTest {
         const val WAIT_MS = 15_000L
         const val LOAD_MS = 90_000L
         const val LOG_CHARS = 600
-        const val DUMP_TEXTS = 25
-        const val DUMP_DEPTH = 40
+        const val DUMP_TEXTS = 14
         const val NEW = "One too many"
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.
