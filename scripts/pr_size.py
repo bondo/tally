@@ -4,7 +4,7 @@ and the foreign-commit check .githooks/pre-push runs (ORCHESTRATION 7.6 item 2(e
 count and excludes from here, so the numbers cannot drift.
 
 Usage:
-  python3 -I scripts/pr_size.py [--base origin/main]            prints `N counted lines (merge base with BASE)`; warns above 500
+  python3 -I scripts/pr_size.py [--base origin/main] [--head HEAD]  prints `N counted lines (merge base with BASE)`; warns above 500
   python3 -I scripts/pr_size.py --count [--base BASE]           prints only N (guards.sh)
   python3 -I scripts/pr_size.py --foreign [--base BASE]         lists commits in BASE..HEAD whose author or committer is neither the owner nor
                                                                 the agent identity; exit 1 if there is one
@@ -38,16 +38,16 @@ def git(*args, cwd=None):
     return r.stdout
 
 
-def merge_base(base, cwd=None):
+def merge_base(base, head="HEAD", cwd=None):
     try:
-        return git("merge-base", base, "HEAD", cwd=cwd).strip()
+        return git("merge-base", base, head, cwd=cwd).strip()
     except Problem as e:
         raise Problem(f"cannot read the base {base!r} ({e})") from None
 
 
-def count(base, cwd=None):
+def count(base, head="HEAD", cwd=None):
     """Added plus deleted lines from the merge base with `base` to HEAD, outside EXCLUDES (binary files count nothing)."""
-    out = git("diff", "--numstat", merge_base(base, cwd), "HEAD", "--", ".", *(f":!{e}" for e in EXCLUDES), cwd=cwd)
+    out = git("diff", "--numstat", merge_base(base, head, cwd), head, "--", ".", *(f":!{e}" for e in EXCLUDES), cwd=cwd)
     total = 0
     for line in out.splitlines():
         added, deleted, _ = line.split("\t", 2)
@@ -60,11 +60,11 @@ def owner_or_agent(email):
     return email in OWNER_EMAILS or email == AGENT_EMAIL or bool(OWNER_NOREPLY.fullmatch(email))
 
 
-def foreign(base, cwd=None):
+def foreign(base, head="HEAD", cwd=None):
     """[(short sha, author, committer, subject)] in BASE..HEAD that are neither the owner's nor the agent's. A web-flow committer passes only
     when the author does (an owner's web edit, an update-branch merge); a collaborator's web edit shows their author and is foreign."""
-    merge_base(base, cwd)  # the base must exist
-    out = git("log", f"{base}..HEAD", "--format=%h%x09%ae%x09%ce%x09%s", cwd=cwd)
+    merge_base(base, head, cwd)  # the base and the head must exist
+    out = git("log", f"{base}..{head}", "--format=%h%x09%ae%x09%ce%x09%s", cwd=cwd)
     rows = [line.split("\t", 3) for line in out.splitlines()]
     return [r for r in rows if not (owner_or_agent(r[1]) and (owner_or_agent(r[2]) or r[2] == WEB_FLOW))]
 
@@ -72,16 +72,17 @@ def foreign(base, cwd=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--base", default="origin/main")
+    ap.add_argument("--head", default="HEAD", help="the commit to judge (the pre-push hook passes each pushed sha)")
     ap.add_argument("--count", action="store_true", help="print only the number")
     ap.add_argument("--foreign", action="store_true", help="list foreign commits instead of the size")
     a = ap.parse_args(argv)
     try:
         if a.foreign:
-            bad = foreign(a.base)
+            bad = foreign(a.base, a.head)
             for sha, au, co, subject in bad:
                 print(f"foreign commit {sha}: author {au}, committer {co}: {subject}")
             return 1 if bad else 0
-        n = count(a.base)
+        n = count(a.base, a.head)
     except Problem as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 2
