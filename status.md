@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 304/322 (94%) | 18 |
+| M1 | Accounts and households | 305/322 (94%) | 17 |
 | M2 | Inventory lists | 114/158 (72%) | 44 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 304/322 done (94%), 18 open.
+**Progress:** 305/322 done (94%), 17 open.
 
 ### Tasks
 
@@ -268,8 +268,8 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-58 | Build guard&#58; manifest cleartext and backup (checklist follow-up 5), in scripts/check_build_guards… | done | M1-51 | implementer | [#308](https://github.com/bondo/tally/issues/308) |
 | M1-59 | Build guard&#58; catalog-only coordinates (checklist follow-up 3), in scripts/check_build_guards.py | done | M1-51 | implementer | [#310](https://github.com/bondo/tally/issues/310) |
 | M1-35 | PLAN amendments from the follow-up triage (P1-P9 rules and users name, quota risk, PIT 80, ui … | done | M1-01 | planner | [#265](https://github.com/bondo/tally/issues/265) |
-| M1-35.1 | M1-FU batch&#58; rules&#58; field allowlists, quotas, member doc id (#203, #204, #206, #210) | in progress | none | implementer | [#994](https://github.com/bondo/tally/issues/994) |
-| M1-35.2 | M1-FU batch&#58; rules&#58; household name on join, tombstone leftovers, invite name copies (#200, #242… | blocked | M1-35.1 | implementer |  |
+| M1-35.1 | M1-FU batch&#58; rules&#58; field allowlists, quotas, member doc id (#203, #204, #206, #210) | done | none | implementer |  |
+| M1-35.2 | M1-FU batch&#58; rules&#58; household name on join, tombstone leftovers, invite name copies (#200, #242… | ready | M1-35.1 | implementer |  |
 | M1-36 | Product docs&#58; start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 … | done | M1-O7 | planner |  |
 | M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | blocked | M1-35.2, M1-40.2 | implementer |  |
 | M1-37 | JVM modules&#58; check Java API use against minSdk 26 with api-versions.xml (issue 228) | done | M1-01 | implementer | [#288](https://github.com/bondo/tally/issues/288) |
@@ -452,40 +452,37 @@ flowchart LR
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
     n2["M1-27.1 M1-FU batch: update screen: DataStore … (ready)"]:::ready
     n3["M1-75.1 M1-FU batch: status graph ports, verif… (ready)"]:::ready
-    n4["M1-35.1 M1-FU batch: rules: field allowlists,… (in progress)"]:::progress
-    n5["M1-35.2 M1-FU batch: rules: household name on… (blocked)"]:::blocked
-    n6["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
-    n7["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
-    n8["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
-    n9["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
-    n10["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n11["M1-84.1 M1-FU batch: Gradle and Kover check ga… (in progress)"]:::progress
-    n12["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n13["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
-    n14["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n15["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n16["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
-    n17["M1-256.1 Process: the review rules and reviewe… (ready)"]:::ready
+    n4["M1-35.2 M1-FU batch: rules: household name on… (ready)"]:::ready
+    n5["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
+    n6["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
+    n7["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
+    n8["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
+    n9["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
+    n10["M1-84.1 M1-FU batch: Gradle and Kover check ga… (in progress)"]:::progress
+    n11["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n12["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
+    n13["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n14["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n15["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n16["M1-256.1 Process: the review rules and reviewe… (ready)"]:::ready
     n4 --> n5
-    n5 --> n6
-    n9 --> n6
-    n8 --> n9
-    n8 --> n10
-    n0 --> n12
-    n1 --> n12
-    n2 --> n12
-    n3 --> n12
-    n4 --> n12
-    n5 --> n12
-    n6 --> n12
-    n7 --> n12
-    n8 --> n12
-    n9 --> n12
-    n10 --> n12
-    n11 --> n12
-    n13 --> n12
-    n16 --> n12
-    n17 --> n12
+    n8 --> n5
+    n7 --> n8
+    n7 --> n9
+    n0 --> n11
+    n1 --> n11
+    n2 --> n11
+    n3 --> n11
+    n4 --> n11
+    n5 --> n11
+    n6 --> n11
+    n7 --> n11
+    n8 --> n11
+    n9 --> n11
+    n10 --> n11
+    n12 --> n11
+    n15 --> n11
+    n16 --> n11
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1015,9 +1012,7 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#992](https://github.com/bondo/tally/issues/992): M2-54 part A&#58; release_launch.py installs and launches the release APK on the emulator (script and…
-- **task** M1-35.2: waits on M1-35.1
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +12
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +11
