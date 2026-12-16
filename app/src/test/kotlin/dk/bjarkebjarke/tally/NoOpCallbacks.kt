@@ -5,9 +5,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import dk.bjarkebjarke.tally.account.AccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
+import dk.bjarkebjarke.tally.account.ExportActions
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsUiState
+import dk.bjarkebjarke.tally.household.HouseholdActions
+import dk.bjarkebjarke.tally.household.ManageActions
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
@@ -178,3 +182,13 @@ fun TallyAppNoOps(
     createList = createList,
     openList = openList,
 )
+
+// The action bundles have no no-op defaults either (M2-89.1): tests that do not look at them pass these.
+
+fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {})
+
+val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
+val NoOpExportActions = ExportActions({}, {}, {}, {})
+val NoOpManageActions = ManageActions({}, {}, {})
+
+fun noOpHouseholdActions() = HouseholdActions({}, {}, {}, {}, {}, {}, {}, NoOpManageActions)
