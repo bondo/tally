@@ -7,12 +7,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.framestep.stepFrames
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -33,7 +35,11 @@ private fun item(
     name: String,
 ) = ListItem(id, name, false, null, null, "sam", Instant.ofEpochSecond(1), Instant.EPOCH, "sam")
 
-/** M2-92 (bug #956): the open list keeps the order it was first shown in until the open transition has finished. */
+/**
+ * M2-92 (bug #956): the open list keeps the order it was first shown in until the open transition has finished.
+ * M2-94.6: stepped frame by frame on the M2-94.1 helper; only the order is held (OrderHold), so a renamed item shows at
+ * once, an added item shows last and a removed item leaves at once.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class OpenListTransitionOrderTest {
@@ -56,6 +62,65 @@ class OpenListTransitionOrderTest {
         }
 
     private fun top(name: String) = compose.onNodeWithText(name).getBoundsInRoot().top
+
+    private val names = listOf("Milk", "Zebra", "Zulu", "Apple", "Milk 2")
+
+    /** The item names on screen from top to bottom. */
+    private fun order(): String =
+        names
+            .filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
+            .sortedBy { top(it) }
+            .joinToString()
+
+    /** Steps [frames] frames of a running transition, calling [each] before each, then ends it and steps once more. */
+    private fun stepTransition(
+        frames: Int,
+        each: (frame: Int) -> Unit,
+    ): List<String> {
+        items.seed(list, listOf(item("1", "Milk"), item("2", "Zebra")))
+        show()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        var frame = 0
+        val samples =
+            compose.mainClock.stepFrames(max = frames, read = {
+                each(frame++)
+                order()
+            }, until = { frame > frames })
+        return samples.values
+    }
+
+    @Test
+    fun everyFrameOfTheTransitionKeepsTheFirstOrderAndTheServersOrderShowsAfterIt() {
+        val seen =
+            stepTransition(FRAMES) { frame ->
+                if (frame == 2) items.seed(list, listOf(item("1", "Zulu"), item("2", "Zebra")))
+            }
+        seen.toSet() shouldBe setOf("Milk, Zebra")
+        running = false
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        order() shouldBe "Zebra, Zulu"
+    }
+
+    @Test
+    fun aRenamedItemShowsAtOnceInItsPlaceWhileTheTransitionRuns() {
+        val seen =
+            stepTransition(FRAMES) { frame ->
+                if (frame == 2) items.seed(list, listOf(item("2", "Zebra"), item("1", "Milk 2")))
+            }
+        seen.last() shouldBe "Milk 2, Zebra"
+        seen.first() shouldBe "Milk, Zebra"
+    }
+
+    @Test
+    fun anItemAddedDuringTheTransitionShowsLastAndARemovedOneLeavesAtOnce() {
+        val seen =
+            stepTransition(FRAMES) { frame ->
+                if (frame == 2) items.seed(list, listOf(item("3", "Apple"), item("2", "Zebra")))
+            }
+        seen.last() shouldBe "Zebra, Apple"
+    }
 
     @Test
     fun aLaterOrderWaitsForTheTransitionAndShowsOnceAfterIt() {
@@ -122,5 +187,9 @@ class OpenListTransitionOrderTest {
         items.seed(list.copy(deleting = true))
         compose.waitForIdle()
         backs shouldBe 1
+    }
+
+    private companion object {
+        const val FRAMES = 6
     }
 }
