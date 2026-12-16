@@ -18,7 +18,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import state_body
@@ -32,7 +32,7 @@ FIVE = "near limit (5-hour"  # also "near limit (5-hour, rateLimitType unknown)"
 def parse_now(text: str) -> datetime:
     if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", text, re.ASCII):
         raise ValueError(f"--now is not a UTC time like 2026-12-16T10:00:00Z: {text!r}")
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
 
 
 def stamp(t: datetime) -> str:
@@ -44,7 +44,7 @@ def resets_at(info: dict[str, Any], now: datetime) -> datetime | None:
     if isinstance(v, bool) or not isinstance(v, int | float):
         return None
     try:
-        t = datetime.fromtimestamp(v, timezone.utc)
+        t = datetime.fromtimestamp(v, UTC)
     except (OverflowError, OSError, ValueError):
         return None
     return t if t > now else None
@@ -73,7 +73,7 @@ def previous(path: str | None) -> tuple[str, datetime | None]:
     if path is None:
         return "ok", None
     usage = state_body.load(state_body.read(path))["usage"]
-    return usage["state"], datetime.strptime(usage["read_at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+    return usage["state"], datetime.strptime(usage["read_at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
 
 
 def decide(info: dict[str, Any], now: datetime, prev: tuple[str, datetime | None]) -> dict[str, Any]:
@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--now")
     args = ap.parse_args(argv)
     try:
-        now = parse_now(args.now) if args.now else datetime.now(timezone.utc).replace(microsecond=0)
+        now = parse_now(args.now) if args.now else datetime.now(UTC).replace(microsecond=0)
         if args.rate_limit_json == "-":
             text = sys.stdin.read()
         else:
