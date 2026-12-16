@@ -2533,9 +2533,17 @@ class DigestLedgerTests(unittest.TestCase):
         code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
         self.assertEqual(code, 0)
         self.assertLessEqual(len(out.splitlines()), 25)
+        self.assertIn("+54 more", out.split("cost per PR", 1)[1].splitlines()[0])
+
+    def test_a_week_number_the_year_does_not_have_names_the_week(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        code, out, err = self.call("digest", "--week", "2025-W53", "--csv", csv_path)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("2025-W53", err)
 
     def test_a_bad_week_or_missing_csv_is_an_error(self):
         for argv in (("digest", "--week", "2026-50"), ("digest", "--week", "2026-W54"), ("digest", "--week", "2026-W00"),
+            ("digest", "--week", "2025-W53"),
                      ("digest", "--week", "2026-W50", "--csv", "/nonexistent/metrics.csv"), ("digest",)):
             with self.subTest(argv=argv):
                 code, out, err = self.call(*argv)
@@ -2581,6 +2589,8 @@ class DigestLedgerDocsTests(unittest.TestCase):
         self.assertIn("agent_metrics.py digest --week", text)
         self.assertIn("agent_metrics.py ledger", text)
         self.assertNotIn("The first two digests are written by hand", text)
+        self.assertIn("ISO week that ended on the Sunday before the wake", text)  # R1-01: Monday's current week is nearly empty
+        self.assertNotIn("rows of the last 7 days", text)
 
 
 if __name__ == "__main__":

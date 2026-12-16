@@ -58,7 +58,7 @@ Protected files (`agents/`, `REVIEW.md`, `.github/`, `CLAUDE.md`) change only in
 
 ### 3.1 R3 weekly ops digest (orchestrator, in the wake)
 1. **When:** the first wake on a Monday after 10:00 UTC. Skip it (one line in #15) if nothing merged in the last 7 days.
-   **The first two digests are written by hand** from the CSV (D-4.4); a script may replace that later.
+   The first two digests were written by hand from the CSV (D-4.4); `python3 -I scripts/agent_metrics.py digest --week YYYY-Www` now prints the body (M1-240).
 2. **Read** `docs/agent-metrics.csv` (rows of the last 7 days), open `owner-todo` issues with their age, and the counts of
    `escaped` and `follow-up` issues opened in the week. No new data source, no transcripts.
 3. **Post one comment on #15**, headed `Weekly ops digest <date>`, with at most 25 lines: cost per role and per PR (sum the

@@ -1358,9 +1358,7 @@ def digest_lines(rows, week):
     try:
         monday = datetime.date.fromisocalendar(year, number, 1)
     except ValueError:
-        monday = None
-    if monday is None:
-        raise ValueError(f"{week} is not an ISO week")
+        raise ValueError(f"{week} is not an ISO week (it has no such number)") from None
     days = {(monday + datetime.timedelta(d)).isoformat() for d in range(7)}
     mine = [r for r in rows if r.get("date") in days]
     sessions = [r for r in mine if r.get("row_type") == "session"]
