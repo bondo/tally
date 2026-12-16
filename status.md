@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 300/319 (94%) | 19 |
+| M1 | Accounts and households | 301/319 (94%) | 18 |
 | M2 | Inventory lists | 111/158 (70%) | 47 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 300/319 done (94%), 19 open.
+**Progress:** 301/319 done (94%), 18 open.
 
 ### Tasks
 
@@ -201,7 +201,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-31.4 | Household data 2d&#58; Transfer ownership, one batch&#58; ownerUid and both members' roles (emulator) | done | M1-11, M1-187 | implementer | [#575](https://github.com/bondo/tally/issues/575) |
 | M1-31.5 | Household data 2e&#58; Delete household&#58; the soft delete, the cleanup in pages, the owner's clear and … | done | M1-31.1, M1-31.2, M1-31.3, M1-31.4 | implementer | [#576](https://github.com/bondo/tally/issues/576) |
 | M1-31.5.1 | Household data 2e-b&#58; the tombstone owner's next start resumes the Delete household cleanup, then… | done | M1-31.5 | implementer | [#577](https://github.com/bondo/tally/issues/577) |
-| M1-31.6 | M1-FU batch&#58; shared HouseholdsEmulatorFixture (#572) | in progress | none | implementer | [#990](https://github.com/bondo/tally/issues/990) |
+| M1-31.6 | M1-FU batch&#58; shared HouseholdsEmulatorFixture (#572) | done | none | implementer |  |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | done | M1-101, M1-132, M1-19.3 | implementer |  |
 | M1-19.1 | Household UI part 1&#58; CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, H… | done | M1-101, M1-132 | implementer | [#534](https://github.com/bondo/tally/issues/534) |
 | M1-19.2 | Household UI screen part 1&#58; HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (… | done | M1-19.1 | implementer |  |
@@ -446,45 +446,43 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (ready)"]:::ready
-    n1["M1-31.6 M1-FU batch: shared HouseholdsEmulato… (in progress)"]:::progress
-    n2["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
-    n3["M1-27.1 M1-FU batch: update screen: DataStore … (ready)"]:::ready
-    n4["M1-75.1 M1-FU batch: status graph ports, verif… (ready)"]:::ready
-    n5["M1-35.1 M1-FU batch: rules: field allowlists,… (ready)"]:::ready
-    n6["M1-35.2 M1-FU batch: rules: household name on… (blocked)"]:::blocked
-    n7["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
-    n8["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
-    n9["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
-    n10["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
-    n11["M1-44.1 M1-FU batch: CI hardening: wireframe… (ready)"]:::ready
-    n12["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n13["M1-84.1 M1-FU batch: Gradle and Kover check ga… (ready)"]:::ready
-    n14["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n15["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
-    n16["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n17["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n18["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
+    n2["M1-27.1 M1-FU batch: update screen: DataStore … (ready)"]:::ready
+    n3["M1-75.1 M1-FU batch: status graph ports, verif… (ready)"]:::ready
+    n4["M1-35.1 M1-FU batch: rules: field allowlists,… (ready)"]:::ready
+    n5["M1-35.2 M1-FU batch: rules: household name on… (blocked)"]:::blocked
+    n6["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
+    n7["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
+    n8["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
+    n9["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
+    n10["M1-44.1 M1-FU batch: CI hardening: wireframe… (ready)"]:::ready
+    n11["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
+    n12["M1-84.1 M1-FU batch: Gradle and Kover check ga… (ready)"]:::ready
+    n13["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n14["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
+    n15["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n16["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n17["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n4 --> n5
     n5 --> n6
-    n6 --> n7
-    n10 --> n7
-    n9 --> n10
-    n9 --> n12
-    n0 --> n14
-    n1 --> n14
-    n2 --> n14
-    n3 --> n14
-    n4 --> n14
-    n5 --> n14
-    n6 --> n14
-    n7 --> n14
-    n8 --> n14
-    n9 --> n14
-    n10 --> n14
-    n11 --> n14
-    n12 --> n14
-    n13 --> n14
-    n15 --> n14
-    n18 --> n14
+    n9 --> n6
+    n8 --> n9
+    n8 --> n11
+    n0 --> n13
+    n1 --> n13
+    n2 --> n13
+    n3 --> n13
+    n4 --> n13
+    n5 --> n13
+    n6 --> n13
+    n7 --> n13
+    n8 --> n13
+    n9 --> n13
+    n10 --> n13
+    n11 --> n13
+    n12 --> n13
+    n14 --> n13
+    n17 --> n13
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1023,9 +1021,8 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#990](https://github.com/bondo/tally/issues/990): M1-31.6&#58; shared HouseholdsEmulatorFixture (#572)
 - **task** M1-35.2: waits on M1-35.1
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-31.6, M1-22.6 +13
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +12
