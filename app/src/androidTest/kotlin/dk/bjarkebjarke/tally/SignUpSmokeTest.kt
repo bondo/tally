@@ -66,19 +66,24 @@ class SignUpSmokeTest {
         val email = freshEmail()
         createAccount(email, PASSWORD)
         awaitText(R.string.verify_title)
-        FirebaseAuth.getInstance().signOut()
-        compose.activityRule.scenario.recreate()
+        // R1-02: the sign-up is finished only when its last network step (the verification email) is done; signing
+        // out earlier can leave the second run on Check your email.
+        compose.waitUntil(TIMEOUT_MS) { AuthEmulator.oobCodes(email, "VERIFY_EMAIL").isNotEmpty() }
+        compose.onNodeWithText(context.getString(R.string.account_sign_out)).performClick()
+        awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
 
         createAccount(email, PASSWORD)
+        // The wait is the check: an email-in-use field error would keep the form and time out. The screen names the
+        // typed email, as a new account's does.
         awaitText(R.string.verify_title)
-        compose.onNodeWithText(context.getString(R.string.create_account_email_invalid)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.verify_body, email)).assertExists()
         assertEquals(1, AuthEmulator.accounts(email).length())
     }
 
     @Test
     fun aShortPasswordShowsTheFieldErrorAndMakesNoAccount() {
         val email = freshEmail()
-        createAccount(email, "short")
+        createAccount(email, ELEVEN_CHARACTERS)
         awaitText(R.string.create_account_password_short)
         checkScreen()
         assertEquals(0, AuthEmulator.accounts(email).length())
@@ -126,6 +131,9 @@ class SignUpSmokeTest {
 
     private companion object {
         const val TIMEOUT_MS = 15_000L
+
+        // Between Firebase's own minimum (6) and the app's (12): only the app's check refuses it (R1-01).
+        const val ELEVEN_CHARACTERS = "abcdefghijk"
         const val PASSWORD = "correct-horse-battery"
     }
 }
