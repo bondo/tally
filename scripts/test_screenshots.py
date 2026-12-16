@@ -547,7 +547,7 @@ class CaptureReceiver(unittest.TestCase):
         calls = (
             "node.goldenBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
             "bitmap.captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
-            "render(R.drawable.x).captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)  // render returns a Bitmap",
+            "Bitmap.createBitmap(1, 1, config).captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
             "fun Bitmap.golden(name: String) = captureRoboImage(name, roborazziOptions = ScreenshotOptions.exact)",
         )
         for call in calls:
