@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 299/302 (99%) | 3 |
-| M2 | Inventory lists | 110/158 (69%) | 48 |
+| M2 | Inventory lists | 111/158 (70%) | 47 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -443,7 +443,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 110/158 done (69%), 48 open.
+**Progress:** 111/158 done (70%), 47 open.
 
 ### Tasks
 
@@ -597,7 +597,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | done | M2-94.1, M2-94.2 | implementer |  |
 | M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | ready | M2-94.1, M2-93 | implementer |  |
 | M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | blocked | M2-94.4 | implementer |  |
-| M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | in progress | M2-94.3 | implementer | [#986](https://github.com/bondo/tally/issues/986) |
+| M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-86 | Tooling&#58; session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in … | done | none | implementer |  |
@@ -661,7 +661,6 @@ flowchart LR
     n44["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n45["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
     n46["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
-    n47["M2-94.6 Open list holds its order through the o… (in progress)"]:::progress
     n20 --> n1
     n20 --> n2
     n4 --> n5
@@ -786,7 +785,6 @@ flowchart LR
     n43 --> n44
     n45 --> n44
     n46 --> n44
-    n47 --> n44
     n45 --> n46
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -971,3 +969,4 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#984](https://github.com/bondo/tally/issues/984): M1-FU&#58; plan the follow-up burn-down (17 batch rows)
