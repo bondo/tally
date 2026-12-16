@@ -25,12 +25,12 @@ import org.junit.runner.RunWith
 /**
  * M1-31.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Remove member (PLAN 3.1) over
  * [FirestoreHouseholds], and the owner's start deleting a marker a crash left (M1-31.3.1) over
- * [FirestoreHouseholdStart], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused removal
+ * [FirestoreHouseholdStart], with the users and helpers of [HouseholdsEmulatorFixture]. A refused removal
  * stops in the client before any write; the rules' own denials are tested in `firebase/test` (M1-11).
  */
 @RunWith(AndroidJUnit4::class)
 class RemoveMemberEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    private val on = HouseholdsEmulatorFixture()
 
     @Before
     fun setUp() = on.setUp()
@@ -38,7 +38,7 @@ class RemoveMemberEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+    private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     @Test
     fun theOwnerRemovesAMemberWithTheirInvitesAndTheMarkerGoesAndAgainAfterARejoin() =

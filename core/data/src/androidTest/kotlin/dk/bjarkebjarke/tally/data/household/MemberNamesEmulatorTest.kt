@@ -16,11 +16,11 @@ import org.junit.runner.RunWith
  * M1-48.2 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreHouseholdDetails]
  * shows a member by the display name alone, and never falls back to an email (AUTH-12.5). The member docs are seeded
  * past the rules (the rules' own refusal of an `email` key is in `firebase/test`), with the fixture of
- * [HouseholdsEmulatorTest].
+ * [HouseholdsEmulatorFixture].
  */
 @RunWith(AndroidJUnit4::class)
 class MemberNamesEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    private val on = HouseholdsEmulatorFixture()
 
     @Before
     fun setUp() = on.setUp()
@@ -28,7 +28,7 @@ class MemberNamesEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+    private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     @Test
     fun aMemberWithAnEmailKeyShowsByNameAndOneWithAnEmailButNoNameIsDropped() =
