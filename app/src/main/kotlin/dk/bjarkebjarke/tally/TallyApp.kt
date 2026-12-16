@@ -28,7 +28,7 @@ import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
-import dk.bjarkebjarke.tally.home.holdsItsOrder
+import dk.bjarkebjarke.tally.home.heldListRows
 import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
@@ -40,8 +40,6 @@ import dk.bjarkebjarke.tally.start.NameStepScreen
 import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
-import dk.bjarkebjarke.tally.transition.heldWhileRunning
-import dk.bjarkebjarke.tally.transition.isTransitioning
 import dk.bjarkebjarke.tally.update.UpdateScreen
 
 /** The app root: collects the start-up state of [viewModel] (checklist sections 1 and 2: state hoisted to the root). */
@@ -174,7 +172,7 @@ fun TallyApp(
                             entry<StartStep.Home> {
                                 HomeScreen(
                                     // the open list's stamp moves it up this screen: not while the open animation runs
-                                    state = heldLists(lists),
+                                    state = heldListRows(lists),
                                     actions = listsActions,
                                     onOpenList = { id -> openedList = id },
                                     onHousehold = { opened = Opened.Household },
@@ -311,8 +309,3 @@ private fun SignInPreview() {
         finishActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     )
 }
-
-/** [lists] as the Lists screen draws it: its rows keep their order while a transition runs (M2-92, #956). */
-@Composable
-private fun heldLists(lists: ListsUiState): ListsUiState =
-    heldWhileRunning(lists, isTransitioning()) { it.holdsItsOrder() }
