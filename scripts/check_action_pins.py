@@ -5,7 +5,7 @@ check_ci_hardening.py only checks the FORMAT of a pin. GitHub resolves a commit 
 `id-token: write`. This check asks the action's own repository (`git ls-remote --tags`; an annotated tag counts by the commit it points to)
 and fails when the sha is not that tag's commit, when the tag is missing, or when the repository cannot be read (fail closed). It needs
 the network, so CI runs it in the workflow-lint job; verify.sh runs only its offline tests. The sha is not frozen here: a Dependabot bump
-changes the sha and the tag comment together and passes.
+changes the sha and the tag comment together and passes. A tag that upstream moves turns this red on any PR until the pin is bumped (fail closed, on purpose).
 Run: python3 -I scripts/check_action_pins.py (exit 1 and one line per problem)."""
 
 import os
@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://github.com/"
 USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<repo>[\w.-]+/[\w.-]+)(?:/[\w./-]*)?@(?P<sha>[0-9a-f]{40})[ \t]+#[ \t]*(?P<tag>v\d+(?:\.\d+)+)(?![\w.-])")
+ANY_USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<ref>\S+)")
 TIMEOUT = 60
 
 
@@ -51,11 +52,21 @@ def _ls_remote(url, tag, retries):
     raise OSError(error)
 
 
+def unreadable(root):
+    """Remote `uses:` lines that pins() cannot read (tag comment `# v1.2.3-rc1`, none, a ref that is no sha): skipped, they would go unchecked."""
+    found = []
+    for path in sorted((Path(root) / ".github/workflows").glob("*.y*ml")):
+        for line in path.read_text().splitlines():
+            if (m := ANY_USES.match(line)) and not m["ref"].startswith("./") and not USES.match(line):
+                found.append(f"{path.name}: `{line.strip()}` is not `owner/repo@<40 hex> # vX.Y`, so its pin cannot be checked against the tag")
+    return found
+
+
 def problems(root=ROOT, base=BASE, retries=3):
     found = pins(root)
     if not found:
         return ["no pinned `uses: owner/repo@<sha> # vX.Y` line found in .github/workflows: the pin check read nothing"]
-    out, commits = [], {}
+    out, commits = unreadable(root), {}
     for file, repo, sha, tag in found:
         if (repo, tag) not in commits:
             try:

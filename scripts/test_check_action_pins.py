@@ -20,7 +20,8 @@ ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 def git(cwd, *args):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], cwd=cwd, check=True,
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args],
+                          cwd=cwd, check=True,
                           capture_output=True, text=True, env=ENV).stdout.strip()
 
 

@@ -19,6 +19,8 @@ import tokenize
 import unittest
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
@@ -189,6 +191,7 @@ def setup_steps(text, name):
 
 # Steps that merged PRs could not add themselves (ci.yml is protected): (job, command, source finding).
 # Each also runs in verify.sh. Sources: PR 224 R1-02, PR 231, PR 235 R1-04, PR 239 R2-02, M1-51, M1-174.
+PINS_RUN = "        run: python3 -I scripts/check_action_pins.py\n"
 CI_STEPS = [
     ("static", "python3 -I scripts/test_check_gradle_wrapper.py", "PR 231"),
     ("static", "python3 -I scripts/check_gradle_wrapper.py", "PR 231"),
@@ -271,13 +274,17 @@ def pit_job_problems(text):
     return problems
 
 
-def check_names(text):
-    """The check name of every job of a workflow text as {job id: name}: its `name:` (quotes and a trailing comment dropped), else its id."""
+# Job names built from an expression are unknowable here; the one in use (a CodeQL language matrix) is listed, any other fails closed.
+EXPRESSION_NAMES = {("codeql.yml", "analyze")}
+
+
+def check_names(text, file=""):
+    """The check name of every job of a parsed workflow as {job id: name}: its `name`, else its id; an expression name is None unless listed."""
+    jobs = (yaml.safe_load(text) or {}).get("jobs")
     names = {}
-    for job in job_names(text):
-        m = re.search(r"(?m)^    name:[ \t]*(.*?)[ \t]*$", job_in(text, job) or "")
-        value = re.sub(r"[ \t]+#.*$", "", m.group(1)) if m else ""
-        names[job] = value[1:-1] if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'" else value or job
+    for job, body in (jobs if isinstance(jobs, dict) else {}).items():
+        name = str(job) if not isinstance(body, dict) or body.get("name") is None else str(body["name"])
+        names[str(job)] = None if "${{" in name and (file, str(job)) not in EXPRESSION_NAMES else name
     return names
 
 
@@ -285,10 +292,11 @@ def check_name_problems(texts):
     """Issue #297: what lets another job stand in for a required check. `texts` maps a workflow file name to its text.
 
     A required check is provided by the job with that id and name in ci.yml and by no other job in any workflow file
-    (a copy whose `name:` was not renamed, a job in another file, a `name:` override); a job counts by its `name`, else its id."""
+    (a copy whose `name:` was not renamed, a job in another file, a `name:` override); a job counts by its `name`, else its id.
+    The YAML is parsed, so indentation, comments, quotes and flow style do not hide a job; a name made from an expression counts as every required name."""
     problems = []
     for required in REQUIRED_JOBS:
-        providers = [(file, job) for file, text in texts.items() for job, name in check_names(text).items() if name == required]
+        providers = [(file, job) for file, text in texts.items() for job, name in check_names(text, file).items() if name in (required, None)]
         if ("ci.yml", required) not in providers:
             problems.append(f"check name {required}: not provided by the ci.yml job {required}")
         problems += [f"check name {required}: also provided by {file} job {job}" for file, job in providers if (file, job) != ("ci.yml", required)]
@@ -338,6 +346,8 @@ def wiring_problems(text):
     # M1-198: the gate self-tests (about 25 min) run in their own job, so the static job's 30 minutes are left to the Gradle checks.
     if not re.search(r"(?m)^        run: python3 -I scripts/ci_scope\.py selftests$(?!\n {9})", selftests):
         problems.append("selftests: does not run ci_scope.py selftests")
+    if not re.search(r"(?m)^        run: python3 -I scripts/check_action_pins\.py$(?!\n {9})", job_in(text, "workflow-lint") or ""):
+        problems.append("workflow-lint: does not run check_action_pins.py")  # #494: online (needs the network), so not a verify.sh step
     for name in job_names(text):
         if name != "selftests" and "ci_scope.py selftests" in (job_in(text, name) or ""):
             problems.append(f"{name}: runs ci_scope.py selftests (only the selftests job may)")
@@ -459,8 +469,9 @@ class CiWiring(unittest.TestCase):
             ("guards: hook tests not run with --jobs 8", "run_hook_tests.py --jobs 8", "run_hook_tests.py --jobs 4"),
             ("ci.yml does not run test_ci_scope.py", "python3 -I scripts/test_ci_scope.py", "python3 -I scripts/test_nothing.py"),
             ("selftests: does not run ci_scope.py selftests", "ci_scope.py selftests\n", "ci_scope.py selftests\n          || true\n"),
-            *[("workflow-lint: does not run check_action_pins.py", '        run: python3 -I scripts/check_action_pins.py\n', new) for new in
-              ("", "        # run: python3 -I scripts/check_action_pins.py\n", '        run: python3 -I scripts/check_action_pins.py || true\\n', '        run: python3 -I scripts/check_action_pins.py\n          || true\\n', '        run: python3 -I scripts/check_action_pins.py\n          --help\\n')],
+            *[("workflow-lint: does not run check_action_pins.py", PINS_RUN, new) for new in
+              ("", "        # " + PINS_RUN.strip() + "\n",
+               PINS_RUN.rstrip() + " || true\n", PINS_RUN + "          || true\n", PINS_RUN + "          --help\n")],
         ]
         for job, cmd, _source in CI_STEPS:
             run = f"        run: {cmd}\n"
