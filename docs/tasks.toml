@@ -5285,6 +5285,16 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 
 # slot 3
 [[task]]
+id = "M2-93.1"
+title = "One shared custom item sheet (imePadding, plain slide, own drag-to-dismiss) for the add and edit sheets (bug #958, step 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7760058623 on #910: ModalBottomSheet resizes with the keyboard every frame and its slide stalls, so one movement is not reachable with it. ItemSheet is a Dialog with a scrim, imePadding and a plain slide; dismissed by Back, the scrim, a drag down on the handle (over a third of its height or a fast fling) and the dismiss action. Tests: ItemSheetTest (with negative cases) and the frame-stepped AddItemSheetRiseTest. M2-93 (#963) finishes on top. Goldens of the three sheets re-recorded in their own commit. UI task: scripts/verify.sh --fast"
+
+[[task]]
 id = "M2-83"
 title = "Process: orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook hard stage if earlier; no orchestrator on a 200k window"
 milestone = "M2"
