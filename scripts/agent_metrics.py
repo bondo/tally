@@ -1383,7 +1383,10 @@ def digest_lines(rows, week):
     owner = sum(int(r["owner_interventions"]) for r in sessions if r.get("owner_interventions"))
     reviews = [r for r in rows if r.get("row_type") == "review"]
     counts = {f: sum(int(r[f]) for r in reviews if r.get(f)) for f in REVIEW_COUNTS}
-    by_cost = lambda d: dict(sorted(d.items(), key=lambda kv: (-kv[1], str(kv[0]))))  # noqa: E731  # justified: one-line sort key
+
+    def by_cost(d):
+        return dict(sorted(d.items(), key=lambda kv: (-kv[1], str(kv[0]))))
+
     cap = "over the cap" if total > WEEK_CAP else "within the cap"
     return [
         f"Weekly ops digest {week} (rows dated {monday.isoformat()} to {(monday + datetime.timedelta(6)).isoformat()})",
@@ -1447,7 +1450,7 @@ def ledger_main(argv):
     ap.add_argument("--csv", default=str(ROOT / "docs/agent-metrics.csv"), help="the metrics CSV (default docs/agent-metrics.csv)")
     ap.add_argument("--today", help="YYYY-MM-DD (default: today, UTC)")
     args = ap.parse_args(argv)
-    today = _parse_date(args.today) if args.today else datetime.datetime.now(datetime.timezone.utc).date()
+    today = _parse_date(args.today) if args.today else datetime.datetime.now(datetime.UTC).date()
     if today is None:
         print(f"--today {args.today!r} is not YYYY-MM-DD", file=sys.stderr)
         return 1
