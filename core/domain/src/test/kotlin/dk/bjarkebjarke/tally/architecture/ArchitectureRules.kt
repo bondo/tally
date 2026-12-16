@@ -102,6 +102,62 @@ object ArchitectureRules {
                 .toList()
         }
 
+    /**
+     * Action bundles (M2-89.1): an `on[A-Z]` constructor parameter of a `data class *Actions` must not default to a
+     * no-op lambda, and a parameter whose type name ends in `Actions` (of a `@Composable` function or of such a data
+     * class) must have no default at all: a caller that leaves a bundle out would compile and do nothing (bug #945).
+     * The same `// justified:` rule applies.
+     */
+    fun noOpActionsDefaultViolations(dir: File): List<String> =
+        files(dir).flatMap { file ->
+            val name = File(file.path).canonicalFile.relativeTo(dir.canonicalFile).path
+            val text = blankCommentsAndStrings(file.text)
+            val raw = file.text.split('\n')
+            val composables = composableFun.findAll(text).map { it.range.last + 1 to false }
+            val bundles = actionsDataClass.findAll(text).map { it.range.last + 1 to true }
+            (composables + bundles)
+                .flatMap { (start, bundle) -> actionsOffsets(text, start, bundle) }
+                .map { lineIndex(text, it) }
+                .distinct()
+                .filterNot { isJustified(raw.getOrElse(it) { "" }) }
+                .sorted()
+                .map { "$name:${it + 1}: ${raw[it].trim()}" }
+                .toList()
+        }
+
+    private val actionsDataClass = Regex("""\bdata\s+class\s+\w*Actions\s*\(""")
+    private val actionsType = Regex(""":\s*[\w.]*Actions\??\s*$""")
+    private val valPrefix = Regex("""^(?:(?:public|private|internal)\s+)?val\s+""")
+
+    // Offsets of the parameters of the list starting at [start] that break the bundle rule.
+    private fun actionsOffsets(
+        text: String,
+        start: Int,
+        bundle: Boolean,
+    ): List<Int> =
+        ParamSplitter(text, start).parts().mapNotNull { (from, to) ->
+            val param = text.substring(from, to)
+            val lead = param.length - param.trimStart().length
+            val body = param.trimStart().replace(valPrefix, "")
+            val eq = topLevelEquals(body)
+            val bad =
+                eq >= 0 &&
+                    (
+                        actionsType.containsMatchIn(body.substring(0, eq).trimEnd()) ||
+                            (bundle && callbackParam.containsMatchIn(body) && hasNoOpDefault(body))
+                    )
+            if (bad) from + lead else null
+        }
+
+    private fun topLevelEquals(param: String): Int {
+        var depth = 0
+        for (k in param.indices) {
+            if (param[k] == '=' && depth == 0 && param.getOrNull(k + 1) != '=') return k
+            depth += depthDelta(param, k)
+        }
+        return -1
+    }
+
     private fun isJustified(line: String): Boolean =
         justifiedComment.find(line)?.let { justifiedWord.findAll(it.groupValues[1]).count() >= 3 } ?: false
 

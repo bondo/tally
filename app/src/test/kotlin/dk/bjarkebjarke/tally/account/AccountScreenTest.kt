@@ -24,6 +24,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import io.kotest.matchers.shouldBe
@@ -75,6 +77,8 @@ class AccountScreenTest {
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
+                    deleteActions = NoOpDeleteActions,
+                    exportActions = NoOpExportActions,
                 )
             }
         }

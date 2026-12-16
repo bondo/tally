@@ -6,10 +6,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.export.ExportFile
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
+import dk.bjarkebjarke.tally.noOpAccountActions
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -39,11 +41,12 @@ class ExportScreenTest {
             TallyTheme(false) {
                 AccountScreen(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    noOpAccountActions(),
                     YourNameUiState(),
                     YourNameActions({}, {}, {}, {}),
                     exporting = state,
                     exportActions = actions,
+                    deleteActions = NoOpDeleteActions,
                 )
             }
         }

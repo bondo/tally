@@ -81,6 +81,13 @@ names its task id, with or without acceptance lines (section 5).
 | Error guessing (CTFL 4.4.1) | a bug fix: the failing test first | `escaped` issues (R8 item 3) |
 | Exploratory testing with charters (CTFL 4.4.2) | what CI cannot reach: real devices, real mail, Google sign-in, touch, felt speed | section 7 |
 
+**Motion (M2-94.1).** A transition, a sheet or a list reorder is asserted per frame, never with a mid-animation golden: goldens
+stay for settled frames. A Robolectric Compose test sets `compose.mainClock.autoAdvance = false` and uses the helper in
+`app/src/test/kotlin/dk/bjarkebjarke/tally/framestep/FrameSamples.kt`. `mainClock.stepFrames(max, read, until)` reads a value on every frame until a condition
+holds (it fails with the frame count if `max` frames pass first), and the samples are checked with `assertNeverChanges()`,
+`assertChangesAtMostOnce()`, `assertMonotone(increasing)` and `assertSettlesWithin(frames)`. The self-tests in `FrameStepTest` show
+each assertion failing on the motion it exists to catch. The real soft keyboard exists only on the emulator (M2-94.5).
+
 ## 5. Traceability: acceptance line to test
 
 * Each Given/When/Then line of `docs/product/stories.md` sections 1 to 7 gets an id and its milestone in an HTML comment at

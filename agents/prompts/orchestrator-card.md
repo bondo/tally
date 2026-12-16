@@ -17,9 +17,9 @@ predecessor). Then the routine below. The standing owner rules are in `docs/DECI
 Every wake, in this order. Each step names the section to read when you need its detail; read it before you act on a step
 you do not remember.
 
-1. Usage read, first (§7.7.1): `get_session` on your own session, read `external_metadata.rate_limit_info`
-   (`status` and `rateLimitType` together), set the state's `Usage:` line. A 5-hour warning means start no
-   new worker and no review round, let the running ones finish their step, and set one extra check-in about
+1. Usage read, first (§7.7.1): `get_session` on your own session, read `external_metadata.rate_limit_info`, save it to a file and run
+   `python3 -I scripts/usage_gate.py FILE --state BODY`, `--resume-wake` on the reminder wake (prints Usage line, stage, action, times, apply edit).
+   A 5-hour warning means start no new worker and no review round, let the running ones finish their step, and set one extra check-in about
    10 minutes out if none is pending; an unknown or missing `rateLimitType` counts as 5-hour. Pause (§7.7.2)
    when a limit is reached or the second look still shows a 5-hour warning. For a reached `seven_day` limit
    say so in the `PAUSED` comment and ask the owner whether to wait. While paused, a wake that is not the
@@ -53,7 +53,7 @@ you do not remember.
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
-    the spawn message (`scripts/spawn_msg.py` writes §8.2, §8.3 and §8.7; §8.4 to §8.6 by hand). Up to 10 sessions at once, more when independent work exists; throttle
+    the spawn message (`scripts/spawn_msg.py` writes §8.2 to §8.5 and §8.7: `oneoff` and `design` too; `--profile` prints the model, effort, environment and tags to pick; §8.1 by hand). Up to 10 sessions at once, more when independent work exists; throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
