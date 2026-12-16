@@ -73,14 +73,23 @@ def dump_screen(adb):
     return xml if rc == 0 and "<hierarchy" in xml else None
 
 
+COMM_LEN = 15  # the main thread's name is cut to the last 15 characters of the package name (TASK_COMM_LEN 16 with the NUL)
+
+
+def _process_names(package):
+    """The names a native crash line can carry: bionic writes the main thread's name, which is the package's last 15 characters (R1-01)."""
+    return {package, package[-COMM_LEN:]}
+
+
 def crash_lines(log, package):
-    """The lines of a crash of `package` in `log`: a Java FATAL EXCEPTION whose Process line names it, or a native Fatal signal of its pid."""
+    """The lines of a crash of `package` in `log`: a Java FATAL EXCEPTION whose Process line names it, or a native Fatal signal
+    whose `pid N (name)` names it, in full or cut to its last 15 characters as bionic writes it (R1-01)."""
     lines = log.splitlines()
     found = []
     for i, line in enumerate(lines):
         if "FATAL EXCEPTION" in line and any(re.search(rf"Process: {re.escape(package)},", nxt) for nxt in lines[i + 1 : i + 6]):
             found.extend(lines[i : i + 12])
-        elif "Fatal signal" in line and f"({package})" in line:
+        elif "Fatal signal" in line and any(f"({name})" in line for name in _process_names(package)):
             found.append(line)
     return found
 
