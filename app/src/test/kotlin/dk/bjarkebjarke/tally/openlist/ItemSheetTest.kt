@@ -9,6 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,11 +22,13 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import dk.bjarkebjarke.tally.TallyTheme
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Bug #958: the shared item sheet (ItemSheet) dismisses by Back, the scrim, a drag down and the dismiss action. */
@@ -43,6 +48,34 @@ class ItemSheetTest {
                 }
             }
         }
+
+    @Test
+    fun theSheetKeepsClearOfTheKeyboard() {
+        show()
+        compose.mainClock.advanceTimeBy(SLIDE_SETTLED_MILLIS)
+        val window = compose.onNodeWithTag(ItemSheetTags.SCRIM).getBoundsInRoot().bottom
+        compose.dispatchImeInset(KEYBOARD_PX)
+        compose.waitForIdle()
+        val keyboardTop = window - (KEYBOARD_PX / compose.density.density).dp
+        val bottom = compose.onNodeWithText("Body").getBoundsInRoot().bottom
+        withClue("the content ends at $bottom, the keyboard starts at $keyboardTop") {
+            (bottom <= keyboardTop) shouldBe true
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theScrimIsLabelledInEnglish() {
+        show()
+        compose.onNodeWithTag(ItemSheetTags.SCRIM).assert(hasContentDescription("Close sheet"))
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theScrimIsLabelledInDanish() {
+        show()
+        compose.onNodeWithTag(ItemSheetTags.SCRIM).assert(hasContentDescription("Luk arket"))
+    }
 
     @Test
     fun theContentShowsInTheSheet() {
@@ -111,5 +144,10 @@ class ItemSheetTest {
         compose.onNodeWithTag(ItemSheetTags.HANDLE).performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitForIdle()
         dismissed shouldBe 1
+    }
+
+    private companion object {
+        const val KEYBOARD_PX = 300
+        const val SLIDE_SETTLED_MILLIS = 1_000L
     }
 }
