@@ -33,6 +33,8 @@ Usage: python3 -I scripts/agent_metrics.py [--check] [-o docs/agent-metrics.csv]
        python3 -I scripts/agent_metrics.py calibrate --help   (fit B from the readings of a window; flags a gap of 15 points or more)
        python3 -I scripts/agent_metrics.py ledger-add --help   (saved comments -> the append-only cost ledger, M1-226)
        python3 -I scripts/agent_metrics.py unrowed --help   (idle or completed sessions with no metrics:session row)
+       python3 -I scripts/agent_metrics.py digest --week YYYY-Www   (the R3 weekly digest body from the CSV, M1-240)
+       python3 -I scripts/agent_metrics.py ledger --open FILE   (open review runs and those past window_end, M1-240)
 """
 
 import argparse
@@ -46,6 +48,9 @@ import sys
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 MARKER = re.compile(r"^\s*#\s*metrics:(\S*)\s*$")
@@ -458,7 +463,10 @@ def _load_comments(path):
         raise ValueError(f"{path}: not JSON ({e})") from None
     if not isinstance(data, list):
         raise ValueError(f"{path}: expected a JSON list of comments")
-    comments = [c for page in data for c in (page if isinstance(page, list) else [page])]
+    try:
+        comments = gh_pages.flatten(data)
+    except gh_pages.PageError as e:
+        raise ValueError(f"{path}: {e}") from None
     for c in comments:
         if not isinstance(c, dict) or not isinstance(c.get("body") or "", str):
             raise ValueError(f"{path}: every comment must be an object with a text body")
@@ -499,13 +507,14 @@ def fetch_issue(number):
     """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network."""
     import subprocess
     repo = "{owner}/{repo}"
+
+    def gh(args):  # every comment page goes through gh_pages, counted against the issue's own `comments` (M1-253)
+        return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True, timeout=300).stdout
     try:
-        body = subprocess.run(["gh", "api", f"repos/{repo}/issues/{number}", "--jq", ".body"], capture_output=True, text=True,
-                              check=True, timeout=120).stdout
-        pages = subprocess.run(["gh", "api", "--paginate", "--slurp", f"repos/{repo}/issues/{number}/comments?per_page=100"],
-                               capture_output=True, text=True, check=True, timeout=300).stdout
-        return body, [c for page in json.loads(pages) for c in (page if isinstance(page, list) else [page])]
-    except (OSError, subprocess.SubprocessError, ValueError) as e:
+        issue = json.loads(gh([f"repos/{repo}/issues/{number}"]))
+        comments = gh_pages.fetch(gh, f"repos/{repo}/issues/{number}/comments", expected=issue["comments"])
+        return issue["body"], comments
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, gh_pages.PageError) as e:
         raise ValueError(f"#{number}: cannot read the state issue ({str(e)[:100]})") from None
 
 
@@ -1312,6 +1321,160 @@ def unrowed_main(argv):
     return 0
 
 
+WEEK_ARG = re.compile(r"^([0-9]{4})-W(0[1-9]|[1-4][0-9]|5[0-3])$")
+WEEK_CAP = Fraction(3)  # dollars a week (orchestrator.md R3)
+DIGEST_MAX_LINES = 25
+DIGEST_LIST = 6  # entries shown per "per PR" style line; the rest is "+N more"
+
+DIGEST_HELP = """Print the body of the R3 weekly ops digest (M1-240) from docs/agent-metrics.csv: cost per role and per PR (session rows only,
+never the review rows' cost_usd), rounds per PR, incidents by kind, owner interventions, escaped count, the running review counts and
+the week's cost against the $3 cap, at most 25 lines. The week is the ISO week (Monday to Sunday) of the rows' date. With no session row in the
+week it prints one skip line. The at most 3 proposals stay the orchestrator's."""
+LEDGER_HELP = """List the open review runs and those past window_end (M1-240). --open FILE holds one run per line, `REVIEW_ID RUN_REF WINDOW_END`
+(the runs #15 lists as open; `#` lines and blank lines are skipped). A run whose (review_id, run_ref) already has a review row in
+the CSV is done and not listed. A run is past when window_end is before --today (default: today, UTC)."""
+
+
+def _read_csv_rows(path):
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f)), None
+    except OSError as e:
+        return None, f"{path}: cannot read ({e.strerror})"
+
+
+def _top(counts, label):
+    """`label a x, b y, +N more` for a dict of name -> text, biggest first."""
+    items = list(counts)[:DIGEST_LIST]
+    text = ", ".join(items)
+    if len(counts) > DIGEST_LIST:
+        text += f", +{len(counts) - DIGEST_LIST} more"
+    return f"{label}: {text}" if items else f"{label}: none"
+
+
+def digest_lines(rows, week):
+    """The digest body lines for ISO week `week` (YYYY-Www) from CSV rows (dicts), or the one skip line."""
+    year, number = (int(x) for x in WEEK_ARG.match(week).groups())
+    try:
+        monday = datetime.date.fromisocalendar(year, number, 1)
+    except ValueError:
+        raise ValueError(f"{week} is not an ISO week (it has no such number)") from None
+    days = {(monday + datetime.timedelta(d)).isoformat() for d in range(7)}
+    mine = [r for r in rows if r.get("date") in days]
+    sessions = [r for r in mine if r.get("row_type") == "session"]
+    if not sessions:
+        return [f"{week}: no session rows in the week, digest skipped"]
+    total, per_role, per_pr = Fraction(0), {}, {}
+    for r in sessions:
+        cost = Fraction(r["cost_usd"]) if r.get("cost_usd") else Fraction(0)
+        total += cost
+        per_role[r.get("role") or "?"] = per_role.get(r.get("role") or "?", Fraction(0)) + cost
+        if r.get("pr"):
+            per_pr[r["pr"]] = per_pr.get(r["pr"], Fraction(0)) + cost
+    rounds, incidents = {}, {}
+    for r in mine:
+        if r["row_type"] == "round":
+            rounds[r["pr"]] = rounds.get(r["pr"], 0) + 1
+        elif r["row_type"] == "incident":
+            incidents[r["incident_kind"]] = incidents.get(r["incident_kind"], 0) + 1
+    escaped = sum(1 for r in mine if r["row_type"] == "escaped")
+    owner = sum(int(r["owner_interventions"]) for r in sessions if r.get("owner_interventions"))
+    reviews = [r for r in rows if r.get("row_type") == "review"]
+    counts = {f: sum(int(r[f]) for r in reviews if r.get(f)) for f in REVIEW_COUNTS}
+
+    def by_cost(d):
+        return dict(sorted(d.items(), key=lambda kv: (-kv[1], str(kv[0]))))
+
+    cap = "over the cap" if total > WEEK_CAP else "within the cap"
+    return [
+        f"Weekly ops digest {week} (rows dated {monday.isoformat()} to {(monday + datetime.timedelta(6)).isoformat()})",
+        _top({f"{k} ${_money(v)}": v for k, v in by_cost(per_role).items()}, "cost per role"),
+        _top({f"#{k} ${_money(v)}": v for k, v in by_cost(per_pr).items()}, "cost per PR"),
+        _top({f"#{k} {v}": v for k, v in sorted(rounds.items(), key=lambda kv: (-kv[1], int(kv[0])))}, "rounds per PR"),
+        _top({f"{k} {v}": v for k, v in sorted(incidents.items(), key=lambda kv: (-kv[1], kv[0]))}, "incidents by kind"),
+        f"owner interventions: {owner}; escaped: {escaped}",
+        f"review ledger (all runs): {len(reviews)} runs, findings {counts['findings']}, acted on {counts['acted_on']}, "
+        f"ignored {counts['ignored']}, disputed {counts['disputed']}, deferred {counts['deferred']}",
+        f"week cost: ${_money(total)} of the ${WEEK_CAP} cap ({cap}); session rows only",
+    ][:DIGEST_MAX_LINES]
+
+
+def digest_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py digest", description=DIGEST_HELP)
+    ap.add_argument("--week", required=True, help="the ISO week, YYYY-Www")
+    ap.add_argument("--csv", default=str(ROOT / "docs/agent-metrics.csv"), help="the metrics CSV (default docs/agent-metrics.csv)")
+    args = ap.parse_args(argv)
+    if not WEEK_ARG.match(args.week):
+        print(f"--week {args.week!r} is not an ISO week (YYYY-Www, 01..53)", file=sys.stderr)
+        return 1
+    rows, error = _read_csv_rows(args.csv)
+    if error:
+        print(error, file=sys.stderr)
+        return 1
+    try:
+        lines = digest_lines(rows, args.week)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    print("\n".join(lines))
+    return 0
+
+
+def parse_open_runs(text, name):
+    """([(review_id, run_ref, window_end date)], error strings) for the open-runs file."""
+    runs, errors = [], []
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 3:
+            errors.append(f"{name}:{number}: expected `REVIEW_ID RUN_REF WINDOW_END`")
+            continue
+        review_id, run_ref, end = parts
+        if not REVIEW_ID.match(review_id):
+            errors.append(f"{name}:{number}: review_id {review_id!r} is not R1..R12 (R2 is not ledgered)")
+        elif not RUN_REF.match(run_ref):
+            errors.append(f"{name}:{number}: run_ref {run_ref!r} is not a PR number, an ISO week or a milestone")
+        elif _parse_date(end) is None:
+            errors.append(f"{name}:{number}: window_end {end!r} is not YYYY-MM-DD")
+        else:
+            runs.append((review_id, run_ref, _parse_date(end)))
+    return runs, errors
+
+
+def ledger_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py ledger", description=LEDGER_HELP)
+    ap.add_argument("--open", required=True, metavar="FILE", help="the open review runs, one `REVIEW_ID RUN_REF WINDOW_END` per line")
+    ap.add_argument("--csv", default=str(ROOT / "docs/agent-metrics.csv"), help="the metrics CSV (default docs/agent-metrics.csv)")
+    ap.add_argument("--today", help="YYYY-MM-DD (default: today, UTC)")
+    args = ap.parse_args(argv)
+    today = _parse_date(args.today) if args.today else datetime.datetime.now(datetime.UTC).date()
+    if today is None:
+        print(f"--today {args.today!r} is not YYYY-MM-DD", file=sys.stderr)
+        return 1
+    rows, error = _read_csv_rows(args.csv)
+    if error:
+        print(error, file=sys.stderr)
+        return 1
+    try:
+        text = Path(args.open).read_text(encoding="utf-8")
+    except OSError as e:
+        print(f"{args.open}: cannot read ({e.strerror})", file=sys.stderr)
+        return 1
+    runs, errors = parse_open_runs(text, args.open)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    done = {(r["review_id"], r["run_ref"]) for r in rows if r.get("row_type") == "review"}
+    lines = []
+    for review_id, run_ref, end in sorted((x for x in runs if x[:2] not in done), key=lambda x: (x[2], x[0], x[1])):
+        word = "PAST window_end" if end < today else "open"
+        tail = ": post its review row" if end < today else ""
+        lines.append(f"{word}: {review_id} {run_ref} window_end {end.isoformat()}{tail}")
+    print("\n".join(lines) if lines else "nothing open: every listed run has its review row")
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["pacing"]:
@@ -1326,6 +1489,10 @@ def main(argv=None):
         return ledger_add_main(argv[1:])
     if argv[:1] == ["unrowed"]:
         return unrowed_main(argv[1:])
+    if argv[:1] == ["digest"]:
+        return digest_main(argv[1:])
+    if argv[:1] == ["ledger"]:
+        return ledger_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("inputs", nargs="*", help="saved comment files (default docs/metrics/*.txt)")
     ap.add_argument("-o", "--output", default=str(ROOT / "docs/agent-metrics.csv"))

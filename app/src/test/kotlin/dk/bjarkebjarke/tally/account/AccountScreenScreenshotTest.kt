@@ -7,11 +7,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.noOpAccountActions
 import dk.bjarkebjarke.tally.start.StartUiState
 import org.junit.Rule
 import org.junit.Test
@@ -65,15 +69,17 @@ class AccountScreenScreenshotTest {
                         fontScale ?: LocalDensity.current.fontScale,
                     ),
             ) {
-                TallyApp(
+                TallyAppNoOps(
                     StartUiState.Ready(StartStep.Home),
                     darkTheme = dark,
                     account = { onBack, _, _ ->
                         AccountScreen(
                             AccountUiState(PROFILE),
-                            AccountActions(onBack, {}, {}, {}, {}, {}),
+                            noOpAccountActions(onBack),
                             YourNameUiState(PROFILE.name),
                             YourNameActions({}, {}, {}, {}),
+                            deleteActions = NoOpDeleteActions,
+                            exportActions = NoOpExportActions,
                         )
                     },
                     avatarInitial = { initialOf(PROFILE) },

@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -23,7 +24,7 @@ class HomeScreenAvatarTest {
     @Test
     @Config(qualifiers = "en")
     fun theAvatarOpensAccount() {
-        compose.setContent { TallyTheme(false) { HomeScreen(avatarInitial = "S", onAccount = { opened++ }) } }
+        compose.setContent { TallyTheme(false) { HomeScreenNoOps(avatarInitial = "S", onAccount = { opened++ }) } }
         compose.onNodeWithContentDescription("Account").assertHasClickAction()
         compose.onNodeWithContentDescription("Account").performClick()
         opened shouldBe 1
@@ -32,7 +33,7 @@ class HomeScreenAvatarTest {
     @Test
     @Config(qualifiers = "en")
     fun withoutAnAccountThereIsNoAvatarButton() {
-        compose.setContent { TallyTheme(false) { HomeScreen() } }
+        compose.setContent { TallyTheme(false) { HomeScreenNoOps() } }
         compose.onNodeWithContentDescription("Account").assertDoesNotExist()
     }
 }

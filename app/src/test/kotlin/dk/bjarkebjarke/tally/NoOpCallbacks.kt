@@ -1,0 +1,206 @@
+package dk.bjarkebjarke.tally
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import dk.bjarkebjarke.tally.account.AccountActions
+import dk.bjarkebjarke.tally.account.DeleteAccountActions
+import dk.bjarkebjarke.tally.account.ExportActions
+import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.home.ListsActions
+import dk.bjarkebjarke.tally.home.ListsUiState
+import dk.bjarkebjarke.tally.household.HouseholdActions
+import dk.bjarkebjarke.tally.household.ManageActions
+import dk.bjarkebjarke.tally.openlist.OpenListNotice
+import dk.bjarkebjarke.tally.openlist.OpenListScreen
+import dk.bjarkebjarke.tally.openlist.OpenListUiState
+import dk.bjarkebjarke.tally.openlist.ShareKind
+import dk.bjarkebjarke.tally.start.StartUiState
+
+// Tests that do not look at a callback pass these explicitly: the screens have no no-op defaults (M2-89, bug #945).
+
+@Composable
+fun HomeScreenNoOps(
+    modifier: Modifier = Modifier,
+    state: ListsUiState = ListsUiState.Loaded(emptyList()),
+    onCreateList: () -> Unit = {},
+    onSort: (ListSort) -> Unit = {},
+    onOpenList: (String) -> Unit = {},
+    onHousehold: () -> Unit = {},
+    avatarInitial: String = "",
+    onAccount: (() -> Unit)? = null,
+    onListNotice: (() -> Unit)? = null,
+) = HomeScreen(
+    ListsActions(onCreateList, onSort),
+    onOpenList,
+    onHousehold,
+    modifier,
+    state,
+    avatarInitial,
+    onAccount,
+    onListNotice,
+)
+
+@Composable
+fun OpenListScreenNoOps(
+    state: OpenListUiState,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    onSetHave: (String, Boolean) -> Unit = { _, _ -> },
+    onEditItem: (String) -> Unit = {},
+    onAddItem: () -> Unit = {},
+    onShowOnlyMissing: (Boolean) -> Unit = {},
+    onRename: (String) -> Unit = {},
+    onDelete: (String, Int) -> Unit = { _, _ -> },
+    onShare: (ShareKind, String) -> Unit = { _, _ -> },
+    onUndo: () -> Unit = {},
+    onDismissNotice: () -> Unit = {},
+    offline: Boolean = false,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    notice: OpenListNotice? = null,
+) = OpenListScreen(
+    state,
+    onBack,
+    onSetHave,
+    onEditItem,
+    onAddItem,
+    onShowOnlyMissing,
+    onRename,
+    onDelete,
+    onShare,
+    onUndo,
+    onDismissNotice,
+    modifier,
+    offline,
+    snackbar,
+    notice,
+)
+
+@Composable
+fun TallyAppNoOps(
+    state: StartUiState,
+    modifier: Modifier = Modifier,
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    signIn: @Composable () -> Unit = {
+        dk.bjarkebjarke.tally.signin
+            .SignInScreen(
+                dk.bjarkebjarke.tally.signin
+                    .SignInUiState(),
+                {},
+                {},
+                {},
+            )
+    },
+    verifyEmail: @Composable () -> Unit = {
+        dk.bjarkebjarke.tally.signin.VerifyEmailScreen(
+            dk.bjarkebjarke.tally.signin
+                .VerifyEmailUiState(),
+            dk.bjarkebjarke.tally.signin.NoVerifyEmailActions,
+        )
+    },
+    enterName: @Composable () -> Unit = {
+        dk.bjarkebjarke.tally.start.NameStepScreen(
+            dk.bjarkebjarke.tally.start
+                .NameStepUiState(),
+            dk.bjarkebjarke.tally.start
+                .NameStepActions({}, {}),
+        )
+    },
+    household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    onInviteClose: () -> Unit = {},
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    avatarInitial: () -> String = { "" },
+    lists: ListsUiState = ListsUiState.Loaded(emptyList()),
+    onAcknowledgeNotice: () -> Unit = {},
+    finishActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
+    onDismissTransferFirst: () -> Unit = {},
+    onCreateList: () -> Unit = {},
+    createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+) = TallyApp(
+    state,
+    onInviteClose = onInviteClose,
+    onAcknowledgeNotice = onAcknowledgeNotice,
+    finishActions = finishActions,
+    onDismissTransferFirst = onDismissTransferFirst,
+    listsActions = ListsActions(onCreateList, {}),
+    modifier = modifier,
+    darkTheme = darkTheme,
+    signIn = signIn,
+    verifyEmail = verifyEmail,
+    enterName = enterName,
+    household = household,
+    pendingInvite = pendingInvite,
+    join = join,
+    account = account,
+    changePassword = changePassword,
+    avatarInitial = avatarInitial,
+    lists = lists,
+    createList = createList,
+    openList = openList,
+)
+
+@Composable
+fun TallyAppNoOps(
+    viewModel: dk.bjarkebjarke.tally.start.StartViewModel,
+    modifier: Modifier = Modifier,
+    signIn: @Composable () -> Unit = {
+        dk.bjarkebjarke.tally.signin
+            .SignInScreen(
+                dk.bjarkebjarke.tally.signin
+                    .SignInUiState(),
+                {},
+                {},
+                {},
+            )
+    },
+    enterName: @Composable () -> Unit = {
+        dk.bjarkebjarke.tally.start.NameStepScreen(
+            dk.bjarkebjarke.tally.start
+                .NameStepUiState(),
+            dk.bjarkebjarke.tally.start
+                .NameStepActions({}, {}),
+        )
+    },
+    household: @Composable (onBack: () -> Unit) -> Unit = {},
+    pendingInvite: String? = null,
+    join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
+    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    avatarInitial: () -> String = { "" },
+    lists: ListsUiState = ListsUiState.Loaded(emptyList()),
+    createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
+    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+) = TallyApp(
+    viewModel,
+    onInviteClose = {},
+    listsActions = ListsActions({}, {}),
+    modifier = modifier,
+    signIn = signIn,
+    enterName = enterName,
+    household = household,
+    pendingInvite = pendingInvite,
+    join = join,
+    account = account,
+    changePassword = changePassword,
+    avatarInitial = avatarInitial,
+    lists = lists,
+    createList = createList,
+    openList = openList,
+)
+
+// The action bundles have no no-op defaults either (M2-89.1): tests that do not look at them pass these.
+
+fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {})
+
+val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
+val NoOpExportActions = ExportActions({}, {}, {}, {})
+val NoOpManageActions = ManageActions({}, {}, {})
+
+fun noOpHouseholdActions() = HouseholdActions({}, {}, {}, {}, {}, {}, {}, NoOpManageActions)

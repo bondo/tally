@@ -42,7 +42,7 @@ class TallyAppTest {
     @Test
     fun showsSignInWhenSignedOut() {
         val signIn = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.app_tag)
-        compose.setContent { TallyApp(SIGN_IN) }
+        compose.setContent { TallyAppNoOps(SIGN_IN) }
         compose.onNodeWithText(signIn).assertExists()
         // Assertions run no accessibility check; only actions do, so run them on the whole screen (R1-03).
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
@@ -51,7 +51,7 @@ class TallyAppTest {
     @Test
     fun showsSignInInDarkTheme() {
         val signIn = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.app_tag)
-        compose.setContent { TallyApp(SIGN_IN, darkTheme = true) }
+        compose.setContent { TallyAppNoOps(SIGN_IN, darkTheme = true) }
         compose.onNodeWithText(signIn).assertExists()
         // Assertions run no accessibility check; only actions do, so run them on the whole screen (R1-03).
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
@@ -61,7 +61,7 @@ class TallyAppTest {
     @Test
     fun darkThemeRendersADarkBackgroundAndLightThemeALightOne() {
         val dark = mutableStateOf(true)
-        compose.setContent { TallyApp(SIGN_IN, darkTheme = dark.value) }
+        compose.setContent { TallyAppNoOps(SIGN_IN, darkTheme = dark.value) }
 
         val darkLuminance = backgroundLuminance()
         dark.value = false

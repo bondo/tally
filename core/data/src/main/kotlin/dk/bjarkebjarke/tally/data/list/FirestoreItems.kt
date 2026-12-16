@@ -70,7 +70,7 @@ class FirestoreItems internal constructor(
     private val auth: FirebaseAuth,
     private val currentYear: () -> Int,
     private val formerMembers: FirestoreFormerMembers, // the tests' seam
-    readBack: ReadBack? = null, // the tests' seam
+    seams: CommitSeams = CommitSeams(), // the tests' seams
     classified: (DeniedWrite) -> Unit = {}, // the tests' seam
 ) : Items {
     constructor(
@@ -81,7 +81,7 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val commits = ItemCommits(session, auth, classified, readBack)
+    private val commits = ItemCommits(session, auth, classified, seams)
 
     override val denials: Flow<ItemDenial> get() = commits.denials
 
@@ -170,19 +170,20 @@ class FirestoreItems internal constructor(
     override suspend fun add(
         listId: String,
         fields: ItemFields,
+        have: Boolean,
     ): ItemAdd {
         val uid = auth.currentUser?.uid
         val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val created =
-            mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to false, CREATED_BY to uid) +
+            mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to have, CREATED_BY to uid) +
                 (CREATED_AT to NOW) + years(fields.releaseYear, fields.reReleaseYear)
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
             commits.commit(
                 listId,
-                checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, false), null)),
+                checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, have), null)),
                 created,
                 uid,
             )
@@ -245,7 +246,12 @@ class FirestoreItems internal constructor(
     ): ItemSave =
         try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
-            val edit = CountedWrites.batch(ItemChange.Edit(item.id), item.have).takeIf { plan.changed.isNotEmpty() }
+            val edit =
+                CountedWrites
+                    .batch(
+                        ItemChange.Edit(item.id, plan.changed),
+                        item.have,
+                    ).takeIf { plan.changed.isNotEmpty() }
             edit?.let { commits.commit(listId, it, plan.changed.associate { field -> value(field, fields) }, uid) }
             plan.flip?.let { flip ->
                 CountedWrites.batch(flip, item.have)?.let { commits.commit(listId, it, mapOf(HAVE to flip.have), uid) }
@@ -405,11 +411,21 @@ private fun value(
     field: ItemField,
     fields: ItemFields,
 ): Pair<String, Any> =
-    when (field) {
-        ItemField.Name -> NAME to ListValidation.normalizedItemName(fields.name)
-        ItemField.ReleaseYear -> RELEASE to (fields.releaseYear ?: FieldValue.delete())
-        ItemField.ReReleaseYear -> RE_RELEASE to (fields.reReleaseYear ?: FieldValue.delete())
-    }
+    field.key to
+        when (field) {
+            ItemField.Name -> ListValidation.normalizedItemName(fields.name)
+            ItemField.ReleaseYear -> fields.releaseYear ?: FieldValue.delete()
+            ItemField.ReReleaseYear -> fields.reReleaseYear ?: FieldValue.delete()
+        }
+
+/** The item doc's key of this field, which an edit's update() writes. */
+internal val ItemField.key: String
+    get() =
+        when (this) {
+            ItemField.Name -> NAME
+            ItemField.ReleaseYear -> RELEASE
+            ItemField.ReReleaseYear -> RE_RELEASE
+        }
 
 internal fun item(doc: DocumentSnapshot): ListItem? =
     doc.getString(NAME)?.let { name ->

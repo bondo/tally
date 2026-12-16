@@ -4,16 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -40,21 +38,23 @@ internal data class ItemSheetText(
 internal data class AddItemSheetState(
     val fields: ItemFieldsState,
     val listFull: Boolean,
+    val have: Boolean = false,
 )
 
 internal data class AddItemSheetActions(
     val onName: (String) -> Unit,
     val onReleaseYear: (String) -> Unit,
     val onReReleaseYear: (String) -> Unit,
+    val onHave: (Boolean) -> Unit,
     val onAdd: () -> Unit,
     val onDone: () -> Unit,
 )
 
 /**
  * Wireframes 07 and 23 (ITEM-01): stateless, over plain parameters. The name has focus on open, the last field's
- * keyboard action is Add, and a swipe down is Done. The duplicate hint is quiet and Add stays enabled (ITEM-01.9).
+ * keyboard action is Add, and a drag down on the handle is Done. The duplicate hint is quiet and Add stays enabled
+ * (ITEM-01.9).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddItemSheet(
     state: AddItemSheetState,
@@ -65,11 +65,11 @@ internal fun AddItemSheet(
         withFrameNanos {} // the sheet's window attaches its content first
         focus.requestFocus()
     }
-    ModalBottomSheet(actions.onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ItemSheet(stringResource(R.string.item_sheet_add_title), actions.onDone) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .itemSheetInsets()
+                .navigationBarsPadding()
                 .padding(horizontal = Spacing.l)
                 .padding(bottom = Spacing.l),
             Arrangement.spacedBy(Spacing.s),
@@ -84,6 +84,7 @@ internal fun AddItemSheet(
                 ItemFieldsActions(actions.onName, actions.onReleaseYear, actions.onReReleaseYear, actions.onAdd),
                 focus,
             )
+            HaveBox(state.have, actions.onHave)
             if (state.listFull) {
                 Text(
                     stringResource(R.string.item_sheet_full),

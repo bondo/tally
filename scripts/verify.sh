@@ -155,6 +155,7 @@ step pit-config-tests python3 -I scripts/test_check_pit_config.py
 step pit-config python3 -I scripts/check_pit_config.py
 step tasks-tests python3 -I scripts/test_tasks.py
 step state-body-tests python3 -I scripts/test_state_body.py
+step usage-gate-tests python3 -I scripts/test_usage_gate.py
 step issue-forms-tests python3 -I scripts/test_issue_forms.py
 step issue-forms python3 -I scripts/issue_forms.py
 step collab-inbox-tests python3 -I scripts/test_collab_inbox.py
@@ -162,10 +163,13 @@ step orch-wake-tests python3 -I scripts/test_orch_wake.py
 step accident-check-tests python3 -I scripts/test_accident_check.py
 step spawn-msg-tests python3 -I scripts/test_spawn_msg.py
 step round-rows-tests python3 -I scripts/test_round_rows.py
+step handover-check-tests python3 -I scripts/test_handover_check.py
 step findings-tests python3 -I scripts/test_findings.py
 step defer-tests python3 -I scripts/test_defer.py
+step gh-pages-tests python3 -I scripts/test_gh_pages.py
 step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
+step pr-size-tests python3 -I scripts/test_pr_size.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py

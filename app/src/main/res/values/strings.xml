@@ -202,6 +202,9 @@
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_read_failed">The invite could not be read</string>
     <string name="join_close">Close</string>
+    <string name="lists_sort">Sort lists</string>
+    <string name="lists_sort_last_opened">Last opened</string>
+    <string name="lists_sort_name">Name</string>
     <string name="lists_create">Create list</string>
     <string name="lists_progress">%1$d of %2$d</string>
     <string name="lists_no_items">No items yet</string>
@@ -241,6 +244,7 @@
     <string name="item_sheet_year_range">Use a year from %1$d to %2$d</string>
     <string name="item_sheet_duplicate">Already in this list</string>
     <string name="item_sheet_full">This list is full</string>
+    <string name="item_sheet_close">Close sheet</string>
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
     <string name="open_list_menu">List menu</string>
@@ -254,8 +258,25 @@
     </plurals>
     <string name="delete_list_cancel">Cancel</string>
     <string name="delete_list_confirm">Delete</string>
+    <string name="open_list_share">Share with household</string>
+    <string name="open_list_need_household">You need a household to share</string>
+    <string name="open_list_stop_sharing">Stop sharing</string>
+    <string name="share_list_title">Share with %1$s?</string>
+    <string name="share_list_title_unnamed">Share with your household?</string>
+    <string name="share_list_body">Everyone in the household can see and change this list. Only you can stop sharing it.</string>
+    <string name="share_list_confirm">Share</string>
+    <string name="share_list_cancel">Cancel</string>
+    <string name="share_list_failed">Could not change sharing. Try again.</string>
+    <string name="stop_sharing_title">Stop sharing?</string>
+    <string name="stop_sharing_body">The list becomes private to you again, with all its items. The other members will no longer see it.</string>
+    <string name="stop_sharing_confirm">Stop sharing</string>
     <string name="item_sheet_edit_title">Edit item</string>
     <string name="item_sheet_have_it">I have it</string>
     <string name="item_sheet_cancel">Cancel</string>
+    <string name="item_sheet_remove">Remove</string>
+    <string name="open_list_item_removed">“%1$s” removed</string>
+    <string name="open_list_undo">Undo</string>
+    <string name="open_list_item_gone">This item was removed</string>
+    <string name="open_list_gone">This list is no longer available</string>
     <string name="item_sheet_save">Save</string>
 </resources>

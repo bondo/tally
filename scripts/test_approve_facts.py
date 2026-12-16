@@ -12,7 +12,9 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO = "bondo/tally"
@@ -31,11 +33,24 @@ class FakeApi:
 
     def get(self, path):
         if path not in self.data:
+            m = re.fullmatch(r"(.*/issues/\d+)", path)
+            if m and f"{path}/comments" in self.data:  # a state issue object: its own comment count, as GitHub reports it
+                return {"comments": len(self.data[f"{path}/comments"])}
             raise merge_ready.ApiError(path)
+        if path.endswith("/pulls/7"):  # the PR's own comment count, as GitHub reports it, unless a test sets one
+            counts = {"comments": path.replace("pulls", "issues") + "/comments", "commits": path + "/commits", "changed_files": path + "/files"}
+            return {**{k: len(self.data[v]) for k, v in counts.items() if v in self.data}, **self.data[path]}
         return self.data[path]
 
-    def pages(self, path, key=None):
+    def pages(self, path, key=None):  # merge_ready's own checks still read through this
         return self.get(path)
+
+    def _gh(self, args):
+        """One page of a list endpoint as `gh api -X GET path?per_page=N&page=M` answers it."""
+        path, query = args[-1].split("?", 1)
+        q = dict(x.split("=") for x in query.split("&"))
+        size, n = int(q["per_page"]), int(q["page"])
+        return json.dumps(self.get(path)[(n - 1) * size : n * size])
 
 
 def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only", role="reviewer"):
@@ -46,8 +61,7 @@ def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only", role="r
 
 def world(**over):
     """A PR 7 that passes every mechanical item; keyword arguments replace entries."""
-    pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "changed_files": 2,
-          "commits": 2, "author_association": "OWNER"}
+    pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "author_association": "OWNER"}
     d = {
         f"repos/{REPO}/pulls/7": pr,
         f"repos/{REPO}/pulls/7/commits": [
@@ -79,6 +93,37 @@ def fact(fs, item, label):
     return got[0]
 
 
+class Truncated(unittest.TestCase):
+    """A list shorter than the PR's own count (commits, changed_files, comments) is an API problem (exit 2), never a verdict (M1-253)."""
+
+    def run_main(self, data):
+        err = io.StringIO()
+        code = approve_facts.main(["--pr", "7", "--sha", HEAD], api=FakeApi(data), repo=REPO, out=io.StringIO(), err=err)
+        return code, err.getvalue()
+
+    def test_a_complete_read_is_fine(self):
+        self.assertEqual(self.run_main(world())[0], 0)
+
+    def test_each_short_list_is_a_problem(self):
+        for field, path in (("commits", "pulls/7/commits"), ("changed_files", "pulls/7/files"), ("comments", "issues/7/comments")):
+            pr = dict(world()[f"repos/{REPO}/pulls/7"], **{field: 9})
+            code, err = self.run_main(world(**{f"repos/{REPO}/pulls/7": pr}))
+            self.assertEqual(code, 2, field)
+            self.assertIn(f"{path}: read ", err)
+
+    def test_a_short_state_issue_read_never_passes_a_veto(self):  # R1-01: the veto read is counted too
+        for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
+            data = world(**{f"repos/{REPO}/issues/{issue}": {"comments": 3}})
+            code, err = self.run_main(data)
+            self.assertEqual(code, 2, issue)
+            self.assertIn(f"issues/{issue}/comments: read 0 of 3", err)
+
+    def test_more_than_one_page_is_read(self):
+        many = [{"id": i, "author_association": "NONE", "body": "x"} for i in range(2, 252)]
+        comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}"), *many]
+        self.assertEqual(self.run_main(world(**{f"repos/{REPO}/issues/7/comments": comments}))[0], 0)
+
+
 class Items(unittest.TestCase):
     def test_all_pass_and_a_moved_head_fails(self):
         fs = facts(world())
@@ -97,13 +142,11 @@ class Items(unittest.TestCase):
         ok = [{"filename": "a.kt", "additions": 300, "deletions": 200}, {"filename": "x.png", "additions": 9000, "deletions": 0},
               {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0}, {"filename": "app/a.lock", "additions": 9000, "deletions": 0}]
         self.assertEqual(sized(ok), "PASS")
-        self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7/files": ok})), "3", "size")[0], "FAIL", "a truncated files list is never counted as small")
+        with self.assertRaises(gh_pages.PageError):  # a files list shorter than changed_files is never counted as small
+            facts(world(**{f"repos/{REPO}/pulls/7": dict(world()[f"repos/{REPO}/pulls/7"], changed_files=9)}))
 
-    def test_size_excludes_match_guards_sh(self):
-        text = (Path(__file__).resolve().parent / "guards.sh").read_text(encoding="utf-8")
-        m = re.search(r'git diff --numstat "\$MB" HEAD -- \. (.*?)\|', text, re.S)
-        self.assertTrue(m, "the diff size line of guards.sh moved: update this test and SIZE_EXCLUDES together")
-        self.assertEqual(set(re.findall(r"':!([^']+)'", m.group(1))), set(approve_facts.SIZE_EXCLUDES))
+    def test_size_excludes_are_pr_sizes(self):  # the one pathspec (M1-237): pr_size.py, which guards.sh runs
+        self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)
 
     def test_test_first(self):
         code_first = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},
