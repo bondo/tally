@@ -7,7 +7,10 @@ enum class UpdateDenial {
     /** Classified and followed as M2-20.2 does ([CountedWrites.classify], [CountedWrites.after]). */
     Classify,
 
-    /** Held till its item's denied create is answered ([DeniedCreates.back], [DeniedCreates.gone]). */
+    /**
+     * Held till its item's denied create is answered ([DeniedCreates.back], [DeniedCreates.gone]), or once found, till
+     * the ticks and edits queued before are ([DeniedCreates.answered]).
+     */
     Held,
 
     /** Classified as [Classify], but an [DeniedWrite.ItemRemoved] is not shown: the item's own create was lost. */
@@ -28,21 +31,29 @@ data class GivenBack<T>(
  * tick or edit queued after the create sets again (one that landed wins; one also held comes back itself: S1-01, R1-01
  * of #926). A lost create ([gone]) drops them; denials of changes made before the loss show no "this item was removed"
  * (S1-02 of #667, #926). A tick or edit belongs to its item's last create before it. Writes are answered in the order
- * made, so once a create is answered [back] forgets it and the item's older creates. Only while the process lives.
+ * made, so once a create is answered [back] forgets it and the item's older creates. M2-20.4.2: a denied create whose
+ * read-back found its item ([found]) came after its own denial, not after the ticks and edits queued before the
+ * read-back: a rejection restarts the write stream. It holds their denials too and gives all back once each of them is
+ * [answered] (S1-01 of #957, R4-01 of #667). Only while the process lives.
  */
 class DeniedCreates<T : Any> {
     private val creates = HashMap<Pair<String, String>, TreeMap<Long, Create<T>>>()
     private var latest = 0L // the largest number noted by [sent] or [updateSent], in whatever order (S2-01 of #926)
 
-    /** One create: whether it was denied or lost (at [lostAt]), what it holds, the ticks and edits queued after it. */
+    /**
+     * One create: whether it was denied, found (with the server's [have]) or lost (at [lostAt]), what it holds, the
+     * ticks and edits queued after it and those of them not answered yet, noted till it is found ([open]).
+     */
     private class Create<T> {
         var state = State.Sent
         var lostAt = 0L
+        var have: Boolean? = null
         val held = TreeMap<Long, Pair<T, ItemChange>>()
         val queued = TreeMap<Long, ItemChange>()
+        val open = HashSet<Long>()
     }
 
-    private enum class State { Sent, Denied, Gone }
+    private enum class State { Sent, Denied, Found, Gone }
 
     /** The create numbered [number] of [itemId] on [listId] was queued. */
     @Synchronized
@@ -65,7 +76,10 @@ class DeniedCreates<T : Any> {
         creates[listId to itemId]?.get(number)?.takeIf { it.state == State.Sent }?.state = State.Denied
     }
 
-    /** The tick or edit [change] numbered [number] was queued: noted on each create of its item before it not lost. */
+    /**
+     * The tick or edit [change] numbered [number] was queued: noted on each create of its item before it not lost, and
+     * till it is [answered] on each not found yet.
+     */
     @Synchronized
     fun updateSent(
         listId: String,
@@ -74,14 +88,16 @@ class DeniedCreates<T : Any> {
     ) {
         creates[listId to change.itemId]?.headMap(number)?.values?.forEach {
             if (it.state != State.Gone) it.queued[number] = change
+            if (it.state == State.Sent || it.state == State.Denied) it.open += number
         }
         latest = maxOf(latest, number)
     }
 
     /**
      * The tick or edit [change] numbered [number] on [listId] was denied: [UpdateDenial.Held], kept with [payload],
-     * while the item's last create noted before it is denied and not answered; [UpdateDenial.Quiet] once that create
-     * is lost, for a change made before the loss; else [UpdateDenial.Classify].
+     * while the item's last create noted before it is denied and not answered, or [found] and [change] was queued
+     * before; [UpdateDenial.Quiet] once that create is lost, for a change made before the loss; else
+     * [UpdateDenial.Classify].
      */
     @Synchronized
     fun updateDenied(
@@ -91,9 +107,10 @@ class DeniedCreates<T : Any> {
         payload: T,
     ): UpdateDenial {
         val create = creates[listId to change.itemId]?.lowerEntry(number)?.value
-        return when (create?.state) {
-            State.Denied -> UpdateDenial.Held.also { create.held[number] = payload to change }
-            State.Gone -> if (number <= create.lostAt) UpdateDenial.Quiet else UpdateDenial.Classify
+        val holds = create?.state == State.Denied || (create?.state == State.Found && number in create.open)
+        return when {
+            holds -> UpdateDenial.Held.also { create.held[number] = payload to change }
+            create?.state == State.Gone -> if (number <= create.lostAt) UpdateDenial.Quiet else UpdateDenial.Classify
             else -> UpdateDenial.Classify
         }
     }
@@ -118,22 +135,41 @@ class DeniedCreates<T : Any> {
         }
     }
 
-    /** M2-20.4.2 (stub): the denied create numbered [number] found its item there with [have]. */
+    /**
+     * M2-20.4.2: the denied create numbered [number] found its item on the server with [have] (its read-back, before
+     * the answers of the ticks and edits queued since it was made): [back] at once when each of those was answered;
+     * else nothing yet, it holds their denials too and [answered] gives all back. Nothing for a lost create.
+     */
     @Synchronized
     fun found(
         listId: String,
         itemId: String,
         number: Long,
         have: Boolean?,
-    ): List<Pair<T, ItemChange>> = back(listId, itemId, number).also { have.hashCode() }
+    ): List<Pair<T, ItemChange>> {
+        val create = creates[listId to itemId]?.get(number)
+        if (create == null || create.state == State.Gone || create.open.isEmpty()) return back(listId, itemId, number)
+        create.state = State.Found
+        create.have = have
+        return emptyList()
+    }
 
-    /** M2-20.4.2 (stub): the tick or edit numbered [number] of [itemId] on [listId] was answered. */
+    /**
+     * M2-20.4.2: the tick or edit numbered [number] of [itemId] on [listId] was answered (landed, denied after
+     * [updateDenied], or failed): once a [found] create has every change queued before it answered, what it gives back
+     * as [back] does, with the server's item it was found with; else null.
+     */
     @Synchronized
     fun answered(
         listId: String,
         itemId: String,
         number: Long,
-    ): GivenBack<T>? = null.also { listOf(listId, itemId, number).hashCode() }
+    ): GivenBack<T>? {
+        val item = creates[listId to itemId]
+        item?.values?.forEach { it.open -= number }
+        val found = item?.entries?.lastOrNull { it.value.state == State.Found && it.value.open.isEmpty() }
+        return found?.let { (at, create) -> GivenBack(create.have, back(listId, itemId, at)) }
+    }
 
     /** The create numbered [number] will not be sent again, its item not there: what it held is dropped. */
     @Synchronized
