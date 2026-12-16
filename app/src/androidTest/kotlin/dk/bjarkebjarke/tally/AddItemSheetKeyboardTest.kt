@@ -150,19 +150,26 @@ class AddItemSheetKeyboardTest {
 
     private fun trace(frames: List<Sample>): String {
         val first = frames.first().timeMillis
-        return frames.joinToString {
-            "(${it.timeMillis - first}, ${it.sheet!!.top}, ${it.sheet.bottom}, ${it.keyboardInset}, ${it.keyboardTop})"
-        }
+        return frames
+            .filter { it.keyboardInset > 0 }
+            .take(TRACE_FRAMES)
+            .joinToString(" ") { "${it.timeMillis - first}:${it.sheet!!.bottom}/${it.keyboardTop}" }
     }
 
+    /**
+     * The inset is read from the window's last dispatch, which can run a frame ahead of the layout that applies it,
+     * so a frame's sheet is compared with the previous frame's keyboard top. A covered sheet stays covered on every
+     * later frame and still fails.
+     */
     private fun assertNeverCovered(frames: List<Sample>) {
         val first = frames.first().timeMillis
-        frames.filter { it.timeMillis >= first + SLIDE_MILLIS + FRAME_MARGIN_MILLIS }.forEach {
+        val pairs = frames.zipWithNext().filter { it.second.timeMillis >= first + SLIDE_MILLIS + FRAME_MARGIN_MILLIS }
+        pairs.forEach { (before, after) ->
             assertTrue(
-                "at ${it.timeMillis - first} ms the sheet's bottom ${it.sheet!!.bottom} is below the keyboard top " +
-                    "${it.keyboardTop} (inset ${it.keyboardInset}); frames (ms, top, bottom, inset, keyboard top): " +
-                    trace(frames),
-                it.sheet.bottom <= it.keyboardTop + ROUNDING_PX,
+                "at ${after.timeMillis - first} ms the sheet's bottom ${after.sheet!!.bottom} is below the keyboard " +
+                    "top ${before.keyboardTop} of the frame before (inset ${after.keyboardInset}); frames with the " +
+                    "keyboard (ms:sheet bottom/keyboard top): ${trace(frames)}",
+                after.sheet.bottom <= before.keyboardTop + ROUNDING_PX,
             )
         }
     }
@@ -222,6 +229,7 @@ class AddItemSheetKeyboardTest {
         const val POLL_MILLIS = 50L
         const val TIMEOUT_MILLIS = 15_000L
         const val TAP_MILLIS = 50L
+        const val TRACE_FRAMES = 40
     }
 }
 
