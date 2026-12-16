@@ -26,7 +26,7 @@ private val runs: Arb<List<OrderHoldEvent<Int>>> = Arb.list(events, 0..14)
 private fun fold(sequence: List<OrderHoldEvent<Int>>): List<OrderHold<Int>> =
     sequence.runningFold(OrderHold<Int>()) { state, event -> state.next(event) }
 
-// trace: M2-94.2 (bug #956)
+// trace: M2-94.2
 class OrderHoldTest :
     FunSpec({
         test("while a motion runs, the keys already shown keep their order") {
