@@ -127,6 +127,19 @@ class UnsentChangesTest :
             unsent.seen shouldBe false
         }
 
+        // R3-10: a name that left, came back and left again holds a newer write that the first wait does not cover.
+        test("settle of an older snapshot leaves a listener that re-attached and left again") {
+            val unsent = UnsentChanges()
+            unsent.report("l", true)
+            unsent.detach("l")
+            val first = unsent.detachedNames()
+            unsent.report("l", true)
+            unsent.detach("l")
+            unsent.settle(first)
+            unsent.seen shouldBe true
+            unsent.updates.value shouldBe true
+        }
+
         // R2-09: the wait Firestore answers decides; a failed wait (user changed, instance ended) keeps the write.
         test("detachUntilSent settles when the wait says sent, and keeps the write when it fails") {
             runTest {
