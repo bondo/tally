@@ -180,6 +180,35 @@ class ForeignTests(Case):
         self.assertEqual(self.foreign()[0], 0)
 
 
+class HeadTests(Case):
+    """R1-01: the hook judges the pushed sha, not the checked-out HEAD."""
+
+    def test_head_option_judges_that_commit_not_head(self):
+        self.repo.git("branch", "clean")
+        self.repo.commit({"a.txt": 1}, "friend@example.com", WEB, "their edit")
+        bad = self.repo.git("rev-parse", "HEAD")
+        self.repo.git("checkout", "-q", "clean")
+        self.assertEqual(self.repo.run("--foreign")[0], 0)  # HEAD is clean
+        rc, out, err = self.repo.run("--foreign", "--head", bad)
+        self.assertEqual(rc, 1)
+        self.assertIn("friend@example.com", out + err)
+        self.assertEqual(self.repo.run("--foreign", "--head", "clean")[0], 0)
+
+    def test_head_option_sizes_that_commit(self):
+        self.repo.commit({"a.txt": 6})
+        sha = self.repo.git("rev-parse", "HEAD")
+        self.repo.git("checkout", "-q", "-b", "other", "origin/main")
+        self.assertEqual(self.repo.run("--count", "--head", sha), (0, "6\n", ""))
+        self.assertEqual(self.repo.run("--count"), (0, "0\n", ""))
+
+    def test_an_unreadable_head_fails_closed(self):
+        for args in (("--foreign", "--head", "nope"), ("--count", "--head", "nope")):
+            with self.subTest(args=args):
+                rc, out, err = self.repo.run(*args)
+                self.assertEqual((rc, out), (2, ""))
+                self.assertIn("nope", err)
+
+
 class WiringTests(unittest.TestCase):
     def test_wired_into_verify_and_ci(self):
         for rel in ("scripts/verify.sh", ".github/workflows/ci.yml"):

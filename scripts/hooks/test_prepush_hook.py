@@ -89,6 +89,27 @@ class PrePushHook(unittest.TestCase):
         self.assertIn("friend@example.com", out)
         self.assertFalse(self.gradle_called())
 
+    def test_the_pushed_branch_is_judged_not_the_checked_out_one(self):  # R1-01 of #974
+        self.run_git("checkout", "-q", "-b", "a")
+        self.foreign_commit("friend@example.com")
+        bad = self.rev()
+        self.run_git("checkout", "-q", "-b", "c", "main")
+        clean = self.rev()
+        self.assertEqual(clean, self.base)
+        self.commit("docs/ok.md", "x")
+        clean = self.rev()
+        rc, out = self.push(stdin=f"refs/heads/a {bad} refs/heads/a {ZERO}\n")  # HEAD (c) is clean, the pushed a is not
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("friend@example.com", out)
+        self.run_git("checkout", "-q", "a")  # HEAD carries the foreign commit, the pushed c does not
+        rc, out = self.push(stdin=f"refs/heads/c {clean} refs/heads/c {ZERO}\n")
+        self.assertEqual(rc, 0, out)
+
+    def test_a_delete_push_is_not_judged(self):
+        self.foreign_commit("friend@example.com")
+        rc, out = self.push(stdin=f"(delete) {ZERO} refs/heads/b {self.base}\n")
+        self.assertEqual(rc, 0, out)
+
     def test_owner_web_flow_commit_passes(self):
         self.foreign_commit("andersen.bjarke@gmail.com")
         self.assertEqual(self.push()[0], 0)
