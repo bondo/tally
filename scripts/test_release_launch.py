@@ -45,13 +45,15 @@ def crash(package, kind="java"):
 
 class FakeAdb:
     """`adb` as a callable over the argument list. `screens` is the sequence of dump results (a string, or None for a failed dump); the last
-    one repeats. `alive` is the sequence of pidof answers, the last one repeating."""
+    one repeats. `alive` is the sequence of pidof answers, the last one repeating. `log` is the logcat text, or a list of texts, one per
+    `logcat -d` call, the last one repeating (a crash that lands later)."""
 
     def __init__(self, screens=(), alive=(True,), log="", install=(0, "Success\n"), start=(0, START_OK)):
         self.screens, self.alive, self.log, self.install, self.start = list(screens), list(alive), log, install, start
         self.calls = []
         self.dumps = 0
         self.pidofs = 0
+        self.logcats = 0
 
     def __call__(self, args):
         self.calls.append(list(args))
@@ -69,7 +71,11 @@ class FakeAdb:
             xml = self.screens[i]
             return (255, "ERROR: could not get idle state.\n") if xml is None else (0, xml)
         if args[:3] == ["shell", "logcat", "-d"]:
-            return 0, self.log
+            if isinstance(self.log, str):
+                return 0, self.log
+            i = min(self.logcats, len(self.log) - 1)
+            self.logcats += 1
+            return 0, self.log[i]
         return 0, ""
 
     def index(self, *prefix):
@@ -92,7 +98,8 @@ class Clock:
 
 def run(adb, wait=60):
     clock = Clock()
-    return rl.launch(adb, "app.apk", PKG, clock.sleep, clock, wait=wait)
+    rl.launch(adb, "app.apk", PKG, clock.sleep, clock, wait=wait)
+    return clock.now  # the fake seconds the launch took
 
 
 class Launch(unittest.TestCase):
@@ -174,8 +181,36 @@ class Launch(unittest.TestCase):
         self.fails(adb, "died")
         self.assertLess(adb.dumps, 5)
 
-    def test_the_process_gone_when_the_tag_shows_is_reported(self):
-        self.fails(FakeAdb(screens=[screen(TAG)], alive=[False]), "died", PKG)
+    def test_the_process_gone_when_the_tag_shows_is_reported_as_right_after(self):
+        self.fails(FakeAdb(screens=[screen(TAG)], alive=[True, False]), "right after", PKG)  # S2-01: the branch after the tag
+
+    def test_the_process_gone_at_the_first_look_is_reported_as_before(self):
+        self.fails(FakeAdb(screens=[screen(TAG)], alive=[False]), "before the sign-in screen showed", PKG)
+
+    def test_a_crash_in_logcat_when_the_wait_runs_out_is_named_not_just_the_timeout(self):
+        # S2-01: the process is alive at every look (restarted, or a short-lived process of the package crashed) and no sign-in screen shows
+        message = self.fails(FakeAdb(screens=[screen("splash")], alive=[True], log=crash(PKG)), "FATAL EXCEPTION", "boom")
+        self.assertNotIn("no node tagged", message)
+
+    # S2-02: the screen showing is not the end of the launch; a crash a few seconds later (a server call that fails online with no backend,
+    # a lazily started component) must still fail the gate.
+    def test_a_crash_and_a_dead_process_two_seconds_after_the_tag_fail_the_launch(self):
+        adb = FakeAdb(screens=[screen(TAG)], alive=[True, True, True, False], log=["", "", "", crash(PKG)])
+        self.fails(adb, "FATAL EXCEPTION", "boom")
+
+    def test_a_process_that_dies_quietly_after_the_tag_fails_the_launch(self):
+        self.fails(FakeAdb(screens=[screen(TAG)], alive=[True, True, True, False]), "right after")
+
+    def test_a_crash_line_alone_after_the_tag_fails_the_launch_though_the_process_lives(self):
+        self.fails(FakeAdb(screens=[screen(TAG)], alive=[True], log=["", "", crash(PKG)]), "FATAL EXCEPTION")
+
+    def test_a_healthy_launch_keeps_watching_for_the_settle_time_after_the_tag(self):
+        self.assertEqual(rl.SETTLE_S, 5)
+        self.assertGreaterEqual(run(FakeAdb(screens=[screen(TAG)])), rl.SETTLE_S)
+
+    def test_the_settle_time_is_not_taken_from_the_wait_for_the_tag(self):
+        adb = FakeAdb(screens=[screen("splash")] * 58 + [screen(TAG)])  # the tag shows at 58 s of 60: still a pass
+        self.assertGreaterEqual(run(adb), 58 + rl.SETTLE_S)
 
     def test_a_crash_of_the_package_fails_even_when_the_tag_showed(self):
         self.fails(FakeAdb(screens=[screen(TAG)], log=crash(PKG)), "FATAL EXCEPTION", PKG)
