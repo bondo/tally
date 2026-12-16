@@ -164,11 +164,11 @@ class DeniedCreates<T : Any> {
         listId: String,
         itemId: String,
         number: Long,
-    ): GivenBack<T>? {
+    ): List<GivenBack<T>> {
         val item = creates[listId to itemId]
         item?.values?.forEach { it.open -= number }
         val found = item?.entries?.lastOrNull { it.value.state == State.Found && it.value.open.isEmpty() }
-        return found?.let { (at, create) -> GivenBack(create.have, back(listId, itemId, at)) }
+        return listOfNotNull(found?.let { (at, create) -> GivenBack(create.have, back(listId, itemId, at)) })
     }
 
     /** The create numbered [number] will not be sent again, its item not there: what it held is dropped. */

@@ -534,6 +534,49 @@ class CountedRacesEmulatorTest {
     @Test
     fun aTickDeniedAfterItsUndosReadBackFoundARestoreLandsWithALaterRename() =
         shared { listId ->
+            val (_, writes) = tickHeldPastAFoundUndo(listId)
+            assertEquals(listOf(ItemWrite.Create) + List(3) { ItemWrite.Update }, writes) // the tick, given back
+            both.forEach { phone ->
+                phone.shows { items ->
+                    items.singleOrNull()?.let { listOf(it.name, it.have) } ==
+                        listOf("Oat milk", true)
+                }
+            }
+            on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    // S1-02, R1-01 of #973: the same, but Cat signs in on Ann's phone (another user, a cleared instance), or Ann signs
+    // out on the same instance (the user check alone), before the tick's answer: nothing is given back.
+    @Test
+    fun aTickDeniedAfterItsUndoWasFoundIsNotGivenBackAfterASignInAsAnotherUser() =
+        shared { listId -> assertNothingGivenBack(listId, tickHeldPastAFoundUndo(listId) { on.signIn("Cat") }) }
+
+    @Test
+    fun aTickDeniedAfterItsUndoWasFoundIsNotGivenBackAfterASignOutOnTheSameInstance() =
+        shared { listId -> assertNothingGivenBack(listId, tickHeldPastAFoundUndo(listId) { on.auth.signOut() }) }
+
+    /** Only the Undo, the tick and the rename were queued ([raced]), and the server's item is renamed, unticked. */
+    private suspend fun assertNothingGivenBack(
+        listId: String,
+        raced: Pair<String, List<ItemWrite>>,
+    ) {
+        assertEquals(listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Update), raced.second)
+        on.signIn("Ann")
+        val item = on.read("lists/$listId/items/${raced.first}")
+        assertEquals(listOf("Oat milk", false), listOf(item["name"], item["have"]))
+        on.assertCountsEqualARecount(listId, 1, 0)
+    }
+
+    /**
+     * The restore race: Ann's Undo and tick denied, the tick's answer held (its commit's gate) till the Undo's
+     * read-back found Bob's restore and her rename landed, then [between], then the tick's answer. Returns the item's
+     * id and what was queued, in order; nothing more is classified, nor told of.
+     */
+    private suspend fun tickHeldPastAFoundUndo(
+        listId: String,
+        between: suspend () -> Unit = {},
+    ): Pair<String, List<ItemWrite>> =
+        coroutineScope {
             val id = added(listId, "Milk")
             val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
             ann.synced()
@@ -546,9 +589,11 @@ class CountedRacesEmulatorTest {
                 read.task.continueWithTask { on.session.serverView(db, list, item) }
             }
             val tick = TaskCompletionSource<Unit>()
-            val ticks = AtomicInteger()
+            val queued = LinkedBlockingQueue<ItemBatch>()
             val answers = { batch: ItemBatch ->
-                tick.task.takeIf { batch.change is ItemChange.SetHave && ticks.getAndIncrement() == 0 }
+                queued.put(batch)
+                val ticks = queued.count { queuedBatch -> queuedBatch.change is ItemChange.SetHave }
+                tick.task.takeIf { batch.change is ItemChange.SetHave && ticks == 1 }
             }
             val former = FirestoreFormerMembers(on.session, on.auth)
             val items =
@@ -573,17 +618,12 @@ class CountedRacesEmulatorTest {
             assertEquals(DeniedWrite.Benign, withTimeout(WAIT_MS) { kinds.receive() })
             assertEquals(ItemSave.Saved, items.save(listId, deleted, ItemFields("Oat milk"), false))
             ann.db.waitForPendingWrites().await()
+            between()
             tick.setResult(Unit)
             assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() }) // the tick's denial is held, not Superseded
             telling.cancel()
-            both.forEach { phone ->
-                phone.shows { items ->
-                    items.singleOrNull()?.let { listOf(it.name, it.have) } ==
-                        listOf("Oat milk", true)
-                }
-            }
-            on.assertCountsEqualARecount(listId, 1, 1)
             assertEquals(emptyList<ItemDenial>(), told.value)
+            id to queued.map { it.write }
         }
 
     // M2-20.4.2 (R1-01 of #957), coverage of M2-20.4.1's guard: Ann's refused Undo (it names Bob, removed since: L5)

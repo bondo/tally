@@ -94,11 +94,11 @@ private class Oracle {
         return emptyList()
     }
 
-    fun answered(number: Long): Pair<Boolean?, List<Pair<Long, ItemChange>>>? {
+    /** Every found create with nothing left open gives back, the oldest first, each on its own have (S1-01 of #973). */
+    fun answered(number: Long): List<GivenBack<Long>> {
         creates.values.forEach { it.open -= number }
-        val ready = creates.filterValues { it.state == "found" && it.open.isEmpty() }.keys.lastOrNull() ?: return null
-        val have = creates.getValue(ready).have
-        return have to back(ready)
+        val ready = creates.filterValues { it.state == "found" && it.open.isEmpty() }.keys.toList()
+        return ready.mapNotNull { at -> creates[at]?.let { create -> GivenBack(create.have, back(at)) } }
     }
 
     fun denied(
@@ -116,7 +116,10 @@ private class Oracle {
 
     fun back(number: Long): List<Pair<Long, ItemChange>> {
         val create = creates[number]?.takeIf { it.state != "gone" } ?: return emptyList()
-        creates.headMap(number + 1).clear()
+        // Forgets it and the creates before it, but not a found one still waiting for answers: it holds what is
+        // denied of them yet.
+        val waiting = { create: OracleCreate -> create.state == "found" && create.open.isNotEmpty() }
+        creates.keys.filter { it == number || (it < number && !waiting(creates.getValue(it))) }.forEach(creates::remove)
         return create.held.mapNotNull { (made, change) ->
             val later = create.queued.filterKeys { it > made }.values
             val rest =
@@ -222,19 +225,27 @@ class DeniedCreatesTest :
             creates.updateSent("l", 4, Edit("x", setOf(Name, ReleaseYear)))
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 2, Edit("x", setOf(ReleaseYear)), "year") shouldBe Held
-            creates.answered("l", "x", 2) shouldBe null
+            creates.answered("l", "x", 2) shouldBe emptyList()
             creates.found("l", "x", 1, false) shouldBe emptyList() // the tick and the edit are not answered yet
             creates.updateSent("l", 5, Edit("x", setOf(Name))) // queued after the read-back: not waited for
-            creates.answered("l", "x", 5) shouldBe null
+            creates.answered("l", "x", 5) shouldBe emptyList()
             creates.updateDenied("l", 3, SetHave("x", true), "tick") shouldBe Held
-            creates.answered("l", "x", 3) shouldBe null
-            creates.answered("l", "y", 4) shouldBe null // another item
-            creates.answered("m", "x", 4) shouldBe null // another list
+            creates.answered("l", "x", 3) shouldBe emptyList()
+            creates.answered("l", "y", 4) shouldBe emptyList() // another item
+            creates.answered("m", "x", 4) shouldBe emptyList() // another list
             creates.updateDenied("l", 4, Edit("x", setOf(Name, ReleaseYear)), "rename, year") shouldBe Held
             creates.answered("l", "x", 4) shouldBe
-                GivenBack(false, listOf("tick" to SetHave("x", true), "rename, year" to Edit("x", setOf(ReleaseYear))))
+                listOf(
+                    GivenBack(
+                        false,
+                        listOf(
+                            "tick" to SetHave("x", true),
+                            "rename, year" to Edit("x", setOf(ReleaseYear)),
+                        ),
+                    ),
+                )
             creates.updateDenied("l", 5, Edit("x", setOf(Name)), "rename") shouldBe Classify // given back: forgotten
-            creates.answered("l", "x", 5) shouldBe null
+            creates.answered("l", "x", 5) shouldBe emptyList()
             // One answered (landed) closes too; what was held comes back once the last is answered, landed or denied.
             creates.sent("l", "x", 11)
             creates.updateSent("l", 12, SetHave("x", true))
@@ -244,15 +255,15 @@ class DeniedCreatesTest :
             creates.found("l", "x", 11, null) shouldBe emptyList()
             creates.updateSent("l", 14, Edit("x", setOf(ReleaseYear)))
             creates.updateDenied("l", 14, Edit("x", setOf(ReleaseYear)), "year after") shouldBe Classify
-            creates.answered("l", "x", 14) shouldBe null
-            creates.answered("l", "x", 12) shouldBe null
-            creates.answered("l", "x", 13) shouldBe GivenBack(null, listOf("tick" to SetHave("x", true)))
+            creates.answered("l", "x", 14) shouldBe emptyList()
+            creates.answered("l", "x", 12) shouldBe emptyList()
+            creates.answered("l", "x", 13) shouldBe listOf(GivenBack(null, listOf("tick" to SetHave("x", true))))
             // Nothing unanswered: given back at once, as an answered create's are.
             creates.sent("l", "x", 21)
             creates.updateSent("l", 22, SetHave("x", true))
             creates.denied("l", "x", 21)
             creates.updateDenied("l", 22, SetHave("x", true), "tick") shouldBe Held
-            creates.answered("l", "x", 22) shouldBe null
+            creates.answered("l", "x", 22) shouldBe emptyList()
             creates.found("l", "x", 21, false) shouldBe listOf("tick" to SetHave("x", true))
             creates.updateDenied("l", 23, SetHave("x", false), "untick") shouldBe Classify
             // A lost create, or one not known, is not kept.
@@ -263,7 +274,53 @@ class DeniedCreatesTest :
             creates.found("l", "x", 31, false) shouldBe emptyList()
             creates.found("l", "z", 31, false) shouldBe emptyList()
             creates.updateDenied("l", 32, SetHave("x", true), "tick") shouldBe Quiet
-            creates.answered("l", "x", 32) shouldBe null
+            creates.answered("l", "x", 32) shouldBe emptyList()
+        }
+
+        // S1-01 of #973: Ann's Undo (1), her rename (2), her delete (3, not noted) and her Undo again (4), then her
+        // tick (5), all offline. The rename is denied and held on the first Undo; Bob's restore lands, so both Undos
+        // are found there before the tick is answered. Each found create with nothing left open gives back, the
+        // oldest first, on its own have: the rename is not lost to the second. Negative: an older found create still
+        // waiting for an answer is not forgotten when a later one gives back; it gives back once that answer comes.
+        test("every found create with nothing left open gives back, the oldest first, and one still waiting is kept") {
+            val creates = DeniedCreates<String>()
+            creates.sent("l", "x", 1)
+            creates.updateSent("l", 2, Edit("x", setOf(Name)))
+            creates.sent("l", "x", 4)
+            creates.updateSent("l", 5, SetHave("x", true))
+            creates.denied("l", "x", 1)
+            creates.updateDenied("l", 2, Edit("x", setOf(Name)), "rename") shouldBe Held
+            creates.answered("l", "x", 2) shouldBe emptyList()
+            creates.denied("l", "x", 4)
+            creates.found("l", "x", 1, false) shouldBe emptyList() // the tick is not answered yet
+            creates.found("l", "x", 4, true) shouldBe emptyList()
+            creates.answered("l", "x", 5) shouldBe
+                listOf(GivenBack(false, listOf("rename" to Edit("x", setOf(Name)))), GivenBack(true, emptyList()))
+            creates.updateDenied("l", 6, SetHave("x", false), "untick") shouldBe Classify // both given back: forgotten
+            // The later one found first: a year edit queued between the two finds keeps the older one waiting.
+            creates.sent("l", "x", 11)
+            creates.updateSent("l", 12, Edit("x", setOf(Name)))
+            creates.sent("l", "x", 14)
+            creates.updateSent("l", 15, SetHave("x", true))
+            creates.denied("l", "x", 11)
+            creates.updateDenied("l", 12, Edit("x", setOf(Name)), "rename") shouldBe Held
+            creates.answered("l", "x", 12) shouldBe emptyList()
+            creates.denied("l", "x", 14)
+            creates.found("l", "x", 14, false) shouldBe emptyList()
+            creates.updateSent("l", 16, Edit("x", setOf(ReleaseYear)))
+            creates.found("l", "x", 11, false) shouldBe emptyList()
+            creates.answered("l", "x", 15) shouldBe listOf(GivenBack(false, emptyList<Pair<String, ItemChange>>()))
+            creates.updateDenied("l", 16, Edit("x", setOf(ReleaseYear)), "year") shouldBe Held
+            creates.answered("l", "x", 16) shouldBe
+                listOf(
+                    GivenBack(
+                        false,
+                        listOf(
+                            "rename" to Edit("x", setOf(Name)),
+                            "year" to Edit("x", setOf(ReleaseYear)),
+                        ),
+                    ),
+                )
         }
 
         // Property: over random creates, denials, answers, finds and losses of one item's creates, each in any state,
@@ -355,8 +412,8 @@ private fun answered(
     seen: MutableSet<Any>,
     steps: Any,
 ) {
-    val expected = oracle.answered(number)?.let { (have, held) -> GivenBack(have, held) }
+    val expected = oracle.answered(number)
     withClue("answered $number after $steps") { creates.answered("l", "x", number) shouldBe expected }
-    if (expected != null && expected.changes.isNotEmpty()) seen += "given back late"
-    if (expected != null && expected.changes.size > 1) seen += "given back"
+    if (expected.any { it.changes.isNotEmpty() }) seen += "given back late"
+    if (expected.any { it.changes.size > 1 }) seen += "given back"
 }

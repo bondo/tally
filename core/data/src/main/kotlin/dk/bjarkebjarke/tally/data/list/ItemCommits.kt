@@ -127,8 +127,9 @@ internal class ItemCommits(
         sent: Sent,
         db: FirebaseFirestore,
     ) {
-        val back = creates.answered(sent.listId, sent.batch.change.itemId, sent.number) ?: return
-        giveBack(sent.uid, db, back.have, back.changes)
+        creates.answered(sent.listId, sent.batch.change.itemId, sent.number).forEach { back ->
+            giveBack(sent.uid, db, back.have, back.changes)
+        }
     }
 
     /**
