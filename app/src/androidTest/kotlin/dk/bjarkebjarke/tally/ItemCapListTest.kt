@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -20,8 +21,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
@@ -160,11 +161,11 @@ class ItemCapListTest {
         compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
         val nameField = hasSetTextAction() and hasText(context.getString(R.string.item_sheet_name))
         compose.onNode(nameField).performTextInput(NEW)
-        // The name field's keyboard action is Next on a collection, so press Add, scrolled into view first.
+        // The name field's keyboard action is Next on a collection. A touch on Add landed outside the sheet and
+        // dismissed it (the sheet's texts were gone), so the button's click action is called directly.
         compose
             .onNode(hasText(context.getString(R.string.item_sheet_add)) and hasClickAction())
-            .performScrollTo()
-            .performClick()
+            .performSemanticsAction(SemanticsActions.OnClick)
 
         waitForText(context.getString(R.string.item_sheet_full))
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -204,21 +205,23 @@ class ItemCapListTest {
         }
     }
 
-    /** The semantics nodes (unmerged) inside the 16..168 by 120..152 box of the ATF report: role, text, actions. */
-    private fun nodesAt(): List<String> =
-        compose
-            .onAllNodes(isRoot(), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .flatMap { root -> listOf(root) + root.children.flatMap { listOf(it) + it.children } }
-            .filter {
-                it.boundsInWindow.top >= BOX_TOP && it.boundsInWindow.bottom <= BOX_BOTTOM &&
-                    it.boundsInWindow.left >= BOX_LEFT &&
-                    it.boundsInWindow.right <= BOX_RIGHT
-            }.map { node ->
-                val c = node.config
-                "${node.boundsInWindow} role=${c.getOrNull(SemanticsProperties.Role)} " +
-                    "text=${c.getOrNull(SemanticsProperties.Text)} actions=${c.map { it.key.name }}"
+    /** The semantics nodes (unmerged, all depths) that overlap the box of the ATF report: role, text, size. */
+    private fun nodesAt(): List<String> {
+        val found = ArrayList<String>()
+        val pending = ArrayDeque(compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes())
+        while (pending.isNotEmpty()) {
+            val node = pending.removeFirst()
+            pending.addAll(node.children)
+            val box = node.boundsInWindow
+            val inside = box.left < BOX_RIGHT && box.right > BOX_LEFT && box.top < BOX_BOTTOM && box.bottom > BOX_TOP
+            val role = node.config.getOrNull(SemanticsProperties.Role)
+            if (inside && (role != null || node.config.contains(SemanticsActions.OnClick))) {
+                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString("/")
+                found.add("$role '$text' ${box.height.toInt()}px@${box.top.toInt()}")
             }
+        }
+        return found
+    }
 
     private fun progress(k: Int) = context.getString(R.string.lists_progress, k, ITEM_CAP)
 
@@ -330,10 +333,10 @@ class ItemCapListTest {
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 14
         const val ATF_CHARS = 60
-        const val BOX_LEFT = 10f
-        const val BOX_TOP = 100f
-        const val BOX_RIGHT = 200f
-        const val BOX_BOTTOM = 200f
+        const val BOX_LEFT = 14f
+        const val BOX_TOP = 118f
+        const val BOX_RIGHT = 170f
+        const val BOX_BOTTOM = 154f
         const val NEW = "One too many"
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.
