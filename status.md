@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 304/322 (94%) | 18 |
-| M2 | Inventory lists | 113/158 (71%) | 45 |
+| M2 | Inventory lists | 114/158 (72%) | 44 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -298,7 +298,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-46 | build-logic convention plugins; no allprojects or subprojects configuration (issue 217 items 1-3) | done | M1-02 | implementer |  |
 | M1-68 | Root check tasks without cross-project reads&#58; checkWarningsAsErrors, checkJdkRelease, checkJavaAp… | done | M1-46 | implementer | [#359](https://github.com/bondo/tally/issues/359) |
 | M1-84 | Isolated projects&#58; module build files read the root through isolated.rootProject, check 4 denies o… | done | M1-68 | implementer | [#384](https://github.com/bondo/tally/issues/384) |
-| M1-84.1 | M1-FU batch&#58; Gradle and Kover check gaps (#217, #386, #400) | ready | none | implementer |  |
+| M1-84.1 | M1-FU batch&#58; Gradle and Kover check gaps (#217, #386, #400) | in progress | none | implementer | [#998](https://github.com/bondo/tally/issues/998) |
 | M1-69 | Nested builds&#58; dependency verification for the licensee fixture build (issue 217 item 4), check_gr… | done | M1-46 | implementer | [#328](https://github.com/bondo/tally/issues/328) |
 | M1-47 | R12 screens vs wireframes for M1 (issue 65 review catalogue) | done | M1-16, M1-17, M1-19, M1-20, M1-21, M1-22, M1-25, M1-122, M1-123, M1-125, M1-27, M1-32, M1-39, M1-03, M1-04 | process |  |
 | M1-48 | R8 milestone quality review for M1 (issue 65 review catalogue) | done | M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-24, M1-25, M1-122, M1-123, M1-125, M1-26, M1-27, M1-28, M1-29, M1-30, M1-60, M1-62, M1-31, M1-32, M1-33, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-68, M1-69, M1-82, M1-34, M2-66, M2-67, M2-68, M2-69 | process | [#871](https://github.com/bondo/tally/issues/871) |
@@ -459,7 +459,7 @@ flowchart LR
     n8["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
     n9["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
     n10["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n11["M1-84.1 M1-FU batch: Gradle and Kover check ga… (ready)"]:::ready
+    n11["M1-84.1 M1-FU batch: Gradle and Kover check ga… (in progress)"]:::progress
     n12["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n13["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
     n14["M1-138 Java API level check: also look up clas… (parked)"]:::parked
@@ -498,7 +498,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 113/158 done (71%), 45 open.
+**Progress:** 114/158 done (72%), 44 open.
 
 ### Tasks
 
@@ -574,14 +574,14 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-34 | Share and stop sharing (VIS-02, VIS-04; wireframes 10, 12, 33) | done | M2-30.2, M2-34.1 | implementer |  |
 | M2-34.1 | Share and stop sharing&#58; view model and the open list's household and creator state (VIS-02, VIS-0… | done | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | done | M2-31 | implementer |  |
-| M2-35.1 | Offline banner 2&#58; keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06) | in progress | M2-35 | implementer | [#982](https://github.com/bondo/tally/issues/982) |
+| M2-35.1 | Offline banner 2&#58; keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06) | done | M2-35 | implementer |  |
 | M2-35.2 | Offline banner 3&#58; the open-list banner through MainActivity (SYNC-01) | done | M2-35 | implementer |  |
 | M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
 | M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | done | M2-50 | implementer |  |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | done | none | implementer |  |
 | M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | done | M2-50, M2-50.2 | implementer |  |
 | M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | done | M2-50.3 | implementer |  |
-| M2-51 | Flow tests 2&#58; end-to-end journey, two users through the real UI&#58; sign-up and verification, name,… | ready | M2-50.3, M2-50.1 | implementer |  |
+| M2-51 | Flow tests 2&#58; end-to-end journey, two users through the real UI&#58; sign-up and verification, name,… | in progress | M2-50.3, M2-50.1 | implementer | [#999](https://github.com/bondo/tally/issues/999) |
 | M2-52 | Flow tests 3&#58; the journey goes on&#58; a shared and a private list, an item, the second user sees the… | blocked | M2-51, M2-30.1, M2-32, M2-34 | implementer |  |
 | M2-53 | Tooling&#58; the ui job prints the &#58;app androidTest result XML on failure, as it does for &#58;core&#58;data | done | none | implementer |  |
 | M2-84 | Tooling&#58; CI names every failing androidTest testcase (scripts/failing_tests.py) for the &#58;core&#58;data… | done | none | implementer |  |
@@ -672,103 +672,128 @@ flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
-    n3["M2-35.1 Offline banner 2: keep the bar until th… (in progress)"]:::progress
-    n4["M2-51 Flow tests 2: end-to-end journey, two… (ready)"]:::ready
-    n5["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
-    n6["M2-54 Tooling: release smoke installs and la… (ready)"]:::ready
-    n7["M2-55 Device coverage 1: account and start sc… (blocked)"]:::blocked
-    n8["M2-56 Device coverage 2: household manageme… (blocked)"]:::blocked
-    n9["M2-57 Device coverage 3: list screens beyond … (blocked)"]:::blocked
-    n10["M2-58 Device coverage 4: export lists to JSON… (blocked)"]:::blocked
-    n11["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
-    n12["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
-    n13["M2-62 2,000 items 1: a list at the item cap… (in progress)"]:::progress
-    n14["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n15["M2-64 Process death and rotation 1: a device … (ready)"]:::ready
-    n16["M2-65 Process death and rotation 2: create li… (blocked)"]:::blocked
-    n17["M2-37 Privacy text en/da and the stories wor… (ready)"]:::ready
-    n18["M2-43.1 Startup measurement 3c: scripts/start… (ready)"]:::ready
-    n19["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
-    n20["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n21["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n22["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n23["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n24["M2-70 risk_class on task rows: A, B or C, va… (ready)"]:::ready
-    n25["M2-71 Risk classes on every open implemente… (blocked)"]:::blocked
-    n26["M2-72 Process: REVIEW.md test-strategy ite… (blocked)"]:::blocked
-    n27["M2-73 Coverage model: story, risk-class and … (blocked)"]:::blocked
-    n28["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
-    n29["M2-75 Pairwise golden set: English dark at 2… (ready)"]:::ready
-    n30["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
-    n31["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
-    n32["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n33["M2-79 Queued offline writes rejected after a… (ready)"]:::ready
-    n34["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
-    n35["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n36["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
-    n37["M2-49.3.4 Go on with the change of password and… (ready)"]:::ready
-    n38["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n39["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n40["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n41["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n42["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n43["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n44["M2-94.5 Emulator frame-capture test: the Add … (in progress)"]:::progress
-    n19 --> n1
-    n19 --> n2
-    n4 --> n5
-    n4 --> n7
+    n3["M2-51 Flow tests 2: end-to-end journey, two… (in progress)"]:::progress
+    n4["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
+    n5["M2-54 Tooling: release smoke installs and la… (ready)"]:::ready
+    n6["M2-55 Device coverage 1: account and start sc… (blocked)"]:::blocked
+    n7["M2-56 Device coverage 2: household manageme… (blocked)"]:::blocked
+    n8["M2-57 Device coverage 3: list screens beyond … (blocked)"]:::blocked
+    n9["M2-58 Device coverage 4: export lists to JSON… (blocked)"]:::blocked
+    n10["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
+    n11["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
+    n12["M2-62 2,000 items 1: a list at the item cap… (in progress)"]:::progress
+    n13["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
+    n14["M2-64 Process death and rotation 1: a device … (ready)"]:::ready
+    n15["M2-65 Process death and rotation 2: create li… (blocked)"]:::blocked
+    n16["M2-37 Privacy text en/da and the stories wor… (ready)"]:::ready
+    n17["M2-43.1 Startup measurement 3c: scripts/start… (ready)"]:::ready
+    n18["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
+    n19["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n20["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n21["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n22["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n23["M2-70 risk_class on task rows: A, B or C, va… (ready)"]:::ready
+    n24["M2-71 Risk classes on every open implemente… (blocked)"]:::blocked
+    n25["M2-72 Process: REVIEW.md test-strategy ite… (blocked)"]:::blocked
+    n26["M2-73 Coverage model: story, risk-class and … (blocked)"]:::blocked
+    n27["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
+    n28["M2-75 Pairwise golden set: English dark at 2… (ready)"]:::ready
+    n29["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
+    n30["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
+    n31["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n32["M2-79 Queued offline writes rejected after a… (ready)"]:::ready
+    n33["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
+    n34["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n35["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
+    n36["M2-49.3.4 Go on with the change of password and… (ready)"]:::ready
+    n37["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n38["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n39["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n40["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n41["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n42["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n43["M2-94.5 Emulator frame-capture test: the Add … (in progress)"]:::progress
+    n18 --> n1
+    n18 --> n2
+    n3 --> n4
+    n3 --> n6
+    n3 --> n7
     n4 --> n8
-    n5 --> n9
-    n5 --> n10
-    n4 --> n11
-    n5 --> n11
-    n7 --> n11
-    n8 --> n11
-    n9 --> n11
-    n10 --> n11
-    n15 --> n11
-    n16 --> n11
-    n19 --> n12
-    n19 --> n14
-    n15 --> n16
+    n4 --> n9
+    n3 --> n10
+    n4 --> n10
+    n6 --> n10
+    n7 --> n10
+    n8 --> n10
+    n9 --> n10
+    n14 --> n10
+    n15 --> n10
+    n18 --> n11
+    n18 --> n13
+    n14 --> n15
+    n17 --> n18
     n18 --> n19
-    n19 --> n20
+    n1 --> n19
+    n18 --> n20
     n1 --> n20
-    n19 --> n21
+    n19 --> n20
+    n2 --> n20
+    n18 --> n21
     n1 --> n21
     n20 --> n21
-    n2 --> n21
-    n19 --> n22
+    n18 --> n22
     n1 --> n22
-    n21 --> n22
-    n19 --> n23
-    n1 --> n23
-    n24 --> n25
-    n24 --> n26
-    n24 --> n27
-    n27 --> n28
+    n23 --> n24
+    n23 --> n25
+    n23 --> n26
+    n26 --> n27
+    n29 --> n30
     n30 --> n31
-    n31 --> n32
+    n35 --> n34
+    n37 --> n34
+    n38 --> n34
+    n39 --> n34
     n36 --> n35
-    n38 --> n35
-    n39 --> n35
-    n40 --> n35
-    n37 --> n36
-    n36 --> n38
+    n35 --> n37
+    n37 --> n38
     n38 --> n39
-    n39 --> n40
-    n35 --> n41
+    n34 --> n40
+    n2 --> n41
+    n16 --> n41
+    n40 --> n41
+    n17 --> n41
+    n18 --> n41
+    n19 --> n41
+    n20 --> n41
+    n21 --> n41
+    n22 --> n41
+    n34 --> n41
+    n3 --> n41
+    n4 --> n41
+    n5 --> n41
+    n6 --> n41
+    n7 --> n41
+    n8 --> n41
+    n9 --> n41
+    n10 --> n41
+    n11 --> n41
+    n12 --> n41
+    n13 --> n41
+    n14 --> n41
+    n15 --> n41
+    n23 --> n41
+    n24 --> n41
+    n25 --> n41
+    n26 --> n41
+    n27 --> n41
+    n28 --> n41
+    n29 --> n41
+    n30 --> n41
+    n31 --> n41
+    n32 --> n41
+    n33 --> n41
     n2 --> n42
-    n17 --> n42
-    n41 --> n42
-    n18 --> n42
-    n19 --> n42
-    n20 --> n42
-    n21 --> n42
-    n22 --> n42
-    n23 --> n42
-    n35 --> n42
+    n3 --> n42
     n4 --> n42
     n5 --> n42
     n6 --> n42
@@ -782,6 +807,13 @@ flowchart LR
     n14 --> n42
     n15 --> n42
     n16 --> n42
+    n17 --> n42
+    n18 --> n42
+    n19 --> n42
+    n20 --> n42
+    n21 --> n42
+    n22 --> n42
+    n23 --> n42
     n24 --> n42
     n25 --> n42
     n26 --> n42
@@ -793,47 +825,13 @@ flowchart LR
     n32 --> n42
     n33 --> n42
     n34 --> n42
-    n2 --> n43
-    n3 --> n43
-    n4 --> n43
-    n5 --> n43
-    n6 --> n43
-    n7 --> n43
-    n8 --> n43
-    n9 --> n43
-    n10 --> n43
-    n11 --> n43
-    n12 --> n43
-    n13 --> n43
-    n14 --> n43
-    n15 --> n43
-    n16 --> n43
-    n17 --> n43
-    n18 --> n43
-    n19 --> n43
-    n20 --> n43
-    n21 --> n43
-    n22 --> n43
-    n23 --> n43
-    n24 --> n43
-    n25 --> n43
-    n26 --> n43
-    n27 --> n43
-    n28 --> n43
-    n29 --> n43
-    n30 --> n43
-    n31 --> n43
-    n32 --> n43
-    n33 --> n43
-    n34 --> n43
-    n35 --> n43
-    n36 --> n43
-    n37 --> n43
-    n38 --> n43
-    n39 --> n43
-    n41 --> n43
-    n42 --> n43
-    n44 --> n43
+    n35 --> n42
+    n36 --> n42
+    n37 --> n42
+    n38 --> n42
+    n40 --> n42
+    n41 --> n42
+    n43 --> n42
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1017,7 +1015,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#982](https://github.com/bondo/tally/issues/982): M2-35.1&#58; keep the offline bar until the waiting changes are sent
 - **PR to merge** [#992](https://github.com/bondo/tally/issues/992): M2-54 part A&#58; release_launch.py installs and launches the release APK on the emulator (script and…
 - **task** M1-35.2: waits on M1-35.1
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
