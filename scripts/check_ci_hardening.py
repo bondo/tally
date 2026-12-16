@@ -59,7 +59,9 @@ NODE_WORD = re.compile(r"(?<![\w./-])(?:node|npm|npx)(?![\w-])")
 # Any gradlew command counts as running python3 (issue #336): the build files run python3 Execs behind ordinary tasks (checkUnitTestResults after
 # the unit-test tasks, checkJavaApiLevel in tallyChecks, so also behind detekt, test, check and `-m` dry runs), so no list of tasks can be kept true.
 # A job that calls gradlew, or a scripts/*.sh that does, needs the python pin although its commands never say `python3`.
-GRADLE_PYTHON = re.compile(r"(?<![\w./-])(?:\./)?gradlew?(?![\w./-])")  # gradlew, and the `gradle` that setup-gradle puts on the PATH
+# gradlew, also path-qualified ($PWD/gradlew, ../gradlew), and the bare `gradle` that setup-gradle puts on the PATH
+# (a `/` next to that one means gradle/actions or gradle/wrapper)
+GRADLE_PYTHON = re.compile(r"(?<![\w.-])(?:[^\s'\"=]*/)?gradlew(?![\w.-])|(?<![\w./-])gradle(?![\w./-])")
 # setup-python's interpreter has no PyYAML (the runner image's had) and most gate scripts import yaml.
 LOCK_STEMS = ("scripts/requirements-ci", "scripts/requirements-lint")  # each has a .in (top-level pins) and a .txt (the hash lock)
 INSTALL_CI = "pip install --require-hashes -r scripts/requirements-ci.txt"
