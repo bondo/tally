@@ -1,0 +1,121 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.framestep.assertMonotone
+import dk.bjarkebjarke.tally.framestep.stepFrames
+import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+// trace: M2-94.4
+
+/**
+ * M2-94.4 (docs/proposals/animation-testing.md sections 2 and 3, bug #958) on the M2-94.1 frame-step helper. M2-93.1's
+ * fix holds no timing decision (a plain `imePadding()` and a plain slide), so there is no state machine to test; what
+ * is left to pin is the order of two things on the Compose clock: the name field takes focus a frame after the sheet's
+ * window attaches (the keyboard starts then), while the sheet is still sliding in, and the sheet's top follows a
+ * stepped fake keyboard inset (dispatched by hand to every window root, see [dispatchImeInset]) upwards only.
+ * Robolectric delivers those insets to Compose, so the position is asserted here; the real keyboard and vsync are
+ * M2-94.5's.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "en")
+class AddItemSheetFramesTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun open() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TallyTheme(false) {
+                AddItemSheet(
+                    AddItemSheetState(
+                        ItemFieldsState(ListKind.COLLECTION, ItemSheetText("", "", ""), null, false, 2076),
+                        false,
+                    ),
+                    AddItemSheetActions({}, {}, {}, {}, {}, {}),
+                )
+            }
+        }
+    }
+
+    private fun nameFocused(): Boolean =
+        runCatching {
+            compose
+                .onNode(hasSetTextAction() and hasText("Name"))
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Focused]
+        }.getOrDefault(false)
+
+    private fun sheetTop(): Float =
+        runCatching {
+            compose
+                .onNodeWithText("Add item")
+                .getBoundsInRoot()
+                .top.value
+        }.getOrDefault(Float.MAX_VALUE)
+
+    @Test
+    fun focusIsRequestedOnceAfterTheFirstFrameWhileTheSheetStillSlides() {
+        open()
+        val tops = mutableListOf<Float>()
+        var frame = 0
+        val focus =
+            compose.mainClock.stepFrames(MAX_FRAMES, {
+                tops += sheetTop()
+                frame++
+                nameFocused()
+            }) { frame > SLIDE_FRAMES_MAX }
+        val focusedAt = focus.values.indexOf(true)
+        val restAt = tops.indexOfFirst { it == tops.last() }
+        withClue("focus on frame $focusedAt, the sheet at rest on frame $restAt; tops $tops") {
+            // not on the opening frame: the window attaches its content first
+            focusedAt shouldBeGreaterThan 0
+            focus.assertChangesAtMostOnce()
+            // and while the sheet is still sliding, so the keyboard and the slide overlap
+            (focusedAt < restAt) shouldBe true
+        }
+    }
+
+    @Test
+    fun theSheetFollowsASteppedKeyboardUpAndNeverDown() {
+        open()
+        compose.mainClock.advanceTimeBy(SLIDE_SETTLED_MILLIS)
+        var frame = 0
+        val tops =
+            compose.mainClock.stepFrames(
+                MAX_FRAMES,
+                {
+                    compose.dispatchImeInset(minOf(frame++, KEYBOARD_FRAMES) * STEP_PX)
+                    sheetTop()
+                },
+            ) { frame > KEYBOARD_FRAMES + SETTLE_FRAMES }
+        tops.assertMonotone(increasing = false)
+        // it did move: the last top is above the resting top by the keyboard's height
+        (tops.values.first() - tops.values.last()) shouldBeGreaterThan 0f
+        tops.values.last() shouldBe tops.values[tops.values.size - 2]
+    }
+
+    private companion object {
+        const val MAX_FRAMES = 80
+        const val SLIDE_FRAMES_MAX = 30
+        const val SLIDE_SETTLED_MILLIS = 600L
+        const val KEYBOARD_FRAMES = 15
+        const val SETTLE_FRAMES = 3
+        const val STEP_PX = 20
+    }
+}
