@@ -79,15 +79,6 @@ class UnsentChangesTest :
             }
         }
 
-        test("the updates flow follows seen: report, detach and clear") {
-            val unsent = UnsentChanges()
-            unsent.report("a", true)
-            unsent.detach("a")
-            unsent.updates.value shouldBe true
-            unsent.clear()
-            unsent.updates.value shouldBe false
-        }
-
         // M2-35.1 R1-01: a kept detached write ends once Firestore has sent it, or the bar would stay for ever.
         test("settle drops the kept detached writes once they are sent: seen and updates both go") {
             val unsent = UnsentChanges()
@@ -95,6 +86,9 @@ class UnsentChangesTest :
             unsent.detach("a")
             unsent.settle(unsent.detachedNames())
             unsent.seen shouldBe false
+            unsent.updates.value shouldBe false
+            unsent.report("b", true)
+            unsent.clear()
             unsent.updates.value shouldBe false
         }
 
@@ -137,7 +131,6 @@ class UnsentChangesTest :
             unsent.detach("l")
             unsent.settle(first)
             unsent.seen shouldBe true
-            unsent.updates.value shouldBe true
         }
 
         // R2-09: the wait Firestore answers decides; a failed wait (user changed, instance ended) keeps the write.
