@@ -45,9 +45,32 @@ class OfflineBannerScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun danishLightAt200PercentFontScale() = capture("OfflineBanner_da_light_font200.png", dark = false, fontScale = 2f)
 
+    // M2-35.1 (R1-03): the bar online with changes unsent, same set.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun waitingEnglishLight() = capture("OfflineBanner_waiting_en_light.png", dark = false, BannerState.Waiting)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun waitingEnglishDark() = capture("OfflineBanner_waiting_en_dark.png", dark = true, BannerState.Waiting)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun waitingDanishLight() = capture("OfflineBanner_waiting_da_light.png", dark = false, BannerState.Waiting)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun waitingDanishDark() = capture("OfflineBanner_waiting_da_dark.png", dark = true, BannerState.Waiting)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun waitingDanishLightAt200PercentFontScale() =
+        capture("OfflineBanner_waiting_da_light_font200.png", dark = false, BannerState.Waiting, fontScale = 2f)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
+        state: BannerState = BannerState.Offline,
         fontScale: Float? = null,
     ) {
         compose.setContent {
@@ -58,7 +81,7 @@ class OfflineBannerScreenshotTest {
                         fontScale ?: LocalDensity.current.fontScale,
                     ),
             ) {
-                TallyTheme(dark) { OfflineBanner(BannerState.Offline) }
+                TallyTheme(dark) { OfflineBanner(state) }
             }
         }
         compose.onRoot().captureGolden(fileName)
