@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ChangeRecord
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedCreates
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.GivenBack
 import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -128,9 +129,7 @@ internal class ItemCommits(
         sent: Sent,
         db: FirebaseFirestore,
     ) {
-        creates.answered(sent.listId, sent.batch.change.itemId, sent.number).forEach { back ->
-            giveBack(sent.uid, db, back.have, back.changes)
-        }
+        giveBack(sent.uid, db, creates.answered(sent.listId, sent.batch.change.itemId, sent.number))
     }
 
     /**
@@ -231,37 +230,41 @@ internal class ItemCommits(
         create: Sent,
         db: FirebaseFirestore,
         have: Boolean?,
-    ) = giveBack(create.uid, db, have, creates.back(create.listId, create.batch.change.itemId, create.number))
+    ) = giveBack(
+        create.uid,
+        db,
+        listOf(GivenBack(have, creates.back(create.listId, create.batch.change.itemId, create.number))),
+    )
 
     /** M2-20.4.2: [create], denied, found its item on the server with [have]: what it held, given back now if due. */
     private fun found(
         create: Sent,
         db: FirebaseFirestore,
         have: Boolean?,
-    ) = giveBack(create.uid, db, have, creates.found(create.listId, create.batch.change.itemId, create.number, have))
+    ) {
+        val held = creates.found(create.listId, create.batch.change.itemId, create.number, have)
+        giveBack(create.uid, db, listOf(GivenBack(have, held)))
+    }
 
     /**
-     * M2-20.4.1: [held], the ticks and edits of an item held while this client's create of it was denied, less what a
-     * later one changes again ([DeniedCreates.back]), once the item is on the server with [have]: planned again on it
-     * in the order they were made ([CountedWrites.replay]) and queued, each under its own number as a resend, an edit
-     * with only the fields it still sets; only for [uid], who made them, on [db], the instance they were queued on.
+     * M2-20.4.1: [backs], the ticks and edits of an item held while this client's creates of it were denied, less what
+     * a later one changes again ([DeniedCreates.back]), once the item is on the server: each create's planned again on
+     * its have in the order they were made, the oldest create first ([CountedWrites.replayed]), and queued, each under
+     * its own number as a resend, an edit with only the fields it still sets; only for [uid], who made them, on [db],
+     * the instance they were queued on.
      */
     private fun giveBack(
         uid: String,
         db: FirebaseFirestore,
-        have: Boolean?,
-        held: List<Pair<Sent, ItemChange>>,
+        backs: List<GivenBack<Sent>>,
     ) {
-        if (held.isEmpty() || auth.currentUser?.uid != uid || !session.holds(db)) return
-        val again = CountedWrites.replay(held.map { it.second }, have)
-        held.zip(again).forEach { (entry, batch) ->
-            val sent = entry.first
-            val edit = batch?.change as? ItemChange.Edit
+        val planned = CountedWrites.replayed(backs)
+        if (planned.isEmpty() || auth.currentUser?.uid != uid || !session.holds(db)) return
+        planned.forEach { (sent, batch) ->
+            val edit = batch.change as? ItemChange.Edit
             val fields =
                 edit?.fields?.map { it.key }?.let { keys -> sent.fields.filterKeys { it in keys } } ?: sent.fields
-            if (batch != null && !queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) {
-                return
-            }
+            if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) return
         }
     }
 

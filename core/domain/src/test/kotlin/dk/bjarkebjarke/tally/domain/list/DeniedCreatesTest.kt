@@ -38,28 +38,31 @@ private val anyUpdate: Arb<ItemChange> =
     Arb.choice(Arb.boolean().map { SetHave("x", it) }, Arb.set(Arb.enum<ItemField>(), 1..2).map { Edit("x", it) })
 
 /**
- * A create of the oracle: whether it was denied, found or lost (and when), what it holds, what was queued after it and
- * which of those are not answered yet, and the server's item when found.
+ * A create of the oracle: whether it was denied, found (when: [foundAt]) or lost (and when), what it holds, what was
+ * queued after it, and the server's item when found.
  */
 private class OracleCreate {
     var state = "sent"
     var lostAt = 0L
+    var foundAt = 0L
     var have: Boolean? = null
     val held = sortedMapOf<Long, ItemChange>()
     val queued = sortedMapOf<Long, ItemChange>()
-    val open = sortedSetOf<Long>()
 }
 
 /**
  * M2-20.4's rule written apart from the code: a tick or edit belongs to the last known create before it; held while it
  * is denied, quiet once lost if made before the loss. An answered create gives back what it held, in order, less what
  * a later change queued after it sets again, and forgets itself and the creates before it. M2-20.4.2: a denied create
- * found there waits, still holding the denials of the changes queued before, till each of those is answered.
+ * found there waits, still holding the denials of the changes it owns queued before its find, till each of those is
+ * answered (kept apart from the code's bookkeeping: each change's owner and the changes not answered yet).
  */
 private class Oracle {
     val creates = sortedMapOf<Long, OracleCreate>()
     var cuts = 0 // held changes given back narrower, or not at all, for a later queued one
     private var latest = 0L
+    private val owner = HashMap<Long, Long>() // each queued change's create: the item's last before it
+    private val unanswered = sortedSetOf<Long>()
 
     fun sent(number: Long) {
         creates[number] = OracleCreate()
@@ -77,27 +80,39 @@ private class Oracle {
         number: Long,
         change: ItemChange,
     ) {
-        for (create in creates.headMap(number).values) {
-            if (create.state != "gone") create.queued[number] = change
-            if (create.state != "gone" && create.state != "found") create.open += number
-        }
+        for (create in creates.headMap(number).values) if (create.state != "gone") create.queued[number] = change
+        creates
+            .headMap(number)
+            .keys
+            .lastOrNull()
+            ?.let { owner[number] = it }
+        unanswered += number
         latest = maxOf(latest, number)
     }
+
+    /** Whether the create numbered [create] owns a change queued up to [upTo] not answered yet. */
+    private fun waits(
+        create: Long,
+        upTo: Long,
+    ) = unanswered.any { owner[it] == create && it <= upTo }
+
+    private fun waiting(at: Long) = creates[at]?.let { it.state == "found" && waits(at, it.foundAt) } == true
 
     fun found(
         number: Long,
         have: Boolean?,
     ): List<Pair<Long, ItemChange>> {
-        val create = creates[number]?.takeIf { it.state != "gone" && it.open.isNotEmpty() } ?: return back(number)
+        val create = creates[number]?.takeIf { it.state != "gone" && waits(number, latest) } ?: return back(number)
         create.state = "found"
+        create.foundAt = latest
         create.have = have
         return emptyList()
     }
 
-    /** Every found create with nothing left open gives back, the oldest first, each on its own have (S1-01 of #973). */
+    /** Every found create no longer waiting gives back, the oldest first, each on its own have (S1-01 of #973). */
     fun answered(number: Long): List<GivenBack<Long>> {
-        creates.values.forEach { it.open -= number }
-        val ready = creates.filterValues { it.state == "found" && it.open.isEmpty() }.keys.toList()
+        unanswered -= number
+        val ready = creates.filter { (at, create) -> create.state == "found" && !waiting(at) }.keys.toList()
         return ready.mapNotNull { at -> creates[at]?.let { create -> GivenBack(create.have, back(at)) } }
     }
 
@@ -105,10 +120,11 @@ private class Oracle {
         number: Long,
         change: ItemChange,
     ): UpdateDenial {
-        val create = creates.headMap(number).values.lastOrNull()
-        return when (create?.state) {
+        val (at, create) = creates.headMap(number).entries.lastOrNull() ?: return Classify
+        val owned = owner[number] == at && number <= create.foundAt && number in unanswered
+        return when (create.state) {
             "denied" -> Held.also { create.held[number] = change }
-            "found" -> if (number in create.open) Held.also { create.held[number] = change } else Classify
+            "found" -> if (owned) Held.also { create.held[number] = change } else Classify
             "gone" -> if (number <= create.lostAt) Quiet else Classify
             else -> Classify
         }
@@ -118,8 +134,7 @@ private class Oracle {
         val create = creates[number]?.takeIf { it.state != "gone" } ?: return emptyList()
         // Forgets it and the creates before it, but not a found one still waiting for answers: it holds what is
         // denied of them yet.
-        val waiting = { create: OracleCreate -> create.state == "found" && create.open.isNotEmpty() }
-        creates.keys.filter { it == number || (it < number && !waiting(creates.getValue(it))) }.forEach(creates::remove)
+        creates.keys.filter { it == number || (it < number && !waiting(it)) }.forEach(creates::remove)
         return create.held.mapNotNull { (made, change) ->
             val later = create.queued.filterKeys { it > made }.values
             val rest =
@@ -279,10 +294,11 @@ class DeniedCreatesTest :
 
         // S1-01 of #973: Ann's Undo (1), her rename (2), her delete (3, not noted) and her Undo again (4), then her
         // tick (5), all offline. The rename is denied and held on the first Undo; Bob's restore lands, so both Undos
-        // are found there before the tick is answered. Each found create with nothing left open gives back, the
-        // oldest first, on its own have: the rename is not lost to the second. Negative: an older found create still
-        // waiting for an answer is not forgotten when a later one gives back; it gives back once that answer comes.
-        test("every found create with nothing left open gives back, the oldest first, and one still waiting is kept") {
+        // are found there. A change waits only on its own create, the item's last before it (S2-01 of #973): the
+        // first Undo gives its rename back at its find, the second its tick once the tick is answered, on its have.
+        // Negatives: a change queued after a later create was found is that create's, classified, never held by an
+        // older one; an older found create still waiting when a later one gives back is kept, and gives back after.
+        test("a found create waits only for the changes it owns, and each gives back on its own have") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)
             creates.updateSent("l", 2, Edit("x", setOf(Name)))
@@ -292,35 +308,34 @@ class DeniedCreatesTest :
             creates.updateDenied("l", 2, Edit("x", setOf(Name)), "rename") shouldBe Held
             creates.answered("l", "x", 2) shouldBe emptyList()
             creates.denied("l", "x", 4)
-            creates.found("l", "x", 1, false) shouldBe emptyList() // the tick is not answered yet
-            creates.found("l", "x", 4, true) shouldBe emptyList()
-            creates.answered("l", "x", 5) shouldBe
-                listOf(GivenBack(false, listOf("rename" to Edit("x", setOf(Name)))), GivenBack(true, emptyList()))
+            creates.found("l", "x", 1, false) shouldBe listOf("rename" to Edit("x", setOf(Name))) // not the tick
+            creates.found("l", "x", 4, false) shouldBe emptyList() // its tick is not answered yet
+            creates.updateDenied("l", 5, SetHave("x", true), "tick") shouldBe Held
+            creates.answered("l", "x", 5) shouldBe listOf(GivenBack(false, listOf("tick" to SetHave("x", true))))
             creates.updateDenied("l", 6, SetHave("x", false), "untick") shouldBe Classify // both given back: forgotten
-            // The later one found first: a year edit queued between the two finds keeps the older one waiting.
+            // S2-01: Undo 14 is found before its untick (16) is queued, then Undo 11: 16 is 14's, after its find.
             creates.sent("l", "x", 11)
-            creates.updateSent("l", 12, Edit("x", setOf(Name)))
             creates.sent("l", "x", 14)
             creates.updateSent("l", 15, SetHave("x", true))
             creates.denied("l", "x", 11)
-            creates.updateDenied("l", 12, Edit("x", setOf(Name)), "rename") shouldBe Held
-            creates.answered("l", "x", 12) shouldBe emptyList()
             creates.denied("l", "x", 14)
-            creates.found("l", "x", 14, false) shouldBe emptyList()
-            creates.updateSent("l", 16, Edit("x", setOf(ReleaseYear)))
-            creates.found("l", "x", 11, false) shouldBe emptyList()
-            creates.answered("l", "x", 15) shouldBe listOf(GivenBack(false, emptyList<Pair<String, ItemChange>>()))
-            creates.updateDenied("l", 16, Edit("x", setOf(ReleaseYear)), "year") shouldBe Held
-            creates.answered("l", "x", 16) shouldBe
-                listOf(
-                    GivenBack(
-                        false,
-                        listOf(
-                            "rename" to Edit("x", setOf(Name)),
-                            "year" to Edit("x", setOf(ReleaseYear)),
-                        ),
-                    ),
-                )
+            creates.found("l", "x", 14, true) shouldBe emptyList()
+            creates.updateSent("l", 16, SetHave("x", false))
+            creates.found("l", "x", 11, false) shouldBe emptyList() // it owns nothing: given back at once, empty
+            creates.updateDenied("l", 15, SetHave("x", true), "tick") shouldBe Held
+            creates.answered("l", "x", 15) shouldBe listOf(GivenBack(true, emptyList<Pair<String, ItemChange>>()))
+            creates.updateDenied("l", 16, SetHave("x", false), "untick") shouldBe Classify // read back, not held
+            creates.answered("l", "x", 16) shouldBe emptyList()
+            // Answered out of order (the code allows it): Undo 21 waits for its rename when Undo 24 gives back.
+            creates.sent("l", "x", 21)
+            creates.updateSent("l", 22, Edit("x", setOf(Name)))
+            creates.sent("l", "x", 24)
+            creates.denied("l", "x", 21)
+            creates.found("l", "x", 21, false) shouldBe emptyList()
+            creates.denied("l", "x", 24)
+            creates.found("l", "x", 24, true) shouldBe emptyList() // owns nothing: given back at once; 21 is kept
+            creates.updateDenied("l", 22, Edit("x", setOf(Name)), "rename") shouldBe Held
+            creates.answered("l", "x", 22) shouldBe listOf(GivenBack(false, listOf("rename" to Edit("x", setOf(Name)))))
         }
 
         // Property: over random creates, denials, answers, finds and losses of one item's creates, each in any state,

@@ -59,7 +59,6 @@ import java.time.Year
 import java.time.ZoneOffset
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 // trace: M2-20.1 SYNC-02.2

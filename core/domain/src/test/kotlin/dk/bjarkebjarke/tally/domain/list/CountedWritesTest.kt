@@ -146,4 +146,26 @@ class CountedWritesTest :
             CountedWrites.replay(save, true) shouldBe listOf(edit, null)
             CountedWrites.replay(save, null) shouldBe listOf(null, null)
         }
+
+        // trace: M2-20.4.2
+        // R2-01 of #973: two creates of one item give back on one answer: each create's changes are planned on its own
+        // have, the oldest create first, and none is dropped. Negative: a change that changes nothing on its create's
+        // have is left out; nothing given back plans nothing.
+        test("what several found creates give back is planned on each one's own have, the oldest first") {
+            val rename = Edit("x", setOf(ItemField.Name))
+            val backs =
+                listOf(
+                    GivenBack(false, listOf("rename" to rename, "tick" to SetHave("x", true))),
+                    GivenBack(true, listOf("untick" to SetHave("x", false), "tick again" to SetHave("x", true))),
+                )
+            CountedWrites.replayed(backs) shouldBe
+                listOf(
+                    "rename" to ItemBatch(rename, ItemWrite.Update, 0, 0),
+                    "tick" to ItemBatch(SetHave("x", true), ItemWrite.Update, 0, 1),
+                    "untick" to ItemBatch(SetHave("x", false), ItemWrite.Update, 0, -1),
+                    "tick again" to ItemBatch(SetHave("x", true), ItemWrite.Update, 0, 1),
+                )
+            CountedWrites.replayed(listOf(GivenBack(true, listOf("tick" to SetHave("x", true))))) shouldBe emptyList()
+            CountedWrites.replayed(emptyList<GivenBack<String>>()) shouldBe emptyList()
+        }
     })

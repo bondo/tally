@@ -231,6 +231,16 @@ object CountedWrites {
     }
 
     /**
+     * M2-20.4.2: what [backs] give back, each create's changes planned again on its own have ([replay]), the oldest
+     * create first (S1-01, R2-01 of #973): each change's payload with its batch, less those that change nothing there.
+     */
+    fun <T> replayed(backs: List<GivenBack<T>>): List<Pair<T, ItemBatch>> =
+        listOfNotNull(backs.lastOrNull()).flatMap { back ->
+            val batches = replay(back.changes.map { it.second }, back.have)
+            back.changes.zip(batches).mapNotNull { (held, batch) -> batch?.let { held.first to it } }
+        }
+
+    /**
      * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [later]: this client's
      * last change of the same item after [batch], null when none ([ChangeRecord]).
      */
