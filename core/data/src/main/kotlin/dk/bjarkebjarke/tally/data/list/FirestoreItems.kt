@@ -163,7 +163,7 @@ class FirestoreItems internal constructor(
             if (registration == null) close(FirebaseFirestoreException("terminated", Code.ABORTED))
             awaitClose {
                 registration?.remove()
-                session.unsent.detach(key)
+                session.detachUnsent(key)
             }
         }.conflate()
 
