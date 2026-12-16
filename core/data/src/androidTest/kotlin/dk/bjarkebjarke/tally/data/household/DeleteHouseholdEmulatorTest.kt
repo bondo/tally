@@ -24,12 +24,12 @@ import org.junit.runner.RunWith
 /**
  * M1-31.5 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete household (PLAN 3.1)
  * over [FirestoreHouseholds], and its cleanup resumed at the tombstone owner's next start over
- * [FirestoreHouseholdStart], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused deletion
+ * [FirestoreHouseholdStart], with the users and helpers of [HouseholdsEmulatorFixture]. A refused deletion
  * stops in the client before any write; the rules' own denials are tested in `firebase/test` (M1-95).
  */
 @RunWith(AndroidJUnit4::class)
 class DeleteHouseholdEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    private val on = HouseholdsEmulatorFixture()
 
     @Before
     fun setUp() = on.setUp()
@@ -37,7 +37,7 @@ class DeleteHouseholdEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+    private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     @Test
     fun theOwnerDeletesTheHouseholdItsCleanupThenTheOwnersClearAndTheCopyGoWithNoHh06() =
@@ -93,7 +93,7 @@ class DeleteHouseholdEmulatorTest {
             softDelete(home) // the process ends right after the soft delete
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
 
-            val endsBeforeTheClear = HouseholdsEmulatorTest.EndsBeforeTheClear(start)
+            val endsBeforeTheClear = HouseholdsEmulatorFixture.EndsBeforeTheClear(start)
             assertNull(SelfHealNotices(endsBeforeTheClear, names).pending().first()) // resumed, no HH-06 state
             assertCleanedUp(home)
             assertEquals(home, read("users/$ann")["householdId"]) // kept, and the copy with it
@@ -173,7 +173,7 @@ class DeleteHouseholdEmulatorTest {
         }
 
     /** Nothing is left under [householdId]: no invite, removed marker or member, as its signed-in owner lists them. */
-    private suspend fun HouseholdsEmulatorTest.assertCleanedUp(householdId: String) {
+    private suspend fun HouseholdsEmulatorFixture.assertCleanedUp(householdId: String) {
         assertEquals(emptySet<String>(), invitesOf(householdId))
         val removed =
             session

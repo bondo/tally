@@ -16,13 +16,13 @@ import java.util.Date
 /**
  * M2-15 against the Auth and Firestore emulators (`ui` job) with the project's rules: the invite cap (PLAN 3.1 Create
  * invite) over [FirestoreHouseholds], each invite counted in the household's window in its own batch, with the users
- * and helpers of [HouseholdsEmulatorTest] as the fixture. Since M2-15.1 the rules admit an invite only with the count
+ * and helpers of [HouseholdsEmulatorFixture]. Since M2-15.1 the rules admit an invite only with the count
  * whose `countedInvite` is `hashing.sha256(code).toHexString()`, so each created invite proves the app's
  * [Invites.countedInvite] against the rules. The rules' own allow and deny cases are in `firebase/test`.
  */
 @RunWith(AndroidJUnit4::class)
 class InviteCapEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    private val on = HouseholdsEmulatorFixture()
 
     @Before
     fun setUp() = on.setUp()
@@ -30,7 +30,7 @@ class InviteCapEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+    private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     @Test
     fun twentyInvitesFillTheWindowTheTwentyFirstIsRefusedAndANewWindowOpensOnceItHasEnded() =
@@ -72,7 +72,7 @@ class InviteCapEmulatorTest {
             assertEquals(listOf(1L, Invites.countedInvite(opened)), window(home))
         }
 
-    private suspend fun HouseholdsEmulatorTest.window(householdId: String) =
+    private suspend fun HouseholdsEmulatorFixture.window(householdId: String) =
         read("households/$householdId").let { listOf(it.getLong("invitesInWindow"), it.getString("countedInvite")) }
 
     private companion object {
@@ -82,7 +82,7 @@ class InviteCapEmulatorTest {
 }
 
 /** Moves [householdId]'s `inviteWindow` to [atMs] (by default, one that ended long ago) with the rules off. */
-internal suspend fun HouseholdsEmulatorTest.moveInviteWindow(
+internal suspend fun HouseholdsEmulatorFixture.moveInviteWindow(
     householdId: String,
     atMs: Long = 0L,
 ) {
