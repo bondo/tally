@@ -195,7 +195,7 @@ class Launch(unittest.TestCase):
     # S2-02: the screen showing is not the end of the launch; a crash a few seconds later (a server call that fails online with no backend,
     # a lazily started component) must still fail the gate.
     def test_a_crash_and_a_dead_process_two_seconds_after_the_tag_fail_the_launch(self):
-        adb = FakeAdb(screens=[screen(TAG)], alive=[True, True, True, False], log=["", "", "", crash(PKG)])
+        adb = FakeAdb(screens=[screen(TAG)], alive=[True, True, True, False], log=["", "", crash(PKG)])
         self.fails(adb, "FATAL EXCEPTION", "boom")
 
     def test_a_process_that_dies_quietly_after_the_tag_fails_the_launch(self):

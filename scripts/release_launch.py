@@ -5,7 +5,8 @@ The R8-minified APK is what ships, and nothing else runs it: a missing keep rule
 build time. The `release-smoke` job signs a copy with a throwaway key and runs this inside the emulator runner. It passes only when all
 hold: the install works; `am start -W` starts the launcher activity; within --wait seconds (60) a uiautomator dump holds the sign-in
 screen's test tag (the app sets testTagsAsResourceId, so tags are resource ids); the app process is alive; and logcat holds no
-FATAL EXCEPTION or native crash of the package (a crash of another package does not count). The emulator keeps its default network and the
+FATAL EXCEPTION or native crash of the package (a crash of another package does not count). Once the tag shows, the process and logcat
+are watched SETTLE_S (5) more seconds, so a crash right after the first frame still fails it. The emulator keeps its default network and the
 stand-in project has no backend, so every server call fails and the sign-in screen must show anyway (F8). A launch stuck on Loading is a
 finding to report, not an assertion to change. Python standard library only; tests in test_release_launch.py use a fake adb.
 
@@ -23,6 +24,7 @@ PACKAGE = "dk.bjarkebjarke.tally"
 ACTIVITY = ".MainActivity"
 SIGN_IN_TAG = "signin_email_button"  # SIGN_IN_EMAIL_BUTTON_TAG in signin/SignInScreen.kt: only the sign-in screen has it
 WAIT_S = 60
+SETTLE_S = 5  # after the sign-in tag first shows, the process and logcat are watched this long before the launch passes (S2-02)
 LOG_LINES = 30  # the most of a crash report the failure message carries (no full logs)
 
 
@@ -123,20 +125,27 @@ def launch(adb_runner, apk, package=PACKAGE, sleep=time.sleep, clock=time.monoto
     if rc != 0 or "Error" in out or "Status: ok" not in out:
         raise _failure(f"am start of {package}/{ACTIVITY} failed: {out.strip()[:300]}")
     deadline = clock() + wait
-    seen, readable = [], False
-    while clock() < deadline:
+    seen, readable, shown_at = [], False, None
+    while shown_at is not None or clock() < deadline:
         if not _alive(adb, package):
             _check_crash(adb, package)  # a crash line is the better cause when there is one
-            raise LaunchError(f"the app process {package} died before the sign-in screen showed")
+            when = "before" if shown_at is None else "right after"
+            raise LaunchError(f"the app process {package} died {when} the sign-in screen showed")
+        if shown_at is not None:
+            # S2-02: the screen showing is not the end of the launch; a crash a few seconds later (a server call that fails with no
+            # backend, a lazily started component) must still fail it, so watch SETTLE_S more seconds.
+            _check_crash(adb, package)
+            if clock() - shown_at >= SETTLE_S:
+                return
+            sleep(1)
+            continue
         xml = dump_screen(adb)
         if xml is not None:
             readable = True
             tags = tags_in(xml)
             if SIGN_IN_TAG in tags:
-                _check_crash(adb, package)
-                if not _alive(adb, package):
-                    raise LaunchError(f"the app process {package} died right after the sign-in screen showed")
-                return
+                shown_at = clock()
+                continue
             seen = tags
         sleep(1)
     _check_crash(adb, package)
