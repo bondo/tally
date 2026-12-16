@@ -8,10 +8,14 @@ import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 // trace: M2-18.1
 
 /** M2.md L19: a listener's latest `hasPendingWrites` picks wireframe 39 for the sign-out question. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UnsentChangesTest :
     FunSpec({
         test("nothing seen before any listener reports") { UnsentChanges().seen shouldBe false }
@@ -105,7 +109,7 @@ class UnsentChangesTest :
             val unsent = UnsentChanges()
             unsent.report("a", true)
             unsent.detach("a")
-            unsent.settle()
+            unsent.settle(unsent.detachedNames())
             unsent.seen shouldBe false
             unsent.updates.value shouldBe false
         }
@@ -118,11 +122,52 @@ class UnsentChangesTest :
             unsent.detach("again")
             unsent.detach("gone")
             unsent.report("again", true)
-            unsent.settle()
+            unsent.settle(unsent.detachedNames())
             unsent.seen shouldBe true
             unsent.report("attached", false)
             unsent.seen shouldBe true // "again" is still pending
             unsent.report("again", false)
             unsent.seen shouldBe false
+        }
+
+        // R2-07: a wait covers what was queued when it started, not a listener that left after.
+        test("settle of an older snapshot leaves a listener that detached later") {
+            val unsent = UnsentChanges()
+            unsent.report("a", true)
+            unsent.report("b", true)
+            unsent.detach("a")
+            val first = unsent.detachedNames()
+            unsent.detach("b")
+            unsent.settle(first)
+            unsent.seen shouldBe true
+            unsent.settle(unsent.detachedNames())
+            unsent.seen shouldBe false
+        }
+
+        // R2-09: the wait Firestore answers decides; a failed wait (user changed, instance ended) keeps the write.
+        test("detachUntilSent settles when the wait says sent, and keeps the write when it fails") {
+            runTest {
+                val unsent = UnsentChanges()
+                unsent.report("sent", true)
+                unsent.report("failed", true)
+                unsent.detachUntilSent("failed", backgroundScope) { false }
+                runCurrent()
+                unsent.seen shouldBe true
+                unsent.detachUntilSent("sent", backgroundScope) { true }
+                runCurrent()
+                // The second wait started after the first listener's writes were queued, so it covers them too.
+                unsent.seen shouldBe false
+            }
+        }
+
+        test("detachUntilSent does not wait for a listener that had nothing pending") {
+            runTest {
+                val unsent = UnsentChanges()
+                unsent.report("clean", false)
+                var asked = false
+                unsent.detachUntilSent("clean", backgroundScope) { true.also { asked = true } }
+                runCurrent()
+                asked shouldBe false
+            }
         }
     })

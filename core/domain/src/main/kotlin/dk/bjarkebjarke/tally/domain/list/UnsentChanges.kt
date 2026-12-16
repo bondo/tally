@@ -1,8 +1,10 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /** Whether a change of this phone is still unsent, as it changes (SYNC-01 banner); the current state first. */
 fun interface UnsentUpdates {
@@ -50,11 +52,12 @@ class UnsentChanges {
         }
     }
 
-    /**
-     * Firestore sent every write queued when the detached listeners left: what they kept is sent, so it no longer
-     * counts, for the banner or for the sign-out question. A listener that attached again is not dropped.
-     */
-    fun settle() {
+    /** Stub: the failing-test step. */
+    fun detachedNames(): Set<String> = emptySet()
+
+    /** Stub: the failing-test step. */
+    fun settle(names: Set<String>) {
+        if (names.isEmpty()) return
         synchronized(latest) {
             detached.forEach { latest.remove(it) }
             detached.clear()
@@ -73,4 +76,14 @@ class UnsentChanges {
     private fun publish() {
         state.value = latest.values.any { it }
     }
+}
+
+/** Stub: the failing-test step. */
+fun UnsentChanges.detachUntilSent(
+    listener: String,
+    scope: CoroutineScope,
+    sent: suspend () -> Boolean,
+) {
+    detach(listener)
+    scope.launch { sent() }
 }

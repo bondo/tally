@@ -80,7 +80,7 @@ class FirestoreSession(
     internal fun detachUnsent(listener: String) {
         if (!unsent.detach(listener)) return
         settling.launch {
-            if (awaitPendingWrites()) unsent.settle()
+            if (awaitPendingWrites()) unsent.settle(unsent.detachedNames())
         }
     }
 
