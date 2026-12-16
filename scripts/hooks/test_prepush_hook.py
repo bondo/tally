@@ -24,14 +24,16 @@ class PrePushHook(unittest.TestCase):
         shutil.copy(os.path.join(ROOT, ".githooks", "pre-push"), os.path.join(self.repo, ".githooks", "pre-push"))
         shutil.copy(os.path.join(ROOT, "scripts", "hooks", "prepush_scope.py"), os.path.join(self.repo, "scripts", "hooks"))
         shutil.copy(os.path.join(ROOT, "scripts", "hooks", "run_hook_tests.py"), os.path.join(self.repo, "scripts", "hooks"))
+        shutil.copy(os.path.join(ROOT, "scripts", "pr_size.py"), os.path.join(self.repo, "scripts", "pr_size.py"))  # M1-237
         self.stub("scripts/guards.sh", "exit ${STUB_GUARDS:-0}")
         self.stub("gradlew", 'echo called >> "$STUB_LOG"; exit ${STUB_GRADLE:-0}')
         self.hook_test(passes=True)
         self.run_git("init", "-q", "-b", "main")
-        self.run_git("config", "user.email", "t@example.com")
+        self.run_git("config", "user.email", "andersen.bjarke@gmail.com")  # the owner: the foreign-commit check passes it (M1-237)
         self.run_git("config", "user.name", "t")
         self.commit("README.md", "a")
         self.base = self.rev()
+        self.run_git("update-ref", "refs/remotes/origin/main", self.base)
         self.log = os.path.join(self.repo, "gradle.log")
 
     def stub(self, rel, body):
@@ -66,6 +68,67 @@ class PrePushHook(unittest.TestCase):
 
     def gradle_called(self):
         return os.path.exists(self.log)
+
+    def foreign_commit(self, author, committer="noreply@github.com"):
+        with open(os.path.join(self.repo, "f.txt"), "w") as f:
+            f.write(author)
+        self.run_git("add", "-A")
+        subprocess.run(["git", "commit", "-q", "-m", "their edit"], cwd=self.repo, check=True, env=dict(
+            os.environ, GIT_AUTHOR_NAME="a", GIT_AUTHOR_EMAIL=author, GIT_COMMITTER_NAME="c", GIT_COMMITTER_EMAIL=committer))
+
+    def test_push_prints_the_counted_size(self):
+        self.commit("docs/a.md", "x\ny\n")
+        rc, out = self.push()
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"pre-push: .*2 counted lines")
+
+    def test_foreign_commit_refuses_the_push_before_guards_and_gradle(self):
+        self.foreign_commit("friend@example.com")
+        rc, out = self.push()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("friend@example.com", out)
+        self.assertFalse(self.gradle_called())
+
+    def test_the_pushed_branch_is_judged_not_the_checked_out_one(self):  # R1-01 of #974
+        self.run_git("checkout", "-q", "-b", "a")
+        self.foreign_commit("friend@example.com")
+        bad = self.rev()
+        self.run_git("checkout", "-q", "-b", "c", "main")
+        clean = self.rev()
+        self.assertEqual(clean, self.base)
+        self.commit("docs/ok.md", "x")
+        clean = self.rev()
+        rc, out = self.push(stdin=f"refs/heads/a {bad} refs/heads/a {ZERO}\n")  # HEAD (c) is clean, the pushed a is not
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("friend@example.com", out)
+        self.run_git("checkout", "-q", "a")  # HEAD carries the foreign commit, the pushed c does not
+        rc, out = self.push(stdin=f"refs/heads/c {clean} refs/heads/c {ZERO}\n")
+        self.assertEqual(rc, 0, out)
+
+    def test_unreadable_stdin_still_judges_head(self):  # R2-01 of #974: the fallback is fail-closed, only a delete is skipped
+        self.foreign_commit("friend@example.com")
+        for stdin in ("", "nonsense\n"):
+            with self.subTest(stdin=stdin):
+                rc, out = self.push(stdin=stdin)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("friend@example.com", out)
+                self.assertFalse(self.gradle_called())
+
+    def test_a_delete_push_is_not_judged(self):
+        self.foreign_commit("friend@example.com")
+        rc, out = self.push(stdin=f"(delete) {ZERO} refs/heads/b {self.base}\n")
+        self.assertEqual(rc, 0, out)
+
+    def test_owner_web_flow_commit_passes(self):
+        self.foreign_commit("andersen.bjarke@gmail.com")
+        self.assertEqual(self.push()[0], 0)
+
+    def test_a_missing_origin_main_fails_closed(self):
+        self.run_git("update-ref", "-d", "refs/remotes/origin/main")
+        self.commit("docs/a.md", "x")
+        rc, out = self.push()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("origin/main", out)
 
     def test_docs_only_push_passes_without_gradle(self):
         self.commit("docs/a.md", "x")
@@ -154,8 +217,8 @@ class PrePushHook(unittest.TestCase):
         sentinel_cfg = subprocess.run(["git", "config", "--local", "--list"], cwd=sentinel, capture_output=True, text=True).stdout
         self.assertNotIn("leak.probe", sentinel_cfg)
 
-    def test_new_branch_without_origin_main_builds(self):
-        self.commit("docs/a.md", "x")
+    def test_new_branch_builds(self):  # a missing origin/main no longer reaches the scope: the hook refuses first (M1-237)
+        self.commit("app/src/main/A.kt", "x")
         self.assertEqual(self.push(stdin=f"refs/heads/b {self.rev()} refs/heads/b {ZERO}\n")[0], 0)
         self.assertTrue(self.gradle_called())
 
@@ -208,7 +271,6 @@ class PrePushHook(unittest.TestCase):
             "",
             f"refs/heads/b {self.rev()} refs/heads/b {'1' * 40}\n",
             f"refs/heads/b {self.rev()} refs/heads/b {self.rev()}\n",
-            f"refs/heads/b {self.rev()} refs/heads/b {ZERO}\n",
         ):
             with self.subTest(stdin):
                 rc, out = self.push(stdin=stdin)

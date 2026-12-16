@@ -40,6 +40,7 @@ class Repo:
         self.dir = tempfile.mkdtemp(prefix="guards-test-")
         os.makedirs(os.path.join(self.dir, "scripts"))
         shutil.copy(GUARDS, os.path.join(self.dir, "scripts", "guards.sh"))
+        shutil.copy(os.path.join(os.path.dirname(GUARDS), "pr_size.py"), os.path.join(self.dir, "scripts", "pr_size.py"))  # the size count (M1-237)
         self.git("init", "-q", "-b", "work")
         self.write("README.txt", "hello\n")
         self.commit("base")
