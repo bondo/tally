@@ -313,7 +313,8 @@ class Rules(unittest.TestCase):
         """Issue #336: `./gradlew test`, `koverVerify`, `:app:check` and `-m` dry runs were not flagged (the build files run python3 Execs behind them)."""
         for command in ("./gradlew test", "./gradlew -m test", "./gradlew -m koverVerify", "./gradlew :app:check", "./gradlew build",
                         "./gradlew --console=plain someNewAggregateTask", "bash -c './gradlew tasks'", "sh ./gradlew help",
-                        "gradle build", "gradle --console=plain test", "cd app && gradle check"):
+                        "gradle build", "gradle --console=plain test", "cd app && gradle check",
+                        '"$GITHUB_WORKSPACE/gradlew" testDebugUnitTest', "$PWD/gradlew test", "../gradlew detekt", "${{ github.workspace }}/gradlew test"):
             with self.subTest(command):
                 self.setUp()
 
