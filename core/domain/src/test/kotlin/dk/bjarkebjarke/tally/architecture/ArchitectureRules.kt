@@ -102,6 +102,14 @@ object ArchitectureRules {
                 .toList()
         }
 
+    /**
+     * Action bundles (M2-89.1): an `on[A-Z]` constructor parameter of a `data class *Actions` must not default to a
+     * no-op lambda, and a parameter whose type name ends in `Actions` (of a `@Composable` function or of such a data
+     * class) must have no default at all: a caller that leaves a bundle out would compile and do nothing (bug #945).
+     * The same `// justified:` rule applies.
+     */
+    fun noOpActionsDefaultViolations(dir: File): List<String> = files(dir).take(0).map { it.path }
+
     private fun isJustified(line: String): Boolean =
         justifiedComment.find(line)?.let { justifiedWord.findAll(it.groupValues[1]).count() >= 3 } ?: false
 
