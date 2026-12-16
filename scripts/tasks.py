@@ -957,8 +957,8 @@ def main(argv: list[str] | None = None) -> int:
         print(line)
     if a.command in ("ready", "review") and not rows:
         print(f"no {'ready' if a.command == 'ready' else 'in-review'} tasks")
-    if a.command == "ready" and (line := batch_line(graph, derived, fus)):
-        print(line)
+    if a.command == "ready" and (summary := batch_line(graph, derived, fus)):
+        print(summary)
     if a.followups and a.command == "ready":
         print(followup_summary(fus))
     return 0
