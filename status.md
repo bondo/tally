@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 301/319 (94%) | 18 |
+| M1 | Accounts and households | 302/320 (94%) | 18 |
 | M2 | Inventory lists | 113/158 (71%) | 45 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 301/319 done (94%), 18 open.
+**Progress:** 302/320 done (94%), 18 open.
 
 ### Tasks
 
@@ -411,6 +411,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-205 | Tooling&#58; guards.sh does not read a formatter's rewrap of a check setting as removed | done | none | implementer | [#661](https://github.com/bondo/tally/issues/661) |
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-245 | Process&#58; reviewers check their findings block with scripts/review_block.py before posting; a re-… | done | none | implementer |  |
+| M1-255 | Tooling&#58; the orchestrator delegates read-heavy lookups to cheap subagents (CI triage, split and fin… | done | none | implementer | [#991](https://github.com/bondo/tally/issues/991) |
 | M1-246 | Tooling&#58; round_rows.py credits the primary reviewer, not the first-posted comment | done | none | implementer |  |
 | M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | done | M1-231, M1-232, M1-233, M1-235 | implementer |  |
 | M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | done | M1-224 | implementer |  |
@@ -1014,7 +1015,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#991](https://github.com/bondo/tally/issues/991): M1-255&#58; the orchestrator delegates read-heavy lookups to cheap subagents (owner decision 77782941…
 - **PR to merge** [#993](https://github.com/bondo/tally/issues/993): M1-256&#58; ready query orders M1-FU batches; PR results carry the goldens verdict
 - **task** M1-35.2: waits on M1-35.1
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
