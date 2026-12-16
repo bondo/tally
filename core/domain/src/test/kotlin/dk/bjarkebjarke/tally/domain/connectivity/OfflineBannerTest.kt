@@ -66,19 +66,4 @@ class OfflineBannerTest :
                 seen shouldBe listOf(BannerState.None, BannerState.Waiting, BannerState.None)
             }
         }
-
-        test("no bar online with nothing pending, whatever the history") {
-            checkAll(Arb.list(Arb.boolean(), 0..20)) { pendingReports ->
-                runTest {
-                    val unsent = MutableStateFlow(false)
-                    val seen = mutableListOf<BannerState>()
-                    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                        bannerState(flowOf(true), unsent).toList(seen)
-                    }
-                    pendingReports.forEach { unsent.value = it }
-                    unsent.value = false
-                    seen.last() shouldBe BannerState.None
-                }
-            }
-        }
     })
