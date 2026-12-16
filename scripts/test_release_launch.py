@@ -18,7 +18,7 @@ import release_launch as rl  # noqa: E402  # justified: must follow the sys.path
 
 PKG = "dk.bjarkebjarke.tally"
 TAG = "signin_email_button"
-START_OK = f"Starting: Intent {{ cmp={PKG}/.MainActivity }}\nStatus: ok\nLaunchState: COLD\nActivity: {PKG}/.MainActivity\nTotalTime: 812\nWaitTime: 820\nComplete\n"
+START_OK = f"Starting: Intent {{ cmp={PKG}/.MainActivity }}\nStatus: ok\nLaunchState: COLD\nActivity: {PKG}/.MainActivity\nTotalTime: 812\nComplete\n"
 
 
 def screen(*tags, package=PKG):
@@ -193,11 +193,13 @@ class Launch(unittest.TestCase):
 
     def test_a_crash_while_waiting_fails_before_the_timeout(self):
         adb = FakeAdb(screens=[screen("splash")], log=crash(PKG), alive=[True, True, False])
-        message = self.fails(adb, "died")
-        self.assertIn("FATAL EXCEPTION", message)
+        message = self.fails(adb, "FATAL EXCEPTION")  # the crash line is the better cause than "died"
+        self.assertLess(adb.dumps, 5)
+        self.assertIn("boom", message)
 
-    def test_no_wait_means_no_pass(self):
-        self.fails(FakeAdb(screens=[screen(TAG)]), "wait", wait=0)
+    def test_a_wait_of_zero_is_refused_rather_than_passing_or_failing_unlooked(self):
+        with self.assertRaises(ValueError):
+            run(FakeAdb(screens=[screen(TAG)]), wait=0)
 
 
 class FindTags(unittest.TestCase):
@@ -245,6 +247,11 @@ class Cli(unittest.TestCase):
     def test_no_apk_argument_is_a_usage_error(self):
         with self.assertRaises(SystemExit) as raised, redirect_stderr(io.StringIO()):
             rl.main([], runner=FakeAdb())
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_a_wait_below_one_second_is_a_usage_error(self):
+        with self.assertRaises(SystemExit) as raised, redirect_stderr(io.StringIO()):
+            rl.main(["--apk", self.apk(), "--wait", "0"], runner=FakeAdb())
         self.assertEqual(raised.exception.code, 2)
 
     def test_the_wait_can_be_set_and_the_default_is_sixty_seconds(self):
