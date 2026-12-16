@@ -194,10 +194,14 @@ interface Items {
      */
     fun open(listId: String): Flow<OpenList>
 
-    /** Adds [fields], not had, as a counted create (M2.md L2) under a new auto-id; queued at once, also offline. */
+    /**
+     * Adds [fields], had when [have] (the add sheet's box, ITEM-01.10), as a counted create (M2.md L2) under a new
+     * auto-id; queued at once, also offline.
+     */
     suspend fun add(
         listId: String,
         fields: ItemFields,
+        have: Boolean = false,
     ): ItemAdd
 
     /**
