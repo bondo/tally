@@ -54,6 +54,16 @@ class LaunchStep(unittest.TestCase):
         self.assertIn(kvm, job_steps())
         self.assertLess(job_steps().index(kvm), job_steps().index(emulator_step(job_steps())))
 
+    def test_python_comes_from_setup_python_with_the_hash_locked_pyyaml_before_the_launch(self):
+        # check_ci_hardening.py requires both of any job that runs python3 (M1-44); the launch script itself needs only the standard library.
+        steps = job_steps()
+        want = [s for s in ui.EXPECTED_UI["steps"] if str(s.get("uses", "")).startswith("actions/setup-python@") or "requirements-ci.txt" in s.get("run", "")]
+        self.assertEqual(len(want), 2)
+        launch = steps.index(emulator_step(steps))
+        for step in want:
+            self.assertIn(step, steps)
+            self.assertLess(steps.index(step), launch)
+
     def test_the_emulator_runs_release_launch_py_on_the_signed_copy_only(self):
         script = emulator_step(job_steps())["with"]["script"]
         self.assertEqual(script, "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk")
@@ -271,7 +281,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_a_secret_in_the_signing_step_is_reported(self):
-        got = self.mutated(CI, "export SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)", "export SMOKE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}")
+        got = self.mutated(CI, "SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)", "SMOKE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}")
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_an_upload_of_the_signed_copy_is_reported(self):

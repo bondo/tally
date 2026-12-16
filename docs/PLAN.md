@@ -586,7 +586,7 @@ enforce the rules rather than goodwill.
      * changed screenshot reference images, unless the PR has the `golden-update` label (CI reads it from the event; pre-push looks up
        the open PR of the pushed branch, `scripts/hooks/golden_label.py`, M1-126)
      * a diff over 600 changed lines outside generated files
-   * `release-smoke`: the release variant with R8 on builds in CI (`:app:assembleRelease`, unsigned, demo-tally stand-in config, nothing signed or uploaded; M1-33); the stand-in opt-in flag is allowed in this job only
+   * `release-smoke`: the release variant with R8 on builds in CI (`:app:assembleRelease`, demo-tally stand-in config, the build output stays unsigned; M1-33), then a copy signed with a throwaway key made in the job is installed and launched on the emulator (API 34 `google_apis` x86_64, `scripts/release_launch.py`): it passes only when the sign-in screen shows within 60 s, the process is alive and logcat has no crash of the package (M2-54); no secret, nothing published or uploaded; the stand-in opt-in flag is allowed in this job only
    * `python-lint`: ruff and mypy on `scripts/`, versions pinned, with tests that deliberate violations fail
    * `workflow-lint`: shellcheck, actionlint and zizmor on `.github/` and `scripts/`, pinned binaries
    * `secrets`: gitleaks
