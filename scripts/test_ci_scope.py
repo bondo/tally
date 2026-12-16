@@ -270,9 +270,28 @@ def pit_job_problems(text):
     return problems
 
 
+def check_names(text):
+    """The check name of every job of a workflow text as {job id: name}: its `name:` (quotes and a trailing comment dropped), else its id."""
+    names = {}
+    for job in job_names(text):
+        m = re.search(r"(?m)^    name:[ \t]*(.*?)[ \t]*$", job_in(text, job) or "")
+        value = re.sub(r"[ \t]+#.*$", "", m.group(1)) if m else ""
+        names[job] = value[1:-1] if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'" else value or job
+    return names
+
+
 def check_name_problems(texts):
-    """Stand-ins for a required check: `texts` maps a workflow file name to its text; returns messages (issue #297)."""
-    return []
+    """Issue #297: what lets another job stand in for a required check. `texts` maps a workflow file name to its text.
+
+    A required check is provided by the job with that id and name in ci.yml and by no other job in any workflow file
+    (a copy whose `name:` was not renamed, a job in another file, a `name:` override); a job counts by its `name`, else its id."""
+    problems = []
+    for required in REQUIRED_JOBS:
+        providers = [(file, job) for file, text in texts.items() for job, name in check_names(text).items() if name == required]
+        if ("ci.yml", required) not in providers:
+            problems.append(f"check name {required}: not provided by the ci.yml job {required}")
+        problems += [f"check name {required}: also provided by {file} job {job}" for file, job in providers if (file, job) != ("ci.yml", required)]
+    return problems
 
 
 def wiring_problems(text):
