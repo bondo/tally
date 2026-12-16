@@ -16,7 +16,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-// trace: M2-35 M2-35.1 SYNC-01.4
+// trace: M2-35.1 SYNC-01.4
 
 /** M2-35, M2-35.1 (SYNC-01, OQ-14): the bar is on while offline or a change is unsent, and follows each. */
 @OptIn(ExperimentalCoroutinesApi::class)
