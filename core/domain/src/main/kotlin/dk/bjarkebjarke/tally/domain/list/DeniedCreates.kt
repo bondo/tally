@@ -14,6 +14,12 @@ enum class UpdateDenial {
     Quiet,
 }
 
+/** What a found create gives back once answered: the server's item it was found with, [have], and the [changes]. */
+data class GivenBack<T>(
+    val have: Boolean?,
+    val changes: List<Pair<T, ItemChange>>,
+)
+
 /**
  * M2-20.4: this client's creates of each item (adds, Undos) by [ChangeRecord] number. While a create is denied its item
  * is missing, so the ticks and edits that need it (R3-01 of #667) are denied too and would read as
@@ -111,6 +117,23 @@ class DeniedCreates<T : Any> {
             rest(held.second, create.queued.tailMap(made, false).values)?.let { held.first to it }
         }
     }
+
+    /** M2-20.4.2 (stub): the denied create numbered [number] found its item there with [have]. */
+    @Synchronized
+    fun found(
+        listId: String,
+        itemId: String,
+        number: Long,
+        have: Boolean?,
+    ): List<Pair<T, ItemChange>> = back(listId, itemId, number).also { have.hashCode() }
+
+    /** M2-20.4.2 (stub): the tick or edit numbered [number] of [itemId] on [listId] was answered. */
+    @Synchronized
+    fun answered(
+        listId: String,
+        itemId: String,
+        number: Long,
+    ): GivenBack<T>? = null.also { listOf(listId, itemId, number).hashCode() }
 
     /** The create numbered [number] will not be sent again, its item not there: what it held is dropped. */
     @Synchronized

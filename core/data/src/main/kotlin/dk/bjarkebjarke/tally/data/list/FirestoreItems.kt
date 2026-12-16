@@ -70,7 +70,7 @@ class FirestoreItems internal constructor(
     private val auth: FirebaseAuth,
     private val currentYear: () -> Int,
     private val formerMembers: FirestoreFormerMembers, // the tests' seam
-    readBack: ReadBack? = null, // the tests' seam
+    seams: CommitSeams = CommitSeams(), // the tests' seams
     classified: (DeniedWrite) -> Unit = {}, // the tests' seam
 ) : Items {
     constructor(
@@ -81,7 +81,7 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val commits = ItemCommits(session, auth, classified, readBack)
+    private val commits = ItemCommits(session, auth, classified, seams)
 
     override val denials: Flow<ItemDenial> get() = commits.denials
 

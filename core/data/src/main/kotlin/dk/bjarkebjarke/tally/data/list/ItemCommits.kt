@@ -28,6 +28,15 @@ import kotlinx.coroutines.flow.asSharedFlow
 /** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
 internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
 
+/** What the answer of a queued batch's commit waits for, when anything (the tests' seam that holds it): the batch. */
+internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
+
+/** [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]). */
+internal class CommitSeams(
+    val readBack: ReadBack? = null,
+    val gate: CommitGate? = null,
+)
+
 /**
  * The item writes of [FirestoreItems] (M2.md L2), each noted in a [ChangeRecord], and what follows a denial (M2-20.2):
  * M2-06's [CountedWrites.classify] on the list and item read in a transaction, whose reads skip the phone's copy and
@@ -35,13 +44,13 @@ internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<Server
  * ([CountedWrites.after]). M2-20.4.1: a tick or edit denied while this client's own create of its item is denied is
  * held ([DeniedCreates]), not read back nor classified, and planned again on the item once it exists
  * ([CountedWrites.replay]), or dropped with the create, whose item then shows no "removed". Only while the process
- * lives: a write queued before a restart is resent by Firestore, unseen here. [classified], [readBack]: seams.
+ * lives: a write queued before a restart is resent by Firestore, unseen here. [classified], [seams]: the tests' seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val classified: (DeniedWrite) -> Unit,
-    private val readBack: ReadBack? = null, // the tests' seam: the server's state after a denial
+    private val seams: CommitSeams = CommitSeams(),
 ) {
     private val record = ChangeRecord()
     private val creates = DeniedCreates<Sent>()
@@ -91,7 +100,9 @@ internal class ItemCommits(
                     .associate { (key, delta) -> key to FieldValue.increment(delta.toLong()) }
             write.update(session.list(sent.listId), counts + mapOf("countedItem" to counted, UPDATED_AT to NOW))
         }
-        write.commit().addOnCompleteListener { done ->
+        val commit = write.commit()
+        val gate = seams.gate?.invoke(batch)
+        (gate?.continueWithTask { commit } ?: commit).addOnCompleteListener { done ->
             val error = done.exception
             when {
                 done.isSuccessful -> (batch.change as? ItemChange.Create)?.let { back(sent, db, it.have) }
@@ -131,7 +142,7 @@ internal class ItemCommits(
                 }
             }
         val db = session.firestore()
-        val readBack = readBack ?: session::serverView
+        val readBack = seams.readBack ?: session::serverView
         started { readBack(db, sent.listId, itemId) }.addOnCompleteListener { read ->
             val denied = (read.exception as? FirebaseFirestoreException)?.code == Code.PERMISSION_DENIED
             val server = if (read.isSuccessful) read.result else ServerView.Unreadable.takeIf { denied }

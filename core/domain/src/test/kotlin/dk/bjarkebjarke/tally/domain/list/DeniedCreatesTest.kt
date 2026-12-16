@@ -22,24 +22,31 @@ import io.kotest.property.arbitrary.set
 import io.kotest.property.checkAll
 
 // trace: M2-20.4
+// trace: M2-20.4.2
 
 private const val RUNS = 2000
 
 private val anyUpdate: Arb<ItemChange> =
     Arb.choice(Arb.boolean().map { SetHave("x", it) }, Arb.set(Arb.enum<ItemField>(), 1..2).map { Edit("x", it) })
 
-/** A create of the oracle: whether it was denied or lost (and when), what it holds and what was queued after it. */
+/**
+ * A create of the oracle: whether it was denied, found or lost (and when), what it holds, what was queued after it and
+ * which of those are not answered yet, and the server's item when found.
+ */
 private class OracleCreate {
     var state = "sent"
     var lostAt = 0L
+    var have: Boolean? = null
     val held = sortedMapOf<Long, ItemChange>()
     val queued = sortedMapOf<Long, ItemChange>()
+    val open = sortedSetOf<Long>()
 }
 
 /**
  * M2-20.4's rule written apart from the code: a tick or edit belongs to the last known create before it; held while it
  * is denied, quiet once lost if made before the loss. An answered create gives back what it held, in order, less what
- * a later change queued after it sets again, and forgets itself and the creates before it.
+ * a later change queued after it sets again, and forgets itself and the creates before it. M2-20.4.2: a denied create
+ * found there waits, still holding the denials of the changes queued before, till each of those is answered.
  */
 private class Oracle {
     val creates = sortedMapOf<Long, OracleCreate>()
@@ -62,8 +69,28 @@ private class Oracle {
         number: Long,
         change: ItemChange,
     ) {
-        for (create in creates.headMap(number).values) if (create.state != "gone") create.queued[number] = change
+        for (create in creates.headMap(number).values) {
+            if (create.state != "gone") create.queued[number] = change
+            if (create.state != "gone" && create.state != "found") create.open += number
+        }
         latest = maxOf(latest, number)
+    }
+
+    fun found(
+        number: Long,
+        have: Boolean?,
+    ): List<Pair<Long, ItemChange>> {
+        val create = creates[number]?.takeIf { it.state != "gone" && it.open.isNotEmpty() } ?: return back(number)
+        create.state = "found"
+        create.have = have
+        return emptyList()
+    }
+
+    fun answered(number: Long): Pair<Boolean?, List<Pair<Long, ItemChange>>>? {
+        creates.values.forEach { it.open -= number }
+        val ready = creates.filterValues { it.state == "found" && it.open.isEmpty() }.keys.lastOrNull() ?: return null
+        val have = creates.getValue(ready).have
+        return have to back(ready)
     }
 
     fun denied(
@@ -73,6 +100,7 @@ private class Oracle {
         val create = creates.headMap(number).values.lastOrNull()
         return when (create?.state) {
             "denied" -> Held.also { create.held[number] = change }
+            "found" -> if (number in create.open) Held.also { create.held[number] = change } else Classify
             "gone" -> if (number <= create.lostAt) Quiet else Classify
             else -> Classify
         }
@@ -172,13 +200,72 @@ class DeniedCreatesTest :
             creates.updateDenied("l", 9, SetHave("x", true), "tick after the loss") shouldBe Classify
         }
 
-        // Property: over random creates, denials, answers and losses of one item's creates, each in any state, with
-        // ticks and edits queued between them and denied in a random order, each denial is answered as the oracle
-        // says, and an answered create gives back what the oracle does.
+        // M2-20.4.2 (S1-01 of #957, R4-01 of #667): Ann's Undo is denied, and so is her tick queued after it, but each
+        // rejection restarts the write stream, so the tick's denial can come after the Undo's read-back found another
+        // phone's restore there. The found create keeps the item's have and holds what is denied of the changes queued
+        // before it, till each is answered; a later rename (queued after the read-back) is not waited for, and wins.
+        // Negative: one found with nothing unanswered gives back at once; a lost or unknown create keeps nothing; an
+        // answer of another item, or one landed, holds nothing; a denial of a change queued after it is classified.
+        test("a denied create found there gives back what it held once every change queued before is answered") {
+            val creates = DeniedCreates<String>()
+            creates.sent("l", "x", 1)
+            creates.updateSent("l", 2, Edit("x", setOf(ReleaseYear)))
+            creates.updateSent("l", 3, SetHave("x", true))
+            creates.updateSent("l", 4, Edit("x", setOf(Name, ReleaseYear)))
+            creates.denied("l", "x", 1)
+            creates.updateDenied("l", 2, Edit("x", setOf(ReleaseYear)), "year") shouldBe Held
+            creates.answered("l", "x", 2) shouldBe null
+            creates.found("l", "x", 1, false) shouldBe emptyList() // the tick and the edit are not answered yet
+            creates.updateSent("l", 5, Edit("x", setOf(Name))) // queued after the read-back: not waited for
+            creates.answered("l", "x", 5) shouldBe null
+            creates.updateDenied("l", 3, SetHave("x", true), "tick") shouldBe Held
+            creates.answered("l", "x", 3) shouldBe null
+            creates.answered("l", "y", 4) shouldBe null // another item
+            creates.answered("m", "x", 4) shouldBe null // another list
+            creates.updateDenied("l", 4, Edit("x", setOf(Name, ReleaseYear)), "rename, year") shouldBe Held
+            creates.answered("l", "x", 4) shouldBe
+                GivenBack(false, listOf("tick" to SetHave("x", true), "rename, year" to Edit("x", setOf(ReleaseYear))))
+            creates.updateDenied("l", 5, Edit("x", setOf(Name)), "rename") shouldBe Classify // given back: forgotten
+            creates.answered("l", "x", 5) shouldBe null
+            // One answered (landed) closes too; what was held comes back once the last is answered, landed or denied.
+            creates.sent("l", "x", 11)
+            creates.updateSent("l", 12, SetHave("x", true))
+            creates.updateSent("l", 13, Edit("x", setOf(Name)))
+            creates.denied("l", "x", 11)
+            creates.updateDenied("l", 12, SetHave("x", true), "tick") shouldBe Held
+            creates.found("l", "x", 11, null) shouldBe emptyList()
+            creates.updateSent("l", 14, Edit("x", setOf(ReleaseYear)))
+            creates.updateDenied("l", 14, Edit("x", setOf(ReleaseYear)), "year after") shouldBe Classify
+            creates.answered("l", "x", 14) shouldBe null
+            creates.answered("l", "x", 12) shouldBe null
+            creates.answered("l", "x", 13) shouldBe GivenBack(null, listOf("tick" to SetHave("x", true)))
+            // Nothing unanswered: given back at once, as an answered create's are.
+            creates.sent("l", "x", 21)
+            creates.updateSent("l", 22, SetHave("x", true))
+            creates.denied("l", "x", 21)
+            creates.updateDenied("l", 22, SetHave("x", true), "tick") shouldBe Held
+            creates.answered("l", "x", 22) shouldBe null
+            creates.found("l", "x", 21, false) shouldBe listOf("tick" to SetHave("x", true))
+            creates.updateDenied("l", 23, SetHave("x", false), "untick") shouldBe Classify
+            // A lost create, or one not known, is not kept.
+            creates.sent("l", "x", 31)
+            creates.updateSent("l", 32, SetHave("x", true))
+            creates.denied("l", "x", 31)
+            creates.gone("l", "x", 31)
+            creates.found("l", "x", 31, false) shouldBe emptyList()
+            creates.found("l", "z", 31, false) shouldBe emptyList()
+            creates.updateDenied("l", 32, SetHave("x", true), "tick") shouldBe Quiet
+            creates.answered("l", "x", 32) shouldBe null
+        }
+
+        // Property: over random creates, denials, answers, finds and losses of one item's creates, each in any state,
+        // with ticks and edits queued between them and denied or landed in a random order, each answered once, each
+        // denial is answered as the oracle says, and an answered or found create gives back what the oracle does,
+        // then or once the last change queued before its find is answered (M2-20.4.2).
         test("each denied tick or edit is held, quiet or classified as its create's state says") {
             val step =
                 Arb.bind(
-                    Arb.int(0..5),
+                    Arb.int(0..7),
                     Arb.int(0..7),
                     anyUpdate,
                 ) { op, pick, change -> Triple(op, pick, change) }
@@ -209,6 +296,20 @@ class DeniedCreatesTest :
                             withClue("$n after $steps") {
                                 creates.updateDenied("l", n, c, n) shouldBe oracle.denied(n, c).also(seen::add)
                             }
+                            answered(creates, oracle, n, seen, steps)
+                        }
+
+                        op == 6 && noted.isNotEmpty() -> {
+                            answered(creates, oracle, noted.removeAt(pick % noted.size).first, seen, steps)
+                        }
+
+                        op == 7 && create != null -> {
+                            val have = listOf(null, false, true)[pick % 3]
+                            val expected = oracle.found(create, have)
+                            withClue("found $create after $steps") {
+                                creates.found("l", "x", create, have) shouldBe expected
+                            }
+                            if (oracle.creates[create]?.state == "found") seen += "waits"
                         }
 
                         op == 3 && create != null -> {
@@ -232,7 +333,20 @@ class DeniedCreatesTest :
                 }
             }
             // The runs reach each answer, a create giving back more than one change and one giving back less for a
-            // later queued change, or the property checks less.
-            seen shouldBe UpdateDenial.entries.toSet() + "given back" + "cut"
+            // later queued change, a found create waiting and giving back once answered, or the property checks less.
+            seen shouldBe UpdateDenial.entries.toSet() + "given back" + "cut" + "waits" + "given back late"
         }
     })
+
+/** The answer of the change numbered [number]: what the code gives back is what the [oracle] does. */
+private fun answered(
+    creates: DeniedCreates<Long>,
+    oracle: Oracle,
+    number: Long,
+    seen: MutableSet<Any>,
+    steps: Any,
+) {
+    val expected = oracle.answered(number)?.let { (have, held) -> GivenBack(have, held) }
+    withClue("answered $number after $steps") { creates.answered("l", "x", number) shouldBe expected }
+    if (expected != null && expected.changes.isNotEmpty()) seen += "given back late"
+}
