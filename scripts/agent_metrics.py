@@ -66,46 +66,16 @@ RUN_REF = re.compile(r"^([1-9][0-9]*|[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])|M[0-9]
 REVIEW_MAX_LEN = 32
 
 # kind -> (required columns, optional columns). Optional ones came later; older comments may omit them.
-SESSION_REQ = [
-    "date",
-    "batch",
-    "pr",
-    "tasks",
-    "role",
-    "session_id",
-    "model",
-    "effort",
-    "result",
-    "cost_usd",
-    "input_tokens",
-    "output_tokens",
-    "cache_read_tokens",
-    "cache_write_tokens",
-    "handoffs",
-    "verify_fails_before_push",
-    "ci_red_runs",
-]
+SESSION_REQ = ["date", "batch", "pr", "tasks", "role", "session_id", "model", "effort", "result", "cost_usd",
+               "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "handoffs",
+               "verify_fails_before_push", "ci_red_runs"]
 HANDOVER_COLUMNS = ["context_pct_first_checkin", "context_pct_handover", "checkin_turns"]  # M1-210
 SESSION_OPT = ["env", "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS]
-ROUND_REQ = [
-    "date",
-    "batch",
-    "pr",
-    "round",
-    "reviewer_session",
-    "base_sha",
-    "head_sha",
-    "blocker",
-    "major",
-    "minor",
-    "nit",
-    "disputed",
-    "withdrawn",
-    "deferred",
-    "verdict",
-]
+ROUND_REQ = ["date", "batch", "pr", "round", "reviewer_session", "base_sha", "head_sha", "blocker", "major",
+             "minor", "nit", "disputed", "withdrawn", "deferred", "verdict"]
 INCIDENT_REQ = ["date", "batch", "session_id", "kind", "impact", "recovery", "prevention"]
-REVIEW_REQ = ["date", "review_id", "run_ref", "findings", "acted_on", "ignored", "disputed", "deferred", "cost_usd", "window_end"]
+REVIEW_REQ = ["date", "review_id", "run_ref", "findings", "acted_on", "ignored", "disputed", "deferred",
+              "cost_usd", "window_end"]
 ESCAPED_REQ = ["date", "bug", "caused_by", "area"]
 USAGE_REQ = ["read_at", "percent", "spent_usd", "resets_at"]
 STAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
@@ -121,89 +91,19 @@ SCHEMA = {
     "usage": (USAGE_REQ, []),
 }
 RENAME = {"incident": {"kind": "incident_kind"}}  # `kind` would clash with the marker word in the output
-INT_FIELDS = {
-    "pr",
-    "round",
-    "input_tokens",
-    "output_tokens",
-    "cache_read_tokens",
-    "cache_write_tokens",
-    "handoffs",
-    "verify_fails_before_push",
-    "ci_red_runs",
-    "post_cap_commits",
-    "owner_interventions",
-    "blocker",
-    "major",
-    "minor",
-    "nit",
-    "disputed",
-    "withdrawn",
-    "deferred",
-    "findings",
-    "acted_on",
-    "ignored",
-    "bug",
-    "caused_by",
-    "checkin_turns",
-    "percent",
-}
+INT_FIELDS = {"pr", "round", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
+              "handoffs", "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions",
+              "blocker", "major", "minor", "nit", "disputed", "withdrawn", "deferred", "findings", "acted_on",
+              "ignored", "bug", "caused_by", "checkin_turns", "percent"}
 
-COLUMNS = [
-    "row_type",
-    "date",
-    "batch",
-    "pr",
-    "tasks",
-    "role",
-    "session_id",
-    "model",
-    "effort",
-    "env",
-    "result",
-    "cost_usd",
-    "input_tokens",
-    "output_tokens",
-    "cache_read_tokens",
-    "cache_write_tokens",
-    "handoffs",
-    "verify_fails_before_push",
-    "ci_red_runs",
-    "post_cap_commits",
-    "owner_interventions",
-    "context_pct_first_checkin",
-    "context_pct_handover",
-    "checkin_turns",
-    "round",
-    "reviewer_session",
-    "base_sha",
-    "head_sha",
-    "blocker",
-    "major",
-    "minor",
-    "nit",
-    "disputed",
-    "withdrawn",
-    "deferred",
-    "verdict",
-    "incident_kind",
-    "impact",
-    "recovery",
-    "prevention",
-    "review_id",
-    "run_ref",
-    "findings",
-    "acted_on",
-    "ignored",
-    "window_end",
-    "bug",
-    "caused_by",
-    "area",
-    "read_at",
-    "percent",
-    "spent_usd",
-    "resets_at",
-]
+COLUMNS = (["row_type", "date", "batch", "pr", "tasks", "role", "session_id", "model", "effort", "env", "result",
+            "cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "handoffs",
+            "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions",
+            "context_pct_first_checkin", "context_pct_handover", "checkin_turns", "round", "reviewer_session",
+            "base_sha", "head_sha", "blocker", "major", "minor", "nit", "disputed",
+            "withdrawn", "deferred", "verdict", "incident_kind", "impact", "recovery", "prevention",
+            "review_id", "run_ref", "findings", "acted_on", "ignored", "window_end", "bug", "caused_by", "area",
+            "read_at", "percent", "spent_usd", "resets_at"])
 TYPE_ORDER = {"session": 0, "round": 1, "incident": 2, "review": 3, "escaped": 4, "usage": 5}
 
 
@@ -234,10 +134,8 @@ def _check_review(row):
     if all(INT.match(row.get(f, "")) for f in REVIEW_COUNTS):
         n = {f: int(row[f]) for f in REVIEW_COUNTS}
         if n["findings"] != n["acted_on"] + n["ignored"] + n["disputed"] + n["deferred"]:
-            problems.append(
-                f"counts do not add up: findings {n['findings']} != acted_on + ignored + disputed "
-                f"+ deferred ({n['acted_on']} + {n['ignored']} + {n['disputed']} + {n['deferred']})"
-            )
+            problems.append(f"counts do not add up: findings {n['findings']} != acted_on + ignored + disputed "
+                            f"+ deferred ({n['acted_on']} + {n['ignored']} + {n['disputed']} + {n['deferred']})")
     return problems
 
 
@@ -276,7 +174,8 @@ def _check_usage(row):
                 problems.append(f"{field} {value!r} is not a UTC time like 2026-12-14T08:00:00Z")
     read, resets = moments.get("read_at"), moments.get("resets_at")
     if read and resets and not resets - datetime.timedelta(days=7) <= read < resets:
-        problems.append(f"read_at {row['read_at']} is outside the window of resets_at {row['resets_at']} (from resets_at minus 7 days up to resets_at)")
+        problems.append(f"read_at {row['read_at']} is outside the window of resets_at {row['resets_at']} "
+                        "(from resets_at minus 7 days up to resets_at)")
     return problems
 
 
@@ -411,19 +310,22 @@ def build(texts, names=None, only=None):
                 if kind == "session" and row["session_id"]:
                     prev = sessions.setdefault(row["session_id"], f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
-                        errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} (first at {prev})")
+                        errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} "
+                                      f"(first at {prev})")
                         continue
                 if kind == "round":
                     key = (row["pr"], row["round"])
                     prev = rounds.setdefault(key, f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
-                        errors.append(f"{name}:{lineno}: duplicate round {row['round']} for pr {row['pr']} (first at {prev})")
+                        errors.append(f"{name}:{lineno}: duplicate round {row['round']} for pr {row['pr']} "
+                                      f"(first at {prev})")
                         continue
                 if kind == "review":
                     key = (row["review_id"], row["run_ref"])
                     prev = reviews.setdefault(key, f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
-                        errors.append(f"{name}:{lineno}: duplicate review {row['review_id']} for run {row['run_ref']} (first at {prev})")
+                        errors.append(f"{name}:{lineno}: duplicate review {row['review_id']} for run "
+                                      f"{row['run_ref']} (first at {prev})")
                         continue
                 if kind == "escaped":
                     prev = bugs.setdefault(row["bug"], f"{name}:{lineno}")
@@ -437,7 +339,8 @@ def build(texts, names=None, only=None):
                         continue
                 renamed = {RENAME.get(kind, {}).get(k, k): v for k, v in row.items()}
                 out.append({**{c: "" for c in COLUMNS}, "row_type": kind, **renamed})
-    out.sort(key=lambda r: (TYPE_ORDER[r["row_type"]], r["date"] == "", r["date"], int(r["pr"] or 0), int(r["round"] or 0), tuple(r[c] for c in COLUMNS)))
+    out.sort(key=lambda r: (TYPE_ORDER[r["row_type"]], r["date"] == "", r["date"],
+                            int(r["pr"] or 0), int(r["round"] or 0), tuple(r[c] for c in COLUMNS)))
     return out, errors
 
 
@@ -527,7 +430,7 @@ def reply_json_text(text):
     if not opening:
         return text
     closing = f'</other-session nonce="{opening.group(1)}">'
-    inner, found, after = body[opening.end() :].partition(closing)
+    inner, found, after = body[opening.end():].partition(closing)
     if not found:
         raise ValueError(f"the <other-session> wrapper has no closing {closing}")
     if after.strip():
@@ -535,7 +438,7 @@ def reply_json_text(text):
     starts = [m.start(1) for m in re.finditer(r"^[ \t]*([{\[])", inner, re.M)]
     if not starts:
         raise ValueError("no JSON value inside the <other-session> wrapper")
-    rest = inner[starts[0] :]
+    rest = inner[starts[0]:]
     try:
         _, end = json.JSONDecoder().raw_decode(rest)
     except ValueError as e:
@@ -603,12 +506,10 @@ REPLACES = re.compile(r"\breplaces[ \t]+#(\d+)", re.IGNORECASE)
 def fetch_issue(number):
     """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network."""
     import subprocess
-
     repo = "{owner}/{repo}"
 
     def gh(args):  # every comment page goes through gh_pages, counted against the issue's own `comments` (M1-253)
         return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True, timeout=300).stdout
-
     try:
         issue = json.loads(gh([f"repos/{repo}/issues/{number}"]))
         comments = gh_pages.fetch(gh, f"repos/{repo}/issues/{number}/comments", expected=issue["comments"])
@@ -647,8 +548,8 @@ def chain_sources(newest, cutoff):
 
 def _fixed(x, places):
     """x (a Fraction) with the given decimals, rounded half away from zero."""
-    scaled = math.floor(abs(x) * 10**places + Fraction(1, 2))
-    whole, frac = divmod(scaled, 10**places)
+    scaled = math.floor(abs(x) * 10 ** places + Fraction(1, 2))
+    whole, frac = divmod(scaled, 10 ** places)
     return f"{'-' if x < 0 and scaled else ''}{whole}" + (f".{frac:0{places}d}" if places else "")
 
 
@@ -705,7 +606,8 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
                     first = seen[row["session_id"]]  # an identical row posted twice counts once, at its earliest posting
                     first[2] = min(first[2], created)
                 elif row["session_id"] in seen:
-                    errors.append(f"{name}: duplicate session_id {row['session_id']!r} with a different cost (first in {seen[row['session_id']][0]})")
+                    errors.append(f"{name}: duplicate session_id {row['session_id']!r} with a different cost "
+                                  f"(first in {seen[row['session_id']][0]})")
                 else:
                     seen[row["session_id"]] = [name, row["cost_usd"], created, row["role"]]
     for _, cost, created, role in seen.values():
@@ -728,51 +630,22 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     orch = day["orchestrator"] / 24 if orch_rate is None else orch_rate
     raw = math.ceil((per_hour - orch) / worker_rate)
     floor = 1 if spent * 10 < budget * 9 else 0
-    return {
-        "week_start": week_start,
-        "now": now,
-        "resets_at": resets_at,
-        "hours": hours,
-        "counted": counted,
-        "posted": posted,
-        "live": live,
-        "live_lump": live_lump,
-        "live_count": live_count,
-        "spent": spent,
-        "budget": budget,
-        "remaining": remaining,
-        "per_hour": per_hour,
-        "orch": orch,
-        "orch_given": orch_rate is not None,
-        "worker_rate": worker_rate,
-        "orch_24h": day["orchestrator"],
-        "worker_24h": day["worker"],
-        "raw": raw,
-        "floor": floor,
-        "cap": max(floor, min(10, raw)),
-    }, []
+    return {"week_start": week_start, "now": now, "resets_at": resets_at, "hours": hours, "counted": counted, "posted": posted,
+            "live": live, "live_lump": live_lump, "live_count": live_count, "spent": spent, "budget": budget, "remaining": remaining,
+            "per_hour": per_hour, "orch": orch, "orch_given": orch_rate is not None, "worker_rate": worker_rate,
+            "orch_24h": day["orchestrator"], "worker_24h": day["worker"], "raw": raw, "floor": floor,
+            "cap": max(floor, min(10, raw))}, []
 
 
 def _figures(v):
     """The figures of pacing_compute as ordered (name, value) text pairs."""
-    return [
-        ("week_start", _stamp(v["week_start"])),
-        ("now", _stamp(v["now"])),
-        ("resets_at", _stamp(v["resets_at"])),
-        ("hours_to_reset", _money(v["hours"])),
-        ("sessions_counted", str(v["counted"])),
-        ("live_usd", _money(v["live"])),
-        ("spent_usd", _money(v["spent"])),
-        ("weekly_pct", str(math.floor(v["spent"] * 100 / v["budget"]))),
-        ("orchestrator_24h_usd", _money(v["orch_24h"])),
-        ("worker_24h_usd", _money(v["worker_24h"])),
-        ("orchestrator_rate_usd", _money(v["orch"])),
-        ("worker_rate_usd", _money(v["worker_rate"])),
-        ("remaining_usd", _money(v["remaining"])),
-        ("budget_per_hour_usd", _money(v["per_hour"])),
-        ("cap_unclamped", str(v["raw"])),
-        ("cap", str(v["cap"])),
-    ]
+    return [("week_start", _stamp(v["week_start"])), ("now", _stamp(v["now"])), ("resets_at", _stamp(v["resets_at"])),
+            ("hours_to_reset", _money(v["hours"])), ("sessions_counted", str(v["counted"])), ("live_usd", _money(v["live"])),
+            ("spent_usd", _money(v["spent"])), ("weekly_pct", str(math.floor(v["spent"] * 100 / v["budget"]))),
+            ("orchestrator_24h_usd", _money(v["orch_24h"])),
+            ("worker_24h_usd", _money(v["worker_24h"])), ("orchestrator_rate_usd", _money(v["orch"])),
+            ("worker_rate_usd", _money(v["worker_rate"])), ("remaining_usd", _money(v["remaining"])),
+            ("budget_per_hour_usd", _money(v["per_hour"])), ("cap_unclamped", str(v["raw"])), ("cap", str(v["cap"]))]
 
 
 def pacing_figures(*args, **kwargs):
@@ -798,16 +671,14 @@ def pacing_line(v, worker_arg, worker_given):
         why = "the maximum" if v["cap"] == 10 else "weekly below 90 %" if v["floor"] else "weekly at or above 90 %"
         result += f"clamped to **{v['cap']}** ({why})"
     total = (v["orch_24h"] + v["worker_24h"]) / 24
-    return (
-        f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; H = {_fixed(v['hours'], 1)} h. "
-        f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
-        f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {live_words} \u2248 "
-        f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
-        f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
-        f"\u2192 formula cap = ceil(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
-        f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
-        f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n"
-    )
+    return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; H = {_fixed(v['hours'], 1)} h. "
+            f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
+            f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {live_words} \u2248 "
+            f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
+            f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
+            f"\u2192 formula cap = ceil(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
+            f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
+            f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n")
 
 
 LEDGER_FILE = ROOT / "docs/ledger/cost-ledger.txt"  # outside docs/metrics/*.txt: the CSV generator never reads it
@@ -829,7 +700,7 @@ def parse_ledger(text, name):
     a valid time is an error naming the line."""
     groups, errors, current = [], [], None
     for number, line in enumerate(text.splitlines(), 1):
-        if m := GROUP.match(line):
+        if (m := GROUP.match(line)):
             fields = GROUP_FIELDS.match(m.group(1))
             stamp = fields.group(1) if fields else None
             try:
@@ -841,7 +712,7 @@ def parse_ledger(text, name):
             current = [number, stamp, []] if stamp else None
             if current:
                 groups.append(current)
-        elif m := MARKER.match(line):
+        elif (m := MARKER.match(line)):
             if current is None:
                 errors.append(f"{name}:{number}: metrics:{m.group(1)} block outside a ledger group")
             elif m.group(1) != "session":
@@ -881,7 +752,8 @@ def _csv_text(columns, rows):
 
 
 def ledger_add_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py ledger-add", description=LEDGER_ADD_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py ledger-add", description=LEDGER_ADD_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("comments", nargs="+", metavar="COMMENTS_JSON", help="saved gh api comment lists")
     ap.add_argument("--ledger", metavar="FILE", default=str(LEDGER_FILE), help="the ledger to append to (default docs/ledger/cost-ledger.txt)")
     args = ap.parse_args(argv)
@@ -911,7 +783,6 @@ def ledger_add_main(argv):
             return (_instant(str(item[1].get("created_at", "")).replace("Z", "+00:00"), "created_at"), str(item[1].get("id", "")))
         except ValueError:
             return (datetime.datetime.min.replace(tzinfo=datetime.UTC), str(item[1].get("id", "")))
-
     out, added, skipped = [], 0, 0
     for path, c in sorted(found, key=posted):
         body = c.get("body") or ""
@@ -929,7 +800,8 @@ def ledger_add_main(argv):
         for row in rows:
             sid, cost = row["session_id"], row["cost_usd"]
             if not sid or not cost:
-                errors.append(f"{name}: session {sid or '?'} has no {'session_id' if not sid else 'cost_usd'} (never estimated, never zero)")
+                errors.append(f"{name}: session {sid or '?'} has no {'session_id' if not sid else 'cost_usd'} "
+                              f"(never estimated, never zero)")
             elif sid in known and known[sid][0] == cost:
                 skipped += 1
             elif sid in known:
@@ -939,10 +811,8 @@ def ledger_add_main(argv):
                 new.append(row)
         if new:
             cid = re.sub(r"[^A-Za-z0-9_.-]", "", str(c.get("id", "")))
-            out.append(
-                f"# ledger-group: created_at={_stamp(created)}" + (f" comment={cid}" if cid else "") + "\n"
-                "# metrics:session\n" + _csv_text(SESSION_ROW_COLUMNS, new) + "\n"
-            )
+            out.append(f"# ledger-group: created_at={_stamp(created)}" + (f" comment={cid}" if cid else "") + "\n"
+                       "# metrics:session\n" + _csv_text(SESSION_ROW_COLUMNS, new) + "\n")
             added += len(new)
     if errors:
         print("\n".join(errors), file=sys.stderr)
@@ -966,8 +836,10 @@ def _pointer_issue():
 
 
 def pacing_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON", help="saved gh api comment lists; none: read the state-issue chain with gh api")
+    ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
+                    help="saved gh api comment lists; none: read the state-issue chain with gh api")
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
     ap.add_argument("--ledger", metavar="FILE", help="the cost ledger to read first (default with no saved files: docs/ledger/cost-ledger.txt)")
     ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
@@ -981,7 +853,8 @@ def pacing_main(argv):
     ap.add_argument("--line", action="store_true", help="print the one-line pacing text of the state issue instead of the figures")
     args = ap.parse_args(argv)
     if args.orchestrator_rate is None and MONEY.match(args.live_usd) and Fraction(args.live_usd) > 0:
-        ap.error("--live-usd needs --orchestrator-rate: a lump of live cost has no role, so it cannot be part of the derived O (or use --live-json)")
+        ap.error("--live-usd needs --orchestrator-rate: a lump of live cost has no role, so it cannot be part of the derived O "
+                 "(or use --live-json)")
     worker_arg = args.worker_rate or DEFAULT_WORKER_RATE
     try:
         orch = None if args.orchestrator_rate is None else _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False)
@@ -995,24 +868,14 @@ def pacing_main(argv):
             return 1
         chain = []
         if not args.comments:
-            chain, chain_errors = chain_sources(
-                _pointer_issue() if args.state_issue is None else args.state_issue, min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24))
-            )
+            chain, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
+                                                min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
             if chain_errors:
                 print("\n".join(chain_errors), file=sys.stderr)
                 return 1
         v, errors = pacing_compute(
-            args.comments,
-            resets,
-            now,
-            _fraction(args.budget, "--budget"),
-            orch,
-            _fraction(worker_arg, "--worker-rate"),
-            _fraction(args.live_usd, "--live-usd", positive=False),
-            live_sessions,
-            chain,
-            ledger,
-        )
+            args.comments, resets, now, _fraction(args.budget, "--budget"), orch, _fraction(worker_arg, "--worker-rate"),
+            _fraction(args.live_usd, "--live-usd", positive=False), live_sessions, chain, ledger)
     except ValueError as e:
         v, errors = None, [str(e)]
     if errors:
@@ -1042,9 +905,11 @@ A usage field that is missing or not a number is an error naming it. A session w
 every figure zero) is an error: write no row. A served model that is not the configured one is noted on stderr (a bare
 family alias such as opus pins no version, so only a change of family is seen then); log the model-fallback incident row
 (6.3) yourself. The row is checked by the same parser that reads it back, then printed; on any error nothing is printed (exit 1)."""
-SESSION_ROW_COLUMNS = SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"] + HANDOVER_COLUMNS  # the 6.1 order
+SESSION_ROW_COLUMNS = (SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"]
+                       + HANDOVER_COLUMNS)  # the 6.1 order
 HANDOVER_LINE = re.compile(r"^handover-metrics:[ \t]*(.*?)[ \t]*$")
-HANDOVER_KEYS = (("first_checkin_pct", "context_pct_first_checkin"), ("handover_pct", "context_pct_handover"), ("checkin_turns", "checkin_turns"))
+HANDOVER_KEYS = (("first_checkin_pct", "context_pct_first_checkin"), ("handover_pct", "context_pct_handover"),
+                 ("checkin_turns", "checkin_turns"))
 
 
 def handover_figures(text):
@@ -1058,10 +923,8 @@ def handover_figures(text):
         elif not fenced and (m := HANDOVER_LINE.match(line)):
             found.append(m.group(1))
     if not found:
-        return None, (
-            "the handover comment has no `handover-metrics:` line (first_checkin_pct=N handover_pct=N checkin_turns=N), "
-            "on a line of its own, no bullet, indent or backticks"
-        )
+        return None, ("the handover comment has no `handover-metrics:` line (first_checkin_pct=N handover_pct=N checkin_turns=N), "
+                      "on a line of its own, no bullet, indent or backticks")
     if len(set(found)) > 1:
         return None, "the handover comment has two different `handover-metrics:` lines"
     parts = found[0].split()
@@ -1070,8 +933,6 @@ def handover_figures(text):
     if [k for k, _, _ in pairs] != want or any(not v for _, _, v in pairs):
         return None, f"the handover-metrics line must be exactly {' '.join(k + '=N' for k in want)} (N a figure or unknown), in that order"
     return {col: ("" if v == "unknown" else v) for (_, col), (_, _, v) in zip(HANDOVER_KEYS, pairs, strict=True)}, None
-
-
 USAGE_FIELDS = {  # column -> accepted usage names, the first being the canonical one
     "cost_usd": ("cost_usd", "total_cost_usd"),
     "input_tokens": ("input_tokens",),
@@ -1134,20 +995,11 @@ def session_row(reply, meta):
         notes.append(f"note: served model {served!r} is not the configured {configured!r}: log a model-fallback incident row")
     context = body.get("session_context")
     effort = meta.get("effort") or (context.get("effort_level") if isinstance(context, dict) else "")
-    row = {
-        "date": meta["date"],
-        "batch": meta["batch"],
-        "pr": meta.get("pr", ""),
-        "tasks": meta.get("tasks", ""),
-        "role": meta["role"],
-        "session_id": session_id,
-        "model": served,
-        "effort": effort if isinstance(effort, str) else "",
-        "env": meta.get("env", ""),
-        "result": meta["result"],
-        **figures,
-        **{k: meta.get(k, "") for k in ("handoffs", "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS)},
-    }
+    row = {"date": meta["date"], "batch": meta["batch"], "pr": meta.get("pr", ""), "tasks": meta.get("tasks", ""),
+           "role": meta["role"], "session_id": session_id, "model": served,
+           "effort": effort if isinstance(effort, str) else "", "env": meta.get("env", ""), "result": meta["result"],
+           **figures, **{k: meta.get(k, "") for k in ("handoffs", "verify_fails_before_push", "ci_red_runs",
+                                                         "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS)}}
     columns = SESSION_ROW_COLUMNS
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
@@ -1161,7 +1013,8 @@ def session_row(reply, meta):
 
 
 def session_row_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py session-row", description=SESSION_ROW_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py session-row", description=SESSION_ROW_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("reply", metavar="REPLY_JSON", help="the saved get_session reply")
     ap.add_argument("--date", required=True, help="YYYY-MM-DD")
     ap.add_argument("--batch", required=True)
@@ -1176,20 +1029,14 @@ def session_row_main(argv):
     ap.add_argument("--ci-red-runs", dest="ci_red_runs", default="")
     ap.add_argument("--post-cap-commits", default="")
     ap.add_argument("--owner-interventions", default="")
-    ap.add_argument(
-        "--context-pct-first-checkin",
-        dest="context_pct_first_checkin",
-        default="",
-        help="an orchestrator's context %% at its first check-in (0 to 100, one decimal at most)",
-    )
-    ap.add_argument("--context-pct-handover", dest="context_pct_handover", default="", help="an orchestrator's context %% at its handover")
+    ap.add_argument("--context-pct-first-checkin", dest="context_pct_first_checkin", default="",
+                    help="an orchestrator's context %% at its first check-in (0 to 100, one decimal at most)")
+    ap.add_argument("--context-pct-handover", dest="context_pct_handover", default="",
+                    help="an orchestrator's context %% at its handover")
     ap.add_argument("--checkin-turns", dest="checkin_turns", default="", help="an orchestrator's check-in turns")
-    ap.add_argument(
-        "--handover-comment",
-        metavar="FILE",
-        default="",
-        help="the saved handover comment: its handover-metrics line fills the three figures above (an argument wins)",
-    )
+    ap.add_argument("--handover-comment", metavar="FILE", default="",
+                    help="the saved handover comment: its handover-metrics line fills the three figures above "
+                         "(an argument wins)")
     args = ap.parse_args(argv)
     meta = vars(args)
     if args.handover_comment:
@@ -1250,7 +1097,8 @@ GAP_FLAG = 15  # points
 
 
 def reading_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py reading", description=READING_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py reading", description=READING_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--percent", required=True)
     ap.add_argument("--spent", required=True)
     ap.add_argument("--resets-at", required=True)
@@ -1308,20 +1156,22 @@ def calibrate_report(readings, budget, resets):
     fits = sorted(Fraction(spent * 100, percent) for _, percent, spent in readings)
     middle = len(fits) // 2
     median = fits[middle] if len(fits) % 2 else (fits[middle - 1] + fits[middle]) / 2
-    lines = [f"resets_at: {_stamp(resets)}", f"budget_usd: {budget}", f"readings: {len(readings)}", f"fitted_budget_usd: {math.floor(median + Fraction(1, 2))}"]
+    lines = [f"resets_at: {_stamp(resets)}", f"budget_usd: {budget}", f"readings: {len(readings)}",
+             f"fitted_budget_usd: {math.floor(median + Fraction(1, 2))}"]
     for read_at, percent, spent in readings:
         share = spent * 100 / budget
         gap = abs(percent - share)
-        lines.append(
-            f"{read_at} percent={percent} spent_usd={_money(spent)} spent_pct={_truncated(share)} "
-            f"fitted_usd={math.floor(Fraction(spent * 100, percent) + Fraction(1, 2))} gap_points={_truncated(gap)}" + (" FLAG" if gap >= GAP_FLAG else "")
-        )
+        lines.append(f"{read_at} percent={percent} spent_usd={_money(spent)} spent_pct={_truncated(share)} "
+                     f"fitted_usd={math.floor(Fraction(spent * 100, percent) + Fraction(1, 2))} gap_points={_truncated(gap)}"
+                     + (" FLAG" if gap >= GAP_FLAG else ""))
     return "\n".join(lines) + "\n"
 
 
 def calibrate_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py calibrate", description=CALIBRATE_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON", help="saved gh api comment lists; none: read the state-issue chain with gh api")
+    ap = argparse.ArgumentParser(prog="agent_metrics.py calibrate", description=CALIBRATE_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
+                    help="saved gh api comment lists; none: read the state-issue chain with gh api")
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
     ap.add_argument("--resets-at", required=True, help="the resetsAt of the window to calibrate (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="the current B in whole dollars (docs/DECISIONS.md PC2), used for every gap")
@@ -1332,7 +1182,8 @@ def calibrate_main(argv):
         resets = _instant(args.resets_at, "--resets-at")
         sources = [(path, _load_comments(path)) for path in args.comments]
         if not args.comments:
-            sources, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue, resets - datetime.timedelta(days=7))
+            sources, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
+                                                  resets - datetime.timedelta(days=7))
             if chain_errors:
                 raise ValueError("\n".join(chain_errors))
         readings, errors = calibrate_readings(sources, resets)
@@ -1406,12 +1257,12 @@ def _load_replies(path):
 
 
 def unrowed_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py unrowed", description=UNROWED_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py unrowed", description=UNROWED_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("replies", nargs="*", metavar="REPLY_JSON", help="saved get_session replies")
     ap.add_argument("--ledger", action="append", metavar="FILE", help="a metrics file (repeatable; default docs/metrics/*.txt)")
-    ap.add_argument(
-        "--comments", action="append", metavar="COMMENTS_JSON", help="a saved gh api comment list (repeatable); none: read the state-issue chain with gh api"
-    )
+    ap.add_argument("--comments", action="append", metavar="COMMENTS_JSON",
+                    help="a saved gh api comment list (repeatable); none: read the state-issue chain with gh api")
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
     ap.add_argument("--now", help="the current time, for --since (epoch seconds or ISO 8601 with a zone; default: the clock)")
     ap.add_argument("--since", help="the chain stops at the first issue whose comments are all older (default: 7 days before --now)")
@@ -1532,10 +1383,7 @@ def digest_lines(rows, week):
     owner = sum(int(r["owner_interventions"]) for r in sessions if r.get("owner_interventions"))
     reviews = [r for r in rows if r.get("row_type") == "review"]
     counts = {f: sum(int(r[f]) for r in reviews if r.get(f)) for f in REVIEW_COUNTS}
-
-    def by_cost(d):
-        return dict(sorted(d.items(), key=lambda kv: (-kv[1], str(kv[0]))))
-
+    by_cost = lambda d: dict(sorted(d.items(), key=lambda kv: (-kv[1], str(kv[0]))))  # noqa: E731  # justified: one-line sort key
     cap = "over the cap" if total > WEEK_CAP else "within the cap"
     return [
         f"Weekly ops digest {week} (rows dated {monday.isoformat()} to {(monday + datetime.timedelta(6)).isoformat()})",
