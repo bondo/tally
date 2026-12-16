@@ -18,7 +18,8 @@ Every wake, in this order. Each step names the section to read when you need its
 you do not remember.
 
 1. Usage read, first (§7.7.1): `get_session` on your own session, read `external_metadata.rate_limit_info`
-   (`status` and `rateLimitType` together), set the state's `Usage:` line. A 5-hour warning means start no
+   (`status` and `rateLimitType` together), set the state's `Usage:` line. Save it to a file and run `python3 -I scripts/usage_gate.py FILE --state BODY`: it prints the `Usage:` line, throttle stage, action
+   (continue, hold, pause, stay paused, resume), the extra check-in time, the reminder time and a `state_body.py apply` edit; the rules below are what it implements. A 5-hour warning means start no
    new worker and no review round, let the running ones finish their step, and set one extra check-in about
    10 minutes out if none is pending; an unknown or missing `rateLimitType` counts as 5-hour. Pause (§7.7.2)
    when a limit is reached or the second look still shows a 5-hour warning. For a reached `seven_day` limit

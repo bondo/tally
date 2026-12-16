@@ -171,7 +171,7 @@ class TestStateAware(unittest.TestCase):
     def test_state_without_a_block_is_an_error(self):
         code, out, err = decide(info(), state="no block here\n")
         self.assertEqual((code, out), (1, ""))
-        self.assertIn("state", err)
+        self.assertIn("json block", err)
 
 
 class TestBadInput(unittest.TestCase):
