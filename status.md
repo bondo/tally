@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 295/302 (97%) | 7 |
-| M2 | Inventory lists | 103/156 (66%) | 53 |
+| M2 | Inventory lists | 104/156 (66%) | 52 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -451,7 +451,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 103/156 done (66%), 53 open.
+**Progress:** 104/156 done (66%), 52 open.
 
 ### Tasks
 
@@ -528,7 +528,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-34.1 | Share and stop sharing&#58; view model and the open list's household and creator state (VIS-02, VIS-0… | done | M2-30.2 | implementer |  |
 | M2-35 | Offline banner (SYNC-01, OQ-14; wireframe 06) | done | M2-31 | implementer |  |
 | M2-35.1 | Offline banner 2&#58; keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06) | ready | M2-35 | implementer |  |
-| M2-35.2 | Offline banner 3&#58; the open-list banner through MainActivity (SYNC-01) | ready | M2-35 | implementer |  |
+| M2-35.2 | Offline banner 3&#58; the open-list banner through MainActivity (SYNC-01) | in progress | M2-35 | implementer | [#980](https://github.com/bondo/tally/issues/980) |
 | M2-50 | Flow tests 1&#58; &#58;core&#58;testing-android, the Firebase emulator REST helpers shared by both androidTes… | done | none | implementer |  |
 | M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | done | M2-50 | implementer |  |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | done | none | implementer |  |
@@ -599,7 +599,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
-| M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | ready | none | implementer |  |
+| M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | in progress | none | implementer | [#979](https://github.com/bondo/tally/issues/979) |
 | M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | blocked | M2-94.1, M2-94.2 | implementer |  |
 | M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | ready | M2-94.1 | implementer |  |
 | M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | blocked | M2-94.4 | implementer |  |
@@ -608,7 +608,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-86 | Tooling&#58; session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in … | done | none | implementer |  |
 | M2-96 | Lists order choice, part 1&#58; domain ordering, device preference and view model (no UI) | done | M2-29 | implementer |  |
-| M2-96.2 | Lists screen&#58; the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests… | in progress | M2-96 | implementer | [#969](https://github.com/bondo/tally/issues/969) |
+| M2-96.2 | Lists screen&#58; the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests… | done | M2-96 | implementer |  |
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-89 | Screen callbacks without no-op defaults, and an architecture test that rejects &#96;on...&#58; () -&gt; Unit … | done | M2-88 | implementer |  |
@@ -625,7 +625,7 @@ flowchart LR
     n2["M2-20.4.2 Data: items 2, after a denied item w… (in progress)"]:::progress
     n3["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n4["M2-35.1 Offline banner 2: keep the bar until th… (ready)"]:::ready
-    n5["M2-35.2 Offline banner 3: the open-list banner … (ready)"]:::ready
+    n5["M2-35.2 Offline banner 3: the open-list banner … (in progress)"]:::progress
     n6["M2-50.1 Flow tests 1d: sign-up smoke through … (ready)"]:::ready
     n7["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
     n8["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
@@ -667,12 +667,11 @@ flowchart LR
     n44["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n45["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n46["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n47["M2-94.2 OrderHold: a pure state machine that h… (ready)"]:::ready
+    n47["M2-94.2 OrderHold: a pure state machine that h… (in progress)"]:::progress
     n48["M2-94.3 Lists screen holds its order through th… (blocked)"]:::blocked
     n49["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
     n50["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
     n51["M2-94.6 Open list holds its order through the o… (blocked)"]:::blocked
-    n52["M2-96.2 Lists screen: the sort menu in the top… (in progress)"]:::progress
     n22 --> n1
     n22 --> n3
     n6 --> n7
@@ -802,7 +801,6 @@ flowchart LR
     n49 --> n46
     n50 --> n46
     n51 --> n46
-    n52 --> n46
     n47 --> n48
     n49 --> n50
     n48 --> n51
@@ -989,4 +987,5 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#971](https://github.com/bondo/tally/issues/971): M1-239&#58; usage_gate.py prints the 7.7.1 decision
 - **task** M1-FU: waits on M1-240, M1-237, M1-238 +1
