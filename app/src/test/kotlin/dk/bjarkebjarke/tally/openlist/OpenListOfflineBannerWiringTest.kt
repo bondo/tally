@@ -1,0 +1,243 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.google.firebase.FirebaseApp
+import dagger.hilt.android.testing.BindValue
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.android.testing.UninstallModules
+import dk.bjarkebjarke.tally.MainActivity
+import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.ProfileRepository
+import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
+import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
+import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.list.Items
+import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSortStore
+import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.session.Authentication
+import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
+import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
+import dk.bjarkebjarke.tally.domain.session.SessionState
+import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
+import dk.bjarkebjarke.tally.domain.start.NameState
+import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.household.HouseholdModule
+import dk.bjarkebjarke.tally.list.ListModule
+import dk.bjarkebjarke.tally.session.SessionModule
+import dk.bjarkebjarke.tally.start.GateModule
+import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
+import dk.bjarkebjarke.tally.testing.FakeAuthentication
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeEmailVerification
+import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
+import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeItems
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakeListSortStore
+import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeLocalUserData
+import dk.bjarkebjarke.tally.testing.FakeNameState
+import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
+import dk.bjarkebjarke.tally.testing.FakeSessionState
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.time.Instant
+
+/** The household reads of the delete-account step, which this test never reaches: nobody is signed in to them. */
+private object SignedOutStart : HouseholdStart {
+    override fun signedInUid(): String? = null
+
+    override suspend fun read(uid: String): HouseholdFacts? = null
+
+    override suspend fun clear(uid: String) = false
+
+    override suspend fun deleteOwnMember(
+        uid: String,
+        householdId: String,
+    ) = false
+
+    override suspend fun deleteRemovedMarkers(
+        uid: String,
+        householdId: String,
+    ) = false
+
+    override suspend fun cleanUpDeleted(
+        uid: String,
+        householdId: String,
+    ) = false
+
+    override suspend fun unshareOwnLists(
+        uid: String,
+        householdId: String,
+    ) = false
+}
+
+/**
+ * M2-35.2 (SYNC-01): the real activity hands the connectivity state to the open list's route. Offline, the opened list
+ * shows the offline banner; online it does not. Deleting `offline = offline` at the route call in MainActivity fails
+ * the offline test.
+ */
+@HiltAndroidTest
+@UninstallModules(
+    SessionModule::class,
+    GateModule::class,
+    ConnectivityModule::class,
+    HouseholdModule::class,
+    ListModule::class,
+)
+@RunWith(RobolectricTestRunner::class)
+@Config(application = HiltTestApplication::class, qualifiers = "en")
+class OpenListOfflineBannerWiringTest {
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    /** TallyApplication starts Firebase in the app; the Hilt test application does not (AppGraphTest does the same). */
+    @get:Rule(order = 1)
+    val firebase =
+        object : ExternalResource() {
+            override fun before() {
+                FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
+            }
+        }
+
+    @get:Rule(order = 2)
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val fakeConnectivity = FakeConnectivity(online = false)
+    private val fakeLists = FakeLists("sam", "h1")
+    private val fakeItems = FakeItems("sam")
+
+    init {
+        val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
+        fakeLists.seed(list)
+        fakeItems.seed(list)
+    }
+
+    @BindValue @JvmField
+    val session: SessionState = FakeSessionState(signedIn = true)
+
+    @BindValue @JvmField
+    val connectivity: Connectivity = fakeConnectivity
+
+    @BindValue @JvmField
+    val connectivityUpdates: ConnectivityUpdates = fakeConnectivity
+
+    @BindValue @JvmField
+    val lists: Lists = fakeLists
+
+    @BindValue @JvmField
+    val items: Items = fakeItems
+
+    @BindValue @JvmField
+    val lastOpened: LastOpenedStore = FakeLastOpenedStore()
+
+    @BindValue @JvmField
+    val listSort: ListSortStore = FakeListSortStore()
+
+    @BindValue @JvmField
+    val membership: CurrentMembership = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
+
+    @BindValue @JvmField
+    val details: HouseholdDetails = FakeHouseholdDetails()
+
+    @BindValue @JvmField
+    val households: Households = FakeHouseholds()
+
+    @BindValue @JvmField
+    val householdStart: HouseholdStart = SignedOutStart
+
+    @BindValue @JvmField
+    val credentials: GoogleCredentials = FakeGoogleCredentials()
+
+    @BindValue @JvmField
+    val passwordAuthentication: PasswordAuthentication = FakePasswordAuthentication()
+
+    @BindValue @JvmField
+    val secondFactorResolver: SecondFactorResolver = FakeSecondFactorResolver()
+
+    @BindValue @JvmField
+    val authentication: Authentication = FakeAuthentication()
+
+    @BindValue @JvmField
+    val update: UpdateGate = UpdateGate { flowOf(false) }
+
+    @BindValue @JvmField
+    val email: EmailVerification = FakeEmailVerification()
+
+    @BindValue @JvmField
+    val name: NameState = FakeNameState()
+
+    @BindValue @JvmField
+    val profiles: ProfileRepository = FakeProfileRepository()
+
+    @BindValue @JvmField
+    val notices: HouseholdNotices = FakeHouseholdNotices()
+
+    @BindValue @JvmField
+    val firestoreSession: FirestoreSession = FirestoreSession()
+
+    @BindValue @JvmField
+    val accountProfiles: AccountProfiles = FakeAccountProfiles(AccountProfile("Sam Jensen", "sam@example.com"))
+
+    @BindValue @JvmField
+    val userData: LocalUserData = FakeLocalUserData()
+
+    private fun openTheList() {
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodesWithText("Indkøb").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Indkøb").performClick()
+    }
+
+    private fun bannerCount() = compose.onAllNodesWithText(BANNER).fetchSemanticsNodes().size
+
+    @Test
+    fun theOpenedListShowsTheOfflineBannerWhileThePhoneIsOffline() {
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Indkøb").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(TIMEOUT_MS) { bannerCount() > 0 }
+    }
+
+    @Test
+    fun theOpenedListShowsNoBannerOnline() {
+        fakeConnectivity.online = true
+        openTheList()
+        compose.waitForIdle()
+        check(bannerCount() == 0) { "banner shown online" }
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 5_000L
+        const val BANNER = "Offline: changes are sent when you are online again"
+    }
+}
