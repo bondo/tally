@@ -1,11 +1,14 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,9 +19,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -395,5 +401,88 @@ class OpenListRouteTest {
         show()
         compose.waitForIdle()
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+    }
+
+    // trace: M2-33 ITEM-03.1 SYNC-02.3
+    @Test
+    fun removeFromTheEditSheetShowsUndoAndUndoBringsTheItemBack() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Remove").performClick()
+        compose.waitForIdle()
+        names() shouldBe emptyList()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(60_000) // it stays until acted on
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+        names() shouldBe listOf("Milk")
+        compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
+    }
+
+    @Test
+    fun anItemRemovedByAnotherMemberIsToldInTheSnackbar() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved))
+        compose.waitForIdle()
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFullListIsToldInTheSnackbar() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
+        compose.waitForIdle()
+        compose.onNodeWithText("This list is full").assertIsDisplayed()
+    }
+
+    @Test
+    fun anAccessLostDenialLeavesTheList() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        compose.waitForIdle()
+        backs shouldBe 1
+    }
+
+    @Test
+    fun dismissingTheUndoSnackbarClearsItWithoutRestoring() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Remove").performClick()
+        compose.waitForIdle()
+        // the Material label carries direction marks around its text
+        compose.onNode(hasContentDescription("Dismiss", substring = true), useUnmergedTree = true).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
+        names() shouldBe emptyList()
+    }
+
+    // trace: M2-33 ITEM-03.1
+    @Test
+    fun aShareMessageShowsOverAPendingUndoWithoutDroppingIt() {
+        val host = SnackbarHostState()
+        val removed = OpenListNotice.Removed(item("1", "Milk"))
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListScreenNoOps(OpenListUiState.Loading, notice = removed, snackbar = host)
+                LaunchedEffect(Unit) { host.showSnackbar("This needs a connection") }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsUiState
+import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
 import dk.bjarkebjarke.tally.openlist.ShareKind
@@ -24,7 +25,8 @@ fun HomeScreenNoOps(
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
-) = HomeScreen(onCreateList, onOpenList, onHousehold, modifier, state, avatarInitial, onAccount)
+    onListNotice: (() -> Unit)? = null,
+) = HomeScreen(onCreateList, onOpenList, onHousehold, modifier, state, avatarInitial, onAccount, onListNotice)
 
 @Composable
 fun OpenListScreenNoOps(
@@ -38,8 +40,11 @@ fun OpenListScreenNoOps(
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
     onShare: (ShareKind, String) -> Unit = { _, _ -> },
+    onUndo: () -> Unit = {},
+    onDismissNotice: () -> Unit = {},
     offline: Boolean = false,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    notice: OpenListNotice? = null,
 ) = OpenListScreen(
     state,
     onBack,
@@ -50,9 +55,12 @@ fun OpenListScreenNoOps(
     onRename,
     onDelete,
     onShare,
+    onUndo,
+    onDismissNotice,
     modifier,
     offline,
     snackbar,
+    notice,
 )
 
 @Composable

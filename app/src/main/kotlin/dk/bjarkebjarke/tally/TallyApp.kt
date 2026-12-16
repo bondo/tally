@@ -62,6 +62,7 @@ fun TallyApp(
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+    onListNotice: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it.
@@ -89,6 +90,7 @@ fun TallyApp(
         onCreateList = onCreateList,
         createList = createList,
         openList = openList,
+        onListNotice = onListNotice,
     )
 }
 
@@ -126,6 +128,7 @@ fun TallyApp(
     finishActions: DeleteAccountActions = NoDeleteAccountActions,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+    onListNotice: (() -> Unit)? = null,
 ) {
     // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
     // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
@@ -147,9 +150,8 @@ fun TallyApp(
                 }
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 val backStack = backStackOf(state.route, account != null, opened, openedList, invite)
-                if (state.transferFirst && state.route is StartStep.Home) {
-                    TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
-                }
+                val transfer = state.transferFirst && state.route is StartStep.Home
+                if (transfer) TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
                 NavDisplay(
                     backStack = backStack,
                     onBack = {
@@ -177,6 +179,7 @@ fun TallyApp(
                                     onHousehold = { opened = Opened.Household },
                                     avatarInitial = avatarInitial(),
                                     onAccount = account?.let { { opened = Opened.Account } },
+                                    onListNotice = onListNotice,
                                 )
                                 createList { id -> openedList = id }
                             }

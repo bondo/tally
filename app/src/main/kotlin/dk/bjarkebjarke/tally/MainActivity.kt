@@ -36,6 +36,7 @@ import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.DeleteListRoute
 import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
+import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
@@ -112,6 +113,13 @@ class MainActivity : ComponentActivity() {
         pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
     }
 
+    private fun cleanUpWhenSignedOut() {
+        lifecycleScope.launch {
+            start.uiState.first { it is StartUiState.Ready }
+            signedOutCleanup.start()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
@@ -127,10 +135,7 @@ class MainActivity : ComponentActivity() {
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
         // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
         // sign-out, and then reads again on the new instance once that clear has ended (#407).
-        lifecycleScope.launch {
-            start.uiState.first { it is StartUiState.Ready }
-            signedOutCleanup.start()
-        }
+        cleanUpWhenSignedOut()
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
@@ -139,6 +144,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val offline by offlineBannerModel.offline.collectAsStateWithLifecycle()
+            val listNotice by openListModel.notice.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
@@ -146,6 +152,7 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 onCreateList = createListModel::open,
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
+                onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
                 openList = { id, onBack -> OpenListContent(id, onBack, offline) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },

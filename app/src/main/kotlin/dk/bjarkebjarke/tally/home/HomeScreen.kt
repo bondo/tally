@@ -23,10 +23,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -46,6 +49,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.account.SnackbarMessage
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -72,10 +76,14 @@ fun HomeScreen(
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
+    onListNotice: (() -> Unit)? = null,
 ) {
     val accountDescription = stringResource(R.string.account_open)
+    val snackbar = remember { SnackbarHostState() }
+    SnackbarMessage(snackbar, onListNotice != null, R.string.open_list_gone) { onListNotice?.invoke() }
     Scaffold(
         modifier.testTag(HOME_TAG),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },

@@ -23,7 +23,7 @@ import java.time.Instant
 
 /**
  * M2-32.5 goldens of the add sheets and the edit sheet over the open list: the collection add sheet with a year
- * error (wireframe 07), the plain add sheet (23) and the edit sheet (08, without Remove), in light and dark in English
+ * error (wireframe 07), the plain add sheet (23) and the edit sheet (08), in light and dark in English
  * and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -143,7 +143,7 @@ class ItemSheetScreenshotTest {
     private fun EditSheet() =
         EditItemSheet(
             EditItemSheetState(fields(ListKind.COLLECTION, ItemSheetText("Star", "1985", "2015")), have = true),
-            EditItemSheetActions({}, {}, {}, {}, {}, {}),
+            EditItemSheetActions({}, {}, {}, {}, {}, {}, {}),
         )
 
     private fun list(kind: ListKind) =

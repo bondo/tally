@@ -1,0 +1,61 @@
+package dk.bjarkebjarke.tally.openlist
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.stringResource
+import dk.bjarkebjarke.tally.R
+
+/**
+ * [notice] as a snackbar of [snackbar] (wireframe 09, ITEM-03.1, SYNC-02). A removed item stays with its Undo until
+ * acted on or dismissed (OQ-39); the other messages go by themselves. [onDismiss] clears the notice once it is over.
+ * A [OpenListNotice.ListGone] is shown by the home the screen leaves to, not here.
+ */
+@Composable
+internal fun NoticeSnackbar(
+    snackbar: SnackbarHostState,
+    notice: OpenListNotice?,
+    onUndo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val text =
+        when (notice) {
+            is OpenListNotice.Removed -> stringResource(R.string.open_list_item_removed, notice.item.name)
+            OpenListNotice.ItemRemoved -> stringResource(R.string.open_list_item_gone)
+            OpenListNotice.ListFull -> stringResource(R.string.item_sheet_full)
+            OpenListNotice.ListGone, null -> null
+        }
+    val undo = stringResource(R.string.open_list_undo)
+    val undone by rememberUpdatedState(onUndo)
+    val dismissed by rememberUpdatedState(onDismiss)
+    LaunchedEffect(notice, text) {
+        if (text == null) return@LaunchedEffect
+        val removed = notice is OpenListNotice.Removed
+        val result =
+            snackbar.showSnackbar(
+                text,
+                if (removed) undo else null,
+                withDismissAction = removed,
+                duration = if (removed) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+            )
+        if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
+    }
+}
+
+/** The open list's two snackbar hosts: [shared], for the share messages, and [notices], for [NoticeSnackbar]. */
+@Composable
+internal fun SnackbarHosts(
+    shared: SnackbarHostState,
+    notices: SnackbarHostState,
+) {
+    Column {
+        SnackbarHost(shared)
+        SnackbarHost(notices)
+    }
+}
