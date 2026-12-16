@@ -627,6 +627,81 @@ class FollowUpTest(unittest.TestCase):
         self.assertEqual(notes, {"M0-FU": "open follow-ups: 1 (blocker 0, major 0, minor 1, nit 0)"})
 
 
+def batch(tid, issues, milestone="M0", **kw):
+    """A burn-down batch row (title names its issues, as docs/tasks.toml's M1-FU batch rows do)."""
+    nums = ", ".join(f"#{n}" for n in issues)
+    return task(tid, milestone, **kw).replace(f'title = "t {tid}"', f'title = "{milestone}-FU batch: thing ({nums})"')
+
+
+class BatchOrderTest(unittest.TestCase):
+    """M1-256 (TO3): ready lists the burn-down batches oldest and most severe first and says when two run."""
+
+    PARENT = task("M0-05", status="done")  # derived batch ids need their parent row, directly above them
+
+    def rows(self, text):
+        return self.PARENT + text + task("M0-FU")  # the CLI wants the burn-down row, which a batch title's "M0-FU" hides from run_cli
+
+    def run_ready(self, text, items=(), *args):
+        return CliTest().run_fu(self.rows(text), list(items), *args, "ready")
+
+    def ids(self, out):
+        return [ln.split()[0] for ln in out.splitlines() if ln.startswith("M0-")]
+
+    def test_most_severe_batch_first_then_oldest_issue(self):
+        text = (task("M0-01") + batch("M0-05.1", [30]) + batch("M0-05.2", [40, 41]) + batch("M0-05.3", [20]))
+        items = [fu_issue(30, "nit"), fu_issue(40, "nit"), fu_issue(41, "major"), fu_issue(20, "nit")]
+        code, out, _ = self.run_ready(text, items)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.ids(out), ["M0-01", "M0-05.2", "M0-05.3", "M0-05.1"])  # M0-01 is no batch: its place stays
+
+    def test_equal_severity_goes_by_oldest_issue_number(self):
+        text = batch("M0-05.1", [90]) + batch("M0-05.2", [12, 99]) + batch("M0-05.3", [50])
+        code, out, _ = self.run_ready(text, [fu_issue(90), fu_issue(12), fu_issue(99), fu_issue(50)])
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.3", "M0-05.1"])
+
+    def test_without_followups_file_batches_go_by_oldest_issue(self):
+        text = batch("M0-05.1", [90]) + batch("M0-05.2", [12])
+        code, out, _ = CliTest().run_cli(self.rows(text), "ready")
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.1"])
+
+    def test_issue_with_no_known_severity_sorts_after_known_ones(self):
+        text = batch("M0-05.1", [5]) + batch("M0-05.2", [70])
+        code, out, _ = self.run_ready(text, [fu_issue(70, "nit")])
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.1"])
+
+    def test_says_how_many_batches_run_and_what_starts_next(self):
+        text = batch("M0-05.1", [1]) + batch("M0-05.2", [2]) + batch("M0-05.3", [3])
+        code, out, _ = self.run_cli_claimed(text, "M0-05.1")
+        self.assertEqual(out.splitlines()[-1], "burn-down batches: 1 of 2 running; start M0-05.2 next (TO3)")
+
+    def test_two_running_says_none_starts(self):
+        text = batch("M0-05.1", [1]) + batch("M0-05.2", [2]) + batch("M0-05.3", [3])
+        code, out, _ = self.run_cli_claimed(text, "M0-05.1", "--in-review", "M0-05.2")
+        self.assertEqual(out.splitlines()[-1], "burn-down batches: 2 of 2 running; no batch starts (TO3)")
+
+    def test_nothing_running_and_none_ready(self):
+        text = batch("M0-05.1", [1], status="done")
+        code, out, _ = CliTest().run_cli(self.rows(text), "ready")
+        self.assertNotIn("burn-down batches", out)  # no open batch row, no line
+
+    def test_no_batch_rows_leave_output_unchanged(self):
+        code, out, _ = CliTest().run_cli(task("M0-01"), "ready")
+        self.assertNotIn("burn-down batches", out)
+
+    def test_json_output_stays_a_plain_list_in_batch_order(self):
+        text = batch("M0-05.1", [90]) + batch("M0-05.2", [12])
+        code, out, _ = CliTest().run_cli(self.rows(text), "--json", "ready")
+        self.assertEqual([r["id"] for r in json.loads(out)][:2], ["M0-05.2", "M0-05.1"])
+
+    def test_a_non_batch_title_with_issue_numbers_is_not_reordered(self):
+        text = task("M0-05.1").replace('title = "t M0-05.1"', 'title = "other (#90)"') + batch("M0-05.2", [12])
+        code, out, _ = CliTest().run_cli(self.rows(text), "ready")
+        self.assertEqual(self.ids(out), ["M0-05.1", "M0-05.2"])
+
+    def run_cli_claimed(self, text, claimed, *more):
+        return CliTest().run_cli(self.rows(text), "--claimed", claimed, *more, "ready")
+
+
 class SchemaDocTest(unittest.TestCase):
     """ORCHESTRATION 4.2 lists the statuses the validator accepts, and says what parked means (M1-194)."""
 
