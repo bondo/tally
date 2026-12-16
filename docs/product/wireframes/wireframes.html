@@ -471,7 +471,7 @@ const SCREENS = [
   { id: '02', t: 'Lists, empty', refs: 'LIST-01, VIS-01, OQ-1. First start of a new account. In M1 this is also the home of every signed-in user, without the Create list button (same top bar; flow.md section 1).',
     f: s => `${listsBar(s)}<div class="center"><div class="bubble">${ic('checklist')}</div><div class="t-titleLarge">${s.noListsTitle}</div>
       <div class="t-bodyMedium var">${s.noListsBody}</div></div>${fab(s.createList)}` },
-  { id: '03', t: 'Lists', refs: 'LIST-01, VIS-03, OQ-8 (most recently used first), OQ-9 (progress under the name). Private or shared, and who shared it, on every row.',
+  { id: '03', t: 'Lists', refs: 'LIST-01, VIS-03, OQ-8 (most recently used first by default; a sort icon in the top bar, before the household icon, opens a menu with "Last opened" and "Name", the current one marked, LIST-01.6 and LIST-01.7, issue #966), OQ-9 (progress under the name). Private or shared, and who shared it, on every row.',
     f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${LISTS.map(l => listRow(s, l)).join('')}${fab(s.createList)}</div>` },
   { id: '04', t: 'Create list, name missing', refs: 'LIST-02, list types (owner, 2026-11-16): plain (default) or collection, chosen here and fixed. Empty name: field error, nothing created. Rename (LIST-03) has only the name.',
     f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${LISTS.map(l => listRow(s, l)).join('')}</div>${dialog({

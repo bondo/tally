@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +50,19 @@ object ListModule {
         DataStoreLastOpenedStore(
             lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
                 context.preferencesDataStoreFile("last_opened")
+            },
+        )
+
+    /** The Lists screen's order choice (M2-96): a device setting in a file of its own, kept at sign-out. */
+    @Provides
+    @Singleton
+    fun listSortStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): ListSortStore =
+        DataStoreListSortStore(
+            listSortDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("list_sort")
             },
         )
 }

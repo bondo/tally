@@ -13,6 +13,7 @@ internal data class ItemSheetCallbacks(
     val onAdd: () -> Unit,
     val onSave: () -> Unit,
     val onClose: () -> Unit,
+    val onRemove: () -> Unit,
 )
 
 /** The add or edit item sheet while [sheet] holds one (M2-32; ITEM-01, ITEM-02); nothing is drawn otherwise. */
@@ -55,6 +56,7 @@ internal fun ItemSheetRoute(
                     calls.onHave,
                     calls.onSave,
                     calls.onClose,
+                    calls.onRemove,
                 ),
             )
         }
