@@ -111,6 +111,25 @@ roles:
     effort: medium
     session: subagent, started by the orchestrator per sweep (modes sweep and archive); calls get_session, list_sessions and archive_session itself
     prompt: agents/prompts/session-sweep.md
+  # M1-255 (owner decision 7778294128 item 1 on #910): three more read-only subagents the orchestrator starts with its Agent tool (general-purpose, no agent definition file),
+  # each returning ONE `PROPOSAL:` line; the orchestrator decides, and keeps every merge, approval record, low-risk record and accident answer.
+  # ci-red-check and rules-check weigh evidence against a rule (sonnet); section-lookup only finds a heading and copies a sentence (haiku). The retro moves a role
+  # up when its lines show errors.
+  ci-red-check:
+    model: sonnet
+    effort: medium
+    session: subagent, started by the orchestrator for a red check (whose it is, the next step); reads check runs and job logs with GET calls only
+    prompt: agents/prompts/ci-red-check.md
+  rules-check:
+    model: sonnet
+    effort: medium
+    session: subagent, started by the orchestrator to check a worker's split proposal or a findings comment against the rules (modes split and findings)
+    prompt: agents/prompts/rules-check.md
+  section-lookup:
+    model: haiku
+    effort: medium
+    session: subagent, started by the orchestrator to find the ORCHESTRATION section that governs a situation
+    prompt: agents/prompts/section-lookup.md
   retro:
     model: opus
     effort: high
