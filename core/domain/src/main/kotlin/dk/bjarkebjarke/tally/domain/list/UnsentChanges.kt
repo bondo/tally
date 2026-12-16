@@ -38,12 +38,16 @@ class UnsentChanges {
      * A detached listener keeps a pending write it saw: no later snapshot can report it sent, and the write stays in
      * Firestore's queue (L19). One whose last snapshot had none no longer counts; [clear] forgets all.
      */
-    fun detach(listener: String) {
+    fun detach(listener: String): Boolean {
         synchronized(latest) {
             if (latest[listener] == false) latest.remove(listener)
             publish()
+            return false // stub
         }
     }
+
+    /** Stub: the failing-test step. */
+    fun settle() = Unit
 
     fun clear() {
         synchronized(latest) {

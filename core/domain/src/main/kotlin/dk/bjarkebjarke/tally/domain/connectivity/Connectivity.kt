@@ -39,6 +39,9 @@ fun interface BannerUpdates {
     fun updates(): Flow<BannerState>
 }
 
+/** Stub: the failing-test step. */
+const val WAITING_GRACE_MS = 2_500L
+
 /**
  * The bar stays until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06): offline always shows it, and
  * online it stays while [unsent] says a snapshot had a write not yet sent. A repeated state is not repeated.
@@ -46,8 +49,9 @@ fun interface BannerUpdates {
 fun bannerState(
     online: Flow<Boolean>,
     unsent: Flow<Boolean>,
+    graceMs: Long = WAITING_GRACE_MS,
 ): Flow<BannerState> =
-    combine(online, unsent) { on, waiting ->
+    combine(online, unsent.also { check(graceMs > 0) }) { on, waiting ->
         when {
             !on -> BannerState.Offline
             waiting -> BannerState.Waiting

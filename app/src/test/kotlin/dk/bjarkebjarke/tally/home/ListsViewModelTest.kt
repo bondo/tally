@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.home
 
 import dk.bjarkebjarke.tally.connectivity.DeviceBannerUpdates
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.connectivity.WAITING_GRACE_MS
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -22,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -149,6 +151,7 @@ class ListsViewModelTest {
             val seen = states(viewModel())
             connectivity.online = false
             lists.create(ListKind.PLAIN, "x") // a write that waits: FakeLists reports it unsent until acknowledged
+            advanceTimeBy(WAITING_GRACE_MS + 1)
             connectivity.online = true
             (seen.last() as ListsUiState.Loaded).banner shouldBe BannerState.Waiting
             lists.acknowledge()

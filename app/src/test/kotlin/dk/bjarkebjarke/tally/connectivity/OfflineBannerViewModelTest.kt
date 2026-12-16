@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.connectivity
 
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.connectivity.WAITING_GRACE_MS
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -9,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -65,19 +67,34 @@ class OfflineBannerViewModelTest {
             val seen = mutableListOf<BannerState>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.banner.collect { seen += it } }
             unsent.report("overview", true)
+            advanceTimeBy(WAITING_GRACE_MS + 1)
             connectivity.online = true
             unsent.report("overview", false)
-            seen.last() shouldBe BannerState.None
             seen shouldBe listOf(BannerState.None, BannerState.Offline, BannerState.Waiting, BannerState.None)
         }
 
+    // R1-02: online, each local write is pending until the server answers; no bar flashes for that.
     @Test
-    fun waitingShowsOnlineWithAPendingWriteAndNothingElseDoes() =
+    fun noBarFlashesForAWriteSentWithinTheGrace() =
         runTest {
             val model = model(FakeConnectivity(online = true))
             val seen = mutableListOf<BannerState>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.banner.collect { seen += it } }
             unsent.report("items", true)
+            advanceTimeBy(WAITING_GRACE_MS - 1)
+            unsent.report("items", false)
+            advanceTimeBy(WAITING_GRACE_MS * 2)
+            seen shouldBe listOf(BannerState.None)
+        }
+
+    @Test
+    fun waitingShowsOnlineWhenAWriteStaysPendingBeyondTheGrace() =
+        runTest {
+            val model = model(FakeConnectivity(online = true))
+            val seen = mutableListOf<BannerState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.banner.collect { seen += it } }
+            unsent.report("items", true)
+            advanceTimeBy(WAITING_GRACE_MS + 1)
             unsent.report("items", false)
             seen shouldBe listOf(BannerState.None, BannerState.Waiting, BannerState.None)
         }
