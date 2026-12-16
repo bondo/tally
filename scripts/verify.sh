@@ -232,6 +232,8 @@ step build-guards python3 -I scripts/check_build_guards.py
 step python-lint-tests python3 -I scripts/test_lint_python.py
 step python-lint ./scripts/lint_python.sh
 step workflow-lint-tests python3 -I scripts/test_lint_workflows.py
+# the online pin check, scripts/check_action_pins.py (needs the network), runs in CI only
+step action-pins-tests python3 -I scripts/test_check_action_pins.py
 step workflow-lint ./scripts/lint_workflows.sh
 step spotless gradle spotlessCheck
 step detekt gradle detekt :core:domain:detektMain :core:domain:detektTest :core:testing:detektMain :core:testing:detektTest ${gate_exclude[@]+"${gate_exclude[@]}"}
