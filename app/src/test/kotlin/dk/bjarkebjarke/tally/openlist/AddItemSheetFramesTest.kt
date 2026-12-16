@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.framestep.assertMonotone
 import dk.bjarkebjarke.tally.framestep.stepFrames
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +28,8 @@ import org.robolectric.annotation.GraphicsMode
  * fix holds no timing decision (a plain `imePadding()` and a plain slide), so there is no state machine to test; what
  * is left to pin is the order of two things on the Compose clock: the name field takes focus a frame after the sheet's
  * window attaches (the keyboard starts then), while the sheet is still sliding in, and the sheet's top follows a
- * stepped fake keyboard inset (dispatched by hand to every window root, see [dispatchImeInset]) upwards only.
+ * stepped fake keyboard inset (dispatched by hand to every window root, see [dispatchImeInset]) on every frame,
+ * in a window tall enough for the sheet to move by the whole inset.
  * Robolectric delivers those insets to Compose, so the position is asserted here; the real keyboard and vsync are
  * M2-94.5's.
  */
@@ -92,9 +94,12 @@ class AddItemSheetFramesTest {
     }
 
     @Test
-    fun theSheetFollowsASteppedKeyboardUpAndNeverDown() {
+    @Config(qualifiers = "en-w360dp-h800dp")
+    fun theSheetFollowsASteppedKeyboardUpOnEveryFrame() {
         open()
         compose.mainClock.advanceTimeBy(SLIDE_SETTLED_MILLIS)
+        val rest = sheetTop()
+        val density = compose.density.density
         var frame = 0
         val tops =
             compose.mainClock.stepFrames(
@@ -105,9 +110,17 @@ class AddItemSheetFramesTest {
                 },
             ) { frame > KEYBOARD_FRAMES + SETTLE_FRAMES }
         tops.assertMonotone(increasing = false)
-        // it did move: the last top is above the resting top by the keyboard's height
-        (tops.values.first() - tops.values.last()) shouldBeGreaterThan 0f
-        tops.values.last() shouldBe tops.values[tops.values.size - 2]
+        // on every keyboard frame the sheet is already at least as high as the inset of the frame before (one frame of
+        // lag at most), so a sheet that waits for the keyboard and jumps at the end fails here
+        tops.values.forEachIndexed { i, top ->
+            val keyboard = minOf(i, KEYBOARD_FRAMES)
+            val expected = rest - (maxOf(keyboard - 1, 0) * STEP_PX) / density
+            withClue("frame $i: top $top, expected at most $expected (rest $rest); tops ${tops.values}") {
+                (top <= expected + TOLERANCE_DP) shouldBe true
+            }
+        }
+        // and it ends the full keyboard height up
+        tops.values.last() shouldBe (rest - KEYBOARD_FRAMES * STEP_PX / density plusOrMinus TOLERANCE_DP)
     }
 
     private companion object {
@@ -117,5 +130,6 @@ class AddItemSheetFramesTest {
         const val KEYBOARD_FRAMES = 15
         const val SETTLE_FRAMES = 3
         const val STEP_PX = 20
+        const val TOLERANCE_DP = 0.5f // layout rounds to whole pixels
     }
 }
