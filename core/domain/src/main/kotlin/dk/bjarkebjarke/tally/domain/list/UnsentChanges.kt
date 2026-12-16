@@ -6,6 +6,9 @@ package dk.bjarkebjarke.tally.domain.list
  * picks the sign-out question's wording (wireframe 39, not 45). Thread-safe: listeners report from Firestore's threads.
  */
 class UnsentChanges {
+    /** Stub: the failing-test step. */
+    val updates: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     private val latest = HashMap<String, Boolean>()
 
     val seen: Boolean get() = synchronized(latest) { latest.values.any { it } }

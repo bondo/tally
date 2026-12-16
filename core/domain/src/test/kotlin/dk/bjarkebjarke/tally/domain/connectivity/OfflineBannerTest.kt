@@ -8,6 +8,7 @@ import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -54,6 +55,45 @@ class OfflineBannerTest :
                 fake.online = true
                 fake.online = false
                 seen shouldBe listOf(false, true, false)
+            }
+        }
+
+        // M2-35.1: the bar stays until the waiting changes are sent (wireframe 06), with its own wording while online.
+        test("offline wins over waiting; online shows waiting only while a change is unsent") {
+            runTest {
+                bannerState(flowOf(false), flowOf(false)).toList() shouldBe listOf(BannerState.Offline)
+                bannerState(flowOf(false), flowOf(true)).toList() shouldBe listOf(BannerState.Offline)
+                bannerState(flowOf(true), flowOf(true)).toList() shouldBe listOf(BannerState.Waiting)
+                bannerState(flowOf(true), flowOf(false)).toList() shouldBe listOf(BannerState.None)
+            }
+        }
+
+        test("the bar stays after the network returns while a write is pending, and goes when it is sent") {
+            runTest {
+                val online = MutableStateFlow(false)
+                val unsent = MutableStateFlow(true)
+                val seen = mutableListOf<BannerState>()
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    bannerState(online, unsent).toList(seen)
+                }
+                online.value = true
+                unsent.value = false
+                seen shouldBe listOf(BannerState.Offline, BannerState.Waiting, BannerState.None)
+            }
+        }
+
+        test("no bar online with nothing pending, whatever the history") {
+            checkAll(Arb.list(Arb.boolean(), 0..20)) { pendingReports ->
+                runTest {
+                    val unsent = MutableStateFlow(false)
+                    val seen = mutableListOf<BannerState>()
+                    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                        bannerState(flowOf(true), unsent).toList(seen)
+                    }
+                    pendingReports.forEach { unsent.value = it }
+                    unsent.value = false
+                    seen.last() shouldBe BannerState.None
+                }
             }
         }
     })

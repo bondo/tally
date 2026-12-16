@@ -74,4 +74,20 @@ class UnsentChangesTest :
                 unsent.seen shouldBe reports.groupBy { it.first }.values.any { it.last().second }
             }
         }
+
+        // M2-35.1: the banner follows the same state as a flow.
+        test("the updates flow follows seen: report, detach and clear") {
+            val unsent = UnsentChanges()
+            unsent.updates.value shouldBe false
+            unsent.report("a", true)
+            unsent.updates.value shouldBe true
+            unsent.detach("a")
+            unsent.updates.value shouldBe true
+            unsent.report("a", false)
+            unsent.detach("a")
+            unsent.updates.value shouldBe false
+            unsent.report("b", true)
+            unsent.clear()
+            unsent.updates.value shouldBe false
+        }
     })

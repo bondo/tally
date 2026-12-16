@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.connectivity
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -29,3 +30,13 @@ fun interface ConnectivityUpdates {
 
 /** SYNC-01 (OQ-14): the offline banner shows exactly while the phone is offline; a repeated state is not repeated. */
 fun offlineBanner(online: Flow<Boolean>): Flow<Boolean> = online.map { !it }.distinctUntilChanged()
+
+/** M2-35.1 (SYNC-01): which bar shows, if any. */
+enum class BannerState { None, Offline, Waiting }
+
+/** Stub: the failing-test step; only connectivity decides. */
+fun bannerState(
+    online: Flow<Boolean>,
+    unsent: Flow<Boolean>,
+): Flow<BannerState> =
+    combine(online, unsent) { on, _ -> if (on) BannerState.None else BannerState.Offline }.distinctUntilChanged()
