@@ -3,8 +3,8 @@ package dk.bjarkebjarke.tally.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
-import dk.bjarkebjarke.tally.domain.connectivity.offlineBanner
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -33,7 +33,7 @@ sealed interface ListsUiState {
 
     data class Loaded(
         val rows: List<ListRow>,
-        val offline: Boolean = false,
+        val banner: BannerState = BannerState.None,
         val sort: ListSort = ListSort.LAST_OPENED,
     ) : ListsUiState
 }
@@ -47,14 +47,19 @@ class ListsViewModel
         lastOpened: LastOpenedStore,
         me: CurrentMembership,
         details: HouseholdDetails,
-        connectivity: ConnectivityUpdates,
+        banners: BannerUpdates,
         private val sortStore: ListSortStore,
     ) : ViewModel() {
         private val chosen = MutableStateFlow<ListSort?>(null)
 
         val uiState: StateFlow<ListsUiState> =
-            listsState(lists, me, details, connectivity, order(lastOpened, sortStore.choice(), chosen))
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+            listsState(
+                lists,
+                me,
+                details,
+                banners.updates(),
+                order(lastOpened, sortStore.choice(), chosen),
+            ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
 
         /** The user chose [sort] (LIST-01.6): kept on the device. */
         fun sortBy(sort: ListSort) {
@@ -80,14 +85,14 @@ private fun order(
 
 /**
  * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
- * of the lists, the household's members, who is signed in, the [order] or whether the phone is offline.
+ * of the lists, the household's members, who is signed in, the [order] or the banner (offline, or changes waiting).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun listsState(
     lists: Lists,
     me: CurrentMembership,
     details: HouseholdDetails,
-    connectivity: ConnectivityUpdates,
+    banner: Flow<BannerState>,
     order: Flow<Order>,
 ): Flow<ListsUiState> =
     me.current().flatMapLatest { user ->
@@ -102,9 +107,9 @@ private fun listsState(
                         .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                 } ?: flowOf(emptyMap())
             // No banner until the first report (SYNC-01).
-            val offline = offlineBanner(connectivity.updates()).onStart { emit(false) }
-            combine(lists.overview(), names, order, offline) { visible, byUid, (opened, sort), off ->
-                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid, sort), off, sort)
+            val shown = banner.onStart { emit(BannerState.None) }
+            combine(lists.overview(), names, order, shown) { visible, byUid, (opened, sort), bar ->
+                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid, sort), bar, sort)
             }
         }
     }

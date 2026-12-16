@@ -65,6 +65,17 @@ class Wiring(unittest.TestCase):
         (self.root / CI).write_text(text[:start] + text[end + 1 :])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
+    def test_dropping_the_python_pin_or_its_pyyaml_install_is_reported(self):
+        """#336: any gradlew needs the python pin (check_ci_hardening.py), so the frozen job carries both steps."""
+        pin = '      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with: { python-version: "3.13" }\n'
+        install = ("      - name: PyYAML for the gate scripts (setup-python has none; M1-44)\n"
+                   "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n")
+        nxt = "      - name: release build with R8"
+        self.assertIn(pin + install + nxt, (self.root / CI).read_text())
+        self.assertEqual(self.mutated(CI, pin + install + nxt, install + nxt), [JOB_PROBLEM])
+        self.setUp()
+        self.assertEqual(self.mutated(CI, pin + install + nxt, pin + nxt), [JOB_PROBLEM])
+
     def test_dropping_the_flag_is_reported(self):
         self.assertEqual(self.mutated(CI, f"--console=plain {FLAG} :app:assembleRelease", "--console=plain :app:assembleRelease"), [JOB_PROBLEM])
 

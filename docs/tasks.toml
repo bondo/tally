@@ -1659,7 +1659,7 @@ notes = "Split from M1-31.5 (size, orchestrator #96 on 2026-12-04). PLAN 3.1 Del
 id = "M1-31.6"
 title = "M1-FU batch: shared HouseholdsEmulatorFixture (#572)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -2559,11 +2559,12 @@ notes = "Tooling env (process file), owner merge"
 id = "M1-42.1"
 title = "M1-FU batch: guards check 2c: actionlint and ruff flag gaps (#164, #174)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/hooks/test_guards_sh.py, test_guards_cli_flags.py, test_guard_actionlint.py. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both"
+pr = 989
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/hooks/test_guards_sh.py, test_guards_cli_flags.py, test_guard_actionlint.py. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both. Verified on main: M1-42 (PR 321) and the allowlist of issue 177 already cover every item (no code change in this batch): actionlint -ignore and empty -pyflakes=/-shellcheck= (test_guards_cli_flags.py ActionlintFlags and UNKNOWN), the justified: reason in scripts/install_linters.sh line 64, .github/actionlint.y*ml in check 2b, ruff check --fix and --target-version (UNKNOWN), the YAML args keys and the npm -- tails (R1-06, R2-05); the per-flag blocklist concern of #174 is closed by the per-tool allowlist"
 
 [[task]]
 id = "M1-43"
@@ -2590,7 +2591,7 @@ notes = "Tooling env (.github), owner merge. Issue 189 item 6 as an ADR line (do
 id = "M1-44.1"
 title = "M1-FU batch: CI hardening: wireframes checker end-tag regex, ui job name, Gradle-python rule, deploy-pages pin (#127, #189, #297, #336, #494)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -3679,7 +3680,7 @@ notes = "Shipped in PR #918 as planned except the source: shown while the phone 
 id = "M2-35.1"
 title = "Offline banner 2: keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-35"]
@@ -3739,7 +3740,7 @@ notes = "Split from M2-50 for size (R2-01 of PR 772). Owner decision 7576210653 
 id = "M2-50.1"
 title = "Flow tests 1d: sign-up smoke through the real UI against the Auth emulator"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-50.3"]
@@ -5764,11 +5765,12 @@ notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956). Starts
 id = "M2-94.4"
 title = "Add item sheet: frame-stepped test of focus and sheet timing on the helper; SheetLift state machine only if M2-93's fix holds a decision (follow-up of M2-93)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-94.1", "M2-93"]
-notes = "docs/proposals/animation-testing.md sections 2 and 3 (bug #958). Starts only after M2-93's PR merges: on 2026-12-15 M2-93's row is not in this file yet, so the orchestrator adds M2-93 to depends_on when that row lands. On the M2-94.1 helper, assert per frame the order M2-93's fix sets (for example the frame focus is requested against the sheet's own show animation). Try a fake IME inset dispatched by hand to the sheet's window, stepped per frame, and assert the sheet's position follows it; if Robolectric does not deliver those insets to Compose, say so in the test's KDoc and keep the focus test only (M2-94.5 covers the real keyboard). Planner decision: if M2-93's fix branches on timing state (which inset to follow, whether the sheet may move yet), move that branch into a pure SheetLift state machine in core/domain motion with property tests (the sheet's target moves at most once per opening and never down while opening); if the fix is only a platform call or ordering, no state machine, and the PR says why. Normal env. About 250 changed lines"
+pr = 988
+notes = "docs/proposals/animation-testing.md sections 2 and 3 (bug #958). Starts only after M2-93's PR merges: on 2026-12-15 M2-93's row is not in this file yet, so the orchestrator adds M2-93 to depends_on when that row lands. On the M2-94.1 helper, assert per frame the order M2-93's fix sets (for example the frame focus is requested against the sheet's own show animation). Try a fake IME inset dispatched by hand to the sheet's window, stepped per frame, and assert the sheet's position follows it; if Robolectric does not deliver those insets to Compose, say so in the test's KDoc and keep the focus test only (M2-94.5 covers the real keyboard). Planner decision: if M2-93's fix branches on timing state (which inset to follow, whether the sheet may move yet), move that branch into a pure SheetLift state machine in core/domain motion with property tests (the sheet's target moves at most once per opening and never down while opening); if the fix is only a platform call or ordering, no state machine, and the PR says why. Normal env. About 250 changed lines. Done: AddItemSheetFramesTest (app/src/test, openlist) on the helper: focus is requested once, after the opening frame and while the sheet still slides; the sheet follows a stepped fake IME inset upwards only (Robolectric delivers the inset, so it is asserted here). No SheetLift: M2-93.1 holds no timing decision (a plain imePadding and slide), so there is nothing for a state machine to decide"
 
 [[task]]
 id = "M2-94.5"
@@ -5904,6 +5906,17 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7695898772 item 2 on #910 (asked directly, over the cap, DECISIONS PC4). #902 comment 7692329162 and #907 comment 7693952661 posted re-check blocks the approver could not read, so approve_facts.py item 4 FAILed. scripts/review_block.py check FILE reuses findings.py (strict) plus the REVIEW.md fields, verdicts and a session_<x> id; reviewer.md, roles.yaml and ORCHESTRATION 7.2.3 say a re-check restates every field. Test-first, wired into verify.sh and CI. Tooling env, process files"
 
+[[task]]
+id = "M1-255"
+title = "Tooling: the orchestrator delegates read-heavy lookups to cheap subagents (CI triage, split and findings checks, rule lookups)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+pr = 991
+notes = "Owner decision 7778294128 item 1 on #910 (TO1, over the cap): before any change of the orchestrator's model it delegates more of its read-heavy work. Three fresh read-only subagents, each returning one `PROPOSAL:` line (agents/prompts/ci-red-check.md, rules-check.md, section-lookup.md, in the style of session-sweep.md), profiles in agents/roles.yaml (Sonnet or Haiku, medium), the orchestrator prompt and card, and ORCHESTRATION 1, 7.3a and 7.4. (a) red CI, ours or not the PR's; (b) a worker's split proposal or a findings comment checked against the rules; (c) which ORCHESTRATION section governs a situation. The orchestrator still decides: merges, approval records, low-risk records and accident answers stay with it and the scripts. scripts/test_orch_delegation.py (verify.sh, CI) pins the prompts, roles and wiring, each pin with a negative case. Measure: the next orchestrators' handover-metrics and cost per hour against #152 and the 02:14Z pacing. Environment: tooling. Size: about 400 changed lines. Profile implementer-sonnet (tooling: high effort)"
+
 # slot 6
 [[task]]
 id = "M1-246"
@@ -6017,6 +6030,26 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-96"]
 notes = "Part 2 of M2-96 (issue #966; split by orchestrator #148). A sort icon in the Lists top bar before the household icon opens a menu with Last opened and Name, the current one marked and selected (LIST-01.6); the choice goes to ListsViewModel.sortBy. ListsActions bundles onCreate and onSort for HomeScreen and TallyApp (keeps TallyApp and MainActivity.onCreate under detekt's LongMethod). Strings in values/ and values-da/, HomeScreenSortTest in en and da, the ten goldens (ListsScreen_* and TallyApp_*, five each) in their own commit kept local until a review round judges them. Work exists on branch m2/list-order-choice-96-2 (full M2-96 as first built); continue there after the first PR merges: merge main with a merge commit, drop the part 1 files it already has, own PR. Overlap: #959 (M2-92) holds the order during the open transition; must work with either order. Profile implementer-sonnet"
+
+[[task]]
+id = "M1-256"
+title = "Tooling: the ready query orders M1-FU batches oldest and most severe first and says when two run (TO3); PR results carry the reviewer's goldens verdict"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7778294128 item 2 on #910 (over the cap, TO1). tasks.py ready reorders the burn-down batch rows (title `M1-FU batch`) among their places by worst severity of the issues in the title, then oldest issue, and ends with `burn-down batches: N of 2 running; start <id> next (TO3)`; orch_wake.py's `## PR results` line gets `goldens=intended(<files>)` or `goldens=not_intended(<files>)` from an optional `goldens` object in the reviewer's findings block ({verdict, files}); a malformed one is UNPARSED, never read as intended; any not_intended of the round wins. Tests first in scripts/test_tasks.py and test_orch_wake.py (already in verify.sh and CI). ORCHESTRATION 4.3, 7.1 and 7.3 text only (no process file). The reviewer side (the Findings format and the reviewer prompt tell the reviewer to write the `goldens` key on a PR that changes goldens) is process files: M1-256.1"
+
+[[task]]
+id = "M1-256.1"
+title = "Process: the review rules and reviewer prompts tell the reviewer to write the goldens verdict key (M1-256)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-256"]
+notes = "Derived from M1-256 (owner decision 7778294128 item 2 on #910). The Findings format and item 12 of the review rules, and agents/prompts/reviewer.md (and the second-reviewer prompt if it reads goldens), add: on a PR that changes screenshot goldens the findings block carries a `goldens` object {verdict: intended or not_intended, files: [names]}; the orchestrator's golden-update note then reads the `goldens=` part of the `## PR results` line instead of a comment. Environment: tooling (process files). About 30 changed lines. Tests first: an example block in the rules that findings.py parses"
 
 # slot 7
 [[task]]

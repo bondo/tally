@@ -300,25 +300,55 @@ class Rules(unittest.TestCase):
         """M2-84: the ui job's failure fallback runs scripts/failing_tests.py."""
         self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
 
-    def test_gradle_jobs_that_reach_no_python_task_need_no_pin(self):
+    def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
+        """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("release-smoke", "wrapper", "secrets"):
+        for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
+            self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
+        for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         self.assertEqual(c.problems(ROOT), [])
 
-    def test_the_gradle_tasks_that_run_python_are_still_those_in_the_build_files(self):
+    def test_any_gradlew_command_needs_setup_python_not_only_a_fixed_task_list(self):
+        """Issue #336: `./gradlew test`, `koverVerify`, `:app:check` and `-m` dry runs were not flagged (the build files run python3 Execs behind them)."""
+        for command in ("./gradlew test", "./gradlew -m test", "./gradlew -m koverVerify", "./gradlew :app:check", "./gradlew build",
+                        "./gradlew --console=plain someNewAggregateTask", "bash -c './gradlew tasks'", "sh ./gradlew help",
+                        "gradle build", "gradle --console=plain test", "cd app && gradle check",
+                        '"$GITHUB_WORKSPACE/gradlew" testDebugUnitTest', "$PWD/gradlew test", "../gradlew detekt", "${{ github.workspace }}/gradlew test"):
+            with self.subTest(command):
+                self.setUp()
+
+                def add(w, command=command):
+                    w["jobs"]["wrapper"]["steps"].append({"run": command})
+
+                self.flagged(self.edit_yaml(CI, add), "wrapper", "setup-python")
+
+    def test_a_gradle_command_with_the_pin_is_clean_and_a_path_that_only_looks_like_gradlew_is_not_gradle(self):
+        def add(w):
+            w["jobs"]["release-smoke"]["steps"].append({"run": "./gradlew test"})
+
+        self.assertEqual([p for p in self.edit_yaml(CI, add) if "pinned" not in p and "unreadable" not in p], [])
+        self.setUp()
+        self.assertEqual([p for p in self.edit_yaml(CI, lambda w: w["jobs"]["wrapper"]["steps"].append({"run": "echo gradlewish my-gradlew-notes"}))
+                          if "pinned" not in p and "unreadable" not in p], [])
+
+    def test_a_job_that_calls_a_shell_script_that_runs_gradle_needs_setup_python(self):
+        (self.root / "scripts/run_gradle_thing.sh").write_text("#!/usr/bin/env bash\n./gradlew test\n")
+
+        def add(w):
+            w["jobs"]["wrapper"]["steps"].append({"run": "scripts/run_gradle_thing.sh"})
+
+        self.flagged(self.edit_yaml(CI, add), "wrapper", "setup-python")
+
+    def test_the_gradle_python_rule_is_not_a_fixed_task_list(self):
+        self.assertFalse(hasattr(c, "GRADLE_PYTHON_TASKS"))
+
+    def test_the_build_files_still_run_python3_behind_gradle_tasks(self):
+        """The reason for the fail-closed rule: python3 Execs sit behind ordinary Gradle tasks."""
         app = (ROOT / "app/build.gradle.kts").read_text()
         checks = (ROOT / "build-logic/src/main/kotlin/ModuleChecks.kt").read_text()
-        root = (ROOT / "build.gradle.kts").read_text()
         self.assertIn('"python3"', app)
-        self.assertIn("checkUnitTestResults", app)
         self.assertIn('executable = "python3"', checks)
-        self.assertIn('"checkJavaApiLevel"', checks)
-        self.assertTrue({"testDebugUnitTest", "verifyRoborazziDebug", "checkJavaApiLevel"} <= set(c.GRADLE_PYTHON_TASKS))
-        # M1-68 part B3: checkJavaApiLevel is in each JVM library module's tallyChecks, which the root's detekt runs.
-        self.assertIn('dependsOn(warnings, release, "checkTestSettings", apiLevel, typed, androidTest)', checks)
-        self.assertIn('tasks.named("detekt") { dependsOn(tallyModules.map { "$it:tallyChecks" }) }', root)
-        self.assertTrue({"detekt", "tallyChecks"} <= set(c.GRADLE_PYTHON_TASKS))
 
     def test_npm_ci_never_runs_install_scripts(self):
         self.flagged(self.edit(CI, "npm ci --ignore-scripts --silent", "npm ci --silent"), "npm ci", "ignore-scripts")
