@@ -232,8 +232,8 @@ class DeniedCreatesTest :
         // rejection restarts the write stream, so the tick's denial can come after the Undo's read-back found another
         // phone's restore there. The found create keeps the item's have and holds what is denied of the changes queued
         // before it, till each is answered; a later rename (queued after the read-back) is not waited for, and wins.
-        // Negative: one found with nothing unanswered gives back at once; a lost or unknown create keeps nothing; an
-        // answer of another item, or one landed, holds nothing; a denial of a change queued after it is classified.
+        // Negative: a lost or unknown create keeps nothing; an answer of another item, or one landed, holds nothing; a
+        // denial of a change queued after it is classified. (One with nothing unanswered gives back at once: below.)
         test("a denied create found there gives back what it held once every change queued before is answered") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)
@@ -251,16 +251,8 @@ class DeniedCreatesTest :
             creates.answered("l", "y", 4) shouldBe emptyList() // another item
             creates.answered("m", "x", 4) shouldBe emptyList() // another list
             creates.updateDenied("l", 4, Edit("x", setOf(Name, ReleaseYear)), "rename, year") shouldBe Held
-            creates.answered("l", "x", 4) shouldBe
-                listOf(
-                    GivenBack(
-                        false,
-                        listOf(
-                            "tick" to SetHave("x", true),
-                            "rename, year" to Edit("x", setOf(ReleaseYear)),
-                        ),
-                    ),
-                )
+            val back = listOf("tick" to SetHave("x", true), "rename, year" to Edit("x", setOf(ReleaseYear)))
+            creates.answered("l", "x", 4) shouldBe listOf(GivenBack(false, back))
             creates.updateDenied("l", 5, Edit("x", setOf(Name)), "rename") shouldBe Classify // given back: forgotten
             creates.answered("l", "x", 5) shouldBe emptyList()
             // One answered (landed) closes too; what was held comes back once the last is answered, landed or denied.
@@ -275,14 +267,6 @@ class DeniedCreatesTest :
             creates.answered("l", "x", 14) shouldBe emptyList()
             creates.answered("l", "x", 12) shouldBe emptyList()
             creates.answered("l", "x", 13) shouldBe listOf(GivenBack(null, listOf("tick" to SetHave("x", true))))
-            // Nothing unanswered: given back at once, as an answered create's are.
-            creates.sent("l", "x", 21)
-            creates.updateSent("l", 22, SetHave("x", true))
-            creates.denied("l", "x", 21)
-            creates.updateDenied("l", 22, SetHave("x", true), "tick") shouldBe Held
-            creates.answered("l", "x", 22) shouldBe emptyList()
-            creates.found("l", "x", 21, false) shouldBe listOf("tick" to SetHave("x", true))
-            creates.updateDenied("l", 23, SetHave("x", false), "untick") shouldBe Classify
             // A lost create, or one not known, is not kept.
             creates.sent("l", "x", 31)
             creates.updateSent("l", 32, SetHave("x", true))

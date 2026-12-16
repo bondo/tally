@@ -626,54 +626,41 @@ class CountedRacesEmulatorTest {
         }
 
     // M2-20.4.2 (R1-01 of #957), coverage of M2-20.4.1's guard: Ann's refused Undo (it names Bob, removed since: L5)
-    // holds her tick; its resend lands, but its answer is held till Cat signed in on her phone (a cleared instance and
-    // another user) or Ann signed out on the same instance (the user check alone). Nothing is given back.
+    // holds her tick; its resend lands, but its answer is held till Cat signed in on her phone. Nothing is given back.
+    // (The user check alone, a sign-out on the same instance, is pinned on the found path: giveBack is shared.)
     @Test
     fun aHeldTickIsNotGivenBackAfterASignInAsAnotherUserBeforeItsResendsAnswer() =
-        shared { listId -> heldTickGivenBackAfter(listId) { on.signIn("Cat") } }
-
-    @Test
-    fun aHeldTickIsNotGivenBackAfterASignOutOnTheSameInstanceBeforeItsResendsAnswer() =
-        shared { listId -> heldTickGivenBackAfter(listId) { on.auth.signOut() } }
-
-    /**
-     * Ann's refused Undo and her held tick, with the resend's answer held till [between] ran: the Undo, the tick and
-     * the resend are all that was queued, the tick not again, and the item on the server is the resend's, unticked.
-     */
-    private suspend fun heldTickGivenBackAfter(
-        listId: String,
-        between: suspend () -> Unit,
-    ) {
-        val id = added(listId, "Milk", by = bob)
-        val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
-        ann.synced()
-        assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
-        val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
-        val queued = LinkedBlockingQueue<ItemBatch>()
-        val gate = TaskCompletionSource<Unit>()
-        val answers = { batch: ItemBatch ->
-            queued.put(batch)
-            val creates = queued.count { queuedBatch -> queuedBatch.write == ItemWrite.Create }
-            gate.task.takeIf { batch.write == ItemWrite.Create && creates == 2 }
+        shared { listId ->
+            val id = added(listId, "Milk", by = bob)
+            val deleted = (ann.items.delete(listId, id) as ItemDelete.Deleted).item
+            ann.synced()
+            assertEquals(Removal.Removed, on.households.removeMember(home, bobUid))
+            val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+            val queued = LinkedBlockingQueue<ItemBatch>()
+            val gate = TaskCompletionSource<Unit>()
+            val answers = { batch: ItemBatch ->
+                queued.put(batch)
+                val creates = queued.count { queuedBatch -> queuedBatch.write == ItemWrite.Create }
+                gate.task.takeIf { batch.write == ItemWrite.Create && creates == 2 }
+            }
+            val former = FirestoreFormerMembers(on.session, on.auth)
+            val items =
+                FirestoreItems(on.session, on.auth, { YEAR }, former, CommitSeams(gate = answers)) { kinds.trySend(it) }
+            ann.offline()
+            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
+            assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
+            ann.db.enableNetwork().await()
+            assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() }) // the Undo; the tick is held
+            ann.db.waitForPendingWrites().await() // the resend, queued before the Undo was classified, landed; held
+            on.signIn("Cat")
+            gate.setResult(Unit)
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+            assertEquals(listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Create), queued.map { it.write })
+            on.signIn("Ann")
+            val back = on.read("lists/$listId/items/$id")
+            assertEquals(listOf("Milk", false, null), listOf(back["name"], back["have"], back["createdBy"]))
+            on.assertCountsEqualARecount(listId, 1, 0)
         }
-        val former = FirestoreFormerMembers(on.session, on.auth)
-        val items =
-            FirestoreItems(on.session, on.auth, { YEAR }, former, CommitSeams(gate = answers)) { kinds.trySend(it) }
-        ann.offline()
-        assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
-        assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
-        ann.db.enableNetwork().await()
-        assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() }) // the Undo; the tick is held
-        ann.db.waitForPendingWrites().await() // the resend, queued before the Undo was classified, landed; held
-        between()
-        gate.setResult(Unit)
-        assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
-        assertEquals(listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Create), queued.map { it.write })
-        on.signIn("Ann")
-        val back = on.read("lists/$listId/items/$id")
-        assertEquals(listOf("Milk", false, null), listOf(back["name"], back["have"], back["createdBy"]))
-        on.assertCountsEqualARecount(listId, 1, 0)
-    }
 
     @Test
     fun aRejectedTickIsResentOnceThenDropped() =

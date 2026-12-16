@@ -86,7 +86,7 @@ internal class ItemCommits(
 
     /**
      * [sent] queued; once answered: a create gives back what it held ([back]), a denial is [denied], else [lost]; a
-     * tick or edit's answer is then noted ([answered]).
+     * tick or edit's answer is then noted ([DeniedCreates.answered]).
      */
     private fun queue(sent: Sent) {
         val batch = sent.batch
@@ -115,21 +115,10 @@ internal class ItemCommits(
                 error is FirebaseFirestoreException && error.code == Code.PERMISSION_DENIED -> denied(sent)
                 else -> lost(sent)
             }
-            if (batch.write == ItemWrite.Update) answered(sent, db)
+            if (batch.write == ItemWrite.Update) { // M2-20.4.2: it may end found creates' wait, guarded as a give-back
+                giveBack(sent.uid, db, creates.answered(sent.listId, batch.change.itemId, sent.number))
+            }
         }
-    }
-
-    /**
-     * M2-20.4.2: [sent], a tick or edit queued on [db], was answered (after [denied] held it, if it did): each found
-     * create with every change queued before it now answered gives back what it held, the oldest first ([giveBack],
-     * S1-01 of #973), guarded by [sent]'s user and instance: those of the held changes too, as a change of user
-     * clears the instance.
-     */
-    private fun answered(
-        sent: Sent,
-        db: FirebaseFirestore,
-    ) {
-        giveBack(sent.uid, db, creates.answered(sent.listId, sent.batch.change.itemId, sent.number))
     }
 
     /**
@@ -177,7 +166,7 @@ internal class ItemCommits(
     /**
      * [sent], denied, classified on [server] and followed as [CountedWrites.after] says; an ItemRemoved is not told of
      * when [quiet]. A denied create whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what
-     * it held at once, or once the ticks and edits queued before are [answered]; one not resent is [lost].
+     * it held at once, or once the ticks and edits it waits for are answered; one not resent is [lost].
      */
     private fun answer(
         sent: Sent,
@@ -204,7 +193,7 @@ internal class ItemCommits(
             }
         when {
             sent.batch.write != ItemWrite.Create || resent -> Unit
-            kind == DeniedWrite.Benign -> found(sent, db, (server as? ServerView.Readable)?.have)
+            kind == DeniedWrite.Benign -> back(sent, db, (server as? ServerView.Readable)?.have, found = true)
             else -> lost(sent)
         }
         return kind
@@ -225,24 +214,28 @@ internal class ItemCommits(
         return queued { queue(sent.copy(batch = again, fields = fields, sends = sent.sends + 1)) }
     }
 
-    /** M2-20.4.1: [create], this client's create, committed (or its resend) with [have]: what it held, given back. */
+    /**
+     * [create], this client's create, is on the server with [have]: committed (M2-20.4.1), or [found] by its read-back
+     * (M2-20.4.2, [DeniedCreates.found]): what it held, given back now if due.
+     */
     private fun back(
         create: Sent,
         db: FirebaseFirestore,
         have: Boolean?,
-    ) = giveBack(
-        create.uid,
-        db,
-        listOf(GivenBack(have, creates.back(create.listId, create.batch.change.itemId, create.number))),
-    )
-
-    /** M2-20.4.2: [create], denied, found its item on the server with [have]: what it held, given back now if due. */
-    private fun found(
-        create: Sent,
-        db: FirebaseFirestore,
-        have: Boolean?,
+        found: Boolean = false,
     ) {
-        val held = creates.found(create.listId, create.batch.change.itemId, create.number, have)
+        val (listId, itemId) = create.listId to create.batch.change.itemId
+        val held =
+            if (found) {
+                creates.found(
+                    listId,
+                    itemId,
+                    create.number,
+                    have,
+                )
+            } else {
+                creates.back(listId, itemId, create.number)
+            }
         giveBack(create.uid, db, listOf(GivenBack(have, held)))
     }
 
