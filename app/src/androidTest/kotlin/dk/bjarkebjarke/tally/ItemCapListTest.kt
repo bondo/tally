@@ -271,7 +271,7 @@ class ItemCapListTest {
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.
         const val FIRST = "Ábel"
-        const val LAST = "Ålborg"
+        const val LAST = "Åzzz"
 
         private val BASES =
             listOf("apple", "Zebra", "Émile", "æble", "Øl", "Ärlig", "banan", "Cæsar", "zoo", "ÅSE", "Éclair")
