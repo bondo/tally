@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.noOpHouseholdActions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,7 +119,7 @@ class HouseholdManageDialogScreenshotTest {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyTheme(dark) { HouseholdScreen(live(confirm), HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+            TallyTheme(dark) { HouseholdScreen(live(confirm), noOpHouseholdActions()) }
         }
         // Two roots: the screen, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)
