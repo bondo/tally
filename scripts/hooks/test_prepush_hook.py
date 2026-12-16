@@ -24,14 +24,16 @@ class PrePushHook(unittest.TestCase):
         shutil.copy(os.path.join(ROOT, ".githooks", "pre-push"), os.path.join(self.repo, ".githooks", "pre-push"))
         shutil.copy(os.path.join(ROOT, "scripts", "hooks", "prepush_scope.py"), os.path.join(self.repo, "scripts", "hooks"))
         shutil.copy(os.path.join(ROOT, "scripts", "hooks", "run_hook_tests.py"), os.path.join(self.repo, "scripts", "hooks"))
+        shutil.copy(os.path.join(ROOT, "scripts", "pr_size.py"), os.path.join(self.repo, "scripts", "pr_size.py"))  # M1-237
         self.stub("scripts/guards.sh", "exit ${STUB_GUARDS:-0}")
         self.stub("gradlew", 'echo called >> "$STUB_LOG"; exit ${STUB_GRADLE:-0}')
         self.hook_test(passes=True)
         self.run_git("init", "-q", "-b", "main")
-        self.run_git("config", "user.email", "t@example.com")
+        self.run_git("config", "user.email", "andersen.bjarke@gmail.com")  # the owner: the foreign-commit check passes it (M1-237)
         self.run_git("config", "user.name", "t")
         self.commit("README.md", "a")
         self.base = self.rev()
+        self.run_git("update-ref", "refs/remotes/origin/main", self.base)
         self.log = os.path.join(self.repo, "gradle.log")
 
     def stub(self, rel, body):
@@ -66,6 +68,37 @@ class PrePushHook(unittest.TestCase):
 
     def gradle_called(self):
         return os.path.exists(self.log)
+
+    def foreign_commit(self, author, committer="noreply@github.com"):
+        with open(os.path.join(self.repo, "f.txt"), "w") as f:
+            f.write(author)
+        self.run_git("add", "-A")
+        subprocess.run(["git", "commit", "-q", "-m", "their edit"], cwd=self.repo, check=True, env=dict(
+            os.environ, GIT_AUTHOR_NAME="a", GIT_AUTHOR_EMAIL=author, GIT_COMMITTER_NAME="c", GIT_COMMITTER_EMAIL=committer))
+
+    def test_push_prints_the_counted_size(self):
+        self.commit("docs/a.md", "x\ny\n")
+        rc, out = self.push()
+        self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"pre-push: .*2 counted lines")
+
+    def test_foreign_commit_refuses_the_push_before_guards_and_gradle(self):
+        self.foreign_commit("friend@example.com")
+        rc, out = self.push()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("friend@example.com", out)
+        self.assertFalse(self.gradle_called())
+
+    def test_owner_web_flow_commit_passes(self):
+        self.foreign_commit("andersen.bjarke@gmail.com")
+        self.assertEqual(self.push()[0], 0)
+
+    def test_a_missing_origin_main_fails_closed(self):
+        self.run_git("update-ref", "-d", "refs/remotes/origin/main")
+        self.commit("docs/a.md", "x")
+        rc, out = self.push()
+        self.assertNotEqual(rc, 0)
+        self.assertIn("origin/main", out)
 
     def test_docs_only_push_passes_without_gradle(self):
         self.commit("docs/a.md", "x")
