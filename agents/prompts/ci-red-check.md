@@ -6,9 +6,9 @@ Never send_message, interrupt_session, merge, push, edit a file, change a label 
 ## Steps
 1. List the check runs of the head (`gh api repos/{owner}/{repo}/commits/SHA/check-runs?per_page=100`) and take the failed ones. A log comes from the job (`actions/jobs/ID/logs`) or, for a local run, from the output the orchestrator names. Follow the `ci-triage` definition (`.claude/agents/ci-triage.md`): the FIRST real failure, not the cascade after it; never paste a log.
 2. Decide whose it is, from facts only:
-   - `ours`: the failing test, rule or file is in the PR's diff (`gh api repos/{owner}/{repo}/pulls/N/files`), or the same step is green on the base commit.
-   - `not-ours`: the same step is red on `main` or the base commit, or the log shows an infrastructure error (runner, network, a registry, a service outage) and no test or rule of the repository failed.
-   - `unknown`: anything else, or a log you cannot read. Never round `unknown` to a side.
+   - `ours`: the failing test, rule or file is in the PR's diff (`gh api repos/{owner}/{repo}/pulls/N/files`), and nothing points to the infrastructure.
+   - `not-ours`: the same step is red on `main` or the base commit, or the log shows an infrastructure error (runner, emulator, network, a registry, a service outage) and no test or rule of the repository failed; an infrastructure error is `not-ours` even when the base is green.
+   - `unknown`: anything else, or a log you cannot read. A step that is green on the base commit alone, with no file of the diff involved, is `unknown`, never `ours`. When an `ours` fact and a `not-ours` fact both hold, answer `unknown`. Never round `unknown` to a side.
 3. Propose one next step: `fix round` (ours), `wait for main` or `rerun by the orchestrator` (not ours), or `read the log` (unknown).
 
 ## Reply

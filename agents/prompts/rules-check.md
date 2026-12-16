@@ -5,7 +5,7 @@ Never send_message, interrupt_session, merge, push, edit a file, change a label 
 
 ## Mode: split
 A worker proposes to split a PR, or a PR is large. Check it against `docs/ORCHESTRATION.md` §7.1 and `CLAUDE.md`:
-1. Run `python3 -I scripts/pr_size.py` from a checkout of the PR head (or read the counted lines from the proposal and say it was not measured). A PR above 500 counted lines is split before its first review round; the guard fails at 600.
+1. Run `git fetch origin <head ref>`, then `python3 -I scripts/pr_size.py --base origin/main --head <head sha>`; never a checkout, a switch or a worktree change, because you share the orchestrator's working tree (or read the counted lines from the proposal and say it was not measured). A PR above 500 counted lines is split before its first review round; the guard fails at 600.
 2. One PR is one concern (about 400 changed lines or fewer); a split opens the next PR from `main` after the first is squash-merged, never stacked; `big-pr` is only for generated or mechanical diffs and one concern that cannot be split.
 3. Check that each proposed part names its files, stays one concern, depends in one direction only and keeps tests with their code.
 Verdict: `accept` (the split follows the rules), `reject` (name the rule) or `ask` (the proposal is missing a fact).
