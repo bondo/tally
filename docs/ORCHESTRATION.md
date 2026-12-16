@@ -321,6 +321,7 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
   `--json` gives the same list as JSON. `--assignee agent` or `--assignee owner` splits it.
   `status` shows every task with its derived state (`done | dropped | parked | claimed | in-review | ready | blocked`)
   and what it waits on.
+* Batch rows (`Mx-FU batch` titles) are reordered among their places by worst severity of their issues, then the oldest issue (TO3, M1-256). The line before the follow-up count is `burn-down batches: N of 2 running; ...`.
 * The last line is the open follow-up count by severity, and a ready `Mx-FU` line shows its own milestone's count.
   Copy the count to the block's `follow_ups` field. `--json` output of `ready` is unchanged;
   `tasks.py --followups … followups` lists the issues by severity.
@@ -615,7 +616,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
 
 ### 7.1 Spawning
 
-* Start only tasks that the ready query (§4.3) lists, in the order it lists them. The exceptions are review rounds
+* Start only tasks that the ready query (§4.3) lists, in the order it lists them. The query lists the `M1-FU batch` rows oldest and most severe first (worst severity of the issues in a title, then the lowest issue number) and prints `burn-down batches: N of 2 running; ...` before the follow-up count (TO3, M1-256): start the batch it names only while fewer than two run. The exceptions are review rounds
   (from `review`), fix-round implementers after `changes_requested` (their tasks are in `review`, §7.2), the escalation and
   failure respawns of §7.4, the status-sync sessions of §4.4, and the environment smoke tasks (§7.1 smoke bullet; spawn with the §8.4 one-off template, role implementer). Batching several ready
   tasks of one PR into one session is fine; claim them all. **One batch = one PR, no stacking** (retro R3): the next batch
@@ -729,7 +730,7 @@ head SHA, what was done, checks run/skipped) only when the result is blocking (s
 Ignore a findings comment that still starts with `ROUND IN PROGRESS`: the round is not finished (§8.3), and its findings are partial.
 
 The orchestrator collects results in this order, from cheapest to most expensive:
-1. Read the `## PR results` lines of `scripts/orch_wake.py` (M1-234: per open PR with an owner comment since `Inbox since:`, each WORKER-RESULT session, the highest findings round merged over its finished comments (each verdict attributed `R:`, `S:` or `?:` by the kind of its finding ids, open counts and ids above nit counted once per id), `ROUND IN PROGRESS`, `HEAD MOVED` when the head is past the reviewed range, `UNPARSED <id>` for a comment it cannot read; the line covers only comments since `Inbox since:`, so a round with a verdict of one kind only may be half-read), then PR comments only when the line does not explain the state (durable, and visible to a successor too).
+1. Read the `## PR results` lines of `scripts/orch_wake.py` (M1-234: per open PR with an owner comment since `Inbox since:`, each WORKER-RESULT session, the highest findings round merged over its finished comments (each verdict attributed `R:`, `S:` or `?:` by the kind of its finding ids, open counts and ids above nit counted once per id), `ROUND IN PROGRESS`, `HEAD MOVED` when the head is past the reviewed range, `UNPARSED <id>` for a comment it cannot read, `goldens=intended(<files>)` or `goldens=not_intended(<files>)` from the optional `goldens` object of the reviewer's findings block (M1-256: any `not_intended` of the round wins, a malformed one is `UNPARSED`; the `golden-update` note of §1.1 needs no comment read); the line covers only comments since `Inbox since:`, so a round with a verdict of one kind only may be half-read), then PR comments only when the line does not explain the state (durable, and visible to a successor too).
 2. Session state from one **session sweep** (`agents/prompts/session-sweep.md`; owner decision 7464932794 on #663): a subagent the orchestrator starts with its Agent tool (role `session-sweep`, model haiku) that calls `get_session` / `list_sessions` itself and returns ONE line per session (id, role, status, bucket, context %, cost_usd, last action in at most 15 words, needs_action). The orchestrator's own context never holds raw replies: its cost is about calls times context size, and cached context re-read on every call was most of it. Own session only (§7.7.1, lineage depth): `get_session` directly; the one other direct read is the §7.7.3 `status_detail` read of one failed worker, a targeted diagnosis like a targeted `list_events`.
 3. `list_events` with `kinds: ["result"]` and a small `limit`.
 4. Targeted `list_events` (a `kinds` filter, a small `limit`) when steps 1-3 do not explain the state, and before an escalation decision; never whole transcripts.

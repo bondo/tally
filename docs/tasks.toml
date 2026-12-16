@@ -6031,6 +6031,26 @@ risk = "normal"
 depends_on = ["M2-96"]
 notes = "Part 2 of M2-96 (issue #966; split by orchestrator #148). A sort icon in the Lists top bar before the household icon opens a menu with Last opened and Name, the current one marked and selected (LIST-01.6); the choice goes to ListsViewModel.sortBy. ListsActions bundles onCreate and onSort for HomeScreen and TallyApp (keeps TallyApp and MainActivity.onCreate under detekt's LongMethod). Strings in values/ and values-da/, HomeScreenSortTest in en and da, the ten goldens (ListsScreen_* and TallyApp_*, five each) in their own commit kept local until a review round judges them. Work exists on branch m2/list-order-choice-96-2 (full M2-96 as first built); continue there after the first PR merges: merge main with a merge commit, drop the part 1 files it already has, own PR. Overlap: #959 (M2-92) holds the order during the open transition; must work with either order. Profile implementer-sonnet"
 
+[[task]]
+id = "M1-256"
+title = "Tooling: the ready query orders M1-FU batches oldest and most severe first and says when two run (TO3); PR results carry the reviewer's goldens verdict"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7778294128 item 2 on #910 (over the cap, TO1). tasks.py ready reorders the burn-down batch rows (title `M1-FU batch`) among their places by worst severity of the issues in the title, then oldest issue, and ends with `burn-down batches: N of 2 running; start <id> next (TO3)`; orch_wake.py's `## PR results` line gets `goldens=intended(<files>)` or `goldens=not_intended(<files>)` from an optional `goldens` object in the reviewer's findings block ({verdict, files}); a malformed one is UNPARSED, never read as intended; any not_intended of the round wins. Tests first in scripts/test_tasks.py and test_orch_wake.py (already in verify.sh and CI). ORCHESTRATION 4.3, 7.1 and 7.3 text only (no process file). The reviewer side (the Findings format and the reviewer prompt tell the reviewer to write the `goldens` key on a PR that changes goldens) is process files: M1-256.1"
+
+[[task]]
+id = "M1-256.1"
+title = "Process: the review rules and reviewer prompts tell the reviewer to write the goldens verdict key (M1-256)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-256"]
+notes = "Derived from M1-256 (owner decision 7778294128 item 2 on #910). The Findings format and item 12 of the review rules, and agents/prompts/reviewer.md (and the second-reviewer prompt if it reads goldens), add: on a PR that changes screenshot goldens the findings block carries a `goldens` object {verdict: intended or not_intended, files: [names]}; the orchestrator's golden-update note then reads the `goldens=` part of the `## PR results` line instead of a comment. Environment: tooling (process files). About 30 changed lines. Tests first: an example block in the rules that findings.py parses"
+
 # slot 7
 [[task]]
 id = "M1-247"
