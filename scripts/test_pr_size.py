@@ -21,6 +21,10 @@ AGENT = "noreply@anthropic.com"
 WEB = "noreply@github.com"
 
 
+def ident(author, committer):
+    return {"GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": author, "GIT_COMMITTER_NAME": "c", "GIT_COMMITTER_EMAIL": committer}
+
+
 class Repo:
     """A throwaway repo whose main is origin/main; commit() takes the author and committer emails."""
 
@@ -42,7 +46,7 @@ class Repo:
             with open(path, "w") as f:
                 f.write(n if isinstance(n, str) else "line\n" * n)
         self.git("add", "-A")
-        self.git("commit", "-q", "-m", msg, env={"GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": author, "GIT_COMMITTER_NAME": "c", "GIT_COMMITTER_EMAIL": committer})
+        self.git("commit", "-q", "-m", msg, env=ident(author, committer))
 
     def run(self, *args):
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "pr_size.py"), *args], cwd=self.dir, capture_output=True, text=True)
@@ -118,7 +122,7 @@ class SharedCountingTests(Case):
             shutil.copy(os.path.join(HERE, f), os.path.join(self.repo.dir, "scripts", f))
         os.remove(os.path.join(self.repo.dir, "scripts-guards.sh"))
         self.repo.git("add", "-A")
-        self.repo.git("commit", "-q", "-m", "tools", env={"GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": OWNER, "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": OWNER})
+        self.repo.git("commit", "-q", "-m", "tools", env=ident(OWNER, OWNER))
         n = pr_size.count("origin/main", cwd=self.repo.dir)
         env = {k: v for k, v in os.environ.items() if k not in ("GUARD_BASE", "GOLDEN_UPDATE")}
         run = lambda limit: subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True,  # noqa: E731  # justified: tiny local runner
