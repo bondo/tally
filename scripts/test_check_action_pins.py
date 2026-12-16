@@ -20,7 +20,7 @@ ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 def git(cwd, *args):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args], cwd=cwd, check=True,
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], cwd=cwd, check=True,
                           capture_output=True, text=True, env=ENV).stdout.strip()
 
 
@@ -108,6 +108,17 @@ class Pins(unittest.TestCase):
         found = self.found()
         self.assertEqual(len(found), 1, found)
         self.assertIn("other.yaml", found[0])
+
+    def test_a_remote_uses_line_the_pin_pattern_cannot_read_is_flagged_not_skipped(self):
+        sha = self.remote("actions/checkout", tags=["v7.0.1"])["v7.0.1"]
+        for comment in ("# v7.0.1-rc1", "# 7.0.1", "# main", ""):
+            with self.subTest(comment):
+                self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v7.0.1", f"uses: actions/checkout@{sha} {comment}")
+                found = self.found()
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("ci.yml", found[0])
+        self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v7.0.1", "uses: actions/checkout@v7")
+        self.assertEqual(len(self.found()), 1)
 
     def test_no_pinned_action_at_all_is_a_finding_so_a_changed_layout_cannot_pass_silently(self):
         self.workflow("ci.yml", "run: echo hi")

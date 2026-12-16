@@ -407,6 +407,20 @@ class CheckNameStandIns(unittest.TestCase):
                     self.assertEqual(len(got), 1, got)
                     self.assertIn(f"check name {name}", got[0])
 
+    def test_forms_that_a_line_regex_would_miss_are_read_from_the_parsed_yaml(self):
+        step = "runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+        for label, text in (
+            ("jobs indented four spaces", f"on: push\njobs:\n    ui:\n        {step}"),
+            ("job id with a trailing comment", f"on: push\njobs:\n  ui:  # c\n    {step}"),
+            ("quoted job id", f"on: push\njobs:\n  \"ui\":\n    {step}"),
+            ("name from an expression", f"on: push\njobs:\n  copy:\n    name: ${{{{ 'ui' }}}}\n    {step}"),
+            ("flow mapping", "on: push\njobs: {ui: {runs-on: ubuntu-latest, steps: []}}\n"),
+        ):
+            with self.subTest(label):
+                texts = self.texts()
+                texts["extra.yml"] = text
+                self.assertTrue(check_name_problems(texts), label)
+
     def test_unrelated_names_and_the_canonical_job_pass(self):
         step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
         for file, job in (("ci.yml", f"  extra:\n    name: extra\n{step}"), ("extra.yml", f"  uiish:\n    name: ui-like\n{step}"),
@@ -445,6 +459,8 @@ class CiWiring(unittest.TestCase):
             ("guards: hook tests not run with --jobs 8", "run_hook_tests.py --jobs 8", "run_hook_tests.py --jobs 4"),
             ("ci.yml does not run test_ci_scope.py", "python3 -I scripts/test_ci_scope.py", "python3 -I scripts/test_nothing.py"),
             ("selftests: does not run ci_scope.py selftests", "ci_scope.py selftests\n", "ci_scope.py selftests\n          || true\n"),
+            *[("workflow-lint: does not run check_action_pins.py", '        run: python3 -I scripts/check_action_pins.py\n', new) for new in
+              ("", "        # run: python3 -I scripts/check_action_pins.py\n", '        run: python3 -I scripts/check_action_pins.py || true\\n', '        run: python3 -I scripts/check_action_pins.py\n          || true\\n', '        run: python3 -I scripts/check_action_pins.py\n          --help\\n')],
         ]
         for job, cmd, _source in CI_STEPS:
             run = f"        run: {cmd}\n"

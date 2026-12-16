@@ -203,6 +203,14 @@ class Reassignment(unittest.TestCase):
             self.assertEqual(lines(page), [6], end)
             self.assertIn("app.innerHTML", ws._script_only(page), end)
 
+    def test_look_alike_start_tags_do_not_open_a_script(self):
+        # the same rule for the start tag: `<script-x>` is no script, so its text is not analysed as one
+        for start in ("<script-x>", "<script.x>", "<scripts>", "<script_x>"):
+            page = f"<p>x</p>\n{start}\nJUNK\n</script>\n<script>\nREAL\n</script>"
+            got = ws._script_only(page)
+            self.assertIn("REAL", got, start)
+            self.assertNotIn("JUNK", got, start)
+
     def test_end_tag_closed_by_slash_still_closes_the_script(self):
         page = "<p>before</p><script>a=1;</script/>\n<p>after</p>"
         got = ws._script_only(page)

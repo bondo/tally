@@ -312,7 +312,7 @@ class Rules(unittest.TestCase):
     def test_any_gradlew_command_needs_setup_python_not_only_a_fixed_task_list(self):
         """Issue #336: `./gradlew test`, `koverVerify`, `:app:check` and `-m` dry runs were not flagged (the build files run python3 Execs behind them)."""
         for command in ("./gradlew test", "./gradlew -m test", "./gradlew -m koverVerify", "./gradlew :app:check", "./gradlew build",
-                        "./gradlew --console=plain someNewAggregateTask", "bash -c './gradlew tasks'", "sh ./gradlew help"):
+                        "./gradlew --console=plain someNewAggregateTask", "bash -c './gradlew tasks'", "sh ./gradlew help", "gradle build", "gradle --console=plain test", "cd app && gradle check"):
             with self.subTest(command):
                 self.setUp()
 
