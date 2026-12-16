@@ -5,6 +5,7 @@ Usage: scripts/usage_gate.py RATE_LIMIT_JSON [--state FILE] [--now T]
   RATE_LIMIT_JSON  file with external_metadata.rate_limit_info ({} or null counts as missing: ok); - is stdin.
   --state FILE     the state issue body: tells a second look (a 5-hour warning first seen 10 or more minutes ago and
                    still there pauses) and a paused state (stay paused, or resume at once, 7.7.2 step 6).
+  --resume-wake    this wake is the resume reminder (7.7.4 step 1): a limit still showing re-pauses with a new reminder.
   --now T          UTC time like 2026-12-16T10:00:00Z (default: now).
 Prints one `name: value` line each: usage (the Usage: line), stage (7.7.6 throttle stage), action, check-in (the extra
 check-in, 10 minutes out, only on the first sighting of a 5-hour warning), reminder (the resume send_later time: resetsAt +
@@ -19,9 +20,12 @@ import json
 import re
 import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
-import state_body
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # -I leaves the script's own folder off sys.path (R1-02)
+import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 
 OK_STATUSES = ("allowed", "allowed_warning")
 SECOND_LOOK = timedelta(minutes=10)
@@ -76,7 +80,7 @@ def previous(path: str | None) -> tuple[str, datetime | None]:
     return usage["state"], datetime.strptime(usage["read_at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
 
 
-def decide(info: dict[str, Any], now: datetime, prev: tuple[str, datetime | None]) -> dict[str, Any]:
+def decide(info: dict[str, Any], now: datetime, prev: tuple[str, datetime | None], resume_wake: bool = False) -> dict[str, Any]:
     missing = not info
     state, typ = ("ok", "") if missing else classify(info)
     out: dict[str, Any] = {}
@@ -84,16 +88,18 @@ def decide(info: dict[str, Any], now: datetime, prev: tuple[str, datetime | None
     prev_state, prev_at = prev
     warned = state.startswith(FIVE)
     limited = state == "limit reached"
-    if prev_state.startswith("paused"):
-        if limited or warned:
-            return {"usage": prev_state, "stage": "-", "action": "stay paused", "edit": {}}
+    was_paused = prev_state.startswith("paused")
+    if was_paused and (limited or warned) and not resume_wake:
+        return {"usage": prev_state, "stage": "-", "action": "stay paused", "edit": {}}  # 7.7.2 step 6
+    if was_paused and not (limited or warned):
         out["action"] = "resume (ORCHESTRATION 7.7.4)"
-    elif limited or (warned and seen(prev_state)
-                     and prev_at is not None and now - prev_at >= SECOND_LOOK):
+    elif limited or (was_paused and warned) or (warned and seen(prev_state)
+                                                and prev_at is not None and now - prev_at >= SECOND_LOOK):
         reset = resets_at(info, now)
         remind = reset + timedelta(minutes=5) if reset else now + timedelta(minutes=60)
         state = f"paused until {(reset or remind):%H:%M} UTC"
-        out["action"] = ("pause, ask the owner whether to wait" if limited and typ == "seven_day" else "pause")
+        out["action"] = ("re-pause (ORCHESTRATION 7.7.4 step 1)" if was_paused else
+                         "pause, ask the owner whether to wait" if limited and typ == "seven_day" else "pause")
         out["reminder"] = stamp(remind)
     elif warned:
         out["action"] = "hold"
@@ -115,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("rate_limit_json", metavar="RATE_LIMIT_JSON")
     ap.add_argument("--state")
     ap.add_argument("--now")
+    ap.add_argument("--resume-wake", action="store_true")
     args = ap.parse_args(argv)
     try:
         now = parse_now(args.now) if args.now else datetime.now(UTC).replace(microsecond=0)
@@ -129,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError(f"RATE_LIMIT_JSON is not JSON: {e}") from e
         if info is not None and not isinstance(info, dict):
             raise ValueError("RATE_LIMIT_JSON must be a JSON object or null")
-        result = decide(info or {}, now, previous(args.state))
+        result = decide(info or {}, now, previous(args.state), args.resume_wake)
     except (OSError, ValueError, state_body.StateError) as e:
         print(f"usage_gate: {e}", file=sys.stderr)
         return 1
