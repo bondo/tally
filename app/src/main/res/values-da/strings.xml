@@ -201,6 +201,9 @@
     <string name="join_failed">Du kunne ikke tilmeldes. Prøv igen.</string>
     <string name="join_read_failed">Invitationen kunne ikke læses</string>
     <string name="join_close">Luk</string>
+    <string name="lists_sort">Sortér lister</string>
+    <string name="lists_sort_last_opened">Sidst åbnet</string>
+    <string name="lists_sort_name">Navn</string>
     <string name="lists_create">Opret liste</string>
     <string name="lists_progress">%1$d af %2$d</string>
     <string name="lists_no_items">Ingen ting endnu</string>

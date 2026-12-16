@@ -5821,11 +5821,11 @@ notes = "Owner request in orchestrator #148's session (2026-12-15), issue #966, 
 id = "M2-96.2"
 title = "Lists screen: the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests, goldens"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-96"]
-notes = "Part 2 of M2-96 (issue #966; split by orchestrator #148). A sort icon in the Lists top bar before the household icon opens a menu with Last opened and Name, the current one marked and selected (LIST-01.6); the choice goes to ListsViewModel.sortBy. ListsActions bundles onCreate and onSort for HomeScreen and TallyApp (keeps TallyApp and MainActivity.onCreate under detekt's LongMethod). Strings in values/ and values-da/, HomeScreenSortTest in en and da, the five ListsScreen_* goldens in their own commit kept local until a review round judges them. Work exists on branch m2/list-order-choice-96-2 (full M2-96 as first built); continue there after the first PR merges: merge main with a merge commit, drop the part 1 files it already has, own PR. Overlap: #959 (M2-92) holds the order during the open transition; must work with either order. Profile implementer-sonnet"
+notes = "Part 2 of M2-96 (issue #966; split by orchestrator #148). A sort icon in the Lists top bar before the household icon opens a menu with Last opened and Name, the current one marked and selected (LIST-01.6); the choice goes to ListsViewModel.sortBy. ListsActions bundles onCreate and onSort for HomeScreen and TallyApp (keeps TallyApp and MainActivity.onCreate under detekt's LongMethod). Strings in values/ and values-da/, HomeScreenSortTest in en and da, the ten goldens (ListsScreen_* and TallyApp_*, five each) in their own commit kept local until a review round judges them. Work exists on branch m2/list-order-choice-96-2 (full M2-96 as first built); continue there after the first PR merges: merge main with a merge commit, drop the part 1 files it already has, own PR. Overlap: #959 (M2-92) holds the order during the open transition; must work with either order. Profile implementer-sonnet"
 
 # slot 7
 [[task]]

@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
+import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 
@@ -59,7 +60,7 @@ fun TallyAppNoOps(
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
-    onCreateList = onCreateList,
+    listsActions = ListsActions(onCreateList, {}),
     modifier = modifier,
     darkTheme = darkTheme,
     signIn = signIn,
@@ -110,7 +111,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
-    onCreateList = {},
+    listsActions = ListsActions({}, {}),
     modifier = modifier,
     signIn = signIn,
     enterName = enterName,

@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import dk.bjarkebjarke.tally.account.AccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.ExportActions
+import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdActions
 import dk.bjarkebjarke.tally.household.ManageActions
@@ -25,12 +27,22 @@ fun HomeScreenNoOps(
     modifier: Modifier = Modifier,
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
     onCreateList: () -> Unit = {},
+    onSort: (ListSort) -> Unit = {},
     onOpenList: (String) -> Unit = {},
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
     onListNotice: (() -> Unit)? = null,
-) = HomeScreen(onCreateList, onOpenList, onHousehold, modifier, state, avatarInitial, onAccount, onListNotice)
+) = HomeScreen(
+    ListsActions(onCreateList, onSort),
+    onOpenList,
+    onHousehold,
+    modifier,
+    state,
+    avatarInitial,
+    onAccount,
+    onListNotice,
+)
 
 @Composable
 fun OpenListScreenNoOps(
@@ -117,7 +129,7 @@ fun TallyAppNoOps(
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
-    onCreateList = onCreateList,
+    listsActions = ListsActions(onCreateList, {}),
     modifier = modifier,
     darkTheme = darkTheme,
     signIn = signIn,
@@ -168,7 +180,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
-    onCreateList = {},
+    listsActions = ListsActions({}, {}),
     modifier = modifier,
     signIn = signIn,
     enterName = enterName,
