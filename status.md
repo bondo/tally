@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 296/302 (98%) | 6 |
-| M2 | Inventory lists | 104/156 (66%) | 52 |
+| M2 | Inventory lists | 105/156 (67%) | 51 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -449,7 +449,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 104/156 done (66%), 52 open.
+**Progress:** 105/156 done (67%), 51 open.
 
 ### Tasks
 
@@ -597,8 +597,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
-| M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | in progress | none | implementer | [#979](https://github.com/bondo/tally/issues/979) |
-| M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | blocked | M2-94.1, M2-94.2 | implementer |  |
+| M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | done | none | implementer |  |
+| M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | ready | M2-94.1, M2-94.2 | implementer |  |
 | M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | ready | M2-94.1 | implementer |  |
 | M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | blocked | M2-94.4 | implementer |  |
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | blocked | M2-94.3 | implementer |  |
@@ -665,11 +665,10 @@ flowchart LR
     n44["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n45["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n46["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n47["M2-94.2 OrderHold: a pure state machine that h… (in progress)"]:::progress
-    n48["M2-94.3 Lists screen holds its order through th… (blocked)"]:::blocked
-    n49["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
-    n50["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
-    n51["M2-94.6 Open list holds its order through the o… (blocked)"]:::blocked
+    n47["M2-94.3 Lists screen holds its order through th… (ready)"]:::ready
+    n48["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
+    n49["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
+    n50["M2-94.6 Open list holds its order through the o… (blocked)"]:::blocked
     n22 --> n1
     n22 --> n3
     n6 --> n7
@@ -798,10 +797,8 @@ flowchart LR
     n48 --> n46
     n49 --> n46
     n50 --> n46
-    n51 --> n46
-    n47 --> n48
-    n49 --> n50
-    n48 --> n51
+    n48 --> n49
+    n47 --> n50
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -985,4 +982,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#970](https://github.com/bondo/tally/issues/970): M1-240&#58; agent_metrics.py digest and ledger for the R3 digest and the review ledger
+- **PR to merge** [#974](https://github.com/bondo/tally/issues/974): M1-237&#58; pr_size.py prints the counted size; pre-push checks foreign commits
 - **task** M1-FU: waits on M1-240, M1-237, M1-238
