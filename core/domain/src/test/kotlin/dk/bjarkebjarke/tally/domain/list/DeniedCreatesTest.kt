@@ -102,9 +102,11 @@ private class Oracle {
         number: Long,
         have: Boolean?,
     ): List<Pair<Long, ItemChange>> {
-        val create = creates[number]?.takeIf { it.state != "gone" && waits(number, latest) } ?: return back(number)
+        val create = creates[number]?.takeIf { it.state != "gone" }
+        val upTo = if (create?.state == "found") create.foundAt else latest // found again: what it waited for stays
+        if (create == null || !waits(number, upTo)) return back(number)
         create.state = "found"
-        create.foundAt = latest
+        create.foundAt = upTo
         create.have = have
         return emptyList()
     }

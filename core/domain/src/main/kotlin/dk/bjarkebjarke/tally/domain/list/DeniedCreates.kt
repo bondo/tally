@@ -43,7 +43,7 @@ class DeniedCreates<T : Any> {
 
     /**
      * One create: whether it was denied, found (with the server's [have]) or lost (at [lostAt]), what it holds, the
-     * ticks and edits queued after it and those of them not answered yet, noted till it is found ([open]).
+     * ticks and edits queued after it, and those of them it owns not answered yet, noted till it is found ([open]).
      */
     private class Create<T> {
         var state = State.Sent
@@ -79,7 +79,7 @@ class DeniedCreates<T : Any> {
 
     /**
      * The tick or edit [change] numbered [number] was queued: noted on each create of its item before it not lost, and
-     * till it is [answered] on each not found yet.
+     * till it is [answered] on its own, the item's last create before it, if not found yet (S2-01 of #973).
      */
     @Synchronized
     fun updateSent(
@@ -87,10 +87,10 @@ class DeniedCreates<T : Any> {
         number: Long,
         change: ItemChange,
     ) {
-        creates[listId to change.itemId]?.headMap(number)?.values?.forEach {
-            if (it.state != State.Gone) it.queued[number] = change
-            if (it.state == State.Sent || it.state == State.Denied) it.open += number
-        }
+        val item = creates[listId to change.itemId]
+        item?.headMap(number)?.values?.forEach { if (it.state != State.Gone) it.queued[number] = change }
+        val own = item?.lowerEntry(number)?.value
+        if (own?.state == State.Sent || own?.state == State.Denied) own.open += number
         latest = maxOf(latest, number)
     }
 

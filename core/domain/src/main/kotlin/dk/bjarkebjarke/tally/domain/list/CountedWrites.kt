@@ -235,7 +235,7 @@ object CountedWrites {
      * create first (S1-01, R2-01 of #973): each change's payload with its batch, less those that change nothing there.
      */
     fun <T> replayed(backs: List<GivenBack<T>>): List<Pair<T, ItemBatch>> =
-        listOfNotNull(backs.lastOrNull()).flatMap { back ->
+        backs.flatMap { back ->
             val batches = replay(back.changes.map { it.second }, back.have)
             back.changes.zip(batches).mapNotNull { (held, batch) -> batch?.let { held.first to it } }
         }
