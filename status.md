@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 299/302 (99%) | 3 |
-| M2 | Inventory lists | 109/158 (68%) | 49 |
+| M2 | Inventory lists | 110/158 (69%) | 48 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -443,7 +443,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 109/158 done (68%), 49 open.
+**Progress:** 110/158 done (69%), 48 open.
 
 ### Tasks
 
@@ -525,7 +525,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-50.4 | Flow tests 1e&#58; an admin seeding write in &#58;core&#58;testing-android, a Firestore document written p… | done | M2-50 | implementer |  |
 | M2-50.2 | Flow tests 1a&#58; cleartext to 10.0.2.2 for the debug app, the build guard's exception and the releas… | done | none | implementer |  |
 | M2-50.3 | Flow tests 1c&#58; the Hilt androidTest harness that runs the real app against the emulator suite, an… | done | M2-50, M2-50.2 | implementer |  |
-| M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | ready | M2-50.3 | implementer |  |
+| M2-50.1 | Flow tests 1d&#58; sign-up smoke through the real UI against the Auth emulator | in progress | M2-50.3 | implementer | [#985](https://github.com/bondo/tally/issues/985) |
 | M2-51 | Flow tests 2&#58; end-to-end journey, two users through the real UI&#58; sign-up and verification, name,… | blocked | M2-50.3, M2-50.1 | implementer |  |
 | M2-52 | Flow tests 3&#58; the journey goes on&#58; a shared and a private list, an item, the second user sees the… | blocked | M2-51, M2-30.1, M2-32, M2-34 | implementer |  |
 | M2-53 | Tooling&#58; the ui job prints the &#58;app androidTest result XML on failure, as it does for &#58;core&#58;data | done | none | implementer |  |
@@ -588,16 +588,16 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | done | none | implementer |  |
 | M2-92 | No re-order shows while the open-list transition runs&#58; the Lists screen and the open list (bug #9… | done | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
-| M2-93 | Fix&#58; the add item sheet and the keyboard rise together in one movement (bug #958) | ready | M2-93.1 | implementer |  |
+| M2-93 | Fix&#58; the add item sheet and the keyboard rise together in one movement (bug #958) | done | M2-93.1 | implementer | [#963](https://github.com/bondo/tally/issues/963) |
 | M2-93.1 | One shared custom item sheet (imePadding, plain slide, own drag-to-dismiss) for the add and ed… | done | none | implementer |  |
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
 | M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | done | none | implementer |  |
 | M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | done | M2-94.1, M2-94.2 | implementer |  |
-| M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | blocked | M2-94.1, M2-93 | implementer |  |
+| M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | ready | M2-94.1, M2-93 | implementer |  |
 | M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | blocked | M2-94.4 | implementer |  |
-| M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | ready | M2-94.3 | implementer |  |
+| M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | in progress | M2-94.3 | implementer | [#986](https://github.com/bondo/tally/issues/986) |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-86 | Tooling&#58; session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in … | done | none | implementer |  |
@@ -618,7 +618,7 @@ flowchart LR
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
     n3["M2-35.1 Offline banner 2: keep the bar until th… (in progress)"]:::progress
-    n4["M2-50.1 Flow tests 1d: sign-up smoke through … (ready)"]:::ready
+    n4["M2-50.1 Flow tests 1d: sign-up smoke through … (in progress)"]:::progress
     n5["M2-51 Flow tests 2: end-to-end journey, two… (blocked)"]:::blocked
     n6["M2-52 Flow tests 3: the journey goes on: a s… (blocked)"]:::blocked
     n7["M2-54 Tooling: release smoke installs and la… (ready)"]:::ready
@@ -659,10 +659,9 @@ flowchart LR
     n42["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n43["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n44["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n45["M2-93 Fix: the add item sheet and the keyboa… (ready)"]:::ready
-    n46["M2-94.4 Add item sheet: frame-stepped test of… (blocked)"]:::blocked
-    n47["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
-    n48["M2-94.6 Open list holds its order through the o… (ready)"]:::ready
+    n45["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
+    n46["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
+    n47["M2-94.6 Open list holds its order through the o… (in progress)"]:::progress
     n20 --> n1
     n20 --> n2
     n4 --> n5
@@ -788,9 +787,7 @@ flowchart LR
     n45 --> n44
     n46 --> n44
     n47 --> n44
-    n48 --> n44
     n45 --> n46
-    n46 --> n47
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
