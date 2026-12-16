@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 299/319 (93%) | 20 |
+| M1 | Accounts and households | 300/319 (94%) | 19 |
 | M2 | Inventory lists | 111/158 (70%) | 47 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 299/319 done (93%), 20 open.
+**Progress:** 300/319 done (94%), 19 open.
 
 ### Tasks
 
@@ -201,7 +201,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-31.4 | Household data 2d&#58; Transfer ownership, one batch&#58; ownerUid and both members' roles (emulator) | done | M1-11, M1-187 | implementer | [#575](https://github.com/bondo/tally/issues/575) |
 | M1-31.5 | Household data 2e&#58; Delete household&#58; the soft delete, the cleanup in pages, the owner's clear and … | done | M1-31.1, M1-31.2, M1-31.3, M1-31.4 | implementer | [#576](https://github.com/bondo/tally/issues/576) |
 | M1-31.5.1 | Household data 2e-b&#58; the tombstone owner's next start resumes the Delete household cleanup, then… | done | M1-31.5 | implementer | [#577](https://github.com/bondo/tally/issues/577) |
-| M1-31.6 | M1-FU batch&#58; shared HouseholdsEmulatorFixture (#572) | ready | none | implementer |  |
+| M1-31.6 | M1-FU batch&#58; shared HouseholdsEmulatorFixture (#572) | in progress | none | implementer | [#990](https://github.com/bondo/tally/issues/990) |
 | M1-19 | Household UI&#58; create, members, invite share sheet, revoke (HH-01, HH-02, HH-04) | done | M1-101, M1-132, M1-19.3 | implementer |  |
 | M1-19.1 | Household UI part 1&#58; CurrentMembership interface, household fakes, HouseholdViewModel (HH-01, H… | done | M1-101, M1-132 | implementer | [#534](https://github.com/bondo/tally/issues/534) |
 | M1-19.2 | Household UI screen part 1&#58; HouseholdScreen frame, HH-01 create form, messages, HouseholdRoute (… | done | M1-19.1 | implementer |  |
@@ -287,7 +287,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-41 | check_gradle_repos.py&#58; dotted repositories.google(), raw strings and nested templates (issues 226… | done | M1-01 | implementer |  |
 | M1-41.1 | Follow-up batch&#58; check_gradle_repos.py gaps (#226, #227, #271, #272) | done | none | implementer | [#633](https://github.com/bondo/tally/issues/633) |
 | M1-42 | guards check 2c&#58; actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174) | done | M1-01 | implementer | [#321](https://github.com/bondo/tally/issues/321) |
-| M1-42.1 | M1-FU batch&#58; guards check 2c&#58; actionlint and ruff flag gaps (#164, #174) | ready | none | implementer |  |
+| M1-42.1 | M1-FU batch&#58; guards check 2c&#58; actionlint and ruff flag gaps (#164, #174) | done | none | implementer | [#989](https://github.com/bondo/tally/issues/989) |
 | M1-43 | prompt_rules.py&#58; sentence-level negation for the resolve-thread rule (issue 153) | done | M1-01 | implementer |  |
 | M1-44 | CI hardening nits&#58; job timeouts, pinned python and node, gitleaks download, npm install scripts … | done | M1-01 | implementer | [#331](https://github.com/bondo/tally/issues/331) |
 | M1-44.1 | M1-FU batch&#58; CI hardening&#58; wireframes checker end-tag regex, ui job name, Gradle-python rule, d… | ready | none | implementer |  |
@@ -446,7 +446,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (ready)"]:::ready
-    n1["M1-31.6 M1-FU batch: shared HouseholdsEmulato… (ready)"]:::ready
+    n1["M1-31.6 M1-FU batch: shared HouseholdsEmulato… (in progress)"]:::progress
     n2["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
     n3["M1-27.1 M1-FU batch: update screen: DataStore … (ready)"]:::ready
     n4["M1-75.1 M1-FU batch: status graph ports, verif… (ready)"]:::ready
@@ -456,37 +456,35 @@ flowchart LR
     n8["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
     n9["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
     n10["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
-    n11["M1-42.1 M1-FU batch: guards check 2c: actionli… (ready)"]:::ready
-    n12["M1-44.1 M1-FU batch: CI hardening: wireframe… (ready)"]:::ready
-    n13["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n14["M1-84.1 M1-FU batch: Gradle and Kover check ga… (ready)"]:::ready
-    n15["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n16["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
-    n17["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n18["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n19["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n11["M1-44.1 M1-FU batch: CI hardening: wireframe… (ready)"]:::ready
+    n12["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
+    n13["M1-84.1 M1-FU batch: Gradle and Kover check ga… (ready)"]:::ready
+    n14["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n15["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
+    n16["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n17["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n18["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
     n5 --> n6
     n6 --> n7
     n10 --> n7
     n9 --> n10
-    n9 --> n13
-    n0 --> n15
-    n1 --> n15
-    n2 --> n15
-    n3 --> n15
-    n4 --> n15
-    n5 --> n15
-    n6 --> n15
-    n7 --> n15
-    n8 --> n15
-    n9 --> n15
-    n10 --> n15
-    n11 --> n15
-    n12 --> n15
-    n13 --> n15
-    n14 --> n15
-    n16 --> n15
-    n19 --> n15
+    n9 --> n12
+    n0 --> n14
+    n1 --> n14
+    n2 --> n14
+    n3 --> n14
+    n4 --> n14
+    n5 --> n14
+    n6 --> n14
+    n7 --> n14
+    n8 --> n14
+    n9 --> n14
+    n10 --> n14
+    n11 --> n14
+    n12 --> n14
+    n13 --> n14
+    n15 --> n14
+    n18 --> n14
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -594,7 +592,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | blocked | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer |  |
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | done | none | implementer |  |
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | blocked | M2-44 | implementer |  |
-| M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | ready | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
+| M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | in progress | M2-50.3, M2-50.4, M2-20, M2-32 | implementer | [#987](https://github.com/bondo/tally/issues/987) |
 | M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | blocked | M2-44, M2-31 | implementer |  |
 | M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | ready | M2-50, M2-50.4, M2-50.2 | implementer |  |
 | M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | blocked | M2-64, M2-30.1, M2-32 | implementer |  |
@@ -651,7 +649,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
 | M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | done | none | implementer |  |
 | M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | done | M2-94.1, M2-94.2 | implementer |  |
-| M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | ready | M2-94.1, M2-93 | implementer |  |
+| M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | in progress | M2-94.1, M2-93 | implementer | [#988](https://github.com/bondo/tally/issues/988) |
 | M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | blocked | M2-94.4 | implementer |  |
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
@@ -684,7 +682,7 @@ flowchart LR
     n11["M2-58 Device coverage 4: export lists to JSON… (blocked)"]:::blocked
     n12["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
     n13["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
-    n14["M2-62 2,000 items 1: a list at the item cap… (ready)"]:::ready
+    n14["M2-62 2,000 items 1: a list at the item cap… (in progress)"]:::progress
     n15["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
     n16["M2-64 Process death and rotation 1: a device … (ready)"]:::ready
     n17["M2-65 Process death and rotation 2: create li… (blocked)"]:::blocked
@@ -715,7 +713,7 @@ flowchart LR
     n42["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n43["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n44["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n45["M2-94.4 Add item sheet: frame-stepped test of… (ready)"]:::ready
+    n45["M2-94.4 Add item sheet: frame-stepped test of… (in progress)"]:::progress
     n46["M2-94.5 Emulator frame-capture test: the Add … (blocked)"]:::blocked
     n20 --> n1
     n20 --> n2
@@ -1025,8 +1023,9 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#990](https://github.com/bondo/tally/issues/990): M1-31.6&#58; shared HouseholdsEmulatorFixture (#572)
 - **task** M1-35.2: waits on M1-35.1
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-31.6, M1-22.6 +14
+- **task** M1-FU: waits on M1-143.1, M1-31.6, M1-22.6 +13
