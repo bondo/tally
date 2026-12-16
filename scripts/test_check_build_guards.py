@@ -1097,6 +1097,53 @@ class Conventions(unittest.TestCase):
                 self.assertEqual(len(found), 1, found)
                 self.assertRegex(found[0], r"^build\.gradle\.kts:\d+: reaches other projects")
 
+    def test_gradle_reflection_helpers_groovy_dispatch_and_implicit_receiver_fields_are_flagged(self):
+        # Issue 400 (PR 384 R5-01 to R5-03, each ran in Gradle 8.14.3): three more ways to read a project by a computed name.
+        for code in (
+            # R5-01: Gradle's dynamic-object lookup and reflection helpers, by package and by identifier.
+            "import org.gradle.internal.metaobject.BeanDynamicObject",
+            "import org.gradle.internal.reflect.JavaPropertyReflectionUtil",
+            'val p = org.gradle.internal.reflect.JavaPropertyReflectionUtil.readableProperty(project.javaClass, "x")',
+            "val d = BeanDynamicObject(project)",
+            "val d = ExtensibleDynamicObject(project)",
+            "val d = project.asDynamicObject",
+            # R5-02: Groovy run-time dispatch from Kotlin, by package and by the invokeMethod family.
+            "import groovy.lang.Closure",
+            "import org.codehaus.groovy.runtime.ScriptBytecodeAdapter",
+            'val r = ScriptBytecodeAdapter.invokeMethod0(Foo::class.java, project, "getParent")',
+            'val r = ScriptBytecodeAdapter.invokeMethodN(Foo::class.java, project, "getParent", arrayOf())',
+            'val r = this.invokeMethod0(project, "getParent")',
+            # R5-03: a field lookup with an implicit receiver.
+            "val f = Project::class.java.run { declaredFields }",
+            "val f = project.javaClass.let { it.run { declaredFields } }",
+            "val f = Project::class.java.run { fields }",
+            "val f = with(Project::class.java) { fields.size }",
+            "val f = Project::class.java.run { `fields` }",
+            "val declaredFields = 1",  # fails closed: the name is denied wherever it stands
+            "val fields = 1\nval f = Project::class.java.fields",  # a local fields does not allow the member
+            "val fields = 1\nval f = Project::class.java.run { this.fields }",
+            "val fields = 1\nval f = Project::class.java.run { declaredFields }",
+        ):
+            with self.subTest(code=code):
+                found = self.problems({"build.gradle.kts": code + "\n"})
+                self.assertGreaterEqual(len(found), 1, code)
+                for line in found:
+                    self.assertRegex(line, r"^build\.gradle\.kts:\d+: reaches other projects")
+
+    def test_a_local_fields_variable_and_lookalike_names_pass(self):
+        for code in (
+            "val fields = \"a|b\".split('|')\nval first = fields[0]\n",
+            "var fields = listOf(1)\nfields = fields + 2\nval n = fields.size\n",
+            "val `fields` = listOf(1)\nval n = `fields`.size\n",
+            "val myfields = 1\nval fieldsOf = 2\nval declaredFieldsCount = 3\nval x = myfields + fieldsOf\n",
+            "val s = \"fields declaredFields groovy.lang org.gradle.internal invokeMethod0\"\n",
+            "// fields declaredFields org.gradle.internal groovy.lang\nval ok = 1\n",
+            "val internal = 1\nval lang = 2\nval groovyLang = 3\nval dynamicObjectCount = 4\n",
+            "val metaobject = org.gradle.api.Project::class.java.simpleName\n",
+        ):
+            with self.subTest(code=code):
+                self.assertEqual(self.problems({"build.gradle.kts": code}), [])
+
     def test_groovy_command_syntax_and_dynamic_method_names_are_flagged(self):
         # PR 384 R2-01, R2-02: Groovy calls project(...) without parentheses, and by a method name in any kind of string.
         for code in (
