@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -78,6 +80,14 @@ class ItemSheetTest {
     }
 
     @Test
+    fun theScrimIsReadAfterTheSheet() {
+        show()
+        compose
+            .onNodeWithTag(ItemSheetTags.SCRIM)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 1f))
+    }
+
+    @Test
     fun theContentShowsInTheSheet() {
         show()
         compose.onNodeWithText("Body").assertExists()
@@ -118,6 +128,16 @@ class ItemSheetTest {
     }
 
     @Test
+    fun aShortFastFlickDownDismisses() {
+        show()
+        compose.onNodeWithTag(ItemSheetTags.HANDLE).performTouchInput {
+            swipe(center, center + Offset(0f, FLICK_PX), FLICK_MILLIS) // far under a third of the sheet, but fast
+        }
+        compose.waitForIdle()
+        dismissed shouldBe 1
+    }
+
+    @Test
     fun aShortSlowDragDownDoesNotDismissAndTheSheetStays() {
         show()
         compose.onNodeWithTag(ItemSheetTags.HANDLE).performTouchInput {
@@ -148,6 +168,8 @@ class ItemSheetTest {
 
     private companion object {
         const val KEYBOARD_PX = 300
+        const val FLICK_PX = 40f // about 1,300 px/s with FLICK_MILLIS: over the threshold, under a third of the sheet
+        const val FLICK_MILLIS = 30L
         const val SLIDE_SETTLED_MILLIS = 1_000L
     }
 }
