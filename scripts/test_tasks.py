@@ -679,10 +679,15 @@ class BatchOrderTest(unittest.TestCase):
         code, out, _ = self.run_cli_claimed(text, "M0-05.1", "--in-review", "M0-05.2")
         self.assertEqual(out.splitlines()[-1], "burn-down batches: 2 of 2 running; no batch starts (TO3)")
 
-    def test_nothing_running_and_none_ready(self):
+    def test_no_open_batch_row_prints_no_line(self):
         text = batch("M0-05.1", [1], status="done")
         code, out, _ = CliTest().run_cli(self.rows(text), "ready")
         self.assertNotIn("burn-down batches", out)  # no open batch row, no line
+
+    def test_one_running_and_the_other_blocked_says_no_batch_is_ready(self):  # R1-01
+        text = batch("M0-05.1", [1]) + batch("M0-05.2", [2], deps=["M0-09"]) + task("M0-09")
+        code, out, _ = CliTest().run_cli(self.PARENT + text + task("M0-FU"), "--claimed", "M0-05.1", "ready")
+        self.assertEqual(out.splitlines()[-1], "burn-down batches: 1 of 2 running; no batch is ready (TO3)")
 
     def test_no_batch_rows_leave_output_unchanged(self):
         code, out, _ = CliTest().run_cli(task("M0-01"), "ready")
