@@ -1,0 +1,308 @@
+package dk.bjarkebjarke.tally
+
+import android.app.Instrumentation
+import android.content.Context
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.Choreographer
+import android.view.MotionEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.openlist.AddItemSheet
+import dk.bjarkebjarke.tally.openlist.AddItemSheetActions
+import dk.bjarkebjarke.tally.openlist.AddItemSheetState
+import dk.bjarkebjarke.tally.openlist.ItemFieldsState
+import dk.bjarkebjarke.tally.openlist.ItemSheetText
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * M2-94.5 (docs/proposals/animation-testing.md sections 2 and 3, bug #958): the test that would have caught the Add
+ * item sheet rising in two steps. Only the emulator has the real soft keyboard and its insets animation, and they run
+ * on the real clock, so this test uses no Compose test rule (the rule installs its test clock for every composition
+ * in the process): it launches a plain activity with [ActivityScenario], taps through the instrumentation and samples
+ * per real frame with a [Choreographer] callback.
+ *
+ * The host is the debug manifest's `ComponentActivity` showing the real [AddItemSheet] behind a full-screen tap
+ * target worded "Add item", not `MainActivity`: the row's path through `MainActivity` needs a signed-in, verified
+ * account with a household and a list, which no test on the emulator suite builds yet, and the sheet's window,
+ * `imePadding()`, slide and focus request are all the sheet's own.
+ *
+ * Per frame, from the tap until the keyboard has settled, the test reads the dialog window's keyboard inset and the
+ * sheet's bounds (from the semantics of the dialog's root, with the slide included) and asserts:
+ * - the sheet's top only moves up (one pixel of rounding is allowed: layout and bounds are whole pixels);
+ * - once the slide-in has run its length, on no frame is the sheet's bottom below the keyboard's top (same pixel of
+ *   rounding). Before that the sheet is still sliding in from below the screen edge, partly under the keyboard on
+ *   purpose, so those frames say nothing about the keyboard;
+ * - the sheet ends above the keyboard.
+ * Precondition, failing and never skipped: the soft keyboard shows (inset above 0 at the end). The emulator runner
+ * turns animations off, so the setup turns the three scales to 1 and shows the soft keyboard with a hardware
+ * keyboard attached, and the teardown restores all four.
+ * No assertion counts frames (a slow CI emulator drops frames); the loop ends when the samples stop changing, which
+ * is a stop condition and not an assertion.
+ */
+@RunWith(AndroidJUnit4::class)
+class AddItemSheetKeyboardTest {
+    private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context: Context = instrumentation.targetContext
+    private val roots = CopyOnWriteArrayList<ViewRootForTest>()
+    private val saved = mutableMapOf<Setting, String>()
+
+    private class Setting(
+        val namespace: String,
+        val key: String,
+    )
+
+    @Before
+    fun setUp() {
+        SETTINGS.forEach { setting ->
+            saved[setting] = shell("settings get ${setting.namespace} ${setting.key}").trim()
+            shell(
+                "settings put ${setting.namespace} ${setting.key} ${if (setting === HARDWARE_KEYBOARD) "1" else "1.0"}",
+            )
+        }
+        @OptIn(InternalComposeUiApi::class)
+        ViewRootForTest.onViewCreatedCallback = { roots += it }
+    }
+
+    @After
+    fun tearDown() {
+        @OptIn(InternalComposeUiApi::class)
+        ViewRootForTest.onViewCreatedCallback = null
+        saved.forEach { (setting, value) ->
+            if (value == "null") {
+                shell("settings delete ${setting.namespace} ${setting.key}")
+            } else {
+                shell("settings put ${setting.namespace} ${setting.key} $value")
+            }
+        }
+    }
+
+    @Test
+    fun theSheetRisesOnceWithTheKeyboardAndIsNeverCoveredByIt() {
+        ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.enableEdgeToEdge()
+                activity.setContent { Host() }
+            }
+            instrumentation.waitForIdleSync()
+            val title = context.getString(R.string.item_sheet_add_title)
+            val sampler = FrameSampler(roots, title)
+            instrumentation.runOnMainSync { Choreographer.getInstance().postFrameCallback(sampler) }
+            tapScreenCentre()
+            val settled = awaitSettled(sampler)
+            sampler.stop()
+
+            val frames = sampler.samples.filter { it.sheet != null }
+            assertTrue("the sheet never showed in ${sampler.samples.size} frames", frames.isNotEmpty())
+            val last = sampler.samples.last()
+            assertTrue(
+                "the soft keyboard did not show: inset ${last.keyboardInset}, settled $settled (precondition)",
+                settled && last.keyboardInset > 0,
+            )
+            assertTopOnlyMovesUp(frames)
+            assertNeverCovered(frames)
+            val end = frames.last().sheet!!
+            assertTrue(
+                "the sheet ends with its bottom ${end.bottom} below the keyboard top ${frames.last().keyboardTop}",
+                end.bottom <= frames.last().keyboardTop + ROUNDING_PX,
+            )
+        }
+    }
+
+    private fun assertTopOnlyMovesUp(frames: List<Sample>) {
+        frames.zipWithNext().forEachIndexed { i, (before, after) ->
+            assertTrue(
+                "frame ${i + 1}: the sheet's top went down from ${before.sheet!!.top} to ${after.sheet!!.top}; " +
+                    "tops ${frames.map { it.sheet!!.top }}",
+                after.sheet.top <= before.sheet.top + ROUNDING_PX,
+            )
+        }
+    }
+
+    private fun assertNeverCovered(frames: List<Sample>) {
+        val first = frames.first().timeMillis
+        frames.filter { it.timeMillis >= first + SLIDE_MILLIS + FRAME_MARGIN_MILLIS }.forEach {
+            assertTrue(
+                "at ${it.timeMillis - first} ms the sheet's bottom ${it.sheet!!.bottom} is below the keyboard top " +
+                    "${it.keyboardTop} (inset ${it.keyboardInset})",
+                it.sheet.bottom <= it.keyboardTop + ROUNDING_PX,
+            )
+        }
+    }
+
+    /** True when the last [SETTLE_FRAMES] frames hold the same sheet top and keyboard inset, with the keyboard up. */
+    private fun awaitSettled(sampler: FrameSampler): Boolean {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
+        while (SystemClock.uptimeMillis() < deadline) {
+            val tail = sampler.samples.takeLast(SETTLE_FRAMES)
+            if (tail.size == SETTLE_FRAMES && isSettled(tail)) return true
+            Thread.sleep(POLL_MILLIS)
+        }
+        return false
+    }
+
+    private fun isSettled(tail: List<Sample>): Boolean =
+        tail.all { it.sheet != null && it.keyboardInset > 0 } &&
+            tail.map { it.sheet!!.top to it.keyboardInset }.distinct().size == 1
+
+    private fun tapScreenCentre() {
+        val metrics = context.resources.displayMetrics
+        val x = metrics.widthPixels / 2f
+        val y = metrics.heightPixels / 2f
+        val down = SystemClock.uptimeMillis()
+        listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + TAP_MILLIS).forEach { (action, time) ->
+            val event = MotionEvent.obtain(down, time, action, x, y, 0)
+            event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            instrumentation.sendPointerSync(event)
+            event.recycle()
+        }
+    }
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use {
+            it.bufferedReader().readText()
+        }
+
+    private companion object {
+        val SETTINGS =
+            listOf(
+                Setting("global", "window_animation_scale"),
+                Setting("global", "transition_animation_scale"),
+                Setting("global", "animator_duration_scale"),
+                Setting("secure", "show_ime_with_hard_keyboard"),
+            )
+        val HARDWARE_KEYBOARD = SETTINGS.last()
+
+        // ItemSheet's SLIDE_MILLIS (private there), and the margin for the frame it starts on and one dropped frame.
+        const val SLIDE_MILLIS = 300L
+        const val FRAME_MARGIN_MILLIS = 100L
+
+        // Layout and semantics bounds are whole pixels: rounding, not slack for a slow emulator. Never raise it.
+        const val ROUNDING_PX = 1f
+
+        // A stop condition for the sampling loop (the samples stopped changing), not an assertion on frame counts.
+        const val SETTLE_FRAMES = 15
+        const val POLL_MILLIS = 50L
+        const val TIMEOUT_MILLIS = 15_000L
+        const val TAP_MILLIS = 50L
+    }
+}
+
+private class Sheet(
+    val top: Float,
+    val bottom: Float,
+)
+
+private class Sample(
+    val timeMillis: Long,
+    val sheet: Sheet?,
+    val keyboardInset: Int,
+    val keyboardTop: Float,
+)
+
+/** One [Sample] per real frame: the dialog's keyboard inset and the sheet's bounds, in screen pixels. */
+@OptIn(InternalComposeUiApi::class)
+private class FrameSampler(
+    private val roots: List<ViewRootForTest>,
+    private val title: String,
+) : Choreographer.FrameCallback {
+    val samples = CopyOnWriteArrayList<Sample>()
+
+    @Volatile
+    private var running = true
+
+    fun stop() {
+        running = false
+    }
+
+    override fun doFrame(frameTimeNanos: Long) {
+        if (!running) return
+        samples += sample(frameTimeNanos / NANOS_PER_MILLI)
+        Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    private fun sample(timeMillis: Long): Sample =
+        roots.firstNotNullOfOrNull { sampleRoot(it, timeMillis) } ?: Sample(timeMillis, null, 0, 0f)
+
+    private fun sampleRoot(
+        root: ViewRootForTest,
+        timeMillis: Long,
+    ): Sample? {
+        val pane =
+            if (root.view.isAttachedToWindow) findPane(root.semanticsOwner.unmergedRootSemanticsNode) else null
+        val bounds = pane?.boundsInWindow
+        if (bounds == null || bounds.height <= 0f) return null
+        val origin = IntArray(2).also { root.view.getLocationOnScreen(it) }
+        val inset =
+            ViewCompat
+                .getRootWindowInsets(root.view)
+                ?.getInsets(WindowInsetsCompat.Type.ime())
+                ?.bottom ?: 0
+        return Sample(
+            timeMillis,
+            Sheet(origin[1] + bounds.top, origin[1] + bounds.bottom),
+            inset,
+            (origin[1] + root.view.rootView.height - inset).toFloat(),
+        )
+    }
+
+    private fun findPane(node: SemanticsNode): SemanticsNode? =
+        if (node.config.getOrNull(SemanticsProperties.PaneTitle) == title) {
+            node
+        } else {
+            node.children.firstNotNullOfOrNull { findPane(it) }
+        }
+
+    private companion object {
+        const val NANOS_PER_MILLI = 1_000_000L
+    }
+}
+
+@Composable
+private fun Host() {
+    var open by remember { mutableStateOf(false) }
+    TallyTheme(false) {
+        Box(
+            Modifier.fillMaxSize().clickable { open = true },
+            Alignment.Center,
+        ) { Text(stringResource(R.string.open_list_add_item)) }
+        if (open) {
+            AddItemSheet(
+                AddItemSheetState(
+                    ItemFieldsState(ListKind.COLLECTION, ItemSheetText("", "", ""), null, false, 2076),
+                    false,
+                ),
+                AddItemSheetActions({}, {}, {}, {}, {}, {}),
+            )
+        }
+    }
+}
