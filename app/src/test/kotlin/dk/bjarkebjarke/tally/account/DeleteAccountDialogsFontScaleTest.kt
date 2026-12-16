@@ -5,8 +5,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.noOpAccountActions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +37,7 @@ class DeleteAccountDialogsFontScaleTest {
             TallyTheme(false) {
                 AccountScreen(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    noOpAccountActions(),
                     YourNameUiState("Sam Jensen"),
                     YourNameActions({}, {}, {}, {}),
                     deleting =
@@ -43,6 +46,8 @@ class DeleteAccountDialogsFontScaleTest {
                             password = "hunter2",
                             passwordWrong = true,
                         ),
+                    deleteActions = NoOpDeleteActions,
+                    exportActions = NoOpExportActions,
                 )
             }
         }
@@ -57,7 +62,7 @@ class DeleteAccountDialogsFontScaleTest {
             TallyTheme(false) {
                 AccountScreen(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    noOpAccountActions(),
                     YourNameUiState("Sam Jensen"),
                     YourNameActions({}, {}, {}, {}),
                     deleting =
@@ -67,6 +72,8 @@ class DeleteAccountDialogsFontScaleTest {
                             error = DeleteAccountError.Failed,
                             finishesAtNextStart = true,
                         ),
+                    deleteActions = NoOpDeleteActions,
+                    exportActions = NoOpExportActions,
                 )
             }
         }
