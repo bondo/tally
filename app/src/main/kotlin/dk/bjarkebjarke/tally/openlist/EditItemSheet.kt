@@ -47,7 +47,7 @@ internal data class EditItemSheetActions(
     val onHave: (Boolean) -> Unit,
     val onSave: () -> Unit,
     val onCancel: () -> Unit,
-    val onRemove: () -> Unit = {},
+    val onRemove: () -> Unit,
 )
 
 /**
