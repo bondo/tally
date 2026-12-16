@@ -1940,9 +1940,9 @@ title = "M1-FU batch: change-password nits (#599, #612)"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
-risk = "normal"
+risk = "high"
 depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-22, where most of its issues came from, the M1-89.1 pattern). Issues #599, #612. Files: core/domain/.../session/PasswordAccount.kt, FirebasePasswordAuthentication.kt, ChangePasswordViewModel.kt and tests. Environment: normal. Size: about 100 changed lines. #599: a disabled or deleted account at re-auth no longer answers WrongPassword. #612: a test that fails when submit does not clear currentWrong, newTooShort and error (mutant: only busy = true)"
+notes = "Risk high as M1-22.1 and M1-22.2, whose code it changes (area is not risk; R1-01 of PR 984, as R1-01 of PR 637 on M1-89.1). M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-22, where most of its issues came from, the M1-89.1 pattern). Issues #599, #612. Files: core/domain/.../session/PasswordAccount.kt, FirebasePasswordAuthentication.kt, ChangePasswordViewModel.kt and tests. Environment: normal. Size: about 100 changed lines. #599: a disabled or deleted account at re-auth no longer answers WrongPassword. #612: a test that fails when submit does not clear currentWrong, newTooShort and error (mutant: only busy = true)"
 
 [[task]]
 id = "M1-32"
@@ -2394,8 +2394,8 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-36, where most of its issues came from, the M1-89.1 pattern). Issues #198, #254, #258, #260, #569, #570, #598. Files: docs/PLAN.md, docs/BRANCH-PROTECTION.md, docs/FOLLOW-UPS.md, docs/ORCHESTRATION.md, design/tokens.json, wireframes.html, docs/tasks.toml. Environment: tooling. Size: about 250 changed lines. Tooling env (process docs). Read each item against main first; list those already fixed in the PR body. Seen already fixed on main: #254 (PLAN 514 and 561 say 80) and, in #260, the eight-jobs count and the ARCHITECTURE.md line. #258: owner tasks M1-O9 and M1-O10 exist and are done; check the rest. #198: design nits need re-rendered PNGs, split them off if over 400 lines"
+depends_on = ["M1-35.2", "M1-40.2"]
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-36, where most of its issues came from, the M1-89.1 pattern). Issues #198, #254, #258, #260, #569, #570, #598. Files: docs/PLAN.md, docs/BRANCH-PROTECTION.md, docs/FOLLOW-UPS.md, docs/ORCHESTRATION.md, design/tokens.json, wireframes.html, docs/tasks.toml. Environment: tooling. Size: about 250 changed lines. Tooling env (process docs). Depends on M1-40.2 (ORCHESTRATION 7.2.1) and M1-35.2 (docs/PLAN.md), which edit the same sections. Items: #198 items 4, 5, 6 and 8 only; items 2 and 3 are done (#295), 1 and 9 by M1-36, and 7 stays with M2-49 (the QR code library), so #198 closes only after M2-49. Read each item against main first; list those already fixed in the PR body. Seen already fixed on main: #254 (PLAN 514 and 561 say 80) and, in #260, the eight-jobs count and the ARCHITECTURE.md line. #258: owner tasks M1-O9 and M1-O10 exist and are done; check the rest. #198: design nits need re-rendered PNGs, split them off if over 400 lines"
 
 [[task]]
 id = "M1-37"
@@ -2478,9 +2478,9 @@ title = "M1-FU batch: profile rename race and offline first start (#604, #609)"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
-risk = "normal"
+risk = "high"
 depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-39, where most of its issues came from, the M1-89.1 pattern). Issues #604, #609. Files: core/data/.../account/FirestoreProfileRepository.kt, the root users-doc state, core/data androidTest. Environment: normal. Size: about 300 changed lines. #604: a rename racing the same user's join leaves the member displayName stale (P9). #609: an offline first start with no cached users doc stays on Loading. Emulator or unit test first for each"
+notes = "Risk high as M1-39.1 and M1-39.3, whose code it changes (area is not risk; R1-01 of PR 984, as R1-01 of PR 637 on M1-89.1). M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-39, where most of its issues came from, the M1-89.1 pattern). Issues #604, #609. Files: core/data/.../account/FirestoreProfileRepository.kt, the root users-doc state, core/data androidTest. Environment: normal. Size: about 300 changed lines. #604: a rename racing the same user's join leaves the member displayName stale (P9). #609: an offline first start with no cached users doc stays on Loading. Emulator or unit test first for each"
 
 [[task]]
 id = "M1-195"
@@ -2505,13 +2505,13 @@ notes = "Tooling env (process docs and prompts), rule test first, owner merge; a
 
 [[task]]
 id = "M1-40.1"
-title = "M1-FU batch: owner-merge and approval wording in process docs (#147, #563, #564, #567, #568)"
+title = "M1-FU batch: owner-merge and approval wording in process docs (#563, #564, #567, #568)"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-40, where most of its issues came from, the M1-89.1 pattern). Issues #147, #563, #564, #567, #568. Files: docs/ORCHESTRATION.md 1, 7.2.1, 7.5, 7.6, 9 F18, agents/prompts/orchestrator.md, agents/prompts/implementer.md. Environment: tooling. Size: about 250 changed lines. Tooling env (process files). Wording only, each with a rule test where the doc checks allow one. #567: ORCHESTRATION says strict up-to-date stays ON while the strict-off trial is live (the exact phrase is gone from ORCHESTRATION; check 761-772 and the orchestrator prompt before editing)"
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-40, where most of its issues came from, the M1-89.1 pattern). Issues #563, #564, #567, #568. Files: docs/ORCHESTRATION.md 1, 7.2.1, 7.5, 7.6, 9 F18, agents/prompts/orchestrator.md, agents/prompts/implementer.md. Environment: tooling. Size: about 250 changed lines. Tooling env (process files). Check main first. #147 is already fixed by M1-40 (PR 293), so it is not in this batch. Wording only, each with a rule test where the doc checks allow one. #567: ORCHESTRATION says strict up-to-date stays ON while the strict-off trial is live (the exact phrase is gone from ORCHESTRATION; check 761-772 and the orchestrator prompt before editing)"
 
 [[task]]
 id = "M1-40.2"
@@ -2563,7 +2563,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/test_guards.sh. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both"
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-42, where most of its issues came from, the M1-89.1 pattern). Issues #164, #174. Files: scripts/guards.sh (process file), scripts/hooks/test_guards_sh.py, test_guards_cli_flags.py, test_guard_actionlint.py. Environment: tooling. Size: about 150 changed lines. Tooling env. #164: actionlint -ignore and empty -pyflakes=/-shellcheck= flagged, a justified: reason in scripts/install_linters.sh, optional .github/actionlint config in check 2b. #174: ruff check --fix and --target-version. Verify against main first: M1-42 (done) may already cover part of both"
 
 [[task]]
 id = "M1-43"
@@ -2588,13 +2588,13 @@ notes = "Tooling env (.github), owner merge. Issue 189 item 6 as an ADR line (do
 
 [[task]]
 id = "M1-44.1"
-title = "M1-FU batch: CI hardening nits (#127, #189, #297, #336, #494)"
+title = "M1-FU batch: CI hardening: wireframes checker end-tag regex, ui job name, Gradle-python rule, deploy-pages pin (#127, #189, #297, #336, #494)"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-44, where most of its issues came from, the M1-89.1 pattern). Issues #127, #189, #297, #336, #494. Files: scripts/check_ci_hardening.py, check_ui_emulators.py, check_rules_deploy.py, check_pages_deploy.py, test_ci_scope.py, wireframes checker, .github/workflows/ci.yml. Environment: tooling. Size: about 400 changed lines. Tooling env (.github and scripts, owner merge). #127: wireframes checker script end-tag regex and setup-node pin for the tasks job. #189: job timeouts, setup-python, gitleaks download, npm install scripts, pip hashes, CodeQL scope. #297: a second job named ui cannot stand in. #336: the Gradle-python rule reads the build files, not a fixed task list. #494: the deploy-pages pin is checked against the real commit. Split into two PRs if it passes 500 counted lines"
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-44, where most of its issues came from, the M1-89.1 pattern). Issues #127, #189, #297, #336, #494. Files: scripts/check_ci_hardening.py, check_ui_emulators.py, check_rules_deploy.py, check_pages_deploy.py, test_ci_scope.py, wireframes checker, .github/workflows/ci.yml. Environment: tooling. Size: about 250 changed lines. Tooling env (.github and scripts, owner merge). Check main first: most of #127 and #189 is already on main (setup-node pin at ci.yml:166/191/236; job timeouts, setup-python, --ignore-scripts, --require-hashes, gitleaks download, CodeQL scope done by M1-44, M1-73, M1-74). Open: #127 the wireframes checker script end-tag regex (test-first with the </script-x> and </script.x> negative cases); #189 item 8, the unprotected status branch, a ruleset and so an owner repo setting: the orchestrator gives it an owner task, and #189 stays open until that is done; #297 a second job named ui cannot stand in; #336 the Gradle-python rule reads the build files, not a fixed task list; #494 the deploy-pages pin is checked against the real commit"
 
 [[task]]
 id = "M1-73"
@@ -2627,6 +2627,16 @@ risk = "normal"
 depends_on = ["M1-01"]
 pr = 292
 notes = "Tooling env, owner merge. Start only after PRs 248 and 245 have merged; first list the items they already fixed"
+
+[[task]]
+id = "M1-45.1"
+title = "M1-FU batch: merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275, #276)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M1-40.1"]
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-45, where most of its issues came from, the M1-89.1 pattern). Issues #273, #274, #275, #276. Files: scripts/merge_ready.py, scripts/test_merge_ready.py, scripts/hooks/pretooluse_guard.py (its merge_ready.py SHA pin changes with the file), docs/ORCHESTRATION.md 4.4 and 7.5, agents/prompts/planner.md. Environment: tooling. Size: about 300 changed lines. Tooling env (process files). Depends on M1-40.1 (ORCHESTRATION 7.5). #273: screenshot goldens under app/src/test/screenshots in GENERAL_ALLOW. #274: gate tests found by package, not by name. #275: tasks-sync content check on docs/tasks.toml. #276: ORCHESTRATION 4.4 owner-task wording against general's refusal. Tests first in scripts/test_merge_ready.py"
 
 [[task]]
 id = "M1-46"
@@ -6088,16 +6098,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7714596259 on #910. The 15 KB limit is kept. A body of 14.2 KB renders about 3 KB smaller; old bodies that carry expects and checked still validate"
-
-[[task]]
-id = "M1-248.1"
-title = "M1-FU batch: merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275, #276)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-248, where most of its issues came from, the M1-89.1 pattern). Issues #273, #274, #275, #276. Files: scripts/merge_ready.py, scripts/test_merge_ready.py, docs/ORCHESTRATION.md 4.4 and 7.5, agents/prompts/planner.md. Environment: tooling. Size: about 300 changed lines. Tooling env (process files). #273: screenshot goldens under app/src/test/screenshots in GENERAL_ALLOW. #274: gate tests found by package, not by name. #275: tasks-sync content check on docs/tasks.toml. #276: ORCHESTRATION 4.4 owner-task wording against general's refusal. Tests first in scripts/test_merge_ready.py"
 
 [[task]]
 id = "M1-228"
