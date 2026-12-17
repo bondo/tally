@@ -5,7 +5,7 @@ Seeds the slow path (self-heal plus the owner's marker list) through the Auth an
 a verified-email user, the users doc's name, a Live household, the owner's member doc and one leftover removed marker. Also the pure
 parts of a run: TotalTime and `Fully drawn` parsing, and the summary (the first run is the warm-up and is discarded; median, min and
 max of the others, a failed run counted never dropped). Part 3b (M2-43.3) adds adb, the sign-in,
-the owner-path check, set P and the CLI; M2-43.1 (3c) adds the other sets, base and head, the table and phone mode. Python standard library only.
+the owner-path check, set P and the CLI; M2-43.1 (3c) adds set O, base and head and the table. Python standard library only.
 
 Part 3c (M2-43.1) adds the sets P (online) and O (airplane mode), base and head alternating run by run on one emulator, and the markdown
 table. M2-43.4 adds P-RTT (a fixed delay on the suite traffic) and phone mode; M2-43.2 the netem fallback.
@@ -332,8 +332,10 @@ def _entry(apk, results):
 @contextlib.contextmanager
 def airplane_mode(adb):
     """Offline for the runs; always back online, also when the set fails."""
-    adb.shell("cmd", "connectivity", "airplane-mode", "enable")
     try:
+        rc, out = adb.shell("cmd", "connectivity", "airplane-mode", "enable")
+        if rc != 0:  # the runs would be online starts under the name of the offline set
+            raise SetFailed("the airplane-mode command was refused, so the offline set cannot run: " + out.strip()[:200])
         yield
     finally:
         adb.shell("cmd", "connectivity", "airplane-mode", "disable")
@@ -401,8 +403,8 @@ def parse_args(argv):
     args.sets = [name for name in args.sets.split(",") if name]
     if args.runs < 2:
         parser.error("--runs must be at least 2 (the first run is discarded)")
-    if not args.sets or any(name not in SETS for name in args.sets):
-        parser.error("--sets takes a comma list of " + ", ".join(SETS))
+    if not args.sets or any(name not in SETS for name in args.sets) or len(set(args.sets)) != len(args.sets):
+        parser.error("--sets takes a comma list of " + ", ".join(SETS) + ", each at most once")
     return args
 
 

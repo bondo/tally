@@ -3979,13 +3979,13 @@ notes = "Split from M2-43 for size (PR 774 was +757 lines): this row adds, on to
 
 [[task]]
 id = "M2-43.1"
-title = "Startup measurement 3c: scripts/startup_measure.py part 2, the delayed and offline sets, base and head alternating, the figures table, phone mode"
+title = "Startup measurement 3c: scripts/startup_measure.py part 2, the offline set, base and head alternating, the figures table"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-43", "M2-43.3"]
-notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md section 6); split from M2-43 (R1-03 of PR 714). Tooling env (tests in ci.yml), owner merge. Test-first with M2-43's fakes, negative cases. Adds set P-RTT, a fixed delay on the traffic to the emulator suite so the gates' server round trips show (the suite answers with near-zero latency): first `adb emu network delay`; the script checks that the delay reached the suite traffic (the gate:selfHeal section grows by at least the delay times its sequential reads); if not, a standard-library delaying TCP proxy in the script in front of the suite ports (M2-42's port properties point the APK at it), or netem on the runner's loopback limited to the suite ports; only if all fail is P-RTT dropped, and the M2-44 run that finds it records that on #713 for M2-O3. Set O: airplane mode, the offline start. With two APKs (base and head) the runs alternate on the same emulator. A markdown table (per set and APK: median, min and max of Fully drawn and TotalTime, failed runs) for the job summary. Phone mode: against the owner's phone over adb, no seeding, signed in by hand. About 400 changed lines with tests; if it heads past about 500, the implementer stops and the planner splits the proxy and netem fallbacks off as M2-43.2, which M2-44 then also waits for"
+notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md section 6); split from M2-43 (R1-03 of PR 714). Tooling env (tests in ci.yml), owner merge. Test-first with M2-43's fakes, negative cases. Adds set O (airplane mode, the offline start; the command's refusal fails the set), base and head APKs alternating on the same emulator with each APK's own owner-path check, and a markdown table (per set and APK: median, min and max of Fully drawn and TotalTime, failed runs) for the job summary. Split again for size (798 counted lines at the first push): set P-RTT (emulator delay, delaying proxy, delay check) and phone mode moved to M2-43.4, the netem fallback to M2-43.2. About 420 changed lines with tests"
 
 [[task]]
 id = "M2-43.4"
