@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import android.os.SystemClock
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -39,6 +41,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -149,10 +152,13 @@ class ItemCapListTest {
         compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
         val nameField = hasSetTextAction() and hasText(context.getString(R.string.item_sheet_name))
         compose.onNode(nameField).performTextInput(NEW)
-        // The name field's keyboard action is Next on a collection, so Add is tapped, once the sheet has settled
-        // (it rises with the keyboard, M2-93). If a tap still misses Add, that is a bug to file, not to work around.
-        compose.waitForIdle()
-        compose.onNode(hasText(context.getString(R.string.item_sheet_add)) and hasClickAction()).performClick()
+        // The name field's keyboard action is Next on a collection, so Add is tapped, once the sheet has stopped
+        // moving: it rises with the keyboard on the real clock, which the Compose rule does not wait for (M2-93), and
+        // a tap on a moving sheet lands on the scrim and dismisses it. If a tap on a still sheet misses Add, that is
+        // a bug to file, not to work around.
+        val add = hasText(context.getString(R.string.item_sheet_add)) and hasClickAction()
+        awaitStill(add)
+        compose.onNode(add).performClick()
 
         waitForText(context.getString(R.string.item_sheet_full))
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -197,6 +203,20 @@ class ItemCapListTest {
                 expected,
             )
         }
+    }
+
+    /** Waits until [matcher]'s node holds the same window bounds for [STILL_READS] reads in a row, [STILL_MS] apart. */
+    private fun awaitStill(matcher: SemanticsMatcher) {
+        var last: Rect? = null
+        var same = 0
+        val deadline = SystemClock.uptimeMillis() + WAIT_MS
+        while (same < STILL_READS && SystemClock.uptimeMillis() < deadline) {
+            val bounds = compose.onNode(matcher).fetchSemanticsNode().boundsInWindow
+            same = if (bounds == last) same + 1 else 0
+            last = bounds
+            SystemClock.sleep(STILL_MS)
+        }
+        assertTrue("the sheet's Add button never stood still: $last", same >= STILL_READS)
     }
 
     private fun progress(k: Int) = context.getString(R.string.lists_progress, k, ITEM_CAP)
@@ -308,6 +328,8 @@ class ItemCapListTest {
         const val LOAD_MS = 90_000L
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 14
+        const val STILL_READS = 5
+        const val STILL_MS = 100L
         const val NEW = "One too many"
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.
