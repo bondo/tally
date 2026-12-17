@@ -2,18 +2,22 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
@@ -25,6 +29,7 @@ import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.household.CONFIRM_MANAGE_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.CREATE_HOUSEHOLD_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.DELETE_HOUSEHOLD_BUTTON_TAG
+import dk.bjarkebjarke.tally.household.INVITE_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.LEAVE_HOUSEHOLD_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.MEMBER_MENU_TAG_PREFIX
 import dk.bjarkebjarke.tally.signin.EMAIL_FIELD_TAG
@@ -108,7 +113,7 @@ class HouseholdManagementTest {
         steps.verifyEmail(emailA)
         steps.saveNameIfAsked(NAME_A)
         steps.createHousehold(HOUSEHOLD)
-        val first = steps.inviteSomeone()
+        val first = invite()
         householdId = first.substringAfterLast('/').substringBefore('_')
         steps.backToLists()
         steps.signOutFromAccount()
@@ -165,7 +170,7 @@ class HouseholdManagementTest {
         // B joins again with a new invite and leaves (HH-05, wireframe 34): Cancel changes nothing.
         signIn(emailA)
         steps.openHousehold()
-        val second = steps.inviteSomeone()
+        val second = invite()
         steps.backToLists()
         steps.signOutFromAccount()
         signIn(emailB)
@@ -188,7 +193,7 @@ class HouseholdManagementTest {
         steps.awaitText(R.string.household_role_owner)
         compose.onAllNodes(hasText(NAME_B)).assertCountEquals(0)
         assertEquals(setOf(uidOf(emailA)), roles().keys)
-        val third = steps.inviteSomeone()
+        val third = invite()
         steps.backToLists()
         steps.signOutFromAccount()
         return third
@@ -263,6 +268,22 @@ class HouseholdManagementTest {
 
     private fun awaitNo(matcher: SemanticsMatcher) =
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+
+    /**
+     * Invite someone once the button is enabled; a share that never starts fails with the screen's tree, since the
+     * ui job's report shows no more than the stack.
+     */
+    private fun invite(): String {
+        steps.awaitTag(INVITE_BUTTON_TAG)
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) {
+            compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        try {
+            return steps.inviteSomeone()
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("No invite was shared. The screen:\n" + compose.onRoot().printToString(), e)
+        }
+    }
 
     /** B taps an invite link and confirms the join; the Lists screen follows. */
     private fun join(link: String) {
