@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 305/322 (94%) | 17 |
+| M1 | Accounts and households | 306/322 (95%) | 16 |
 | M2 | Inventory lists | 120/161 (74%) | 41 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 305/322 done (94%), 17 open.
+**Progress:** 306/322 done (95%), 16 open.
 
 ### Tasks
 
@@ -298,7 +298,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-46 | build-logic convention plugins; no allprojects or subprojects configuration (issue 217 items 1-3) | done | M1-02 | implementer |  |
 | M1-68 | Root check tasks without cross-project reads&#58; checkWarningsAsErrors, checkJdkRelease, checkJavaAp… | done | M1-46 | implementer | [#359](https://github.com/bondo/tally/issues/359) |
 | M1-84 | Isolated projects&#58; module build files read the root through isolated.rootProject, check 4 denies o… | done | M1-68 | implementer | [#384](https://github.com/bondo/tally/issues/384) |
-| M1-84.1 | M1-FU batch&#58; Gradle and Kover check gaps (#217, #386, #400) | in progress | none | implementer | [#998](https://github.com/bondo/tally/issues/998) |
+| M1-84.1 | M1-FU batch&#58; Gradle and Kover check gaps (#217, #386, #400) | done | none | implementer | [#998](https://github.com/bondo/tally/issues/998) |
 | M1-69 | Nested builds&#58; dependency verification for the licensee fixture build (issue 217 item 4), check_gr… | done | M1-46 | implementer | [#328](https://github.com/bondo/tally/issues/328) |
 | M1-47 | R12 screens vs wireframes for M1 (issue 65 review catalogue) | done | M1-16, M1-17, M1-19, M1-20, M1-21, M1-22, M1-25, M1-122, M1-123, M1-125, M1-27, M1-32, M1-39, M1-03, M1-04 | process |  |
 | M1-48 | R8 milestone quality review for M1 (issue 65 review catalogue) | done | M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-08, M1-09, M1-10, M1-11, M1-12, M1-13, M1-14, M1-15, M1-16, M1-17, M1-18, M1-19, M1-20, M1-21, M1-22, M1-24, M1-25, M1-122, M1-123, M1-125, M1-26, M1-27, M1-28, M1-29, M1-30, M1-60, M1-62, M1-31, M1-32, M1-33, M1-35, M1-36, M1-37, M1-38, M1-39, M1-40, M1-41, M1-42, M1-43, M1-44, M1-45, M1-46, M1-47, M1-49, M1-50, M1-51, M1-52, M1-53, M1-54, M1-68, M1-69, M1-82, M1-34, M2-66, M2-67, M2-68, M2-69 | process | [#871](https://github.com/bondo/tally/issues/871) |
@@ -458,31 +458,29 @@ flowchart LR
     n7["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
     n8["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
     n9["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n10["M1-84.1 M1-FU batch: Gradle and Kover check ga… (in progress)"]:::progress
-    n11["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n12["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
-    n13["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n14["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n15["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
-    n16["M1-256.1 Process: the review rules and reviewe… (ready)"]:::ready
+    n10["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n11["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
+    n12["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n13["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n14["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n15["M1-256.1 Process: the review rules and reviewe… (ready)"]:::ready
     n4 --> n5
     n8 --> n5
     n7 --> n8
     n7 --> n9
-    n0 --> n11
-    n1 --> n11
-    n2 --> n11
-    n3 --> n11
-    n4 --> n11
-    n5 --> n11
-    n6 --> n11
-    n7 --> n11
-    n8 --> n11
-    n9 --> n11
-    n10 --> n11
-    n12 --> n11
-    n15 --> n11
-    n16 --> n11
+    n0 --> n10
+    n1 --> n10
+    n2 --> n10
+    n3 --> n10
+    n4 --> n10
+    n5 --> n10
+    n6 --> n10
+    n7 --> n10
+    n8 --> n10
+    n9 --> n10
+    n11 --> n10
+    n14 --> n10
+    n15 --> n10
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1004,8 +1002,8 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#987](https://github.com/bondo/tally/issues/987): M2-62&#58; a list at the 2,000-item cap opens, scrolls to its last item and stays correct
-- **PR to merge** [#998](https://github.com/bondo/tally/issues/998): M1-84.1&#58; Gradle and Kover check gaps (#217, #386, #400)
+- **PR to merge** [#1030](https://github.com/bondo/tally/issues/1030): M1-75.1c&#58; check_screenshots reports captureRoboImage outside a Bitmap (#506)
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +11
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +10
