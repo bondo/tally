@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -154,25 +153,14 @@ class ItemCapListTest {
         compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
         val nameField = hasSetTextAction() and hasText(context.getString(R.string.item_sheet_name))
         compose.onNode(nameField).performTextInput(NEW)
-        // The name field's keyboard action is Next on a collection, so Add is tapped, once the sheet has stopped
-        // moving: it rises with the keyboard on the real clock, which the Compose rule does not wait for (M2-93), and
-        // a tap on a moving sheet lands on the scrim and dismisses it. If a tap on a still sheet misses Add, that is
-        // a bug to file, not to work around.
+        // The name field's keyboard action is Next on a collection, so Add is tapped. With the soft keyboard up the
+        // sheet's content scrolls and Add can lie below its visible part; a user scrolls to it, so the test does. A
+        // node clipped away has empty bounds and a click lands on the scrim, so Add must be displayed before the tap.
         val add = hasText(context.getString(R.string.item_sheet_add)) and hasClickAction()
-        awaitStill(add)
-        // The Add button can lie below the visible part of the sheet while the keyboard is up (the sheet scrolls):
-        // bring it into view first, and note where it is against the sheet, to read a miss from the failure message.
         compose.onNode(add).performScrollTo()
         awaitStill(add)
-        geometry = geometryOf(add)
-        record("before the tap")
+        compose.onNode(add).assertIsDisplayed()
         compose.onNode(add).performClick()
-        // M2-62: what the screen did after the tap, as changes only (the sheet's field, the full-list message).
-        val tapped = SystemClock.uptimeMillis()
-        while (SystemClock.uptimeMillis() - tapped < TIMELINE_MS) {
-            record("+${SystemClock.uptimeMillis() - tapped}ms")
-            SystemClock.sleep(STILL_MS / 2)
-        }
 
         waitForText(context.getString(R.string.item_sheet_full))
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -189,33 +177,6 @@ class ItemCapListTest {
         compose.waitUntil(LOAD_MS) { compose.onAllNodes(hasText(FIRST)).fetchSemanticsNodes().isNotEmpty() }
         // Assertions run no accessibility check; only actions do, so run them on the whole open list.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
-    }
-
-    private var geometry = ""
-
-    /** Add's window bounds, the sheet's (its pane title) and the screen's, as top-bottom pairs in pixels. */
-    private fun geometryOf(add: SemanticsMatcher): String {
-        fun SemanticsNode.span() = "${boundsInWindow.top.toInt()}-${boundsInWindow.bottom.toInt()}"
-        val sheet =
-            compose
-                .onAllNodes(
-                    SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle),
-                ).fetchSemanticsNodes()
-        val screen = context.resources.displayMetrics.heightPixels
-        return "add ${compose.onNode(add).fetchSemanticsNode().span()} sheet ${sheet.map { it.span() }} screen $screen"
-    }
-
-    private val timeline = StringBuilder()
-    private var lastSeen = ""
-
-    /** Notes [at] when the sheet's text field or the full-list message appeared or went since the last note. */
-    private fun record(at: String) {
-        val field = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
-        val message = context.getString(R.string.item_sheet_full)
-        val full = compose.onAllNodes(hasText(message)).fetchSemanticsNodes().isNotEmpty()
-        val seen = "${if (field) "field" else "NOFIELD"}/${if (full) "FULL" else "nofull"}"
-        if (seen != lastSeen) timeline.append("$at:$seen ")
-        lastSeen = seen
     }
 
     private fun waitForText(text: String) {
@@ -239,7 +200,7 @@ class ItemCapListTest {
                     .map { it.config.getOrNull(SemanticsProperties.EditableText)?.text }
             // The ui job cuts a message at 300 characters: the short facts come first, the texts last.
             throw AssertionError(
-                "Timed out: \"$text\" | $geometry | timeline: $timeline| server items=${items.getOrNull()} " +
+                "Timed out: \"$text\" | server items=${items.getOrNull()} " +
                     "itemCount=${count.getOrNull()} | typed=$typed | texts: $texts",
                 expected,
             )
@@ -370,7 +331,6 @@ class ItemCapListTest {
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 14
         const val STILL_READS = 5
-        const val TIMELINE_MS = 4_000L
         const val STILL_MS = 100L
         const val NEW = "One too many"
 
