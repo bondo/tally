@@ -90,12 +90,20 @@ class AddItemSheetKeyboardTest {
         val key: String,
     )
 
+    /** Compose's own animations (the sheet's slide) run [SLIDE_SCALE] times slower; the keyboard keeps its speed. */
+    private fun valueFor(setting: Setting): String =
+        when (setting) {
+            HARDWARE_KEYBOARD -> "1"
+            SETTINGS[2] -> SLIDE_SCALE.toString()
+            else -> "1.0"
+        }
+
     @Before
     fun setUp() {
         SETTINGS.forEach { setting ->
             saved[setting] = shell("settings get ${setting.namespace} ${setting.key}").trim()
             shell(
-                "settings put ${setting.namespace} ${setting.key} ${if (setting === HARDWARE_KEYBOARD) "1" else "1.0"}",
+                "settings put ${setting.namespace} ${setting.key} ${valueFor(setting)}",
             )
         }
         @OptIn(InternalComposeUiApi::class)
@@ -183,7 +191,11 @@ class AddItemSheetKeyboardTest {
      */
     private fun assertNeverCovered(frames: List<Sample>) {
         val first = frames.first().timeMillis
-        val pairs = frames.zipWithNext().filter { it.second.timeMillis >= first + SLIDE_MILLIS + FRAME_MARGIN_MILLIS }
+        val pairs =
+            frames.zipWithNext().filter {
+                it.second.timeMillis >=
+                    first + SLIDE_MILLIS * SLIDE_SCALE + FRAME_MARGIN_MILLIS
+            }
         pairs.forEach { (before, after) ->
             assertTrue(
                 "at ${after.timeMillis - first} ms the sheet's bottom ${after.sheet!!.bottom} is below the keyboard " +
@@ -282,6 +294,11 @@ class AddItemSheetKeyboardTest {
 
         // ItemSheet's SLIDE_MILLIS (private there), and the margin for the frame it starts on and one dropped frame.
         const val SLIDE_MILLIS = 300L
+
+        // The keyboard starts about 350 ms after the sheet shows on the CI emulator, after the 300 ms slide has
+        // ended, so at normal speed the two never overlap. A slower animator scale makes the slide outlast the
+        // keyboard's start, as on a slow phone, which is when #958's sheet stalled.
+        const val SLIDE_SCALE = 5
         const val FRAME_MARGIN_MILLIS = 100L
 
         // Layout and semantics bounds are whole pixels: rounding, not slack for a slow emulator. Never raise it.
