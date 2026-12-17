@@ -52,6 +52,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
 
 /**
  * M2-94.5 (docs/proposals/animation-testing.md sections 2 and 3, bug #958): the test that would have caught the Add
@@ -68,9 +69,12 @@ import java.util.concurrent.CopyOnWriteArrayList
  * Per frame, from the tap until the keyboard has settled, the test reads the dialog window's keyboard inset and the
  * sheet's bounds (from the semantics of the dialog's root, with the slide included) and asserts:
  * - the sheet's top only moves up (one pixel of rounding is allowed: layout and bounds are whole pixels);
- * - once the slide-in has run its length, on no frame is the sheet's bottom below the keyboard's top (same pixel of
- *   rounding). Before that the sheet is still sliding in from below the screen edge, partly under the keyboard on
- *   purpose, so those frames say nothing about the keyboard;
+ * - the sheet never sits still under the keyboard for [STALL_MILLIS] or more (its top unmoving and its bottom below
+ *   the keyboard's top): the sheet of #958 stopped after its slide and caught up with the keyboard later. A sheet
+ *   still sliding in from below the screen edge is partly under the keyboard on purpose, but its top moves, so it is
+ *   not a stall. The test slows Compose's animations ([SLIDE_SCALE]) so that the slide outlasts the keyboard's start,
+ *   and starts the keyboard's process first, because without both the keyboard begins after the slide has ended and
+ *   the old and the fixed sheet look the same (measured on the ui job against the ModalBottomSheet of #958);
  * - the sheet ends above the keyboard.
  * Precondition, failing and never skipped: the soft keyboard shows (inset above 0 at the end). The emulator runner
  * turns animations off, so the setup turns the three scales to 1 and shows the soft keyboard with a hardware
@@ -147,9 +151,8 @@ class AddItemSheetKeyboardTest {
                 "the soft keyboard did not show: inset ${last.keyboardInset}, settled $settled (precondition)",
                 settled && last.keyboardInset > 0,
             )
-            org.junit.Assert.fail("TRACE " + fullTrace(sampler.samples))
             assertTopOnlyMovesUp(frames)
-            assertNeverCovered(frames)
+            assertNeverStalledUnderTheKeyboard(frames)
             val end = frames.last().sheet!!
             assertTrue(
                 "the sheet ends with its bottom ${end.bottom} below the keyboard top ${frames.last().keyboardTop}",
@@ -168,14 +171,6 @@ class AddItemSheetKeyboardTest {
         }
     }
 
-    private fun fullTrace(all: List<Sample>): String {
-        val shown = all.filter { it.sheet != null }
-        val first = shown.first().timeMillis
-        return shown.take(20).joinToString(" ") {
-            "${it.timeMillis - first}:${it.sheet!!.top.toInt()}/${it.sheet.bottom.toInt()}/${it.keyboardInset}"
-        }
-    }
-
     private fun trace(frames: List<Sample>): String {
         val first = frames.first().timeMillis
         return frames
@@ -185,23 +180,24 @@ class AddItemSheetKeyboardTest {
     }
 
     /**
-     * The inset is read from the window's last dispatch, which can run a frame ahead of the layout that applies it,
-     * so a frame's sheet is compared with the previous frame's keyboard top. A covered sheet stays covered on every
-     * later frame and still fails.
+     * #958: the sheet sat still under the keyboard and caught up later. A frame is stalled when the sheet's top has
+     * not moved and its bottom is below the keyboard top; the sheet fails if that lasts [STALL_MILLIS]. A sheet that
+     * is still sliding in, or following the keyboard, moves its top every frame and is never stalled, even while part
+     * of it is under the keyboard on purpose. The inset is read from the window's last dispatch, which can run a frame
+     * ahead of the layout that applies it, so a frame's sheet is compared with the previous frame's keyboard top.
      */
-    private fun assertNeverCovered(frames: List<Sample>) {
-        val first = frames.first().timeMillis
-        val pairs =
-            frames.zipWithNext().filter {
-                it.second.timeMillis >=
-                    first + SLIDE_MILLIS * SLIDE_SCALE + FRAME_MARGIN_MILLIS
-            }
-        pairs.forEach { (before, after) ->
+    private fun assertNeverStalledUnderTheKeyboard(frames: List<Sample>) {
+        var since: Sample? = null
+        frames.zipWithNext().forEach { (before, after) ->
+            val still = abs(after.sheet!!.top - before.sheet!!.top) <= ROUNDING_PX
+            val covered = after.sheet.bottom > before.keyboardTop + ROUNDING_PX
+            since = if (still && covered) since ?: before else null
+            val start = since
             assertTrue(
-                "at ${after.timeMillis - first} ms the sheet's bottom ${after.sheet!!.bottom} is below the keyboard " +
-                    "top ${before.keyboardTop} of the frame before (inset ${after.keyboardInset}); frames with the " +
+                "from ${start?.timeMillis} to ${after.timeMillis} ms the sheet's top stood at ${after.sheet.top}, " +
+                    "its bottom ${after.sheet.bottom} below the keyboard top ${before.keyboardTop}; frames with the " +
                     "keyboard (ms:sheet bottom/keyboard top): ${trace(frames)}",
-                after.sheet.bottom <= before.keyboardTop + ROUNDING_PX,
+                start == null || after.timeMillis - start.timeMillis < STALL_MILLIS,
             )
         }
     }
@@ -292,14 +288,14 @@ class AddItemSheetKeyboardTest {
             )
         val HARDWARE_KEYBOARD = SETTINGS.last()
 
-        // ItemSheet's SLIDE_MILLIS (private there), and the margin for the frame it starts on and one dropped frame.
-        const val SLIDE_MILLIS = 300L
+        // The longest a sheet may sit still under the keyboard: the stalled sheet of #958 sat for about half a second,
+        // and a dropped frame on the emulator is far shorter.
+        const val STALL_MILLIS = 150L
 
         // The keyboard starts about 350 ms after the sheet shows on the CI emulator, after the 300 ms slide has
         // ended, so at normal speed the two never overlap. A slower animator scale makes the slide outlast the
         // keyboard's start, as on a slow phone, which is when #958's sheet stalled.
         const val SLIDE_SCALE = 5
-        const val FRAME_MARGIN_MILLIS = 100L
 
         // Layout and semantics bounds are whole pixels: rounding, not slack for a slow emulator. Never raise it.
         const val ROUNDING_PX = 1f
