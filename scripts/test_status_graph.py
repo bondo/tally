@@ -336,13 +336,64 @@ def random_text(seed, n, density=0.22, milestones="ABC"):
     return tasks_text(*rows, milestones=tuple(milestones))
 
 
-def small_degree(text, limit=8):
-    """Arrows per node end beyond the eight port slots may share one; the routing tests keep to graphs below that."""
-    ends = {}
-    for a, b in edges(svg_of(text)):
-        ends[("out", a)] = ends.get(("out", a), 0) + 1
-        ends[("in", b)] = ends.get(("in", b), 0) + 1
-    return max(ends.values(), default=0) <= limit
+def hub_text(n=12):
+    """A-00 feeds A-01 to A-<n>, which all feed A-99: A-00 has n arrows leaving it and A-99 n arriving, all bent (#341)."""
+    mids = [f"A-{i:02d}" for i in range(1, n + 1)]
+    rows = [task("A-00", "A"), *(task(m, "A", deps=["A-00"]) for m in mids), task("A-99", "A", deps=mids)]
+    return tasks_text(*rows, milestones=("A",))
+
+
+class Ports(unittest.TestCase):
+    """#341: the y offsets at which arrows meet one side of a node. Arrows leave on odd offsets and arrive on even ones; more than eight
+    arrows on a side used to reuse offsets, so arrows ran along one line."""
+
+    def test_up_to_eight_arrows_keep_their_offsets(self):
+        self.assertEqual(status_graph._ports(4, 1), [-5, -1, 3, 7])
+        self.assertEqual(status_graph._ports(1, 0), [2])
+        self.assertEqual(status_graph._ports(8, 1), [-7, -5, -3, -1, 1, 3, 5, 7])
+        self.assertEqual(status_graph._ports(8, 0), [-8, -6, -4, -2, 2, 4, 6, 8])
+
+    def test_the_offsets_never_repeat_and_keep_their_parity_for_any_count(self):
+        for count in range(1, 41):
+            for odd in (0, 1):
+                with self.subTest(count=count, odd=odd):
+                    got = status_graph._ports(count, odd)
+                    self.assertEqual(len(set(got)), count)
+                    self.assertEqual(got, sorted(got))
+                    self.assertTrue(all(o % 2 == odd and o != 0 for o in got))
+
+    def test_the_offsets_stay_inside_the_box_the_row_gives_them(self):
+        for count in range(1, 41):
+            for odd in (0, 1):
+                with self.subTest(count=count, odd=odd):
+                    inside = status_graph.node_height(count) // 2 - 4
+                    self.assertTrue(all(abs(o) <= inside for o in status_graph._ports(count, odd)))
+
+    def test_a_node_grows_only_when_eight_slots_do_not_hold_its_arrows(self):
+        self.assertEqual([status_graph.node_height(n) for n in (0, 1, 8)], [status_graph.NODE_H] * 3)
+        self.assertGreater(status_graph.node_height(9), status_graph.NODE_H)
+        self.assertLess(status_graph.node_height(12), status_graph.node_height(40))
+
+    def test_twelve_bent_arrows_at_one_side_end_on_twelve_different_lines(self):
+        svg = svg_of(hub_text(12))
+        found, ends = nodes(svg), paths(svg)
+        for tid, index in (("A-00", 0), ("A-99", -1)):
+            mine = [pts[index][1] for (a, b), pts in ends.items() if (a if index == 0 else b) == tid]
+            self.assertEqual(len(mine), 12)
+            self.assertEqual(len(set(mine)), 12, (tid, sorted(mine)))
+            _, y, _, h = box(found[tid])
+            self.assertTrue(all(y < v < y + h for v in mine), (tid, y, h, sorted(mine)))
+
+    def test_a_tall_row_gives_all_its_boxes_one_height_and_no_boxes_overlap(self):
+        found = nodes(svg_of(hub_text(12)))
+        boxes = {tid: box(g) for tid, g in found.items()}
+        self.assertGreater(boxes["A-00"][3], status_graph.NODE_H)
+        self.assertEqual(boxes["A-00"][3], boxes["A-99"][3])
+        by_row = {}
+        for _, y, _, h in boxes.values():
+            by_row.setdefault(y, set()).add(h)
+        self.assertTrue(all(len(hs) == 1 for hs in by_row.values()), by_row)
+        self.assertTrue(no_overlap(list(boxes.values())))
 
 
 class Routing(unittest.TestCase):
@@ -351,9 +402,10 @@ class Routing(unittest.TestCase):
     def graphs(self):
         yield TASKS
         for seed in range(25):
-            text = random_text(seed, 6 + seed)
-            if small_degree(text):
-                yield text
+            yield random_text(seed, 6 + seed)
+        yield hub_text()
+        for seed in range(6):
+            yield random_text(seed, 24, density=0.5)  # dense: most nodes have more than eight arrows at one side
 
     def test_arrows_are_orthogonal_polylines(self):
         for text in self.graphs():
@@ -667,8 +719,6 @@ class Palette(unittest.TestCase):
         checked = 0
         for seed in range(25):
             text = random_text(seed, 6 + seed)
-            if not small_degree(text):
-                continue
             svg = svg_of(text)
             pts = paths(svg)
             colour = {a: next(c for c in p.get("class").split() if re.fullmatch(r"s\d+", c)) for (a, _), p in arrows(svg).items()}
