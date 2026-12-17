@@ -270,7 +270,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-35 | PLAN amendments from the follow-up triage (P1-P9 rules and users name, quota risk, PIT 80, ui … | done | M1-01 | planner | [#265](https://github.com/bondo/tally/issues/265) |
 | M1-35.1 | M1-FU batch&#58; rules&#58; field allowlists, quotas, member doc id (#203, #204, #206, #210) | done | none | implementer |  |
 | M1-35.2 | M1-FU batch&#58; rules&#58; household name on join, tombstone leftovers, invite name copies (#200, #242… | done | M1-35.1 | implementer |  |
-| M1-35.2.1 | Household data&#58; a plain member's self-heal under a tombstone deletes their own invites before t… | ready | M1-35.2 | implementer |  |
+| M1-35.2.1 | Household data&#58; a plain member's self-heal under a tombstone deletes their own invites before t… | in progress | M1-35.2 | implementer | [#1050](https://github.com/bondo/tally/issues/1050) |
 | M1-36 | Product docs&#58; start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 … | done | M1-O7 | planner |  |
 | M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | blocked | M1-35.2, M1-40.2 | implementer |  |
 | M1-37 | JVM modules&#58; check Java API use against minSdk 26 with api-versions.xml (issue 228) | done | M1-01 | implementer | [#288](https://github.com/bondo/tally/issues/288) |
@@ -454,7 +454,7 @@ flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (ready)"]:::ready
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
     n2["M1-27.1 M1-FU batch: update screen: DataStore … (in progress)"]:::progress
-    n3["M1-35.2.1 Household data: a plain member's self… (ready)"]:::ready
+    n3["M1-35.2.1 Household data: a plain member's self… (in progress)"]:::progress
     n4["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
     n5["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
     n6["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
@@ -977,7 +977,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1045](https://github.com/bondo/tally/issues/1045): M2-43.1&#58; startup measurement 3c&#58; the offline set, base and head alternating, the figures table
-- **PR to merge** [#1049](https://github.com/bondo/tally/issues/1049): M1-122.1&#58; Crashlytics no-mapping-upload residual recorded as ADR 0004 (#540)
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
