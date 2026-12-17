@@ -87,6 +87,34 @@ class TallyAppTest {
         )
     }
 
+    /** M2-97 (#1008): a failed check names the check, the node and its bounds on the first line of the message. */
+    @Test
+    fun aFailedAccessibilityCheckReportsTheCheckAndTheBoundsOnTheFirstLine() {
+        compose.setContent {
+            Box(Modifier.size(TINY_DP.dp).testTag(TAG).clickable { })
+        }
+        val failure =
+            runCatching {
+                reportingAccessibilityFailures {
+                    compose
+                        .onNodeWithTag(
+                            TAG,
+                        ).performClick()
+                }
+            }.exceptionOrNull()
+        val first =
+            failure
+                ?.message
+                .orEmpty()
+                .lines()
+                .first()
+        assertTrue("first line of $failure", first.startsWith("ACCESSIBILITY CHECK FAILED"))
+        assertTrue(
+            "touch bounds missing from: $first",
+            Regex("touch \\[\\d+,\\d+\\]\\[\\d+,\\d+\\]").containsMatchIn(first),
+        )
+    }
+
     private fun backgroundLuminance(): Float {
         val pixels = compose.onRoot().captureToImage().toPixelMap()
         // The corner is Scaffold background, away from the centered text.
