@@ -85,8 +85,8 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    coverage" rule applies, and in app/build.gradle.kts, which KoverExclusionsTest judges, hold the same code (comments and layout aside): a
    root filter that is too broad (say `annotatedBy("javax.inject.Singleton")`) leaves out hand-written classes while every gate stays green.
    A missing filters block fails; no `kover { }` block in either file skips it. Any other way to reach the filters (a dotted
-   `reports.filters`, `kover.reports.filters`, a `configure<...>` block) fails, except the one read in app/build.gradle.kts's `val
-   koverFilterSets`.
+   `reports.filters`, `kover.reports.filters`, `filtersAppend`, a `configure<...>` block) fails, except the one read in the statement
+   (its lines, by indentation) of app/build.gradle.kts's `val koverFilterSets`.
 
 Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `build-guards: ...` line per problem; one line when fine)
 """
@@ -996,8 +996,23 @@ def kover_filter_bodies(raw):
     return bodies
 
 
-FILTERS_TOKEN = re.compile(r"(?<![\w$])`?filters`?(?![\w$])")
+FILTERS_TOKEN = re.compile(r"(?<![\w$])`?filters(?:Append)?`?(?![\w$])")  # filtersAppend adds to the same filters (R3-01 of PR 998)
 KOVER_FILTER_SETS = re.compile(r"(?<![\w$])val\s+koverFilterSets\s*=")  # where app/build.gradle.kts reads the filters for KoverExclusionsTest
+
+
+def statement_span_end(blank, start):
+    """The offset where the statement that starts at start ends: its lines, and each following line that is indented deeper or opens
+    with a closing bracket (R2-01 of PR 998: not the next block with braces; the code is formatted by spotless, so indentation says)."""
+    lines = blank[start:].split("\n")
+    first = blank.rfind("\n", 0, start) + 1
+    indent = start - first
+    end = len(lines[0])
+    for line in lines[1:]:
+        stripped = line.lstrip()
+        if stripped and len(line) - len(stripped) <= indent and stripped[0] not in ")]}":
+            break
+        end += 1 + len(line)
+    return start + end
 
 
 def kover_strays(raw, allow_read):
@@ -1008,10 +1023,7 @@ def kover_strays(raw, allow_read):
     opened = set()
     for kover in KOVER_BLOCK.finditer(blank):
         opened |= {m.start() for m in FILTERS_BLOCK.finditer(blank, kover.end(), closer(blank, kover.end() - 1))}
-    reads = []
-    for m in KOVER_FILTER_SETS.finditer(blank) if allow_read else ():
-        brace = blank.find("{", m.end())
-        reads.append((m.start(), closer(blank, brace) if brace >= 0 else len(blank)))
+    reads = [(m.start(), statement_span_end(blank, m.start())) for m in KOVER_FILTER_SETS.finditer(blank)] if allow_read else []
     return [t.start() for t in FILTERS_TOKEN.finditer(blank) if t.start() not in opened and not any(a <= t.start() < b for a, b in reads)]
 
 
