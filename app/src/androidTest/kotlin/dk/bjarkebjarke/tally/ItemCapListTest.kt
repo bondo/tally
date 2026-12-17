@@ -145,7 +145,7 @@ class ItemCapListTest {
         } catch (expected: Throwable) {
             // An accessibility check names only bounds: say which semantics nodes sit there.
             throw AssertionError(
-                "${expected.message.orEmpty().take(ATF_CHARS)} | at those bounds: ${nodesAt()}",
+                "NODES ${nodesAt()} | ${expected.message.orEmpty().take(ATF_CHARS)}",
                 expected,
             )
         }
@@ -216,10 +216,9 @@ class ItemCapListTest {
             val inside = box.left < BOX_RIGHT && box.right > BOX_LEFT && box.top < BOX_BOTTOM && box.bottom > BOX_TOP
             val role = node.config.getOrNull(SemanticsProperties.Role)
             if (inside && (role != null || node.config.contains(SemanticsActions.OnClick))) {
-                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString("/")
                 val touch = node.touchBoundsInRoot
                 // window box, then the touch box (what a minimum-size modifier widens), in pixels
-                found.add("$role '$text' win=${box.toStr()} touch=${touch.toStr()} id=${node.id}")
+                found.add("touch=${touch.toStr()} win=${box.toStr()} $role id=${node.id}")
             }
         }
         return found
