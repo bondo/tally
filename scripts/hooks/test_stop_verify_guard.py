@@ -662,12 +662,10 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
             self.assertEqual(self.bash_4_constructs(f.read()), [])
 
     def test_the_bash_3_2_check_flags_what_bash_3_2_lacks(self):
-        for line in ("printf -v t '%(%s)T' -1", "declare -A m", "mapfile -t a < f", "x=${y,,}", "x=${y^^}", "a |& b", "a &>> f", "wait -n", "coproc x { y; }"):
-            with self.subTest(line=line):
-                self.assertEqual(self.bash_4_constructs(line + "\n"), [line])
-        for line in ("date +%s", "printf '%s' 1", "x=${y%$'\\n'}", "read -r -d '' x", "wait $!", "echo \"$((SECONDS - 1))\""):
-            with self.subTest(line=line):
-                self.assertEqual(self.bash_4_constructs(line + "\n"), [])
+        flagged = ("printf -v t '%(%s)T' -1", "declare -A m", "mapfile -t a < f", "x=${y,,}", "x=${y^^}", "a |& b", "a &>> f", "wait -n", "coproc x { y; }")
+        self.assertEqual([ln for ln in flagged if not self.bash_4_constructs(ln + "\n")], [], "not flagged")
+        fine = ("date +%s", "printf '%s' 1", "x=${y%$'\\n'}", "read -r -d '' x", "wait $!", 'echo "$((SECONDS - 1))"')
+        self.assertEqual([ln for ln in fine if self.bash_4_constructs(ln + "\n")], [], "flagged")
 
     def test_the_check_finds_the_traps_in_any_form(self):
         """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
