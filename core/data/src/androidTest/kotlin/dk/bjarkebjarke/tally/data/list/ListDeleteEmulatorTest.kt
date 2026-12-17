@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
@@ -97,28 +98,16 @@ class ListDeleteEmulatorTest {
     }
 
     /** The paths of the items of [listId] on the server. */
-    private suspend fun itemPaths(listId: String) =
-        db
-            .collection("lists/$listId/items")
-            .get(Source.SERVER)
-            .await()
-            .map { "lists/$listId/items/${it.id}" }
+    private fun itemPaths(listId: String) =
+        EmulatorAdminReads.ids("lists/$listId/items").map { "lists/$listId/items/$it" }
 
     /** Neither the list nor any of its items is on the server, read past the rules (an item needs its list). */
-    private suspend fun assertGone(listId: String) {
+    private fun assertGone(listId: String) {
         mark("assertGone")
-        FirebaseEmulator.loadAllowAllRules()
-        mark("allow-all rules loaded")
-        try {
-            val listExists = on.read("lists/$listId").exists()
-            mark("list read")
-            val itemsGone = itemPaths(listId).isEmpty()
-            mark("items read")
-            assertEquals(listOf(false, true), listOf(listExists, itemsGone))
-        } finally {
-            FirebaseEmulator.restoreProjectRules()
-            mark("project rules restored")
-        }
+        // Read past the rules and the pass's own Firestore: no rules swap, no stream that just saw a denial (#1009).
+        val gone = listOf(EmulatorAdminReads.exists("lists/$listId"), EmulatorAdminReads.ids("lists/$listId/items"))
+        mark("read as administrator")
+        assertEquals(listOf(false, emptyList<String>()), gone)
     }
 
     @Test
@@ -261,7 +250,7 @@ class ListDeleteEmulatorTest {
         }
 
     /** The items of [listId] and then the list deleted past the rules, as another finisher's pass would. */
-    private suspend fun deleteAsAnotherFinisher(listId: String) =
+    private fun deleteAsAnotherFinisher(listId: String) =
         EmulatorRest.commitAsAdmin(*(itemPaths(listId) + "lists/$listId").map(::deletion).toTypedArray())
 
     private fun deletion(path: String) = JSONObject().put("delete", EmulatorRest.document(path))

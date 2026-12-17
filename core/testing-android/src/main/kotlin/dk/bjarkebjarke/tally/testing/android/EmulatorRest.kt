@@ -7,6 +7,7 @@ import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -24,9 +25,10 @@ object EmulatorRest {
     const val FIRESTORE_PORT = 8080
     const val PROJECT_ID = "demo-tally"
     private const val CONNECT_TIMEOUT_MS = 2_000
+    private const val READ_TIMEOUT_MS = 20_000
     internal const val ADMIN = "Bearer owner"
     private const val RULES_FILE = "firestore.rules"
-    private const val DOCUMENTS = "projects/$PROJECT_ID/databases/(default)/documents"
+    internal const val DOCUMENTS = "projects/$PROJECT_ID/databases/(default)/documents"
 
     /** Fails the test, naming the service, when nothing listens at [host]:[port]: the emulators are not running. */
     fun requireReachable(
@@ -140,6 +142,7 @@ object EmulatorRest {
     internal class Caller(
         val service: String,
         val authorization: String? = null,
+        val notFoundIsEmpty: Boolean = false,
     )
 
     /** Answers the response body. A refused connection fails naming [service], as [requireReachable]. */
@@ -153,6 +156,8 @@ object EmulatorRest {
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
+            // A stalled emulator fails this call, naming it: a blocking call no coroutine timeout can cancel (#1009).
+            connection.readTimeout = READ_TIMEOUT_MS
             connection.requestMethod = method
             connection.setRequestProperty("Content-Type", "application/json")
             caller.authorization?.let { connection.setRequestProperty("Authorization", it) }
@@ -161,12 +166,15 @@ object EmulatorRest {
                     connection.doOutput = true
                     connection.outputStream.use { it.write(body.toString().toByteArray()) }
                 }
+                if (caller.notFoundIsEmpty && connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return ""
                 check(connection.responseCode == HttpURLConnection.HTTP_OK) {
                     "$what failed: HTTP ${connection.responseCode}"
                 }
             } catch (e: ConnectException) {
                 requireReachable(url.host, url.port, caller.service)
                 throw e
+            } catch (e: SocketTimeoutException) {
+                throw AssertionError("$what: no answer from the ${caller.service} emulator in ${READ_TIMEOUT_MS} ms", e)
             }
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
