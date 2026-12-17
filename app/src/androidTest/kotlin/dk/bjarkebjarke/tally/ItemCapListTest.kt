@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -19,12 +18,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -140,15 +136,7 @@ class ItemCapListTest {
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToNode(hasText(LAST))
         compose.onNodeWithText(LAST).assertIsDisplayed()
 
-        try {
-            compose.onNodeWithContentDescription(context.getString(R.string.open_list_have_it, LAST)).performClick()
-        } catch (expected: Throwable) {
-            // An accessibility check names only bounds: say which semantics nodes sit there.
-            throw AssertionError(
-                "NODES ${nodesAt()} | ${expected.message.orEmpty().take(ATF_CHARS)}",
-                expected,
-            )
-        }
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_have_it, LAST)).performClick()
         waitForText(progress(have + 1))
         compose.waitUntil(WAIT_MS) { serverHaveCount() == have + 1 }
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -161,11 +149,10 @@ class ItemCapListTest {
         compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
         val nameField = hasSetTextAction() and hasText(context.getString(R.string.item_sheet_name))
         compose.onNode(nameField).performTextInput(NEW)
-        // The name field's keyboard action is Next on a collection. A touch on Add landed outside the sheet and
-        // dismissed it (the sheet's texts were gone), so the button's click action is called directly.
-        compose
-            .onNode(hasText(context.getString(R.string.item_sheet_add)) and hasClickAction())
-            .performSemanticsAction(SemanticsActions.OnClick)
+        // The name field's keyboard action is Next on a collection, so Add is tapped, once the sheet has settled
+        // (it rises with the keyboard, M2-93). If a tap still misses Add, that is a bug to file, not to work around.
+        compose.waitForIdle()
+        compose.onNode(hasText(context.getString(R.string.item_sheet_add)) and hasClickAction()).performClick()
 
         waitForText(context.getString(R.string.item_sheet_full))
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -211,28 +198,6 @@ class ItemCapListTest {
             )
         }
     }
-
-    /** The semantics nodes (unmerged, all depths) that overlap the box of the ATF report: role, text, size. */
-    private fun nodesAt(): List<String> {
-        val found = ArrayList<String>()
-        val pending = ArrayDeque(compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes())
-        while (pending.isNotEmpty()) {
-            val node = pending.removeFirst()
-            pending.addAll(node.children)
-            val box = node.boundsInWindow
-            val inside = box.left < BOX_RIGHT && box.right > BOX_LEFT && box.top < BOX_BOTTOM && box.bottom > BOX_TOP
-            val role = node.config.getOrNull(SemanticsProperties.Role)
-            if (inside && (role != null || node.config.contains(SemanticsActions.OnClick))) {
-                val touch = node.touchBoundsInRoot
-                // window box, then the touch box (what a minimum-size modifier widens), in pixels
-                found.add("touch=${touch.toStr()} win=${box.toStr()} $role id=${node.id}")
-            }
-        }
-        return found
-    }
-
-    private fun androidx.compose.ui.geometry.Rect.toStr() =
-        "[${left.toInt()},${top.toInt()}][${right.toInt()},${bottom.toInt()}]"
 
     private fun progress(k: Int) = context.getString(R.string.lists_progress, k, ITEM_CAP)
 
@@ -343,11 +308,6 @@ class ItemCapListTest {
         const val LOAD_MS = 90_000L
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 14
-        const val ATF_CHARS = 400
-        const val BOX_LEFT = 14f
-        const val BOX_TOP = 118f
-        const val BOX_RIGHT = 170f
-        const val BOX_BOTTOM = 154f
         const val NEW = "One too many"
 
         // L12 by hand: lowest year first (an accent drops: Ábel is an A), no year last, å after ø after z.

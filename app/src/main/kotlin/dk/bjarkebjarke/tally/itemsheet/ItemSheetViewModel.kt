@@ -100,18 +100,29 @@ class ItemSheetViewModel(
         state.update { withHint(it, listItems) }
     }
 
-    fun setName(text: String) =
-        state.change(listItems) {
-            copy(name = text, listFull = false, errors = errors.copy(name = null))
+    // A field also reports the text it already has (a cursor or composing-region change): that edits nothing, so it
+    // keeps the errors and the full-list message.
+    fun setName(text: String) {
+        if (text != state.value.name) {
+            state.change(listItems) { copy(name = text, listFull = false, errors = errors.copy(name = null)) }
         }
+    }
 
-    fun setReleaseYear(text: String) =
-        state.change(listItems) { copy(releaseYear = text, listFull = false, errors = errors.copy(releaseYear = null)) }
-
-    fun setReReleaseYear(text: String) =
-        state.change(listItems) {
-            copy(reReleaseYear = text, listFull = false, errors = errors.copy(reReleaseYear = null))
+    fun setReleaseYear(text: String) {
+        if (text != state.value.releaseYear) {
+            state.change(listItems) {
+                copy(releaseYear = text, listFull = false, errors = errors.copy(releaseYear = null))
+            }
         }
+    }
+
+    fun setReReleaseYear(text: String) {
+        if (text != state.value.reReleaseYear) {
+            state.change(listItems) {
+                copy(reReleaseYear = text, listFull = false, errors = errors.copy(reReleaseYear = null))
+            }
+        }
+    }
 
     fun setHave(have: Boolean) = state.change(listItems) { copy(have = have) }
 
