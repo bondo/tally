@@ -136,9 +136,69 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertRegex(out.split("## Ready")[1], r"(?i)follow-?ups?")
 
     def test_rotate_line_is_reported(self):
-        code, out, _ = self.wake(**{"comments.txt": "300"})
+        code, out, _ = self.wake(**{"comments.txt": "500"})
         self.assertEqual(code, 0, out)
         self.assertRegex(out, r"(?m)^rotate: ")
+
+    def test_just_below_the_rotation_limit_prints_no_rotate_line(self):  # M1-253.2, #1025: 499 comments, not 500
+        code, out, _ = self.wake(**{"comments.txt": "499"})
+        self.assertEqual(code, 0, out)
+        self.assertNotRegex(out, r"(?m)^rotate: ")
+
+    # M1-253.2, #1015: the digest lists only the state comments since the body's Updated time, one line each, metrics left out
+    def comments_wake(self, *comments, **override):
+        return self.wake(**{"state-comments.json": json.dumps([list(comments)]), **override})
+
+    def test_state_comments_since_updated_are_listed_one_line_each(self):
+        code, out, _ = self.comments_wake(
+            api_comment(50, "bondo", 1, "OWNER", "decision (owner): keep the limit\nsecond line stays out", created="2026-11-23T06:30:00Z", issue=15),
+            api_comment(51, "bondo", 1, "OWNER", "veto #44", created="2026-11-23T06:40:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        section = out.split("## State comments\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(section.splitlines()[1:], ["50 decision (owner): keep the limit", "51 veto #44"])
+        self.assertNotIn("second line", out)
+
+    def test_a_metrics_comment_is_left_out_and_counted(self):
+        metrics = "# metrics:session\nsession,role\nsession_X,implementer"
+        fenced = "```\n# metrics:round\nrow\n```"
+        code, out, _ = self.comments_wake(
+            api_comment(50, "bondo", 1, "OWNER", metrics, created="2026-11-23T06:30:00Z", issue=15),
+            api_comment(51, "bondo", 1, "OWNER", fenced, created="2026-11-23T06:31:00Z", issue=15),
+            api_comment(52, "bondo", 1, "OWNER", "decision (owner): x", created="2026-11-23T06:32:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertIn("52 decision (owner): x", out)
+        self.assertNotRegex(out, r"(?m)^5[01] ")
+        self.assertIn("2 metrics comments left out", out)
+
+    def test_a_comment_before_updated_is_not_shown(self):  # the body's Updated is 06:10Z
+        code, out, _ = self.comments_wake(
+            api_comment(40, "bondo", 1, "OWNER", "decision (owner): old", created="2026-11-23T06:09:59Z", issue=15),
+            api_comment(41, "bondo", 1, "OWNER", "veto #1", created="2026-11-23T06:10:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertNotRegex(out, r"(?m)^40 ")
+        self.assertRegex(out, r"(?m)^41 veto #1$")
+        self.assertIn("1 earlier comment not shown", out)
+
+    def test_a_comment_before_the_latest_handover_is_not_shown(self):
+        code, out, _ = self.comments_wake(
+            api_comment(60, "bondo", 1, "OWNER", "veto #9", created="2026-11-23T06:20:00Z", issue=15),
+            api_comment(61, "bondo", 1, "OWNER", "handover: session_AAA", created="2026-11-23T06:21:00Z", issue=15),
+            api_comment(62, "bondo", 1, "OWNER", "veto #10", created="2026-11-23T06:22:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertNotRegex(out, r"(?m)^60 ")
+        self.assertRegex(out, r"(?m)^61 handover: session_AAA$")
+        self.assertRegex(out, r"(?m)^62 veto #10$")
+
+    def test_no_new_state_comment_says_so(self):
+        code, out, _ = self.comments_wake()
+        self.assertEqual(code, 0, out)
+        self.assertIn("## State comments\nnone since the body's Updated 2026-11-23T06:10Z", out)
+
+    def test_a_long_first_line_is_cut_and_an_unreadable_file_is_a_problem(self):
+        code, out, _ = self.comments_wake(api_comment(70, "bondo", 1, "OWNER", "x" * 400, created=LATER, issue=15))
+        self.assertRegex(out, r"(?m)^70 x{150}…$")
+        code, out, _ = self.wake(**{"state-comments.json": "{}"})
+        self.assertEqual(code, 1, out)
 
     def test_fetched_at_caps_the_cursor(self):
         _, out, _ = self.wake(**{"fetched-at.txt": "2026-11-23T06:00:00Z\n"})
