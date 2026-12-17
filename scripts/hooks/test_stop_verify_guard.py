@@ -507,8 +507,8 @@ class VerifyMarker(HookCase):
                         os.remove(peer)
 
     def held_startup_run(self, name, sig, wait_seconds=10):
-        """Holds the startup command `name` (it ignores the signal until the test writes `go`), signals the run's group, and returns
-        whether the run had ended while the command was still held. Then lets the command finish and checks the run stopped cleanly."""
+        """Holds the startup command `name`, signals the run's group, and returns whether the run ended while the command was still held;
+        then lets the command finish and checks the run stopped cleanly."""
         held = self.held(name)
         started, go, done = (os.path.join(held, n) for n in ("started", "go", "done"))
         p = self.start(path_prefix=held)
@@ -536,8 +536,7 @@ class VerifyMarker(HookCase):
                         self.assertTrue(ended_early, f"verify.sh waited for {name} to finish before it stopped")
 
     def test_the_held_command_test_notices_a_startup_command_in_the_foreground(self):
-        """R1-05: with `verify_run` taken off the startup commands, a held command keeps the run alive until it finishes, so the test
-        above would fail."""
+        """R1-05: with `verify_run` taken off a startup command, the run lives until the held command finishes: the test above would fail."""
         with open(VERIFY, encoding="utf-8") as f:
             text = f.read()
         for name, call in (("git", "verify_run git rev-parse"), ("mkdir", "verify_run mkdir -p"), ("python3", "verify_run python3 -I scripts/ci_scope.py")):
@@ -660,8 +659,7 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
         return [ln.strip() for ln in code_lines(script) if self.BASH_4.search(ln)]
 
     def test_verify_sh_uses_nothing_newer_than_bash_3_2(self):
-        """R1-06: /bin/bash on macOS is 3.2, which verify.sh runs on there. `printf '%(%s)T'` (bash 4.2) left the marker's `started=` empty,
-        and the Stop hook then ignored the run."""
+        """R1-06: macOS's /bin/bash is 3.2; `printf '%(%s)T'` (bash 4.2) left the marker's `started=` empty, so the Stop hook ignored the run."""
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(self.bash_4_constructs(f.read()), [])
 

@@ -2,21 +2,16 @@
 # One entrypoint, same steps as CI. Quiet: one line per step, details only on failure.
 # Usage: scripts/verify.sh [--fast]   (--fast skips unit tests and coverage)
 set -uo pipefail
-# #489: the signal traps come first, before the `cd`, the git directory and the clock read, so no startup window is untrapped (an
-# untrapped signal that lands as a foreground child exits normally counts as handled, and the run goes on). The handler copes
-# with a marker that is not written yet. Everything after the traps avoids command substitution (R2-01) and runs each external
-# command through `verify_run`: in the background, under `wait`, which a trapped signal ends at once, instead of in the foreground,
-# where bash 5.2 acts on a SIGINT that landed during the child only when it reaps the child, so one landing after the child's
-# cleanup is lost (jobs.c; issue 489). The marker's rename is the one command the handler waits for, so that the handler's `rm`
-# is the last word on the marker (once the rename's pid is recorded: a signal between its fork and that assignment can leave a marker with a dead pid, which the Stop hook ignores).
 # M1-162: <git dir>/tally-verify-<pid>.running names this run while it lives, so the Stop hook (scripts/hooks/stop_verify_guard.py)
 # keeps its session from ending the turn. A SIGKILL leaves a marker with a dead pid.
-# Issue 486: HUP, INT and TERM are trapped. Untrapped, a SIGINT that lands while a foreground child exits normally (the marker's
-# mv, or a step that handles it) counts as handled, and the run goes on with its marker. Each step runs in the background under
-# `wait`: a trapped signal ends the wait at once, also one the step never got (sent to this pid alone, or just before the step was
-# forked). The trap removes the marker, sends the signal to every process below this run (one `ps` snapshot: a step's whole tree,
-# and no process outside the run, such as a pipeline peer in its process group), then re-raises it, so the caller sees the run die
-# from it. A step that already got the signal from the group gets it once more.
+# Issues 486 and 489: HUP, INT and TERM are trapped first, before the `cd`, the git directory and the clock read, so no startup window
+# is untrapped (an untrapped signal that lands as a foreground child exits normally counts as handled, and the run goes on). Nothing
+# after the traps is a command substitution (R2-01), and every external command runs through `verify_run` or as a step: in the
+# background under `wait`, which a trapped signal ends at once, also one the command never got. In the foreground, bash 5.2 acts on a
+# SIGINT that landed during the child only when it reaps it, so one landing after the child's cleanup is lost (jobs.c). The trap waits
+# for the marker's in-flight rename and removes the marker, sends the signal to every process below this run (one `ps` snapshot: a
+# step's whole tree, no process outside the run, such as a pipeline peer in its process group), then re-raises it, so the caller sees
+# the run die from it. A step that already got the signal from the group gets it once more.
 VERIFY_MARKER=
 LOG_DIR=
 verify_mv_pid=
@@ -24,7 +19,7 @@ verify_on_signal() {
   local table pid ppid below=" $$ " grew=1 kids=()
   [ -z "$verify_mv_pid" ] || wait "$verify_mv_pid" 2>/dev/null  # an in-flight rename finishes first, so the rm below is last
   [ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"
-  [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$"
+  [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$" "$LOG_DIR/clock.$$"
   trap - EXIT HUP INT TERM
   table=$(ps -A -o pid= -o ppid=)
   while [ "$grew" = 1 ]; do
@@ -36,7 +31,7 @@ verify_on_signal() {
   [ "${#kids[@]}" = 0 ] || kill -s "$1" "${kids[@]}" 2>/dev/null
   kill -s "$1" "$$"
 }
-trap '[ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"; [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$"' EXIT
+trap '[ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"; [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$" "$LOG_DIR/clock.$$"' EXIT
 trap 'verify_on_signal HUP' HUP
 trap 'verify_on_signal INT' INT
 trap 'verify_on_signal TERM' TERM
@@ -54,8 +49,11 @@ LOG_DIR="${TMPDIR:-/tmp}/tally-verify"
 verify_run mkdir -p "$LOG_DIR"
 if verify_run git rev-parse --absolute-git-dir >"$LOG_DIR/git-dir.$$" 2>/dev/null && read -r verify_git_dir <"$LOG_DIR/git-dir.$$"; then
   verify_run rm -f "$LOG_DIR/git-dir.$$"
+  # The clock is read like the git directory, and with `date +%s`, not printf's `%(%s)T` (bash 4.2; macOS has 3.2): R1-06. 0 if it fails.
+  verify_started=0
+  verify_run date +%s >"$LOG_DIR/clock.$$" 2>/dev/null && read -r verify_started <"$LOG_DIR/clock.$$"
+  verify_run rm -f "$LOG_DIR/clock.$$"
   VERIFY_MARKER="$verify_git_dir/tally-verify-$$.running"
-  printf -v verify_started '%(%s)T' -1
   printf 'pid=%s\nsession=%s\nroot=%s\nstarted=%s\n' "$$" "${CLAUDE_CODE_SESSION_ID:-}" "$PWD" "$verify_started" >"$VERIFY_MARKER.tmp" &&
     {
       ( trap - INT QUIT; exec mv -f "$VERIFY_MARKER.tmp" "$VERIFY_MARKER" ) &
