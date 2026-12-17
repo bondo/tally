@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2806" viewBox="0 0 880 2806" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 306/322; M2 Inventory lists 120/161; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 11 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2806" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2784" viewBox="0 0 880 2784" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 307/322; M2 Inventory lists 120/161; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 15/23; MO Owner backlog 17/29), 10 PRs waiting, 13 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2784" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-17 15:09 UTC</text>
-<text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 135. Outside questions: 0.</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-17 15:11 UTC</text>
+<text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 132. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
 <rect x="24" y="112" width="832" height="98" rx="6" class="card"/>
@@ -22,13 +22,13 @@
 <text x="60" y="308" class="ok">35 done</text>
 <rect x="24" y="332" width="832" height="414" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">95%  306/322</text>
+<text x="840" y="356" class="fg" text-anchor="end">95%  307/322</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="386" width="608" height="8" rx="3" class="bar"/>
+<rect x="40" y="386" width="610" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">306 done</text>
+<text x="60" y="418" class="ok">307 done</text>
 <circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
 <text x="60" y="438" class="ok">ready</text>
 <text x="180" y="438" class="fg h">M1-143.1</text>
@@ -43,45 +43,45 @@
 <text x="262" y="478" class="fg">M1-FU batch: update screen: DataStore and wireframe 41 art (#344, #345)</text>
 <circle cx="44" cy="494" r="4.5" class="ok mk-ready"/>
 <text x="60" y="498" class="ok">ready</text>
-<text x="180" y="498" class="fg h">M1-75.1</text>
-<text x="262" y="498" class="fg">M1-FU batch: status graph ports, verify.sh SIGINT, golden capture check (#341,…</text>
-<circle cx="44" cy="514" r="4.5" class="ok mk-ready"/>
-<text x="60" y="518" class="ok">ready</text>
-<text x="180" y="518" class="fg h">M1-35.2</text>
-<text x="262" y="518" class="fg">M1-FU batch: rules: household name on join, tombstone leftovers, invite nam…</text>
-<rect x="40" y="530" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="538" class="warn">blocked</text>
-<text x="180" y="538" class="fg h">M1-36.1</text>
-<text x="262" y="538" class="fg">M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)</text>
-<text x="262" y="552" class="muted s">waits on M1-35.2, M1-40.2</text>
+<text x="180" y="498" class="fg h">M1-35.2</text>
+<text x="262" y="498" class="fg">M1-FU batch: rules: household name on join, tombstone leftovers, invite nam…</text>
+<rect x="40" y="510" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="518" class="warn">blocked</text>
+<text x="180" y="518" class="fg h">M1-36.1</text>
+<text x="262" y="518" class="fg">M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)</text>
+<text x="262" y="532" class="muted s">waits on M1-35.2, M1-40.2</text>
+<circle cx="44" cy="548" r="4.5" class="ok mk-ready"/>
+<text x="60" y="552" class="ok">ready</text>
+<text x="180" y="552" class="fg h">M1-39.5</text>
+<text x="262" y="552" class="fg">M1-FU batch: profile rename race and offline first start (#604, #609)</text>
 <circle cx="44" cy="568" r="4.5" class="ok mk-ready"/>
 <text x="60" y="572" class="ok">ready</text>
-<text x="180" y="572" class="fg h">M1-39.5</text>
-<text x="262" y="572" class="fg">M1-FU batch: profile rename race and offline first start (#604, #609)</text>
-<circle cx="44" cy="588" r="4.5" class="ok mk-ready"/>
-<text x="60" y="592" class="ok">ready</text>
-<text x="180" y="592" class="fg h">M1-40.1</text>
-<text x="262" y="592" class="fg">M1-FU batch: owner-merge and approval wording in process docs (#563, #564, …</text>
-<rect x="40" y="604" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="612" class="warn">blocked</text>
-<text x="180" y="612" class="fg h">M1-40.2</text>
-<text x="262" y="612" class="fg">M1-FU batch: process text: pacing, wake rule, handoff, protected-path lists, …</text>
-<text x="262" y="626" class="muted s">waits on M1-40.1</text>
-<rect x="40" y="638" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="646" class="warn">blocked</text>
-<text x="180" y="646" class="fg h">M1-45.1</text>
-<text x="262" y="646" class="fg">M1-FU batch: merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275,…</text>
-<text x="262" y="660" class="muted s">waits on M1-40.1</text>
-<rect x="40" y="672" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="680" class="warn">blocked</text>
-<text x="180" y="680" class="fg h">M1-FU</text>
-<text x="262" y="680" class="fg">Follow-up burn-down for M1</text>
-<text x="262" y="694" class="muted s">waits on M1-143.1, M1-22.6, M1-27.1 +10</text>
-<circle cx="44" cy="710" r="4.5" class="ok mk-ready"/>
-<text x="60" y="714" class="ok">ready</text>
-<text x="180" y="714" class="fg h">M1-122.1</text>
-<text x="262" y="714" class="fg">M1-FU batch: Crashlytics mapping upload or build id (#540)</text>
-<text x="60" y="734" class="muted">+4 more open tasks</text>
+<text x="180" y="572" class="fg h">M1-40.1</text>
+<text x="262" y="572" class="fg">M1-FU batch: owner-merge and approval wording in process docs (#563, #564, …</text>
+<rect x="40" y="584" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="592" class="warn">blocked</text>
+<text x="180" y="592" class="fg h">M1-40.2</text>
+<text x="262" y="592" class="fg">M1-FU batch: process text: pacing, wake rule, handoff, protected-path lists, …</text>
+<text x="262" y="606" class="muted s">waits on M1-40.1</text>
+<rect x="40" y="618" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="626" class="warn">blocked</text>
+<text x="180" y="626" class="fg h">M1-45.1</text>
+<text x="262" y="626" class="fg">M1-FU batch: merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275,…</text>
+<text x="262" y="640" class="muted s">waits on M1-40.1</text>
+<rect x="40" y="652" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="660" class="warn">blocked</text>
+<text x="180" y="660" class="fg h">M1-FU</text>
+<text x="262" y="660" class="fg">Follow-up burn-down for M1</text>
+<text x="262" y="674" class="muted s">waits on M1-143.1, M1-22.6, M1-27.1 +9</text>
+<circle cx="44" cy="690" r="4.5" class="ok mk-ready"/>
+<text x="60" y="694" class="ok">ready</text>
+<text x="180" y="694" class="fg h">M1-122.1</text>
+<text x="262" y="694" class="fg">M1-FU batch: Crashlytics mapping upload or build id (#540)</text>
+<rect x="39" y="709" width="10" height="3" class="muted mk-parked"/>
+<text x="60" y="714" class="muted">parked</text>
+<text x="180" y="714" class="fg h">M1-138</text>
+<text x="262" y="714" class="fg">Java API level check: also look up classes named only in annotations on record…</text>
+<text x="60" y="734" class="muted">+3 more open tasks</text>
 <rect x="24" y="758" width="832" height="456" rx="6" class="card"/>
 <text x="40" y="782" class="fg h">M2 Inventory lists</text>
 <text x="840" y="782" class="fg" text-anchor="end">74%  120/161</text>
@@ -291,9 +291,9 @@
 <text x="24" y="2404" class="fg h">#935</text>
 <text x="80" y="2404" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
 <text x="856" y="2404" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2426" class="muted">+3 more</text>
+<text x="24" y="2426" class="muted">+2 more</text>
 <text x="24" y="2460" class="fg h">BLOCKERS</text>
-<text x="856" y="2460" class="muted s" text-anchor="end">14 open</text>
+<text x="856" y="2460" class="muted s" text-anchor="end">13 open</text>
 <line x1="24" y1="2468" x2="856" y2="2468" class="rule"/>
 <text x="24" y="2492" class="bad">owner to-do</text>
 <text x="120" y="2492" class="fg h">#688</text>
@@ -330,19 +330,16 @@
 <text x="24" y="2668" class="info">PR to merge</text>
 <text x="120" y="2668" class="fg h">#987</text>
 <text x="190" y="2668" class="fg">M2-62: a list at the 2,000-item cap opens, scrolls to its…</text>
-<text x="24" y="2690" class="info">PR to merge</text>
-<text x="120" y="2690" class="fg h">#1030</text>
-<text x="190" y="2690" class="fg">M1-75.1c: check_screenshots reports captureRoboImage outs…</text>
+<text x="24" y="2690" class="warn">task</text>
+<text x="120" y="2690" class="fg h">M1-36.1</text>
+<text x="190" y="2690" class="fg">waits on M1-35.2, M1-40.2</text>
 <text x="24" y="2712" class="warn">task</text>
-<text x="120" y="2712" class="fg h">M1-36.1</text>
-<text x="190" y="2712" class="fg">waits on M1-35.2, M1-40.2</text>
+<text x="120" y="2712" class="fg h">M1-40.2</text>
+<text x="190" y="2712" class="fg">waits on M1-40.1</text>
 <text x="24" y="2734" class="warn">task</text>
-<text x="120" y="2734" class="fg h">M1-40.2</text>
+<text x="120" y="2734" class="fg h">M1-45.1</text>
 <text x="190" y="2734" class="fg">waits on M1-40.1</text>
 <text x="24" y="2756" class="warn">task</text>
-<text x="120" y="2756" class="fg h">M1-45.1</text>
-<text x="190" y="2756" class="fg">waits on M1-40.1</text>
-<text x="24" y="2778" class="warn">task</text>
-<text x="120" y="2778" class="fg h">M1-FU</text>
-<text x="190" y="2778" class="fg">waits on M1-143.1, M1-22.6, M1-27.1 +10</text>
+<text x="120" y="2756" class="fg h">M1-FU</text>
+<text x="190" y="2756" class="fg">waits on M1-143.1, M1-22.6, M1-27.1 +9</text>
 </svg>

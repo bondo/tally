@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 306/322 (95%) | 16 |
+| M1 | Accounts and households | 307/322 (95%) | 15 |
 | M2 | Inventory lists | 120/161 (74%) | 41 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 306/322 done (95%), 16 open.
+**Progress:** 307/322 done (95%), 15 open.
 
 ### Tasks
 
@@ -260,7 +260,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-63 | Debug APK as a CI artifact on every push to main | done | M1-30 | implementer |  |
 | M1-70 | Status&#58; dependency graph of the open tasks under the README status picture (status-graph.svg) | done | none | implementer | [#326](https://github.com/bondo/tally/issues/326) |
 | M1-75 | Status graph layout&#58; fewer crossings, arrows routed between rows and columns | done | M1-70 | implementer | [#338](https://github.com/bondo/tally/issues/338) |
-| M1-75.1 | M1-FU batch&#58; status graph ports, verify.sh SIGINT, golden capture check (#341, #489, #506) | ready | none | implementer |  |
+| M1-75.1 | M1-FU batch&#58; status graph ports, verify.sh SIGINT, golden capture check (#341, #489, #506) | done | none | implementer |  |
 | M1-76 | Status graph styling&#58; a colour-blind-safe colour per source task, thicker critical path | done | M1-75 | implementer |  |
 | M1-50 | Konsist&#58; no data source in composables or ViewModels, no GlobalScope (checklist proposed follow… | done | M1-01 | implementer | [#290](https://github.com/bondo/tally/issues/290) |
 | M1-57 | Konsist&#58; no Context, Activity or AndroidViewModel in ViewModels, no Dispatchers outside the DI … | done | M1-50 | implementer | [#307](https://github.com/bondo/tally/issues/307) |
@@ -451,36 +451,34 @@ flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (ready)"]:::ready
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
     n2["M1-27.1 M1-FU batch: update screen: DataStore … (ready)"]:::ready
-    n3["M1-75.1 M1-FU batch: status graph ports, verif… (ready)"]:::ready
-    n4["M1-35.2 M1-FU batch: rules: household name on… (ready)"]:::ready
-    n5["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
-    n6["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
-    n7["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
-    n8["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
-    n9["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n10["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n11["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
-    n12["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n13["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n14["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
-    n15["M1-256.1 Process: the review rules and reviewe… (ready)"]:::ready
-    n4 --> n5
-    n8 --> n5
-    n7 --> n8
+    n3["M1-35.2 M1-FU batch: rules: household name on… (ready)"]:::ready
+    n4["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
+    n5["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
+    n6["M1-40.1 M1-FU batch: owner-merge and approva… (ready)"]:::ready
+    n7["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
+    n8["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
+    n9["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n10["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (ready)"]:::ready
+    n11["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n12["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n13["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n14["M1-256.1 Process: the review rules and reviewe… (ready)"]:::ready
+    n3 --> n4
+    n7 --> n4
+    n6 --> n7
+    n6 --> n8
+    n0 --> n9
+    n1 --> n9
+    n2 --> n9
+    n3 --> n9
+    n4 --> n9
+    n5 --> n9
+    n6 --> n9
     n7 --> n9
-    n0 --> n10
-    n1 --> n10
-    n2 --> n10
-    n3 --> n10
-    n4 --> n10
-    n5 --> n10
-    n6 --> n10
-    n7 --> n10
-    n8 --> n10
-    n9 --> n10
-    n11 --> n10
-    n14 --> n10
-    n15 --> n10
+    n8 --> n9
+    n10 --> n9
+    n13 --> n9
+    n14 --> n9
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1002,8 +1000,7 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#987](https://github.com/bondo/tally/issues/987): M2-62&#58; a list at the 2,000-item cap opens, scrolls to its last item and stays correct
-- **PR to merge** [#1030](https://github.com/bondo/tally/issues/1030): M1-75.1c&#58; check_screenshots reports captureRoboImage outside a Bitmap (#506)
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +10
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +9
