@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.domain.session
 
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
+import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -134,6 +136,31 @@ class SignedOutCleanupTest :
                     phone.userData.clearFails = false
                     repeat(2) { phone.cleanup.cleared() shouldBe true }
                     phone.steps shouldBe if (fails) CLEARED + CLEARED + CLEARED else CLEARED
+                }
+            }
+        }
+
+        test("#1031: signing up again with the same email after sign-out waits for the clear, then Check your email") {
+            // The smoke test's second sign-up: the sign-out's clear still runs, or failed once, and Firebase answers
+            // EmailInUse. Neither may turn it into a form error (SignUpResult.Failed); the retry is the guard.
+            checkAll(Arb.boolean()) { failsOnce ->
+                runTest {
+                    val phone = WatchedPhone(backgroundScope)
+                    val clearing = CompletableDeferred<Unit>()
+                    phone.userData.clearGate = clearing
+                    phone.userData.clearFails = failsOnce
+                    phone.cleanup.start()
+                    phone.session.signedIn = false
+                    runCurrent()
+                    val inUse = PasswordAnswer.EmailInUse
+                    val firebase = FakePasswordAuthentication(inUse, inUse, inUse, inUse, inUse)
+                    val account = PasswordAccount(FakeConnectivity(), firebase, phone.cleanup) { 0L }
+                    val result = async { account.createAccount("anna@example.com", "correct horse battery") {} }
+                    runCurrent()
+                    result.isCompleted shouldBe false // waits for the running clear, asks Firebase nothing yet
+                    phone.userData.clearFails = false // the retry works
+                    clearing.complete(Unit)
+                    result.await() shouldBe SignUpResult.CheckYourEmail
                 }
             }
         }
