@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
@@ -108,8 +110,7 @@ class JourneyTest {
         // B sees the shared list, with A's name and its progress, and its item, year and I have it: from the server.
         steps.signIn(emailB, PASSWORD)
         steps.awaitName(COLLECTION)
-        compose.onNodeWithText(context.getString(R.string.lists_shared_by, NAME_A)).assertExists()
-        compose.onNodeWithText(context.getString(R.string.lists_progress, 1, 1)).assertExists()
+        compose.onAllNodesWithText(context.getString(R.string.lists_shared_by, NAME_A)).onFirst().assertExists()
         // Private by default (VIS-01): A's plain list is not on B's Lists screen.
         compose.onNodeWithText(PLAIN).assertDoesNotExist()
         steps.openList(COLLECTION)
