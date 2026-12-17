@@ -285,20 +285,24 @@ class HouseholdManagementTest {
         } catch (e: ComposeTimeoutException) {
             val intents = Intents.getIntents().joinToString { "${it.action} ${it.component?.shortClassName}" }
             throw AssertionError(
-                "No invite was shared. ${inviteFacts()}\nIntents: [$intents]. ${whereTheAppIs()}. ${allRoots()}",
+                "No invite was shared. ${inviteFacts()}\nIntents: [$intents]. ${whereTheAppIs()}.\n" +
+                    "Firestore log:\n${firestoreLog()}",
                 e,
             )
         }
     }
 
-    /** Every compose root with its unmerged tree: the first root of a test can be a popup and not the screen. */
-    private fun allRoots(): String {
-        val roots = compose.onAllNodes(isRoot(), useUnmergedTree = true)
-        val count = roots.fetchSemanticsNodes().size
-        val trees = (0 until count).joinToString("\n") { "Root $it:\n" + roots[it].printToString() }
-        val buttons = compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG), useUnmergedTree = true).fetchSemanticsNodes()
-        return "Roots: $count, invite buttons: ${buttons.size}\n$trees"
-    }
+    /** The app's own Firestore warnings (a denied write names its path and status there), newest last. */
+    private fun firestoreLog(): String =
+        try {
+            val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-t", "300", "Firestore:W", "*:S"))
+            process.inputStream
+                .bufferedReader()
+                .use { it.readText() }
+                .takeLast(LOG_CHARS)
+        } catch (e: java.io.IOException) {
+            "no log: $e"
+        }
 
     /** Which window has the focus, the activity's state and the signed-in user, for a failure message. */
     private fun whereTheAppIs(): String {
@@ -406,7 +410,7 @@ class HouseholdManagementTest {
             ).filter { compose.onAllNodes(hasText(context.getString(it))).fetchSemanticsNodes().isNotEmpty() }
                 .map { context.resources.getResourceEntryName(it) }
         val invites =
-            adminGet("invites")
+            adminGet("invites?pageSize=1000")
                 .optJSONArray("documents")
                 ?.let { documents ->
                     (0 until documents.length()).map {
@@ -422,7 +426,7 @@ class HouseholdManagementTest {
         val window = household?.optJSONObject("invitesInWindow")?.optString("integerValue")
         return "Invite buttons usable: $clickable, errors on screen: $errors, " +
             "invites on the server: ${invites.size}, " +
-            "invitesInWindow: $window, household doc: ${household != null}."
+            "invitesInWindow: $window, household fields: ${household?.keys()?.asSequence()?.toList()}."
     }
 
     /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */
@@ -435,5 +439,6 @@ class HouseholdManagementTest {
         const val HOUSEHOLD = "Andersen Home"
         const val OWNER = "owner"
         const val MEMBER = "member"
+        const val LOG_CHARS = 3_000
     }
 }
