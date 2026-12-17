@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 308/322 (95%) | 14 |
+| M1 | Accounts and households | 309/323 (95%) | 14 |
 | M2 | Inventory lists | 122/163 (74%) | 41 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 308/322 done (95%), 14 open.
+**Progress:** 309/323 done (95%), 14 open.
 
 ### Tasks
 
@@ -395,6 +395,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-243 | Process&#58; the orchestrator's low-risk record is gated by approve_facts.py --low-risk; the approver… | done | M1-233 | implementer | [#894](https://github.com/bondo/tally/issues/894) |
 | M1-253 | scripts/gh_pages.py&#58; one page loop with count checks, failing closed; approve_facts, agent_metric… | done | none | implementer |  |
 | M1-253.1 | M1-FU batch&#58; orchestration script paging and approval facts (#858, #917, #948, #949) | ready | none | implementer |  |
+| M1-253.2 | M1-FU batch&#58; state-issue comment reads and rotation limit (#1015, #1025) | done | none | implementer |  |
 | M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | done | M1-231, M1-232, M1-233 | implementer |  |
 | M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | done | none | implementer |  |
 | M1-O24 | Add the new PIT job to the main ruleset required list (M1-213.5 added it; docs list it as requir… | done | M1-213.5 | owner |  |
@@ -998,6 +999,7 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1038](https://github.com/bondo/tally/issues/1038): M2-37&#58; privacy text en/da and stories wording after the M2 decisions
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
