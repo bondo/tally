@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -69,7 +70,7 @@ class JourneyTest {
         val link = userACreatesHouseholdAndInvites()
 
         // A link whose code is changed in one character is not an invite (HH-03): B stays without a household.
-        signUpAndVerify(emailB(), NAME_B)
+        signUpAndVerify(emailB, NAME_B)
         steps.openInviteLink(tampered(link))
         steps.awaitText(R.string.join_unusable)
         steps.text(R.string.join_close).performClick()
@@ -98,11 +99,44 @@ class JourneyTest {
                 hasText(context.getString(R.string.household_member_you, NAME_B)) and
                     hasAnySibling(hasText(context.getString(R.string.household_role_member))),
             ).assertExists()
+
+        // M2-52, the lists: B signs out; A signs in again and builds the lists (the sign-out clears local data).
+        steps.backToLists()
+        steps.signOutFromAccount()
+        userACreatesAndSharesLists()
+
+        // B sees the shared list, with A's name and its progress, and its item, year and I have it: from the server.
+        steps.signIn(emailB, PASSWORD)
+        steps.awaitName(COLLECTION)
+        compose.onNodeWithText(context.getString(R.string.lists_shared_by, NAME_A)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.lists_progress, 1, 1)).assertExists()
+        // Private by default (VIS-01): A's plain list is not on B's Lists screen.
+        compose.onNodeWithText(PLAIN).assertDoesNotExist()
+        steps.openList(COLLECTION)
+        steps.awaitName(ITEM_COLLECTION)
+        compose.onNodeWithText(RELEASE_YEAR.toString()).assertExists()
+        steps.haveBox(ITEM_COLLECTION).assertIsOn()
+        steps.backToListsFromList()
+        steps.signOutFromAccount()
+    }
+
+    /** A's lists: a collection and a plain list, an item each, I have it, the collection shared (LIST-02, ITEM-01). */
+    private fun userACreatesAndSharesLists() {
+        steps.signIn(emailA, PASSWORD)
+        steps.createList(COLLECTION, collection = true)
+        steps.addItem(ITEM_COLLECTION, RELEASE_YEAR)
+        steps.tickHave(ITEM_COLLECTION)
+        steps.shareList()
+        steps.backToListsFromList()
+        steps.createList(PLAIN, collection = false)
+        steps.addItem(ITEM_PLAIN)
+        steps.backToListsFromList()
+        steps.signOutFromAccount()
     }
 
     private val emailA = "journey-a-${UUID.randomUUID()}@example.com"
 
-    private fun emailB() = "journey-b-${UUID.randomUUID()}@example.com"
+    private val emailB = "journey-b-${UUID.randomUUID()}@example.com"
 
     /** User A's half: the negative case before the link, the verification, the household and its invite link. */
     private fun userACreatesHouseholdAndInvites(): String {
@@ -141,5 +175,10 @@ class JourneyTest {
         const val NAME_A = "Alma Andersen"
         const val NAME_B = "Bo Berg"
         const val HOUSEHOLD = "Andersen Home"
+        const val COLLECTION = "Vinyl"
+        const val PLAIN = "Groceries"
+        const val ITEM_COLLECTION = "Kind of Blue"
+        const val ITEM_PLAIN = "Oat milk"
+        const val RELEASE_YEAR = 1959
     }
 }

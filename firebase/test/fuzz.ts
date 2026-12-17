@@ -170,7 +170,7 @@ const READS: m.Request[] = [
     ...LISTS.map((path) => ({ op: "list" as const, path })),
 ];
 // Invite reads: both codes, and lists without a filter, of H1, of carol's and of alice's (removed)
-// in H1, of H2 (#280).
+// in H1, of H2 (#280), and of carol's in H2, her leftover under dan's tombstone (#281).
 const INVITE_READS: m.Request[] = [
     ...[CODE, CODE2].map((code) => ({ op: "get" as const, path: `invites/${code}` })),
     ...Array.of<m.Doc>(
@@ -179,6 +179,7 @@ const INVITE_READS: m.Request[] = [
         { householdId: H1, createdBy: CAROL },
         { householdId: H1, createdBy: ALICE },
         { householdId: H2 },
+        { householdId: H2, createdBy: CAROL },
     ).map((where) => ({ op: "list" as const, path: "invites", where })),
 ];
 
@@ -243,16 +244,17 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const creates = codes.map((c) => set(`invites/${c}`, asked));
         return draft(by, world, ...creates, ...(v === 6 ? [] : [count]));
     },
-    // By n % 16, carol's invite deleted by: her (0, 7 to 15); the owner (1); dan, a plain member,
+    // By n % 16, carol's invite deleted by: her (0, 8 to 15); the owner (1); dan, a plain member,
     // once it has expired or before (2, 3); alice, not a member, once expired (4); under a
-    // tombstone, carol once expired or the owner (5, 6).
+    // tombstone, dan once expired (only LIVE on the expired cleanup denies it), the owner, and
+    // carol, her own (#281) (5 to 7).
     "invite: delete": (n) => {
         const v = n % 16;
         const invite = { ...INVITE, expiresAt: [2, 4, 5].includes(v) ? m.T0 : LATER };
-        const home = { ...LIVE, deleted: v === 5 || v === 6 };
+        const home = { ...LIVE, deleted: v === 5 || v === 6 || v === 7 };
         const dans = { ...MEMBER, viaInvite: CODE }; // he joined through it; it was made again (P3)
         const world = { ...CAROLS, [m.member(H1, DAN)]: dans, [m.household(H1)]: home };
-        const uid = [CAROL, BOB, DAN, DAN, ALICE, CAROL, BOB][v] ?? CAROL;
+        const uid = [CAROL, BOB, DAN, DAN, ALICE, DAN, BOB, CAROL][v] ?? CAROL;
         return draft(uid, { ...world, [`invites/${CODE}`]: invite }, del(`invites/${CODE}`));
     },
     "users doc: delete": () => draft(ALICE, { [m.user(ALICE)]: points(null) }, del(m.user(ALICE))),

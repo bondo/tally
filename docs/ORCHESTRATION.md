@@ -870,6 +870,8 @@ Measure (owner decision 7778294128): the next orchestrators' `handover-metrics` 
 The 5-hour limit is account-wide: when it hits, every worker and the check-in stop together. This section lets any orchestrator
 handle it without the owner asking (issue #60).
 
+The goal is to use 100 % of the weekly allowance at `resetsAt` (owner decision 7812833302 on #1012): ending under it is not a good outcome and a 7-day warning is no reason to hold work back. Only a reached limit or a 5-hour warning pauses.
+
 **§7.7.1 Early warning (every wake, first step).** `get_session` on the orchestrator's own session (omit `session_id`) and read
 `external_metadata.rate_limit_info`: `status`, `rateLimitType`, `resetsAt` (epoch seconds; `date -u -d @<resetsAt>`) and
 `isUsingOverage`. Decide from **`rateLimitType` and `status` together**, never from `status` alone: a warning on the 7-day limit
@@ -948,6 +950,7 @@ but say so in the `Usage:` line.
    not trusted from the comment.
 
 **§7.7.5 Spend control.** There is no dollar cap, but limits can be forecast and made less likely:
+* **Pace to the limit:** at each check-in compare the projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %, rerunning the pacing run for the cap, never raising it by hand (`scripts/agent_metrics.py pacing`, DECISIONS PC1).
 * **Concurrency:** a pipeline-flow rule (§7.1), never a cost control; the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner.
 * **Track cost per round and per window:** the session row (§6.1, reviewer sessions are one per round) carries `cost_usd`. Once
   `scripts/agent_metrics.py` (M0.5-13) has produced `docs/agent-metrics.csv`, sum it; for rounds not saved there yet sum the `metrics:session` comments.
@@ -955,7 +958,7 @@ but say so in the `Usage:` line.
   `usage-limit` incident row's `impact`. The window is from `resetsAt` minus 5 hours (`five_hour`) or from the last `RESUMED` comment (any other `rateLimitType`), up to now. Compare the running window cost with the last two such rows at every wake: when it passes the
   smaller one, set `Usage:` to **near limit (5-hour, forecast)** early (§7.7.1: no new workers, an extra check-in; the second look reads `rate_limit_info` only, so a forecast never pauses by itself). The numbers are a rough forecast; `rate_limit_info` decides.
 
-**§7.7.6 Throttle order.** Concurrency is limited for flow, not cost (§7.1), so throttle only near a rate limit. A 7-day `allowed_warning` holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15 (a 5-hour warning or a reached limit pauses, §7.7.2).
+**§7.7.6 Throttle order.** Concurrency is limited for flow, not cost (§7.1), so throttle only near a rate limit. A 7-day `allowed_warning` holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15 (a 5-hour warning or a reached limit pauses, §7.7.2). Stage 1 never lowers the number of workers.
 Throughput goes first, quality last; the stages are cumulative: (1) no optional extras (recurring reviews R3 and R4, transcript sampling, explorer runs the task does not need); (2) halve the concurrency limit, once per check-in while stage 2 applies, at most twice; (3) pause new work and finish the open PRs. A stage lifts, and the limit returns to the §7.1 default, at the first check-in where its trigger no longer applies.
 Never throttled: review rounds, verification of blockers and majors, the second reviewer on security-rules, sync-merge and release PRs, delta reviews, and the R2 usage read of §7.7.1.
 
