@@ -98,7 +98,10 @@ class AccountFlowTest {
         account.signOut()
         // The old password no longer signs in (the same form, fields replaced), the new one does.
         account.attemptSignIn(email, PASSWORD)
-        steps.awaitText(R.string.email_signin_wrong)
+        // The debug build has Google sign-in on, whose wrong-password text adds a hint.
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) {
+            steps.has(R.string.email_signin_wrong) || steps.has(R.string.email_signin_wrong_google)
+        }
         account.signIn(email, NEW_PASSWORD)
     }
 
