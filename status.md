@@ -1015,6 +1015,7 @@ flowchart LR
 - **PR to merge** [#998](https://github.com/bondo/tally/issues/998): M1-84.1&#58; Gradle and Kover check gaps (#217, #386, #400)
 - **PR to merge** [#999](https://github.com/bondo/tally/issues/999): M2-51&#58; flow journey test, two users through the real UI
 - **PR to merge** [#1001](https://github.com/bondo/tally/issues/1001): M1-75.1&#58; M1-FU batch&#58; status graph ports, verify.sh SIGINT, golden capture check (#341, #489, #50…
+- **PR to merge** [#1011](https://github.com/bondo/tally/issues/1011): M2-54 part B&#58; release-smoke signs a copy and launches the R8 release APK on the emulator
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
