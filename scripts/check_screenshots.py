@@ -5,8 +5,8 @@
     diffs when a step failed (a pinned actions/upload-artifact step after the gate), and none of the three
     commands' steps can be skipped (`if:`), allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
-  * the golden set under app/src/test/screenshots is exactly, for every screen found by name, light and dark x en and da
-    plus the 200 % font-scale Danish light golden (valid, small, all different), and TallyApp is always required;
+  * the golden set under app/src/test/screenshots is exactly, for every screen found by name, the pairwise set of GoldenCases.kt (M2-75: light and dark x en and da,
+    Danish light and English dark at 200 %, offline cases on the Lists and open-list screens; valid, small, all different), and TallyApp is always required;
     plus the fixed LauncherIcon_{adaptive,background,foreground,monochrome} set, required whole once any one is present;
   * the Roborazzi build setup compares exactly: no colour distance, shift or changed-pixel tolerance anywhere, and every
     Roborazzi capture call passes ScreenshotOptions.exact;
@@ -27,12 +27,21 @@ GATE_CMD = "./scripts/screenshots.sh verify"
 VERIFY_STEPS = (f"step screenshots-tests {TESTS_CMD}", f"step screenshots-wiring {CHECK_CMD}", f"step screenshots {GATE_CMD}")
 DIFF_PATH = "app/build/outputs/roborazzi"
 GOLDEN_DIR = "app/src/test/screenshots"
-GOLDEN_NAME = re.compile(r"(?P<screen>[A-Za-z][A-Za-z0-9]*)_(?:en|da)_(?:light|dark)(?:_font200)?\.png")
+GOLDEN_NAME = re.compile(r"(?P<screen>[A-Za-z][A-Za-z0-9]*)_(?:en|da)_(?:light|dark)(?:_font200)?(?:_offline)?\.png")
+# M2-75: the screens that show an offline state (the Lists and open-list screens, M2-35's banner)
+OFFLINE_SCREENS = ("ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain")
 
 
 def screen_goldens(screen):
-    """The goldens one screen needs: light and dark in en and da, plus the 200 % font-scale Danish light one (Q3 A, #15 comment 7058176190)."""
-    return tuple(f"{screen}_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")) + (f"{screen}_da_light_font200.png",)
+    """The goldens one screen needs: the pairwise set (M2-75, docs/TESTING.md section 4, GoldenCases.kt).
+
+    Light and dark in en and da at 100 % online, Danish light at 200 % and English dark at 200 %. On an offline screen the
+    English dark 200 % one is taken offline and Danish light at 100 % offline is added (seven cases cover every pair of the four factors).
+    """
+    base = tuple(f"{screen}_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")) + (f"{screen}_da_light_font200.png",)
+    if screen in OFFLINE_SCREENS:
+        return base + (f"{screen}_en_dark_font200_offline.png", f"{screen}_da_light_offline.png")
+    return base + (f"{screen}_en_dark_font200.png",)
 
 
 # M1-131: the launcher icon is no screen, so its goldens are a fixed set of layers (LauncherIconRenderTest). They are
