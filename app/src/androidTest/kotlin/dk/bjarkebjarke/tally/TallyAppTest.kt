@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -45,7 +46,7 @@ class TallyAppTest {
         compose.setContent { TallyAppNoOps(SIGN_IN) }
         compose.onNodeWithText(signIn).assertExists()
         // Assertions run no accessibility check; only actions do, so run them on the whole screen (R1-03).
-        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+        reportingAccessibilityFailures { compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks() }
     }
 
     @Test
@@ -54,7 +55,7 @@ class TallyAppTest {
         compose.setContent { TallyAppNoOps(SIGN_IN, darkTheme = true) }
         compose.onNodeWithText(signIn).assertExists()
         // Assertions run no accessibility check; only actions do, so run them on the whole screen (R1-03).
-        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+        reportingAccessibilityFailures { compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks() }
     }
 
     /** R9-09: unlike the text assertions above, this fails if the dark flag does not reach the rendered pixels. */
@@ -85,6 +86,42 @@ class TallyAppTest {
             "performClick on a tiny unlabelled target must fail an accessibility check, but threw $causes",
             "AccessibilityViewCheckException" in causes,
         )
+    }
+
+    /** M2-97 (#1008): a failed check names the check, the node and its bounds on the first line of the message. */
+    @Test
+    fun aFailedAccessibilityCheckReportsTheCheckAndTheBoundsOnTheFirstLine() {
+        compose.setContent {
+            Box(Modifier.size(TINY_DP.dp).testTag(TAG).clickable { })
+        }
+        val failure =
+            runCatching {
+                reportingAccessibilityFailures {
+                    compose
+                        .onNodeWithTag(
+                            TAG,
+                        ).performClick()
+                }
+            }.exceptionOrNull()
+        val first =
+            failure
+                ?.message
+                .orEmpty()
+                .lines()
+                .first()
+        assertTrue("first line of $failure", first.startsWith("ACCESSIBILITY CHECK FAILED"))
+        assertTrue(
+            "touch bounds missing from: $first",
+            Regex("touch \\[\\d+,\\d+\\]\\[\\d+,\\d+\\]").containsMatchIn(first),
+        )
+    }
+
+    /** M2-97 R1-01: a failure that is not an accessibility check passes through unchanged. */
+    @Test
+    fun aFailureThatIsNotAnAccessibilityCheckPassesThroughAsTheSameInstance() {
+        val original = AssertionError("not an accessibility failure")
+        val thrown = runCatching { reportingAccessibilityFailures { throw original } }.exceptionOrNull()
+        assertSame(original, thrown)
     }
 
     private fun backgroundLuminance(): Float {

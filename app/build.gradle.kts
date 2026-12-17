@@ -143,6 +143,14 @@ apply(
 )
 
 android {
+    // M2-97: androidTest takes :core:testing, whose JUnit and kotest jars each carry a META-INF/LICENSE-notice.md.
+    // The exclude applies to every APK of this module, which is harmless: no runtime code reads those license files.
+    packaging {
+        resources {
+            excludes += "/META-INF/LICENSE*.md"
+        }
+    }
+
     namespace = "dk.bjarkebjarke.tally"
 
     defaultConfig {
@@ -527,6 +535,7 @@ dependencies {
     androidTestImplementation(libs.firebase.auth)
     androidTestImplementation(libs.firebase.firestore)
     androidTestImplementation(project(":core:testing-android"))
+    androidTestImplementation(project(":core:testing"))
 }
 
 kover {
