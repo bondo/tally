@@ -260,7 +260,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-63 | Debug APK as a CI artifact on every push to main | done | M1-30 | implementer |  |
 | M1-70 | Status&#58; dependency graph of the open tasks under the README status picture (status-graph.svg) | done | none | implementer | [#326](https://github.com/bondo/tally/issues/326) |
 | M1-75 | Status graph layout&#58; fewer crossings, arrows routed between rows and columns | done | M1-70 | implementer | [#338](https://github.com/bondo/tally/issues/338) |
-| M1-75.1 | M1-FU batch&#58; status graph ports, verify.sh SIGINT, golden capture check (#341, #489, #506) | ready | none | implementer |  |
+| M1-75.1 | M1-FU batch&#58; status graph ports, verify.sh SIGINT, golden capture check (#341, #489, #506) | in progress | none | implementer | [#1001](https://github.com/bondo/tally/issues/1001) |
 | M1-76 | Status graph styling&#58; a colour-blind-safe colour per source task, thicker critical path | done | M1-75 | implementer |  |
 | M1-50 | Konsist&#58; no data source in composables or ViewModels, no GlobalScope (checklist proposed follow… | done | M1-01 | implementer | [#290](https://github.com/bondo/tally/issues/290) |
 | M1-57 | Konsist&#58; no Context, Activity or AndroidViewModel in ViewModels, no Dispatchers outside the DI … | done | M1-50 | implementer | [#307](https://github.com/bondo/tally/issues/307) |
@@ -451,7 +451,7 @@ flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (ready)"]:::ready
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
     n2["M1-27.1 M1-FU batch: update screen: DataStore … (ready)"]:::ready
-    n3["M1-75.1 M1-FU batch: status graph ports, verif… (ready)"]:::ready
+    n3["M1-75.1 M1-FU batch: status graph ports, verif… (in progress)"]:::progress
     n4["M1-35.2 M1-FU batch: rules: household name on… (ready)"]:::ready
     n5["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
     n6["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
