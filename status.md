@@ -1000,6 +1000,7 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#987](https://github.com/bondo/tally/issues/987): M2-62&#58; a list at the 2,000-item cap opens, scrolls to its last item and stays correct
+- **PR to merge** [#1033](https://github.com/bondo/tally/issues/1033): Process&#58; reviewers write the goldens verdict key (M1-256.1)
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
