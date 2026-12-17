@@ -1,6 +1,10 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -111,10 +115,35 @@ class SignUpSmokeTest {
         .onNode(hasText(context.getString(label)) and hasSetTextAction())
         .performTextInput(text)
 
+    /** #1031: a timeout names what the screen showed (its texts, field errors and tags), so a flake names its cause. */
     private fun awaitText(res: Int) =
-        compose.waitUntil(TIMEOUT_MS) {
-            compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError(
+                "No \"${context.getString(res)}\" within $TIMEOUT_MS ms; the screen showed: ${screenSummary()}",
+                timeout,
+            )
         }
+
+    private fun screenSummary(): String =
+        compose
+            .onAllNodes(isRoot(), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .flatMap { it.withDescendants() }
+            .flatMap { node ->
+                val config = node.config
+                listOfNotNull(
+                    config.getOrNull(SemanticsProperties.TestTag)?.let { "tag=$it" },
+                    config.getOrNull(SemanticsProperties.Text)?.joinToString("|")?.let { "text=$it" },
+                    config.getOrNull(SemanticsProperties.Error)?.let { "error=$it" },
+                )
+            }.joinToString("; ")
+
+    private fun SemanticsNode.withDescendants(): List<SemanticsNode> =
+        listOf(this) + children.flatMap { it.withDescendants() }
 
     private fun awaitTag(tag: String) =
         compose.waitUntil(TIMEOUT_MS) {

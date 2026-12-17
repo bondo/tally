@@ -216,11 +216,11 @@ class JourneySteps(
 
     fun text(res: Int): SemanticsNodeInteraction = compose.onNodeWithText(context.getString(res))
 
-    private fun has(res: Int) = compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
+    fun has(res: Int) = compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
 
-    private fun hasTag(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    fun hasTag(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
 
-    private fun type(
+    fun type(
         label: Int,
         text: String,
     ) = compose.onNode(hasText(context.getString(label)) and hasSetTextAction()).performTextInput(text)

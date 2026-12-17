@@ -153,5 +153,37 @@ class Cli(unittest.TestCase):
         self.assertEqual(review_block.main([], out=io.StringIO(), err=io.StringIO()), 2)
 
 
+class RulesExample(unittest.TestCase):
+    """M1-256.1: the example block in REVIEW.md parses and shows the `goldens` key; the reviewer prompts name it."""
+    ROOT = Path(__file__).resolve().parent.parent
+
+    def example(self):
+        text = (self.ROOT / "REVIEW.md").read_text()
+        m = review_block.findings.JSON_BLOCK_RE.search(text)
+        self.assertTrue(m, "REVIEW.md has no json example block")
+        return json.loads(m.group(1))
+
+    def test_the_example_block_carries_a_goldens_key_the_parser_accepts(self):
+        data = self.example()
+        self.assertIn("goldens", data)
+        data["reviewed_range"] = RANGE
+        body = "```json\n" + json.dumps(data) + "\n```\n\n```\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_abc123\npr: 7\n```\n"
+        self.assertEqual(problems(body), [])
+
+    def test_a_malformed_goldens_key_is_refused(self):
+        for bad in ({"verdict": "ok", "files": ["a.png"]}, {"verdict": "intended", "files": []}, {"verdict": "intended"}, "intended"):
+            data = self.example()
+            data["reviewed_range"] = RANGE
+            data["goldens"] = bad
+            body = "```json\n" + json.dumps(data) + "\n```\n"
+            self.assertTrue(any("goldens" in p for p in problems(body)), bad)
+
+    def test_the_review_rules_and_both_reviewer_prompts_name_the_key(self):
+        for f in ("REVIEW.md", "agents/prompts/reviewer.md", "agents/prompts/second-reviewer.md"):
+            text = (self.ROOT / f).read_text()
+            self.assertIn("`goldens`", text, f)
+            self.assertIn("not_intended", text, f)
+
+
 if __name__ == "__main__":
     unittest.main()

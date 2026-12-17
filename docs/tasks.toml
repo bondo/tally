@@ -3811,7 +3811,7 @@ notes = "Owner decision 7576210653 item 2 (M2.md section 7, F7, F8). Tooling env
 id = "M2-55"
 title = "Device coverage 1: account and start screens on the emulator (reset password, change password, edit your name, delete account, update screen)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-51", "M2-50.4"]
@@ -3881,7 +3881,7 @@ notes = "Owner decision 7576375018 item 2, its install part (M2.md section 7, F1
 id = "M2-62"
 title = "2,000 items 1: a list at the item cap opens, scrolls to its last item and stays correct on the emulator"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-50.3", "M2-50.4", "M2-20", "M2-32"]
@@ -3931,7 +3931,7 @@ notes = "M2.md L16. An androidTest with a second FirebaseApp (another verified u
 id = "M2-37"
 title = "Privacy text en/da and the stories wording after the M2 decisions (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-O1", "M2-24", "M2-25", "M2-25.1", "M2-25.2", "M2-26", "M2-28"]
@@ -5640,6 +5640,16 @@ risk = "normal"
 depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, where most of its issues came from, the M1-89.1 pattern). Issues #858, #917, #948, #949. Files: scripts/round_rows.py, scripts/approve_facts.py, scripts/orch_wake.py and their tests. Environment: tooling. Size: about 400 changed lines. Tooling env. #858: undecided counts and accepted: for ready_deferred (R1-02, R1-03). #917: deferral lines matched by PR, not finding id alone. #948: the merged-PR search past 1000 results (599 today). #949: --paginate --slurp lists in orch_wake (inbox lists, state-comments.json) page by page. Tests first"
 
+[[task]]
+id = "M1-253.2"
+title = "M1-FU batch: state-issue comment reads and rotation limit (#1015, #1025)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, the M1-253.1 pattern). Issues #1015 (orch_wake prints a `## State comments` section: comments since the body's Updated and the latest handover, one line each, metrics blocks counted only) and #1025 (state-issue rotation limit 250 to 500, owner decision 7800520301 on #1012). Owner decision 7800560853 on #1012 made this batch first in the next burn-down slot. Files: scripts/orch_wake.py, scripts/state_body.py, their tests, ORCHESTRATION §3.5, the orchestrator prompts and DECISIONS HO3. Environment: tooling. Tests first"
+
 # slot 4
 [[task]]
 id = "M1-234"
@@ -6056,7 +6066,7 @@ notes = "Owner decision 7778294128 item 2 on #910 (over the cap, TO1). tasks.py 
 id = "M1-256.1"
 title = "Process: the review rules and reviewer prompts tell the reviewer to write the goldens verdict key (M1-256)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-256"]
@@ -6246,6 +6256,26 @@ depends_on = []
 notes = "Issue #1009, owner decision 7797500111 (fix flaky tests first, outside the caps). Failed ui runs of PR #995 and PR #994 on 2026-12-16 both timed out in aPageDeniedBecauseAnotherFinisherDeletedTheListEndsAsDeletedWithoutARetry. Fix the cause, not the timeout"
 
 # slot 9
+[[task]]
+id = "M2-99"
+title = "Flaky SignUpSmokeTest same-account timeout (#1031): guard test and failure diagnostics"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Flaky test #1031 (CI run 50038103972 on #1013): the second sign-up with the same email never shows Check your email within 15 s. Owner decision 7797500111: fix first, outside the caps. The cause could not be shown from the job log (no logcat) or on the JVM (a slow or failing clear is already covered by #405 tests). This row adds a JVM guard test (the sign-up after a slow or once-failing sign-out clear gives Check your email) and failure-time diagnostics in SignUpSmokeTest (the visible screen text in the AssertionError), so the next flake names its cause. The cause fix is M2-99.1"
+
+[[task]]
+id = "M2-99.1"
+title = "Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests report"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-99", "M2-97"]
+notes = "Part 2 of M2-99. When the next #1031 flake happens, the connected-test report upload (M2-97, #1014) and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Candidates read from the code: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed), or a late check-your-email flag from the first sign-up"
+
 [[task]]
 id = "M1-249"
 title = "Tooling: findings.open_above_nit(): open and disputed findings block approve_facts (incl. --low-risk), defer and orch_wake"
