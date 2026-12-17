@@ -145,7 +145,7 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertNotRegex(out, r"(?m)^rotate: ")
 
-    # M1-253.2, #1015: the digest lists only the state comments since the body's Inbox since cursor, one line each (R1-01: not Updated, which a wake writes late), metrics left out
+    # M1-253.2, #1015: the digest lists only the state comments since the body's Inbox since cursor, one line each, metrics left out
     def comments_wake(self, *comments, **override):
         return self.wake(**{"state-comments.json": json.dumps(list(comments)), **override})
 

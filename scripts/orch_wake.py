@@ -577,7 +577,7 @@ def comments_section(data, comments):
     """M1-253.2 (#1015): the `## State comments` section, from the state body `data` and the state comments (REST dicts): the comments after
     the latest `handover` and not before the body's `Inbox since:` cursor, one `<id> <first line>` each (cut at COMMENT_LINE_CHARS), metrics blocks
     only counted. Raises ValueError on a comment without an id and body."""
-    since = data["inbox_since"]  # R1-01: the previous digest's `Next since:`; Updated: is written after the wake's fetch and would hide a comment posted meanwhile
+    since = data["inbox_since"]  # R1-01: the previous `Next since:`, not Updated: (written after the fetch)
     rows = []
     for c in comments:
         if not isinstance(c, dict) or type(c.get("id")) is not int or not isinstance(c.get("body"), str):
