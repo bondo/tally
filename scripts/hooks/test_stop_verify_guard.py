@@ -587,6 +587,13 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
                      "cp a b", "ls x", "touch f", "x=1; env FOO=1 true", "if gradle x; then", "[ -n a ] && ./scripts/x.sh"):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
+        # R2-02: a builtin or a word that runs another command, a variable or redirect in command position, a process substitution
+        for line in ("command git status", "command mkdir x", "$GIT status", '"$GIT" status', ">f git status", "2>f git status",
+                     "mapfile -t a < <(git ls-files)", "read -r x < <(git rev-parse HEAD)", "exec git status", "eval git status", "source x.sh",
+                     ". x.sh"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
+        self.assertEqual(self.foreground_commands(traps + "if command -v nix >/dev/null 2>&1; then\n"), [])
         for line in ("gradle() { ./gradlew -q --console=plain \"$@\"; }", "local a=1", "x=$((y + 1))", "case \"$x\" in", "  *) y=1 ;;",
                      "while IFS= read -r l; do", "done <f", "wait $!", "( trap - INT QUIT; exec mv a b ) &", "kill -s INT $$", "fi"):
             with self.subTest(line=line):
@@ -599,7 +606,10 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
                 "trap 'f HUP' HUP\n")
         self.assertEqual(pre_trap_violations(good), [])
         for line in ('verify_git_dir=$(git rev-parse --absolute-git-dir)', 'mkdir -p "${TMPDIR:-/tmp}/tally-verify"', "x=`date`", "cd ..",
-                     "printf -v t '%(%s)T' -1", "x=$y", "[ -z a ] || exit 1", "git status", "echo hi"):
+                     "printf -v t '%(%s)T' -1", "x=$y", "[ -z a ] || exit 1", "git status", "echo hi",
+                     # R2-01: more than an assignment on the line
+                     "x=1 git rev-parse --absolute-git-dir", "x=1; git rev-parse --absolute-git-dir", "x=a && mkdir b", "x=a | git status",
+                     "x=a & git status", "x='a' git status"):
             with self.subTest(line=line):
                 self.assertEqual(pre_trap_violations(good.replace("VERIFY_MARKER=\n", "VERIFY_MARKER=\n" + line + "\n")), [line])
         self.assertIsNone(pre_trap_violations("set -u\n"), "None: no signal trap to end the region (fails closed)")
