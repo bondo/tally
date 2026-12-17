@@ -3,7 +3,7 @@
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
 ## Goal
-M2-62: `app/src/androidTest/.../ItemCapListTest.kt` (2,000-item collection list on the M2-50.3 harness). See docs/tasks.toml M2-62.
+M2-62: `app/src/androidTest/kotlin/dk/bjarkebjarke/tally/ItemCapListTest.kt` (2,000-item collection list on the M2-50.3 harness). See docs/tasks.toml M2-62.
 
 ## Done
 - Test written, seed order fixed (last item `Åzzz`), verify.sh --fast green locally (no emulator here: the test only runs in CI's `ui` job).
