@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 307/322 (95%) | 15 |
+| M1 | Accounts and households | 308/322 (95%) | 14 |
 | M2 | Inventory lists | 120/161 (74%) | 41 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 307/322 done (95%), 15 open.
+**Progress:** 308/322 done (95%), 14 open.
 
 ### Tasks
 
@@ -419,7 +419,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-206 | Tooling&#58; verify.sh and lint_python.sh run the pinned ruff and mypy from requirements-lint.txt, … | done | none | implementer | [#662](https://github.com/bondo/tally/issues/662) |
 | M1-216 | The Update screen opens Tally on Google Play (market&#58;// link, https Play URL as fallback), not Git… | done | M1-27 | implementer |  |
 | M1-256 | Tooling&#58; the ready query orders M1-FU batches oldest and most severe first and says when two ru… | done | none | implementer |  |
-| M1-256.1 | Process&#58; the review rules and reviewer prompts tell the reviewer to write the goldens verdict … | ready | M1-256 | implementer |  |
+| M1-256.1 | Process&#58; the review rules and reviewer prompts tell the reviewer to write the goldens verdict … | done | M1-256 | implementer |  |
 | M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
 | M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | done | M1-234, M1-235, M1-236 | implementer |  |
 | M1-227 | Tooling&#58; agent_metrics.py &#96;unrowed&#96; lists idle sessions with no cost row, and the session-swee… | done | M1-224 | implementer |  |
@@ -462,7 +462,6 @@ flowchart LR
     n11["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n12["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n13["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
-    n14["M1-256.1 Process: the review rules and reviewe… (ready)"]:::ready
     n3 --> n4
     n7 --> n4
     n6 --> n7
@@ -478,7 +477,6 @@ flowchart LR
     n8 --> n9
     n10 --> n9
     n13 --> n9
-    n14 --> n9
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1000,8 +998,8 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#987](https://github.com/bondo/tally/issues/987): M2-62&#58; a list at the 2,000-item cap opens, scrolls to its last item and stays correct
-- **PR to merge** [#1033](https://github.com/bondo/tally/issues/1033): Process&#58; reviewers write the goldens verdict key (M1-256.1)
+- **PR to merge** [#1032](https://github.com/bondo/tally/issues/1032): M2-99&#58; guard and failure diagnostics for the flaky SignUpSmokeTest (#1031)
 - **task** M1-36.1: waits on M1-35.2, M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +9
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +8
