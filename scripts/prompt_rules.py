@@ -996,6 +996,26 @@ _D5_STALE = (
 _D5_STALE_ORCHESTRATOR = _D5_STALE + (r"owner-only prs need the owner's batch approval",)
 
 
+# M1-257 (owner decision 7812833302 on #1012): the goal is to hit the weekly limit at the reset; a projection under 100 % means start more work, and
+# the 7-day warning is never a reason to hold work back (stage 1 drops extras only, never workers).
+_HIT_DEC = (
+    r"the goal is 100 % of the weekly allowance at `resetsat`; a projection below that means start more work \(up to the cap, and raise the "
+    r"cap\), never restraint \(7812833302\)",
+    r"a `seven_day` warning alone does not, and is no reason to hold back work \(7812833302\)",
+)
+_HIT_ORCH = (
+    r"the goal is to use 100 % of the weekly allowance at `resetsat` \(owner decision 7812833302 on #1012\): ending under it is not a good "
+    r"outcome and a 7-day warning is no reason to hold work back",
+    r"at each check-in compare the projected spend at `resetsat` with the budget and start ready work when it projects under 100 %",
+    r"stage 1 never lowers the number of workers",
+)
+_HIT_PROMPT = (
+    r"the goal is to use 100 % of the weekly allowance at `resetsat`",
+    r"start ready work when it projects under 100 %",
+    r"stage 1 never lowers the number of workers",
+)
+_HIT_STALE = (r"stays the hard brake",)
+
 RULES = (
     Rule("decisions-7379-d5-orchestrator", ("orchestrator",), _D5_ORCHESTRATOR,
          "the orchestrator prompt: a collaborator never approves a design, the approver approves the merge, the review-sheet answers stay with the "
@@ -1689,6 +1709,10 @@ RULES = (
         forbidden=(r"never read child transcripts",),
     ),
     Rule(
+        "hit-limit", ("orchestrator",), _HIT_PROMPT,
+        "the orchestrator aims at 100 % of the weekly allowance at the reset; stage 1 never lowers the workers (M1-257, 7812833302)",
+    ),
+    Rule(
         "orch-throttle", ("orchestrator",),
         (
             r"concurrency and throttle \(§7\.1, §7\.7\.6\)", r"a review starts as soon as its pr is ready, without waiting for a slot",
@@ -1997,6 +2021,11 @@ RULES = (
 
 ORCH = "docs/ORCHESTRATION.md"
 DOC_RULES = (
+    DocRule("hit-limit-dec", "docs/DECISIONS.md", _HIT_DEC,
+            "DECISIONS PC1, PC2, PC5: the goal is 100 % of the weekly allowance at the reset; a 7-day warning is no reason to hold back (M1-257)",
+            forbidden=_HIT_STALE),
+    DocRule("hit-limit-orch", ORCH, _HIT_ORCH,
+            "ORCHESTRATION 7.7: hit the weekly limit at the reset; stage 1 never lowers the workers (M1-257, 7812833302)"),
     DocRule("decisions-7379-d5-orch", ORCH, _D5_ORCH,
             "ORCHESTRATION 1 (role table), 1.1 and 8.5: a collaborator never approves a design; the approver approves the merge of a design PR "
             "(#520 comment 7379631488; M1-189)", forbidden=_D5_STALE),
@@ -2985,6 +3014,7 @@ _CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
 # Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03).
 # Regexes over the normalized card, case-insensitive.
 CARD_PINS = (
+    *_HIT_PROMPT,  # M1-257 (owner decision 7812833302 on #1012)
     _SESSION_ROW_CARD,
     r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
     r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
