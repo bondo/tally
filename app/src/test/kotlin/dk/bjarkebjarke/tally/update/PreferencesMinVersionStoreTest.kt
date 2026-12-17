@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.update
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -118,9 +119,10 @@ class PreferencesMinVersionStoreTest {
                 }
             val store = store(io = io)
             store.save(7L)
-            dispatched shouldBe 1
+            val afterSave = dispatched
+            afterSave shouldBeGreaterThan 0 // the DataStore resumes on it too, so the count is not exact
             store.last() shouldBe 7L
-            dispatched shouldBe 2
+            dispatched shouldBeGreaterThan afterSave
         }
 
     /** A corrupt file reads as no minimum, and a save replaces it: the gate then uses what it reads online. */
