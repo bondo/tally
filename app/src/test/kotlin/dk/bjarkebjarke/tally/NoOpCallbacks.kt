@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import dk.bjarkebjarke.tally.account.AccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.ExportActions
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
@@ -58,7 +59,7 @@ fun OpenListScreenNoOps(
     onShare: (ShareKind, String) -> Unit = { _, _ -> },
     onUndo: () -> Unit = {},
     onDismissNotice: () -> Unit = {},
-    offline: Boolean = false,
+    banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
 ) = OpenListScreen(
@@ -74,7 +75,7 @@ fun OpenListScreenNoOps(
     onUndo,
     onDismissNotice,
     modifier,
-    offline,
+    banner,
     snackbar,
     notice,
 )

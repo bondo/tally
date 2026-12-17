@@ -22,6 +22,7 @@ import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.connectivity.OfflineBannerViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.home.CreateListRoute
@@ -144,7 +145,7 @@ class MainActivity : ComponentActivity() {
             AccountScreens(accountModel, yourNameModel, deleteAccountModel, exportModel, changePasswordModel)
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
-            val offline by offlineBannerModel.offline.collectAsStateWithLifecycle()
+            val banner by offlineBannerModel.banner.collectAsStateWithLifecycle()
             val listNotice by openListModel.notice.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
@@ -154,7 +155,7 @@ class MainActivity : ComponentActivity() {
                 listsActions = ListsActions(createListModel::open, listsModel::sortBy),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
-                openList = { id, onBack -> OpenListContent(id, onBack, offline) },
+                openList = { id, onBack -> OpenListContent(id, onBack, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -179,7 +180,7 @@ class MainActivity : ComponentActivity() {
     private fun OpenListContent(
         id: String,
         onBack: () -> Unit,
-        offline: Boolean,
+        banner: BannerState,
     ) {
         val snackbar = remember { SnackbarHostState() }
         OpenListRoute(
@@ -189,7 +190,7 @@ class MainActivity : ComponentActivity() {
             onBack,
             onRename = { renameListModel.open(id, it) },
             onDelete = { name, count -> deleteListModel.open(id, name, count) },
-            offline = offline,
+            banner = banner,
             // the open animation: the rows keep their order until it has finished (M2-92, #956)
             transitionRunning = isTransitioning(),
             onShare = { kind, household -> shareListModel.open(id, kind, household) },

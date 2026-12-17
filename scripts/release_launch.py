@@ -5,7 +5,8 @@ The R8-minified APK is what ships, and nothing else runs it: a missing keep rule
 build time. The `release-smoke` job signs a copy with a throwaway key and runs this inside the emulator runner. It passes only when all
 hold: the install works; `am start -W` starts the launcher activity; within --wait seconds (60) a uiautomator dump holds the sign-in
 screen's test tag (the app sets testTagsAsResourceId, so tags are resource ids); the app process is alive; and logcat holds no
-FATAL EXCEPTION or native crash of the package (a crash of another package does not count). The emulator keeps its default network and the
+FATAL EXCEPTION or native crash of the package (a crash of another package does not count). Once the tag shows, the process and logcat
+are watched SETTLE_S (5) more seconds, so a crash right after the first frame still fails it. The emulator keeps its default network and the
 stand-in project has no backend, so every server call fails and the sign-in screen must show anyway (F8). A launch stuck on Loading is a
 finding to report, not an assertion to change. Python standard library only; tests in test_release_launch.py use a fake adb.
 
@@ -23,6 +24,7 @@ PACKAGE = "dk.bjarkebjarke.tally"
 ACTIVITY = ".MainActivity"
 SIGN_IN_TAG = "signin_email_button"  # SIGN_IN_EMAIL_BUTTON_TAG in signin/SignInScreen.kt: only the sign-in screen has it
 WAIT_S = 60
+SETTLE_S = 5  # after the sign-in tag first shows, the process and logcat are watched this long before the launch passes (S2-02)
 LOG_LINES = 30  # the most of a crash report the failure message carries (no full logs)
 
 
@@ -73,14 +75,23 @@ def dump_screen(adb):
     return xml if rc == 0 and "<hierarchy" in xml else None
 
 
+COMM_LEN = 15  # the main thread's name is cut to the last 15 characters of the package name (TASK_COMM_LEN 16 with the NUL)
+
+
+def _process_names(package):
+    """The names a native crash line can carry: bionic writes the main thread's name, which is the package's last 15 characters (R1-01)."""
+    return {package, package[-COMM_LEN:]}
+
+
 def crash_lines(log, package):
-    """The lines of a crash of `package` in `log`: a Java FATAL EXCEPTION whose Process line names it, or a native Fatal signal of its pid."""
+    """The lines of a crash of `package` in `log`: a Java FATAL EXCEPTION whose Process line names it, or a native Fatal signal
+    whose `pid N (name)` names it, in full or cut to its last 15 characters as bionic writes it (R1-01)."""
     lines = log.splitlines()
     found = []
     for i, line in enumerate(lines):
         if "FATAL EXCEPTION" in line and any(re.search(rf"Process: {re.escape(package)},", nxt) for nxt in lines[i + 1 : i + 6]):
             found.extend(lines[i : i + 12])
-        elif "Fatal signal" in line and f"({package})" in line:
+        elif "Fatal signal" in line and any(f"({name})" in line for name in _process_names(package)):
             found.append(line)
     return found
 
@@ -114,20 +125,27 @@ def launch(adb_runner, apk, package=PACKAGE, sleep=time.sleep, clock=time.monoto
     if rc != 0 or "Error" in out or "Status: ok" not in out:
         raise _failure(f"am start of {package}/{ACTIVITY} failed: {out.strip()[:300]}")
     deadline = clock() + wait
-    seen, readable = [], False
-    while clock() < deadline:
+    seen, readable, shown_at = [], False, None
+    while shown_at is not None or clock() < deadline:
         if not _alive(adb, package):
             _check_crash(adb, package)  # a crash line is the better cause when there is one
-            raise LaunchError(f"the app process {package} died before the sign-in screen showed")
+            when = "before" if shown_at is None else "right after"
+            raise LaunchError(f"the app process {package} died {when} the sign-in screen showed")
+        if shown_at is not None:
+            # S2-02: the screen showing is not the end of the launch; a crash a few seconds later (a server call that fails with no
+            # backend, a lazily started component) must still fail it, so watch SETTLE_S more seconds.
+            _check_crash(adb, package)
+            if clock() - shown_at >= SETTLE_S:
+                return
+            sleep(1)
+            continue
         xml = dump_screen(adb)
         if xml is not None:
             readable = True
             tags = tags_in(xml)
             if SIGN_IN_TAG in tags:
-                _check_crash(adb, package)
-                if not _alive(adb, package):
-                    raise LaunchError(f"the app process {package} died right after the sign-in screen showed")
-                return
+                shown_at = clock()
+                continue
             seen = tags
         sleep(1)
     _check_crash(adb, package)

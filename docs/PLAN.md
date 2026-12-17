@@ -229,6 +229,10 @@ merging, "Expired invites" below), so there is no `firestore.indexes.json`; a ta
   and asked, and the owner chose the regex above rather than a changed number. M1-90 adds, for each name, Unicode spaces
   only and control characters only (deny), and on the users doc a name of each blank code point alone (deny) and of each
   code point next to one (allow);
+* **Item document ids** are not checked (#203; lists and households must match `^[A-Za-z0-9]{20}$`, items need not): the app writes Firestore
+  auto-ids (`FirestoreItems.kt`), and a client that writes another id is bounded by Firestore's 1,500-byte id limit and the 2,000-item cap. The
+  list's `countedItem`, which takes an item's id, is bounded the same way. Residual: the check
+  `iid.matches('^[A-Za-z0-9]{20}$')` on the item create, with allow and deny tests, is follow-up #996.
 * years: whole numbers from 1900 to `request.time.year() + 50`, both optional, no rule between them (OQ-6, OQ-19);
 * on documents that have those fields (items have `updatedBy`, lists do not; P5, #210 item 6), `updatedBy == request.auth.uid` and
   `updatedAt == request.time`; a `removed` marker's `removedAt == request.time`;
@@ -408,7 +412,7 @@ Rules of thumb:
   can delete a shared list). The export reads every item once, so it is counted in the M2 read-cost estimate.
 
 **Misuse and the shared quota (accepted risk, #204; owner, #15 comment 7003828200).** The quota is project-wide and
-nothing in the rules yet bounds lists per user, items per list or invites per household, so one account (with or without a
+the rules cap items per list (2,000) and invites per household (20 per window) but not lists per user or updates, so one account (with or without a
 household), a scripted member or a buggy client loop can use up a day's writes or reads for every household. The
 owner accepts this until the first external tester (section 7): the acceptance covers only the owner's own use (#15 comment 7064913106). Response when it happens, in the Firebase console: disable
 the account in Authentication, then remove its data in Firestore, but never delete a `households/{hid}` doc by hand: the

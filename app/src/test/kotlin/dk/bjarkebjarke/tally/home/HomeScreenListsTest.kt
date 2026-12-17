@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -135,7 +136,9 @@ class HomeScreenListsTest {
     @Test
     @Config(qualifiers = "en")
     fun theOfflineBannerShowsOnlyWhileOffline() {
-        compose.setContent { TallyTheme(false) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, offline = true)) } }
+        compose.setContent {
+            TallyTheme(false) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, banner = BannerState.Offline)) }
+        }
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
         compose.onNodeWithText("Christmas mobiles").assertIsDisplayed()
     }
@@ -143,7 +146,9 @@ class HomeScreenListsTest {
     @Test
     @Config(qualifiers = "en")
     fun noBannerWhileOnline() {
-        compose.setContent { TallyTheme(false) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, offline = false)) } }
+        compose.setContent {
+            TallyTheme(false) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, banner = BannerState.None)) }
+        }
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }
 
@@ -153,7 +158,7 @@ class HomeScreenListsTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { HomeScreenNoOps(state = ListsUiState.Loaded(emptyList(), offline = true)) }
+            ) { HomeScreenNoOps(state = ListsUiState.Loaded(emptyList(), banner = BannerState.Offline)) }
         }
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
         compose.onNodeWithText("No lists yet").assertIsDisplayed()
