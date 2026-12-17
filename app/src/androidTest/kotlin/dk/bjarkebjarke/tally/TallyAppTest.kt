@@ -45,7 +45,7 @@ class TallyAppTest {
         compose.setContent { TallyAppNoOps(SIGN_IN) }
         compose.onNodeWithText(signIn).assertExists()
         // Assertions run no accessibility check; only actions do, so run them on the whole screen (R1-03).
-        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+        reportingAccessibilityFailures { compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks() }
     }
 
     @Test
@@ -54,7 +54,7 @@ class TallyAppTest {
         compose.setContent { TallyAppNoOps(SIGN_IN, darkTheme = true) }
         compose.onNodeWithText(signIn).assertExists()
         // Assertions run no accessibility check; only actions do, so run them on the whole screen (R1-03).
-        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+        reportingAccessibilityFailures { compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks() }
     }
 
     /** R9-09: unlike the text assertions above, this fails if the dark flag does not reach the rendered pixels. */

@@ -526,6 +526,7 @@ dependencies {
     androidTestImplementation(libs.firebase.auth)
     androidTestImplementation(libs.firebase.firestore)
     androidTestImplementation(project(":core:testing-android"))
+    androidTestImplementation(project(":core:testing"))
 }
 
 kover {
