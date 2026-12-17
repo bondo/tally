@@ -14,7 +14,6 @@ import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
@@ -286,11 +285,19 @@ class HouseholdManagementTest {
         } catch (e: ComposeTimeoutException) {
             val intents = Intents.getIntents().joinToString { "${it.action} ${it.component?.shortClassName}" }
             throw AssertionError(
-                "No invite was shared. Intents: [$intents]. ${whereTheAppIs()}. The screen:\n" +
-                    compose.onRoot().printToString(),
+                "No invite was shared. Intents: [$intents]. ${whereTheAppIs()}. ${allRoots()}",
                 e,
             )
         }
+    }
+
+    /** Every compose root with its unmerged tree: the first root of a test can be a popup and not the screen. */
+    private fun allRoots(): String {
+        val roots = compose.onAllNodes(isRoot(), useUnmergedTree = true)
+        val count = roots.fetchSemanticsNodes().size
+        val trees = (0 until count).joinToString("\n") { "Root $it:\n" + roots[it].printToString() }
+        val buttons = compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG), useUnmergedTree = true).fetchSemanticsNodes()
+        return "Roots: $count, invite buttons: ${buttons.size}\n$trees"
     }
 
     /** Which window has the focus, the activity's state and the signed-in user, for a failure message. */
