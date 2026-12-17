@@ -604,11 +604,14 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
 
-    def test_only_the_unit_job_and_the_screenshots_job_upload_an_artifact(self):
+    def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.setUp()
+        # M2-97: the ui job has its one failure-only report upload; a second one is flagged.
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["tasks"]["steps"].append(other_case)), "ci.yml", "artifact upload")

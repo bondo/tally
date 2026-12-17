@@ -143,6 +143,13 @@ apply(
 )
 
 android {
+    // M2-97: androidTest takes :core:testing, whose JUnit and kotest jars each carry a META-INF/LICENSE-notice.md.
+    packaging {
+        resources {
+            excludes += "/META-INF/LICENSE*.md"
+        }
+    }
+
     namespace = "dk.bjarkebjarke.tally"
 
     defaultConfig {
