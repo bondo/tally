@@ -92,13 +92,13 @@ Firebase. Tally uses the result only for this check.
 - If you are the owner of a household with other members, the app first asks you to hand over ownership. Nothing is
   deleted before that.
 - If you are the last member, the household is deleted too.
-- Items you added to other people's lists stay in those lists, and your name is removed from them.
+- Items you added to other people's lists stay in those lists, and your random account id is removed from them.
   If you had already left the household, were removed or the list stopped being shared with you, your random account
-  id may stay on such an item until another member next opens the list; the app then removes it. Items do not hold
+  id may stay on such an item until someone who can see the list next opens it; the app then removes it. Items do not hold
   your name or email address.
 - A deleted household is kept as an empty record that still holds the random account id of its last owner (it is needed
-  to clean the household up). Other ids of people who are no longer members are removed from it and from lists when
-  the household is deleted. Your own name and email address are not kept with these ids.
+  to clean the household up). Other ids of people who are no longer members are removed from it when the household is
+  deleted, and from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
 - `[To confirm (M1, #281): invites left under a deleted household may keep your random account id and the
   household's name.]`
 

@@ -94,13 +94,13 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
 - Er du ejer af en husstand med andre medlemmer, beder appen dig først om at overdrage ejerskabet. Intet bliver
   slettet, før det er sket.
 - Er du det sidste medlem, bliver husstanden også slettet.
-- Ting, du har tilføjet til andres lister, bliver på listerne, men dit navn fjernes fra dem.
+- Ting, du har tilføjet til andres lister, bliver på listerne, men dit tilfældige konto-id fjernes fra dem.
   Hvis du allerede havde forladt husstanden, var blevet fjernet, eller listen ikke længere var delt med dig, kan dit
-  tilfældige konto-id blive stående på en sådan ting, indtil et andet medlem næste gang åbner listen; så fjerner
+  tilfældige konto-id blive stående på en sådan ting, indtil en, der kan se listen, næste gang åbner den; så fjerner
   appen det. Tingene indeholder hverken dit navn eller din e-mailadresse.
 - En slettet husstand gemmes som en tom post, der stadig indeholder det tilfældige konto-id for den sidste ejer (det
-  skal bruges til at rydde husstanden op). Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den og fra
-  listerne, når husstanden slettes. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
+  skal bruges til at rydde husstanden op). Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes,
+  og fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
 - `[Skal bekræftes (M1, #281): invitationer, der er blevet tilbage under en slettet husstand, kan stadig indeholde
   dit tilfældige konto-id og husstandens navn.]`
 
