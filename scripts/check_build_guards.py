@@ -1001,15 +1001,16 @@ KOVER_FILTER_SETS = re.compile(r"(?<![\w$])val\s+koverFilterSets\s*=")  # where 
 
 
 def statement_span_end(blank, start):
-    """The offset where the statement that starts at start ends: its lines, and each following line that is indented deeper or opens
-    with a closing bracket (R2-01 of PR 998: not the next block with braces; the code is formatted by spotless, so indentation says)."""
+    """The offset where the statement that starts at start ends: its lines, and each following line that is indented deeper (R2-01 of
+    PR 998: not the next block with braces; the code is formatted by spotless, so indentation says; R4-01: a closing bracket in the
+    statement's own column ends it too)."""
     lines = blank[start:].split("\n")
     first = blank.rfind("\n", 0, start) + 1
     indent = start - first
     end = len(lines[0])
     for line in lines[1:]:
         stripped = line.lstrip()
-        if stripped and len(line) - len(stripped) <= indent and stripped[0] not in ")]}":
+        if stripped and len(line) - len(stripped) <= indent:
             break
         end += 1 + len(line)
     return start + end
