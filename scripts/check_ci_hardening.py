@@ -24,7 +24,8 @@
     has no "Debug APK" section. No other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml
     alone may name the last), the whole context or `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job),
     triggers pull_request and push to main only, uploads an artifact only as the unit job's one failure-only test report (the frozen
-    EXPECTED_REPORTS, after the step that runs testDebugUnitTest) and the screenshots job's one, and the unit job's only conditional step is that upload,
+    EXPECTED_REPORTS, after the step that runs testDebugUnitTest), the screenshots job's one
+    and the ui job's one (M2-97), and the unit job's only conditional step is that upload,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).
@@ -327,8 +328,11 @@ def ci_surface_problems(root):
     if not isinstance(triggers, dict) or set(triggers) != {"pull_request", "push"} or (triggers.get("push") or {}).get("branches") != ["main"]:
         problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
     for name, job in jobs.items():
-        if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1}.get(name, 0):
-            problems.append("ci.yml: artifact upload outside the unit test reports and the screenshots diffs (once each; never an APK)")
+        if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
+            problems.append(
+                "ci.yml: artifact upload outside the unit test reports, the screenshots diffs and the ui job's connected test reports "
+                "(once each; never an APK)"
+            )
     if steps.count(EXPECTED_REPORTS) != 1:
         problems.append("ci.yml jobs.unit must have exactly one test report upload, equal to EXPECTED_REPORTS in check_ci_hardening.py")
     else:

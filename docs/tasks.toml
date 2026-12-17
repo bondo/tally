@@ -6063,6 +6063,16 @@ notes = "Derived from M1-256 (owner decision 7778294128 item 2 on #910). The Fin
 
 # slot 7
 [[task]]
+id = "M2-97"
+title = "Accessibility-check failures in the ui job show the failing node and bounds first, and the connected test report is uploaded on failure (follow-up #1008)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Follow-up #1008, owner decision 7797033443. AccessibilityFailureReport (core/testing) puts the check, node and window and touch bounds on the first line; reportingAccessibilityFailures wraps the checks in app androidTest; the ui job uploads the connected test reports on failure (check_ui_emulators.py EXPECTED_UI). Tooling environment, owner-only merge"
+
+[[task]]
 id = "M1-247"
 title = "approve_facts.py: apply the compile-stub rule, read big-pr outside --low-risk, match deferrals to the PR's own findings"
 milestone = "M1"
@@ -6223,6 +6233,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-214"]
 notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
+
+[[task]]
+id = "M2-98"
+title = "Fix the flaky ListDeleteEmulatorTest 60 s timeout in the ui job"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Issue #1009, owner decision 7797500111 (fix flaky tests first, outside the caps). Failed ui runs of PR #995 and PR #994 on 2026-12-16 both timed out in aPageDeniedBecauseAnotherFinisherDeletedTheListEndsAsDeletedWithoutARetry. Fix the cause, not the timeout"
 
 # slot 9
 [[task]]

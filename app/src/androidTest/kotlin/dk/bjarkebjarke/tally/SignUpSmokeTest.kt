@@ -154,7 +154,10 @@ class SignUpSmokeTest {
         }
 
     /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */
-    private fun checkScreen() = compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    private fun checkScreen() =
+        reportingAccessibilityFailures {
+            compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+        }
 
     private fun freshEmail() = "signup-${UUID.randomUUID()}@example.com"
 

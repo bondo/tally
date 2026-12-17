@@ -54,7 +54,7 @@ It is written next to the SVG by `status_visual.py render` (`--graph` overrides 
 - **Arrow routing** (task M1-75): arrows are straight horizontal and vertical pieces that run in the gaps between columns and the
   channels between rows, never through a box. A short arrow (to the next column) leaves its source, runs along a track in the gap and
   arrives; a long one also runs along a track in the channel beside its source row. Arrows that share a gap or channel get tracks 4 px
-  apart, and the gaps grow to hold them; arrows on one side of a box leave and arrive at different heights (up to 8 bent arrows per side; with more, heights repeat and arrows run along one line). The same input gives
+  apart, and the gaps grow to hold them; arrows on one side of a box leave and arrive at different heights (up to 8 bent arrows per side on a standard box; with more, the boxes of that row grow 2 px per arrow, so heights never repeat). The same input gives
   the same bytes, and there is no clock in the picture, so the publisher compares it byte for byte and commits only when the graph
   really changed.
 - **Colours and the critical path** (task M1-76): the arrows of one source task share one colour, and so does their arrowhead. The colours are

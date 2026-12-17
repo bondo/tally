@@ -61,6 +61,17 @@ EXPECTED_UI = {
                 "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs ; false)\"",
             },
         },
+        {
+            "name": "connected test reports",
+            "if": "failure()",
+            "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+            "with": {
+                "name": "connected-test-reports",
+                "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\n",
+                "if-no-files-found": "ignore",
+                "retention-days": 14,
+            },
+        },
     ],
 }
 UI_PROBLEM = "ci.yml jobs.ui (parsed) is not equal to EXPECTED_UI in check_ui_emulators.py"

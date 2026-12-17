@@ -12,7 +12,7 @@ only, deterministic: the same model gives the same bytes, and there is no clock 
 is the length of its longest chain of open dependencies; the boxes inside a column are ordered by barycentre sweeps (the order with
 the fewest crossings, counted as straight lines between the boxes' column and row, wins; never worse than the model order); arrows are
 orthogonal polylines in the gaps between columns and the channels between rows, never through a box, one track per arrow where they
-share a gap (task M1-75).
+share a gap (task M1-75); a row grows taller when a box has more than eight bent arrows at one side (#341).
 Every title is untrusted text: stripped of control characters, clipped and escaped (it only appears in the node tooltips).
 """
 
@@ -251,10 +251,24 @@ def _tracks(spans):
     return out, len(free)
 
 
+def _reach(count):
+    """The largest port offset for count arrows at one side: 8 (eight slots each for leaving and arriving arrows) up to eight
+    arrows, then one slot per arrow, so no two arrows at one side share an offset (#341)."""
+    return max(8, count + count % 2)
+
+
+def node_height(count):
+    """The height of a box with count bent arrows at its busiest side: NODE_H up to eight, then 2 px more per arrow (a port offset
+    stays 4 px inside the box on each side: the arrowhead is 8 px long and sits within the box edge)."""
+    return max(NODE_H, 2 * (_reach(count) + 4))
+
+
 def _ports(count, odd):
     """y offsets from the node centre for count arrows at one side, in the order of their other ends. Arrows leave on odd offsets
-    and arrive on even ones, so a leaving and an arriving arrow never run along one line in the gap between two columns."""
-    slots = [o for o in range(-8, 9) if o % 2 == odd and o != 0]
+    and arrive on even ones, so a leaving and an arriving arrow never run along one line in the gap between two columns. Past eight
+    arrows the offsets spread over the taller box of node_height (#341)."""
+    reach = _reach(count)
+    slots = [o for o in range(-reach, reach + 1) if o % 2 == odd and o != 0]
     return [slots[(2 * k + 1) * len(slots) // (2 * count)] for k in range(count)]
 
 
@@ -271,6 +285,13 @@ def _route(graph, layer, cells, width_of, top):
     at = {i: (band_no[band_of[i]], rows[i]) for i in rows}
     edges = sorted(graph["edges"])
     flat = {e for e in edges if layer[e[1]] == layer[e[0]] + 1 and at[e[0]] == at[e[1]]}
+    # the bent arrows at each side of a node, in the order of their other ends; a row is as tall as its busiest node needs (#341)
+    leaving = {i: sorted((e for e in edges if e[0] == i and e not in flat), key=lambda e: (at[e[1]], e[1])) for i in rows}
+    arriving = {i: sorted((e for e in edges if e[1] == i and e not in flat), key=lambda e: (at[e[0]], e[0])) for i in rows}
+    row_h = {}
+    for i in rows:
+        key = (band_of[i], rows[i])
+        row_h[key] = max(row_h.get(key, NODE_H), node_height(max(len(leaving[i]), len(arriving[i]))))
     long = [e for e in edges if layer[e[1]] > layer[e[0]] + 1]
     # a long arrow runs in the channel (band, j: the line above row j) next to its source row, on the side of its target
     channel = {e: (band_of[e[0]], at[e[0]][1] + (at[e[1]] >= at[e[0]])) for e in long}
@@ -288,17 +309,16 @@ def _route(graph, layer, cells, width_of, top):
             y += max(CHANNEL_MIN, TRACK * (ch_count.get((bid, j), 0) + 1))
             if j < height[bid]:
                 row_y[(bid, j)] = y
-                y += NODE_H
+                y += row_h.get((bid, j), NODE_H)
         band_h[bid] = y - top
         top = y + BAND_GAP
     # where on a node's side each arrow ends: a flat one at the centre, the others spread, in the order of their other ends
     out_off, in_off = {}, {}
     for i in rows:
-        for table, mine, odd in ((out_off, sorted((e for e in edges if e[0] == i and e not in flat), key=lambda e: (at[e[1]], e[1])), 1),
-                                 (in_off, sorted((e for e in edges if e[1] == i and e not in flat), key=lambda e: (at[e[0]], e[0])), 0)):
+        for table, mine, odd in ((out_off, leaving[i], 1), (in_off, arriving[i], 0)):
             if mine:
                 table.update(zip(mine, _ports(len(mine), odd), strict=True))
-    centre = {i: row_y[(band_of[i], rows[i])] + NODE_H // 2 for i in rows}
+    centre = {i: row_y[(band_of[i], rows[i])] + row_h[(band_of[i], rows[i])] // 2 for i in rows}
     y_from = {e: centre[e[0]] + out_off.get(e, 0) for e in edges}
     y_to = {e: centre[e[1]] + in_off.get(e, 0) for e in edges}
     y_run = {e: ch_y[channel[e]] + TRACK * (ch_track[e] + 1) for e in long}
@@ -339,7 +359,8 @@ def _route(graph, layer, cells, width_of, top):
             pts += [(lane((e, 0)), y_from[e]), (lane((e, 0)), y_to[e])]
         points[e] = [*pts, (col_x[layer[e[1]]] - 1, y_to[e])]
     return {"band_top": band_top, "band_h": band_h, "end": top - BAND_GAP, "right": col_x[-1] + width_of if columns else 0,
-            "node": {i: (col_x[layer[i]], row_y[(band_of[i], rows[i])]) for i in rows}, "points": points}
+            "node": {i: (col_x[layer[i]], row_y[(band_of[i], rows[i])]) for i in rows},
+            "node_h": {i: row_h[(band_of[i], rows[i])] for i in rows}, "points": points}
 
 
 def _d(pts):
@@ -397,10 +418,11 @@ def render_graph_svg(model):
                               f'marker-end="url(#a{kind}{colour[a]})"/>')
         for n in nodes:
             x, ny = geo["node"][n["id"]]
-            mid = ny + NODE_H // 2
+            nh = geo["node_h"][n["id"]]
+            mid = ny + nh // 2
             node_svg.append(f'<g data-id="{attr(n["id"])}" data-state="{n["state"]}">'
                             f'<title>{escape(n["id"] + ": " + status_visual.clip(n["title"], 100) + " (" + WORDS[n["state"]] + ")")}</title>'
-                            f'<rect x="{x}" y="{ny}" width="{width_of}" height="{NODE_H}" rx="4" class="nd-{n["state"]}"/>'
+                            f'<rect x="{x}" y="{ny}" width="{width_of}" height="{nh}" rx="4" class="nd-{n["state"]}"/>'
                             f'{_marker(n["state"], x + 10, mid, *MARK[n["state"]])}'
                             f'<text x="{x + 20}" y="{mid + 5}" class="fg n">{escape(status_visual.clip(n["id"], 12))}</text></g>')
         y = geo["end"]
