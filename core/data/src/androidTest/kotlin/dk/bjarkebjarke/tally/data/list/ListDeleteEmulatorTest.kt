@@ -62,9 +62,15 @@ class ListDeleteEmulatorTest {
 
     /** Where the test was when [on]'s timeout hit (#1009): the last [mark]s, so a hang names its await. */
     private val marks = mutableListOf<String>()
+    private var lastMarkAt = System.nanoTime()
+    private var slowest = ""
 
     private fun mark(at: String) {
-        marks += at
+        val now = System.nanoTime()
+        val ms = (now - lastMarkAt) / NANOS_PER_MS
+        lastMarkAt = now
+        marks += "$at(+${ms}ms)"
+        if (ms > SLOW_MS) slowest += "$at took ${ms}ms; "
     }
 
     private fun emulatorTest(block: suspend CoroutineScope.() -> Unit) =
@@ -190,6 +196,8 @@ class ListDeleteEmulatorTest {
                 } catch (e: TimeoutCancellationException) {
                     throw AssertionError("round $it hung after marks=$marks steps=$steps", e)
                 }
+                // A step that is only slow (a backoff of seconds) is the same cause as a hang of 60 s.
+                assertEquals("round $it: $marks", "", slowest)
             }
         }
 
@@ -255,5 +263,7 @@ class ListDeleteEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val REPEATS = 40
+        const val SLOW_MS = 5_000L
+        const val NANOS_PER_MS = 1_000_000L
     }
 }
