@@ -3,13 +3,13 @@ package dk.bjarkebjarke.tally
 import android.content.Context
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -45,13 +45,41 @@ class AccountSteps(
         email: String,
         password: String,
     ) {
-        steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
-        compose.onNodeWithTag(SIGN_IN_EMAIL_BUTTON_TAG).performClick()
-        steps.awaitTag(SIGN_IN_BUTTON_TAG)
-        compose.onNodeWithTag(EMAIL_FIELD_TAG).performTextInput(email)
-        compose.onNodeWithTag(PASSWORD_FIELD_TAG).performTextInput(password)
-        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
+        attemptSignIn(email, password)
         steps.awaitTag(HOME_TAG)
+    }
+
+    /** The email sign-in form filled and sent; from the start screen, or again on the form (fields replaced). */
+    fun attemptSignIn(
+        email: String,
+        password: String,
+    ) {
+        if (!steps.hasTag(SIGN_IN_BUTTON_TAG)) {
+            steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+            compose.onNodeWithTag(SIGN_IN_EMAIL_BUTTON_TAG).performClick()
+            steps.awaitTag(SIGN_IN_BUTTON_TAG)
+        }
+        replaceTagged(EMAIL_FIELD_TAG, email)
+        replaceTagged(PASSWORD_FIELD_TAG, password)
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
+    }
+
+    private fun replaceTagged(
+        tag: String,
+        text: String,
+    ) {
+        compose.onNodeWithTag(tag).performTextClearance()
+        compose.onNodeWithTag(tag).performTextInput(text)
+    }
+
+    /** The field labelled [label] on the screen (not in a dialog): its text replaced by [text]. */
+    fun replaceField(
+        label: Int,
+        text: String,
+    ) {
+        val field = compose.onNode(hasText(context.getString(label)) and hasSetTextAction())
+        field.performTextClearance()
+        field.performTextInput(text)
     }
 
     /** From the sign-in screen: Email, Forgot password? (wireframe 28). */
@@ -67,12 +95,6 @@ class AccountSteps(
     fun openAccount() {
         compose.onNodeWithContentDescription(context.getString(R.string.account_open)).performClick()
         steps.awaitText(R.string.account_title)
-    }
-
-    /** Account, then back to Lists. */
-    fun closeAccount() {
-        compose.onNodeWithContentDescription(context.getString(R.string.account_back)).performClick()
-        steps.awaitTag(HOME_TAG)
     }
 
     /** Back from Change password to Account. */
@@ -98,14 +120,15 @@ class AccountSteps(
             .fetchSemanticsNodes()
             .isNotEmpty()
 
-    /** The text field of the open dialog with the label [label]: its text replaced by [text]. */
+    /** The dialog field labelled [label] (by its text or description): its text replaced by [text]. */
     fun replaceInDialog(
         label: Int,
         text: String,
     ) {
         val field =
             compose.onNode(
-                hasText(context.getString(label)) and hasSetTextAction() and hasAnyAncestor(isDialog()),
+                (hasText(context.getString(label)) or hasContentDescription(context.getString(label))) and
+                    hasSetTextAction() and hasAnyAncestor(isDialog()),
             )
         field.performTextClearance()
         field.performTextInput(text)
@@ -118,6 +141,4 @@ class AccountSteps(
     fun textOnScreen(text: String): Boolean = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
 
     fun awaitTextOnScreen(text: String) = compose.waitUntil(JourneySteps.TIMEOUT_MS) { textOnScreen(text) }
-
-    fun clickText(text: String) = compose.onNodeWithText(text).performClick()
 }

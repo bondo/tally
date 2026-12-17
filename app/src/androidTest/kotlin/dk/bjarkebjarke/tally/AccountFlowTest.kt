@@ -85,7 +85,7 @@ class AccountFlowTest {
     fun aChangedPasswordSignsInAgainAndTheOldOneNoLonger() {
         account.signUpVerified(email, PASSWORD, NAME)
         account.openAccount()
-        account.steps.text(R.string.account_change_password).performClick()
+        steps.text(R.string.account_change_password).performClick()
         steps.awaitTag(CHANGE_PASSWORD_BUTTON_TAG)
         checkScreen()
         steps.type(R.string.change_password_current, PASSWORD)
@@ -96,6 +96,9 @@ class AccountFlowTest {
         account.snackbarGone(R.string.account_password_changed)
 
         account.signOut()
+        // The old password no longer signs in (the same form, fields replaced), the new one does.
+        account.attemptSignIn(email, PASSWORD)
+        steps.awaitText(R.string.email_signin_wrong)
         account.signIn(email, NEW_PASSWORD)
     }
 
@@ -103,7 +106,7 @@ class AccountFlowTest {
     fun aWrongCurrentPasswordShowsItsFieldErrorAndTheOldPasswordStillSignsIn() {
         account.signUpVerified(email, PASSWORD, NAME)
         account.openAccount()
-        account.steps.text(R.string.account_change_password).performClick()
+        steps.text(R.string.account_change_password).performClick()
         steps.awaitTag(CHANGE_PASSWORD_BUTTON_TAG)
         steps.type(R.string.change_password_current, "not-the-password-1")
         steps.type(R.string.change_password_new, NEW_PASSWORD)
@@ -156,14 +159,10 @@ class AccountFlowTest {
         steps.text(R.string.account_delete).performClick()
         steps.awaitText(R.string.delete_account_title)
         account.dialogButton(R.string.account_delete).performClick()
-        // A sign-in this recent deletes at once; an older one asks for the password first (wireframe 18).
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) {
-            steps.hasTag(SIGN_IN_EMAIL_BUTTON_TAG) || account.dialogHas(R.string.delete_account_password_note)
-        }
-        if (account.dialogHas(R.string.delete_account_password_note)) {
-            account.replaceInDialog(R.string.change_password_current, PASSWORD)
-            account.dialogButton(R.string.account_delete).performClick()
-        }
+        // An account with a password asks for it first (wireframe 18).
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { account.dialogHas(R.string.delete_account_password_note) }
+        account.replaceInDialog(R.string.change_password_current, PASSWORD)
+        account.dialogButton(R.string.account_delete).performClick()
         steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { !AuthEmulator.accountExists(uid) }
         assertFalse(AuthEmulator.accountExists(uid))
@@ -171,10 +170,10 @@ class AccountFlowTest {
 
     /** The reset screen with [address]: sent, and the same message whether or not an account exists. */
     private fun sendResetLink(address: String) {
-        steps.type(R.string.auth_email, address)
+        account.replaceField(R.string.auth_email, address)
         compose.onNodeWithTag(SEND_LINK_BUTTON_TAG).performClick()
         steps.awaitText(R.string.reset_sent)
-        // The message of the first address stays up while the second runs: the call is over when the button is back.
+        // Typing clears the sent message, so it is the answer to this address; the call is over with the button back.
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             runCatching { compose.onNodeWithTag(SEND_LINK_BUTTON_TAG).assertIsEnabled() }.isSuccess
         }
