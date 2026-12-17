@@ -130,6 +130,7 @@ class JourneyTest {
         steps.backToListsFromList()
         steps.createList(PLAIN, collection = false)
         steps.addItem(ITEM_PLAIN)
+        steps.shareList()
         steps.backToListsFromList()
         steps.signOutFromAccount()
     }
