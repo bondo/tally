@@ -999,18 +999,20 @@ _D5_STALE_ORCHESTRATOR = _D5_STALE + (r"owner-only prs need the owner's batch ap
 # M1-257 (owner decision 7812833302 on #1012): the goal is to hit the weekly limit at the reset; a projection under 100 % means start more work, and
 # the 7-day warning is never a reason to hold work back (stage 1 drops extras only, never workers).
 _HIT_DEC = (
-    r"the goal is 100 % of the weekly allowance at `resetsat`; a projection below that means start more work \(up to the cap, and raise the "
-    r"cap\), never restraint \(7812833302\)",
+    r"the goal is 100 % of the weekly allowance at `resetsat`; a projection below that means start more work \(up to the cap, and rerun the "
+    r"pacing run to raise the cap by its formula\), never restraint \(7812833302\)",
     r"a `seven_day` warning alone does not, and is no reason to hold back work \(7812833302\)",
 )
 _HIT_ORCH = (
     r"the goal is to use 100 % of the weekly allowance at `resetsat` \(owner decision 7812833302 on #1012\): ending under it is not a good "
     r"outcome and a 7-day warning is no reason to hold work back",
-    r"at each check-in compare the projected spend at `resetsat` with the budget and start ready work when it projects under 100 %",
+    r"at each check-in compare the projected spend at `resetsat` with the budget and start ready work when it projects under 100 %, "
+    r"rerunning the pacing run for the cap, never raising it by hand",
     r"stage 1 never lowers the number of workers",
 )
 _HIT_PROMPT = (
     r"the goal is to use 100 % of the weekly allowance at `resetsat`",
+    r"with no 5-hour warning and no pause, compare projected spend",
     r"start ready work when it projects under 100 %",
     r"stage 1 never lowers the number of workers",
 )

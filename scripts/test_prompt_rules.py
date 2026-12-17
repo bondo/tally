@@ -5223,6 +5223,23 @@ class HitTheWeeklyLimitTests(unittest.TestCase):
         text = real("orchestrator").replace("start ready work", "start work")
         self.assertIn("hit-limit", ids(prompt_rules.check_text("orchestrator", text)))
 
+    def test_deleting_any_one_pinned_pattern_fails(self):  # R1-03: every pattern of the three groups, the card included
+        def cut(text, pattern):  # the sentence-sized span the pattern matches, removed from the normalized text
+            norm = prompt_rules.normalize(text)
+            m = re.search(pattern, norm)
+            self.assertIsNotNone(m, pattern)
+            return norm[:m.start()] + norm[m.end():]
+
+        for path, rule, group in (("docs/DECISIONS.md", "hit-limit-dec", prompt_rules._HIT_DEC),
+                                  ("docs/ORCHESTRATION.md", "hit-limit-orch", prompt_rules._HIT_ORCH)):
+            for pattern in group:
+                self.assertIn(rule, ids(prompt_rules.check_doc_text(path, cut(self.read(path), pattern))), pattern)
+        for pattern in prompt_rules._HIT_PROMPT:
+            self.assertIn("hit-limit", ids(prompt_rules.check_text("orchestrator", cut(real("orchestrator"), pattern))), pattern)
+            card = (ROOT / "agents/prompts/orchestrator-card.md").read_text(encoding="utf-8")
+            doc = self.read("docs/ORCHESTRATION.md")
+            self.assertIn("card-pin", " ".join(prompt_rules.check_card_text(cut(card, pattern), doc)), pattern)
+
     def test_the_seven_day_warning_is_not_called_a_hard_brake(self):
         text = self.read("docs/DECISIONS.md") + "\nthe platform's `seven_day` warning stays the hard brake (PC5).\n"
         self.assertIn("hit-limit-dec", ids(prompt_rules.check_doc_text("docs/DECISIONS.md", text)))
