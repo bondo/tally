@@ -145,7 +145,7 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertNotRegex(out, r"(?m)^rotate: ")
 
-    # M1-253.2, #1015: the digest lists only the state comments since the body's Updated time, one line each, metrics left out
+    # M1-253.2, #1015: the digest lists only the state comments since the body's Inbox since cursor, one line each (R1-01: not Updated, which a wake writes late), metrics left out
     def comments_wake(self, *comments, **override):
         return self.wake(**{"state-comments.json": json.dumps(list(comments)), **override})
 
@@ -170,14 +170,21 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertNotRegex(out, r"(?m)^5[01] ")
         self.assertIn("2 metrics comments left out", out)
 
-    def test_a_comment_before_updated_is_not_shown(self):  # the body's Updated is 06:10Z
+    def test_a_comment_before_inbox_since_is_not_shown(self):  # the body's Inbox since is 05:27:24Z
         code, out, _ = self.comments_wake(
-            api_comment(40, "bondo", 1, "OWNER", "decision (owner): old", created="2026-11-23T06:09:59Z", issue=15),
-            api_comment(41, "bondo", 1, "OWNER", "veto #1", created="2026-11-23T06:10:00Z", issue=15))
+            api_comment(40, "bondo", 1, "OWNER", "decision (owner): old", created="2026-11-23T05:27:23Z", issue=15),
+            api_comment(41, "bondo", 1, "OWNER", "veto #1", created="2026-11-23T05:27:24Z", issue=15))
         self.assertEqual(code, 0, out)
         self.assertNotRegex(out, r"(?m)^40 ")
         self.assertRegex(out, r"(?m)^41 veto #1$")
         self.assertIn("1 earlier comment not shown", out)
+
+    def test_a_comment_posted_during_the_last_wake_is_shown(self):  # R1-01: after Inbox since, before the body's Updated (06:10Z)
+        code, out, _ = self.comments_wake(
+            api_comment(80, "bondo", 1, "OWNER", "decision (owner): stop M1-20", created="2026-11-23T06:05:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"(?m)^80 decision \(owner\): stop M1-20$")
+        self.assertNotIn("none since", out)
 
     def test_a_comment_before_the_latest_handover_is_not_shown(self):
         code, out, _ = self.comments_wake(
@@ -192,13 +199,19 @@ class OfflineDigestTests(unittest.TestCase):
     def test_no_new_state_comment_says_so(self):
         code, out, _ = self.comments_wake()
         self.assertEqual(code, 0, out)
-        self.assertIn("## State comments\nnone since the body's Updated 2026-11-23T06:10Z", out)
+        self.assertIn("## State comments\nnone since the body's Inbox since 2026-11-23T05:27:24Z", out)
 
-    def test_a_long_first_line_is_cut_and_an_unreadable_file_is_a_problem(self):
+    def test_a_long_first_line_is_cut(self):
         code, out, _ = self.comments_wake(api_comment(70, "bondo", 1, "OWNER", "x" * 400, created=LATER, issue=15))
         self.assertRegex(out, r"(?m)^70 x{150}…$")
-        code, out, _ = self.wake(**{"state-comments.json": "{}"})
-        self.assertEqual(code, 1, out)
+
+    def test_an_unusable_comments_file_is_a_problem_in_the_section_too(self):  # R1-02
+        for text in ("{}", json.dumps([{"id": 1}])):
+            code, out, _ = self.wake(**{"state-comments.json": text})
+            self.assertEqual(code, 1, out)
+            self.assertIn("## State comments\nnot read", out)
+            self.assertNotIn("none since", out)
+        self.assertIn("PROBLEM: state comments not read", out)
 
     def test_fetched_at_caps_the_cursor(self):
         _, out, _ = self.wake(**{"fetched-at.txt": "2026-11-23T06:00:00Z\n"})
