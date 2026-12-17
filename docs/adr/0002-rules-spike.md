@@ -22,7 +22,7 @@ still inserts its blocks.
 ## Results
 | Item | Result |
 |---|---|
-| (a) | Works, also in the shape the owner decided on #280 (M1-O12): a plain member's query filtered on `householdId` and `createdBy == uid`, the owner's on `householdId` alone. Denied: a plain member without the `createdBy` filter or with another's uid in it, no `householdId` filter, no filter, another household, a tombstone, and `householdId in [mine, another]` (each value is checked). |
+| (a) | Works, also in the shape the owner decided on #280 (M1-O12): a plain member's query filtered on `householdId` and `createdBy == uid`, the owner's on `householdId` alone. Denied: a plain member without the `createdBy` filter or with another's uid in it, no `householdId` filter, no filter, another household, a tombstone (since #281 only without the caller's `createdBy`: the creator lists their own there, M1-35.2), and `householdId in [mine, another]` (each value is checked). |
 | (b) | Works: in one batch the member create sees the invite deleted (`existsAfter`) and the users doc set (`getAfter`), the joiner's invite delete sees the new member doc (`getAfter`). Denied: either write missing, a stale `householdId` of the same household (rejoin before the self-heal, OQ-5), a second member doc (#206), another invite of the household deleted in the same batch, role `owner`, `joinedAt` not the request time, an expired invite, a creator who left, another household's invite, a tombstone; the invite's delete by a member whose doc names the code (P3's re-created code) and by a non-member outside a join. |
 | (c) | Works: the household update checks both roles after the batch, each role update the `ownerUid` after it. Denied: the household update alone, only one of the role updates, a plain member's whole batch, a non-member as new owner, a tombstone, another field on either document, the owner's role update alone. |
 | (d) | Works: `sharedWith == hid` for a member of the live household, and the creator's `createdBy == uid`. Denied: another household, a tombstone, `createdBy` another user, no filter. |
@@ -78,6 +78,9 @@ spare (the join's member create: 7 of 10).
   `ownerUid` is unchanged); `M(new)` cannot be isolated even so. M1-54 isolates the join's `invite.householdId == hid` the
   same way: another household's invite, deleted in the batch through the owner's path by its owner, who has no member doc
   there.
+* Since #281 (M1-35.2) `LIVE` on the invite list's member path and on the creator's invite delete cannot be isolated: under a
+  tombstone a creator's leftover path allows the creator's own query and delete, and the owner's cleanup the owner's. It stays,
+  as PLAN 3.1 has it, so the live paths hold on their own.
 * A field of a document that `getAfter` finds absent is an error, which denies: the joiner's delete relies on that.
 
 ## Decision
