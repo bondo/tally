@@ -5,8 +5,9 @@
     diffs when a step failed (a pinned actions/upload-artifact step after the gate), and none of the three
     commands' steps can be skipped (`if:`), allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
-  * the golden set under app/src/test/screenshots is exactly, for every screen found by name, the pairwise set of GoldenCases.kt (M2-75: light and dark x en and da,
-    Danish light and English dark at 200 %, offline cases on the Lists and open-list screens; valid, small, all different), and TallyApp is always required;
+  * the golden set under app/src/test/screenshots is exactly, for every screen found by name, the pairwise set of GoldenCases.kt
+    (M2-75: light and dark x en and da, Danish light and English dark at 200 %, offline cases on the Lists and open-list screens;
+    valid, small, all different), and TallyApp is always required;
     plus the fixed LauncherIcon_{adaptive,background,foreground,monochrome} set, required whole once any one is present;
   * the Roborazzi build setup compares exactly: no colour distance, shift or changed-pixel tolerance anywhere, and every
     Roborazzi capture call passes ScreenshotOptions.exact;

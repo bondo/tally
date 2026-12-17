@@ -64,7 +64,7 @@ class ListMenuScreenshotTest {
     fun noHouseholdEnglishDarkAt200PercentFontScale() =
         capture(
             "ListMenuNoHousehold_en_dark_font200.png",
-            MenuCase("Listemenu", Sharing.Private, null),
+            MenuCase("List menu", Sharing.Private, null),
             dark = true,
             fontScale = FONT_SCALE_200,
         )
@@ -104,7 +104,7 @@ class ListMenuScreenshotTest {
     fun sharedEnglishDarkAt200PercentFontScale() =
         capture(
             "ListMenuShared_en_dark_font200.png",
-            MenuCase("Listemenu", Sharing.Shared(null), "Home"),
+            MenuCase("List menu", Sharing.Shared(null), "Home"),
             dark = true,
             fontScale = FONT_SCALE_200,
         )
