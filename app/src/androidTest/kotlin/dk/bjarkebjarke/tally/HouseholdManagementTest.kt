@@ -198,7 +198,6 @@ class HouseholdManagementTest {
         // Transfer (HH-04, wireframe 36): Cancel changes nothing, Make owner swaps the roles.
         signIn(emailB)
         join(third)
-        steps.backToLists()
         steps.signOutFromAccount()
         signIn(emailA)
         steps.openHousehold()

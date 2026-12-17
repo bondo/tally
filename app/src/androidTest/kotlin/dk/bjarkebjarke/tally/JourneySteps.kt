@@ -96,9 +96,11 @@ class JourneySteps(
      */
     fun inviteSomeone(): String {
         Intents.intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(ActivityResult(Activity.RESULT_OK, null))
+        // Intents holds every share since Intents.init(): wait for one more than before the click, read the newest.
+        val before = shares().size
         compose.onNodeWithTag(INVITE_BUTTON_TAG).performClick()
-        compose.waitUntil(TIMEOUT_MS) { sharedText() != null }
-        return LINK.find(sharedText()!!)!!.value
+        compose.waitUntil(TIMEOUT_MS) { shares().size > before }
+        return LINK.find(shares().last())!!.value
     }
 
     /** Back to Lists from the household screen. */
@@ -137,12 +139,17 @@ class JourneySteps(
         text: String,
     ) = compose.onNode(hasText(context.getString(label)) and hasSetTextAction()).performTextInput(text)
 
-    private fun sharedText(): String? =
+    private fun shares(): List<String> =
         Intents
             .getIntents()
-            .firstOrNull { it.action == Intent.ACTION_CHOOSER }
-            ?.let { it.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) }
-            ?.getStringExtra(Intent.EXTRA_TEXT)
+            .filter { it.action == Intent.ACTION_CHOOSER }
+            .mapNotNull {
+                it
+                    .getParcelableExtra(
+                        Intent.EXTRA_INTENT,
+                        Intent::class.java,
+                    )?.getStringExtra(Intent.EXTRA_TEXT)
+            }
 
     companion object {
         const val TIMEOUT_MS = 20_000L
