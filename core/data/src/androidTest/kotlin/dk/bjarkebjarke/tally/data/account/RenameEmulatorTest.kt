@@ -45,6 +45,7 @@ class RenameEmulatorTest {
 
     private suspend fun HouseholdsEmulatorTest.user(uid: String) = read("users/$uid").data
 
+    // trace: M2-76
     @Test
     fun aMembersRenameSetsTheUsersDocAndTheOwnMemberDocTogether() =
         fixture {

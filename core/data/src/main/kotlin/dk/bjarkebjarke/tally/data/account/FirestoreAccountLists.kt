@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.data.account
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
@@ -12,6 +11,8 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.list.ListDeletePass
 import dk.bjarkebjarke.tally.data.list.PassStep
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import kotlinx.coroutines.tasks.await
 
@@ -93,8 +94,7 @@ class FirestoreAccountLists internal constructor(
      * sign-out terminated the flag is a failed task (`started`), so the pass ends [ListDeletion.Left].
      */
     private suspend fun delete(list: DocumentReference): Boolean {
-        val flagged = mapOf(ListDeletePass.DELETING to true, "updatedAt" to FieldValue.serverTimestamp())
-        val flag = started { list.update(flagged) }
+        val flag = started { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
         return ListDeletePass(list, afterStep).run { flag.await() } == ListDeletion.Deleted
     }
@@ -157,7 +157,7 @@ class FirestoreAccountLists internal constructor(
             started {
                 list.firestore
                     .batch()
-                    .apply { page.forEach { (item, keys) -> update(item, keys.associateWith { null }) } }
+                    .apply { page.forEach { (item, keys) -> update(item, ListPayloads.nulled(keys)) } }
                     .commit()
             }.await()
         }

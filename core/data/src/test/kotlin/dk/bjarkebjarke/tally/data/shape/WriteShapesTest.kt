@@ -28,6 +28,18 @@ class WriteShapesTest {
     }
 
     @Test
+    fun `a rendered fixture reads back as the same shapes, and TALLY_WRITE_FIXTURE=compat-N writes the next one`() {
+        ShapeFixture
+            .parse(
+                ShapeFixture.render("compat-9", WriteShapes.all),
+            ).differences(WriteShapes.all)
+            .shouldBeEmpty()
+        System.getenv("TALLY_WRITE_FIXTURE")?.let {
+            File(fixtures, "$it.json").writeText(ShapeFixture.render(it, WriteShapes.all))
+        }
+    }
+
+    @Test
     fun `a renamed field fails, naming the write and the field`() {
         val renamed =
             changed("list.rename") { it.copy(fields = it.fields - "name" + ("title" to "x")) }

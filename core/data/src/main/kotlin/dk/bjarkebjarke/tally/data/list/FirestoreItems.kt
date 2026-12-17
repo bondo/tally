@@ -6,7 +6,6 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
 import com.google.firebase.firestore.EventListener
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.ListenerRegistration
@@ -15,6 +14,9 @@ import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.NewItem
+import dk.bjarkebjarke.tally.data.shape.Sentinel
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
@@ -176,8 +178,16 @@ class FirestoreItems internal constructor(
         val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
         val created =
-            mapOf(NAME to ListValidation.normalizedItemName(fields.name), HAVE to have, CREATED_BY to uid) +
-                (CREATED_AT to NOW) + years(fields.releaseYear, fields.reReleaseYear)
+            ItemPayloads.item(
+                NewItem(
+                    ListValidation.normalizedItemName(fields.name),
+                    have,
+                    uid,
+                    Sentinel.ServerTimestamp,
+                    fields.releaseYear,
+                    fields.reReleaseYear,
+                ),
+            )
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
@@ -252,9 +262,13 @@ class FirestoreItems internal constructor(
                         ItemChange.Edit(item.id, plan.changed),
                         item.have,
                     ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let { commits.commit(listId, it, plan.changed.associate { field -> value(field, fields) }, uid) }
+            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid) }
             plan.flip?.let { flip ->
-                CountedWrites.batch(flip, item.have)?.let { commits.commit(listId, it, mapOf(HAVE to flip.have), uid) }
+                CountedWrites
+                    .batch(
+                        flip,
+                        item.have,
+                    )?.let { commits.commit(listId, it, ItemPayloads.have(flip.have), uid) }
             }
             ItemSave.Saved
         } catch (expected: IllegalStateException) {
@@ -272,10 +286,24 @@ class FirestoreItems internal constructor(
         val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
         // no batch when the copy holds that have: it would count nothing
         return when {
-            uid == null || !listed -> ItemTick.Failed
-            item == null -> ItemTick.Removed
-            batch == null -> ItemTick.Queued
-            else -> queued(ItemTick.Queued, ItemTick.Failed) { commits.commit(listId, batch, mapOf(HAVE to have), uid) }
+            uid == null || !listed -> {
+                ItemTick.Failed
+            }
+
+            item == null -> {
+                ItemTick.Removed
+            }
+
+            batch == null -> {
+                ItemTick.Queued
+            }
+
+            else -> {
+                queued(
+                    ItemTick.Queued,
+                    ItemTick.Failed,
+                ) { commits.commit(listId, batch, ItemPayloads.have(have), uid) }
+            }
         }
     }
 
@@ -378,24 +406,24 @@ private fun undone(
     list: TallyList,
     stamp: Boolean,
 ): Map<String, Any?> =
-    mapOf(NAME to deleted.name, HAVE to deleted.have, CREATED_BY to UndoAdder.of(deleted.createdBy, uid, list)) +
-        (CREATED_AT to if (stamp) NOW else deleted.createdAt.let { Timestamp(it.epochSecond, it.nano) }) +
-        years(deleted.releaseYear, deleted.reReleaseYear)
-
-/** The years an item create sets: only those that are set (OQ-19). */
-private fun years(
-    release: Int?,
-    reRelease: Int?,
-) = listOfNotNull(release?.let { RELEASE to it }, reRelease?.let { RE_RELEASE to it })
+    ItemPayloads.item(
+        NewItem(
+            deleted.name,
+            deleted.have,
+            UndoAdder.of(deleted.createdBy, uid, list),
+            if (stamp) Sentinel.ServerTimestamp else deleted.createdAt,
+            deleted.releaseYear,
+            deleted.reReleaseYear,
+        ),
+    )
 
 private const val NAME = "name"
+private const val CREATED_AT = "createdAt"
 internal const val HAVE = "have"
 private const val RELEASE = "releaseYear"
 private const val RE_RELEASE = "reReleaseYear"
 internal const val CREATED_BY = "createdBy"
-private const val CREATED_AT = "createdAt"
 internal const val UPDATED_AT = "updatedAt"
-internal val NOW: FieldValue = FieldValue.serverTimestamp()
 
 private suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
     try {
@@ -403,29 +431,6 @@ private suspend fun cached(ref: () -> DocumentReference): DocumentSnapshot? =
     } catch (expected: FirebaseFirestoreException) {
         null // not in the copy, or the instance was terminated
     }
-
-internal fun stamp(uid: String) = mapOf(UPDATED_AT to NOW, "updatedBy" to uid)
-
-/** A changed field's new value; a cleared year is removed. */
-private fun value(
-    field: ItemField,
-    fields: ItemFields,
-): Pair<String, Any> =
-    field.key to
-        when (field) {
-            ItemField.Name -> ListValidation.normalizedItemName(fields.name)
-            ItemField.ReleaseYear -> fields.releaseYear ?: FieldValue.delete()
-            ItemField.ReReleaseYear -> fields.reReleaseYear ?: FieldValue.delete()
-        }
-
-/** The item doc's key of this field, which an edit's update() writes. */
-internal val ItemField.key: String
-    get() =
-        when (this) {
-            ItemField.Name -> NAME
-            ItemField.ReleaseYear -> RELEASE
-            ItemField.ReReleaseYear -> RE_RELEASE
-        }
 
 internal fun item(doc: DocumentSnapshot): ListItem? =
     doc.getString(NAME)?.let { name ->

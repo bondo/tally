@@ -13,6 +13,8 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.household.stringOrNull
 import dk.bjarkebjarke.tally.data.household.usersDoc
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.UserPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import kotlinx.coroutines.flow.Flow
@@ -51,8 +53,9 @@ class FirestoreProfileRepository(
             } catch (expected: IllegalStateException) {
                 return // a terminated instance: a sign-out is under way, nothing to save for
             }
-        val fields = if (cached(doc)) mapOf(NAME to name) else mapOf(HOUSEHOLD_ID to null, NAME to name)
-        started { doc.set(fields, SetOptions.merge()) } // queued locally; the server's answer is not awaited
+        val fields = if (cached(doc)) UserPayloads.userName(name) else UserPayloads.newUser(name)
+        // queued locally; the server's answer is not awaited
+        started { doc.set(fields.toFirestore(), SetOptions.merge()) }
     }
 
     /**
@@ -71,8 +74,8 @@ class FirestoreProfileRepository(
             started {
                 db
                     .batch()
-                    .update(user.reference, NAME, name)
-                    .apply { member?.let { update(it.reference, DISPLAY_NAME, name) } }
+                    .update(user.reference, UserPayloads.userName(name).toFirestore())
+                    .apply { member?.let { update(it.reference, UserPayloads.memberName(name).toFirestore()) } }
                     .commit()
             }.await()
             Renaming.Renamed

@@ -1,10 +1,11 @@
 package dk.bjarkebjarke.tally.data.household
 
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Invites
 import kotlinx.coroutines.tasks.await
@@ -66,22 +67,14 @@ internal class FirestoreInviteCount(
         opensWindow: Boolean,
     ) {
         val db = session.firestore()
-        val count =
-            if (opensWindow) {
-                mapOf(
-                    INVITE_WINDOW to NOW,
-                    INVITES_IN_WINDOW to 1,
-                )
-            } else {
-                mapOf(INVITES_IN_WINDOW to FieldValue.increment(1))
-            }
-        val counted = count + ("countedInvite" to Invites.countedInvite(code))
         started {
             db
                 .batch()
-                .set(db.document("$INVITES/$code"), invite)
-                .update(db.document("$HOUSEHOLDS/$householdId"), counted)
-                .commit()
+                .set(db.document("$INVITES/$code"), invite.toFirestore())
+                .update(
+                    db.document("$HOUSEHOLDS/$householdId"),
+                    HouseholdPayloads.inviteCount(code, opensWindow).toFirestore(),
+                ).commit()
         }.await()
     }
 }

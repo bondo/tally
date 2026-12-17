@@ -116,6 +116,7 @@ class CountedItemsEmulatorTest {
             .metadata
             .hasPendingWrites()
 
+    // trace: M2-76
     @Test
     fun aTickAndAnUntickAreEachCounted() =
         withOpen("Dune") { listId, _, (id) ->
@@ -160,6 +161,7 @@ class CountedItemsEmulatorTest {
             on.assertCountsEqualARecount(listId, 2, 1)
         }
 
+    // trace: M2-76
     @Test
     fun aDeleteCountsTheHaveTheCopyHeldAndAnswersTheItem() =
         withOpen("Dune", "Arrakis") { listId, shown, (dune, arrakis) ->
@@ -181,6 +183,7 @@ class CountedItemsEmulatorTest {
             assertEquals(ItemDelete.Failed, items.delete("noSuchList0000000000", dune))
         }
 
+    // trace: M2-76
     // trace: M2-20.3 ITEM-03.1
     @Test
     fun anUndoRestoresTheItemAsItWasCountedAndSendsNothingOnceTheCopyHoldsItAgain() =
@@ -213,6 +216,7 @@ class CountedItemsEmulatorTest {
             assertEquals(ItemUndo.Failed, items.undo("noSuchList0000000000", deleted))
         }
 
+    // trace: M2-76
     @Test
     fun anUndoOfAnItemWhoseAddIsUnsentLetsTheServerStampItsCreatedAt() =
         withOpen { listId, shown, _ ->

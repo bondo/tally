@@ -1,0 +1,178 @@
+package dk.bjarkebjarke.tally.data.shape
+
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FieldValue
+import dk.bjarkebjarke.tally.domain.ListValidation
+import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemField
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import java.time.Instant
+
+private val now = Sentinel.ServerTimestamp
+
+/**
+ * Every payload the app writes, as pure builders (M2-76): no Firebase type in a result, so a JVM test can describe the
+ * shapes ([WriteShapes]) and compare them with the newest fixture under firebase/test/compat. [toFirestore] turns a
+ * result into what the SDK takes. A payload built inline at a call site is not allowed (the shape test scans for it).
+ * The users doc and the member doc's name copy:
+ */
+internal object UserPayloads {
+    fun userName(name: String) = mapOf("name" to name)
+
+    fun newUser(name: String) = mapOf("householdId" to null, "name" to name)
+
+    fun userHousehold(householdId: String?) = mapOf("householdId" to householdId)
+
+    fun memberName(name: String) = mapOf("displayName" to name)
+}
+
+/** Households, members, invites and the removed marker. */
+internal object HouseholdPayloads {
+    fun household(
+        uid: String,
+        name: String,
+    ) = mapOf("createdBy" to uid, "createdAt" to now, "ownerUid" to uid, "deleted" to false, "name" to name)
+
+    fun ownerMember(displayName: String) = mapOf("role" to "owner", "displayName" to displayName, "joinedAt" to now)
+
+    fun joinMember(
+        displayName: String,
+        code: String,
+    ) = mapOf("role" to "member", "displayName" to displayName, "joinedAt" to now, "viaInvite" to code)
+
+    fun invite(
+        householdId: String,
+        uid: String,
+        expiresAt: Instant,
+        householdName: String?,
+    ) = mapOf(
+        "householdId" to householdId,
+        "createdBy" to uid,
+        "expiresAt" to expiresAt,
+        "createdAt" to now,
+        "householdName" to householdName,
+    )
+
+    /** The household update that counts an invite: a new window, or +1 in the current one (M2-15). */
+    fun inviteCount(
+        code: String,
+        opensWindow: Boolean,
+    ): Map<String, Any?> {
+        val count =
+            if (opensWindow) {
+                mapOf("inviteWindow" to now, "invitesInWindow" to 1)
+            } else {
+                mapOf("invitesInWindow" to Sentinel.Increment(1))
+            }
+        return count + ("countedInvite" to Invites.countedInvite(code))
+    }
+
+    fun removedMarker() = mapOf("removedAt" to now)
+
+    fun ownerUid(uid: String) = mapOf("ownerUid" to uid)
+
+    fun role(role: String) = mapOf("role" to role)
+
+    fun tombstone() = mapOf("deleted" to true, "name" to "", "createdBy" to null)
+}
+
+/** Lists: create, rename, share, the deleting flag, and the nulling of a former member's uid. */
+internal object ListPayloads {
+    fun list(
+        kind: String,
+        name: String,
+        uid: String,
+        schemaVersion: Int,
+    ) = mapOf(
+        "kind" to kind,
+        "name" to ListValidation.normalizedListName(name),
+        "createdBy" to uid,
+        "sharedWith" to null,
+        "schemaVersion" to schemaVersion,
+        "createdAt" to now,
+        "updatedAt" to now,
+        "itemCount" to 0,
+        "haveCount" to 0,
+    )
+
+    fun listName(name: String) = mapOf("name" to ListValidation.normalizedListName(name), "updatedAt" to now)
+
+    /** Share ([householdId]) or stop sharing (null): `sharedWith` and `updatedAt`. */
+    fun sharedWith(householdId: String?) = mapOf("sharedWith" to householdId, "updatedAt" to now)
+
+    fun deleting() = mapOf("deleting" to true, "updatedAt" to now)
+
+    /** An anonymise page's update of one item: only the named [keys], set to null. */
+    fun nulled(keys: Collection<String>): Map<String, Any?> = keys.associateWith { null }
+}
+
+/** A new item as an add or an Undo creates it; [createdAt] is the server's time or the deleted item's own. */
+internal data class NewItem(
+    val name: String,
+    val have: Boolean,
+    val createdBy: String?,
+    val createdAt: Any,
+    val releaseYear: Int?,
+    val reReleaseYear: Int?,
+)
+
+/** Items and the list counters their writes carry. */
+internal object ItemPayloads {
+    fun stamp(uid: String) = mapOf("updatedAt" to now, "updatedBy" to uid)
+
+    /** Only the years that are set (OQ-19). */
+    fun item(new: NewItem) =
+        mapOf("name" to new.name, "have" to new.have, "createdBy" to new.createdBy, "createdAt" to new.createdAt) +
+            listOfNotNull(
+                new.releaseYear?.let { "releaseYear" to it },
+                new.reReleaseYear?.let { "reReleaseYear" to it },
+            )
+
+    fun have(have: Boolean) = mapOf("have" to have)
+
+    /** An edit's changed [fields] only; a cleared year is removed. */
+    fun edit(
+        changed: Collection<ItemField>,
+        fields: ItemFields,
+    ): Map<String, Any?> =
+        changed.associate { field ->
+            field.key to
+                when (field) {
+                    ItemField.Name -> ListValidation.normalizedItemName(fields.name)
+                    ItemField.ReleaseYear -> fields.releaseYear ?: Sentinel.Delete
+                    ItemField.ReReleaseYear -> fields.reReleaseYear ?: Sentinel.Delete
+                }
+        }
+
+    /** The list update of a counted batch: the deltas that are not 0, `countedItem` and `updatedAt`. */
+    fun counts(
+        batch: ItemBatch,
+        counted: String,
+    ): Map<String, Any?> =
+        listOf("itemCount" to batch.itemCountDelta, "haveCount" to batch.haveCountDelta)
+            .filter { it.second != 0 }
+            .associate { (key, delta) -> key to Sentinel.Increment(delta.toLong()) } +
+            mapOf("countedItem" to counted, "updatedAt" to now)
+}
+
+/** The item doc's key of this field, which an edit's update() writes. */
+internal val ItemField.key: String
+    get() =
+        when (this) {
+            ItemField.Name -> "name"
+            ItemField.ReleaseYear -> "releaseYear"
+            ItemField.ReReleaseYear -> "reReleaseYear"
+        }
+
+/** A payload as the Firestore SDK takes it. */
+internal fun Map<String, Any?>.toFirestore(): Map<String, Any?> =
+    mapValues { (_, value) ->
+        when (value) {
+            Sentinel.ServerTimestamp -> FieldValue.serverTimestamp()
+            is Sentinel.Increment -> FieldValue.increment(value.by)
+            Sentinel.Delete -> FieldValue.delete()
+            is Instant -> Timestamp(value.epochSecond, value.nano)
+            else -> value
+        }
+    }

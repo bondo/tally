@@ -1,9 +1,10 @@
 package dk.bjarkebjarke.tally.data.list
 
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.UNSHARE_PAGE
 import kotlinx.coroutines.tasks.await
 
@@ -29,7 +30,7 @@ internal suspend fun unshareListsOf(
                 .whereEqualTo("sharedWith", householdId)
                 .get(Source.SERVER)
         }.await()
-    val unshare = mapOf("sharedWith" to null, "updatedAt" to FieldValue.serverTimestamp())
+    val unshare = ListPayloads.sharedWith(null).toFirestore()
     for (page in listed.documents.chunked(UNSHARE_PAGE)) {
         started { db.batch().apply { page.forEach { update(it.reference, unshare) } }.commit() }.await()
     }
