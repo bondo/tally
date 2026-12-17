@@ -920,6 +920,7 @@ def git_out(cwd, *args):
 VERIFY_STUB = """set -u
 LOG_DIR=$(mktemp -d)
 step() { echo "RAN $1"; }
+verify_run() { "$@"; }  # verify.sh's runs an external command in the background under `wait` (#489)
 SKIPPED=0
 %s
 echo "EXCLUDE ${gate_exclude[*]:-}"
@@ -936,7 +937,7 @@ GATE_STEPS = ("step warnings-gate-tests python3 -I scripts/test_warnings_gate.py
 
 def gate_block(verify):
     """The top-level lines from `gate_exclude=()` through the `fi` that closes the ci_scope.py if, or None."""
-    head = ('gate_exclude=()\ngate_scope=\npython3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && '
+    head = ('gate_exclude=()\ngate_scope=\nverify_run python3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && '
             'IFS= read -r -d \'\' gate_scope <"$LOG_DIR/ci-scope.out"\nif [ "${gate_scope%$\'\\n\'}" = skip ]; then\n')
     m = re.search(rf"(?ms)^{re.escape(head)}.*?^fi$", verify)
     return m.group(0) if m else None
@@ -1309,6 +1310,7 @@ LOG_DIR=$(mktemp -d)
 SKIPPED=0
 fail=0
 slow_skip=" "
+verify_run() { "$@"; }  # verify.sh's runs an external command in the background under `wait` (#489)
 %s
 %s
 for name in hook-tests prompt-rules-tests firebase-rules guards; do step "$name" true; done
@@ -1348,7 +1350,7 @@ def verify_slow_problems(verify):
     for line in SLOW_STEP_LINES:  # the steps keep their own lines, once each (firebase-rules in the SKIP_FIREBASE else branch)
         if len([ln for ln in lines if ln.strip() == line]) != 1:
             problems.append(f"`{line}` is not run exactly once")
-    if not parts[1].startswith('slow_scope=\npython3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope '):
+    if not parts[1].startswith('slow_scope=\nverify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope '):
         problems.append("the block does not read the output of `ci_scope.py local-steps`")
     if "$(" in parts[1] or "`" in parts[1]:  # no command substitution once the signal traps are set (R2-01)
         problems.append("the block runs a command substitution")
