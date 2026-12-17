@@ -158,7 +158,14 @@ class ItemCapListTest {
         // a bug to file, not to work around.
         val add = hasText(context.getString(R.string.item_sheet_add)) and hasClickAction()
         awaitStill(add)
+        record("before the tap")
         compose.onNode(add).performClick()
+        // M2-62: what the screen did after the tap, as changes only (the sheet's field, the full-list message).
+        val tapped = SystemClock.uptimeMillis()
+        while (SystemClock.uptimeMillis() - tapped < TIMELINE_MS) {
+            record("+${SystemClock.uptimeMillis() - tapped}ms")
+            SystemClock.sleep(STILL_MS / 2)
+        }
 
         waitForText(context.getString(R.string.item_sheet_full))
         assertEquals(ITEM_CAP, serverItemIds().size)
@@ -175,6 +182,19 @@ class ItemCapListTest {
         compose.waitUntil(LOAD_MS) { compose.onAllNodes(hasText(FIRST)).fetchSemanticsNodes().isNotEmpty() }
         // Assertions run no accessibility check; only actions do, so run them on the whole open list.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    private val timeline = StringBuilder()
+    private var lastSeen = ""
+
+    /** Notes [at] when the sheet's text field or the full-list message appeared or went since the last note. */
+    private fun record(at: String) {
+        val field = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        val message = context.getString(R.string.item_sheet_full)
+        val full = compose.onAllNodes(hasText(message)).fetchSemanticsNodes().isNotEmpty()
+        val seen = "${if (field) "field" else "NOFIELD"}/${if (full) "FULL" else "nofull"}"
+        if (seen != lastSeen) timeline.append("$at:$seen ")
+        lastSeen = seen
     }
 
     private fun waitForText(text: String) {
@@ -198,8 +218,8 @@ class ItemCapListTest {
                     .map { it.config.getOrNull(SemanticsProperties.EditableText)?.text }
             // The ui job cuts a message at 300 characters: the short facts come first, the texts last.
             throw AssertionError(
-                "Timed out: \"$text\" | server items=${items.getOrNull()} itemCount=${count.getOrNull()} " +
-                    "| typed=$typed | texts: $texts",
+                "Timed out: \"$text\" | timeline: $timeline| server items=${items.getOrNull()} " +
+                    "itemCount=${count.getOrNull()} | typed=$typed | texts: $texts",
                 expected,
             )
         }
@@ -329,6 +349,7 @@ class ItemCapListTest {
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 14
         const val STILL_READS = 5
+        const val TIMELINE_MS = 4_000L
         const val STILL_MS = 100L
         const val NEW = "One too many"
 
