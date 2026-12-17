@@ -31,8 +31,14 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 - din husstand: dens navn, medlemmernes navne og roller samt invitationslinks (hvert link indeholder husstandens
   navn), indtil de bliver brugt eller trukket tilbage, eller ryddet op, efter at de er udløbet (en invitation udløber
   efter 7 dage);
-- dine lister og tingene på dem: navne, "Jeg har den", årstallene på samlelister, og hvem der tilføjede eller sidst
-  ændrede en ting og hvornår.
+- dine lister og tingene på dem: navne, "Jeg har den", årstallene på samlelister, og hvornår en ting blev tilføjet eller sidst
+  ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes).
+
+**Eksport:** i Konto kan du vælge **Eksportér lister** for at gemme dine lister som en JSON- eller CSV-fil et sted, du
+selv vælger på telefonen. Appen læser dine synlige lister og deres ting én gang for at lave filen (det kræver en
+forbindelse); filen indeholder listernes navne og typer, om en liste er delt, og hver tings navn, "Jeg har den" og
+årstal. Den indeholder ingen konto-id'er og ingen e-mailadresser. Tally gemmer ikke en kopi og sender ikke filen
+nogen steder hen; hvad du gør med den, er op til dig.
 
 **På din telefon:** en kopi af dine lister, så appen også virker uden net, og navnet på din husstand. Begge dele
 slettes, når du logger ud eller sletter din konto. Telefonen husker også, hvornår du sidst åbnede hver liste på den,
@@ -89,11 +95,12 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
   slettet, før det er sket.
 - Er du det sidste medlem, bliver husstanden også slettet.
 - Ting, du har tilføjet til andres lister, bliver på listerne, men dit navn fjernes fra dem.
-  `[Skal bekræftes (M2, OQ-18): hvad der sker med sådanne ting, hvis du allerede havde forladt husstanden, før
-  du slettede din konto.]`
-- `[Skal bekræftes (M2, #205): en slettet husstand gemmes som en tom post, der stadig indeholder de tilfældige
-  konto-id'er for den, der oprettede den, og ejeren, og et tilfældigt konto-id kan også blive stående på andres
-  lister, som du sidst ændrede. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.]`
+  Hvis du allerede havde forladt husstanden, var blevet fjernet, eller listen ikke længere var delt med dig, kan dit
+  tilfældige konto-id blive stående på en sådan ting, indtil et andet medlem næste gang åbner listen; så fjerner
+  appen det. Tingene indeholder hverken dit navn eller din e-mailadresse.
+- En slettet husstand gemmes som en tom post, der stadig indeholder det tilfældige konto-id for den sidste ejer (det
+  skal bruges til at rydde husstanden op). Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den og fra
+  listerne, når husstanden slettes. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
 - `[Skal bekræftes (M1, #281): invitationer, der er blevet tilbage under en slettet husstand, kan stadig indeholde
   dit tilfældige konto-id og husstandens navn.]`
 

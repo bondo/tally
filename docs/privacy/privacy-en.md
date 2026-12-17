@@ -28,8 +28,14 @@ what data the app collects and is responsible for it. Questions go to the contac
 - the name you choose for yourself ("Your name"). Your household sees this name, never your email address;
 - your household: its name, its members' names and roles, and invite links (each holds the household's name) until
   they are used or revoked, or cleaned up after they expire (an invite expires after 7 days);
-- your lists and their items: names, "I have it", the years on collection lists, and who added or last changed
-  an item and when.
+- your lists and their items: names, "I have it", the years on collection lists, and when an item was added or last changed (and, by a random account id
+  that is not your name, who; section 7 says when it is removed).
+
+**Export:** in Account you can choose **Export lists** to save your lists as a JSON or CSV file in a place you pick on
+your phone. The app reads your visible lists and their items once to make the file (it needs a connection); the file
+holds list names, list types, whether a list is shared, and each item's name, "I have it" and years. It holds no
+account ids and no email addresses. Tally does not keep a copy and sends the file nowhere; what you do with it is up
+to you.
 
 **On your phone:** a copy of your lists so the app also works offline, and the name of your household. Both are
 removed when you sign out or delete your account. The phone also keeps when you last opened each list on it, to
@@ -87,11 +93,12 @@ Firebase. Tally uses the result only for this check.
   deleted before that.
 - If you are the last member, the household is deleted too.
 - Items you added to other people's lists stay in those lists, and your name is removed from them.
-  `[To confirm (M2, OQ-18): what happens to such items if you had already left the household before deleting
-  your account.]`
-- `[To confirm (M2, #205): a deleted household is kept as an empty record that still holds the random account ids of
-  its creator and owner, and a random account id may also remain on other people's lists you last changed. Your own
-  name and email address are not kept with these ids.]`
+  If you had already left the household, were removed or the list stopped being shared with you, your random account
+  id may stay on such an item until another member next opens the list; the app then removes it. Items do not hold
+  your name or email address.
+- A deleted household is kept as an empty record that still holds the random account id of its last owner (it is needed
+  to clean the household up). Other ids of people who are no longer members are removed from it and from lists when
+  the household is deleted. Your own name and email address are not kept with these ids.
 - `[To confirm (M1, #281): invites left under a deleted household may keep your random account id and the
   household's name.]`
 

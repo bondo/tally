@@ -15,8 +15,8 @@ security review, comment 6927207374), and [the plan](../PLAN.md). Decided questi
 * Each story has a "so that" value and acceptance criteria written as **Given / When / Then**, so a test can check them.
 * **Accessibility lines for every START, AUTH and HH screen** (owner decision on #15, comment 7058176190): every
   icon-only button has its own English and Danish label; screen titles are headings; at 200 % font scale in Danish
-  nothing is cut off (one light golden per screen). The item-row checkbox label is
-  decided with ITEM-04 in M2 planning.
+  nothing is cut off (one light golden per screen). The item-row checkbox label is "I have it: <name>" (Danish
+  "Jeg har den: <name>"), one string with a placeholder, so TalkBack tells rows apart (M2 plan L13).
 * **Words used:** *user* = a signed-in person. *Household* = a group of users (PLAN section 1). *Household owner* = the
   one member who manages the household. *List creator* = the user who created a list (not the same as household owner).
   *Private list* = only its creator can see it. *Shared list* = every member of the creator's household can see it and
@@ -231,8 +231,8 @@ lists.
 * Given I confirm leaving, then every list I created goes with me: it stays mine and is private to me, and the other
   members lose the lists I had shared (OQ-5). The confirmation says so and offers "Cancel" and "Leave" (wireframe 34).
   (Household deletion works differently: HH-06.) <!-- ac: HH-05.2 M1 -->
-* Given I added items to lists other members created, then those items stay in those lists, shown as added by a former
-  member (OQ-18). <!-- ac: HH-05.3 M2 -->
+* Given I added items to lists other members created, then those items stay in those lists, and the data keeps no name or account id for the adder once a member opens the list
+  (no adder is shown in v1; OQ-18, M2 plan Q1 A and Q2 A). <!-- ac: HH-05.3 M2 -->
 
 **HH-06 Manage the household (household owner).** As the household owner, I want to remove a member, hand over
 ownership or delete the household, so that the household stays under control.
@@ -392,7 +392,7 @@ bad connection never stops me.
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
 * Given two members have the same shared list open online, when one checks an item, then the other sees it checked
-  without refreshing (PLAN section 7, M2 done-when); time limit for the test: set in M2 planning. <!-- ac: SYNC-02.1 M2 -->
+  without refreshing (PLAN section 7, M2 done-when); time limit for the test: 10 seconds on the CI emulator (M2 plan L16). <!-- ac: SYNC-02.1 M2 -->
 * Given two people change the same field of the same item at about the same time, then the last write wins (PLAN
   section 1, Sync); changes to different fields are both kept (PLAN section 3.2). <!-- ac: SYNC-02.2 M2 -->
 * Given I edited an item offline and another member deleted it meanwhile, when the network returns, then the item stays
