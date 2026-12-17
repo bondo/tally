@@ -539,24 +539,22 @@ class VerifyMarker(HookCase):
         """R1-05: with `verify_run` taken off a startup command, the run lives until the held command finishes: the test above would fail."""
         with open(VERIFY, encoding="utf-8") as f:
             text = f.read()
-        for name, call in (("git", "verify_run git rev-parse"), ("mkdir", "verify_run mkdir -p"), ("python3", "verify_run python3 -I scripts/ci_scope.py")):
+        for name, call in (("git", "verify_run git rev-parse"), ("mkdir", "verify_run mkdir -p"), ("python3", "verify_run python3 -I scripts/ci_scope")):
             with self.subTest(command=name):
                 self.assertIn(call, text)
-                self.repo = git_repo()
-                self.addCleanup(shutil.rmtree, self.repo, True)
+                self.setUp()
                 self.checkout("sleep 60", verify_text=text.replace(call, call.removeprefix("verify_run "), 1))
                 self.assertFalse(self.held_startup_run(name, signal.SIGINT, wait_seconds=3), f"the run ended before the foreground {name} did")
 
     def test_random_instant_interrupts_are_never_dropped(self):
-        """#489: SIGINT to the whole group at a random instant of the startup (the window measured at 12 of 4000 runs dropped before the
-        fix). A small sample as a regression net: the held-command test above is the deterministic one."""
+        """#489: SIGINT to the whole group at a random instant of the startup (12 of 4000 runs dropped one before the fix): a small sample."""
         self.checkout("sleep 60")
         rng = random.Random(489)
         for i in range(STRESS_RUNS):
             with self.subTest(run=i):
                 p = self.start()
                 try:
-                    # Signal only once bash has exec'd: a signal sent to the forked child before its exec is lost to the test harness.
+                    # only once bash has exec'd: a signal sent to the forked child before its exec is lost to the harness
                     self.assertTrue(wait_for(functools.partial(exec_done, p.pid)), "verify.sh never started")
                     time.sleep(rng.uniform(0, 0.15))
                     os.killpg(p.pid, signal.SIGINT)
