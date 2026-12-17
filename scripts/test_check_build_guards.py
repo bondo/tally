@@ -1655,6 +1655,11 @@ class KoverFilters(unittest.TestCase):
             "kover.reports.total.filters { excludes { " + broad + " } }\n",
             "configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> { reports { filters { excludes { " + broad + " } } } }\n",
             "val f = kover.reports.total.filters\nf.excludes." + broad + "\n",
+            # R3-01 of PR 998: Kover's filtersAppend adds to the same filters.
+            "kover {\n    reports {\n        total { filtersAppend { excludes { " + broad + " } } }\n    }\n}\n",
+            "kover.reports.total.filtersAppend { excludes { " + broad + " } }\n",
+            "kover {\n    reports {\n        variant(\"release\") { filtersAppend { excludes { " + broad + " } } }\n    }\n}\n",
+            "kover.reports.total.`filtersAppend` { excludes { " + broad + " } }\n",
         ):
             with self.subTest(extra=extra):
                 for root, app in ((self.FILTERS + extra, self.FILTERS), (self.FILTERS, self.FILTERS + extra)):
@@ -1671,6 +1676,17 @@ class KoverFilters(unittest.TestCase):
         found = self.problems(self.FILTERS + read, self.FILTERS)
         self.assertGreaterEqual(len(found), 1, found)
         self.assertTrue(all("another way" in line for line in found), found)
+
+    def test_the_apps_exemption_ends_with_its_statement(self):
+        # R2-01 of PR 998: a one-line `val koverFilterSets = ...` must not exempt the next block that has braces.
+        one_line = (
+            "val koverFilterSets = kover.reports.total.filters.excludes.classes\n"
+            "androidComponents.onVariants(androidComponents.selector().all()) {\n"
+            '    kover.reports.total.filters.excludes.annotatedBy("javax.inject.Singleton")\n}\n'
+        )
+        found = self.problems(self.FILTERS, self.FILTERS + one_line)
+        widened = str(self.FILTERS.count("\n") + 3)  # the line inside the androidComponents block
+        self.assertEqual([line.split(":")[1] for line in found if line.startswith("app/")], [widened], found)
 
     def test_a_missing_filters_block_is_flagged(self):
         no_filters = "kover {\n    reports {\n        verify { rule(\"x\") { minBound(80) } }\n    }\n}\n"
