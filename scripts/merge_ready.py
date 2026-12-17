@@ -62,7 +62,7 @@ RETRY_STATUSES = {"429", "500", "502", "503", "504"}
 # gh prints `gh: <message> (HTTP 502)` for a JSON error body and a line of its own, `gh: HTTP 502`, for an HTML or empty one (R1-01).
 GH_STATUS_RE = re.compile(r"\(HTTP (\d{3})\)|^gh: HTTP (\d{3})$", re.M)
 # The state issue that holds owner decisions and batch approvals, and the one before it (None until the first rotation). At a rotation (milestone end,
-# about 500 comments or a 15 KB body, at a handover boundary) the successor opens the new issue and a PR moves this pointer: STATE_ISSUE = the new one,
+# about 250 comments or a 15 KB body, at a handover boundary) the successor opens the new issue and a PR moves this pointer: STATE_ISSUE = the new one,
 # PREVIOUS_STATE_ISSUE = the old one. This file is owner-only, so that PR is an owner merge; until it lands, approvals on the new issue refuse.
 STATE_ISSUE = 1012
 PREVIOUS_STATE_ISSUE = 910
