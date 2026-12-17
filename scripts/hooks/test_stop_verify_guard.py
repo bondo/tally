@@ -93,6 +93,68 @@ def comsubs_after_signal_traps(script):
             if not ln.lstrip().startswith("#") and (re.search(r"\$\((?!\()", ln) or "`" in ln)]
 
 
+SIGNAL_TRAP = re.compile(r"\s*trap '.*' (HUP|INT|TERM)$")
+
+
+def code_lines(script):
+    return [ln for ln in script.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def pre_trap_violations(script):
+    """R1-01: the code lines above the first HUP, INT or TERM trap, which run untrapped, other than `set`, a constant assignment, the EXIT
+    trap and function definitions (a body runs later, when called, so it is skipped). None (fail closed) when there is no such trap."""
+    lines = code_lines(script)
+    first = next((i for i, ln in enumerate(lines) if SIGNAL_TRAP.match(ln)), None)
+    if first is None:
+        return None
+    bad, body = [], False
+    for ln in lines[:first]:
+        if body:
+            body = ln != "}"
+        elif re.fullmatch(r"\w+\(\) \{", ln):
+            body = True
+        elif not (re.match(r"set\b", ln) or re.fullmatch(r"\w+=[^$`()]*", ln) or re.fullmatch(r"trap '[^']*' EXIT", ln)):
+            bad.append(ln.strip())
+    return bad
+
+
+RUNNERS = ("verify_run", "step", "step_launch", "step_join")  # verify.sh's own: each runs its command in the background under `wait`
+SHELL_WORDS = frozenset((
+    ":", "[", "[[", "echo", "printf", "read", "local", "return", "exit", "kill", "wait", "trap", "cd", "set", "shift", "case",
+    "esac", "for", "in", "if", "then", "else", "elif", "fi", "while", "until", "do", "done", "break", "continue", "export",
+    "unset", "true", "false", "command", "mapfile", "test",
+))
+
+
+def foreground_violations(script):
+    """R1-02: the code lines under the signal traps (#489 (b): bash 5.2 jobs.c acts on a SIGINT that landed during a foreground child only
+    when it reaps the child, so one landing after the child's cleanup is lost) with a simple command whose first word is not a shell
+    builtin or keyword, an assignment, a quoted or expanded word (the step runner's `"$@"`) or one of verify.sh's runners. A command that
+    is not on that list is flagged, whatever it is called. A `( .. ) &` line is a background job, and `gradle() { ./gradlew ..; }` is a
+    function that only runs as a step. None (fail closed) when there is no signal trap."""
+    lines = code_lines(script)
+    first = next((i for i, ln in enumerate(lines) if SIGNAL_TRAP.match(ln)), None)
+    if first is None:
+        return None
+    bad = []
+    for ln in lines[first:]:
+        text = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", "''", ln)
+        text = re.sub(r"\s#.*$", "", text)
+        text = re.sub(r"\$\(\(.*?\)\)|\$\{[^}]*\}|(\w+=)\([^)]*\)", lambda m: (m.group(1) or "") + "X", text)  # arithmetic, ${..}, arrays
+        if re.match(r"\s*\(.*\)\s*(?:[<>0-9].*)?&\s*$", text) or re.match(r"gradle\(\) \{", text):
+            continue
+        for seg in re.split(r"&&|\|\||;;|;|\||&|[{}]|\bthen\b|\bdo\b|\belse\b", text):
+            seg = re.sub(r"^\s*[^\s()]*\)\s*", "", seg)  # a case label
+            seg = re.sub(r"^\s*\w+\(\)\s*", "", seg)  # a function definition
+            words = [w for w in seg.replace("(", " ").replace(")", " ").split() if w != "!"]
+            while words and (words[0] in ("if", "while", "until", "elif") or re.match(r"\w+(\[[^]]*\])?\+?=", words[0])):
+                words.pop(0)
+            if words and words[0] not in SHELL_WORDS and words[0] not in RUNNERS and not re.match(r"[\x27$<>0-9]", words[0]):
+                bad.append(ln.strip())
+                break
+    return bad
+
+
 def marker_pid(repo):
     (name,) = markers(repo)
     return int(name.split("-")[2].split(".")[0])
@@ -501,16 +563,8 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
         self.assertEqual(len(trapped), 3, "the HUP, INT and TERM traps")
         self.assertLess(max(trapped), first_cd)
 
-    FOREGROUND = re.compile(r"(?:^|&&|\|\||\||;|\{|\bthen|\bdo|\bif)\s*"
-                            r"(?:mkdir|rm|mv|python3|git|ps|date|dirname|sleep|grep|sed|awk|tail|head|cat|cut|sort|tee|wc|find)\b")
-
     def foreground_commands(self, script):
-        """Lines that run a bare external command once the traps are set (#489 (b): bash 5.2 jobs.c acts on a SIGINT that landed during
-        a foreground child only when it reaps the child, so one landing after the child's cleanup is lost). `step` runs its command
-        in the background under `wait`, as does `verify_run`; neither is flagged."""
-        lines = self.code(script)
-        first = next(i for i, ln in enumerate(lines) if re.match(r"\s*trap '.*' (HUP|INT|TERM)$", ln))
-        return [ln.strip() for ln in lines[first:] if self.FOREGROUND.search(re.sub(r"'[^']*'|\"[^\"]*\"", "''", ln))]
+        return foreground_violations(script)
 
     def test_verify_sh_runs_no_bare_external_command_under_its_traps(self):
         with open(VERIFY, encoding="utf-8") as f:

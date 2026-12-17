@@ -42,7 +42,8 @@ trap 'verify_on_signal INT' INT
 trap 'verify_on_signal TERM' TERM
 
 # An external command in the background under `wait` (see above). An async command ignores SIGINT and SIGQUIT, so the subshell
-# restores them. Its stdin is not changed; redirect at the call (`verify_run cmd >file`).
+# restores them. Its stdin is /dev/null (an async command without job control), so a producer cannot be piped in: redirect at the call
+# (`verify_run cmd >file`).
 verify_run() {
   ( trap - INT QUIT; exec "$@" ) &
   wait $!
