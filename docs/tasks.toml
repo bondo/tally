@@ -3703,7 +3703,7 @@ milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-35.2"]
+depends_on = ["M2-35.1"]
 notes = "Main selftests were red since #982: SessionModule.firestoreSession now takes @ApplicationScope, so the generated Hilt call has a second argument (singletonCImpl.applicationScopeProvider.get()). Test-only: the two expected strings in scripts/test_google_services_release_gate.py. Diagnosis by the #992 implementer"
 
 [[task]]
