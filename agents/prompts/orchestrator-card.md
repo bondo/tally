@@ -21,8 +21,8 @@ you do not remember.
    `python3 -I scripts/usage_gate.py FILE --state BODY`, `--resume-wake` on the reminder wake (prints Usage line, stage, action, times, apply edit).
    A 5-hour warning means start no new worker and no review round, let the running ones finish their step, and set one extra check-in about
    10 minutes out if none is pending; an unknown or missing `rateLimitType` counts as 5-hour. Pause (§7.7.2)
-   when a limit is reached or the second look still shows a 5-hour warning. Then compare projected spend at `resetsAt` with the budget: start ready work when it projects under 100 %. For a reached `seven_day` limit
-   say so in the `PAUSED` comment and ask the owner whether to wait. While paused, a wake that is not the
+   when a limit is reached or the second look still shows a 5-hour warning. For a reached `seven_day` limit
+   say so in the `PAUSED` comment and ask the owner whether to wait. With no 5-hour warning and no pause, compare projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %. While paused, a wake that is not the
    reminder does one `rate_limit_info` read: if it still shows a limit or a 5-hour warning, record the event
    and end the turn (owner messages are still answered); if the read no longer shows a limit or a 5-hour
    warning, run §7.7.4 at once.

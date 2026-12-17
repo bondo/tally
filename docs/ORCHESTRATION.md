@@ -947,7 +947,7 @@ but say so in the `Usage:` line.
    not trusted from the comment.
 
 **§7.7.5 Spend control.** There is no dollar cap, but limits can be forecast and made less likely:
-* **Pace to the limit:** at each check-in compare the projected spend at `resetsAt` with the budget and start ready work when it projects under 100 % (raise the cap, DECISIONS PC1).
+* **Pace to the limit:** at each check-in compare the projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %, rerunning the pacing run for the cap, never raising it by hand (`scripts/agent_metrics.py pacing`, DECISIONS PC1).
 * **Concurrency:** a pipeline-flow rule (§7.1), never a cost control; the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner.
 * **Track cost per round and per window:** the session row (§6.1, reviewer sessions are one per round) carries `cost_usd`. Once
   `scripts/agent_metrics.py` (M0.5-13) has produced `docs/agent-metrics.csv`, sum it; for rounds not saved there yet sum the `metrics:session` comments.

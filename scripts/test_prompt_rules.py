@@ -5224,11 +5224,10 @@ class HitTheWeeklyLimitTests(unittest.TestCase):
         self.assertIn("hit-limit", ids(prompt_rules.check_text("orchestrator", text)))
 
     def test_deleting_any_one_pinned_pattern_fails(self):  # R1-03: every pattern of the three groups, the card included
-        def cut(text, pattern):  # the sentence-sized span the pattern matches, removed from the normalized text
-            norm = prompt_rules.normalize(text)
-            m = re.search(pattern, norm)
-            self.assertIsNotNone(m, pattern)
-            return norm[:m.start()] + norm[m.end():]
+        def cut(text, pattern):  # the span the pattern matches, removed from the raw text (line breaks and headings stay)
+            regex = pattern.replace(" ", r"[\s>*-]+")
+            self.assertIsNotNone(re.search(regex, text, re.I), pattern)
+            return re.sub(regex, "", text, flags=re.I)  # every occurrence: the card and the prompt say some of these twice
 
         for path, rule, group in (("docs/DECISIONS.md", "hit-limit-dec", prompt_rules._HIT_DEC),
                                   ("docs/ORCHESTRATION.md", "hit-limit-orch", prompt_rules._HIT_ORCH)):

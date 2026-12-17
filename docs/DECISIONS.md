@@ -15,8 +15,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **PC1 Cap.** The orchestrator sets the worker cap for non-M1 work itself, raising and lowering it, from the daily
   pacing run (02:13 UTC, carried over at every handover): cap = ceil(((B − S)/H − O)/r), aiming at 100 % of the fixed weekly
   budget B (PC2) at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %.
-  The goal is 100 % of the weekly allowance at `resetsAt`; a projection below that means start more work (up to the cap, and raise the
-  cap), never restraint (7812833302).
+  The goal is 100 % of the weekly allowance at `resetsAt`; a projection below that means start more work (up to the cap, and rerun the
+  pacing run to raise the cap by its formula), never restraint (7812833302).
   (7541568913 item 1, 7541376561, 7140524328, 7246353514; replaces every owner cap value, last 7540998101 item 1.)
 * **PC2 Fixed budget.** The weekly budget B is fixed at $2,900 per week. S is read from every state issue in the
   7-day window, following the "replaces #N" chain back past `resetsAt` − 7 days, not only the newest ones. Weekly-usage readings the owner reads out

@@ -6064,6 +6064,16 @@ notes = "Derived from M1-256 (owner decision 7778294128 item 2 on #910). The Fin
 
 # slot 7
 [[task]]
+id = "M1-257"
+title = "Process: the instructions say the goal is to hit the weekly usage limit at the reset"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7812833302 on #1012: the weekly allowance is to be used up; a projection under 100 % at resetsAt means start more work, and the seven_day warning is no reason to hold back. DECISIONS PC1, PC2, PC5, ORCHESTRATION 7.7 lead-in, 7.7.5 and 7.7.6, orchestrator-card.md and orchestrator.md say so; stage 1 never lowers the number of workers. No threshold, cap formula or B changed. Tests first in scripts/test_prompt_rules.py. Environment: tooling (process files)"
+
+[[task]]
 id = "M2-97"
 title = "Accessibility-check failures in the ui job show the failing node and bounds first, and the connected test report is uploaded on failure (follow-up #1008)"
 milestone = "M2"
@@ -6152,16 +6162,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
-
-[[task]]
-id = "M1-257"
-title = "Process: the instructions say the goal is to hit the weekly usage limit at the reset"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = []
-notes = "Owner decision 7812833302 on #1012: the weekly allowance is to be used up; a projection under 100 % at resetsAt means start more work, and the seven_day warning is no reason to hold back. DECISIONS PC1, PC2, PC5, ORCHESTRATION 7.7 lead-in, 7.7.5 and 7.7.6, orchestrator-card.md and orchestrator.md say so; stage 1 never lowers the number of workers. No threshold, cap formula or B changed. Tests first in scripts/test_prompt_rules.py. Environment: tooling (process files)"
 
 # slot 8
 [[task]]
