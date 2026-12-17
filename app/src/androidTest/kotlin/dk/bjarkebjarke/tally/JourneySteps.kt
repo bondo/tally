@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -21,6 +23,7 @@ import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.household.CREATE_HOUSEHOLD_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.INVITE_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_BUTTON_TAG
+import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 
@@ -114,6 +117,84 @@ class JourneySteps(
         compose.onNodeWithText(context.getString(R.string.account_sign_out)).performClick()
         awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
     }
+
+    /** Sign-in of an existing, verified account through the email screen (AUTH-06); lands on Lists. */
+    fun signIn(
+        email: String,
+        password: String,
+    ) {
+        awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        compose.onNodeWithTag(SIGN_IN_EMAIL_BUTTON_TAG).performClick()
+        awaitTag(SIGN_IN_BUTTON_TAG)
+        type(R.string.auth_email, email)
+        type(R.string.auth_password, password)
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
+        awaitTag(HOME_TAG)
+    }
+
+    /** LIST-02: Create list with a name and a type; the new list opens. */
+    fun createList(
+        name: String,
+        collection: Boolean,
+    ) {
+        compose.onNodeWithText(context.getString(R.string.lists_create)).performClick()
+        awaitText(R.string.new_list_title)
+        type(R.string.new_list_name, name)
+        if (collection) compose.onNodeWithText(context.getString(R.string.new_list_collection)).performClick()
+        compose.onNodeWithText(context.getString(R.string.new_list_create)).performClick()
+        awaitText(R.string.open_list_add_item)
+    }
+
+    /** ITEM-01: the add sheet on the open list with a name and, when given, a release year; Add, then Done. */
+    fun addItem(
+        name: String,
+        releaseYear: Int? = null,
+    ) {
+        compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
+        awaitText(R.string.item_sheet_add)
+        type(R.string.item_sheet_name, name)
+        if (releaseYear != null) type(R.string.item_sheet_release_year, releaseYear.toString())
+        compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
+        compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
+        compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
+        compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
+    }
+
+    /** ITEM-04: ticks the item's I have it box on the open list. */
+    fun tickHave(name: String) {
+        haveBox(name).assertIsOff().performClick()
+        haveBox(name).assertIsOn()
+    }
+
+    /** VIS-02: Share with household from the list menu, confirmed. */
+    fun shareList() {
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
+        compose.onNodeWithText(context.getString(R.string.open_list_share)).performClick()
+        awaitText(R.string.share_list_confirm)
+        compose.onNodeWithText(context.getString(R.string.share_list_confirm)).performClick()
+        compose.waitUntil(TIMEOUT_MS) { !has(R.string.share_list_confirm) }
+    }
+
+    /** Back to Lists from an open list. */
+    fun backToListsFromList() {
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_back)).performClick()
+        awaitTag(HOME_TAG)
+    }
+
+    /** Opens a list from the Lists screen by its name. */
+    fun openList(name: String) {
+        awaitName(name)
+        compose.onNodeWithText(name).performClick()
+        awaitText(R.string.open_list_add_item)
+    }
+
+    fun awaitName(name: String) = compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
+
+    fun hasExactText(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+
+    /** The I have it box of an item on the open list. */
+    fun haveBox(name: String): SemanticsNodeInteraction =
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_have_it, name))
 
     /** A tapped invite link: an `ACTION_VIEW` on MainActivity (PendingInvite). */
     fun openInviteLink(link: String) = openLink(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
