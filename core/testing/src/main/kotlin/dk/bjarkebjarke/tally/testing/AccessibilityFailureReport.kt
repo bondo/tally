@@ -14,7 +14,30 @@ data class AccessibilityFailure(
     val detail: String,
 )
 
-/** Stub: the test comes first (M2-97). */
+/**
+ * The failure message of an accessibility check. The CI log cut a long report at about 300 characters, so the check,
+ * both bounds and the node come on the first line, with the node text clipped, and the long detail follows (clipped).
+ */
 object AccessibilityFailureReport {
-    fun format(failure: AccessibilityFailure): String = failure.detail
+    private const val TEXT_MAX = 60
+    private const val DETAIL_MAX = 2_000
+
+    fun format(failure: AccessibilityFailure): String {
+        val text =
+            failure.text?.replace(Regex("\\s+"), " ")?.let {
+                if (it.length > TEXT_MAX) it.take(TEXT_MAX) + "..." else it
+            }
+        val first =
+            "ACCESSIBILITY CHECK FAILED ${failure.check} | window ${failure.windowBounds}" +
+                " | touch ${failure.touchBounds}" +
+                " | role ${failure.role ?: "none"} | id ${failure.id ?: "none"} | text ${text ?: "none"}"
+        val detail =
+            if (failure.detail.length > DETAIL_MAX) {
+                failure.detail.take(DETAIL_MAX) +
+                    "\n[detail clipped at $DETAIL_MAX of ${failure.detail.length} characters]"
+            } else {
+                failure.detail
+            }
+        return "$first\n$detail"
+    }
 }
