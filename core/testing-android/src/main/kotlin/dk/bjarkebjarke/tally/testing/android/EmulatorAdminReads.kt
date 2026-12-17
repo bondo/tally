@@ -1,0 +1,42 @@
+package dk.bjarkebjarke.tally.testing.android
+
+import org.json.JSONObject
+import java.net.URL
+
+/**
+ * Reads of the Firestore emulator past the rules and past the app's Firestore (`Authorization: Bearer owner`), for a
+ * test that checks what a pass left behind (#1009): no rules swap, and not the instance the pass ran on.
+ */
+object EmulatorAdminReads {
+    private const val LIST_PAGE_SIZE = 300
+    private const val ROOT =
+        "http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/${EmulatorRest.DOCUMENTS}"
+
+    /** Whether the document at [path] (`collection/id`) is on the server. */
+    fun exists(
+        path: String,
+        port: Int = EmulatorRest.FIRESTORE_PORT,
+    ): Boolean =
+        EmulatorRest
+            .send(
+                "GET",
+                URL("http://${EmulatorRest.HOST}:$port/v1/${EmulatorRest.DOCUMENTS}/$path"),
+                null,
+                "Reading $path as an administrator",
+                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = true),
+            ).isNotEmpty()
+
+    /** The ids of the (up to [LIST_PAGE_SIZE]) documents of the collection at [path]. */
+    fun ids(path: String): List<String> {
+        val body =
+            EmulatorRest.send(
+                "GET",
+                URL("$ROOT/$path?pageSize=$LIST_PAGE_SIZE"),
+                null,
+                "Listing $path as an administrator",
+                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN),
+            )
+        val documents = JSONObject(body).optJSONArray("documents") ?: return emptyList()
+        return List(documents.length()) { documents.getJSONObject(it).getString("name").substringAfterLast('/') }
+    }
+}

@@ -7,3 +7,10 @@ plugins {
 android {
     namespace = "dk.bjarkebjarke.tally.testing.android"
 }
+
+dependencies {
+    // #1009 R1-01: the REST helper's timeout, on the JVM with a fake connection (the test JVM blocks every socket).
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
