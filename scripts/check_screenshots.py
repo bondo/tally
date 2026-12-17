@@ -200,23 +200,29 @@ def _receiver_is_bitmap(text, call):
     """Whether `captureRoboImage(` at index `call` has a Bitmap receiver, judged by name (no type information: a heuristic).
 
     An explicit receiver counts when its last segment is captureFreshFrame() or a name ending in `bitmap` (goldenBitmap(), bitmap,
-    Bitmap.createBitmap(..)). Without one, the nearest function above must be an extension on Bitmap. Known limits (it reads text, not
-    types): a receiver-less call in a lambda inside a `fun Bitmap.x()` or in `with(node) { .. }` is judged by the function above it,
-    a `//` inside a string literal hides the rest of its line, and parentheses inside strings count when matching a receiver call.
+    Bitmap.createBitmap(..)) and no segment of its chain is captureToImage() (R1-01). Without one, the nearest function above must be
+    an extension on Bitmap. Known limits (it reads text, not types): a variable named like a Bitmap is trusted, a receiver-less call in
+    a lambda inside a `fun Bitmap.x()` or in `with(node) { .. }` is judged by the function above it, a `//` inside a string literal
+    hides the rest of its line, and parentheses inside strings count when matching a receiver call.
     """
     before = text[:call].rstrip()
     if before.endswith("."):
-        before = before[:-1].rstrip()
-        if before.endswith(")"):
-            depth, i = 0, len(before)
-            while i > 0:
-                i -= 1
-                depth += {")": 1, "(": -1}.get(before[i], 0)
-                if depth == 0:
-                    break
-            before = before[:i].rstrip()
-        name = re.search(r"\w*$", before)
-        return bool(name and BITMAP_RECEIVER.match(name.group()))
+        names = []  # the segments of the receiver chain, last first
+        while before.endswith("."):
+            before = before[:-1].rstrip()
+            if before.endswith(")"):
+                depth, i = 0, len(before)
+                while i > 0:
+                    i -= 1
+                    depth += {")": 1, "(": -1}.get(before[i], 0)
+                    if depth == 0:
+                        break
+                before = before[:i].rstrip()
+            name = re.search(r"\w*$", before)
+            names.append(name.group() if name else "")
+            before = before[: name.start()].rstrip() if name else before
+        # captureToImage() copies the window's last frame (the stale frame of #448, #501), whatever it is turned into afterwards
+        return "captureToImage" not in names and bool(BITMAP_RECEIVER.match(names[0]))
     fun = before.rfind("fun ")
     return fun >= 0 and bool(BITMAP_FUN.match(before[fun:]))
 
