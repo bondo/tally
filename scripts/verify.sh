@@ -8,7 +8,7 @@ set -uo pipefail
 # command through `verify_run`: in the background, under `wait`, which a trapped signal ends at once, instead of in the foreground,
 # where bash 5.2 acts on a SIGINT that landed during the child only when it reaps the child, so one landing after the child's
 # cleanup is lost (jobs.c; issue 489). The marker's rename is the one command the handler waits for, so that the handler's `rm`
-# is the last word on the marker.
+# is the last word on the marker (once the rename's pid is recorded: a signal between its fork and that assignment can leave a marker with a dead pid, which the Stop hook ignores).
 # M1-162: <git dir>/tally-verify-<pid>.running names this run while it lives, so the Stop hook (scripts/hooks/stop_verify_guard.py)
 # keeps its session from ending the turn. A SIGKILL leaves a marker with a dead pid.
 # Issue 486: HUP, INT and TERM are trapped. Untrapped, a SIGINT that lands while a foreground child exits normally (the marker's
@@ -18,11 +18,13 @@ set -uo pipefail
 # and no process outside the run, such as a pipeline peer in its process group), then re-raises it, so the caller sees the run die
 # from it. A step that already got the signal from the group gets it once more.
 VERIFY_MARKER=
+LOG_DIR=
 verify_mv_pid=
 verify_on_signal() {
   local table pid ppid below=" $$ " grew=1 kids=()
   [ -z "$verify_mv_pid" ] || wait "$verify_mv_pid" 2>/dev/null  # an in-flight rename finishes first, so the rm below is last
   [ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"
+  [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$"
   trap - EXIT HUP INT TERM
   table=$(ps -A -o pid= -o ppid=)
   while [ "$grew" = 1 ]; do
@@ -34,7 +36,7 @@ verify_on_signal() {
   [ "${#kids[@]}" = 0 ] || kill -s "$1" "${kids[@]}" 2>/dev/null
   kill -s "$1" "$$"
 }
-trap '[ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"' EXIT
+trap '[ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"; [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$"' EXIT
 trap 'verify_on_signal HUP' HUP
 trap 'verify_on_signal INT' INT
 trap 'verify_on_signal TERM' TERM
@@ -96,11 +98,13 @@ step_join() {
   # that got the same pid (R1-01). `wait` only reaps; a missing or unreadable status file (a step killed before it wrote one) is a FAIL.
   wait "${!pid}" 2>/dev/null
   read -r st secs <"$log.time" 2>/dev/null
+  secs=${secs:-0}
   [ "$st" = 0 ] || verdict=FAIL
   printf '%-5s %-22s %3ss\n' "$verdict" "$name" "$secs"
   if [ "$verdict" = FAIL ]; then
-    grep -v '^Picked up' "$log" > "$log.f"
-    { grep -E '^guard|FAILED|Error|error:|warning:|Violation|\* What went wrong|^e: |^> ' "$log.f" || tail -25 "$log.f"; } | head -25
+    verify_run grep -v '^Picked up' "$log" >"$log.f"
+    verify_run grep -E '^guard|FAILED|Error|error:|warning:|Violation|\* What went wrong|^e: |^> ' "$log.f" >"$log.g" || verify_run tail -25 "$log.f" >"$log.g"
+    verify_run head -25 "$log.g"
     echo "      full log: $log"
     fail=1
   fi
@@ -267,7 +271,14 @@ if [ "$FAST" = 0 ]; then
   step coverage-xml gradle koverXmlReport
   step coverage-impact python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base origin/main
   # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (the one exception to "details only on failure").
-  grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null && { sed -n '1,12p' "$LOG_DIR/coverage-impact.log" | sed 's/^/      /'; awk 'NR > 12 { exit 1 }' "$LOG_DIR/coverage-impact.log" || echo "      ... more in $LOG_DIR/coverage-impact.log"; }
+  if verify_run grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null; then
+    cov_n=0
+    while IFS= read -r cov_line; do
+      cov_n=$((cov_n + 1))
+      [ "$cov_n" -le 12 ] || { echo "      ... more in $LOG_DIR/coverage-impact.log"; break; }
+      echo "      $cov_line"
+    done <"$LOG_DIR/coverage-impact.log"
+  fi
   step pit-task-tests python3 -I scripts/test_pit_task.py
   step mutation gradle :core:domain:pitest
   step screenshots ./scripts/screenshots.sh verify

@@ -200,7 +200,9 @@ def _receiver_is_bitmap(text, call):
     """Whether `captureRoboImage(` at index `call` has a Bitmap receiver, judged by name (no type information: a heuristic).
 
     An explicit receiver counts when its last segment is captureFreshFrame() or a name ending in `bitmap` (goldenBitmap(), bitmap,
-    Bitmap.createBitmap(..)). Without one, the nearest function above must be an extension on Bitmap.
+    Bitmap.createBitmap(..)). Without one, the nearest function above must be an extension on Bitmap. Known limits (it reads text, not
+    types): a receiver-less call in a lambda inside a `fun Bitmap.x()` or in `with(node) { .. }` is judged by the function above it,
+    a `//` inside a string literal hides the rest of its line, and parentheses inside strings count when matching a receiver call.
     """
     before = text[:call].rstrip()
     if before.endswith("."):

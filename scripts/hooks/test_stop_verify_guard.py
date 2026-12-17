@@ -501,7 +501,8 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
         self.assertEqual(len(trapped), 3, "the HUP, INT and TERM traps")
         self.assertLess(max(trapped), first_cd)
 
-    FOREGROUND = re.compile(r"(?:^|&&|\|\||;|\bthen|\bdo|\bif)\s*(?:mkdir|rm|mv|python3|git|ps|date|dirname|sleep)\b")
+    FOREGROUND = re.compile(r"(?:^|&&|\|\||\||;|\{|\bthen|\bdo|\bif)\s*"
+                            r"(?:mkdir|rm|mv|python3|git|ps|date|dirname|sleep|grep|sed|awk|tail|head|cat|cut|sort|tee|wc|find)\b")
 
     def foreground_commands(self, script):
         """Lines that run a bare external command once the traps are set (#489 (b): bash 5.2 jobs.c acts on a SIGINT that landed during
@@ -517,7 +518,8 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
 
     def test_the_foreground_check_flags_a_bare_command_and_allows_the_runners(self):
         traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
-        for line in ("mkdir -p x", "x=1 && rm -f y", "if python3 -I a.py; then", "[ -z a ] || mv a b", "ps -A >o"):
+        for line in ("mkdir -p x", "x=1 && rm -f y", "if python3 -I a.py; then", "[ -z a ] || mv a b", "ps -A >o", "grep -v a f >g",
+                     "{ grep a f || tail -25 f; } | head -25", "x=1 && { sed -n 1p f | sed s/a/b/; }"):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
         for line in ("verify_run mkdir -p x", "step a python3 -I a.py", 'printf "%s" "rm -f x"', "echo 'a && mv b c'", ": >\"$log.time\""):

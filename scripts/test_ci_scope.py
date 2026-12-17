@@ -920,7 +920,7 @@ def git_out(cwd, *args):
 VERIFY_STUB = """set -u
 LOG_DIR=$(mktemp -d)
 step() { echo "RAN $1"; }
-verify_run() { "$@"; }  # verify.sh's runs an external command in the background under `wait` (#489)
+verify_run() { "$@"; }  # verify.sh runs an external command in the background under `wait` (#489)
 SKIPPED=0
 %s
 echo "EXCLUDE ${gate_exclude[*]:-}"
@@ -1310,7 +1310,7 @@ LOG_DIR=$(mktemp -d)
 SKIPPED=0
 fail=0
 slow_skip=" "
-verify_run() { "$@"; }  # verify.sh's runs an external command in the background under `wait` (#489)
+verify_run() { "$@"; }  # verify.sh runs an external command in the background under `wait` (#489)
 %s
 %s
 for name in hook-tests prompt-rules-tests firebase-rules guards; do step "$name" true; done

@@ -366,7 +366,7 @@ class Ports(unittest.TestCase):
         for count in range(1, 41):
             for odd in (0, 1):
                 with self.subTest(count=count, odd=odd):
-                    inside = status_graph.node_height(count) // 2 - 2
+                    inside = status_graph.node_height(count) // 2 - 4
                     self.assertTrue(all(abs(o) <= inside for o in status_graph._ports(count, odd)))
 
     def test_a_node_grows_only_when_eight_slots_do_not_hold_its_arrows(self):
