@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Installs the release APK on a running emulator, launches it and passes only on the sign-in screen (M2-54, M2.md section 7 F7, F8).
+
+The R8-minified APK is what ships, and nothing else runs it: a missing keep rule shows up as a crash or a blank screen at launch, not at
+build time. The `release-smoke` job signs a copy with a throwaway key and runs this inside the emulator runner. It passes only when all
+hold: the install works; `am start -W` starts the launcher activity; within --wait seconds (60) a uiautomator dump holds the sign-in
+screen's test tag (the app sets testTagsAsResourceId, so tags are resource ids); the app process is alive; and logcat holds no
+FATAL EXCEPTION or native crash of the package (a crash of another package does not count). Once the tag shows, the process and logcat
+are watched SETTLE_S (5) more seconds, so a crash right after the first frame still fails it. The emulator keeps its default network and the
+stand-in project has no backend, so every server call fails and the sign-in screen must show anyway (F8). A launch stuck on Loading is a
+finding to report, not an assertion to change. Python standard library only; tests in test_release_launch.py use a fake adb.
+
+Usage: scripts/release_launch.py --apk path/to/signed.apk [--wait 60] [--serial S] [--adb adb]  (exit 1 and the cause on stderr)
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PACKAGE = "dk.bjarkebjarke.tally"
+ACTIVITY = ".MainActivity"
+SIGN_IN_TAG = "signin_email_button"  # SIGN_IN_EMAIL_BUTTON_TAG in signin/SignInScreen.kt: only the sign-in screen has it
+WAIT_S = 60
+SETTLE_S = 5  # after the sign-in tag first shows, the process and logcat are watched this long before the launch passes (S2-02)
+LOG_LINES = 30  # the most of a crash report the failure message carries (no full logs)
+
+
+class LaunchError(Exception):
+    """The launch failed: the message names the cause."""
+
+
+class Adb:
+    """adb over a runner: runner(args) -> (returncode, output), args without the leading `adb`."""
+
+    def __init__(self, runner):
+        self.runner = runner
+
+    def run(self, *args):
+        return self.runner(list(args))
+
+    def shell(self, *args):
+        return self.run("shell", *args)
+
+
+def subprocess_runner(adb="adb", serial=None):
+    prefix = [adb] + (["-s", serial] if serial else [])
+
+    def run(args):
+        try:
+            done = subprocess.run(prefix + args, capture_output=True, text=True, timeout=120, check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return 255, f"{prefix[0]}: {error}"
+        return done.returncode, done.stdout + done.stderr
+
+    return run
+
+
+def tags_in(xml):
+    """Every resource id of the hierarchy once, in order, without the package prefix (`pkg:id/tag` is `tag`)."""
+    seen = []
+    for match in re.finditer(r"<node\b[^>]*>", xml):
+        rid = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0))).get("resource-id", "")
+        tag = rid.rsplit("/", 1)[-1]
+        if tag and tag not in seen:
+            seen.append(tag)
+    return seen
+
+
+def dump_screen(adb):
+    """The uiautomator hierarchy, or None when the dump failed (a transition can fail it): a failed dump says nothing about the screen."""
+    rc, xml = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
+    return xml if rc == 0 and "<hierarchy" in xml else None
+
+
+COMM_LEN = 15  # the main thread's name is cut to the last 15 characters of the package name (TASK_COMM_LEN 16 with the NUL)
+
+
+def _process_names(package):
+    """The names a native crash line can carry: bionic writes the main thread's name, which is the package's last 15 characters (R1-01)."""
+    return {package, package[-COMM_LEN:]}
+
+
+def crash_lines(log, package):
+    """The lines of a crash of `package` in `log`: a Java FATAL EXCEPTION whose Process line names it, or a native Fatal signal
+    whose `pid N (name)` names it, in full or cut to its last 15 characters as bionic writes it (R1-01)."""
+    lines = log.splitlines()
+    found = []
+    for i, line in enumerate(lines):
+        if "FATAL EXCEPTION" in line and any(re.search(rf"Process: {re.escape(package)},", nxt) for nxt in lines[i + 1 : i + 6]):
+            found.extend(lines[i : i + 12])
+        elif "Fatal signal" in line and any(f"({name})" in line for name in _process_names(package)):
+            found.append(line)
+    return found
+
+
+def _failure(what, log=""):
+    return LaunchError(what + ("\n" + "\n".join(log.splitlines()[:LOG_LINES]) if log else ""))
+
+
+def _check_crash(adb, package):
+    _, log = adb.shell("logcat", "-d")
+    crashed = crash_lines(log, package)
+    if crashed:
+        raise _failure(f"{package} crashed at launch (FATAL EXCEPTION or Fatal signal in logcat):", "\n".join(crashed))
+
+
+def _alive(adb, package):
+    rc, out = adb.shell("pidof", package)
+    return rc == 0 and out.strip() != ""
+
+
+def launch(adb_runner, apk, package=PACKAGE, sleep=time.sleep, clock=time.monotonic, wait=WAIT_S):
+    if wait < 1:
+        raise ValueError("wait must be at least one second")
+    adb = adb_runner if isinstance(adb_runner, Adb) else Adb(adb_runner)
+    adb.run("uninstall", package)  # an earlier install may carry another signature; its absence is no problem
+    rc, out = adb.run("install", "-r", "-g", apk)
+    if rc != 0 or "Failure" in out or "Success" not in out:
+        raise _failure(f"adb install of {apk} failed: {out.strip()[:300]}")
+    adb.shell("logcat", "-c")
+    rc, out = adb.shell("am", "start", "-W", "-n", f"{package}/{ACTIVITY}")
+    if rc != 0 or "Error" in out or "Status: ok" not in out:
+        raise _failure(f"am start of {package}/{ACTIVITY} failed: {out.strip()[:300]}")
+    deadline = clock() + wait
+    seen, readable, shown_at = [], False, None
+    while shown_at is not None or clock() < deadline:
+        if not _alive(adb, package):
+            _check_crash(adb, package)  # a crash line is the better cause when there is one
+            when = "before" if shown_at is None else "right after"
+            raise LaunchError(f"the app process {package} died {when} the sign-in screen showed")
+        if shown_at is not None:
+            # S2-02: the screen showing is not the end of the launch; a crash a few seconds later (a server call that fails with no
+            # backend, a lazily started component) must still fail it, so watch SETTLE_S more seconds.
+            _check_crash(adb, package)
+            if clock() - shown_at >= SETTLE_S:
+                return
+            sleep(1)
+            continue
+        xml = dump_screen(adb)
+        if xml is not None:
+            readable = True
+            tags = tags_in(xml)
+            if SIGN_IN_TAG in tags:
+                shown_at = clock()
+                continue
+            seen = tags
+        sleep(1)
+    _check_crash(adb, package)
+    if not readable:
+        raise LaunchError(f"no sign-in screen within {wait} s: the uiautomator dump was unreadable every time (device not ready?)")
+    raise LaunchError(
+        f"no sign-in screen within {wait} s: no node tagged {SIGN_IN_TAG!r} (a wait for the sign-in screen that ends on Loading is a finding, #713); "
+        f"tags seen on the last screen: {', '.join(seen) or 'none'}"
+    )
+
+
+def main(argv=None, runner=None, sleep=time.sleep, clock=time.monotonic):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--apk", required=True)
+    parser.add_argument("--wait", type=int, default=WAIT_S, help="seconds to wait for the sign-in screen")
+    parser.add_argument("--package", default=PACKAGE)
+    parser.add_argument("--adb", default="adb")
+    parser.add_argument("--serial")
+    args = parser.parse_args(argv)
+    if args.wait < 1:
+        parser.error("--wait must be at least 1")
+    if not Path(args.apk).is_file():
+        print(f"release_launch: no APK at {args.apk}", file=sys.stderr)
+        return 1
+    try:
+        launch(runner or subprocess_runner(args.adb, args.serial), args.apk, args.package, sleep, clock, args.wait)
+    except LaunchError as error:
+        print(f"release_launch: {error}", file=sys.stderr)
+        return 1
+    print(f"release_launch: {args.package} installed and launched, the sign-in screen showed, no crash")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
