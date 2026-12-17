@@ -60,6 +60,11 @@ private class Server :
         householdId: String,
     ) = true
 
+    override suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ) = true
+
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,

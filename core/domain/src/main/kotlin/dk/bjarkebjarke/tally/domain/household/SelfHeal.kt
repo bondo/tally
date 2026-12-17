@@ -37,6 +37,17 @@ interface HouseholdStart {
     ): Boolean
 
     /**
+     * Deletes every invite [uid] created for the tombstone [householdId], open or expired, listed from the server on
+     * `householdId` and `createdBy` (the creator's leftovers rule, PLAN 3.1 Delete household), in pages of up to 10
+     * (ADR 0002 (e)); false when [uid] is not signed in, the rules refused it or it failed (the pages already deleted
+     * stay deleted, and a run again deletes the rest). Other members' invites stay.
+     */
+    suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ): Boolean
+
+    /**
      * Deletes every `removed/{uid}` marker in [householdId], which [uid] owns (a Remove member that ended before its
      * marker delete, PLAN 3.1); false when [uid] is not signed in, the rules refused it or it failed.
      */
@@ -111,6 +122,7 @@ data class SelfHealStep(
     val deleteMarkersIn: String? = null,
     val cleanUpIn: String? = null,
     val unshareIn: String? = null,
+    val deleteInvitesIn: String? = null,
 )
 
 /**
