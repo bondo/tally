@@ -263,8 +263,14 @@ def active_lines(path):
 
 LOG = '"$LOG_DIR/coverage-impact.log"'
 SHOW_LINE = (
-    f"  grep -qE 'uncovered changed lines|no coverage data' {LOG} 2>/dev/null && "
-    f"{{ sed -n '1,12p' {LOG} | sed 's/^/      /'; awk 'NR > 12 {{ exit 1 }}' {LOG} || echo \"      ... more in {LOG[1:-1]}\"; }}"
+    f"  if verify_run grep -qE 'uncovered changed lines|no coverage data' {LOG} 2>/dev/null; then\n"
+    "    cov_n=0\n"
+    "    while IFS= read -r cov_line; do\n"
+    "      cov_n=$((cov_n + 1))\n"
+    f'      [ "$cov_n" -le 12 ] || {{ echo "      ... more in {LOG[1:-1]}"; break; }}\n'
+    '      echo "      $cov_line"\n'
+    f"    done <{LOG}\n"
+    "  fi"
 )
 
 
@@ -284,7 +290,8 @@ def verify_problems(verify):
     for w in wanted:
         if idx[w] < 0:
             problems.append(f"verify.sh full-run block lacks `{w.strip()}`")
-    if SHOW_LINE not in block or (wanted[1] in block and block.index(SHOW_LINE) < block.index(wanted[1])):
+    shown = "\n".join(block)
+    if SHOW_LINE not in shown or (wanted[1] in block and shown.index(SHOW_LINE) < shown.index(wanted[1])):
         problems.append("verify.sh does not show the uncovered lines after the coverage impact step")
     coverage = "  step coverage gradle koverVerify -x :core:domain:pitest"
     if coverage in block and all(i >= 0 for i in idx.values()) and not (block.index(coverage) < idx[wanted[0]] < idx[wanted[1]]):
@@ -325,8 +332,9 @@ def ci_problems(text):
 
 class ShowLine(unittest.TestCase):
     def shown(self, log_text):
-        lines = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8").splitlines()
-        line = next(ln for ln in lines if ln.lstrip().startswith("grep") and "uncovered changed lines" in ln)
+        text = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8")
+        m = re.search(r"^  if verify_run grep -qE 'uncovered changed lines.*?^  fi$", text, re.S | re.M)
+        line = 'verify_run() { "$@"; }\n' + m.group(0)
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "coverage-impact.log").write_text(log_text)
             r = subprocess.run(["bash", "-c", line], env={"LOG_DIR": tmp, "PATH": "/usr/bin:/bin"}, capture_output=True, text=True)
@@ -374,7 +382,8 @@ class Wiring(unittest.TestCase):
             (show + "\n", ""),
             (show, show.replace("uncovered changed lines", "- ")),
             (show, show.replace("|no coverage data", "")),
-            (show, show.replace(f"exit 1 }}' {LOG} || echo", f"exit 1 }}' {LOG} && echo")),
+            (show, show.replace('-le 12 ] ||', '-le 12 ] &&')),
+            (show, show.replace("-le 12 ]", "-le 99 ]")),
             (impact + show + "\n", show + "\n" + impact),
         ]
         for old, new in cases:
