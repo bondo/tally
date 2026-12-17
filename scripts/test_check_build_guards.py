@@ -1123,6 +1123,11 @@ class Conventions(unittest.TestCase):
             "val fields = 1\nval f = Project::class.java.fields",  # a local fields does not allow the member
             "val fields = 1\nval f = Project::class.java.run { this.fields }",
             "val fields = 1\nval f = Project::class.java.run { declaredFields }",
+            # R1-01 of PR 998: a local `fields` must not switch the bare-fields deny off for the whole file.
+            "val fields = 1\nval f = Project::class.java.run { fields }",
+            "var fields = 1\nval f = with(Project::class.java) { fields.size }",
+            'val fields = "a|b".split(\'|\')\nval first = fields[0]',
+            "val `fields` = 1\nval n = `fields`",
         ):
             with self.subTest(code=code):
                 found = self.problems({"build.gradle.kts": code + "\n"})
@@ -1130,11 +1135,8 @@ class Conventions(unittest.TestCase):
                 for line in found:
                     self.assertRegex(line, r"^build\.gradle\.kts:\d+: reaches other projects")
 
-    def test_a_local_fields_variable_and_lookalike_names_pass(self):
+    def test_lookalike_names_comments_and_strings_pass(self):
         for code in (
-            "val fields = \"a|b\".split('|')\nval first = fields[0]\n",
-            "var fields = listOf(1)\nfields = fields + 2\nval n = fields.size\n",
-            "val `fields` = listOf(1)\nval n = `fields`.size\n",
             "val myfields = 1\nval fieldsOf = 2\nval declaredFieldsCount = 3\nval x = myfields + fieldsOf\n",
             "val s = \"fields declaredFields groovy.lang org.gradle.internal invokeMethod0\"\n",
             "// fields declaredFields org.gradle.internal groovy.lang\nval ok = 1\n",
@@ -1287,7 +1289,7 @@ class Conventions(unittest.TestCase):
             "dependencies { testImplementation(libs.kotest.property) }\n"
             "val op = objects.property(String::class.java)\nval props = java.util.Properties()\nval home = System.getProperty(\"user.home\")\n"
             "/* a /* nested */ comment */ val own = project.name\nval `my name` = 1\n"
-            "val fields = \"a|b\".split('|')\nval (name, other) = fields\nval first = fields[0]\n"
+            "val parts = \"a|b\".split('|')\nval (name, other) = parts\nval first = parts[0]\n"
             "val d2 = dependencies.project(mapOf(\"path\" to \":x\"))\n"
         )
         groovy = "plugins {\n    id 'com.example'\n}\n"  # a project dependency fails in Groovy (see the Groovy deny cases)
@@ -1379,6 +1381,12 @@ class Conventions(unittest.TestCase):
     def test_the_real_repository_has_five_modules_on_convention_plugins(self):
         self.assertEqual(cbg.convention_problems(ROOT), [])
         self.assertEqual(len(cbg.module_paths(ROOT)), 5)
+
+    def test_the_real_build_files_have_no_bare_fields(self):
+        for path in ("build.gradle.kts", "app/build.gradle.kts", "core/domain/build.gradle.kts", "core/data/build.gradle.kts"):
+            with self.subTest(path=path):
+                text = cbg.strip(cbg.read(ROOT, path), blank_strings=True, templates=True, kotlin=True)
+                self.assertEqual(cbg.BARE_FIELDS.findall(text), [])
 
     def test_the_real_module_build_files_read_the_root_through_isolated_projects(self):
         # M1-84: not vacuous: the module build files and the licensee policy do read root files, through isolated.rootProject.
@@ -1637,6 +1645,32 @@ class KoverFilters(unittest.TestCase):
         commented = self.FILTERS.replace('annotatedBy("dagger.internal.DaggerGenerated")', '// annotatedBy("dagger.internal.DaggerGenerated")')
         self.assertEqual(len(self.problems(commented, self.FILTERS)), 1)
         self.assertEqual(len(self.problems(self.FILTERS, commented)), 1)
+
+    def test_another_reach_of_the_filters_is_flagged(self):
+        # R1-02 of PR 998: only the undotted `filters { }` inside `kover { }` is compared, so any other reach fails.
+        broad = 'annotatedBy("javax.inject.Singleton")'
+        for extra in (
+            "kover {\n    reports.filters { excludes { %s } }\n}\n" % broad,
+            "kover.reports.filters.excludes.%s\n" % broad,
+            "kover.reports.total.filters { excludes { %s } }\n" % broad,
+            "configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> { reports { filters { excludes { %s } } } }\n" % broad,
+            "val f = kover.reports.total.filters\nf.excludes.%s\n" % broad,
+        ):
+            with self.subTest(extra=extra):
+                for root, app in ((self.FILTERS + extra, self.FILTERS), (self.FILTERS, self.FILTERS + extra)):
+                    found = self.problems(root, app)
+                    self.assertEqual(len(found), 1, found)
+                    self.assertIn("another way", found[0])
+
+    def test_the_apps_one_read_of_the_filters_passes_but_not_in_the_root(self):
+        read = (
+            "val koverFilterSets =\n    objects.mapProperty<String, Set<String>>().apply {\n"
+            "        val filters = kover.reports.total.filters\n        put(\"x\", filters.excludes.classes)\n    }\n"
+        )
+        self.assertEqual(self.problems(self.FILTERS, self.FILTERS + read), [])
+        found = self.problems(self.FILTERS + read, self.FILTERS)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("another way", found[0])
 
     def test_a_missing_filters_block_is_flagged(self):
         no_filters = "kover {\n    reports {\n        verify { rule(\"x\") { minBound(80) } }\n    }\n}\n"
