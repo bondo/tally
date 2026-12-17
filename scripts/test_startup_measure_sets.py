@@ -75,7 +75,8 @@ class Env(unittest.TestCase):
         self.clock = Clock()
 
     def pair(self, device, apks=None, runs=4, name="P", **kwargs):
-        return sm.measure_pair(sm.Adb(device), self.emu, apks or {"base": "base.apk", "head": "head.apk"}, PKG, name, runs, self.clock.sleep, self.clock.time, **kwargs)
+        apks = apks or {"base": "base.apk", "head": "head.apk"}
+        return sm.measure_pair(sm.Adb(device), self.emu, apks, PKG, name, runs, self.clock.sleep, self.clock.time, **kwargs)
 
 
 class Alternating(Env):
@@ -175,7 +176,12 @@ class Sets(Env):
 
 class Table(unittest.TestCase):
     def result(self):
-        good = {"counted_runs": 9, "failed_runs": 0, "total_time_ms": {"median": 500, "min": 480, "max": 520}, "fully_drawn_ms": {"median": 800, "min": 700, "max": 900}}
+        good = {
+            "counted_runs": 9,
+            "failed_runs": 0,
+            "total_time_ms": {"median": 500, "min": 480, "max": 520},
+            "fully_drawn_ms": {"median": 800, "min": 700, "max": 900},
+        }
         none = {"counted_runs": 0, "failed_runs": 9, "total_time_ms": None, "fully_drawn_ms": None}
         bad = dict(good, failed_runs=2)
         return {
@@ -183,7 +189,7 @@ class Table(unittest.TestCase):
                 {"set": "P", "apks": {"base": {"apk": "b", "runs": [], "summary": good}, "head": {"apk": "h", "runs": [], "summary": bad}}},
                 {"set": "O", "apks": {"head": {"apk": "h", "runs": [], "summary": none}}},
             ],
-            
+
         }
 
     def test_one_row_per_set_and_apk_with_median_min_max_and_failures(self):
@@ -239,7 +245,8 @@ class Entry(unittest.TestCase):
 
     def test_base_and_head_with_the_table_written(self):
         out, table = self.paths()
-        code, _ = self.main(AltDevice(self.suite), "--apk", "head.apk", "--base-apk", "base.apk", "--sets", "P,O", "--runs", "3", "--out", str(out), "--table", str(table))
+        argv = ["--apk", "head.apk", "--base-apk", "base.apk", "--sets", "P,O", "--runs", "3", "--out", str(out), "--table", str(table)]
+        code, _ = self.main(AltDevice(self.suite), *argv)
         self.assertEqual(code, 0)
         data = json.loads(out.read_text())
         self.assertEqual([s["set"] for s in data["sets"]], ["P", "O"])
@@ -256,7 +263,8 @@ class Entry(unittest.TestCase):
 
     def test_a_failed_set_exits_1_and_writes_no_figures(self):
         out, table = self.paths()
-        code, err = self.main(AltDevice(self.suite, fast_apks=("head.apk",)), "--apk", "head.apk", "--base-apk", "base.apk", "--out", str(out), "--table", str(table))
+        argv = ["--apk", "head.apk", "--base-apk", "base.apk", "--out", str(out), "--table", str(table)]
+        code, err = self.main(AltDevice(self.suite, fast_apks=("head.apk",)), *argv)
         self.assertEqual(code, 1)
         self.assertIn("owner path", err)
         self.assertFalse(out.exists())
