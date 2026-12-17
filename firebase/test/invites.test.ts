@@ -12,7 +12,8 @@ import { countedInvite } from "./model";
 // decided on #280 (M1-O12): a plain member lists the invites they created, the owner all of the
 // household's; delete invite: its creator's or the owner's revoke, any member's cleanup of an
 // expired one; no updates. The joiner's delete is M1-54's (join.test.ts); the owner's cleanup
-// under a tombstone is M1-95's (tombstone.test.ts), so no test here reads or deletes as that owner.
+// under a tombstone is M1-95's and a creator's list and delete of their own there #281's
+// (tombstone.test.ts), so no test here reads or deletes as that owner or lists her own there.
 // Each test seeds its world with rules off; every allow test goes through h.verifiedOnly.
 // No test can isolate these (a scratch mutation pass dropped each condition in turn): on create,
 // hasAll (each key's value has its own check) and `expiresAt is timestamp` (any other type fails the
@@ -300,8 +301,9 @@ describe("Read one invite (get)", () => {
         expect(invite.data()).toMatchObject({ householdName: "Home" });
     });
 
-    // LIVE: under a tombstone the invite keeps the name the soft delete cleared (#281). A code that
-    // does not exist (used, revoked, never made) has no household to check: denied as well.
+    // LIVE: under a tombstone the invite keeps the name the soft delete cleared until its creator or
+    // the owner's cleanup deletes it (#281); its creator lists it, but no get. A code that does not
+    // exist (used, revoked, never made) has no household to check: denied as well.
     test.each<[string, () => h.Db, string]>([
         ["signed out", () => frank.anonymous, code(HOME, "a")],
         ["under a tombstone, by a user in no household", () => frank.verified, code(TOMB, "t")],
@@ -359,7 +361,6 @@ describe("Query invites (list), as the owner decided on #280", () => {
         ["a removed member, the invites he created", () => gus.verified, by(HOME, GUS)],
         ["a user in no household, the household's", () => frank.verified, of(HOME)],
         ["the owner of another household, the household's", () => eve.verified, of(HOME)],
-        ["a plain member of a tombstone, her own", () => erin.verified, by(TOMB, ERIN)],
         [
             "the owner, as a collection-group query",
             () => bob.verified,
@@ -406,7 +407,6 @@ describe("Delete invite: revoke, and the cleanup of expired invites", () => {
         ["a user in no household, an expired invite", () => frank.verified, code(HOME, "x")],
         ["a user in no household, an open invite", () => frank.verified, code(HOME, "a")],
         ["the owner of another household, an open invite", () => eve.verified, code(HOME, "a")],
-        ["its creator, a plain member of a tombstone", () => erin.verified, code(TOMB, "t")],
         ["a plain member of a tombstone, an expired invite", () => erin.verified, code(TOMB, "x")],
         ["signed out, an expired invite", () => alice.anonymous, code(HOME, "x")],
     ])("denied: %s", async (_what, db, c) => {

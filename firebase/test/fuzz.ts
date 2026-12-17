@@ -170,7 +170,7 @@ const READS: m.Request[] = [
     ...LISTS.map((path) => ({ op: "list" as const, path })),
 ];
 // Invite reads: both codes, and lists without a filter, of H1, of carol's and of alice's (removed)
-// in H1, of H2 (#280).
+// in H1, of H2 (#280), and of carol's in H2, her leftover under dan's tombstone (#281).
 const INVITE_READS: m.Request[] = [
     ...[CODE, CODE2].map((code) => ({ op: "get" as const, path: `invites/${code}` })),
     ...Array.of<m.Doc>(
@@ -179,6 +179,7 @@ const INVITE_READS: m.Request[] = [
         { householdId: H1, createdBy: CAROL },
         { householdId: H1, createdBy: ALICE },
         { householdId: H2 },
+        { householdId: H2, createdBy: CAROL },
     ).map((where) => ({ op: "list" as const, path: "invites", where })),
 ];
 
@@ -245,7 +246,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     },
     // By n % 16, carol's invite deleted by: her (0, 7 to 15); the owner (1); dan, a plain member,
     // once it has expired or before (2, 3); alice, not a member, once expired (4); under a
-    // tombstone, carol once expired or the owner (5, 6).
+    // tombstone, carol once expired (her own, #281) or the owner (5, 6).
     "invite: delete": (n) => {
         const v = n % 16;
         const invite = { ...INVITE, expiresAt: [2, 4, 5].includes(v) ? m.T0 : LATER };
