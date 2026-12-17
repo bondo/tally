@@ -258,11 +258,14 @@ risk = "high"             # normal | high (PLAN 9.1 risk:high → high effort, m
 depends_on = ["M1-02", "M0.5-O1"]   # task ids, or "milestone:M0" = all of M0 done, dropped or parked
 issue = 31                # optional; owner tasks: the to-do issue
 pr = 7                    # optional; the PR that delivers it
+risk_class = "B"          # optional; A | B | C, implementer rows only; A is exactly risk "high" (docs/TESTING.md section 3)
 notes = "…"               # optional free text (decisions, follow-ups for a named session)
 ```
 
 `scripts/tasks.py validate` rejects:
 * unknown fields, missing fields and bad enum values
+* a `risk_class` other than A, B or C, on a row that is not an implementer row, class A on a `risk = "normal"` row,
+  or class B or C on a `risk = "high"` row
 * duplicate ids, and ids that don't start with their milestone
 * owner ids on non-owner tasks, and the reverse
 * unknown dependencies, and dependencies on the task's own milestone
