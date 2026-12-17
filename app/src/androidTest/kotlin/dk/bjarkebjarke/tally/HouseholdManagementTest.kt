@@ -285,7 +285,7 @@ class HouseholdManagementTest {
         } catch (e: ComposeTimeoutException) {
             val intents = Intents.getIntents().joinToString { "${it.action} ${it.component?.shortClassName}" }
             throw AssertionError(
-                "No invite was shared. Intents: [$intents]. ${whereTheAppIs()}. ${allRoots()}",
+                "No invite was shared. ${inviteFacts()}\nIntents: [$intents]. ${whereTheAppIs()}. ${allRoots()}",
                 e,
             )
         }
@@ -367,24 +367,62 @@ class HouseholdManagementTest {
 
     /** The server's member docs of the household as uid to role, read as an administrator. */
     private fun roles(): Map<String, String> {
+        val documents = adminGet("households/$householdId/members").optJSONArray("documents") ?: return emptyMap()
+        return (0 until documents.length()).associate {
+            val document = documents.getJSONObject(it)
+            document.getString("name").substringAfterLast('/') to
+                document.getJSONObject("fields").getJSONObject("role").getString("stringValue")
+        }
+    }
+
+    /** The REST read of [path] as an administrator; an empty object for a path with no document. */
+    private fun adminGet(path: String): JSONObject {
         val url =
-            URL(
-                "http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/" +
-                    EmulatorRest.document("households/$householdId/members"),
-            )
+            URL("http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/" + EmulatorRest.document(path))
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.setRequestProperty("Authorization", "Bearer owner")
-            val body = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            val documents = body.optJSONArray("documents") ?: return emptyMap()
-            return (0 until documents.length()).associate {
-                val document = documents.getJSONObject(it)
-                document.getString("name").substringAfterLast('/') to
-                    document.getJSONObject("fields").getJSONObject("role").getString("stringValue")
-            }
+            if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return JSONObject()
+            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
         }
+    }
+
+    /**
+     * The first line of the failure of [invite]: the button's state, the error texts on screen and the server's
+     * invites and cap count for the household, each of which decides a different fix.
+     */
+    private fun inviteFacts(): String {
+        val button = hasTestTag(INVITE_BUTTON_TAG)
+        val clickable = compose.onAllNodes(button and isEnabled()).fetchSemanticsNodes().size
+        val errors =
+            listOf(
+                R.string.household_invite_failed,
+                R.string.household_invite_limit_unknown,
+                R.string.needs_connection,
+                R.string.household_manage_failed,
+                R.string.household_already,
+            ).filter { compose.onAllNodes(hasText(context.getString(it))).fetchSemanticsNodes().isNotEmpty() }
+                .map { context.resources.getResourceEntryName(it) }
+        val invites =
+            adminGet("invites")
+                .optJSONArray("documents")
+                ?.let { documents ->
+                    (0 until documents.length()).map {
+                        documents
+                            .getJSONObject(
+                                it,
+                            ).getString("name")
+                            .substringAfterLast('/')
+                    }
+                }.orEmpty()
+                .filter { it.startsWith("${householdId}_") }
+        val household = adminGet("households/$householdId").optJSONObject("fields")
+        val window = household?.optJSONObject("invitesInWindow")?.optString("integerValue")
+        return "Invite buttons usable: $clickable, errors on screen: $errors, " +
+            "invites on the server: ${invites.size}, " +
+            "invitesInWindow: $window, household doc: ${household != null}."
     }
 
     /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */
