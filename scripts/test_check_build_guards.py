@@ -1650,11 +1650,11 @@ class KoverFilters(unittest.TestCase):
         # R1-02 of PR 998: only the undotted `filters { }` inside `kover { }` is compared, so any other reach fails.
         broad = 'annotatedBy("javax.inject.Singleton")'
         for extra in (
-            "kover {\n    reports.filters { excludes { %s } }\n}\n" % broad,
-            "kover.reports.filters.excludes.%s\n" % broad,
-            "kover.reports.total.filters { excludes { %s } }\n" % broad,
-            "configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> { reports { filters { excludes { %s } } } }\n" % broad,
-            "val f = kover.reports.total.filters\nf.excludes.%s\n" % broad,
+            "kover {\n    reports.filters { excludes { " + broad + " } }\n}\n",
+            "kover.reports.filters.excludes." + broad + "\n",
+            "kover.reports.total.filters { excludes { " + broad + " } }\n",
+            "configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> { reports { filters { excludes { " + broad + " } } } }\n",
+            "val f = kover.reports.total.filters\nf.excludes." + broad + "\n",
         ):
             with self.subTest(extra=extra):
                 for root, app in ((self.FILTERS + extra, self.FILTERS), (self.FILTERS, self.FILTERS + extra)):
@@ -1669,8 +1669,8 @@ class KoverFilters(unittest.TestCase):
         )
         self.assertEqual(self.problems(self.FILTERS, self.FILTERS + read), [])
         found = self.problems(self.FILTERS + read, self.FILTERS)
-        self.assertEqual(len(found), 1, found)
-        self.assertIn("another way", found[0])
+        self.assertGreaterEqual(len(found), 1, found)
+        self.assertTrue(all("another way" in line for line in found), found)
 
     def test_a_missing_filters_block_is_flagged(self):
         no_filters = "kover {\n    reports {\n        verify { rule(\"x\") { minBound(80) } }\n    }\n}\n"

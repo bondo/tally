@@ -385,9 +385,9 @@ val testLicenseeGate =
         doLast {
             val problems = mutableListOf<String>()
             for (line in cases) {
-                val fields = line.split('|')
-                val (name, deps, approved, expected, message) = fields
-                val licensee = fields[5]
+                val parts = line.split('|')
+                val (name, deps, approved, expected, message) = parts
+                val licensee = parts[5]
                 val passes = expected == "pass"
                 val command =
                     mutableListOf(
