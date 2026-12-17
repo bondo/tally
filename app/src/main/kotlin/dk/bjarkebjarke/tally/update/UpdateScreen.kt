@@ -34,6 +34,9 @@ import dk.bjarkebjarke.tally.TallyTheme
 /** The mark above the title (wireframe 41), for tests. */
 const val UPDATE_MARK_TAG = "update_mark"
 
+/** The download icon in the button (wireframe 41), for tests. */
+const val UPDATE_BUTTON_ICON_TAG = "update_button_icon"
+
 /** Tally on Google Play: the store app link, and the web page when no store app handles it (M1-216). */
 const val MARKET_URL = "market://details?id=dk.bjarkebjarke.tally"
 const val PLAY_URL = "https://play.google.com/store/apps/details?id=dk.bjarkebjarke.tally"
