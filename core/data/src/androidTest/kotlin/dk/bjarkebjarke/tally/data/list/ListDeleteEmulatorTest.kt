@@ -108,10 +108,16 @@ class ListDeleteEmulatorTest {
     private suspend fun assertGone(listId: String) {
         mark("assertGone")
         FirebaseEmulator.loadAllowAllRules()
+        mark("allow-all rules loaded")
         try {
-            assertEquals(listOf(false, true), listOf(on.read("lists/$listId").exists(), itemPaths(listId).isEmpty()))
+            val listExists = on.read("lists/$listId").exists()
+            mark("list read")
+            val itemsGone = itemPaths(listId).isEmpty()
+            mark("items read")
+            assertEquals(listOf(false, true), listOf(listExists, itemsGone))
         } finally {
             FirebaseEmulator.restoreProjectRules()
+            mark("project rules restored")
         }
     }
 
