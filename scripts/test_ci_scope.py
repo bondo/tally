@@ -1350,7 +1350,8 @@ def verify_slow_problems(verify):
     for line in SLOW_STEP_LINES:  # the steps keep their own lines, once each (firebase-rules in the SKIP_FIREBASE else branch)
         if len([ln for ln in lines if ln.strip() == line]) != 1:
             problems.append(f"`{line}` is not run exactly once")
-    if not parts[1].startswith('slow_scope=\nverify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope '):
+    want = 'slow_scope=\nverify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope '
+    if not parts[1].startswith(want):
         problems.append("the block does not read the output of `ci_scope.py local-steps`")
     if "$(" in parts[1] or "`" in parts[1]:  # no command substitution once the signal traps are set (R2-01)
         problems.append("the block runs a command substitution")
