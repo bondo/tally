@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -252,6 +254,8 @@ private class FrameSampler(
     private val title: String,
 ) : Choreographer.FrameCallback {
     val samples = CopyOnWriteArrayList<Sample>()
+    private val watched = mutableSetOf<ViewRootForTest>()
+    private val animated = mutableMapOf<ViewRootForTest, Int>()
 
     @Volatile
     private var running = true
@@ -278,17 +282,46 @@ private class FrameSampler(
         val bounds = pane?.boundsInWindow
         if (bounds == null || bounds.height <= 0f) return null
         val origin = IntArray(2).also { root.view.getLocationOnScreen(it) }
-        val inset =
-            ViewCompat
-                .getRootWindowInsets(root.view)
-                ?.getInsets(WindowInsetsCompat.Type.ime())
-                ?.bottom ?: 0
+        val inset = keyboardInset(root)
         return Sample(
             timeMillis,
             Sheet(origin[1] + bounds.top, origin[1] + bounds.bottom),
             inset,
             (origin[1] + root.view.rootView.height - inset).toFloat(),
         )
+    }
+
+    /**
+     * The keyboard's inset as it animates: the window's root insets hold the animation's end state from its first
+     * frame, so the running value comes from a [WindowInsetsAnimationCompat.Callback] on the dialog's decor view (the
+     * subtree mode keeps Compose's own callback below it running).
+     */
+    private fun keyboardInset(root: ViewRootForTest): Int {
+        if (root !in watched) {
+            watched += root
+            ViewCompat.setWindowInsetsAnimationCallback(
+                root.view.rootView,
+                object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    override fun onProgress(
+                        insets: WindowInsetsCompat,
+                        runningAnimations: List<WindowInsetsAnimationCompat>,
+                    ): WindowInsetsCompat {
+                        animated[root] = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                        return insets
+                    }
+
+                    override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                        if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) animated.remove(root)
+                    }
+                },
+            )
+        }
+        return animated[root]
+            ?: ViewCompat
+                .getRootWindowInsets(root.view)
+                ?.getInsets(WindowInsetsCompat.Type.ime())
+                ?.bottom
+            ?: 0
     }
 
     private fun findPane(node: SemanticsNode): SemanticsNode? =
