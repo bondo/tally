@@ -162,7 +162,8 @@ describe("(a) the invite list query on householdId, with M(uid) and LIVE", () =>
         ["no householdId filter", (db) => invites(db).where("createdBy", "==", ALICE)],
         ["no filter", invites],
         ["a household she is no member of", (db) => mine(db, AWAY)],
-        ["a tombstone, her member doc still there", (db) => mine(db, TOMB)],
+        // LIVE: her own invites of the tombstone she may list since #281 (tombstone.test.ts).
+        ["a tombstone, all of it, her member doc still there", (db) => all(db, TOMB)],
         [
             "householdId in two households, one not hers",
             (db) =>
