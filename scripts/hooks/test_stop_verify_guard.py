@@ -5,6 +5,7 @@ import contextlib
 import functools
 import json
 import os
+import random
 import re
 import shutil
 import signal
@@ -20,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 HOOK = os.path.join(HERE, "stop_verify_guard.py")
 VERIFY = os.path.join(ROOT, "scripts", "verify.sh")
+STRESS_RUNS = 30  # random-instant interrupts in test_random_instant_interrupts_are_never_dropped
 SID = "11111111-2222-3333-4444-555555555555"
 ENV_NAMES = ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
 
@@ -91,9 +93,87 @@ def comsubs_after_signal_traps(script):
             if not ln.lstrip().startswith("#") and (re.search(r"\$\((?!\()", ln) or "`" in ln)]
 
 
+SIGNAL_TRAP = re.compile(r"\s*trap '.*' (HUP|INT|TERM)$")
+
+
+def code_lines(script):
+    return [ln for ln in script.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def pre_trap_violations(script):
+    """R1-01: the code lines above the first HUP, INT or TERM trap, which run untrapped, other than `set`, a constant assignment, the EXIT
+    trap and function definitions (a body runs later, when called, so it is skipped). None (fail closed) when there is no such trap."""
+    lines = code_lines(script)
+    first = next((i for i, ln in enumerate(lines) if SIGNAL_TRAP.match(ln)), None)
+    if first is None:
+        return None
+    bad, body = [], False
+    for ln in lines[:first]:
+        if body:
+            body = ln != "}"
+        elif re.fullmatch(r"\w+\(\) \{", ln):
+            body = True
+        elif not (re.match(r"set\b", ln) or re.fullmatch(r"\w+=(?:[\w./:-]*|'[^']*')", ln) or re.fullmatch(r"trap '[^']*' EXIT", ln)):
+            bad.append(ln.strip())
+    return bad
+
+
+RUNNERS = ("verify_run", "step", "step_launch", "step_join")  # verify.sh's own: each runs its command in the background under `wait`
+SHELL_WORDS = frozenset((
+    ":", "[", "[[", "echo", "printf", "read", "local", "return", "exit", "kill", "wait", "trap", "cd", "set", "shift", "case",
+    "esac", "for", "in", "if", "then", "else", "elif", "fi", "while", "until", "do", "done", "break", "continue", "export",
+    "unset", "true", "false", "test",
+))
+
+
+def foreground_violations(script):
+    """R1-02: the code lines under the signal traps (#489 (b): bash 5.2 jobs.c acts on a SIGINT that landed during a foreground child only
+    when it reaps the child, so one landing after the child's cleanup is lost) with a simple command whose first word is not a shell
+    builtin or keyword, an assignment, `command -v`, the step runner's own `"$@"` or one of verify.sh's runners. A variable, a quoted
+    word or a redirect in command position, and a process substitution, are flagged. A command that
+    is not on that list is flagged, whatever it is called. A `( .. ) &` line is a background job, and `gradle() { ./gradlew ..; }` is a
+    function that only runs as a step. None (fail closed) when there is no signal trap."""
+    lines = code_lines(script)
+    first = next((i for i, ln in enumerate(lines) if SIGNAL_TRAP.match(ln)), None)
+    if first is None:
+        return None
+    bad = []
+    for ln in lines[first:]:
+        text = ln.replace('"$@"', "RUNNER_ARGS")  # the step runner's own command word: the one quoted expansion allowed in command position
+        text = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", "''", text)
+        text = re.sub(r"\s#.*$", "", text)
+        text = re.sub(r"\$\(\(.*?\)\)|\$\{[^}]*\}|(\w+=)\([^)]*\)", lambda m: (m.group(1) or "") + "X", text)  # arithmetic, ${..}, arrays
+        if re.match(r"\s*\(.*\)\s*(?:[<>0-9].*)?&\s*$", text) or re.match(r"gradle\(\) \{", text):
+            continue
+        if re.search(r"[<>]\(", text):  # a process substitution runs its command in the foreground
+            bad.append(ln.strip())
+            continue
+        text = re.sub(r"\d*[<>]&\d+|\d*[<>]{1,3}\s*[^\s;&|]+", "", text)  # redirections (`2>&1`, `>f`, `<<<x`): not a command
+        text = re.sub(r"\bcommand -v\b", "command_v", text)  # the only use of `command`: a lookup, not a run
+        for seg in re.split(r"&&|\|\||;;|;|\||&|[{}]|\bthen\b|\bdo\b|\belse\b", text):
+            seg = re.sub(r"^\s*[^\s()]*\)\s*", "", seg)  # a case label
+            seg = re.sub(r"^\s*\w+\(\)\s*", "", seg)  # a function definition
+            words = [w for w in seg.replace("(", " ").replace(")", " ").split() if w != "!"]
+            while words and (words[0] in ("if", "while", "until", "elif") or re.match(r"\w+(\[[^]]*\])?\+?=", words[0])):
+                words.pop(0)
+            if words and words[0] not in SHELL_WORDS and words[0] not in RUNNERS and words[0] not in ("command_v", "RUNNER_ARGS"):
+                bad.append(ln.strip())
+                break
+    return bad
+
+
 def marker_pid(repo):
     (name,) = markers(repo)
     return int(name.split("-")[2].split(".")[0])
+
+
+def exec_done(pid):
+    """True once `pid` runs bash on verify.sh (its command line names it), i.e. the fork's exec is through."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return b"verify.sh" in f.read()
+    except OSError:
+        return False
 
 
 def ended(p):
@@ -301,15 +381,18 @@ class VerifyMarker(HookCase):
                 self.allowed(run_hook(self.repo))
 
     def held_mv(self):
-        """A directory with an `mv` that ignores HUP, INT and TERM, writes `started`, renames only once the test writes `go`, then
-        writes `done`. A signal sent between `started` and `go` lands while verify.sh waits for the marker's rename, and the child
-        then exits normally: as the real mv does when the signal arrives as it exits or between fork and exec (issue 486)."""
+        return self.held("mv")
+
+    def held(self, name):
+        """A directory with a `name` command that ignores HUP, INT and TERM, writes `started`, runs the real command only once the test
+        writes `go`, then writes `done`. A signal sent between `started` and `go` lands while verify.sh waits for that command, and the
+        child then exits normally: as the real mv does when the signal arrives as it exits or between fork and exec (issue 486; #489)."""
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, True)
-        with open(os.path.join(d, "mv"), "w") as f:
+        with open(os.path.join(d, name), "w") as f:
             f.write(f"#!/bin/sh\ntrap '' HUP INT TERM\n: >'{d}/started'\nwhile [ ! -e '{d}/go' ]; do sleep 0.05; done\n"
-                    f"'{shutil.which('mv')}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n")
-        os.chmod(os.path.join(d, "mv"), 0o755)
+                    f"'{shutil.which(name)}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n")
+        os.chmod(os.path.join(d, name), 0o755)
         return d
 
     def assert_stopped_cleanly(self, p, sig):
@@ -417,6 +500,44 @@ class VerifyMarker(HookCase):
                     with contextlib.suppress(FileNotFoundError):
                         os.remove(peer)
 
+    def test_a_signal_during_any_command_verify_sh_starts_before_its_first_step_stops_the_run(self):
+        """#489: a regression net for the commands the run starts before its first step (`git rev-parse`, `mkdir`, `rm`, the `ci_scope.py`
+        scope queries): a signal that lands while one runs, and that the command ignores, still stops the run at once."""
+        self.checkout("sleep 60")
+        for name in ("git", "mkdir", "rm", "python3"):
+            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+                with self.subTest(command=name, sig=sig):
+                    held = self.held(name)
+                    started, go, done = (os.path.join(held, n) for n in ("started", "go", "done"))
+                    p = self.start(path_prefix=held)
+                    try:
+                        self.assertTrue(wait_for(functools.partial(os.path.exists, started)), f"verify.sh never ran {name}")
+                        os.killpg(p.pid, sig)
+                        open(go, "w").close()
+                        self.assertTrue(wait_for(functools.partial(os.path.exists, done)), f"{name} never finished")
+                        self.assert_stopped_cleanly(p, sig)
+                    finally:
+                        self.reset(p)
+
+    def test_random_instant_interrupts_are_never_dropped(self):
+        """#489: SIGINT to the whole group at a random instant of the startup (the window measured at 12 of 4000 runs dropped before the
+        fix). A small sample as a regression net: the held-command test above is the deterministic one."""
+        self.checkout("sleep 60")
+        rng = random.Random(489)
+        for i in range(STRESS_RUNS):
+            with self.subTest(run=i):
+                p = self.start()
+                try:
+                    # Signal only once bash has exec'd: a signal sent to the forked child before its exec is lost to the test harness.
+                    self.assertTrue(wait_for(functools.partial(exec_done, p.pid)), "verify.sh never started")
+                    time.sleep(rng.uniform(0, 0.15))
+                    os.killpg(p.pid, signal.SIGINT)
+                    self.assertTrue(wait_for(functools.partial(ended, p), 15), f"run {i}: verify.sh kept running after SIGINT")
+                    self.assertEqual(p.returncode, -signal.SIGINT)
+                    self.assertEqual(markers(self.repo), [])
+                finally:
+                    self.reset(p)
+
     def test_a_run_without_a_session_id_does_not_block(self):
         self.checkout("sleep 60")
         self.start(session=None)
@@ -434,6 +555,75 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
     def test_verify_sh_runs_none_under_its_traps(self):
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(comsubs_after_signal_traps(f.read()), [], "None: verify.sh has no signal trap line to scan from")
+
+    @staticmethod
+    def code(script):
+        return [ln for ln in script.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+
+    def test_the_signal_traps_are_set_before_anything_else_runs(self):
+        """#489 (a): the `cd`, the git directory and the clock read ran before the traps (an untrapped startup window). Now the traps come
+        before the first `cd`, so the substitution scan above covers the whole script."""
+        with open(VERIFY, encoding="utf-8") as f:
+            lines = self.code(f.read())
+        trapped = [i for i, ln in enumerate(lines) if re.match(r"\s*trap '.*' (HUP|INT|TERM)$", ln)]
+        first_cd = next(i for i, ln in enumerate(lines) if re.match(r"\s*(if \[\[.*\]\]; then )?cd\b", ln))
+        self.assertEqual(len(trapped), 3, "the HUP, INT and TERM traps")
+        self.assertLess(max(trapped), first_cd)
+
+    def foreground_commands(self, script):
+        return foreground_violations(script)
+
+    def test_verify_sh_runs_no_bare_external_command_under_its_traps(self):
+        with open(VERIFY, encoding="utf-8") as f:
+            self.assertEqual(self.foreground_commands(f.read()), [])
+
+    def test_the_foreground_check_flags_a_bare_command_and_allows_the_runners(self):
+        traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
+        for line in ("mkdir -p x", "x=1 && rm -f y", "if python3 -I a.py; then", "[ -z a ] || mv a b", "ps -A >o", "grep -v a f >g",
+                     "{ grep a f || tail -25 f; } | head -25", "x=1 && { sed -n 1p f | sed s/a/b/; }"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
+        for line in ("verify_run mkdir -p x", "step a python3 -I a.py", 'printf "%s" "rm -f x"', "echo 'a && mv b c'", ": >\"$log.time\""):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
+
+    def test_the_foreground_check_fails_closed_on_any_command_it_does_not_know(self):
+        """R1-02: not a denylist. Anything that is not a shell builtin, keyword, assignment or one of verify.sh's runners is flagged."""
+        traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
+        for line in ("gradle assemble", "./gradlew -q build", "./scripts/screenshots.sh verify", "bash -c 'x'", "npm test", "java -version",
+                     "cp a b", "ls x", "touch f", "x=1; env FOO=1 true", "if gradle x; then", "[ -n a ] && ./scripts/x.sh"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
+        # R2-02: a builtin or a word that runs another command, a variable or redirect in command position, a process substitution
+        for line in ("command git status", "command mkdir x", "$GIT status", '"$GIT" status', ">f git status", "2>f git status",
+                     "mapfile -t a < <(git ls-files)", "read -r x < <(git rev-parse HEAD)", "exec git status", "eval git status", "source x.sh",
+                     ". x.sh"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
+        self.assertEqual(self.foreground_commands(traps + "if command -v nix >/dev/null 2>&1; then\n"), [])
+        for line in ("gradle() { ./gradlew -q --console=plain \"$@\"; }", "local a=1", "x=$((y + 1))", "case \"$x\" in", "  *) y=1 ;;",
+                     "while IFS= read -r l; do", "done <f", "wait $!", "( trap - INT QUIT; exec mv a b ) &", "kill -s INT $$", "fi"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
+
+    def test_nothing_runs_above_the_traps_but_assignments_functions_and_the_exit_trap(self):
+        """R1-01: the region above the first HUP, INT or TERM trap is untrapped. Every line there must be `set`, a constant assignment, a
+        function definition (its body runs later) or the EXIT trap, so a `$(git ..)` or a bare `mkdir` above the traps is flagged."""
+        good = ("set -uo pipefail\nVERIFY_MARKER=\nverify_on_signal() {\n  table=$(ps -A)\n  rm -f x\n}\ntrap 'rm -f m' EXIT\n"
+                "trap 'f HUP' HUP\n")
+        self.assertEqual(pre_trap_violations(good), [])
+        for line in ('verify_git_dir=$(git rev-parse --absolute-git-dir)', 'mkdir -p "${TMPDIR:-/tmp}/tally-verify"', "x=`date`", "cd ..",
+                     "printf -v t '%(%s)T' -1", "x=$y", "[ -z a ] || exit 1", "git status", "echo hi",
+                     # R2-01: more than an assignment on the line
+                     "x=1 git rev-parse --absolute-git-dir", "x=1; git rev-parse --absolute-git-dir", "x=a && mkdir b", "x=a | git status",
+                     "x=a & git status", "x='a' git status"):
+            with self.subTest(line=line):
+                self.assertEqual(pre_trap_violations(good.replace("VERIFY_MARKER=\n", "VERIFY_MARKER=\n" + line + "\n")), [line])
+        self.assertIsNone(pre_trap_violations("set -u\n"), "None: no signal trap to end the region (fails closed)")
+
+    def test_verify_sh_runs_nothing_above_its_traps(self):
+        with open(VERIFY, encoding="utf-8") as f:
+            self.assertEqual(pre_trap_violations(f.read()), [])
 
     def test_the_check_finds_the_traps_in_any_form(self):
         """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
