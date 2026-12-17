@@ -587,7 +587,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | blocked | M2-44 | implementer |  |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | done | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
 | M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | blocked | M2-44, M2-31 | implementer |  |
-| M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | ready | M2-50, M2-50.4, M2-50.2 | implementer |  |
+| M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | in progress | M2-50, M2-50.4, M2-50.2 | implementer | [#1044](https://github.com/bondo/tally/issues/1044) |
 | M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | blocked | M2-64, M2-30.1, M2-32 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | done | M2-31, M2-50.3 | implementer |  |
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | in progress | M2-O1, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-28 | implementer | [#1038](https://github.com/bondo/tally/issues/1038) |
@@ -676,7 +676,7 @@ flowchart LR
     n8["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
     n9["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n10["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n11["M2-64 Process death and rotation 1: a device … (ready)"]:::ready
+    n11["M2-64 Process death and rotation 1: a device … (in progress)"]:::progress
     n12["M2-65 Process death and rotation 2: create li… (blocked)"]:::blocked
     n13["M2-37 Privacy text en/da and the stories wor… (in progress)"]:::progress
     n14["M2-43.1 Startup measurement 3c: scripts/start… (ready)"]:::ready
