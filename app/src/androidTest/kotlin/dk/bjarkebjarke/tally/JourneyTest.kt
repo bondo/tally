@@ -109,7 +109,7 @@ class JourneyTest {
         steps.signIn(emailB, PASSWORD)
         steps.awaitName(COLLECTION)
         compose.onNodeWithText(context.getString(R.string.lists_shared_by, NAME_A)).assertExists()
-        compose.onNodeWithText(context.getString(R.string.lists_progress, 1, 1)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.lists_progress, 2, 2)).assertExists()
         // Private by default (VIS-01): A's plain list is not on B's Lists screen.
         compose.onNodeWithText(PLAIN).assertDoesNotExist()
         steps.openList(COLLECTION)
