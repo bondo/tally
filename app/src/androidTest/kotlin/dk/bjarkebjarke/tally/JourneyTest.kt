@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasText
@@ -115,7 +116,7 @@ class JourneyTest {
         steps.openList(COLLECTION)
         steps.awaitName(ITEM_COLLECTION)
         compose.onNodeWithText(RELEASE_YEAR.toString()).assertExists()
-        steps.haveBox(ITEM_COLLECTION).assertIsOn()
+        steps.haveBox(ITEM_COLLECTION).assertIsOff()
         steps.backToListsFromList()
         steps.signOutFromAccount()
     }
