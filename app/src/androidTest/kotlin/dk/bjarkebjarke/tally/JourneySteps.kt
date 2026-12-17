@@ -8,9 +8,11 @@ import android.net.Uri
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -163,6 +165,11 @@ class JourneySteps(
     /** ITEM-04: ticks the item's I have it box on the open list. */
     fun tickHave(name: String) {
         haveBox(name).assertIsOff().performClick()
+        // The checked state comes back through the Firestore listener, which Compose does not idle for (R1-01).
+        val label = context.getString(R.string.open_list_have_it, name)
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasContentDescription(label) and isOn()).fetchSemanticsNodes().isNotEmpty()
+        }
         haveBox(name).assertIsOn()
     }
 
