@@ -327,9 +327,13 @@ class Allowed(HookCase):
 class VerifyMarker(HookCase):
     """The real scripts/verify.sh, copied into a scratch checkout whose guards step is a stub; every later step fails fast."""
 
-    def checkout(self, guards):
+    def checkout(self, guards, verify_text=None):
         os.makedirs(os.path.join(self.repo, "scripts"))
-        shutil.copy(VERIFY, os.path.join(self.repo, "scripts", "verify.sh"))
+        if verify_text is None:
+            shutil.copy(VERIFY, os.path.join(self.repo, "scripts", "verify.sh"))
+        else:
+            with open(os.path.join(self.repo, "scripts", "verify.sh"), "w", encoding="utf-8") as f:
+                f.write(verify_text)
         with open(os.path.join(self.repo, "scripts", "guards.sh"), "w") as f:
             f.write("#!/usr/bin/env bash\n" + guards + "\n")
         os.chmod(os.path.join(self.repo, "scripts", "guards.sh"), 0o755)
@@ -502,24 +506,47 @@ class VerifyMarker(HookCase):
                     with contextlib.suppress(FileNotFoundError):
                         os.remove(peer)
 
+    def held_startup_run(self, name, sig, wait_seconds=10):
+        """Holds the startup command `name` (it ignores the signal until the test writes `go`), signals the run's group, and returns
+        whether the run had ended while the command was still held. Then lets the command finish and checks the run stopped cleanly."""
+        held = self.held(name)
+        started, go, done = (os.path.join(held, n) for n in ("started", "go", "done"))
+        p = self.start(path_prefix=held)
+        try:
+            self.assertTrue(wait_for(functools.partial(os.path.exists, started)), f"verify.sh never ran {name}")
+            os.killpg(p.pid, sig)
+            ended_early = wait_for(functools.partial(ended, p), wait_seconds)
+            open(go, "w").close()
+            self.assertTrue(wait_for(functools.partial(os.path.exists, done)), f"{name} never finished")
+            self.assert_stopped_cleanly(p, sig)
+            return ended_early
+        finally:
+            self.reset(p)
+
     def test_a_signal_during_any_command_verify_sh_starts_before_its_first_step_stops_the_run(self):
-        """#489: a regression net for the commands the run starts before its first step (`git rev-parse`, `mkdir`, `rm`, the `ci_scope.py`
-        scope queries): a signal that lands while one runs, and that the command ignores, still stops the run at once."""
+        """#489: the commands the run starts before its first step (`git rev-parse`, `mkdir`, `rm`, the `ci_scope.py` scope queries) run
+        in the background under `wait`: a signal that lands while one runs, and that the command ignores, ends the run at once, while
+        the command is still held (R1-05). The startup `rm` is also the handler's, which waits for it, so only the end state counts."""
         self.checkout("sleep 60")
         for name in ("git", "mkdir", "rm", "python3"):
             for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
                 with self.subTest(command=name, sig=sig):
-                    held = self.held(name)
-                    started, go, done = (os.path.join(held, n) for n in ("started", "go", "done"))
-                    p = self.start(path_prefix=held)
-                    try:
-                        self.assertTrue(wait_for(functools.partial(os.path.exists, started)), f"verify.sh never ran {name}")
-                        os.killpg(p.pid, sig)
-                        open(go, "w").close()
-                        self.assertTrue(wait_for(functools.partial(os.path.exists, done)), f"{name} never finished")
-                        self.assert_stopped_cleanly(p, sig)
-                    finally:
-                        self.reset(p)
+                    ended_early = self.held_startup_run(name, sig)
+                    if name != "rm":
+                        self.assertTrue(ended_early, f"verify.sh waited for {name} to finish before it stopped")
+
+    def test_the_held_command_test_notices_a_startup_command_in_the_foreground(self):
+        """R1-05: with `verify_run` taken off the startup commands, a held command keeps the run alive until it finishes, so the test
+        above would fail."""
+        with open(VERIFY, encoding="utf-8") as f:
+            text = f.read()
+        for name, call in (("git", "verify_run git rev-parse"), ("mkdir", "verify_run mkdir -p"), ("python3", "verify_run python3 -I scripts/ci_scope.py")):
+            with self.subTest(command=name):
+                self.assertIn(call, text)
+                self.repo = git_repo()
+                self.addCleanup(shutil.rmtree, self.repo, True)
+                self.checkout("sleep 60", verify_text=text.replace(call, call.removeprefix("verify_run "), 1))
+                self.assertFalse(self.held_startup_run(name, signal.SIGINT, wait_seconds=3), f"the run ended before the foreground {name} did")
 
     def test_random_instant_interrupts_are_never_dropped(self):
         """#489: SIGINT to the whole group at a random instant of the startup (the window measured at 12 of 4000 runs dropped before the
@@ -626,6 +653,25 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
     def test_verify_sh_runs_nothing_above_its_traps(self):
         with open(VERIFY, encoding="utf-8") as f:
             self.assertEqual(pre_trap_violations(f.read()), [])
+
+    BASH_4 = re.compile(r"%\([^)]*\)T|\$\{[^}]*(?:,,|\^\^)|\bdeclare\s+-A|\bmapfile\b|\breadarray\b|&>>|\|&|\bcoproc\b|\bwait\s+-n\b|;;&|;&")
+
+    def bash_4_constructs(self, script):
+        return [ln.strip() for ln in code_lines(script) if self.BASH_4.search(ln)]
+
+    def test_verify_sh_uses_nothing_newer_than_bash_3_2(self):
+        """R1-06: /bin/bash on macOS is 3.2, which verify.sh runs on there. `printf '%(%s)T'` (bash 4.2) left the marker's `started=` empty,
+        and the Stop hook then ignored the run."""
+        with open(VERIFY, encoding="utf-8") as f:
+            self.assertEqual(self.bash_4_constructs(f.read()), [])
+
+    def test_the_bash_3_2_check_flags_what_bash_3_2_lacks(self):
+        for line in ("printf -v t '%(%s)T' -1", "declare -A m", "mapfile -t a < f", "x=${y,,}", "x=${y^^}", "a |& b", "a &>> f", "wait -n", "coproc x { y; }"):
+            with self.subTest(line=line):
+                self.assertEqual(self.bash_4_constructs(line + "\n"), [line])
+        for line in ("date +%s", "printf '%s' 1", "x=${y%$'\\n'}", "read -r -d '' x", "wait $!", "echo \"$((SECONDS - 1))\""):
+            with self.subTest(line=line):
+                self.assertEqual(self.bash_4_constructs(line + "\n"), [])
 
     def test_the_check_finds_the_traps_in_any_form(self):
         """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
