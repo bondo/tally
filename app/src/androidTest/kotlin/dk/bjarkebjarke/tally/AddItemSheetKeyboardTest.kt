@@ -12,21 +12,28 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE
 import androidx.core.view.WindowInsetsCompat
@@ -111,11 +118,13 @@ class AddItemSheetKeyboardTest {
     @Test
     fun theSheetRisesOnceWithTheKeyboardAndIsNeverCoveredByIt() {
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            val warm = mutableStateOf(false)
             scenario.onActivity { activity ->
                 activity.enableEdgeToEdge()
-                activity.setContent { Host() }
+                activity.setContent { Host(warm.value) }
             }
             instrumentation.waitForIdleSync()
+            warmUpKeyboard(scenario, warm)
             val title = context.getString(R.string.item_sheet_add_title)
             val sampler = FrameSampler(roots, title)
             instrumentation.runOnMainSync { Choreographer.getInstance().postFrameCallback(sampler) }
@@ -152,8 +161,9 @@ class AddItemSheetKeyboardTest {
     }
 
     private fun fullTrace(all: List<Sample>): String {
-        val first = all.first { it.sheet != null && it.keyboardInset > 0 }.timeMillis
-        return all.filter { it.sheet != null && it.keyboardInset > 0 }.take(20).joinToString(" ") {
+        val shown = all.filter { it.sheet != null }
+        val first = shown.first().timeMillis
+        return shown.take(20).joinToString(" ") {
             "${it.timeMillis - first}:${it.sheet!!.top.toInt()}/${it.sheet.bottom.toInt()}/${it.keyboardInset}"
         }
     }
@@ -194,6 +204,49 @@ class AddItemSheetKeyboardTest {
         }
         return false
     }
+
+    /**
+     * A cold keyboard process takes over half a second to start on the CI emulator, after the 300 ms slide has ended,
+     * so the two would never overlap and the test could not tell the sheets of #958 from the fixed one. Showing and
+     * hiding the keyboard once on a focused field first starts it, so it shows within a frame or two of the focus.
+     */
+    private fun warmUpKeyboard(
+        scenario: ActivityScenario<ComponentActivity>,
+        warm: MutableState<Boolean>,
+    ) {
+        scenario.onActivity { warm.value = true }
+        awaitHostKeyboard(scenario) { it > 0 }
+        scenario.onActivity { activity ->
+            WindowCompat
+                .getInsetsController(
+                    activity.window,
+                    activity.window.decorView,
+                ).hide(WindowInsetsCompat.Type.ime())
+            warm.value = false
+        }
+        awaitHostKeyboard(scenario) { it == 0 }
+        Thread.sleep(WARM_DOWN_MILLIS)
+    }
+
+    private fun awaitHostKeyboard(
+        scenario: ActivityScenario<ComponentActivity>,
+        until: (Int) -> Boolean,
+    ) {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
+        var inset = -1
+        while (SystemClock.uptimeMillis() < deadline) {
+            scenario.onActivity { inset = hostKeyboardInset(it) }
+            if (until(inset)) return
+            Thread.sleep(POLL_MILLIS)
+        }
+        throw AssertionError("the warm-up keyboard did not reach the wanted state, inset $inset (precondition)")
+    }
+
+    private fun hostKeyboardInset(activity: ComponentActivity): Int =
+        ViewCompat
+            .getRootWindowInsets(activity.window.decorView)
+            ?.getInsets(WindowInsetsCompat.Type.ime())
+            ?.bottom ?: 0
 
     private fun isSettled(tail: List<Sample>): Boolean =
         tail.all { it.sheet != null && it.keyboardInset > 0 } &&
@@ -239,6 +292,7 @@ class AddItemSheetKeyboardTest {
         const val POLL_MILLIS = 50L
         const val TIMEOUT_MILLIS = 15_000L
         const val TAP_MILLIS = 50L
+        const val WARM_DOWN_MILLIS = 1_000L
         const val TRACE_FRAMES = 40
     }
 }
@@ -345,13 +399,21 @@ private class FrameSampler(
 }
 
 @Composable
-private fun Host() {
+private fun Host(warm: Boolean) {
     var open by remember { mutableStateOf(false) }
     TallyTheme(false) {
         Box(
             Modifier.fillMaxSize().clickable { open = true },
             Alignment.Center,
         ) { Text(stringResource(R.string.open_list_add_item)) }
+        if (warm) {
+            val focus = remember { FocusRequester() }
+            BasicTextField("", {}, Modifier.focusRequester(focus))
+            LaunchedEffect(Unit) {
+                withFrameNanos {} // the field is attached after the first frame
+                focus.requestFocus()
+            }
+        }
         if (open) {
             AddItemSheet(
                 AddItemSheetState(
