@@ -113,7 +113,7 @@ def pre_trap_violations(script):
             body = ln != "}"
         elif re.fullmatch(r"\w+\(\) \{", ln):
             body = True
-        elif not (re.match(r"set\b", ln) or re.fullmatch(r"\w+=[^$`()]*", ln) or re.fullmatch(r"trap '[^']*' EXIT", ln)):
+        elif not (re.match(r"set\b", ln) or re.fullmatch(r"\w+=(?:[\w./:-]*|'[^']*')", ln) or re.fullmatch(r"trap '[^']*' EXIT", ln)):
             bad.append(ln.strip())
     return bad
 
@@ -122,14 +122,15 @@ RUNNERS = ("verify_run", "step", "step_launch", "step_join")  # verify.sh's own:
 SHELL_WORDS = frozenset((
     ":", "[", "[[", "echo", "printf", "read", "local", "return", "exit", "kill", "wait", "trap", "cd", "set", "shift", "case",
     "esac", "for", "in", "if", "then", "else", "elif", "fi", "while", "until", "do", "done", "break", "continue", "export",
-    "unset", "true", "false", "command", "mapfile", "test",
+    "unset", "true", "false", "test",
 ))
 
 
 def foreground_violations(script):
     """R1-02: the code lines under the signal traps (#489 (b): bash 5.2 jobs.c acts on a SIGINT that landed during a foreground child only
     when it reaps the child, so one landing after the child's cleanup is lost) with a simple command whose first word is not a shell
-    builtin or keyword, an assignment, a quoted or expanded word (the step runner's `"$@"`) or one of verify.sh's runners. A command that
+    builtin or keyword, an assignment, `command -v`, the step runner's own `"$@"` or one of verify.sh's runners. A variable, a quoted
+    word or a redirect in command position, and a process substitution, are flagged. A command that
     is not on that list is flagged, whatever it is called. A `( .. ) &` line is a background job, and `gradle() { ./gradlew ..; }` is a
     function that only runs as a step. None (fail closed) when there is no signal trap."""
     lines = code_lines(script)
@@ -138,18 +139,24 @@ def foreground_violations(script):
         return None
     bad = []
     for ln in lines[first:]:
-        text = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", "''", ln)
+        text = ln.replace('"$@"', "RUNNER_ARGS")  # the step runner's own command word: the one quoted expansion allowed in command position
+        text = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", "''", text)
         text = re.sub(r"\s#.*$", "", text)
         text = re.sub(r"\$\(\(.*?\)\)|\$\{[^}]*\}|(\w+=)\([^)]*\)", lambda m: (m.group(1) or "") + "X", text)  # arithmetic, ${..}, arrays
         if re.match(r"\s*\(.*\)\s*(?:[<>0-9].*)?&\s*$", text) or re.match(r"gradle\(\) \{", text):
             continue
+        if re.search(r"[<>]\(", text):  # a process substitution runs its command in the foreground
+            bad.append(ln.strip())
+            continue
+        text = re.sub(r"\d*[<>]&\d+|\d*[<>]{1,3}\s*[^\s;&|]+", "", text)  # redirections (`2>&1`, `>f`, `<<<x`): not a command
+        text = re.sub(r"\bcommand -v\b", "command_v", text)  # the only use of `command`: a lookup, not a run
         for seg in re.split(r"&&|\|\||;;|;|\||&|[{}]|\bthen\b|\bdo\b|\belse\b", text):
             seg = re.sub(r"^\s*[^\s()]*\)\s*", "", seg)  # a case label
             seg = re.sub(r"^\s*\w+\(\)\s*", "", seg)  # a function definition
             words = [w for w in seg.replace("(", " ").replace(")", " ").split() if w != "!"]
             while words and (words[0] in ("if", "while", "until", "elif") or re.match(r"\w+(\[[^]]*\])?\+?=", words[0])):
                 words.pop(0)
-            if words and words[0] not in SHELL_WORDS and words[0] not in RUNNERS and not re.match(r"[\x27$<>0-9]", words[0]):
+            if words and words[0] not in SHELL_WORDS and words[0] not in RUNNERS and words[0] not in ("command_v", "RUNNER_ARGS"):
                 bad.append(ln.strip())
                 break
     return bad
