@@ -26,7 +26,7 @@ OFFSETS = {"base.apk": 0, "head.apk": -200}  # the head is 200 ms faster than th
 class AltDevice(FakeDevice):
     """Constant figures per installed APK."""
 
-    def __init__(self, suite=None, fast_apks=(), break_on_airplane=False, **kwargs):
+    def __init__(self, suite=None, fast_apks=(), keeps_marker_apks=(), airplane_refused=False, break_on_airplane=False, **kwargs):
         super().__init__(suite, **kwargs)
         self.installed = None
         self.installs = []
@@ -36,6 +36,8 @@ class AltDevice(FakeDevice):
         self.fast_apks = set(fast_apks)
         self.failed_installs = set()
         self.break_on_airplane = break_on_airplane
+        self.keeps_marker_apks = set(keeps_marker_apks)
+        self.airplane_refused = airplane_refused
         self.fail_runs = {}  # apk -> set of per-apk run indexes without a Fully drawn line
 
     def __call__(self, args):
@@ -54,6 +56,9 @@ class AltDevice(FakeDevice):
             self.calls.append(list(args))
             self.airplane = args[-1] == "enable"
             self.airplane_calls.append(args[-1])
+            if self.airplane_refused and args[-1] == "enable":
+                self.airplane_calls[-1] = "enable"
+                return 1, "Error: unknown command"
             if self.break_on_airplane and self.airplane:
                 self.owner_path = False  # the fake app loses its home screen offline
             return 0, ""
@@ -64,6 +69,11 @@ class AltDevice(FakeDevice):
             index = self.starts_by_apk[:-1].count(self.installed)
             if index in self.fail_runs.get(self.installed, ()):
                 self.missing.add(self.starts)
+        if "am start" in joined and "-W" in args and self.installed in self.keeps_marker_apks:
+            saved = {k: v for k, v in self.suite.docs.items() if "/removed/" in k}
+            out = super().__call__(args)
+            self.suite.docs.update(saved)  # shows home, but its marker work never ran
+            return out
         return super().__call__(args)
 
 
@@ -102,6 +112,18 @@ class Alternating(Env):
         self.assertIn("head", str(ctx.exception))
         self.assertIn("owner path", str(ctx.exception))
 
+    def test_a_head_that_shows_home_but_skips_the_marker_work_fails_the_set(self):
+        device = AltDevice(self.suite, keeps_marker_apks=("head.apk",))
+        with self.assertRaises(sm.SetFailed) as ctx:
+            self.pair(device)
+        self.assertIn("head", str(ctx.exception))
+        self.assertIn("marker", str(ctx.exception))
+
+    def test_a_base_that_skips_the_marker_work_fails_the_set_too(self):
+        with self.assertRaises(sm.SetFailed) as ctx:
+            self.pair(AltDevice(self.suite, keeps_marker_apks=("base.apk",)))
+        self.assertIn("base", str(ctx.exception))
+
     def test_a_marker_reseeded_before_each_warm_up(self):
         self.pair(AltDevice(self.suite))
         puts = [p for method, p, _, _ in self.suite.requests if method == "PATCH" and "/removed/" in p]
@@ -127,6 +149,19 @@ class Alternating(Env):
 
 
 class Offline(Env):
+    def test_the_marker_is_not_checked_offline_so_the_same_device_passes_set_o(self):
+        device = AltDevice(self.suite, keeps_marker_apks=("head.apk",), cold_start_deletes=False)
+        result = self.pair(device, apks={"head": "head.apk"}, name="O", offline=True)
+        self.assertEqual(result["apks"]["head"]["summary"]["counted_runs"], 3)
+
+    def test_a_refused_airplane_command_fails_the_set_instead_of_measuring_online(self):
+        device = AltDevice(self.suite, airplane_refused=True, cold_start_deletes=False)
+        with self.assertRaises(sm.SetFailed) as ctx:
+            self.pair(device, apks={"head": "head.apk"}, name="O", offline=True)
+        self.assertIn("airplane", str(ctx.exception))
+        self.assertIn("disable", device.airplane_calls)  # still put back
+        self.assertEqual(device.starts_by_apk, [])  # no run was measured
+
     def test_airplane_mode_is_on_for_the_runs_and_off_after(self):
         device = AltDevice(self.suite, cold_start_deletes=False)  # offline, no cold start can delete the marker
         result = self.pair(device, apks={"head": "head.apk"}, name="O", offline=True)
@@ -212,6 +247,10 @@ class Cli(unittest.TestCase):
 
     def test_sets_are_a_comma_list(self):
         self.assertEqual(sm.parse_args(["--apk", "h", "--sets", "O,P"]).sets, ["O", "P"])
+
+    def test_a_repeated_set_is_refused(self):
+        with self.assertRaises(SystemExit):
+            sm.parse_args(["--apk", "h", "--sets", "P,P"])
 
     def test_an_unknown_set_is_refused(self):
         with self.assertRaises(SystemExit):
