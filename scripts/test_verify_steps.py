@@ -42,6 +42,14 @@ def runner_block():
     return m.group(1)
 
 
+def verify_run_function():
+    """verify.sh's `verify_run` (an external command in the background under `wait`, #489), which the step runner's failure path uses."""
+    m = re.search(r"^verify_run\(\) \{\n.*?^\}$", VERIFY.read_text(encoding="utf-8"), re.S | re.M)
+    if not m:
+        raise AssertionError("scripts/verify.sh has no verify_run function")
+    return m.group(0) + "\n"
+
+
 class PidAlive(unittest.TestCase):
     """pid_alive reads /proc/<pid>/stat; a process can be reaped between the directory check and the read (M1-181)."""
 
@@ -86,7 +94,7 @@ class RunnerCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        Path(self.tmp, "runner.sh").write_text(runner_block(), encoding="utf-8")
+        Path(self.tmp, "runner.sh").write_text(verify_run_function() + runner_block(), encoding="utf-8")
 
     def run_script(self, body, slow_skip=" "):
         """Runs `body` after the runner is sourced; returns (stdout, seconds). `fail` is echoed last as `fail=N`."""
