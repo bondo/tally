@@ -640,8 +640,8 @@ OWNED = re.compile(
     r"|useJUnitPlatform|failOnNoDiscoveredTests)\b|(-Xjdk-release)"
     r"|(?<![\w$])testImplementation\s*\(\s*project\s*\(\s*(?:path\s*=\s*)?\":core:testing\""
 )
-# The four module conventions; tally.dependency.floors is not one (it carries none of the module settings; R1-03).
-MODULE_CONVENTION = r"tally\.(?:jvm\.(?:library|testsupport)|android\.(?:library|application))"
+# The five module conventions; tally.dependency.floors is not one (it carries none of the module settings; R1-03).
+MODULE_CONVENTION = r"tally\.(?:jvm\.(?:library|testsupport)|android\.(?:library|application|test))"
 CONVENTION = re.compile(rf"\balias\s*\(\s*libs\.plugins\.{MODULE_CONVENTION}\s*\)|\bid\s*\(\s*\"{MODULE_CONVENTION}\"\s*\)")
 INCLUDE_CALL = re.compile(r"\binclude\s*\(([^)]*)\)")
 
@@ -944,7 +944,7 @@ def convention_problems(root):
     return problems
 
 
-ROOT_MODULES = re.compile(r"(?m)^val tallyModules = listOf\(([^)]*)\)")
+ROOT_MODULES = re.compile(r"(?m)^val tallyModules =\s*listOf\(([^)]*)\)")
 ROOT_WIRING = re.compile(r'(?m)^tasks\.named\("detekt"\)\s*\{\s*dependsOn\(tallyModules\.map\s*\{\s*"\$it:tallyChecks"\s*\}\)\s*\}')
 
 

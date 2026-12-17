@@ -26,6 +26,7 @@ PLUGIN = "build-logic/src/main/kotlin/Conventions.kt"
 SETTINGS = "settings.gradle.kts"
 PD_BUILD = "processdeath/build.gradle.kts"
 PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/CreateAccountSurvivalTest.kt"
+SELF_INSTRUMENTING = 'experimentalProperties["android.experimental.self-instrumenting"] = true'
 PD_TASK = ":processdeath:connectedBenchmarkAndroidTest"
 EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
 
@@ -120,8 +121,8 @@ class Wiring(unittest.TestCase):
             "report upload skips the app report": ("            app/build/reports/androidTests\n", ""),
             "report upload skips the data report": ("            core/data/build/reports/androidTests\n", ""),
             "report upload fails on a missing report": (
-                "            core/data/build/reports/androidTests\n          if-no-files-found: ignore\n",
-                "            core/data/build/reports/androidTests\n          if-no-files-found: error\n",
+                "            processdeath/build/reports/androidTests\n          if-no-files-found: ignore\n",
+                "            processdeath/build/reports/androidTests\n          if-no-files-found: error\n",
             ),
             # M2-64: the process-death module runs in the same emulators:exec, and its results are read on failure.
             "no process-death tests": (" " + PD_TASK, ""),
@@ -197,11 +198,11 @@ class Wiring(unittest.TestCase):
 
     def test_the_process_death_module_must_be_a_self_instrumenting_test_of_the_app(self):
         for old, new in (
-            ("alias(libs.plugins.android.test)", "alias(libs.plugins.tally.android.library)"),
-            ("alias(libs.plugins.android.test)", "// alias(libs.plugins.android.test)"),
+            ("alias(libs.plugins.tally.android.test)", "alias(libs.plugins.tally.android.library)"),
+            ("alias(libs.plugins.tally.android.test)", "// alias(libs.plugins.tally.android.test)"),
             ('targetProjectPath = ":app"', 'targetProjectPath = ":core:data"'),
-            ("selfInstrumenting = true", "selfInstrumenting = false"),
-            ("selfInstrumenting = true", "// selfInstrumenting = true"),
+            (SELF_INSTRUMENTING, SELF_INSTRUMENTING.replace("true", "false")),
+            (SELF_INSTRUMENTING, "// " + SELF_INSTRUMENTING),
         ):
             with self.subTest(new):
                 shutil.copy(ROOT / PD_BUILD, self.root / PD_BUILD)

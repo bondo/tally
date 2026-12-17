@@ -4,6 +4,8 @@
   * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app` and `:core:data` connected tests inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`. Any other key, step, flag, `if`, `needs` or fallback fails,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
+  * M2-64: the :processdeath test module (a self-instrumenting com.android.test module on the benchmark build) is included in settings, runs in
+    the same emulators:exec and is compiled by verify.sh,
   * :core:data has :core:testing and the JUnit Platform on its unit tests (#217 item 3): it applies tally.android.library, whose
     shared settings (build-logic Conventions.kt) add both to every module; checkTestSettings checks the result. And a smoke test.
 Run: python3 -I scripts/check_ui_emulators.py  (exit 1 and one line per problem).
@@ -58,7 +60,9 @@ EXPECTED_UI = {
                 "target": "google_apis",
                 "script": "cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "
                 '"cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest '
-                "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs ; false)\"",
+                ":processdeath:connectedBenchmarkAndroidTest "
+                "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs "
+                'processdeath/build/outputs ; false)"',
             },
         },
         {
@@ -67,7 +71,7 @@ EXPECTED_UI = {
             "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
             "with": {
                 "name": "connected-test-reports",
-                "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\n",
+                "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\nprocessdeath/build/reports/androidTests\n",
                 "if-no-files-found": "ignore",
                 "retention-days": 14,
             },
@@ -76,6 +80,16 @@ EXPECTED_UI = {
 }
 UI_PROBLEM = "ci.yml jobs.ui (parsed) is not equal to EXPECTED_UI in check_ui_emulators.py"
 DATA_COMPILE = ":core:data:assembleDebugAndroidTest"
+# M2-64: the process-death test module (F13) runs in the same emulators:exec and is compiled by verify.sh's build step.
+PD_COMPILE = ":processdeath:assembleBenchmark"
+PD_BUILD = "processdeath/build.gradle.kts"
+PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/CreateAccountSurvivalTest.kt"
+MODULE_INCLUDE_PROBLEM = 'settings.gradle.kts must include(":processdeath"), the module that kills the app\'s process (M2-64)'
+MODULE_BUILD_PROBLEM = (
+    "processdeath/build.gradle.kts must apply alias(libs.plugins.tally.android.test), target :app (targetProjectPath), set "
+    'experimentalProperties["android.experimental.self-instrumenting"] = true and create the "benchmark" build type (M2-64)'
+)
+MODULE_TEST_PROBLEM = "processdeath has no @Test that kills the app's process (killProcess) in CreateAccountSurvivalTest (M2-64)"
 PLUGIN = "build-logic/src/main/kotlin/Conventions.kt"
 CONVENTION_PROBLEM = ":core:data must apply alias(libs.plugins.tally.android.library), which gives its unit tests :core:testing (#217 item 3)"
 JUNIT_PROBLEM = (
@@ -130,6 +144,8 @@ def wiring_problems(root):
     problems = [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
     if not any(ln.startswith("step build ") and DATA_COMPILE in ln.split() for ln in verify):
         problems.append(f"verify.sh build step does not compile {DATA_COMPILE}")
+    if not any(ln.startswith("step build ") and PD_COMPILE in ln.split() for ln in verify):
+        problems.append(f"verify.sh build step does not compile {PD_COMPILE}")
     tasks = _steps(_job((root / ".github/workflows/ci.yml").read_text(), "tasks"))
     for cmd in (TESTS_CMD, CHECK_CMD):
         if not any(ln.removeprefix("- ") == f"run: {cmd}" for s in tasks for ln in _active_lines(s)):
@@ -154,9 +170,28 @@ def data_module_problems(root):
     return problems
 
 
+def process_death_module_problems(root):
+    problems = []
+    if ":processdeath" not in re.findall(r'"(:[^"]+)"', (root / "settings.gradle.kts").read_text()):
+        problems.append(MODULE_INCLUDE_PROBLEM)
+    build = _active_lines((root / PD_BUILD).read_text())
+    wanted = (
+        "alias(libs.plugins.tally.android.test)",
+        'targetProjectPath = ":app"',
+        'experimentalProperties["android.experimental.self-instrumenting"] = true',
+        'create("benchmark") {',
+    )
+    if not all(w in build for w in wanted):
+        problems.append(MODULE_BUILD_PROBLEM)
+    test = _active_lines((root / PD_TEST).read_text()) if (root / PD_TEST).is_file() else []
+    if "@Test" not in test or not any("app.killProcess(" in ln for ln in test):
+        problems.append(MODULE_TEST_PROBLEM)
+    return problems
+
+
 def problems(root=ROOT):
     root = Path(root)
-    return firebase_problems(root) + ui_problems(root) + wiring_problems(root) + data_module_problems(root)
+    return firebase_problems(root) + ui_problems(root) + wiring_problems(root) + data_module_problems(root) + process_death_module_problems(root)
 
 
 def main(root=ROOT):

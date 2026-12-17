@@ -1426,9 +1426,9 @@ class Conventions(unittest.TestCase):
     def test_no_settings_file_skips_the_module_part(self):
         self.assertEqual(cbg.convention_problems(tree({"app/build.gradle.kts": "android { compileSdk = 37 }\n"})), [])
 
-    def test_the_real_repository_has_five_modules_on_convention_plugins(self):
+    def test_the_real_repository_has_six_modules_on_convention_plugins(self):
         self.assertEqual(cbg.convention_problems(ROOT), [])
-        self.assertEqual(len(cbg.module_paths(ROOT)), 5)
+        self.assertEqual(len(cbg.module_paths(ROOT)), 6)
 
     def test_the_real_build_files_have_no_bare_fields(self):
         for path in ("build.gradle.kts", "app/build.gradle.kts", "core/domain/build.gradle.kts", "core/data/build.gradle.kts"):
@@ -1457,6 +1457,10 @@ class Aggregation(unittest.TestCase):
     def test_the_settings_modules_on_detekt_pass(self):
         self.assertEqual(self.problems(), [])
         self.assertEqual(self.problems(ROOT_BUILD.replace('":app", ":core:domain"', '":core:domain",\n    ":app",\n')), [])
+
+    def test_a_list_that_spotless_wraps_after_the_equals_sign_counts(self):
+        """M2-64: the list grew past the line limit, and the formatter puts `listOf(...)` on the next line."""
+        self.assertEqual(self.problems(ROOT_BUILD.replace("modules = ", "modules =\n    ")), [])
 
     def test_a_missing_or_extra_module_is_flagged(self):
         self.assertEqual(self.problems(settings='include(":app", ":core:domain", ":core:data")\n'),
