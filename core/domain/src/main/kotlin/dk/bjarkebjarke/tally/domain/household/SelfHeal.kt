@@ -122,6 +122,7 @@ data class SelfHealStep(
     val deleteMarkersIn: String? = null,
     val cleanUpIn: String? = null,
     val unshareIn: String? = null,
+    /** Under another owner's tombstone: the household whose own invites are deleted before P6's delete (#281). */
     val deleteInvitesIn: String? = null,
 )
 
@@ -150,7 +151,8 @@ fun selfHealStep(
             household is HouseholdDoc.Tombstone && household.ownerUid != uid -> HouseholdNotice.HouseholdDeleted(name)
             else -> null
         }
-    val p6 = notice is HouseholdNotice.HouseholdDeleted && facts.ownMemberDoc
+    val othersTombstone = notice is HouseholdNotice.HouseholdDeleted
+    val p6 = othersTombstone && facts.ownMemberDoc
     val owner = household is HouseholdDoc.Live && household.ownerUid == uid
     val cleanUp = household is HouseholdDoc.Tombstone && household.ownerUid == uid
     val clear = notice != null || cleanUp
@@ -161,13 +163,15 @@ fun selfHealStep(
         deleteMarkersIn = facts.householdId.takeIf { owner },
         cleanUpIn = facts.householdId.takeIf { cleanUp },
         unshareIn = facts.householdId.takeIf { clear },
+        deleteInvitesIn = facts.householdId.takeIf { othersTombstone }, // member doc or not: the rules need none (#281)
     )
 }
 
 /**
  * [HouseholdNotices] from the start-up self-heal (M1-102): the first collection for a signed-in user reads [start] and
  * does [selfHealStep], whose notice takes the copy's name as it is then (P8). The notice comes first and the writes at
- * [acknowledge]: the unshare of the own lists, then P6's delete of the own member doc, when the step has one, then the
+ * [acknowledge]: the unshare of the own lists, the delete of the own invites of the tombstone (#281), then P6's
+ * delete of the own member doc, when the step has one, then the
  * clear, then the copy's deletion (PLAN 3.1 self-heal order, HH-06 household name). So a process that ends before the
  * user saw the notice, or between two writes, leaves `householdId` and the copy for the next start, which raises the
  * same notice with the same name. A write that fails, or the writes together taking longer than [timeoutMs], keeps the
@@ -218,11 +222,13 @@ class SelfHealNotices(
         }
     }
 
-    /** The step's writes in order (the unshare, P6's delete, then the clear); a failed one ends them. */
+    /** The writes in order (unshare, own invites' delete, P6's delete, clear); a failed one ends them. */
     private suspend fun writes(seen: Held): Boolean {
         val shared = seen.step.unshareIn
+        val invites = seen.step.deleteInvitesIn
         val household = seen.step.deleteOwnMemberIn
         return (shared == null || start.unshareOwnLists(seen.uid, shared)) &&
+            (invites == null || start.deleteOwnInvites(seen.uid, invites)) &&
             (household == null || start.deleteOwnMember(seen.uid, household)) &&
             (!seen.step.clear || start.clear(seen.uid))
     }
