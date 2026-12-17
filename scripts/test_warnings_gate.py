@@ -119,6 +119,12 @@ class WarningsGateTest(unittest.TestCase):
         for module in MODULES:
             self.assertIn(f"{module}:tallyChecks SKIPPED", out)
             self.assertIn(f"{module}:checkWarningsAsErrors SKIPPED", out)
+        # M2-64 R1-02: the unit-test switch of ModuleChecks. Modules with unit tests keep checkTestSettings and the typed androidTest detekt
+        # under tallyChecks; the com.android.test module (:processdeath) has neither, and no other module loses them.
+        for task in (":app:detektDebugAndroidTest", ":core:data:detektDebugAndroidTest", ":core:data:checkTestSettings", ":app:checkTestSettings"):
+            self.assertIn(f"{task} SKIPPED", out)
+        self.assertNotIn(":processdeath:checkTestSettings", out)
+        self.assertNotIn(":processdeath:detektDebugAndroidTest", out)
 
     def test_each_module_checks_its_own_compile_tasks(self) -> None:
         rc, out = gradle(":app:checkWarningsAsErrors", init="compilerOptions.allWarningsAsErrors.set(false)", task=APP_TASK)

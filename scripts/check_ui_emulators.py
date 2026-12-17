@@ -1,7 +1,7 @@
 """Checks that the Auth and Firestore emulators sit behind the `ui` job (M1-02, #254).
 
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
-  * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app` and `:core:data` connected tests inside
+  * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app`, `:core:data` and `:processdeath` (M2-64) connected tests inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`. Any other key, step, flag, `if`, `needs` or fallback fails,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
   * M2-64: the :processdeath test module (a self-instrumenting com.android.test module on the benchmark build) is included in settings, runs in
