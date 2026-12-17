@@ -5640,6 +5640,16 @@ risk = "normal"
 depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, where most of its issues came from, the M1-89.1 pattern). Issues #858, #917, #948, #949. Files: scripts/round_rows.py, scripts/approve_facts.py, scripts/orch_wake.py and their tests. Environment: tooling. Size: about 400 changed lines. Tooling env. #858: undecided counts and accepted: for ready_deferred (R1-02, R1-03). #917: deferral lines matched by PR, not finding id alone. #948: the merged-PR search past 1000 results (599 today). #949: --paginate --slurp lists in orch_wake (inbox lists, state-comments.json) page by page. Tests first"
 
+[[task]]
+id = "M1-253.2"
+title = "M1-FU batch: state-issue comment reads and rotation limit (#1015, #1025)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, the M1-253.1 pattern). Issues #1015 (orch_wake prints a `## State comments` section: comments since the body's Updated and the latest handover, one line each, metrics blocks counted only) and #1025 (state-issue rotation limit 250 to 500, owner decision 7800520301 on #1012). Owner decision 7800560853 on #1012 made this batch first in the next burn-down slot. Files: scripts/orch_wake.py, scripts/state_body.py, their tests, ORCHESTRATION §3.5, the orchestrator prompts and DECISIONS HO3. Environment: tooling. Tests first"
+
 # slot 4
 [[task]]
 id = "M1-234"

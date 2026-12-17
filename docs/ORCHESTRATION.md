@@ -212,7 +212,7 @@ Only `merge_ready.py --approval` follows the pointer: until the pointer PR (§3.
 
 ### 3.5 Rotation (owner decision 7076313976, amending item 3 of 7076085601)
 
-Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 15000 bytes or more, or the issue has 250 or
+Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 15000 bytes or more, or the issue has 500 or
 more comments; N comes from `gh api repos/{owner}/{repo}/issues/<current state issue> --jq .comments`), or at the end of a milestone. The
 orchestrator runs `validate --comments N` on every wake that writes the body. Rotation happens **only at a handover boundary** (§5.4): the
 outgoing orchestrator does not open the new issue, its successor does, after the release.
@@ -449,7 +449,7 @@ successor takes them over only after the outgoing one has released them.
 ### 5.2 Incoming orchestrator checklist
 
 1. Read the orchestrator card (`agents/prompts/orchestrator-card.md`), then only the sections of this file it points to, as each step needs them
-   (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover`.
+   (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover` (on a wake `orch_wake.py` prints only those since `Updated:`, one line each, metrics blocks counted only: its `## State comments` section, M1-253.2).
    Don't read predecessor transcripts. If there is no `handover` comment, or the predecessor
    isn't what the lock says, go to §5.3 first.
 2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3) and compare its lines with the rows, not raw `get_session` calls in your own context. `python3 -I scripts/handover_check.py incoming --state S --sweep F [--prs P --log L]` compares the sweep lines with the rows, each branch row's SHA with `git ls-remote` and the `accepted:` comments carrying a `metrics:round` block with the log, and prints only the mismatches (`no mismatches` otherwise); copy the missing round rows into the log. Run the ready query (§4.3), the `review` list and `drift`.
@@ -506,7 +506,7 @@ and stops. A session that finds a lower-id claim than its own does the same.
 ### 5.4 Rotating the state issue (owner decision 7076313976)
 
 A rotation is a handover (§5.1, §5.2) with extra steps, so that approvals, vetoes and the lock stay readable throughout. It is due when
-`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 15000 bytes or more, or 250 or more comments) or at milestone end (§3.5).
+`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 15000 bytes or more, or 500 or more comments) or at milestone end (§3.5).
 Never rotate mid-batch or without a handover.
 
 1. **Outgoing** (during §5.1): run `validate --comments N` on the final body and name the rotation in the `handover` comment (the old issue number, why).
