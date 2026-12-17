@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 305/322 (94%) | 17 |
-| M2 | Inventory lists | 115/159 (72%) | 44 |
+| M2 | Inventory lists | 116/159 (72%) | 43 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 115/159 done (72%), 44 open.
+**Progress:** 116/159 done (72%), 43 open.
 
 ### Tasks
 
@@ -649,7 +649,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.2 | OrderHold&#58; a pure state machine that holds a list order during a transition, with property tests … | done | none | implementer |  |
 | M2-94.3 | Lists screen holds its order through the open transition by OrderHold, with a frame-stepped #956 … | done | M2-94.1, M2-94.2 | implementer |  |
 | M2-94.4 | Add item sheet&#58; frame-stepped test of focus and sheet timing on the helper; SheetLift state mac… | done | M2-94.1, M2-93 | implementer | [#988](https://github.com/bondo/tally/issues/988) |
-| M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | in progress | M2-94.4 | implementer | [#997](https://github.com/bondo/tally/issues/997) |
+| M2-94.5 | Emulator frame-capture test&#58; the Add item sheet rises once with the keyboard and is never cover… | done | M2-94.4 | implementer |  |
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
@@ -710,7 +710,6 @@ flowchart LR
     n40["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n41["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n42["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n43["M2-94.5 Emulator frame-capture test: the Add … (in progress)"]:::progress
     n18 --> n1
     n18 --> n2
     n3 --> n4
@@ -829,7 +828,6 @@ flowchart LR
     n38 --> n42
     n40 --> n42
     n41 --> n42
-    n43 --> n42
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1014,7 +1012,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#987](https://github.com/bondo/tally/issues/987): M2-62&#58; a list at the 2,000-item cap opens, scrolls to its last item and stays correct
-- **PR to merge** [#997](https://github.com/bondo/tally/issues/997): M2-94.5&#58; emulator frame-capture test of the add sheet and the real keyboard (bug #958)
 - **PR to merge** [#998](https://github.com/bondo/tally/issues/998): M1-84.1&#58; Gradle and Kover check gaps (#217, #386, #400)
 - **PR to merge** [#999](https://github.com/bondo/tally/issues/999): M2-51&#58; flow journey test, two users through the real UI
 - **PR to merge** [#1001](https://github.com/bondo/tally/issues/1001): M1-75.1&#58; M1-FU batch&#58; status graph ports, verify.sh SIGINT, golden capture check (#341, #489, #50…
