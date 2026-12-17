@@ -1688,6 +1688,22 @@ class KoverFilters(unittest.TestCase):
         widened = str(self.FILTERS.count("\n") + 3)  # the line inside the androidComponents block
         self.assertEqual([line.split(":")[1] for line in found if line.startswith("app/")], [widened], found)
 
+    def test_a_closing_bracket_does_not_extend_the_apps_exemption(self):
+        # R4-01 of PR 998 (escalation ruling 7806195926): code that follows the statement is not part of it, also after a closing bracket.
+        broad = 'kover.reports.total.filtersAppend { excludes { annotatedBy("javax.inject.Singleton") } }'
+        real = (
+            "val koverFilterSets =\n    objects.mapProperty<String, Set<String>>().apply {\n"
+            '        val filters = kover.reports.total.filters\n        put("x", filters.excludes.classes)\n    }\n'
+        )
+        for app in (
+            "run {\n    val koverFilterSets = kover.reports.total.filters.excludes.classes\n}.also { " + broad + " }\n",
+            real + broad + "\n",
+        ):
+            with self.subTest(app=app):
+                found = self.problems(self.FILTERS, self.FILTERS + app)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("another way", found[0])
+
     def test_a_missing_filters_block_is_flagged(self):
         no_filters = "kover {\n    reports {\n        verify { rule(\"x\") { minBound(80) } }\n    }\n}\n"
         for root, app in ((self.FILTERS, no_filters), (no_filters, self.FILTERS), (self.FILTERS, "val x = 1\n"), ("val x = 1\n", self.FILTERS),
