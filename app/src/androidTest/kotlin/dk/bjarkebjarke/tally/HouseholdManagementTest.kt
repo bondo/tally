@@ -274,6 +274,8 @@ class HouseholdManagementTest {
      * ui job's report shows no more than the stack.
      */
     private fun invite(): String {
+        // The household screen with its member list, not only a button of a screen still loading.
+        steps.awaitText(R.string.household_role_owner)
         steps.awaitTag(INVITE_BUTTON_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
@@ -281,7 +283,11 @@ class HouseholdManagementTest {
         try {
             return steps.inviteSomeone()
         } catch (e: ComposeTimeoutException) {
-            throw AssertionError("No invite was shared. The screen:\n" + compose.onRoot().printToString(), e)
+            val intents = Intents.getIntents().joinToString { "${it.action} ${it.component?.shortClassName}" }
+            throw AssertionError(
+                "No invite was shared. Intents: [$intents]. The screen:\n" + compose.onRoot().printToString(),
+                e,
+            )
         }
     }
 
