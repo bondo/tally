@@ -6225,7 +6225,6 @@ depends_on = ["M1-214"]
 notes = "Follow-up R1-03 of #727 (issue #724). Joining writes users/{uid}.householdId locally before the join batch commits, so the household listeners of HouseholdViewModel (activity-scoped) can be refused and show Gone or 0 members until a restart. Same fix as M1-214: HouseholdViewModel drops the refusals while the join is open and starts the three listens again when the join returns; JoinViewModel hands the signal over. Tests first with the fakes."
 
 # slot 9
-
 [[task]]
 id = "M2-99"
 title = "Flaky SignUpSmokeTest same-account timeout (#1031): guard test and failure diagnostics"
@@ -6243,8 +6242,9 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-99"]
-notes = "Part 2 of M2-99. When the next #1031 flake happens, the connected-test report upload (M2-97, #1014, in review) and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Candidates read from the code: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed), or a late check-your-email flag from the first sign-up"
+depends_on = ["M2-99", "M2-97"]
+notes = "Part 2 of M2-99. When the next #1031 flake happens, the connected-test report upload (M2-97, #1014) and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Candidates read from the code: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed), or a late check-your-email flag from the first sign-up"
+
 [[task]]
 id = "M1-249"
 title = "Tooling: findings.open_above_nit(): open and disputed findings block approve_facts (incl. --low-risk), defer and orch_wake"

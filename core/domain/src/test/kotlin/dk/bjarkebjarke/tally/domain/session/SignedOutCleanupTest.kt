@@ -148,7 +148,7 @@ class SignedOutCleanupTest :
                     val phone = WatchedPhone(backgroundScope)
                     val clearing = CompletableDeferred<Unit>()
                     phone.userData.clearGate = clearing
-                    phone.userData.clearFails = failsOnce
+                    phone.userData.failNextClears = if (failsOnce) 1 else 0
                     phone.cleanup.start()
                     phone.session.signedIn = false
                     runCurrent()
@@ -158,9 +158,10 @@ class SignedOutCleanupTest :
                     val result = async { account.createAccount("anna@example.com", "correct horse battery") {} }
                     runCurrent()
                     result.isCompleted shouldBe false // waits for the running clear, asks Firebase nothing yet
-                    phone.userData.clearFails = false // the retry works
                     clearing.complete(Unit)
                     result.await() shouldBe SignUpResult.CheckYourEmail
+                    // R1-01: the watcher's clear failed, so the sign-up's cleared() clears again, and that one works
+                    phone.steps shouldBe if (failsOnce) CLEARED + CLEARED else CLEARED
                 }
             }
         }
