@@ -151,8 +151,11 @@ open class HouseholdsEmulatorFixture {
             .toString()
 
     /** A hung emulator call fails its test instead of the whole `ui` job. */
-    internal fun emulatorTest(block: suspend CoroutineScope.() -> Unit) {
-        runBlocking { withTimeout(TEST_TIMEOUT_MS, block) }
+    internal fun emulatorTest(
+        timeoutMs: Long = TEST_TIMEOUT_MS,
+        block: suspend CoroutineScope.() -> Unit,
+    ) {
+        runBlocking { withTimeout(timeoutMs, block) }
     }
 
     /** [start] in a process that ends before the clear (after P6's delete or the cleanup). */
