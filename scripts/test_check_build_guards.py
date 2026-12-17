@@ -1364,6 +1364,15 @@ class Conventions(unittest.TestCase):
                 self.assertEqual([f"core/domain/build.gradle.kts: applies {n} tally convention plugins; apply exactly one (build-logic/)"],
                                  self.problems({"core/domain/build.gradle.kts": text}))
 
+    def test_the_android_test_convention_counts_as_a_module_convention(self):
+        """M2-64: :processdeath applies tally.android.test (a com.android.test module), as one convention plugin."""
+        for text in ('plugins {\n    alias(libs.plugins.tally.android.test)\n}\n', 'plugins {\n    id("tally.android.test")\n}\n'):
+            with self.subTest(text=text):
+                self.assertEqual([], self.problems({"core/domain/build.gradle.kts": text}))
+        two = DOMAIN.replace("}", '    id("tally.android.test")\n}')
+        self.assertEqual(["core/domain/build.gradle.kts: applies 2 tally convention plugins; apply exactly one (build-logic/)"],
+                         self.problems({"core/domain/build.gradle.kts": two}))
+
     def test_the_dependency_floors_plugin_is_not_a_module_convention(self):
         # R1-03 (PR 320): a module with only tally.dependency.floors gets none of the module conventions.
         for text in ('plugins {\n    alias(libs.plugins.tally.dependency.floors)\n}\n', 'plugins {\n    id("tally.dependency.floors")\n}\n'):
