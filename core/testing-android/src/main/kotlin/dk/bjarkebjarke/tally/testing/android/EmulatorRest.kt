@@ -143,6 +143,7 @@ object EmulatorRest {
         val service: String,
         val authorization: String? = null,
         val notFoundIsEmpty: Boolean = false,
+        val readTimeoutMs: Int = READ_TIMEOUT_MS,
     )
 
     /** Answers the response body. A refused connection fails naming [service], as [requireReachable]. */
@@ -157,7 +158,7 @@ object EmulatorRest {
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             // A stalled emulator fails this call, naming it: a blocking call no coroutine timeout can cancel (#1009).
-            connection.readTimeout = READ_TIMEOUT_MS
+            connection.readTimeout = caller.readTimeoutMs
             connection.requestMethod = method
             connection.setRequestProperty("Content-Type", "application/json")
             caller.authorization?.let { connection.setRequestProperty("Authorization", it) }
@@ -170,13 +171,13 @@ object EmulatorRest {
                 check(connection.responseCode == HttpURLConnection.HTTP_OK) {
                     "$what failed: HTTP ${connection.responseCode}"
                 }
+                return connection.inputStream.bufferedReader().use { it.readText() }
             } catch (e: ConnectException) {
                 requireReachable(url.host, url.port, caller.service)
                 throw e
             } catch (e: SocketTimeoutException) {
-                throw AssertionError("$what: no answer from the ${caller.service} emulator in ${READ_TIMEOUT_MS} ms", e)
+                throw AssertionError("$what: no answer from the ${caller.service} emulator: ${e.message}", e)
             }
-            return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }
