@@ -34,7 +34,7 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
     (`major` when it is a gate or guard, otherwise `minor`; see Severity).
 11. **Android guidance**: code under `app/` follows `docs/ANDROID-BEST-PRACTICES.md` (implementers too); a deviation needs a recorded decision, otherwise `minor`.
 12. **Visual check (R9)**: on a PR that changes a screen, inside this review (no extra session), look at the goldens per state (light and dark, en and da),
-    read each `golden-update` diff, and score every changed screen against `docs/product/rubric.md` (1 to 5 per criterion, a one-line reason each, listed in `scores`).
+    read each `golden-update` diff, and score every changed screen against `docs/product/rubric.md` (1 to 5 per criterion, a one-line reason each, listed in `scores`). Also write the `goldens` key (Findings format): `intended` only when every changed golden is intended, else `not_intended`.
     An agent score below 3 is a `minor` finding, never a `blocker` or `major`. Agent scores are advisory and taste stays with the owner; a disagreement with the
     owner's scores is a calibration note for the rubric, not a finding. Do not judge motion, touch feel, real-device size or density, felt speed or taste.
 13. **Rules allow/deny matrix (R7)**: on a PR labelled `area:security-rules`, `area:sync-merge` or `risk:high`, check that the rules allow/deny matrix (D-2.6, `firebase/test`)
@@ -79,6 +79,7 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
       "verified": "confirmed"
     }
   ],
+  "goldens": {"verdict": "intended", "files": ["ListsScreen_light_en.png"]},
   "verdict": "changes_requested"
 }
 ```
@@ -90,6 +91,9 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
   subagent (`agents/prompts/verifier.md`) that gets the finding and the code, never the reviewer's reasoning. A `not reproduced` finding is reported as such,
   never as `confirmed`, and does not block: the verdict, the cap and the loop count only findings that are confirmed (minor and nit need no verification).
 - `scores` (UI PRs, item 12; design reviews too): a list of `{screen, criterion, score, reason}`, left out when no screen changed.
+- `goldens` (a PR that changes screenshot goldens, item 12; left out otherwise): `{verdict, files}`, with `verdict` `intended` or `not_intended` and `files` the golden file names
+  you judged (no spaces, commas or brackets). Any `not_intended` of the round wins. A malformed `goldens` is read as unparsed, never as intended. The orchestrator
+  reads it as the `goldens=` part of the `## PR results` line for the `golden-update` note (M1-256).
 - `area`: `security-rules | sync-merge | release | process | general`. Use the first three whenever the finding concerns Firestore
   rules and their tests, offline/last-write-wins merge, or the release workflow (deferred like any other finding, with no owner OK, owner decision 7325527346; `docs/FOLLOW-UPS.md`).
 - `recommend` (the reviewer's advice, never a decision): `fix-now`, or `defer` (only for `minor`/`nit`, see below; blockers and majors are always `fix-now`).
