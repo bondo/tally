@@ -30,7 +30,7 @@ you do not remember.
    line does not name you and a winning claim names another session (`LOCK: lost to`, exit 4), post `lock-lost`, delete the triggers you created
    and stop. An ack for your own handover is not a loss: do §5.1 steps 7 and 8. On `LOCK: claimed` wait for `handover-released` (§5.2), on
    `not named` go to §5.3; only `LOCK: held` renews your lease with `Updated:`.
-3. State (§3, §3.4): read the body, then the `## State comments` section of the digest (step 4: the comments since the body's `Updated:` and the latest `handover`, one line each, metrics blocks counted only); read a comment in full only when its line needs it. Run `scripts/state_body.py
+3. State (§3, §3.4): read the body, then the `## State comments` section of the digest (step 4: the comments since the body's `Inbox since:` and the latest `handover`, one line each, metrics blocks counted only); read a comment in full only when its line needs it. Run `scripts/state_body.py
    validate --comments N` on it; a `rotate:` line is a handover-boundary job (§3.5, §5.4). Write state with `scripts/state_body.py
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; the `## State comments` section lists the state comments one line each): run it from the tasks ref. The digest's `## Drift` section carries `drift` (an unavailable section is a PROBLEM line, never no drift); run `drift` by hand only for a digest whose Drift section is not available (§4.4 for

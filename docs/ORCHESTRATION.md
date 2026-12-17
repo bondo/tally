@@ -449,7 +449,7 @@ successor takes them over only after the outgoing one has released them.
 ### 5.2 Incoming orchestrator checklist
 
 1. Read the orchestrator card (`agents/prompts/orchestrator-card.md`), then only the sections of this file it points to, as each step needs them
-   (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover` (on a wake `orch_wake.py` prints only those since `Updated:`, one line each, metrics blocks counted only: its `## State comments` section, M1-253.2).
+   (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover` (on a wake `orch_wake.py` prints only those since `Inbox since:`, one line each, metrics blocks counted only: its `## State comments` section, M1-253.2).
    Don't read predecessor transcripts. If there is no `handover` comment, or the predecessor
    isn't what the lock says, go to §5.3 first.
 2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3) and compare its lines with the rows, not raw `get_session` calls in your own context. `python3 -I scripts/handover_check.py incoming --state S --sweep F [--prs P --log L]` compares the sweep lines with the rows, each branch row's SHA with `git ls-remote` and the `accepted:` comments carrying a `metrics:round` block with the log, and prints only the mismatches (`no mismatches` otherwise); copy the missing round rows into the log. Run the ready query (§4.3), the `review` list and `drift`.

@@ -575,9 +575,9 @@ def lock_section(me, data, comments, now):
 
 def comments_section(data, comments):
     """M1-253.2 (#1015): the `## State comments` section, from the state body `data` and the state comments (REST dicts): the comments after
-    the latest `handover` and not before the body's `Updated:` time, one `<id> <first line>` each (cut at COMMENT_LINE_CHARS), metrics blocks
+    the latest `handover` and not before the body's `Inbox since:` cursor, one `<id> <first line>` each (cut at COMMENT_LINE_CHARS), metrics blocks
     only counted. Raises ValueError on a comment without an id and body."""
-    updated = data["updated"]["at"]
+    since = data["inbox_since"]  # R1-01: the previous digest's `Next since:`; Updated: is written after the wake's fetch and would hide a comment posted meanwhile
     rows = []
     for c in comments:
         if not isinstance(c, dict) or type(c.get("id")) is not int or not isinstance(c.get("body"), str):
@@ -585,7 +585,7 @@ def comments_section(data, comments):
         rows.append(c)
     rows.sort(key=lambda c: c["id"])
     handover = max((c["id"] for c in rows if _kind(c["body"]) == "handover"), default=0)
-    cut = updated.replace("Z", ":00Z") if updated.count(":") == 1 else updated  # same-length UTC times compare as text
+    cut = since.replace("Z", ":00Z") if since.count(":") == 1 else since  # same-length UTC times compare as text
     live = [c for c in rows if c["id"] >= handover]
     shown = [c for c in live if not isinstance(c.get("created_at"), str) or c["created_at"] >= cut]  # no time: cannot be cut, so shown
     older = len(live) - len(shown)
@@ -596,7 +596,7 @@ def comments_section(data, comments):
             first = next((ln.strip() for ln in c["body"].splitlines() if ln.strip()), "")
             lines.append(f"{c['id']} " + (first if len(first) <= COMMENT_LINE_CHARS else first[:COMMENT_LINE_CHARS] + "…"))
     if len(lines) == 1:
-        lines.append(f"none since the body's Updated {updated}")
+        lines.append(f"none since the body's Inbox since {since}")
     tail = [f"{len(metrics)} metrics comment{'s' if len(metrics) != 1 else ''} left out"] if metrics else []
     tail += [f"{older} earlier comment{'s' if older != 1 else ''} not shown"] if older else []
     return "\n".join(lines + ([f"({'; '.join(tail)})"] if tail else []))
