@@ -336,8 +336,28 @@ def random_text(seed, n, density=0.22, milestones="ABC"):
     return tasks_text(*rows, milestones=tuple(milestones))
 
 
+def layered_text(seed, layers=3, width=11):
+    """Layers of `width` tasks over two milestones: each task depends on about 85 % of the layer before (arrows that survive the
+    transitive reduction, so a node has about nine at one side), plus a chain with three tasks that wait on it and on one task of the first
+    layer (long arrows) (#341)."""
+    rng = random.Random(seed)
+    ids = [[f"{'AB'[k % 2]}-{k * width + i:02d}" for i in range(width)] for k in range(layers)]
+    rows = []
+    for k, layer in enumerate(ids):
+        for tid in layer:
+            deps = [d for d in ids[k - 1] if rng.random() < 0.85] if k else []
+            deps += [d for d in (ids[k - 2] if k > 1 else []) if rng.random() < 0.1]
+            rows.append(task(tid, tid[0], deps=deps))
+    # a chain of three tasks of its own, and three tasks that depend on it and on one task of the first layer: that arrow is not
+    # transitive, and it is long (it passes the columns between)
+    chain = [f"B-{90 + j}" for j in range(3)]
+    rows += [task(c, "B", deps=chain[j - 1:j]) for j, c in enumerate(chain)]
+    rows += [task(f"B-{95 + j}", "B", deps=[chain[-1], ids[0][rng.randrange(width)]]) for j in range(3)]
+    return tasks_text(*rows, milestones=("A", "B"))
+
+
 def hub_text(n=12):
-    """A-00 feeds A-01 to A-<n>, which all feed A-99: A-00 has n arrows leaving it and A-99 n arriving, all bent (#341)."""
+    """A-00 feeds A-01 to A-<n>, which all feed A-99: n arrows leave A-00 and n arrive at A-99; A-00 to A-01 is flat, the rest bent (#341)."""
     mids = [f"A-{i:02d}" for i in range(1, n + 1)]
     rows = [task("A-00", "A"), *(task(m, "A", deps=["A-00"]) for m in mids), task("A-99", "A", deps=mids)]
     return tasks_text(*rows, milestones=("A",))
@@ -383,7 +403,7 @@ class Ports(unittest.TestCase):
         self.assertGreater(status_graph.node_height(9), status_graph.NODE_H)
         self.assertLess(status_graph.node_height(12), status_graph.node_height(40))
 
-    def test_twelve_bent_arrows_at_one_side_end_on_twelve_different_lines(self):
+    def test_twelve_arrows_at_one_side_end_on_twelve_different_lines(self):
         svg = svg_of(hub_text(12))
         found, ends = nodes(svg), paths(svg)
         for tid, index in (("A-00", 0), ("A-99", -1)):
