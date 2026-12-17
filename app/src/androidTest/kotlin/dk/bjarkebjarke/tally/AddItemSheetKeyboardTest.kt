@@ -130,6 +130,7 @@ class AddItemSheetKeyboardTest {
                 "the soft keyboard did not show: inset ${last.keyboardInset}, settled $settled (precondition)",
                 settled && last.keyboardInset > 0,
             )
+            org.junit.Assert.fail("TRACE " + fullTrace(sampler.samples))
             assertTopOnlyMovesUp(frames)
             assertNeverCovered(frames)
             val end = frames.last().sheet!!
@@ -147,6 +148,13 @@ class AddItemSheetKeyboardTest {
                     "tops ${frames.map { it.sheet!!.top }}",
                 after.sheet.top <= before.sheet.top + ROUNDING_PX,
             )
+        }
+    }
+
+    private fun fullTrace(all: List<Sample>): String {
+        val first = all.first { it.sheet != null }.timeMillis
+        return all.filter { it.sheet != null }.joinToString(" ") {
+            "${it.timeMillis - first}:${it.sheet!!.top.toInt()}/${it.sheet.bottom.toInt()}/${it.keyboardInset}"
         }
     }
 
