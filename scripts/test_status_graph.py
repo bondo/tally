@@ -343,6 +343,15 @@ def hub_text(n=12):
     return tasks_text(*rows, milestones=("A",))
 
 
+def max_per_side(text):
+    """The most arrows at one side (leaving or arriving) of any node of the drawn graph."""
+    ends = {}
+    for a, b in edges(svg_of(text)):
+        ends[("out", a)] = ends.get(("out", a), 0) + 1
+        ends[("in", b)] = ends.get(("in", b), 0) + 1
+    return max(ends.values(), default=0)
+
+
 class Ports(unittest.TestCase):
     """#341: the y offsets at which arrows meet one side of a node. Arrows leave on odd offsets and arrive on even ones; more than eight
     arrows on a side used to reuse offsets, so arrows ran along one line."""
@@ -404,8 +413,17 @@ class Routing(unittest.TestCase):
         for seed in range(25):
             yield random_text(seed, 6 + seed)
         yield hub_text()
-        for seed in range(6):
-            yield random_text(seed, 24, density=0.5)  # dense: most nodes have more than eight arrows at one side
+        yield from self.layered_graphs()
+
+    def layered_graphs(self):
+        for seed in range(4):
+            yield layered_text(seed)
+
+    def test_the_routing_inputs_reach_past_eight_arrows_at_one_side_without_the_hub(self):
+        """R1-01: more than eight arrows at one side of a node is covered by graphs of several bands and long arrows too, and the
+        generator must keep reaching it."""
+        reached = [max_per_side(text) for text in self.layered_graphs()]
+        self.assertTrue(all(n > 8 for n in reached), reached)
 
     def test_arrows_are_orthogonal_polylines(self):
         for text in self.graphs():
