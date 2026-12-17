@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
@@ -158,6 +160,11 @@ class ItemCapListTest {
         // a bug to file, not to work around.
         val add = hasText(context.getString(R.string.item_sheet_add)) and hasClickAction()
         awaitStill(add)
+        // The Add button can lie below the visible part of the sheet while the keyboard is up (the sheet scrolls):
+        // bring it into view first, and note where it is against the sheet, to read a miss from the failure message.
+        compose.onNode(add).performScrollTo()
+        awaitStill(add)
+        geometry = geometryOf(add)
         record("before the tap")
         compose.onNode(add).performClick()
         // M2-62: what the screen did after the tap, as changes only (the sheet's field, the full-list message).
@@ -182,6 +189,20 @@ class ItemCapListTest {
         compose.waitUntil(LOAD_MS) { compose.onAllNodes(hasText(FIRST)).fetchSemanticsNodes().isNotEmpty() }
         // Assertions run no accessibility check; only actions do, so run them on the whole open list.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    private var geometry = ""
+
+    /** Add's window bounds, the sheet's (its pane title) and the screen's, as top-bottom pairs in pixels. */
+    private fun geometryOf(add: SemanticsMatcher): String {
+        fun SemanticsNode.span() = "${boundsInWindow.top.toInt()}-${boundsInWindow.bottom.toInt()}"
+        val sheet =
+            compose
+                .onAllNodes(
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle),
+                ).fetchSemanticsNodes()
+        val screen = context.resources.displayMetrics.heightPixels
+        return "add ${compose.onNode(add).fetchSemanticsNode().span()} sheet ${sheet.map { it.span() }} screen $screen"
     }
 
     private val timeline = StringBuilder()
@@ -218,7 +239,7 @@ class ItemCapListTest {
                     .map { it.config.getOrNull(SemanticsProperties.EditableText)?.text }
             // The ui job cuts a message at 300 characters: the short facts come first, the texts last.
             throw AssertionError(
-                "Timed out: \"$text\" | timeline: $timeline| server items=${items.getOrNull()} " +
+                "Timed out: \"$text\" | $geometry | timeline: $timeline| server items=${items.getOrNull()} " +
                     "itemCount=${count.getOrNull()} | typed=$typed | texts: $texts",
                 expected,
             )
