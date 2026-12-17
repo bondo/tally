@@ -152,8 +152,8 @@ class AddItemSheetKeyboardTest {
     }
 
     private fun fullTrace(all: List<Sample>): String {
-        val first = all.first { it.sheet != null }.timeMillis
-        return all.filter { it.sheet != null }.joinToString(" ") {
+        val first = all.first { it.sheet != null && it.keyboardInset > 0 }.timeMillis
+        return all.filter { it.sheet != null && it.keyboardInset > 0 }.take(20).joinToString(" ") {
             "${it.timeMillis - first}:${it.sheet!!.top.toInt()}/${it.sheet.bottom.toInt()}/${it.keyboardInset}"
         }
     }
