@@ -223,6 +223,21 @@ class ItemSheetViewModelTest {
         }
 
     @Test
+    fun aFullListMessageStaysWhenAFieldReportsTheTextItAlreadyHas() =
+        runTest {
+            fake.seed(list(count = 2_000), List(2_000) { item("i$it", "n$it") })
+            val m = model().apply { openAdd("l1", ListKind.COLLECTION, emptyList()) }
+            m.setName("One more")
+            m.add()
+            m.state().listFull shouldBe true
+            // A cursor or composing-region change reports the same text again (R1-01 of PR 987).
+            m.setName("One more")
+            m.setReleaseYear("")
+            m.setReReleaseYear("")
+            m.state().listFull shouldBe true
+        }
+
+    @Test
     fun aFailedAddKeepsTheText() =
         runTest {
             val m = model().apply { openAdd("nope", ListKind.PLAIN, emptyList()) }

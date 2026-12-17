@@ -56,6 +56,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
@@ -143,7 +144,9 @@ fun OpenListScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
-                Header(loaded, onShowOnlyMissing)
+                // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
+                // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
+                Header(loaded, onShowOnlyMissing, Modifier.zIndex(1f))
                 if (loaded.empty) {
                     EmptyList(loaded.kind, Modifier.weight(1f))
                 } else if (loaded.rows.isEmpty()) {
@@ -254,8 +257,9 @@ private fun ShareEntries(
 private fun Header(
     state: OpenListUiState.Loaded,
     onShowOnlyMissing: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
+    Column(modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
         val color = MaterialTheme.colorScheme.onSurfaceVariant
         val style = MaterialTheme.typography.bodyLarge
         FlowRow(
