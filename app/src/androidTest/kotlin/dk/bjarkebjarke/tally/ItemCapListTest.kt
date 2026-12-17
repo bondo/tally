@@ -197,9 +197,16 @@ class ItemCapListTest {
                     .distinct()
                     .take(DUMP_TEXTS)
             val count = runCatching { serverItemCount() }
-            // The ui job cuts a message at 300 characters: the sheet (the last windows) and the count come first.
+            val items = runCatching { serverItemIds().size }
+            val typed =
+                compose
+                    .onAllNodes(hasSetTextAction(), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .map { it.config.getOrNull(SemanticsProperties.EditableText)?.text }
+            // The ui job cuts a message at 300 characters: the short facts come first, the texts last.
             throw AssertionError(
-                "Timed out: \"$text\". last texts: $texts | list doc itemCount: ${count.getOrNull()}",
+                "Timed out: \"$text\" | server items=${items.getOrNull()} itemCount=${count.getOrNull()} " +
+                    "| typed=$typed | texts: $texts",
                 expected,
             )
         }
