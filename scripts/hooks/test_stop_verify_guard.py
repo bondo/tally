@@ -131,7 +131,9 @@ def foreground_violations(script):
     when it reaps the child, so one landing after the child's cleanup is lost) with a simple command whose first word is not a shell
     builtin or keyword, an assignment, `command -v`, the step runner's own `"$@"` or one of verify.sh's runners. A variable, a quoted
     word or a redirect in command position, and a process substitution, are flagged. A command that
-    is not on that list is flagged, whatever it is called. A `( .. ) &` line is a background job, and `gradle() { ./gradlew ..; }` is a
+    is not on that list is flagged, whatever it is called. It is a tripwire for the common shapes, not a parser (a one-line `case x in a) git ..;; esac`
+    or `trap 'git ..' DEBUG` pass, R3-01); the safety net for #489 is the runtime behaviour: `verify_run` puts every external command in the
+    background under `wait`. A `( .. ) &` line is a background job, and `gradle() { ./gradlew ..; }` is a
     function that only runs as a step. None (fail closed) when there is no signal trap."""
     lines = code_lines(script)
     first = next((i for i, ln in enumerate(lines) if SIGNAL_TRAP.match(ln)), None)
