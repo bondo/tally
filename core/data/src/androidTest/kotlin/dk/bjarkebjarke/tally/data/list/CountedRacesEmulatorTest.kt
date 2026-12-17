@@ -66,6 +66,7 @@ import java.util.concurrent.atomic.AtomicReference
 // trace: M2-20.2.1
 // trace: M2-20.4.1
 // trace: M2-20.4.2
+// trace: M2-79
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -677,7 +678,8 @@ class CountedRacesEmulatorTest {
                 FirebaseEmulator.restoreProjectRules()
             }
             assertCountsEqualARecount(listId, 1, 0)
-            assertEquals(emptyList<ItemDenial>(), ann.toldOf()) // dropped: the listener shows the server's state
+            // Dropped, and told of once (M2-79, V4): the listener shows the server's state
+            assertEquals(listOf(ItemDenial(listId, id, DeniedWrite.Rejected)), ann.toldOf())
         }
 
     @Test
