@@ -5205,5 +5205,44 @@ class Decisions7506807547Tests(unittest.TestCase):
         self.assertIn("`scripts/verify.sh --fast` on UI and docs tasks, for good, with their local run times recorded (owner decision 7541673061", doc)
 
 
+class HitTheWeeklyLimitTests(unittest.TestCase):
+    """M1-257 (owner decision 7812833302 on #1012): the goal is 100 % of the weekly allowance at the reset; the 7-day warning never holds work back."""
+
+    def read(self, rel):
+        return (ROOT / rel).read_text(encoding="utf-8")
+
+    def test_the_real_files_pass_the_three_rules_and_the_card_pins(self):
+        self.assertNotIn("hit-limit", ids(prompt_rules.check_text("orchestrator", real("orchestrator"))))
+        for path, rule in (("docs/DECISIONS.md", "hit-limit-dec"), ("docs/ORCHESTRATION.md", "hit-limit-orch")):
+            self.assertNotIn(rule, ids(prompt_rules.check_doc_text(path, self.read(path))))
+
+    def test_deleting_the_goal_sentence_fails_each_rule(self):
+        for path, rule in (("docs/DECISIONS.md", "hit-limit-dec"), ("docs/ORCHESTRATION.md", "hit-limit-orch")):
+            text = self.read(path).replace("100 % of the weekly allowance", "the weekly allowance")
+            self.assertIn(rule, ids(prompt_rules.check_doc_text(path, text)))
+        text = real("orchestrator").replace("start ready work", "start work")
+        self.assertIn("hit-limit", ids(prompt_rules.check_text("orchestrator", text)))
+
+    def test_deleting_any_one_pinned_pattern_fails(self):  # R1-03: every pattern of the three groups, the card included
+        def cut(text, pattern):  # the span the pattern matches, removed from the raw text (line breaks and headings stay)
+            regex = pattern.replace(" ", r"[\s>*-]+")
+            self.assertIsNotNone(re.search(regex, text, re.I), pattern)
+            return re.sub(regex, "", text, flags=re.I)  # every occurrence: the card and the prompt say some of these twice
+
+        for path, rule, group in (("docs/DECISIONS.md", "hit-limit-dec", prompt_rules._HIT_DEC),
+                                  ("docs/ORCHESTRATION.md", "hit-limit-orch", prompt_rules._HIT_ORCH)):
+            for pattern in group:
+                self.assertIn(rule, ids(prompt_rules.check_doc_text(path, cut(self.read(path), pattern))), pattern)
+        for pattern in prompt_rules._HIT_PROMPT:
+            self.assertIn("hit-limit", ids(prompt_rules.check_text("orchestrator", cut(real("orchestrator"), pattern))), pattern)
+            card = (ROOT / "agents/prompts/orchestrator-card.md").read_text(encoding="utf-8")
+            doc = self.read("docs/ORCHESTRATION.md")
+            self.assertIn("card-pin", " ".join(prompt_rules.check_card_text(cut(card, pattern), doc)), pattern)
+
+    def test_the_seven_day_warning_is_not_called_a_hard_brake(self):
+        text = self.read("docs/DECISIONS.md") + "\nthe platform's `seven_day` warning stays the hard brake (PC5).\n"
+        self.assertIn("hit-limit-dec", ids(prompt_rules.check_doc_text("docs/DECISIONS.md", text)))
+
+
 if __name__ == "__main__":
     sys.exit(shard_tests.main(sys.modules[__name__], sys.argv[1:]))

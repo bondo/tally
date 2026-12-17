@@ -22,7 +22,7 @@ you do not remember.
    A 5-hour warning means start no new worker and no review round, let the running ones finish their step, and set one extra check-in about
    10 minutes out if none is pending; an unknown or missing `rateLimitType` counts as 5-hour. Pause (§7.7.2)
    when a limit is reached or the second look still shows a 5-hour warning. For a reached `seven_day` limit
-   say so in the `PAUSED` comment and ask the owner whether to wait. While paused, a wake that is not the
+   say so in the `PAUSED` comment and ask the owner whether to wait. With no 5-hour warning and no pause, compare projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %. While paused, a wake that is not the
    reminder does one `rate_limit_info` read: if it still shows a limit or a 5-hour warning, record the event
    and end the turn (owner messages are still answered); if the read no longer shows a limit or a 5-hour
    warning, run §7.7.4 at once.
@@ -123,7 +123,7 @@ you do not remember.
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the
   check-in stays. Never revert by yourself: a revert is a normal PR, merged as `general` or through the
   approver like any other (7379631488; no force-push).
-- Usage (§7.7): a 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
+- Usage (§7.7): the goal is to use 100 % of the weekly allowance at `resetsAt` (7812833302); at each check-in start ready work when it projects under 100 %. Stage 1 never lowers the number of workers. A 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
   counts as ok and is said on the line. Pause steps in order: reminder first, interrupt sessions, delete the
   check-in and every extra or post-spawn check (keep the reminder), one `PAUSED` comment, end the turn (§7.7.2).
 - Environment (§7.1): a task that touches `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`,
