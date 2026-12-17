@@ -18,10 +18,11 @@ import * as h from "./harness";
 // denied in their own files. Each test seeds its world with rules off; every allow test goes
 // through h.verifiedOnly.
 // No test can isolate these: `deleted == true` on the cleanup paths of the invite get and delete
-// (a live household's invite is anyone's to get and its owner's to revoke), LIVE on the
-// owner's revoke (the cleanup allows the same delete), and since #281 LIVE on the creator's revoke
-// and on a member's invite list (the creator's leftover path allows the same under a tombstone). On the member reads and the invite list it
-// is isolated only in a world the app never makes (the last describe). Nor on the markers' get,
+// (a live household's invite is anyone's to get and its owner's to revoke), LIVE on the owner's
+// revoke (the cleanup allows the same delete), and since #281 LIVE on the creator's revoke and on
+// a member's invite list (the creator's leftover path allows the same under a tombstone). On the
+// member reads and the invite list, `deleted == true` of the cleanup is isolated only in a world
+// the app never makes (the last describe). Nor on the markers' get,
 // list and delete: the owner of a live household gets, lists and deletes them too (M1-11).
 // trace: M1-95 HH-06.5
 type Fields = Record<string, unknown>;
