@@ -23,6 +23,11 @@ HELPER = "core/testing-android/src/main/kotlin/dk/bjarkebjarke/tally/testing/and
 SMOKE = "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/EmulatorSmokeTest.kt"
 BUILD = "core/data/build.gradle.kts"
 PLUGIN = "build-logic/src/main/kotlin/Conventions.kt"
+SETTINGS = "settings.gradle.kts"
+PD_BUILD = "processdeath/build.gradle.kts"
+PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/CreateAccountSurvivalTest.kt"
+SELF_INSTRUMENTING = 'experimentalProperties["android.experimental.self-instrumenting"] = true'
+PD_TASK = ":processdeath:connectedBenchmarkAndroidTest"
 EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
 
 
@@ -31,7 +36,7 @@ class Wiring(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for name in (CI, VERIFY, FIREBASE, HELPER, SMOKE, BUILD, PLUGIN):
+        for name in (CI, VERIFY, FIREBASE, HELPER, SMOKE, BUILD, PLUGIN, SETTINGS, PD_BUILD, PD_TEST):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
 
@@ -116,9 +121,15 @@ class Wiring(unittest.TestCase):
             "report upload skips the app report": ("            app/build/reports/androidTests\n", ""),
             "report upload skips the data report": ("            core/data/build/reports/androidTests\n", ""),
             "report upload fails on a missing report": (
-                "            core/data/build/reports/androidTests\n          if-no-files-found: ignore\n",
-                "            core/data/build/reports/androidTests\n          if-no-files-found: error\n",
+                "            processdeath/build/reports/androidTests\n          if-no-files-found: ignore\n",
+                "            processdeath/build/reports/androidTests\n          if-no-files-found: error\n",
             ),
+            # M2-64: the process-death module runs in the same emulators:exec, and its results are read on failure.
+            "no process-death tests": (" " + PD_TASK, ""),
+            "process-death tests before the app's": (":app:connectedDebugAndroidTest ", PD_TASK + " :app:connectedDebugAndroidTest "),
+            "process-death task is the debug one": (PD_TASK, ":processdeath:connectedDebugAndroidTest"),
+            "fallback skips processdeath": (" processdeath/build/outputs", ""),
+            "report upload skips the process-death report": ("            processdeath/build/reports/androidTests\n", ""),
             "no ui job": ("  ui:\n    name: ui\n", "  ui2:\n    name: ui\n"),
         }
         for name, (old, new) in mutations.items():
@@ -176,6 +187,37 @@ class Wiring(unittest.TestCase):
         for old, new in (("useJUnitPlatform", "useJUnit"), ("unitTests.all {", "// unitTests.all {")):
             with self.subTest(new):
                 self.assertEqual(self.mutated(BUILD, old, new), [c.JUNIT_PROBLEM])
+
+    def test_verify_sh_must_compile_the_process_death_module(self):
+        got = self.mutated(VERIFY, " :processdeath:assembleBenchmark", "")
+        self.assertEqual(got, ["verify.sh build step does not compile :processdeath:assembleBenchmark"])
+
+    def test_settings_must_include_the_process_death_module(self):
+        got = self.mutated(SETTINGS, ', ":processdeath"', "")
+        self.assertEqual(got, [c.MODULE_INCLUDE_PROBLEM])
+
+    def test_the_process_death_module_must_be_a_self_instrumenting_test_of_the_app(self):
+        for old, new in (
+            ("alias(libs.plugins.tally.android.test)", "alias(libs.plugins.tally.android.library)"),
+            ("alias(libs.plugins.tally.android.test)", "// alias(libs.plugins.tally.android.test)"),
+            ('targetProjectPath = ":app"', 'targetProjectPath = ":core:data"'),
+            (SELF_INSTRUMENTING, SELF_INSTRUMENTING.replace("true", "false")),
+            (SELF_INSTRUMENTING, "// " + SELF_INSTRUMENTING),
+        ):
+            with self.subTest(new):
+                shutil.copy(ROOT / PD_BUILD, self.root / PD_BUILD)
+                self.assertEqual(self.mutated(PD_BUILD, old, new), [c.MODULE_BUILD_PROBLEM])
+
+    def test_the_process_death_module_must_test_the_benchmark_build(self):
+        got = self.mutated(PD_BUILD, 'create("benchmark")', 'create("other")')
+        self.assertEqual(got, [c.MODULE_BUILD_PROBLEM])
+
+    def test_the_process_death_module_must_have_a_test_that_kills_the_process(self):
+        got = self.mutated(PD_TEST, "@Test", "// not a test", count=9)
+        self.assertEqual(got, [c.MODULE_TEST_PROBLEM])
+        shutil.copy(ROOT / PD_TEST, self.root / PD_TEST)
+        got = self.mutated(PD_TEST, "killProcess(", "pressHome(", count=9)
+        self.assertEqual(got, [c.MODULE_TEST_PROBLEM])
 
     def test_the_smoke_test_must_exist_and_have_a_test(self):
         got = self.mutated(SMOKE, "@Test", "// not a test", count=3)
