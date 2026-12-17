@@ -162,7 +162,9 @@ describe("(a) the invite list query on householdId, with M(uid) and LIVE", () =>
         ["no householdId filter", (db) => invites(db).where("createdBy", "==", ALICE)],
         ["no filter", invites],
         ["a household she is no member of", (db) => mine(db, AWAY)],
-        ["a tombstone, her member doc still there", (db) => mine(db, TOMB)],
+        // Since #281 she lists her own invites of a tombstone (tombstone.test.ts), so LIVE on this
+        // path is no longer isolated (ADR 0002); without createdBy, as in her live household.
+        ["a tombstone, all of it, her member doc still there", (db) => all(db, TOMB)],
         [
             "householdId in two households, one not hers",
             (db) =>

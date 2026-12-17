@@ -15,7 +15,8 @@ rules_version = '2';
 // reads and writes them. M2-10: the counted item writes and the 2,000-item cap. M2-11: the
 // two-phase list delete (the deleting flag, its uncounted item deletes, the list delete). M2-12:
 // Undo create's adders and the own-uid anonymise. M2-14: the owner's unshare in Remove member.
-// M2-13: the anonymise of former members' uids (Q1 A).
+// M2-13: the anonymise of former members' uids (Q1 A). M1-35.2: a creator's list and delete of
+// their own invites under a tombstone (#281).
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -330,28 +331,38 @@ service cloud.firestore {
 
     // Query invites (PLAN 3.1, as the owner decided on #280, M1-O12): a member of the live household
     // lists the invites they created, the owner all of the household's. Rules are not filters: the
-    // query must fix householdId, and createdBy for a plain member. Under a tombstone only the
-    // owner's cleanup, on householdId alone.
+    // query must fix householdId, and createdBy for a plain member. Under a tombstone the owner's
+    // cleanup, on householdId alone, and a creator's leftovers, on householdId and createdBy.
     function listsInvites() {
       let invite = resource.data;
       let household = get(householdDoc(invite.householdId)).data;
       return (household.deleted == false
           && (invite.createdBy == request.auth.uid || household.ownerUid == request.auth.uid)
           && exists(memberDoc(invite.householdId, request.auth.uid)))
-        || cleansUp(household);
+        || cleansUp(household)
+        || leftover(invite, household);
+    }
+
+    // A creator's leftover (PLAN 3.1 Delete household, #281): under a tombstone an invite keeps its
+    // creator's uid and the household's name (P2), so its creator lists and deletes it, member doc
+    // or not; the self-heal does it next to P6. Makes no call.
+    function leftover(invite, household) {
+      return household.deleted == true && invite.createdBy == request.auth.uid;
     }
 
     // Delete invite (PLAN 3.1) while the household is live: the revoke by its creator or the owner
     // (HH-02), any member's cleanup once it has expired, or the joiner's in the join batch: no
     // member before the batch, and the member doc after it names this code, so a member cannot burn
-    // another's invite. Under a tombstone: the owner's cleanup. Paths in ADR 0002's order: creator,
-    // owner, the tombstone cleanup, the expired cleanup (expiresAt first), the joiner.
+    // another's invite. Under a tombstone: the owner's cleanup and a creator's leftover (#281). Paths
+    // in ADR 0002's order: creator, owner, the tombstone cleanup, the leftover, the expired cleanup
+    // (expiresAt first), the joiner.
     function deletesInvite(code) {
       let invite = resource.data;
       let household = get(householdDoc(invite.householdId)).data;
       return (invite.createdBy == request.auth.uid && household.deleted == false)
         || (household.ownerUid == request.auth.uid && household.deleted == false)
         || cleansUp(household)
+        || leftover(invite, household)
         || (invite.expiresAt < request.time && household.deleted == false
           && exists(memberDoc(invite.householdId, request.auth.uid)))
         || (household.deleted == false

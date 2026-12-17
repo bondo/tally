@@ -22,7 +22,7 @@ still inserts its blocks.
 ## Results
 | Item | Result |
 |---|---|
-| (a) | Works, also in the shape the owner decided on #280 (M1-O12): a plain member's query filtered on `householdId` and `createdBy == uid`, the owner's on `householdId` alone. Denied: a plain member without the `createdBy` filter or with another's uid in it, no `householdId` filter, no filter, another household, a tombstone, and `householdId in [mine, another]` (each value is checked). |
+| (a) | Works, also in the shape the owner decided on #280 (M1-O12): a plain member's query filtered on `householdId` and `createdBy == uid`, the owner's on `householdId` alone. Denied: a plain member without the `createdBy` filter or with another's uid in it, no `householdId` filter, no filter, another household, a tombstone (since #281 only without the caller's `createdBy`: the creator lists their own there, M1-35.2), and `householdId in [mine, another]` (each value is checked). |
 | (b) | Works: in one batch the member create sees the invite deleted (`existsAfter`) and the users doc set (`getAfter`), the joiner's invite delete sees the new member doc (`getAfter`). Denied: either write missing, a stale `householdId` of the same household (rejoin before the self-heal, OQ-5), a second member doc (#206), another invite of the household deleted in the same batch, role `owner`, `joinedAt` not the request time, an expired invite, a creator who left, another household's invite, a tombstone; the invite's delete by a member whose doc names the code (P3's re-created code) and by a non-member outside a join. |
 | (c) | Works: the household update checks both roles after the batch, each role update the `ownerUid` after it. Denied: the household update alone, only one of the role updates, a plain member's whole batch, a non-member as new owner, a tombstone, another field on either document, the owner's role update alone. |
 | (d) | Works: `sharedWith == hid` for a member of the live household, and the creator's `createdBy == uid`. Denied: another household, a tombstone, `createdBy` another user, no filter. |
@@ -50,13 +50,13 @@ spare (the join's member create: 7 of 10).
 | A page of item deletes while the list is deleting (M2-11) | each: the list 1 (the list after the batch is read only inside the counted operand, never as an argument, which (e) shows is charged unused), a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
 | A page of own-uid anonymise updates (M2-12) | each: the list 1, a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
 | A page of former-member anonymise updates (M2-13) | each: the list 1, a member's + membership 1, household 1, `M()` of each former member's uid it nulls (createdBy, updatedBy) 2 = 5; 3 a page = 15 without the cache, 18 with the margin of 1 a write; a page that nulls only the caller's own uids makes no `M()` call and stays M2-12's | yes |
-| Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
+| Delete an invite (M1-12) | creator's, owner's, tombstone cleanup's or a creator's under a tombstone (#281) 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |
 | Remove member (M1-11, M1-31) | member delete 3, marker 3, each invite 1, each + margin 1 = 8 + 2k | k ≤ 6 |
 | A page of the owner's unshare in Remove member (M2-14) | each: the household 1 (`O(uid)`, LIVE), the creator's member doc after the batch 1 = 2 (the creator's path before it fails with no call); 6 a page = 12 without the cache, 18 with the margin of 1 a write | yes |
 | A page of the creator's unshare before the Leave batch, the self-heal's P6 and clear and the owner's clear (M2-22) | each 0 (the creator's path, as stop sharing) + margin 1 | 10 a page |
-| A page of deletes: the invites Leave or Remove leaves out, the tombstone cleanup (M1-95, M1-31) | each 1 + margin 1 | 10 a page |
+| A page of deletes: the invites Leave or Remove leaves out, the tombstone cleanup (M1-95, M1-31), a creator's own invites under a tombstone (#281, M1-35.2.1) | each 1 + margin 1 | 10 a page |
 | Expired-invite cleanup (M1-18) | each delete 1 (creator's or owner's path: a plain member lists only their own, #280) + margin 1 | 10 a page |
 
 ## What does not work, or needs care
@@ -78,6 +78,9 @@ spare (the join's member create: 7 of 10).
   `ownerUid` is unchanged); `M(new)` cannot be isolated even so. M1-54 isolates the join's `invite.householdId == hid` the
   same way: another household's invite, deleted in the batch through the owner's path by its owner, who has no member doc
   there.
+* Since #281 (M1-35.2) `LIVE` on the invite list's member path and on the creator's invite delete cannot be isolated: under a
+  tombstone a creator's leftover path allows the creator's own query and delete, and the owner's cleanup the owner's. It stays,
+  as PLAN 3.1 has it, so the live paths hold on their own.
 * A field of a document that `getAfter` finds absent is an error, which denies: the joiner's delete relies on that.
 
 ## Decision
@@ -90,7 +93,7 @@ spare (the join's member create: 7 of 10).
   function runs. Inside each path the conditions that make no call (document ids and the caller, `createdBy`, `role`,
   `expiresAt`, the changed keys, and `ownerUid` and `deleted` from the `let`) come first; its `get`/`exists` calls follow in
   its `&&` chain, inline or in an argument of a function called there, never in a `let`. The paths go in this order, so
-  each path tried before a batch's own fails without a call. Invite delete: creator, owner, tombstone cleanup, a member's
+  each path tried before a batch's own fails without a call. Invite delete: creator, owner, tombstone cleanup, a creator's under a tombstone (#281), a member's
   expired cleanup (`expiresAt` first), joiner. Member delete: Leave, P6, tombstone cleanup, Remove. Member create: the
   owner's and the joiner's, told apart by `role`. Batches are sized to the worst case above.
 
