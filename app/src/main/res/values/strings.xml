@@ -12,6 +12,7 @@
     <string name="needs_connection">This needs a connection</string>
     <!-- SYNC-01, OQ-14 (wireframe 06): the offline banner; no count of waiting changes (M2 plan L14). -->
     <string name="offline_banner">Offline: changes are sent when you are online again</string>
+    <string name="offline_banner_waiting">Changes are waiting to be sent</string>
     <!-- Start-up gate steps (P10): update screen M1-27 (wireframe 41); placeholders until their screens exist: verify email M1-17, name M1-39 (AUTH-12), household notices M1-21 (HH-06, wireframe 40). -->
     <string name="gate_update_title">Update the app</string>
     <string name="gate_update_body">This version of Tally is too old to work. Get the new version, then open it.</string>

@@ -2361,7 +2361,7 @@ pr = 265
 id = "M1-35.1"
 title = "M1-FU batch: rules: field allowlists, quotas, member doc id (#203, #204, #206, #210)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = []
@@ -3680,7 +3680,7 @@ notes = "Shipped in PR #918 as planned except the source: shown while the phone 
 id = "M2-35.1"
 title = "Offline banner 2: keep the bar until the waiting changes are sent (SYNC-01, OQ-14; wireframe 06)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-35"]
@@ -3695,6 +3695,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-35"]
 notes = "Split from M2-35 (PR #918, review R1-03). Test-only: a Hilt wiring test of the real activity (HomeAvatarWiringTest style) with the bound FakeConnectivity offline and fake Lists, Items, LastOpenedStore, CurrentMembership and HouseholdDetails (HouseholdModule and ListModule are uninstalled, so the test binds what the activity needs from them) with one list; open it and assert the offline banner; online: the banner is gone; negative: deleting the offline argument at the route call in MainActivity fails it. About 150 changed lines"
+
+[[task]]
+id = "M2-35.3"
+title = "Fix main red: release-gate selftest expects the firestoreSession graph call from before the application scope"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-35.1"]
+notes = "Main selftests were red since #982: SessionModule.firestoreSession now takes @ApplicationScope, so the generated Hilt call has a second argument (singletonCImpl.applicationScopeProvider.get()). Test-only: the two expected strings in scripts/test_google_services_release_gate.py. Diagnosis by the #992 implementer"
 
 [[task]]
 id = "M2-50"

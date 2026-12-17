@@ -57,6 +57,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.account.SnackbarMessage
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -71,7 +72,7 @@ const val HOME_TAG = "home"
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
- * button. While [state] is offline, the offline banner shows above the lists (SYNC-01).
+ * button. While [state] has a banner, the bar shows above the lists (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,7 +127,7 @@ fun HomeScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if ((state as? ListsUiState.Loaded)?.offline == true) OfflineBanner()
+            (state as? ListsUiState.Loaded)?.banner?.takeIf { it != BannerState.None }?.let { OfflineBanner(it) }
             Box(Modifier.weight(1f)) {
                 when (state) {
                     ListsUiState.Loading -> {

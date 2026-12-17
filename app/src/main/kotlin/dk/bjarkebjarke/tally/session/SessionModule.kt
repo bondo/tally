@@ -82,8 +82,10 @@ object SessionModule {
 
     @Provides
     @Singleton
-    fun firestoreSession(emulator: Optional<FirestoreEmulator>): FirestoreSession =
-        FirestoreSession(emulator.orElse(null))
+    fun firestoreSession(
+        emulator: Optional<FirestoreEmulator>,
+        @ApplicationScope scope: CoroutineScope,
+    ): FirestoreSession = FirestoreSession(emulator.orElse(null), scope)
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened
