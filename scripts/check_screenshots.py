@@ -10,6 +10,7 @@
     plus the fixed LauncherIcon_{adaptive,background,foreground,monochrome} set, required whole once any one is present;
   * the Roborazzi build setup compares exactly: no colour distance, shift or changed-pixel tolerance anywhere, and every
     Roborazzi capture call passes ScreenshotOptions.exact;
+  * captureRoboImage in app/src/test is called only on a Bitmap (the fresh frame of GoldenCapture.kt), never on a node or onRoot() (#506);
   * every Compose UI test in androidTest (any rule or runner) turns the ATF accessibility checks on, runs them on the
     screen, and none turns them off (P15).
 Run: python3 -I scripts/check_screenshots.py  (exit 1 and one line per problem).
@@ -190,6 +191,50 @@ def build_problems(root):
     return problems
 
 
+CAPTURE_IMAGE = re.compile(r"\bcaptureRoboImage\(")
+BITMAP_RECEIVER = re.compile(r"(?i)^(?:captureFreshFrame|\w*bitmap)$")
+BITMAP_FUN = re.compile(r"fun\s+(?:<[^>]*>\s*)?Bitmap\.")
+
+
+def _receiver_is_bitmap(text, call):
+    """Whether `captureRoboImage(` at index `call` has a Bitmap receiver, judged by name (no type information: a heuristic).
+
+    An explicit receiver counts when its last segment is captureFreshFrame() or a name ending in `bitmap` (goldenBitmap(), bitmap,
+    Bitmap.createBitmap(..)). Without one, the nearest function above must be an extension on Bitmap. Known limits (it reads text, not
+    types): a receiver-less call in a lambda inside a `fun Bitmap.x()` or in `with(node) { .. }` is judged by the function above it,
+    a `//` inside a string literal hides the rest of its line, and parentheses inside strings count when matching a receiver call.
+    """
+    before = text[:call].rstrip()
+    if before.endswith("."):
+        before = before[:-1].rstrip()
+        if before.endswith(")"):
+            depth, i = 0, len(before)
+            while i > 0:
+                i -= 1
+                depth += {")": 1, "(": -1}.get(before[i], 0)
+                if depth == 0:
+                    break
+            before = before[:i].rstrip()
+        name = re.search(r"\w*$", before)
+        return bool(name and BITMAP_RECEIVER.match(name.group()))
+    fun = before.rfind("fun ")
+    return fun >= 0 and bool(BITMAP_FUN.match(before[fun:]))
+
+
+def capture_problems(root):
+    """#506: a golden captured from a node or onRoot() copies the window's stale last frame (#448, #501); only a Bitmap may be captured."""
+    root = Path(root)
+    problems = []
+    for source in sorted((root / "app/src/test").rglob("*.kt")):
+        text = re.sub(r"//[^\n]*", "", source.read_text())
+        if any(not _receiver_is_bitmap(text, m.start()) for m in CAPTURE_IMAGE.finditer(text)):
+            problems.append(
+                f"{source.relative_to(root)} calls captureRoboImage on a receiver that is not a Bitmap "
+                "(use captureGolden or goldenBitmap() from GoldenCapture.kt)"
+            )
+    return problems
+
+
 def accessibility_problems(root):
     root = Path(root)
     problems = []
@@ -208,7 +253,7 @@ def accessibility_problems(root):
 
 
 def main(root=ROOT):
-    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + accessibility_problems(root)
+    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + accessibility_problems(root)
     for p in problems:
         print(f"check_screenshots: {p}")
     return 1 if problems else 0
