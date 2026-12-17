@@ -6247,6 +6247,26 @@ notes = "Issue #1009, owner decision 7797500111 (fix flaky tests first, outside 
 
 # slot 9
 [[task]]
+id = "M2-99"
+title = "Flaky SignUpSmokeTest same-account timeout (#1031): guard test and failure diagnostics"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Flaky test #1031 (CI run 50038103972 on #1013): the second sign-up with the same email never shows Check your email within 15 s. Owner decision 7797500111: fix first, outside the caps. The cause could not be shown from the job log (no logcat) or on the JVM (a slow or failing clear is already covered by #405 tests). This row adds a JVM guard test (the sign-up after a slow or once-failing sign-out clear gives Check your email) and failure-time diagnostics in SignUpSmokeTest (the visible screen text in the AssertionError), so the next flake names its cause. The cause fix is M2-99.1"
+
+[[task]]
+id = "M2-99.1"
+title = "Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests report"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-99", "M2-97"]
+notes = "Part 2 of M2-99. When the next #1031 flake happens, the connected-test report upload (M2-97, #1014) and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Candidates read from the code: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed), or a late check-your-email flag from the first sign-up"
+
+[[task]]
 id = "M1-249"
 title = "Tooling: findings.open_above_nit(): open and disputed findings block approve_facts (incl. --low-risk), defer and orch_wake"
 milestone = "M1"

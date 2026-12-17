@@ -62,6 +62,9 @@ class FakeLocalUserData(
 ) : LocalUserData {
     var clearGate: CompletableDeferred<Unit>? = null
 
+    /** The next this many clears fail, then they work: a failure that a retry cures. */
+    var failNextClears: Int = 0
+
     override suspend fun awaitPendingWrites(): Boolean {
         steps += "awaitPendingWrites"
         delay(acknowledgeAfterMs ?: awaitCancellation())
@@ -74,6 +77,8 @@ class FakeLocalUserData(
         steps += "clear"
         clearGate?.await()
         steps += "cleared"
-        return !clearFails
+        val failsNow = clearFails || failNextClears > 0
+        if (failNextClears > 0) failNextClears--
+        return !failsNow
     }
 }
