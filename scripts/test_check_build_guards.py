@@ -770,6 +770,45 @@ class Manifest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(len(self.emulator_set_problems(self.EMULATOR_DOMAIN, name)), 1)
 
+    PROCESS_DEATH_NSC = "processdeath/src/main/res/xml/processdeath_network_security_config.xml"
+
+    def test_the_process_death_module_may_allow_cleartext_to_the_emulator_host_only(self):
+        """M2-64: the :processdeath test module's own process seeds the Auth emulator over plain HTTP at 10.0.2.2. Its network security
+        config in src/main gets the same exception as :app's emulator source sets, and nothing wider."""
+        self.assertEqual(self.emulator_set_problems(self.EMULATOR_DOMAIN, self.PROCESS_DEATH_NSC), [])
+        for bad in (
+            '<base-config cleartextTrafficPermitted="true"/>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="true">10.0.2.2</domain></domain-config>',
+        ):
+            with self.subTest(bad=bad):
+                found = self.emulator_set_problems(bad, self.PROCESS_DEATH_NSC)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("cleartextTrafficPermitted", found[0])
+
+    def test_the_process_death_exception_covers_that_modules_main_resources_alone(self):
+        for name in (
+            "processdeath/src/release/res/xml/nsc.xml",
+            "processdeath/src/debug/res/xml/nsc.xml",
+            "processdeath/src/androidTestX/res/xml/nsc.xml",
+            "processdeath2/src/main/res/xml/nsc.xml",
+            "other/processdeath/src/main/res/xml/nsc.xml",
+            "app/src/main/res/xml/nsc.xml",
+            "core/data/src/main/res/xml/nsc.xml",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(len(self.emulator_set_problems(self.EMULATOR_DOMAIN, name)), 1)
+
+    def test_the_process_death_manifest_may_not_turn_cleartext_on_itself(self):
+        files = {
+            "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"'),
+            "processdeath/src/main/AndroidManifest.xml": manifest('android:allowBackup="false" android:usesCleartextTraffic="true"'),
+        }
+        found = cbg.manifest_problems(tree(files))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("usesCleartextTraffic", found[0])
+
     def test_a_debug_network_security_config_in_any_xml_resource_folder_is_judged_the_same(self):
         self.assertEqual(self.debug_problems(self.EMULATOR_DOMAIN, "app/src/debug/res/xml-v24/x.xml"), [])
         self.assertEqual(len(self.debug_problems('<base-config cleartextTrafficPermitted="true"/>', "app/src/debug/res/xml-v24/x.xml")), 1)
