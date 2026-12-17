@@ -22,6 +22,7 @@ import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -285,10 +286,23 @@ class HouseholdManagementTest {
         } catch (e: ComposeTimeoutException) {
             val intents = Intents.getIntents().joinToString { "${it.action} ${it.component?.shortClassName}" }
             throw AssertionError(
-                "No invite was shared. Intents: [$intents]. The screen:\n" + compose.onRoot().printToString(),
+                "No invite was shared. Intents: [$intents]. ${whereTheAppIs()}. The screen:\n" +
+                    compose.onRoot().printToString(),
                 e,
             )
         }
+    }
+
+    /** Which window has the focus, the activity's state and the signed-in user, for a failure message. */
+    private fun whereTheAppIs(): String {
+        val focused =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .uiAutomation
+                .rootInActiveWindow
+                ?.packageName
+        val state = compose.activityRule.scenario.state
+        return "Focused window: $focused, activity: $state, user: ${FirebaseAuth.getInstance().currentUser?.uid}"
     }
 
     /** B taps an invite link and confirms the join; the Lists screen follows. */
