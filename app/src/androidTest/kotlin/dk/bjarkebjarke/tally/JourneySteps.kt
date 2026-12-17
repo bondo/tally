@@ -58,6 +58,8 @@ class JourneySteps(
         compose.onNodeWithText(context.getString(R.string.verify_continue)).performClick()
         awaitText(R.string.verify_not_verified)
         compose.onNodeWithText(context.getString(R.string.verify_title)).assertExists()
+        // The snackbar's own node fails the touch target check of the next action (ui job, M2-51): let it go first.
+        compose.waitUntil(TIMEOUT_MS) { !has(R.string.verify_not_verified) }
     }
 
     /** Opens the verification link as a mail app would, then taps the verified button (AUTH-06). */

@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -80,6 +82,7 @@ class JourneyTest {
         steps.openInviteLink(link)
         steps.awaitText(R.string.join_confirm)
         compose.onNodeWithText(context.getString(R.string.join_body, HOUSEHOLD)).assertExists()
+        checkScreen()
         steps.text(R.string.join_confirm).performClick()
         steps.awaitTag(HOME_TAG)
 
@@ -104,6 +107,7 @@ class JourneyTest {
     /** User A's half: the negative case before the link, the verification, the household and its invite link. */
     private fun userACreatesHouseholdAndInvites(): String {
         steps.createAccount(emailA, PASSWORD, NAME_A)
+        checkScreen()
         steps.tapVerifiedBeforeTheLink()
         steps.verifyEmail(emailA)
         steps.saveNameIfAsked(NAME_A)
@@ -122,6 +126,9 @@ class JourneyTest {
         steps.verifyEmail(email)
         steps.saveNameIfAsked(name)
     }
+
+    /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */
+    private fun checkScreen() = compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
 
     private fun tampered(link: String): String {
         val last = link.last()
