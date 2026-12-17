@@ -526,6 +526,34 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
 
+    def test_the_foreground_check_fails_closed_on_any_command_it_does_not_know(self):
+        """R1-02: not a denylist. Anything that is not a shell builtin, keyword, assignment or one of verify.sh's runners is flagged."""
+        traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
+        for line in ("gradle assemble", "./gradlew -q build", "./scripts/screenshots.sh verify", "bash -c 'x'", "npm test", "java -version",
+                     "cp a b", "ls x", "touch f", "x=1; env FOO=1 true", "if gradle x; then", "[ -n a ] && ./scripts/x.sh"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
+        for line in ("gradle() { ./gradlew -q --console=plain \"$@\"; }", "local a=1", "x=$((y + 1))", "case \"$x\" in", "  *) y=1 ;;",
+                     "while IFS= read -r l; do", "done <f", "wait $!", "( trap - INT QUIT; exec mv a b ) &", "kill -s INT $$", "fi"):
+            with self.subTest(line=line):
+                self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
+
+    def test_nothing_runs_above_the_traps_but_assignments_functions_and_the_exit_trap(self):
+        """R1-01: the region above the first HUP, INT or TERM trap is untrapped. Every line there must be `set`, a constant assignment, a
+        function definition (its body runs later) or the EXIT trap, so a `$(git ..)` or a bare `mkdir` above the traps is flagged."""
+        good = ("set -uo pipefail\nVERIFY_MARKER=\nverify_on_signal() {\n  table=$(ps -A)\n  rm -f x\n}\ntrap 'rm -f m' EXIT\n"
+                "trap 'f HUP' HUP\n")
+        self.assertEqual(pre_trap_violations(good), [])
+        for line in ('verify_git_dir=$(git rev-parse --absolute-git-dir)', 'mkdir -p "${TMPDIR:-/tmp}/tally-verify"', "x=`date`", "cd ..",
+                     "printf -v t '%(%s)T' -1", "x=$y", "[ -z a ] || exit 1", "git status", "echo hi"):
+            with self.subTest(line=line):
+                self.assertEqual(pre_trap_violations(good.replace("VERIFY_MARKER=\n", "VERIFY_MARKER=\n" + line + "\n")), [line])
+        self.assertIsNone(pre_trap_violations("set -u\n"), "None: no signal trap to end the region (fails closed)")
+
+    def test_verify_sh_runs_nothing_above_its_traps(self):
+        with open(VERIFY, encoding="utf-8") as f:
+            self.assertEqual(pre_trap_violations(f.read()), [])
+
     def test_the_check_finds_the_traps_in_any_form(self):
         """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
         for traps in ('trap "f HUP" HUP\ntrap "f INT" INT\ntrap "f TERM" TERM\n',
