@@ -144,6 +144,7 @@ apply(
 
 android {
     // M2-97: androidTest takes :core:testing, whose JUnit and kotest jars each carry a META-INF/LICENSE-notice.md.
+    // The exclude applies to every APK of this module, which is harmless: no runtime code reads those license files.
     packaging {
         resources {
             excludes += "/META-INF/LICENSE*.md"

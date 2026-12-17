@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -113,6 +114,14 @@ class TallyAppTest {
             "touch bounds missing from: $first",
             Regex("touch \\[\\d+,\\d+\\]\\[\\d+,\\d+\\]").containsMatchIn(first),
         )
+    }
+
+    /** M2-97 R1-01: a failure that is not an accessibility check passes through unchanged. */
+    @Test
+    fun aFailureThatIsNotAnAccessibilityCheckPassesThroughAsTheSameInstance() {
+        val original = AssertionError("not an accessibility failure")
+        val thrown = runCatching { reportingAccessibilityFailures { throw original } }.exceptionOrNull()
+        assertSame(original, thrown)
     }
 
     private fun backgroundLuminance(): Float {
