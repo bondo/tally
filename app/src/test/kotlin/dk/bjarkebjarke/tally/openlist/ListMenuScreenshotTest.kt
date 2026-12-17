@@ -61,6 +61,16 @@ class ListMenuScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun noHouseholdEnglishDarkAt200PercentFontScale() =
+        capture(
+            "ListMenuNoHousehold_en_dark_font200.png",
+            MenuCase("Listemenu", Sharing.Private, null),
+            dark = true,
+            fontScale = FONT_SCALE_200,
+        )
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun sharedEnglishLight() =
         capture("ListMenuShared_en_light.png", MenuCase("List menu", Sharing.Shared(null), "Home"), dark = false)
 
@@ -86,6 +96,16 @@ class ListMenuScreenshotTest {
             "ListMenuShared_da_light_font200.png",
             MenuCase("Listemenu", Sharing.Shared(null), "Home"),
             dark = false,
+            fontScale = FONT_SCALE_200,
+        )
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun sharedEnglishDarkAt200PercentFontScale() =
+        capture(
+            "ListMenuShared_en_dark_font200.png",
+            MenuCase("Listemenu", Sharing.Shared(null), "Home"),
+            dark = true,
             fontScale = FONT_SCALE_200,
         )
 
