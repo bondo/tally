@@ -26,6 +26,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -151,6 +152,21 @@ class SessionEmulatorTest {
             // The copy on the phone is gone (read before the server read caches it again); the server keeps it.
             assertFalse(cacheHas(path))
             assertTrue(serverHas(path))
+        }
+
+    // M2-35.1 R1-01: the write a gone listener saw pending ends as unsent once Firestore sends it (the offline bar).
+    @Test
+    fun aWriteAGoneListenerSawPendingCountsAsUnsentUntilFirestoreSendsIt() =
+        emulatorTest {
+            signIn(googleIdToken("detached-${UUID.randomUUID()}@example.com"))
+            val firestore = userData.firestore()
+            firestore.disableNetwork().await()
+            firestore.document("sign-out/${UUID.randomUUID()}").set(mapOf("sent" to false)) // queued, not awaited
+            userData.unsent.report("open.l.items", true)
+            userData.detachUnsent("open.l.items")
+            assertTrue(userData.unsentChangesSeen())
+            firestore.enableNetwork().await()
+            while (userData.unsentChangesSeen()) delay(POLL_MS)
         }
 
     @Test
@@ -423,6 +439,7 @@ class SessionEmulatorTest {
 
     private companion object {
         const val TEST_TIMEOUT_MS = 60_000L
+        const val POLL_MS = 50L
         const val PENDING_WRITES_TIMEOUT_MS = 2_000L
         const val NAME = "Test Person"
         const val PHOTO = "https://example.com/photo.png"

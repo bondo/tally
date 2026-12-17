@@ -8,10 +8,14 @@ import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 // trace: M2-18.1
 
 /** M2.md L19: a listener's latest `hasPendingWrites` picks wireframe 39 for the sign-out question. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UnsentChangesTest :
     FunSpec({
         test("nothing seen before any listener reports") { UnsentChanges().seen shouldBe false }
@@ -65,6 +69,7 @@ class UnsentChangesTest :
             unsent.report("a", true)
             unsent.clear()
             unsent.seen shouldBe false
+            unsent.updates.value shouldBe false
         }
 
         test("seen is true exactly when the latest report of some listener was pending") {
@@ -72,6 +77,70 @@ class UnsentChangesTest :
                 val unsent = UnsentChanges()
                 reports.forEach { (id, pending) -> unsent.report("l$id", pending) }
                 unsent.seen shouldBe reports.groupBy { it.first }.values.any { it.last().second }
+            }
+        }
+
+        // M2-35.1 R1-01: a kept detached write ends once Firestore has sent it, or the bar would stay for ever.
+        test("settle drops the kept detached writes once they are sent: seen and updates both go") {
+            val unsent = UnsentChanges()
+            unsent.report("a", true)
+            unsent.detach("a")
+            unsent.settle(unsent.detachedNames())
+            unsent.seen shouldBe false
+            unsent.updates.value shouldBe false
+        }
+
+        test("settle leaves a write of an attached listener, and one of a listener that attached again") {
+            val unsent = UnsentChanges()
+            unsent.report("attached", true)
+            unsent.report("again", true)
+            unsent.report("gone", true)
+            unsent.detach("again")
+            unsent.detach("gone")
+            unsent.report("again", true)
+            unsent.settle(unsent.detachedNames())
+            unsent.seen shouldBe true
+            unsent.report("attached", false)
+            unsent.report("again", false)
+            unsent.seen shouldBe false
+        }
+
+        test("settle of an older snapshot leaves a listener that detached later") {
+            val unsent = UnsentChanges()
+            unsent.report("a", true)
+            unsent.report("b", true)
+            unsent.detach("a")
+            val first = unsent.detachedNames()
+            unsent.detach("b")
+            unsent.settle(first)
+            unsent.seen shouldBe true
+            unsent.settle(unsent.detachedNames())
+            unsent.seen shouldBe false
+        }
+
+        test("settle of an older snapshot leaves a listener that re-attached and left again") {
+            val unsent = UnsentChanges()
+            unsent.report("l", true)
+            unsent.detach("l")
+            val first = unsent.detachedNames()
+            unsent.report("l", true)
+            unsent.detach("l")
+            unsent.settle(first)
+            unsent.seen shouldBe true
+        }
+
+        test("detachUntilSent settles when the wait says sent, and keeps the write when it fails") {
+            runTest {
+                val unsent = UnsentChanges()
+                unsent.report("sent", true)
+                unsent.report("failed", true)
+                unsent.detachUntilSent("failed", backgroundScope) { false }
+                runCurrent()
+                unsent.seen shouldBe true
+                unsent.detachUntilSent("sent", backgroundScope) { true }
+                runCurrent()
+                // The second wait started after the first listener's writes were queued, so it covers them too.
+                unsent.seen shouldBe false
             }
         }
     })
