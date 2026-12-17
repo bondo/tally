@@ -481,6 +481,8 @@ def results_section(texts):
 
 
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
+METRICS_RE = re.compile(r"\s*(?:```[^\n]*\n\s*)?#\s*metrics:")  # a `# metrics:<kind>` block, bare or fenced (agent_metrics.MARKER)
+COMMENT_LINE_CHARS = 150  # M1-253.2: the first line of a state comment is cut there
 CLAIM_KINDS = ("handover-ack", "takeover")
 # the claimant is the first session id on the claim's first line, 40 characters after `kind:` at most (`orchestrator #N` may come first)
 CLAIMANT_RE = re.compile(r"\s*`?(?:handover-ack|takeover)`?[ \t]*:[^\n]{0,40}?`?(session_[A-Za-z0-9]+)")
@@ -569,6 +571,49 @@ def lock_section(me, data, comments, now):
     lines += notes
     lines.append("CHECK-IN: 45 min" if in_flight else "CHECK-IN: 3 h")
     return lines, lost
+
+
+def comments_section(data, comments):
+    """M1-253.2 (#1015): the `## State comments` section, from the state body `data` and the state comments (REST dicts): the comments after
+    the latest `handover` and not before the body's `Updated:` time, one `<id> <first line>` each (cut at COMMENT_LINE_CHARS), metrics blocks
+    only counted. Raises ValueError on a comment without an id and body."""
+    updated = data["updated"]["at"]
+    rows = []
+    for c in comments:
+        if not isinstance(c, dict) or type(c.get("id")) is not int or not isinstance(c.get("body"), str):
+            raise ValueError(f"not a comment with id and body: {str(c)[:60]}")
+        rows.append(c)
+    rows.sort(key=lambda c: c["id"])
+    handover = max((c["id"] for c in rows if _kind(c["body"]) == "handover"), default=0)
+    cut = updated.replace("Z", ":00Z") if updated.count(":") == 1 else updated  # same-length UTC times compare as text
+    live = [c for c in rows if c["id"] >= handover]
+    shown = [c for c in live if not isinstance(c.get("created_at"), str) or c["created_at"] >= cut]  # no time: cannot be cut, so shown
+    older = len(live) - len(shown)
+    metrics = [c for c in shown if METRICS_RE.match(c["body"])]
+    lines = ["## State comments"]
+    for c in shown:
+        if c not in metrics:
+            first = next((ln.strip() for ln in c["body"].splitlines() if ln.strip()), "")
+            lines.append(f"{c['id']} " + (first if len(first) <= COMMENT_LINE_CHARS else first[:COMMENT_LINE_CHARS] + "…"))
+    if len(lines) == 1:
+        lines.append(f"none since the body's Updated {updated}")
+    tail = [f"{len(metrics)} metrics comment{'s' if len(metrics) != 1 else ''} left out"] if metrics else []
+    tail += [f"{older} earlier comment{'s' if older != 1 else ''} not shown"] if older else []
+    return "\n".join(lines + ([f"({'; '.join(tail)})"] if tail else []))
+
+
+def _comments_part(texts, data, problems):
+    unread = "## State comments\nnot read (see the problems above)"
+    if data is None or "state-comments.json" not in texts:
+        return unread
+    try:
+        loaded = json.loads(texts["state-comments.json"])
+        if not isinstance(loaded, list):
+            raise ValueError("state-comments.json is not a list")
+        return comments_section(data, _flat(loaded))
+    except (ValueError, FetchError) as e:
+        problems.append(f"state comments not read: {e}")
+        return unread
 
 
 def _lock_lines(me, dest, texts, data, problems):
@@ -664,6 +709,7 @@ def digest(dest, fetch_notes=(), follow=None, me=None):
             sections.append("## Inbox\nnot read (collab_inbox.py failed, see the problems above)")
 
     hits = accident_part(texts, since, problems, sections, data, follow)
+    sections.append(_comments_part(texts, data, problems))
     results = results_section(texts)
     if results:
         sections.append(results)

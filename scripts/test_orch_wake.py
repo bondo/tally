@@ -147,7 +147,7 @@ class OfflineDigestTests(unittest.TestCase):
 
     # M1-253.2, #1015: the digest lists only the state comments since the body's Updated time, one line each, metrics left out
     def comments_wake(self, *comments, **override):
-        return self.wake(**{"state-comments.json": json.dumps([list(comments)]), **override})
+        return self.wake(**{"state-comments.json": json.dumps(list(comments)), **override})
 
     def test_state_comments_since_updated_are_listed_one_line_each(self):
         code, out, _ = self.comments_wake(
@@ -155,7 +155,7 @@ class OfflineDigestTests(unittest.TestCase):
             api_comment(51, "bondo", 1, "OWNER", "veto #44", created="2026-11-23T06:40:00Z", issue=15))
         self.assertEqual(code, 0, out)
         section = out.split("## State comments\n", 1)[1].split("\n\n", 1)[0]
-        self.assertEqual(section.splitlines()[1:], ["50 decision (owner): keep the limit", "51 veto #44"])
+        self.assertEqual(section.splitlines(), ["50 decision (owner): keep the limit", "51 veto #44"])
         self.assertNotIn("second line", out)
 
     def test_a_metrics_comment_is_left_out_and_counted(self):
