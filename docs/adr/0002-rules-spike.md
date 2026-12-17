@@ -50,13 +50,13 @@ spare (the join's member create: 7 of 10).
 | A page of item deletes while the list is deleting (M2-11) | each: the list 1 (the list after the batch is read only inside the counted operand, never as an argument, which (e) shows is charged unused), a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
 | A page of own-uid anonymise updates (M2-12) | each: the list 1, a member's + membership 1, household 1 = 3; 5 a page = 15 without the cache, 20 with the margin of 1 a write | yes |
 | A page of former-member anonymise updates (M2-13) | each: the list 1, a member's + membership 1, household 1, `M()` of each former member's uid it nulls (createdBy, updatedBy) 2 = 5; 3 a page = 15 without the cache, 18 with the margin of 1 a write; a page that nulls only the caller's own uids makes no `M()` call and stays M2-12's | yes |
-| Delete an invite (M1-12) | creator's, owner's or tombstone cleanup's 1, a member's expired cleanup 2, the joiner's 3 | yes |
+| Delete an invite (M1-12) | creator's, owner's, tombstone cleanup's or a creator's under a tombstone (#281) 1, a member's expired cleanup 2, the joiner's 3 | yes |
 | P6 delete and users-doc clear (M1-95); display name (M1-10, M1-39) | 2; 1 | yes |
 | Leave (M1-11, M1-31) | member delete 1, users-doc clear 1, each own invite 1, each + margin 1 = 4 + 2k | k ≤ 8 |
 | Remove member (M1-11, M1-31) | member delete 3, marker 3, each invite 1, each + margin 1 = 8 + 2k | k ≤ 6 |
 | A page of the owner's unshare in Remove member (M2-14) | each: the household 1 (`O(uid)`, LIVE), the creator's member doc after the batch 1 = 2 (the creator's path before it fails with no call); 6 a page = 12 without the cache, 18 with the margin of 1 a write | yes |
 | A page of the creator's unshare before the Leave batch, the self-heal's P6 and clear and the owner's clear (M2-22) | each 0 (the creator's path, as stop sharing) + margin 1 | 10 a page |
-| A page of deletes: the invites Leave or Remove leaves out, the tombstone cleanup (M1-95, M1-31) | each 1 + margin 1 | 10 a page |
+| A page of deletes: the invites Leave or Remove leaves out, the tombstone cleanup (M1-95, M1-31), a creator's own invites under a tombstone (#281, M1-35.3) | each 1 + margin 1 | 10 a page |
 | Expired-invite cleanup (M1-18) | each delete 1 (creator's or owner's path: a plain member lists only their own, #280) + margin 1 | 10 a page |
 
 ## What does not work, or needs care
@@ -90,7 +90,7 @@ spare (the join's member create: 7 of 10).
   function runs. Inside each path the conditions that make no call (document ids and the caller, `createdBy`, `role`,
   `expiresAt`, the changed keys, and `ownerUid` and `deleted` from the `let`) come first; its `get`/`exists` calls follow in
   its `&&` chain, inline or in an argument of a function called there, never in a `let`. The paths go in this order, so
-  each path tried before a batch's own fails without a call. Invite delete: creator, owner, tombstone cleanup, a member's
+  each path tried before a batch's own fails without a call. Invite delete: creator, owner, tombstone cleanup, a creator's under a tombstone (#281), a member's
   expired cleanup (`expiresAt` first), joiner. Member delete: Leave, P6, tombstone cleanup, Remove. Member create: the
   owner's and the joiner's, told apart by `role`. Batches are sized to the worst case above.
 
