@@ -225,9 +225,9 @@ class BenchmarkBuildType(unittest.TestCase):
         # S2-01 of PR 757: the benchmark graph gives the Firestore session its emulator (and Auth its own); release's, none.
         dagger = "dk/bjarkebjarke/tally/DaggerTallyApplication_HiltComponents_SingletonC.java"
         graph = {v: (ROOT / "app/build/generated/hilt/component_sources" / v / dagger).read_text() for v in outputs}
-        self.assertIn("firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()))", graph["benchmark"])
+        self.assertIn("firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()), singletonCImpl.applicationScopeProvider.get())", graph["benchmark"])
         self.assertIn("ImmutableSet.<FirebaseEndpoints>of(EmulatorSuiteModule_AuthEmulatorFactory.authEmulator())", graph["benchmark"])
-        self.assertIn("firestoreSession(Optional.empty())", graph["release"])
+        self.assertIn("firestoreSession(Optional.empty(), singletonCImpl.applicationScopeProvider.get())", graph["release"])
         self.assertNotIn("EmulatorSuiteModule", graph["release"])
         for harness in ("EmulatorSuiteTestModule", "NoNetworkAppCheckModule", "ListTestModule"):
             self.assertNotIn(harness, graph["release"])
