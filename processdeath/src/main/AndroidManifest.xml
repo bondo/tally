@@ -4,6 +4,9 @@
      network security config only. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The module's own process seeds and reads the Auth emulator over the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Package visibility (API 30+): the tests start the app and read its process through the launcher intent. -->
     <queries>
         <package android:name="dk.bjarkebjarke.tally" />
