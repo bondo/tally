@@ -112,10 +112,10 @@ class Wiring(unittest.TestCase):
             ),
             # M2-97: the connected test report is uploaded when the ui job fails.
             "no report upload": ("      - name: connected test reports\n", "      - name: other\n"),
-            "report upload only on success": ("        if: failure()\n        uses: actions/upload-artifact", "        uses: actions/upload-artifact"),
+            "report upload only on success": ("      - name: connected test reports\n        if: failure()\n", "      - name: connected test reports\n"),
             "report upload skips the app report": ("            app/build/reports/androidTests\n", ""),
             "report upload skips the data report": ("            core/data/build/reports/androidTests\n", ""),
-            "report upload fails on a missing report": ("          if-no-files-found: ignore\n", "          if-no-files-found: error\n"),
+            "report upload fails on a missing report": ("            core/data/build/reports/androidTests\n          if-no-files-found: ignore\n", "            core/data/build/reports/androidTests\n          if-no-files-found: error\n"),
             "no ui job": ("  ui:\n    name: ui\n", "  ui2:\n    name: ui\n"),
         }
         for name, (old, new) in mutations.items():
