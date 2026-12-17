@@ -196,6 +196,27 @@ class Reassignment(unittest.TestCase):
             self.assertNotIn("<p>before</p>", got, end)
             self.assertEqual(got.count("\n"), page.count("\n"), end)
 
+    def test_look_alike_end_tags_do_not_close_the_script(self):
+        # a browser closes on `</script` only before whitespace, `/` or `>`: `</script-x>` and `</script.x>` stay inside the script (issue #127)
+        for end in ("</script-x>", "</script.x>", "</scripts>", "</script_x>"):
+            page = "<script>\n" + PREFIX + "const one = params.get('s');\n" + end + "\napp.innerHTML = `<p>${one}</p>`;\n</script>"
+            self.assertEqual(lines(page), [6], end)
+            self.assertIn("app.innerHTML", ws._script_only(page), end)
+
+    def test_look_alike_start_tags_do_not_open_a_script(self):
+        # the same rule for the start tag: `<script-x>` is no script, so its text is not analysed as one
+        for start in ("<script-x>", "<script.x>", "<scripts>", "<script_x>"):
+            page = f"<p>x</p>\n{start}\nJUNK\n</script>\n<script>\nREAL\n</script>"
+            got = ws._script_only(page)
+            self.assertIn("REAL", got, start)
+            self.assertNotIn("JUNK", got, start)
+
+    def test_end_tag_closed_by_slash_still_closes_the_script(self):
+        page = "<p>before</p><script>a=1;</script/>\n<p>after</p>"
+        got = ws._script_only(page)
+        self.assertIn("a=1;", got)
+        self.assertNotIn("<p>after</p>", got)
+
     def test_assignments_that_do_not_taint(self):
         for body in (
             "let a = 'x'; a = 'y';\n" + self.SINK,

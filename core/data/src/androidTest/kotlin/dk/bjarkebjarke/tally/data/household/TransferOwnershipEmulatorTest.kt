@@ -17,12 +17,12 @@ import org.junit.runner.RunWith
 
 /**
  * M1-31.4 against the Auth and Firestore emulators (`ui` job) with the project's rules: Transfer ownership (PLAN 3.1)
- * over [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorTest] as the fixture. A refused transfer
+ * over [FirestoreHouseholds], with the users and helpers of [HouseholdsEmulatorFixture]. A refused transfer
  * stops in the client before any write; the rules' own denials are tested in `firebase/test` (M1-53, transfer.test.ts).
  */
 @RunWith(AndroidJUnit4::class)
 class TransferOwnershipEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    private val on = HouseholdsEmulatorFixture()
 
     @Before
     fun setUp() = on.setUp()
@@ -30,7 +30,7 @@ class TransferOwnershipEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend HouseholdsEmulatorTest.() -> Unit) = on.emulatorTest { on.block() }
+    private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     @Test
     fun afterATransferTheHouseholdReadsWithTheNewOwnerAndBothRolesAndOnlyTheFormerOwnerMayLeave() =

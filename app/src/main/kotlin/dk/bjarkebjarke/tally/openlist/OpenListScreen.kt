@@ -65,6 +65,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -81,7 +82,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * loaded: the item sheets (M2-32) are another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
  * hides every item says "You have them all". A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
- * [offline] shows the offline banner above the summary (SYNC-01).
+ * [banner] shows the offline or waiting bar above the summary (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +99,7 @@ fun OpenListScreen(
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
     modifier: Modifier = Modifier,
-    offline: Boolean = false,
+    banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
 ) {
@@ -141,7 +142,7 @@ fun OpenListScreen(
             Box(Modifier.fillMaxSize().padding(padding))
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
-                if (offline) OfflineBanner()
+                if (banner != BannerState.None) OfflineBanner(banner)
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                 // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
                 // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).

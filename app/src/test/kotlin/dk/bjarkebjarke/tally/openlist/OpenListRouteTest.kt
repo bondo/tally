@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextReplacement
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -378,19 +379,19 @@ class OpenListRouteTest {
     @Test
     fun theOfflineFlagReachesTheScreenAndTheBannerGoesWithIt() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
-        var offline by mutableStateOf(true)
+        var banner by mutableStateOf(BannerState.Offline)
         compose.setContent {
             TallyTheme(false) {
                 OpenListRoute(model, "l1", sheet, onBack = {}, onRename = {}, onDelete = {
                     _,
                     _,
                     ->
-                }, onShare = { _, _ -> }, offline = offline)
+                }, onShare = { _, _ -> }, banner = banner)
             }
         }
         compose.waitForIdle()
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
-        offline = false
+        banner = BannerState.None
         compose.waitForIdle()
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }

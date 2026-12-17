@@ -175,6 +175,9 @@ NEW_ROLES = {
     "explorer": ("sonnet", "medium"),
     "ci-triage": ("sonnet", "medium"),
     "session-sweep": ("haiku", "medium"),  # M1-207, owner decision 7464932794 on #663: the cheap subagent that reads session state for the orchestrator
+    "ci-red-check": ("sonnet", "medium"),  # M1-255, owner decision 7778294128 item 1 on #910: the read-only subagents the orchestrator delegates lookups to
+    "rules-check": ("sonnet", "medium"),
+    "section-lookup": ("haiku", "medium"),
     "retro": ("opus", "high"),
 }
 # The pre-pilot values, kept as the kill-switch fallback set (the orchestrator spawns with them after PILOT-STOP).

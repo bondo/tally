@@ -173,6 +173,7 @@ step pr-size-tests python3 -I scripts/test_pr_size.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py
+step orch-delegation-tests python3 -I scripts/test_orch_delegation.py
 step orchestrator-skill-tests python3 -I scripts/test_orchestrator_skill.py
 step orchestrator-skill python3 -I scripts/orchestrator_skill.py
 step repo-slug-tests python3 -I scripts/test_repo_slug.py
@@ -215,6 +216,7 @@ step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
+step release-launch-tests python3 -I scripts/test_release_launch.py
 step release-smoke-tests python3 -I scripts/test_check_release_smoke.py
 step release-smoke python3 -I scripts/check_release_smoke.py
 step gitignore-secrets-tests python3 -I scripts/test_gitignore_secrets.py
@@ -231,6 +233,8 @@ step build-guards python3 -I scripts/check_build_guards.py
 step python-lint-tests python3 -I scripts/test_lint_python.py
 step python-lint ./scripts/lint_python.sh
 step workflow-lint-tests python3 -I scripts/test_lint_workflows.py
+# the online pin check, scripts/check_action_pins.py (needs the network), runs in CI only
+step action-pins-tests python3 -I scripts/test_check_action_pins.py
 step workflow-lint ./scripts/lint_workflows.sh
 step spotless gradle spotlessCheck
 step detekt gradle detekt :core:domain:detektMain :core:domain:detektTest :core:testing:detektMain :core:testing:detektTest ${gate_exclude[@]+"${gate_exclude[@]}"}
