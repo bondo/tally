@@ -27,6 +27,7 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 - Strings only in resources, always English and Danish (`values/` and `values-da/`). Plurals use `<plurals>`.
 - Domain code (`core/domain`) is pure Kotlin, whole-number arithmetic only, no floating point.
 - Firestore rules changes need allow and deny tests in `firebase/test`.
+- Tests name their acceptance lines in trace tags and follow the row's risk class (`docs/TESTING.md`).
 - Match existing style; spotless and detekt run in the pre-commit hook.
 
 ## Reading and reporting
