@@ -61,7 +61,8 @@ SEVERITIES = ("blocker", "major", "minor", "nit")
 PROTECTED_AREAS = ("security-rules", "sync-merge", "release")  # deferred only with the owner-ok label (owner decision 7325527346)
 BURN_DOWN = "FU"
 REQUIRED = ("id", "title", "milestone", "status", "assignee", "risk", "depends_on")
-OPTIONAL = ("issue", "pr", "notes")
+OPTIONAL = ("issue", "pr", "notes", "risk_class")
+RISK_CLASSES = ("A", "B", "C")
 MILESTONE_DEP = "milestone:"
 MILESTONE_FIELDS = ("id", "title", "purpose")
 MAX_MILESTONE_TITLE = 40
@@ -91,6 +92,7 @@ class Task:
     issue: int | None = None
     pr: int | None = None
     notes: str = ""
+    risk_class: str | None = None
 
 
 @dataclass
@@ -154,6 +156,7 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             id=raw["id"], title=raw["title"], milestone=raw["milestone"], status=raw["status"],
             assignee=raw["assignee"], risk=raw["risk"], depends_on=raw["depends_on"], index=i,
             issue=raw.get("issue"), pr=raw.get("pr"), notes=raw.get("notes", ""),
+            risk_class=raw.get("risk_class"),
         )
         if not isinstance(t.id, str) or not re.fullmatch(rf"[A-Za-z0-9.]+-({AGENT_ID}|O\d+|FU)", t.id):
             errors.append(f"{where}: id must look like M1-03 (agent), M1-03.1 (derived), M1-O2 (owner) or M1-FU (burn-down)")
@@ -170,6 +173,13 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             errors.append(f"{where}: assignee must be one of {ASSIGNEES}")
         if t.risk not in RISKS:
             errors.append(f"{where}: risk must be one of {RISKS}")
+        if t.risk_class is not None:
+            if not isinstance(t.risk_class, str) or t.risk_class not in RISK_CLASSES:
+                errors.append(f"{where}: risk_class must be one of {RISK_CLASSES}")
+            elif t.assignee != "implementer":
+                errors.append(f"{where}: risk_class is allowed only on implementer rows")
+            elif (t.risk_class == "A") != (t.risk == "high"):
+                errors.append(f"{where}: class A is exactly risk high (risk_class {t.risk_class}, risk {t.risk})")
         owner_id = isinstance(t.id, str) and re.search(r"-O\d+$", t.id) is not None
         if owner_id != (t.assignee == "owner"):
             errors.append(f"{where}: owner tasks (and only they) use ids like {t.milestone}-O1")
@@ -939,7 +949,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.json:
         print(json.dumps([{
             "id": t.id, "title": t.title, "milestone": t.milestone, "assignee": t.assignee, "risk": t.risk,
-            "issue": t.issue, "pr": t.pr, **derived[t.id],
+            "issue": t.issue, "pr": t.pr, "risk_class": t.risk_class, **derived[t.id],
         } for t in rows], indent=2))
         return 0
     for t in rows:

@@ -44,6 +44,11 @@ import dk.bjarkebjarke.tally.domain.NameError
 
 const val CREATE_ACCOUNT_BUTTON_TAG = "create_account_button"
 
+// M2-64: the fields' tags, which the device test module (process death, rotation) finds them by as resource ids.
+const val CREATE_ACCOUNT_NAME_TAG = "create_account_name_field"
+const val CREATE_ACCOUNT_EMAIL_TAG = "create_account_email_field"
+const val CREATE_ACCOUNT_PASSWORD_TAG = "create_account_password_field"
+
 /** What typing, the show button and "Create account" do. */
 data class CreateAccountEdits(
     val onName: (String) -> Unit,
@@ -132,6 +137,7 @@ private fun Fields(
             state.nameError?.text(),
             R.string.create_account_name_note,
             KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            Modifier.testTag(CREATE_ACCOUNT_NAME_TAG),
         )
         Field(
             state.email,
@@ -140,6 +146,7 @@ private fun Fields(
             if (state.emailInvalid) R.string.create_account_email_invalid else null,
             null,
             KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            Modifier.testTag(CREATE_ACCOUNT_EMAIL_TAG),
         )
         Field(
             state.password,
@@ -148,6 +155,7 @@ private fun Fields(
             if (state.passwordTooShort) R.string.create_account_password_short else null,
             null,
             KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            Modifier.testTag(CREATE_ACCOUNT_PASSWORD_TAG),
             if (state.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             visibilityToggle(state.passwordVisible, edits.onTogglePassword),
         )
@@ -185,6 +193,7 @@ private fun Field(
     @StringRes error: Int?,
     @StringRes note: Int?,
     keyboardOptions: KeyboardOptions,
+    modifier: Modifier = Modifier,
     transformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -194,7 +203,7 @@ private fun Field(
     OutlinedTextField(
         value,
         onChange,
-        Modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
+        modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(label)) },
         trailingIcon = trailing,
         supportingText = supporting?.let { { Text(stringResource(it)) } },

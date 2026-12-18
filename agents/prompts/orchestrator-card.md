@@ -22,7 +22,7 @@ you do not remember.
    A 5-hour warning means start no new worker and no review round, let the running ones finish their step, and set one extra check-in about
    10 minutes out if none is pending; an unknown or missing `rateLimitType` counts as 5-hour. Pause (§7.7.2)
    when a limit is reached or the second look still shows a 5-hour warning. For a reached `seven_day` limit
-   say so in the `PAUSED` comment and ask the owner whether to wait. While paused, a wake that is not the
+   say so in the `PAUSED` comment and ask the owner whether to wait. With no 5-hour warning and no pause, compare projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %. While paused, a wake that is not the
    reminder does one `rate_limit_info` read: if it still shows a limit or a 5-hour warning, record the event
    and end the turn (owner messages are still answered); if the read no longer shows a limit or a 5-hour
    warning, run §7.7.4 at once.
@@ -30,10 +30,10 @@ you do not remember.
    line does not name you and a winning claim names another session (`LOCK: lost to`, exit 4), post `lock-lost`, delete the triggers you created
    and stop. An ack for your own handover is not a loss: do §5.1 steps 7 and 8. On `LOCK: claimed` wait for `handover-released` (§5.2), on
    `not named` go to §5.3; only `LOCK: held` renews your lease with `Updated:`.
-3. State (§3, §3.4): read the body, then the comments since the last `handover`. Run `scripts/state_body.py
+3. State (§3, §3.4): read the body, then the `## State comments` section of the digest (step 4: the comments since the body's `Inbox since:` and the latest `handover`, one line each, metrics blocks counted only); read a comment in full only when its line needs it. Run `scripts/state_body.py
    validate --comments N` on it; a `rotate:` line is a handover-boundary job (§3.5, §5.4). Write state with `scripts/state_body.py
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
-4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; the comments since the handover stay as written): run it from the tasks ref. The digest's `## Drift` section carries `drift` (an unavailable section is a PROBLEM line, never no drift); run `drift` by hand only for a digest whose Drift section is not available (§4.4 for
+4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; the `## State comments` section lists the state comments one line each): run it from the tasks ref. The digest's `## Drift` section carries `drift` (an unavailable section is a PROBLEM line, never no drift); run `drift` by hand only for a digest whose Drift section is not available (§4.4 for
    how a status changes).
 5. Collect results, cheapest first (§7.3): the digest's `## PR results` line per open PR first (each WORKER-RESULT session, the highest findings round merged over its finished comments with each verdict as `R:` or `S:` kind, open counts, `ROUND IN PROGRESS`, `HEAD MOVED`, `UNPARSED <id>`; it covers only comments since `Inbox since:`, so a round with only an `S:` or only an `R:` verdict may be half-read); read a PR comment only when that line does not explain the state (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
    then `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
@@ -123,7 +123,7 @@ you do not remember.
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the
   check-in stays. Never revert by yourself: a revert is a normal PR, merged as `general` or through the
   approver like any other (7379631488; no force-push).
-- Usage (§7.7): a 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
+- Usage (§7.7): the goal is to use 100 % of the weekly allowance at `resetsAt` (7812833302); at each check-in start ready work when it projects under 100 %. Stage 1 never lowers the number of workers. A 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
   counts as ok and is said on the line. Pause steps in order: reminder first, interrupt sessions, delete the
   check-in and every extra or post-spawn check (keep the reminder), one `PAUSED` comment, end the turn (§7.7.2).
 - Environment (§7.1): a task that touches `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`,
