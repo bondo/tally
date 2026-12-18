@@ -5784,6 +5784,17 @@ depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, the M1-253.1 pattern). Issues #1015 (orch_wake prints a `## State comments` section: comments since the body's Updated and the latest handover, one line each, metrics blocks counted only) and #1025 (state-issue rotation limit 250 to 500, owner decision 7800520301 on #1012). Owner decision 7800560853 on #1012 made this batch first in the next burn-down slot. Files: scripts/orch_wake.py, scripts/state_body.py, their tests, ORCHESTRATION §3.5, the orchestrator prompts and DECISIONS HO3. Environment: tooling. Tests first"
 
 # slot 4
+
+[[task]]
+id = "M2-104"
+title = "Fix main ui: HouseholdManagementTest, a removed member stays in members (#1077)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-101"]
+notes = "Issue #1077: main ui fails at HouseholdManagementTest.kt:150 since #1062/#1063. The members listener answers the batch's local write at once, so the row is gone before the commit reaches the server and the test's admin read races it; the test now waits for the server's member docs. Not reproduced locally (no emulator in the container); the ui job on the PR is the evidence"
+
 [[task]]
 id = "M1-234"
 title = "Tooling: orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdict and open counts, round in progress, head moved)"
