@@ -7,8 +7,8 @@ M2-76 (docs/tasks.toml, docs/TESTING.md section 10): every Firestore write the d
 as a shape, and equals the checked-in fixture `firebase/test/compat/compat-1.json`; a JVM test fails when they differ.
 
 ## Done (all on this branch, green: `:core:data:testDebugUnitTest`, detekt, spotless, `firebase-format`)
-- Commit 1: compat-1 (hand-written from main's code before any refactor) and the failing tests (`core/data/src/test/.../shape`).
-- Commit 2: `shape/Payloads.kt` (User/Household/List/ItemPayloads, `NewItem`, `toFirestore`), `shape/WriteShape.kt` (model, `WriteShapes.all`),
+- Commit 1: compat-1 (hand-written from main's code before any refactor) and the failing tests (`core/data/src/test/kotlin/dk/bjarkebjarke/tally/data/shape`).
+- Commit 2: the `Payloads.kt` file in the main shape package (User/Household/List/ItemPayloads, `NewItem`, `toFirestore`), `WriteShape.kt` there (model, `WriteShapes.all`),
   every call site moved to the builders (no behaviour change), `InlinePayloadTest` (scan: no payload built at a call site, no `FieldValue`
   outside `shape/`), `trace: M2-76` on 13 emulator test files (list below), docs/TESTING.md note, M2-76 `status = "done"`.
 - Commit 3: fixture rendered the way Prettier lays it out (`npm run format:check` in firebase/ checks it).
