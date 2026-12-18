@@ -224,6 +224,7 @@ class ResumeDeletionTest {
         server.authAnswer = needsSignIn
         val resume = resume()
         resume.atTheCodeStep()
+        server.authAnswer = DeletionAnswer.NoConnection
         resume.secondFactorDone()
         resume.state() shouldBe
             blocked(
@@ -231,7 +232,7 @@ class ResumeDeletionTest {
                     step = DeleteAccountStep.Password,
                     password = PASSWORD,
                     required = true,
-                    error = DeleteAccountError.SignInAgain,
+                    error = DeleteAccountError.NeedsConnection,
                     finishesAtNextStart = true,
                 ),
             )

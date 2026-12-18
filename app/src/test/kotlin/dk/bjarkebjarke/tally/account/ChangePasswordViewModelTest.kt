@@ -117,6 +117,8 @@ class ChangePasswordViewModelTest {
         viewModel.secondFactorDone()
         viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, error = ChangePasswordError.NeedsConnection)
         authentication.updatePasswordAnswer = PasswordAnswer.WeakPassword
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
         viewModel.secondFactorDone()
         viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, newTooShort = true)
     }

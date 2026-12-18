@@ -36,6 +36,10 @@ class DeleteAccountViewModel
         private val state = MutableStateFlow(DeleteAccountUiState())
         val uiState: StateFlow<DeleteAccountUiState> = state.asStateFlow()
 
+        /** A run answered that a code follows, and none was accepted or expired since: the code calls act only then. */
+        @Volatile
+        private var awaitingCode = false
+
         /** "Delete account" on Account: the check, then the dialog it names, or its error. */
         fun start() {
             if (!state.begin(DeleteAccountStep.None)) return
@@ -46,7 +50,10 @@ class DeleteAccountViewModel
         }
 
         /** The dialog was dismissed ("Cancel", "OK", back): nothing is run and the form is emptied; a run goes on. */
-        fun cancel() = state.update { if (it.busy) it else DeleteAccountUiState() }
+        fun cancel() {
+            state.update { if (it.busy) it else DeleteAccountUiState() }
+            if (!state.value.busy) awaitingCode = false
+        }
 
         /** "Delete account" in the confirm: the password prompt, or the Google picker. */
         fun confirm() {
@@ -77,7 +84,8 @@ class DeleteAccountViewModel
          */
         fun secondFactorDone() {
             val submitted = state.value
-            if (!state.begin(submitted.step)) return
+            if (!awaitingCode || submitted.busy || !state.begin(submitted.step)) return
+            awaitingCode = false
             viewModelScope.launch {
                 val run = deleteAccount.afterCode()
                 state.update { it.finished(run, submitted) }
@@ -85,8 +93,11 @@ class DeleteAccountViewModel
         }
 
         /** Nothing waits for a code any more (AUTH-09.3): the deletion ends with its own message; nothing written. */
-        fun secondFactorExpired() =
-            state.update { it.copy(busy = false, error = DeleteAccountError.SecondFactorExpired) }
+        fun secondFactorExpired() {
+            if (!awaitingCode || state.value.busy) return
+            awaitingCode = false
+            state.update { it.copy(error = DeleteAccountError.SecondFactorExpired) }
+        }
 
         /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
@@ -97,8 +108,10 @@ class DeleteAccountViewModel
         private fun run(signIn: RecentSignIn) {
             val submitted = state.value
             if (!state.begin(submitted.step)) return
+            awaitingCode = false
             viewModelScope.launch {
                 val run = deleteAccount(signIn)
+                awaitingCode = run.result == DeleteAccountResult.SecondFactorNeeded
                 state.update { it.finished(run, submitted) }
             }
         }

@@ -118,8 +118,8 @@
     <string name="change_password_button">Change password</string>
     <string name="change_password_wrong">Wrong password.</string>
     <string name="change_password_failed">Could not change the password. Try again.</string>
-    <string name="second_factor_expired_change_password">The code step ended before the password was changed. Enter your current password and try again.</string>
-    <string name="second_factor_expired_delete_account">The code step ended before your account was deleted. Enter your password and try again.</string>
+    <string name="second_factor_expired_change_password">Two-step verification was not finished, so your password was not changed. Try again.</string>
+    <string name="second_factor_expired_delete_account">Two-step verification was not finished, so the deletion did not go on. Try again.</string>
     <!-- AUTH-04, wireframes 18, 19 and 38: Delete account (M1-32.6, M1-32.6.2). account_delete matches site/delete-account. -->
     <string name="account_delete">Delete account</string>
     <string name="delete_account_title">Delete your account?</string>

@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.start
 
+import dk.bjarkebjarke.tally.account.DeleteAccountError
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.account.finished
@@ -49,10 +50,17 @@ class ResumeDeletion
         val current: StateFlow<ResumeState> = state.asStateFlow()
         private var scope: CoroutineScope? = null
 
+        /** A run answered that a code follows, and none was accepted or expired since: the code calls act only then. */
+        @Volatile
+        private var awaitingCode = false
+
         /** Runs the resume once, in [scope] (the start view model's). */
         fun begin(scope: CoroutineScope) {
             this.scope = scope
-            scope.launch { state.applied(profiles, deleteAccount.resume(), DeleteAccountUiState(required = true)) }
+            scope.launch {
+                awaitingCode =
+                    state.applied(profiles, deleteAccount.resume(), DeleteAccountUiState(required = true))
+            }
         }
 
         /** The error dialog's button: try again. Nothing else can be dismissed. */
@@ -61,7 +69,7 @@ class ResumeDeletion
             if (ui.busy || ui.step != DeleteAccountStep.None || ui.error == null) return
             val blocked = ui.copy(busy = true)
             state.value = ResumeState.Blocked(blocked)
-            scope?.launch { state.applied(profiles, deleteAccount.resume(), blocked) }
+            scope?.launch { awaitingCode = state.applied(profiles, deleteAccount.resume(), blocked) }
         }
 
         /** "Delete account" at the confirm of a Google account: the picker. */
@@ -80,14 +88,27 @@ class ResumeDeletion
 
         fun togglePasswordShown() = state.change { it.copy(passwordShown = !it.passwordShown) }
 
-        /** Stub for the failing tests (R1-01). */
-        fun secondFactorShown() = state.change { it }
+        /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
+        fun secondFactorShown() = state.change { it.copy(secondFactorNeeded = false) }
 
-        /** Stub for the failing tests (R1-01). */
-        fun secondFactorDone() = state.change { it }
+        /**
+         * The code was accepted (AUTH-04.4, AUTH-09.3): the finish goes on as after a recent sign-in that needed no
+         * code, with the marker. Only once per code step and not while a run goes on.
+         */
+        fun secondFactorDone() {
+            val submitted = (state.value as? ResumeState.Blocked)?.ui ?: return
+            if (!awaitingCode || submitted.busy) return
+            awaitingCode = false
+            state.value = ResumeState.Blocked(submitted.copy(busy = true, passwordWrong = false, error = null))
+            scope?.launch { awaitingCode = state.applied(profiles, deleteAccount.afterCode(), submitted) }
+        }
 
-        /** Stub for the failing tests (R1-01). */
-        fun secondFactorExpired() = state.change { it }
+        /** Nothing waits for a code any more (AUTH-09.3): its message shows and the prompt stays. */
+        fun secondFactorExpired() {
+            if (!awaitingCode || (state.value as? ResumeState.Blocked)?.ui?.busy != false) return
+            awaitingCode = false
+            state.change { it.copy(error = DeleteAccountError.SecondFactorExpired) }
+        }
 
         /** Wireframe 38 was seen (OK or Go to household). */
         fun transferFirstSeen() {
@@ -98,8 +119,9 @@ class ResumeDeletion
             signIn: RecentSignIn,
             submitted: DeleteAccountUiState,
         ) {
+            awaitingCode = false
             state.value = ResumeState.Blocked(submitted.copy(busy = true, passwordWrong = false, error = null))
-            scope?.launch { state.applied(profiles, deleteAccount(signIn), submitted) }
+            scope?.launch { awaitingCode = state.applied(profiles, deleteAccount(signIn), submitted) }
         }
     }
 
@@ -108,12 +130,12 @@ private fun MutableStateFlow<ResumeState>.change(edit: (DeleteAccountUiState) ->
     value = ResumeState.Blocked(edit(ui))
 }
 
-/** The state after [run] (null: no marker); [submitted] is the dialog it was asked from. */
+/** The state after [run] (null: no marker); [submitted] is the dialog it was asked from. True when a code follows. */
 private fun MutableStateFlow<ResumeState>.applied(
     profiles: AccountProfiles,
     run: DeleteAccountRun?,
     submitted: DeleteAccountUiState,
-) {
+): Boolean {
     val ui = (value as? ResumeState.Blocked)?.ui ?: submitted
     value =
         when {
@@ -122,6 +144,7 @@ private fun MutableStateFlow<ResumeState>.applied(
             run.result == DeleteAccountResult.SignInAgain -> ResumeState.Blocked(signInAgain(profiles, submitted))
             else -> ResumeState.Blocked(ui.finished(run, submitted))
         }
+    return run?.result == DeleteAccountResult.SecondFactorNeeded
 }
 
 /** Firebase wants a recent sign-in: the password prompt, or the confirm for the picker (a Google account). */
