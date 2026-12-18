@@ -1,0 +1,29 @@
+package dk.bjarkebjarke.tally.data.shape
+
+/** How a write reaches the document (M2-76). */
+internal enum class Method(
+    val wire: String,
+) {
+    Set("set"),
+    SetMerge("set-merge"),
+    Update("update"),
+    Delete("delete"),
+}
+
+/**
+ * One write the app sends, as the rules see it (M2-76): its [path] template, [method], the [actor] it runs as, the
+ * [batch] it commits in (null when alone) and its [fields] built from placeholder inputs. Only the shape is kept.
+ */
+internal data class WriteShape(
+    val id: String,
+    val method: Method,
+    val path: String,
+    val actor: String,
+    val batch: String?,
+    val fields: Map<String, Any?> = emptyMap(),
+) {
+    /** Each field's type name, as the fixture records it. */
+    fun types(): Map<String, String> = fields.mapValues { (_, value) -> typeOf(value) }
+}
+
+internal fun typeOf(value: Any?): String = error("not yet: $value")
