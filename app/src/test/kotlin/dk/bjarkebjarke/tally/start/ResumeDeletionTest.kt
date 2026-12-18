@@ -258,14 +258,16 @@ class ResumeDeletionTest {
     }
 
     @Test
-    fun withNoCodeStepTheCodeCallsChangeNothingAndRunNothing() {
+    fun withNoCodeStepAcceptedChangesNothingAndAnExpiryOnlyShowsItsMessage() {
         server.authAnswer = needsSignIn
         val resume = resume()
         val before = resume.state()
         server.steps.clear()
         resume.secondFactorDone()
-        resume.secondFactorExpired()
         resume.state() shouldBe before
+        resume.secondFactorExpired()
+        resume.state() shouldBe
+            blocked((before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired))
         server.steps shouldBe emptyList()
     }
 

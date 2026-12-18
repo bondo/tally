@@ -138,12 +138,13 @@ class ChangePasswordViewModelTest {
     }
 
     @Test
-    fun withNoCodeStepTheCodeCallsChangeNothingAndAskNothing() {
+    fun withNoCodeStepAcceptedChangesNothingAndAnExpiryOnlyShowsItsMessage() {
         val viewModel = viewModel()
         viewModel.secondFactorDone()
-        viewModel.secondFactorExpired()
-        authentication.steps shouldBe emptyList()
         viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW)
+        viewModel.secondFactorExpired()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, error = ChangePasswordError.SecondFactorExpired)
+        authentication.steps shouldBe emptyList()
     }
 
     @Test

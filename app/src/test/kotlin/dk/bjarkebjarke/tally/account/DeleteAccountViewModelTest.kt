@@ -319,11 +319,12 @@ class DeleteAccountViewModelTest {
     }
 
     @Test
-    fun withNoCodeStepTheCodeCallsChangeNothingAndRunNothing() {
+    fun withNoCodeStepAcceptedChangesNothingAndAnExpiryOnlyShowsItsMessage() {
         val viewModel = viewModel()
         viewModel.secondFactorDone()
-        viewModel.secondFactorExpired()
         viewModel.state() shouldBe DeleteAccountUiState()
+        viewModel.secondFactorExpired()
+        viewModel.state() shouldBe DeleteAccountUiState(error = DeleteAccountError.SecondFactorExpired)
         server.steps shouldBe emptyList()
         passwords.steps shouldBe emptyList()
         marker.saved shouldBe null
