@@ -4084,7 +4084,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-risk_class = "C"
+risk_class = "B"
 depends_on = ["M2-44", "M2-O3", "M2-46"]
 notes = "#713 fix 3, optional: M2-O3 decides whether it goes ahead (dropped otherwise). androidx.core:core-splashscreen, Theme.Tally.Starting in values/ and values-night/, installSplashScreen().setKeepOnScreenCondition while the start state is Loading, with a ceiling (about 2 s, then the Loading surface shows) so a long wait is not a frozen icon. No strings. After M2-46 (a dropped M2-45 or M2-46 counts as done), since the Loading state is then short and the ceiling can be chosen from the figures. Tests first: Robolectric tests of the keep condition and the ceiling. Measure before and after with the M2-44 startup job: TotalTime and Fully drawn must stay within noise (it changes perceived time only); figures in the PR body (owner rule 7517126875). About 120 changed lines"
 
@@ -4926,7 +4926,7 @@ milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-risk_class = "C"
+risk_class = "B"
 depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-122, where most of its issues came from, the M1-89.1 pattern). Issues #540. Files: app/src/main/res/values/crashlytics.xml, app/build.gradle.kts, docs/RELEASE.md. Environment: normal. Size: about 100 changed lines. Area release. Release builds are minified with no R8 mapping uploaded, so every report sits under the fixed build ID tally-no-mapping-upload. Decide: upload mappings (needs a credential, owner task) or record the accepted residual in docs/adr. Ask the owner if it needs a secret"
 
@@ -5626,7 +5626,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-risk_class = "C"
+risk_class = "B"
 depends_on = []
 notes = "Issue #1074; owner decisions 7797500111 and 7797993108 (flaky tests first, outside the caps). The cause is NOT found: scripts/failing_tests.py cut the panic after 5 lines, so the ui log never showed the Caused by, and the connected-test-reports artifact (run 50297231648, job 155141943783; kept 14 days) cannot be downloaded from the implementer session (blob host 403). Done in PR 1076 (Refs #1074): failing_tests.py now also prints up to 4 Caused by lines (tested), and AccountFlowTest.savedNames() reads over the emulator REST as hygiene (one fewer SDK user in the test; not shown to be the cause). Left: read the Caused by in the next red ui log or that artifact, then fix it, failing test first where a JVM test can show it, and close #1074 from that PR. Normal env, tooling and test code"
 
@@ -6468,7 +6468,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-risk_class = "C"
+risk_class = "B"
 depends_on = ["M2-99", "M2-97"]
 notes = "Part 2 of M2-99. When the next #1031 flake happens, the connected-test report upload (M2-97, #1014) and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Candidates read from the code: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed), or a late check-your-email flag from the first sign-up"
 
