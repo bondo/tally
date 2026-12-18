@@ -615,7 +615,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-75 | Pairwise golden set&#58; English dark at 200 % on every screen, Danish light offline on screens with … | in progress | M2-35 | implementer | [#1047](https://github.com/bondo/tally/issues/1047) |
 | M2-76 | Compat 1&#58; the app's Firestore write shapes as a checked-in fixture, and a test that fails when t… | ready | M2-20.4.1 | implementer |  |
 | M2-76.1 | Compat 1, part 1a&#58; users and households write payloads as pure builders | done | M2-20.4.1 | implementer |  |
-| M2-76.2 | Compat 1, part 1b&#58; list and item write payloads as pure builders | ready | M2-76.1 | implementer |  |
+| M2-76.2 | Compat 1, part 1b&#58; list and item write payloads as pure builders | in progress | M2-76.1 | implementer | [#1059](https://github.com/bondo/tally/issues/1059) |
 | M2-76.3 | Compat 1, part 2a&#58; the write-shape fixture reader, diff and renderer | blocked | M2-76.2 | implementer |  |
 | M2-76.4 | Compat 1, part 2b&#58; the real write-shape catalog, compat-1 and the scan of every call site | blocked | M2-76.3 | implementer |  |
 | M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | blocked | M2-76 | implementer |  |
@@ -661,7 +661,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-98 | Fix the flaky ListDeleteEmulatorTest 60 s timeout in the ui job | done | none | implementer |  |
 | M2-99 | Flaky SignUpSmokeTest same-account timeout (#1031)&#58; guard test and failure diagnostics | done | none | implementer |  |
-| M2-99.1 | Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… | ready | M2-99, M2-97 | implementer |  |
+| M2-99.1 | Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… | in progress | M2-99, M2-97 | implementer | [#1060](https://github.com/bondo/tally/issues/1060) |
 | M2-89 | Screen callbacks without no-op defaults, and an architecture test that rejects &#96;on...&#58; () -&gt; Unit … | done | M2-88 | implementer |  |
 | M2-89.1 | Screen action bundles without no-op defaults&#58; AccountActions, ExportActions, ManageActions and th… | done | M2-89 | implementer |  |
 
@@ -692,7 +692,7 @@ flowchart LR
     n18["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
     n19["M2-75 Pairwise golden set: English dark at 2… (in progress)"]:::progress
     n20["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
-    n21["M2-76.2 Compat 1, part 1b: list and item wri… (ready)"]:::ready
+    n21["M2-76.2 Compat 1, part 1b: list and item wri… (in progress)"]:::progress
     n22["M2-76.3 Compat 1, part 2a: the write-shape fi… (blocked)"]:::blocked
     n23["M2-76.4 Compat 1, part 2b: the real write-sha… (blocked)"]:::blocked
     n24["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
@@ -708,7 +708,7 @@ flowchart LR
     n34["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n35["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n36["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (in progress)"]:::progress
     n10 --> n1
     n10 --> n2
     n3 --> n5
