@@ -110,7 +110,9 @@ enum class DeniedWrite {
      * delete: a later tick or edit needs it, so a [Rejected] Undo is resent. Those ticks and edits, denied as the item
      * is missing, are held and not classified; once the item exists again, whether by that resend or by another
      * phone's restore, all of them are planned again on the server state, in order ([DeniedCreates],
-     * [CountedWrites.replay]; M2-20.4.1 sends them), so none is lost as [Superseded] by another.
+     * [CountedWrites.replay]; M2-20.4.1 sends them), so none is lost as [Superseded] by another. M2-79.1: a [Rejected]
+     * tick only by a later tick or delete, a [Rejected] edit only by a later delete or edits of all its fields, so a
+     * change the rules refuse is not dropped unseen behind a change of something else ([LaterChanges]).
      */
     Superseded,
 
@@ -123,7 +125,10 @@ enum class DeniedWrite {
 
 /** What the client does after a denial it classified (M2.md L2; [CountedWrites.after]). */
 enum class AfterDenial {
-    /** Nothing: the server holds what the client wants, or a batch resent as often as it may be is denied again. */
+    /**
+     * Nothing: the server holds what the client wants, or a [Stale] batch resent [CountedWrites.MAX_SENDS] times is
+     * denied again.
+     */
     Drop,
 
     /** Plan it again on the server state ([CountedWrites.batch]) and send it. */
@@ -138,12 +143,14 @@ enum class AfterDenial {
 
 /**
  * This client's changes of each item, numbered in the order it made them (M2-20.2): the later change of a denied one,
- * which [CountedWrites.classify] takes, is the last change of its item noted after it. Only the last change of each
- * item is kept, for the instance's life: all that [CountedWrites.classify] reads. A resend keeps its number.
+ * which [CountedWrites.classify] takes, is the last change of its item noted after it. Kept for the instance's life:
+ * the last change of each item and the numbers of its last tick, delete and edit of each field (M2-79.1, [after]),
+ * all that [CountedWrites.classify] reads. A resend keeps its number.
  */
 class ChangeRecord {
     private var count = 0L
     private val last = HashMap<Pair<String, String>, Pair<Long, ItemChange>>()
+    private val slots = HashMap<Pair<String, String>, HashMap<String, Long>>()
 
     /** Notes [change] of an item on [listId]; its number, larger than every number noted before. */
     @Synchronized
@@ -153,6 +160,13 @@ class ChangeRecord {
     ): Long {
         count += 1
         last[listId to change.itemId] = count to change
+        val at = slots.getOrPut(listId to change.itemId) { HashMap() }
+        when (change) {
+            is ItemChange.SetHave -> at[HAVE] = count
+            is ItemChange.Edit -> change.fields.forEach { at[it.name] = count }
+            is ItemChange.Delete -> at[DELETE] = count
+            is ItemChange.Create -> Unit
+        }
         return count
     }
 
@@ -170,7 +184,17 @@ class ChangeRecord {
         listId: String,
         itemId: String,
         number: Long,
-    ): LaterChanges = LaterChanges.of(later(listId, itemId, number))
+    ): LaterChanges {
+        val at = slots[listId to itemId].orEmpty()
+        val since = { slot: String -> (at[slot] ?: 0L) > number }
+        val fields = ItemField.entries.filter { since(it.name) }.toSet()
+        return LaterChanges(later(listId, itemId, number), since(HAVE), fields, since(DELETE))
+    }
+
+    private companion object {
+        const val HAVE = "have"
+        const val DELETE = "delete"
+    }
 }
 
 /**
@@ -276,7 +300,7 @@ object CountedWrites {
 
     /**
      * Why [batch] was denied, from the [server] state read after the denial (see [ServerView]); [later]: this client's
-     * last change of the same item after [batch], null when none ([ChangeRecord]).
+     * changes of the same item after [batch] ([ChangeRecord.after]).
      */
     fun classify(
         batch: ItemBatch,
@@ -285,7 +309,20 @@ object CountedWrites {
     ): DeniedWrite {
         if (server !is ServerView.Readable) return AccessLost
         val kind = byCounts(batch, server)
-        val superseded = later.last != null && (batch.write != ItemWrite.Create || later.last is ItemChange.Delete)
+        val change = batch.change
+        val restated =
+            later.deleted ||
+                when (change) {
+                    is ItemChange.SetHave -> later.have
+                    is ItemChange.Edit -> later.fields.containsAll(change.fields)
+                    else -> true
+                }
+        val superseded =
+            when {
+                later.last == null -> false
+                batch.write == ItemWrite.Create -> later.last is ItemChange.Delete
+                else -> kind != Rejected || restated // M2-79.1: a Rejected tick or edit only when restated since
+            }
         return if (superseded && kind != ListFull) Superseded else kind
     }
 
