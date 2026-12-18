@@ -14,6 +14,7 @@ from pathlib import Path
 
 MAX_LINES = 5
 MAX_WIDTH = 300
+MAX_CAUSES = 4  # #1074: the `Caused by:` lines named a Firestore panic's cause far below the first MAX_LINES
 
 
 def xml_files(paths: Iterable[Path]) -> Iterator[Path]:
@@ -45,12 +46,13 @@ def failing(paths: Iterable[Path]) -> tuple[list[tuple[str, tuple[str, str]]], l
 
 
 def message_lines(classname: str, message: str) -> list[str]:
-    """The first MAX_LINES lines, plus the first frame in the test's own class when they hold none (R2-01: bare asserts fill them)."""
+    """The first MAX_LINES lines, plus the first frame in the test's own class when they hold none (R2-01: bare asserts fill them), plus the first MAX_CAUSES `Caused by:` lines not yet shown (#1074)."""
     lines = [ln for ln in message.splitlines() if ln.strip()]
     kept = lines[:MAX_LINES]
     own = (f"at {classname}.", f"at {classname}$")  # `$`: a suspend lambda's frame, Class$method$1.invokeSuspend
     if not any(o in ln for ln in kept for o in own):
         kept += [ln for ln in lines[MAX_LINES:] if any(o in ln for o in own)][:1]
+    kept += [ln for ln in lines if ln.startswith("Caused by:") and ln not in kept][:MAX_CAUSES]
     return [f"    {ln[:MAX_WIDTH]}" for ln in kept]
 
 

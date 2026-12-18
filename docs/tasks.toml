@@ -5572,11 +5572,11 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 id = "M2-103"
 title = "Fix the flaky AccountFlowTest Firestore internal-error crash (#1074)"
 milestone = "M2"
-status = "done"
+status = "todo"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Issue #1074; owner decisions 7797500111 and 7797993108 (flaky tests first, outside the caps). The ui job log (job 155141943783) shows only the SDK panic (AsyncQueue.panic, Firestore 27.2.0), not its cause, and the implementer session has no emulator. Likely cause: aNewNameShowsInAccountAndOnTheOwnMemberDoc polled savedNames() through FirebaseFirestore.getInstance() with Source.SERVER from the test thread, beside the app's own session instance that SignedOutCleanup terminates and clears, so the test shared (or recreated, unpointed) the instance the app was closing. savedNames() now reads over the emulator REST past the rules (EmulatorAdminReads.stringField, parsed by RestFields, JVM-tested), as #1009 did for its checks. If the crash returns, the next red log will show whether the app's own instance panics. Tests: RestFieldsTest. Tooling, test code only"
+notes = "Issue #1074; owner decisions 7797500111 and 7797993108 (flaky tests first, outside the caps). The cause is NOT found: scripts/failing_tests.py cut the panic after 5 lines, so the ui log never showed the Caused by, and the connected-test-reports artifact (run 50297231648, job 155141943783; kept 14 days) cannot be downloaded from the implementer session (blob host 403). Done in PR 1076 (Refs #1074): failing_tests.py now also prints up to 4 Caused by lines (tested), and AccountFlowTest.savedNames() reads over the emulator REST as hygiene (one fewer SDK user in the test; not shown to be the cause). Left: read the Caused by in the next red ui log or that artifact, then fix it, failing test first where a JVM test can show it, and close #1074 from that PR. Normal env, tooling and test code"
 
 [[task]]
 id = "M2-93"
