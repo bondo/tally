@@ -50,7 +50,7 @@ class ResumeDeletion
         val current: StateFlow<ResumeState> = state.asStateFlow()
         private var scope: CoroutineScope? = null
 
-        /** A run answered that a code follows, and none was accepted or expired since: the code calls act only then. */
+        /** A code follows (a run said so), none accepted or expired since: secondFactorDone() acts only then. */
         @Volatile
         private var awaitingCode = false
 

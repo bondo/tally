@@ -29,7 +29,7 @@ class ChangePasswordViewModel
         private val state = MutableStateFlow(ChangePasswordUiState())
         val uiState: StateFlow<ChangePasswordUiState> = state.asStateFlow()
 
-        /** The change answered that a code follows, none accepted or expired since: the code calls act only then. */
+        /** A code follows (a run said so), none accepted or expired since: secondFactorDone() acts only then. */
         @Volatile
         private var awaitingCode = false
 

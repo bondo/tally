@@ -275,6 +275,23 @@ class ChangePasswordViewModelTest {
         viewModel.state().busy shouldBe false
     }
 
+    @Test
+    fun anExpiryWhileTheRunAfterTheCodeGoesOnChangesNothing() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorExpired()
+        viewModel.state().error shouldBe null
+        viewModel.state().busy shouldBe true
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.state() shouldBe ChangePasswordUiState(changed = true)
+    }
+
     /** Runs "Change password", edits a field while Firebase answers [answer], and gives back the state after. */
     private fun answerAfterEditing(
         answer: PasswordAnswer,

@@ -200,6 +200,10 @@ class StartResumeRoutingTest {
             (viewModel.uiState.value as? StartUiState.FinishDeletion)?.ui?.secondFactorNeeded == true
         }
         viewModel.secondFactorShown()
+        compose.waitUntil(AWAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            (viewModel.uiState.value as? StartUiState.FinishDeletion)?.ui?.secondFactorNeeded == false
+        }
         return viewModel
     }
 

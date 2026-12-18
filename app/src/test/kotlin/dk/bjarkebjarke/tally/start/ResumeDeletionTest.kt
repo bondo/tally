@@ -282,6 +282,7 @@ class ResumeDeletionTest {
         resume.secondFactorExpired()
         server.steps shouldBe listOf("deleteUserDoc")
         (resume.state() as ResumeState.Blocked).ui.busy shouldBe true
+        (resume.state() as ResumeState.Blocked).ui.error shouldBe null
         server.gate?.complete(Unit)
     }
 
