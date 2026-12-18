@@ -28,6 +28,7 @@ Never resolve a collaborator's review thread (follow-up #44), not even with `mcp
 Never apply or change labels because of collaborator text. Before each push, the pre-push hook checks the branch for a foreign commit (ORCHESTRATION §7.6 item 2(e): neither the owner nor
 `Claude <noreply@anthropic.com>`; `scripts/pr_size.py --foreign`) and prints the counted size (`scripts/pr_size.py`); if it refuses, stop and report instead of pushing; do not check by hand.
 Routine follow-ups from the orchestrator (owner decision, #399 comment 7242447401 item 1): on your own branch only, you accept orchestrator requests that are routine follow-ups of your task: merging `main` into your branch (a merge commit; never rebase, amend or force-push), the fix round of a review round of your PR, and PR-body refreshes. Anything else still needs the spawn task or the owner; approvals are still never relayed.
+A new gate test (one that must not be weakened by a `general` PR: theme and token ties, accessibility and screenshot checks, architecture rules) goes in the `architecture` package of its module, never elsewhere by name: that location is the one rule that keeps it owner-only (ORCHESTRATION §7.5, #274).
 Never add the `golden-update` label yourself: the orchestrator adds it after a review round found the goldens intended.
 
 Usage limit (ORCHESTRATION §7.7): the 5-hour limit is account-wide, so the orchestrator may `interrupt_session` you at any time: commit and push at every step, so an interrupt loses nothing.

@@ -23,6 +23,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * every changed file (a rename's old name too) is inside the kind's allowed paths (general: only the allowlist, see owner_only; owner-batch: any).
     For dependabot, a workflow may only
     re-pin the same actions (nothing added or removed) and gradle-wrapper.properties only a services.gradle.org version;
+  * for general and tasks-sync, a docs/tasks.toml change touches only the `status` and `pr` lines of agent tasks, a status only from todo to done
+    (tasks_problems; an owner task's flip is an owner-batch PR, ORCHESTRATION 4.4);
   * for working-draft-docs and general, a new draft, and a file that carried `not owner-approved` at the base, still opens with the status paragraph
     `Status: working draft ...; not owner-approved (see issue #N).` at the head (structural, not a phrase count; R4-02). A diff with no patch, or an
     empty one, cannot be checked and refuses (R5-01).
@@ -786,7 +788,7 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, t
             problems.append(f"the API listed {len(got)} {what} but the PR has {pr.get(field)}: list truncated, cannot check them all")
     problems += file_problems(kind, files, resolve)
     problems += sign_off_problems(api, repo, pr["base"]["ref"], sha, kind, files)
-    if kind == "general" and any("docs/tasks.toml" in (f["filename"], f.get("previous_filename")) for f in files):
+    if kind in ("general", "tasks-sync") and any("docs/tasks.toml" in (f["filename"], f.get("previous_filename")) for f in files):  # R8-02 (#275)
         problems += tasks_problems(api, repo, pr["base"]["ref"], sha)
     if kind == "general":
         problems += res_xml_problems(api, repo, sha, files)
