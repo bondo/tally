@@ -63,6 +63,7 @@ const only = (old: Doc | undefined, doc: Doc, keys: string[]): boolean =>
     );
 const isMember = (w: World, hid: string, uid: string): boolean => w.has(member(hid, uid));
 const live = (w: World, hid: string): boolean => w.get(household(hid))?.deleted === false;
+const tombstone = (w: World, hid: string): boolean => w.get(household(hid))?.deleted === true;
 // PLAN 3.1 Reads: a member of the live household, M(uid) and LIVE.
 const reader = (x: Ctx, hid: string): boolean =>
     x.signedIn && live(x.before, hid) && isMember(x.before, hid, x.uid);
@@ -413,7 +414,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // need the code, HH-03); list, a member whose query fixes householdId and, unless the owner,
     // createdBy as the caller (#280); create (below); delete, its creator or the owner, any member
     // once it has expired, or the joiner in the join batch. Under a tombstone the owner's cleanup gets,
-    // lists (on householdId) and deletes them (M1-95).
+    // lists (on householdId) and deletes them (M1-95), and their creator lists (on householdId and
+    // createdBy) and deletes their own (#281).
     "invites/{code}": {
         get: (x) => {
             const hid = String(x.old?.householdId);
@@ -426,7 +428,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 x.before.get(household(String(hid)))?.ownerUid === x.uid;
             if (typeof hid !== "string") return false;
             const mine = live(x.before, hid) && isMember(x.before, hid, x.uid) && own;
-            return (x.signedIn && mine) || cleanup(x, hid);
+            const left = tombstone(x.before, hid) && x.where.createdBy === x.uid;
+            return (x.signedIn && (mine || left)) || cleanup(x, hid);
         },
         create: (x, code) => createsInvite(x, x.doc, code),
         delete: (x, code) => {
@@ -443,7 +446,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 x.before.get(household(hid))?.ownerUid === x.uid ||
                 expired ||
                 joiner;
-            return (x.signedIn && live(x.before, hid) && who) || cleanup(x, hid);
+            const left = tombstone(x.before, hid) && x.old?.createdBy === x.uid;
+            return (x.signedIn && ((live(x.before, hid) && who) || left)) || cleanup(x, hid);
         },
     },
     // Lists (M2-07, M2-08): the creator gets them and queries them on createdBy == uid, a member of

@@ -278,7 +278,8 @@ describe("Update own member doc: displayName only", () => {
         await assertFails(carol.verified.doc(member(HOME, BOB)).update({ displayName: "Rob" }));
     });
 
-    // LIVE (PLAN 3.1): under a tombstone the owner's cleanup and the P6 delete are the only writes.
+    // LIVE (PLAN 3.1): under a tombstone the owner's cleanup, the P6 delete and a creator's
+    // invite delete (#281) are the only writes.
     test("denied: the own display name under a tombstone", async () => {
         await seed({ [member(TOMB)]: { ...OWNER, joinedAt: T0 } });
         await assertFails(alice.verified.doc(member(TOMB)).update({ displayName: "Ally" }));

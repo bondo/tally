@@ -5,6 +5,7 @@
 #             parked = deferred by an owner decision, not ready until the owner unparks it
 # assignee:   owner | implementer | planner | process | retro
 # risk:       normal | high           (high = PLAN 9.1 risk:high: higher effort, max-effort review)
+# risk_class: optional, A | B | C, implementer rows only (docs/TESTING.md section 3); A is exactly risk = "high"
 # depends_on: task ids, or "milestone:<M>" = every task of milestone <M> is done, dropped or parked
 # ids:        <milestone>-NN for agent tasks, <milestone>-O<n> for owner tasks, <id>.<n> for a row derived from task <id>
 # A dropped dependency counts as satisfied; a parked one does not, except through "milestone:<M>" and the burn-down (owner decision 7436163716). Order within a milestone = priority (rows in the slots at the end: by id).
@@ -2371,11 +2372,21 @@ notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-35, where
 id = "M1-35.2"
 title = "M1-FU batch: rules: household name on join, tombstone leftovers, invite name copies (#200, #242, #250, #281)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-35.1"]
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-35, where most of its issues came from, the M1-89.1 pattern). Issues #200, #242, #250, #281. Files: firebase/firestore.rules, firebase/test, docs/PLAN.md 3.1, docs/milestones/M1.md. Environment: normal. Size: about 350 changed lines. Risk high as M1-35, area security-rules. Depends on M1-35.1 (same rules and tests). #200: the join screen needs the household name for a non-member (invite carries it). #281: invite householdName copies outlive a soft-deleted household (R1-A-02, R1-B-07; M2-01 notes mention it, check). #242: other members' member docs stay under a tombstone if the owner never finishes cleanup. #250: removal notice names the household after the name copy is deleted (HH-06). Allow and deny tests first"
+
+[[task]]
+id = "M1-35.2.1"
+title = "Household data: a plain member's self-heal under a tombstone deletes their own invites before the member-doc delete (#281) (emulator)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M1-35.2"]
+notes = "Found by M1-35.2, the app half of #281 (#281 closes with it). Since M1-35.2 the rules let an invite's creator list their own invites of a tombstone (householdId and createdBy == uid) and delete them, member doc or not (PLAN 3.1 Delete household, users/{uid} self-heal order); the app does not yet. HouseholdStart and FirestoreHouseholdStart (next to deleteOwnMember, M1-31.1): query the caller's own invites of the tombstone from the server and delete them in pages of up to 10 (ADR 0002 (e)) before the P6 member-doc delete; a failed page skips the member-doc delete and the clear, as a failed P6 delete skips the clear, so the next start retries. selfHealStep property tests if the step order changes there. The invite step runs under another owner's tombstone whether or not the own member doc is still there (not on ownMemberDoc, SelfHeal.kt): the rules need no M(uid) for it, and a start after an earlier P6 delete whose clear failed has no member doc. Emulator test: a plain member's start under a tombstone deletes their open and expired invites, then their member doc, then clears householdId; after a crash between the invite deletes and the member-doc delete the next start finishes; a start with the member doc already gone still deletes the invites before the clear; another member's invites stay. Account deletion (M1-32) goes through the same self-heal. Size: about 250 changed lines"
 
 [[task]]
 id = "M1-36"
@@ -3771,7 +3782,7 @@ notes = "Owner decision 7576210653 item 1 (M2.md section 7, F1, F5 to F7, F9). N
 id = "M2-52"
 title = "Flow tests 3: the journey goes on: a shared and a private list, an item, the second user sees the shared list and its item"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-51", "M2-30.1", "M2-32", "M2-34"]
@@ -3811,7 +3822,7 @@ notes = "Owner decision 7576210653 item 2 (M2.md section 7, F7, F8). Tooling env
 id = "M2-55"
 title = "Device coverage 1: account and start screens on the emulator (reset password, change password, edit your name, delete account, update screen)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-51", "M2-50.4"]
@@ -3821,7 +3832,7 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-56"
 title = "Device coverage 2: household management on the emulator (remove member and its notice, leave, transfer ownership, delete household and its notice)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-51"]
@@ -3901,7 +3912,7 @@ notes = "Owner decision 7576375018 item 3, its frame-time part (M2.md section 7,
 id = "M2-64"
 title = "Process death and rotation 1: a device test module that kills the app's process for real; sign-up survives it"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-50", "M2-50.4", "M2-50.2"]
@@ -3931,7 +3942,7 @@ notes = "M2.md L16. An androidTest with a second FirebaseApp (another verified u
 id = "M2-37"
 title = "Privacy text en/da and the stories wording after the M2 decisions (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-O1", "M2-24", "M2-25", "M2-25.1", "M2-25.2", "M2-26", "M2-28"]
@@ -4081,7 +4092,7 @@ notes = "Owner decision 7576740539 item 2 (docs/TESTING.md section 5). Risk clas
 id = "M2-70"
 title = "risk_class on task rows: A, B or C, validated by scripts/tasks.py"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -4145,7 +4156,47 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.4.1"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines"
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.4 (orchestrator decision on #159, 2026-12-18): the PR would count about 1650 lines. This row is done when M2-76.4 merges."
+
+[[task]]
+id = "M2-76.1"
+title = "Compat 1, part 1a: users and households write payloads as pure builders"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.4.1"]
+notes = "Split of M2-76 (#159). A pure refactor, no behaviour change: the users doc, household, member, invite and removed-marker payloads move into shape/Payloads.kt (UserPayloads, HouseholdPayloads, Sentinel, toFirestore) with their call sites and a unit test of each builder. No fixture and no scan yet. About 300 changed lines"
+
+[[task]]
+id = "M2-76.2"
+title = "Compat 1, part 1b: list and item write payloads as pure builders"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-76.1"]
+notes = "Split of M2-76 (#159). The same refactor for lists and items (ListPayloads, ItemPayloads, NewItem) with their call sites and unit tests. No fixture and no scan yet. About 320 changed lines"
+
+[[task]]
+id = "M2-76.3"
+title = "Compat 1, part 2a: the write-shape fixture reader, diff and renderer"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-76.2"]
+notes = "Split of M2-76 (#159). The shape model (WriteShape, Method), the fixture reader, the diff naming write and field, and the Prettier-layout renderer, tested with an in-test catalog and the negative cases of M2-76 (renamed, dropped, new field, changed type, a newer fixture). About 360 changed lines"
+
+[[task]]
+id = "M2-76.4"
+title = "Compat 1, part 2b: the real write-shape catalog, compat-1 and the scan of every call site"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-76.3"]
+notes = "Split of M2-76 (#159). WriteShapes catalog, firebase/test/compat/compat-1.json (generated, about 490 lines; big-pr by the orchestrator), the test that the builders equal the newest fixture, the scan that no payload is built at a call site, the trace: M2-76 tags on the emulator tests, the TESTING.md note. Sets M2-76 done. About 930 changed lines"
 
 [[task]]
 id = "M2-77"
@@ -5640,6 +5691,16 @@ risk = "normal"
 depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, where most of its issues came from, the M1-89.1 pattern). Issues #858, #917, #948, #949. Files: scripts/round_rows.py, scripts/approve_facts.py, scripts/orch_wake.py and their tests. Environment: tooling. Size: about 400 changed lines. Tooling env. #858: undecided counts and accepted: for ready_deferred (R1-02, R1-03). #917: deferral lines matched by PR, not finding id alone. #948: the merged-PR search past 1000 results (599 today). #949: --paginate --slurp lists in orch_wake (inbox lists, state-comments.json) page by page. Tests first"
 
+[[task]]
+id = "M1-253.2"
+title = "M1-FU batch: state-issue comment reads and rotation limit (#1015, #1025)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, the M1-253.1 pattern). Issues #1015 (orch_wake prints a `## State comments` section: comments since the body's Updated and the latest handover, one line each, metrics blocks counted only) and #1025 (state-issue rotation limit 250 to 500, owner decision 7800520301 on #1012). Owner decision 7800560853 on #1012 made this batch first in the next burn-down slot. Files: scripts/orch_wake.py, scripts/state_body.py, their tests, ORCHESTRATION §3.5, the orchestrator prompts and DECISIONS HO3. Environment: tooling. Tests first"
+
 # slot 4
 [[task]]
 id = "M1-234"
@@ -6063,6 +6124,16 @@ depends_on = ["M1-256"]
 notes = "Derived from M1-256 (owner decision 7778294128 item 2 on #910). The Findings format and item 12 of the review rules, and agents/prompts/reviewer.md (and the second-reviewer prompt if it reads goldens), add: on a PR that changes screenshot goldens the findings block carries a `goldens` object {verdict: intended or not_intended, files: [names]}; the orchestrator's golden-update note then reads the `goldens=` part of the `## PR results` line instead of a comment. Environment: tooling (process files). About 30 changed lines. Tests first: an example block in the rules that findings.py parses"
 
 # slot 7
+[[task]]
+id = "M1-257"
+title = "Process: the instructions say the goal is to hit the weekly usage limit at the reset"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7812833302 on #1012: the weekly allowance is to be used up; a projection under 100 % at resetsAt means start more work, and the seven_day warning is no reason to hold back. DECISIONS PC1, PC2, PC5, ORCHESTRATION 7.7 lead-in, 7.7.5 and 7.7.6, orchestrator-card.md and orchestrator.md say so; stage 1 never lowers the number of workers. No threshold, cap formula or B changed. Tests first in scripts/test_prompt_rules.py. Environment: tooling (process files)"
+
 [[task]]
 id = "M2-97"
 title = "Accessibility-check failures in the ui job show the failing node and bounds first, and the connected test report is uploaded on failure (follow-up #1008)"

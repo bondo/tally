@@ -22,10 +22,10 @@ def milestone_tables(*ids):
 HEADER = 'milestones = ["M0", "M1"]\n\n' + milestone_tables("M0", "M1")
 
 
-def task(tid, milestone="M0", status="todo", assignee="implementer", deps=(), **extra):
+def task(tid, milestone="M0", status="todo", assignee="implementer", deps=(), risk="normal", **extra):
     lines = [
         "[[task]]", f'id = "{tid}"', f'title = "t {tid}"', f'milestone = "{milestone}"',
-        f'status = "{status}"', f'assignee = "{assignee}"', 'risk = "normal"',
+        f'status = "{status}"', f'assignee = "{assignee}"', f'risk = "{risk}"',
         "depends_on = [" + ", ".join(f'"{d}"' for d in deps) + "]",
     ]
     lines += [f"{k} = {json.dumps(v)}" for k, v in extra.items()]
@@ -730,6 +730,51 @@ class SchemaDocTest(unittest.TestCase):
 
     def test_the_docs_say_milestone_wide_dependencies_skip_parked_tasks_and_cite_the_decision(self):
         self.assertRegex(self.TEXT, r"(?is)milestone-wide[^\n]*skip[^\n]*parked[^\n]*7436163716")
+
+
+class RiskClassTest(unittest.TestCase):
+    """M2-70: the optional risk_class field (docs/TESTING.md section 3)."""
+
+    def test_each_class_validates(self):
+        self.assertEqual(graph(task("M0-01", risk="high", risk_class="A")).by_id["M0-01"].risk_class, "A")
+        for c in ("B", "C"):
+            self.assertEqual(graph(task("M0-01", risk_class=c)).by_id["M0-01"].risk_class, c)
+
+    def test_a_row_without_the_field_validates_with_none(self):
+        self.assertIsNone(graph(task("M0-01")).by_id["M0-01"].risk_class)
+
+    def test_other_values_are_errors_naming_the_row(self):
+        for bad in ("a", "D", 1, ""):
+            with self.subTest(bad=bad):
+                e = errors_of(task("M0-01", risk_class=bad))
+                self.assertIn("M0-01", e)
+                self.assertIn("risk_class must be one of", e)
+
+    def test_the_field_on_a_non_implementer_row_is_an_error(self):
+        for who in ("planner", "process", "retro"):
+            with self.subTest(who=who):
+                e = errors_of(task("M0-01", assignee=who, risk_class="B"))
+                self.assertIn("M0-01", e)
+                self.assertIn("only on implementer rows", e)
+        self.assertIn("only on implementer rows", errors_of(task("M0-O1", assignee="owner", risk_class="B")))
+
+    def test_class_a_with_risk_normal_is_an_error(self):
+        e = errors_of(task("M0-01", risk_class="A"))
+        self.assertIn("M0-01", e)
+        self.assertIn("class A is exactly risk high", e)
+
+    def test_risk_high_with_class_b_or_c_is_an_error(self):
+        for c in ("B", "C"):
+            with self.subTest(c=c):
+                e = errors_of(task("M0-01", risk="high", risk_class=c))
+                self.assertIn("M0-01", e)
+                self.assertIn("class A is exactly risk high", e)
+
+    def test_json_rows_carry_risk_class_or_null(self):
+        text = task("M0-01", risk="high", risk_class="A") + task("M0-02")
+        code, out, _ = CliTest().run_cli(text, "--json", "ready")
+        self.assertEqual(code, 0)
+        self.assertEqual({r["id"]: r["risk_class"] for r in json.loads(out)}, {"M0-01": "A", "M0-02": None})
 
 
 class CliTest(unittest.TestCase):

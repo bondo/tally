@@ -33,6 +33,7 @@ private const val APP = ":app"
 internal fun Project.registerModuleChecks(
     jdkRelease: Boolean,
     testSupport: Set<String>,
+    unitTests: Boolean = true,
 ) {
     val warnings = registerWarningsCheck()
     val release = registerJdkReleaseCheck(jdkRelease, testSupport)
@@ -40,11 +41,13 @@ internal fun Project.registerModuleChecks(
     val apiLevel = if (jdkRelease) listOf(registerJavaApiLevelCheck()) else emptyList()
     // M1-200: since detekt 2 many rules run only with type resolution; check_build_guards.py keeps these names here.
     val typed = if (pluginManager.hasPlugin("dev.detekt")) listOf("detektMain", "detektTest") else emptyList()
-    val androidTest = if (pluginManager.hasPlugin("com.android.base")) listOf("detektDebugAndroidTest") else emptyList()
+    val androidTest =
+        if (pluginManager.hasPlugin("com.android.base") && unitTests) listOf("detektDebugAndroidTest") else emptyList()
+    val testSettings = if (unitTests) listOf("checkTestSettings") else emptyList()
     tasks.register("tallyChecks") {
         group = "verification"
         description = "Runs this module's own checks (the root's detekt runs it for every module)."
-        dependsOn(warnings, release, "checkTestSettings", apiLevel, typed, androidTest)
+        dependsOn(warnings, release, testSettings, apiLevel, typed, androidTest)
     }
 }
 

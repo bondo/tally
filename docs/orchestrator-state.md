@@ -30,7 +30,7 @@ gh api -X PATCH repos/{owner}/{repo}/issues/<state issue> -F body=@new.md
 ```
 
 `validate` exits 1 with every problem on stderr (do not write a body that fails). A valid body prints `ok: ...` and, when the body is
-15000 bytes or more or the issue has 250 or more comments, one `rotate:` line (ORCHESTRATION.md §3.5): rotate at the next handover boundary.
+15000 bytes or more or the issue has 500 or more comments, one `rotate:` line (ORCHESTRATION.md §3.5): rotate at the next handover boundary.
 Keep the whole body under that limit: history goes into comments or onto the PR concerned, not into the body.
 
 Field notes (the schema in `scripts/state_body.py` wins):
