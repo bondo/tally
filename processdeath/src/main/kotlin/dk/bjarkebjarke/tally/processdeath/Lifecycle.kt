@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.processdeath
 
+import android.util.Log
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
@@ -7,6 +8,7 @@ import dk.bjarkebjarke.tally.testing.android.ReturnStep
 import dk.bjarkebjarke.tally.testing.android.actOnFresh
 import dk.bjarkebjarke.tally.testing.android.returnByFirstStep
 
+private const val TAG = "M2-102"
 private const val KILL_MS = 10_000L
 private const val POLL_MS = 250L
 private const val CARD_MS = 6_000L
@@ -60,9 +62,13 @@ fun AppDriver.returnThroughRecents() {
                 },
             ),
         )
+    // R1-03: a run log shows when the first step was not enough.
+    if (outcome.failures.isNotEmpty()) Log.i(TAG, "Recents return by ${outcome.winner} after ${outcome.failures}")
+    // One line each: failing_tests.py keeps 5 lines of a message and cuts each at 300 characters (R1-01).
     checkNotNull(outcome.winner) {
-        "${AppDriver.PACKAGE} did not come back from Recents: ${outcome.failures.joinToString("; ")}. " +
-            "Recents tasks: ${recentsTasks()}. The device showed: ${device.screenSummary()}"
+        "${AppDriver.PACKAGE} did not come back from Recents: ${outcome.failures.joinToString("; ")}\n" +
+            "Recents tasks: ${recentsTasks()}\n" +
+            "The device showed: ${device.screenSummary()}"
     }
 }
 

@@ -8,4 +8,10 @@ fun summarizeRecentsTasks(
     dumpsys: String,
     pkg: String,
     max: Int,
-): String = "stub ${dumpsys.length} $pkg $max"
+): String =
+    dumpsys
+        .lines()
+        .filter { it.contains(pkg) }
+        .joinToString(" | ") { it.trim() }
+        .ifEmpty { "none names $pkg" }
+        .take(max)
