@@ -4925,8 +4925,8 @@ title = "M1-FU batch: Crashlytics mapping upload or build id (#540)"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
-risk = "normal"
-risk_class = "B"
+risk = "high"
+risk_class = "A"
 depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-122, where most of its issues came from, the M1-89.1 pattern). Issues #540. Files: app/src/main/res/values/crashlytics.xml, app/build.gradle.kts, docs/RELEASE.md. Environment: normal. Size: about 100 changed lines. Area release. Release builds are minified with no R8 mapping uploaded, so every report sits under the fixed build ID tally-no-mapping-upload. Decide: upload mappings (needs a credential, owner task) or record the accepted residual in docs/adr. Ask the owner if it needs a secret"
 
