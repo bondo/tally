@@ -59,8 +59,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   (7648145602 on #808; it replaces the 50 % of a 1M window and the 25 % of a 200k window of 7465274043, 7485531888,
   7516269384 item 1 and 7158603054 item 2.)
 * **HO2 Owner-started successors.** At lineage depth 6 or more, the outgoing orchestrator posts the handover comment
-  with the bootstrap prompt, sends the owner a push notification, and keeps running until the owner-started successor
-  acks. (7258587099 item 2, 7488582104 item 2, 7292827906.)
+  saying to start the next orchestrator with `/orchestrator`, sends the owner a push notification, and keeps running until
+  the owner-started successor acks. (7258587099 item 2, 7388825967 item 4, 7488582104 item 2, 7829945878 item 4, 7292827906.)
 * **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued, and its pointer PR goes
   over the cap (PC4) and through the approver. (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.) The comment limit is 500, raised from 250
   (7800520301 on #1012).
