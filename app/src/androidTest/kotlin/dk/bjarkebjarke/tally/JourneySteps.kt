@@ -5,6 +5,7 @@ import android.app.Instrumentation.ActivityResult
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -13,12 +14,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import dk.bjarkebjarke.tally.home.HOME_TAG
@@ -161,8 +164,21 @@ class JourneySteps(
         compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
         compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
         compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
-        compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
+        try {
+            compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
+        } catch (e: ComposeTimeoutException) {
+            // M2-57.1: a hang here names what the screen held, not only that it timed out.
+            throw AssertionError("the add sheet's Done stayed after adding \"$name\"; screen:\n${semanticsTree()}", e)
+        }
     }
+
+    /** Every Compose root's semantics tree (the sheet is a dialog, so a second root), unmerged, as text. */
+    fun semanticsTree(): String =
+        compose
+            .onAllNodes(isRoot())
+            .fetchSemanticsNodes()
+            .indices
+            .joinToString("\n--- next root ---\n") { compose.onAllNodes(isRoot())[it].printToString(PRINT_DEPTH) }
 
     /** ITEM-04: ticks the item's I have it box on the open list. */
     fun tickHave(name: String) {
@@ -241,6 +257,7 @@ class JourneySteps(
 
     companion object {
         const val TIMEOUT_MS = 20_000L
+        private const val PRINT_DEPTH = 40
         const val VERIFY_EMAIL = "VERIFY_EMAIL"
         private val LINK = Regex("https://\\S+")
     }
