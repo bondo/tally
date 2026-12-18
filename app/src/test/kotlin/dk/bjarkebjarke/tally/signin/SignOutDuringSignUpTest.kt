@@ -61,11 +61,12 @@ class SignOutDuringSignUpTest {
 
     private val fake = FakePasswordAuthentication(createUserAnswer = PasswordAnswer.EmailInUse)
     private val held = HeldFirstEmail(fake)
+    private val savedState = SavedStateHandle()
     private val model =
         CreateAccountViewModel(
             PasswordAccount(FakeConnectivity(), held, NothingToClear) { 0L },
             FakeProfileRepository(mutableListOf()),
-            SavedStateHandle(),
+            savedState,
         )
 
     @Before
@@ -119,12 +120,19 @@ class SignOutDuringSignUpTest {
     }
 
     @Test
-    fun signOutEmptiesTheFormOfTheSignedOutUser() {
+    fun signOutEmptiesTheFormAndTheSavedNameAndEmailOfTheSignedOutUserWhileTheirSignUpRuns() {
+        fake.createUserAnswer = PasswordAnswer.Done
         compose.setContent { TallyTheme(false) { CreateAccountRoute(model, onBack = {}) } }
         fillAndCreate()
         signOut()
         compose.runOnIdle { held.release.complete(Unit) }
         compose.waitForIdle()
         model.uiState.value shouldBe CreateAccountUiState()
+        // A process death now: a new view model on the same handle starts empty (R2-02).
+        CreateAccountViewModel(
+            PasswordAccount(FakeConnectivity(), held, NothingToClear) { 0L },
+            FakeProfileRepository(mutableListOf()),
+            savedState,
+        ).uiState.value shouldBe CreateAccountUiState()
     }
 }
