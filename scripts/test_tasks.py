@@ -1550,6 +1550,10 @@ class ChainLengthTest(unittest.TestCase):
         c = self.chains(task("M0-01"), task("M0-02", status="dropped", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
         self.assertEqual(c["M0-01"], 0)
 
+    def test_a_parked_dependant_counts_as_not_done(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="parked", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 1)
+
     def test_no_dependants_is_zero(self):
         self.assertEqual(self.chains(task("M0-01"), task("M0-02")), {"M0-01": 0, "M0-02": 0})
 
