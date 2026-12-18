@@ -140,6 +140,12 @@ internal object ItemPayloads {
                 new.reReleaseYear?.let { "reReleaseYear" to it },
             )
 
+    /** An anonymise page's update of one item: the named uid fields set to null (stub). */
+    fun anonymised(
+        createdBy: Boolean,
+        updatedBy: Boolean,
+    ): Map<String, Any?> = mapOf("stub" to listOf(createdBy, updatedBy))
+
     fun have(have: Boolean) = mapOf("have" to have)
 
     /** An edit's changed [fields] only; a cleared year is removed. */

@@ -13,7 +13,8 @@ import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import java.time.Instant
 
-// trace: M2-76.1, M2-76.2
+// trace: M2-76.1
+// trace: M2-76.2
 class PayloadsTest {
     private val now = Sentinel.ServerTimestamp
 
@@ -118,6 +119,15 @@ class PayloadsTest {
         ItemPayloads.stamp("u") shouldBe mapOf("updatedAt" to now, "updatedBy" to "u")
         ItemPayloads.have(true) shouldBe mapOf("have" to true)
         ItemPayloads.have(false) shouldBe mapOf("have" to false)
+    }
+
+    @Test
+    fun `an anonymise update nulls only the flagged uid fields`() {
+        ItemPayloads.anonymised(createdBy = true, updatedBy = false) shouldBe mapOf("createdBy" to null)
+        ItemPayloads.anonymised(createdBy = false, updatedBy = true) shouldBe mapOf("updatedBy" to null)
+        ItemPayloads.anonymised(createdBy = true, updatedBy = true) shouldBe
+            mapOf("createdBy" to null, "updatedBy" to null)
+        ItemPayloads.anonymised(createdBy = false, updatedBy = false) shouldBe emptyMap()
     }
 
     @Test
