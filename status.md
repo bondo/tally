@@ -606,7 +606,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-69 | Trace 4&#58; trace tags on the existing tests of HH, LANG and SYNC-03 (M1 lines) and of the M2 rows … | done | M2-67 | implementer |  |
 | M2-70 | risk_class on task rows&#58; A, B or C, validated by scripts/tasks.py | done | none | implementer |  |
 | M2-71 | Risk classes on every open implementer row, and the field required on open implementer rows f… | ready | M2-70 | implementer |  |
-| M2-72 | Process&#58; REVIEW.md test-strategy item, a CLAUDE.md line and the role prompts (risk class, tech… | ready | M2-66, M2-70 | implementer |  |
+| M2-72 | Process&#58; REVIEW.md test-strategy item, a CLAUDE.md line and the role prompts (risk class, tech… | in progress | M2-66, M2-70 | implementer | [#1082](https://github.com/bondo/tally/issues/1082) |
 | M2-73 | Coverage model&#58; story, risk-class and system-level coverage computed from repository data | in progress | M2-67, M2-70 | implementer | [#1068](https://github.com/bondo/tally/issues/1068) |
 | M2-74 | Status page&#58; donut graphs of story, risk-class and system-level coverage (static SVG, light and da… | blocked | M2-73 | implementer |  |
 | M2-75 | Pairwise golden set&#58; English dark at 200 % on every screen, Danish light offline on screens with … | in progress | M2-35 | implementer | [#1047](https://github.com/bondo/tally/issues/1047) |
@@ -641,7 +641,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-102 | Fix the flaky processdeath Recents return for good&#58; CreateAccountSurvivalTest (#1052, #1057, #1061) | done | M2-100 | implementer |  |
 | M2-92 | No re-order shows while the open-list transition runs&#58; the Lists screen and the open list (bug #9… | done | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
-| M2-103 | Fix the flaky AccountFlowTest Firestore internal-error crash (#1074) | ready | none | implementer |  |
+| M2-103 | Fix the flaky AccountFlowTest Firestore internal-error crash (#1074) | in progress | none | implementer | [#1081](https://github.com/bondo/tally/issues/1081) |
 | M2-93 | Fix&#58; the add item sheet and the keyboard rise together in one movement (bug #958) | done | M2-93.1 | implementer | [#963](https://github.com/bondo/tally/issues/963) |
 | M2-93.1 | One shared custom item sheet (imePadding, plain slide, own drag-to-dismiss) for the add and ed… | done | none | implementer |  |
 | M2-83 | Process&#58; orchestrator handover at 400k tokens or 80% of the window, whichever first, or the hook… | done | none | implementer |  |
@@ -689,7 +689,7 @@ flowchart LR
     n14["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n15["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
     n16["M2-71 Risk classes on every open implemente… (ready)"]:::ready
-    n17["M2-72 Process: REVIEW.md test-strategy ite… (ready)"]:::ready
+    n17["M2-72 Process: REVIEW.md test-strategy ite… (in progress)"]:::progress
     n18["M2-73 Coverage model: story, risk-class and … (in progress)"]:::progress
     n19["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
     n20["M2-75 Pairwise golden set: English dark at 2… (in progress)"]:::progress
@@ -707,7 +707,7 @@ flowchart LR
     n32["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n33["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n34["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n35["M2-103 Fix the flaky AccountFlowTest Firestor… (ready)"]:::ready
+    n35["M2-103 Fix the flaky AccountFlowTest Firestor… (in progress)"]:::progress
     n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n11 --> n1
     n11 --> n2
@@ -854,7 +854,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1 | ruff format, chunk 2&#58; the 33 smallest unformatted files in scripts (issue 40; 415 changed lines) | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.1.1 | ruff format, chunk 3&#58; 9 of the 10 next-smallest unformatted files in scripts (issue 40; 318 chan… | done | M6-05.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.1 | ruff format, chunk 4&#58; the 10 next-smallest unformatted files in scripts (issue 40; 365 changed l… | done | M6-05.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 5&#58; the next-smallest unformatted files in scripts (issue 40; about 359 change… | ready | M6-05.1.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 5&#58; the next-smallest unformatted files in scripts (issue 40; about 359 change… | in progress | M6-05.1.1.1.1.1 | implementer | [#1083](https://github.com/bondo/tally/issues/1083) |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
@@ -875,7 +875,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1 ruff format, chunk 5: the next-smalle… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1 ruff format, chunk 5: the next-smalle… (in progress)"]:::progress
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
@@ -982,5 +982,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1068](https://github.com/bondo/tally/issues/1068): M2-73&#58; coverage model computed from repository data
+- **PR to merge** [#1071](https://github.com/bondo/tally/issues/1071): M2-65&#58; create list survives rotation and process death (1 of 2)
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +5
