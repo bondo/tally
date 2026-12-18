@@ -5,6 +5,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
@@ -61,7 +63,7 @@ class FontScale200LayoutTest {
     }
 
     @Test
-    fun theOfflineEmptyListScrollsSoItsTextIsReachableAt200Percent() {
+    fun theOfflineEmptyListScrollsClearOfTheAddItemButtonAt200Percent() {
         val state =
             OpenListUiState.Loaded(
                 "Board games",
@@ -73,6 +75,10 @@ class FontScale200LayoutTest {
                 true,
             )
         at200 { OpenListScreenNoOps(state, banner = BannerState.Offline) }
-        compose.onNode(hasScrollAction()).assertExists()
+        compose.onNode(hasScrollAction()).performTouchInput { repeat(3) { swipeUp() } }
+        // at the end of the scroll the last line clears the Add item button
+        val body = compose.onNodeWithText("Add the first item", substring = true).fetchSemanticsNode().boundsInRoot
+        val fab = compose.onNodeWithText("Add item").fetchSemanticsNode().boundsInRoot
+        (body.bottom <= fab.top) shouldBe true
     }
 }
