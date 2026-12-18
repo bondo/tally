@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.summarizeLabels
+import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
 
 /**
  * M2-64 (F13): drives the benchmark build of the app from this module's own process, so the app's process can die
@@ -76,6 +77,9 @@ class AppDriver {
         device.wait(Until.findObject(selector), UI_MS)
             ?: error("No $what within $UI_MS ms; the screen showed: ${device.windowSummary()}")
 
+    /** The system's own list of recent tasks, cut to the lines naming the app: is the task in Recents at all. */
+    fun recentsTasks(): String = summarizeRecentsTasks(shell("dumpsys activity recents"), PACKAGE, TASKS_MAX)
+
     fun shell(command: String): String = device.executeShellCommand(command)
 
     companion object {
@@ -83,6 +87,7 @@ class AppDriver {
         const val APP_LABEL = "Tally"
         const val LAUNCH_MS = 20_000L
         const val UI_MS = 15_000L
+        private const val TASKS_MAX = 250
     }
 }
 
@@ -103,8 +108,8 @@ internal fun UiDevice.screenSummary(): String =
             SUMMARY_MAX,
         )
 
-// failing_tests.py keeps 300 characters of a line; the line starts with 118 characters before the labels (the exception
-// name, "No Recents card for Tally; the device showed: ", the launcher package), so 170 leaves a margin (R1-01).
+// failing_tests.py keeps 5 lines of a message, 300 characters each. The screen labels have a line of their own
+// (Lifecycle.kt) that starts with about 60 characters (its name, the foreground package); 170 leaves a margin.
 private const val SUMMARY_MAX = 170
 
 internal object RealClock : PollClock {

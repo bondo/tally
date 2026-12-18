@@ -66,8 +66,8 @@ def doc_text(status=DRAFT, lines_before=0):
 
 
 def with_contents(api, name, base=None, head=None):
-    """Serve a file's text at the base (main) and at the head (SHA), as the contents API does."""
-    for ref, text in (("main", base), (SHA, head)):
+    """Serve a file's text at the base (main and the merge base MB) and at the head (SHA), as the contents API does."""
+    for ref, text in (("main", base), (MB, base), (SHA, head)):  # the merge base is main as the PR saw it, unless a test says main moved
         if text is not None:
             api.data[f"repos/{REPO}/contents/{name}?ref={ref}"] = {"content": base64.b64encode(text.encode()).decode()}
     return api
@@ -139,6 +139,14 @@ def go(api, sha=SHA, kind="working-draft-docs", resolver=None, flags=(), **kwarg
     return code, out.getvalue() + err.getvalue()
 
 
+TASKS_BASE = ('milestones = ["M1"]\n\n# Order within a milestone = priority.\n[[task]]\nid = "M1-01"\ntitle = "A"\nstatus = "todo"\n'
+              'assignee = "implementer"\ndepends_on = []\nnotes = """\nfirst\nsecond\n"""\n\n'
+              '[[task]]\nid = "M1-02"\ntitle = "C"\nstatus = "done"\nassignee = "implementer"\n'
+              'depends_on = []\n\n[[task]]\nid = "M1-O1"\ntitle = "B"\nstatus = "todo"\nassignee = "owner"\ndepends_on = []\n')
+TASKS_DONE = TASKS_BASE.replace('id = "M1-01"\ntitle = "A"\nstatus = "todo"', 'id = "M1-01"\ntitle = "A"\nstatus = "done"').replace(
+    'depends_on = []\n\n[[task]]\nid = "M1-O1"', 'depends_on = []\npr = 7\n\n[[task]]\nid = "M1-O1"')  # an agent task done, with its pr
+
+
 class HappyPathTests(unittest.TestCase):
     def test_docs_squash_merge_is_sha_pinned(self):
         api = make_api()
@@ -148,7 +156,8 @@ class HappyPathTests(unittest.TestCase):
         self.assertEqual(api.merged, [(f"repos/{REPO}/pulls/{N}/merge", want)])
 
     def test_tasks_sync_with_only_tasks_toml(self):
-        api = make_api(files=[file_entry("docs/tasks.toml")])
+        # R8-02: the content is checked, so the fixture serves a readable tasks.toml at the base and the head
+        api = with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", base=TASKS_BASE, head=TASKS_DONE)
         self.assertEqual(go(api, kind="tasks-sync")[0], 0)
         self.assertEqual(len(api.merged), 1)
 
@@ -868,6 +877,7 @@ class GeneralKindTests(unittest.TestCase):
             api = make_api(files=[file_entry("docs/tasks.toml")])
             enc = lambda s: {"content": base64.b64encode(s.encode()).decode()}  # noqa: E731  # justified: two-use local helper
             api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = enc(base)
+            api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={MB}"] = enc(base)  # the merge base: main as the PR saw it
             api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={SHA}"] = enc(new)
             return api
 
@@ -2080,6 +2090,118 @@ class DocsTasksTomlRaceTests(unittest.TestCase):
         self.assertRegex(doc, r"`scripts/tasks\.py` of the merged tree is not the one this checkout validates with[^.]*refuses")
         self.assertRegex(doc, r"other checks that read `docs/tasks\.toml`[^.]*`scripts/trace_check\.py`[^.]*are not run on the merge")
 
+class TasksSyncContentTests(unittest.TestCase):
+    """R8-02 (#275): kind tasks-sync gets the same docs/tasks.toml content check as `general` (tasks_problems), not just the path."""
+
+    def api(self, new, base=TASKS_BASE):
+        return with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", base=base, head=new)
+
+    def refused(self, api, reason=r"tasks\.toml"):
+        code, text = go(api, kind="tasks-sync")
+        self.assertNotEqual(code, 0, text)
+        self.assertEqual(api.merged, [], "a refused PR must not be merged")
+        self.assertRegex(text, reason)
+
+    def test_an_agent_task_marked_done_merges(self):
+        api = self.api(TASKS_DONE)
+        self.assertEqual(go(api, kind="tasks-sync")[0], 0)
+        self.assertEqual(len(api.merged), 1)
+
+    def test_an_owner_task_flipped_to_done_is_refused_as_tasks_sync(self):  # the issue's own example; it is an owner-batch PR (ORCHESTRATION 4.4)
+        self.refused(self.api(TASKS_BASE.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"')), r"M1-O1 is an owner task")
+
+    def test_changes_beyond_status_and_pr_are_refused(self):
+        cases = {"title": TASKS_BASE.replace('title = "A"', 'title = "A2"'),
+                 "depends_on": TASKS_BASE.replace("depends_on = []", 'depends_on = ["M1-O1"]', 1),
+                 "task added": TASKS_BASE + '\n[[task]]\nid = "M1-03"\n',
+                 "comment edit": TASKS_BASE.replace("priority.", "nothing."),
+                 "todo to dropped": TASKS_BASE.replace('title = "A"\nstatus = "todo"', 'title = "A"\nstatus = "dropped"'),
+                 "done to todo": TASKS_BASE.replace('title = "C"\nstatus = "done"', 'title = "C"\nstatus = "todo"'),
+                 "not toml": "this is = = not toml"}
+        for name, new in cases.items():
+            with self.subTest(name):
+                self.refused(self.api(new))
+
+    def moved_api(self, head):
+        """The PR branched at the merge base MB (M1-02 still todo); main's tip has since marked M1-01 done (a status-sync of another PR)."""
+        api = with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", head=head)
+        main_tip = TASKS_BASE.replace('title = "A"\nstatus = "todo"', 'title = "A"\nstatus = "done"')
+        old = TASKS_BASE.replace('id = "M1-02"\ntitle = "C"\nstatus = "done"', 'id = "M1-02"\ntitle = "C"\nstatus = "todo"')
+        api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = {"content": base64.b64encode(main_tip.encode()).decode()}
+        api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={MB}"] = {"content": base64.b64encode(old.encode()).decode()}
+        api.data[f"repos/{REPO}/compare/main...{SHA}"] = {"merge_base_commit": {"sha": MB}, "base_commit": {"sha": TIP}}
+        for until in ("main", TIP):  # main changed tasks.toml since the merge base
+            api.data[f"repos/{REPO}/compare/{MB}...{until}"] = {"files": [file_entry("docs/tasks.toml")]}
+        return api
+
+    def test_a_status_sync_is_judged_against_the_merge_base_not_main_s_tip(self):  # R1-01: main's other status flips are not this PR's
+        old = TASKS_BASE.replace('id = "M1-02"\ntitle = "C"\nstatus = "done"', 'id = "M1-02"\ntitle = "C"\nstatus = "todo"')
+        # the PR flips M1-02, which is todo at the merge base
+        head = old.replace('id = "M1-02"\ntitle = "C"\nstatus = "todo"', 'id = "M1-02"\ntitle = "C"\nstatus = "done"')
+        for kind in ("tasks-sync", "general"):
+            with self.subTest(kind=kind):
+                api = self.moved_api(head)
+                code, text = go(api, kind=kind, tasks_merge=lambda h, t: [])
+                self.assertEqual((code, len(api.merged)), (0, 1), text)
+
+    def test_the_merge_base_still_catches_an_owner_flip_that_main_already_made(self):  # the same row done on main does not excuse the PR's own change
+        old = TASKS_BASE.replace('id = "M1-02"\ntitle = "C"\nstatus = "done"', 'id = "M1-02"\ntitle = "C"\nstatus = "todo"')
+        head = old.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"')
+        api = self.moved_api(head)
+        api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={SHA}"]  # main has it too
+        self.refused(api, r"M1-O1 is an owner task")
+
+    def test_an_unreadable_tasks_toml_refuses(self):  # fail closed
+        class Broken(FakeApi):
+            def get(self, path):
+                if "contents/docs/tasks.toml" in path:
+                    raise merge_ready.ApiError("404 not found")
+                return super().get(path)
+
+        api = Broken(make_api(files=[file_entry("docs/tasks.toml")]).data)
+        code, text = go(api, kind="tasks-sync")
+        self.assertEqual((code, api.merged), (1, []), text)
+
+    def test_a_tasks_sync_without_tasks_toml_in_its_files_is_refused_by_the_path_check(self):
+        api = make_api(files=[file_entry("docs/product/flow.md")])
+        self.refused(api, r"docs/product/flow\.md")
+
+
+class GoldenAndGateOwnershipTests(unittest.TestCase):
+    """#273 (R7-05) and #274 (R7-08): screenshot goldens are owner-only on purpose (owner decision #399 7243276183: the approver approves them after a
+    review round checked them), and a gate test is told by its location, the `architecture` package, never by a growing list of names."""
+
+    GOLDEN = "app/src/test/screenshots/ListsScreen_light_da.png"
+
+    def test_a_screen_pr_with_goldens_is_not_general_but_owner_batch(self):
+        self.assertTrue(merge_ready.owner_only(self.GOLDEN))
+        files = [file_entry("app/src/main/kotlin/dk/bjarkebjarke/tally/Lists.kt"), file_entry(self.GOLDEN)]
+        api = make_api(files=files)
+        code, text = go(api, kind="general")
+        self.assertEqual((code, api.merged), (1, []), text)
+        self.assertRegex(text, r"path outside kind general: app/src/test/screenshots/ListsScreen_light_da\.png")
+        self.assertTrue(merge_ready.allowed("owner-batch", self.GOLDEN))
+
+    def test_a_golden_stays_owner_only_in_any_golden_directory_and_case(self):
+        for name in ("app/src/test/screenshots/a/B_en_dark.png", "APP/SRC/TEST/SCREENSHOTS/X.PNG", "app/src/test/screenshots/X.webp"):
+            with self.subTest(name=name):
+                self.assertTrue(merge_ready.owner_only(name))
+
+    def test_other_pngs_stay_general(self):  # the app resource and docs entries are untouched
+        for name in ("app/src/main/res/drawable/icon.png", "docs/x.png"):
+            with self.subTest(name=name):
+                self.assertFalse(merge_ready.owner_only(name))
+
+    def test_a_gate_test_in_the_architecture_package_is_owner_only_wherever_the_module_is(self):
+        for module in ("app/src/test", "core/domain/src/test", "core/data/src/androidTest", "core/newmodule/src/test"):
+            with self.subTest(module=module):
+                self.assertTrue(merge_ready.owner_only(f"{module}/kotlin/dk/bjarkebjarke/tally/architecture/ThemeMatchesTokensTest.kt"))
+
+    def test_a_test_of_a_new_name_outside_architecture_is_general_so_the_location_is_the_rule(self):
+        # the other half of the rule: nothing but the package keeps a gate out of general, which is why the prompts say where gates go
+        self.assertFalse(merge_ready.owner_only("app/src/test/kotlin/dk/bjarkebjarke/tally/ThemeMatchesTokensTest.kt"))
+
+
 class WiringTests(unittest.TestCase):
     """The tests and the script must run in verify.sh and CI, and the process docs must tell the merge agent to run only the script."""
 
@@ -2119,6 +2241,29 @@ class WiringTests(unittest.TestCase):
         doc = self.read("docs/ORCHESTRATION.md")
         self.assertIn("scripts/merge_ready.py <N> <sha> <kind>", doc)
         self.assertRegex(doc, r"(?i)\*\*merge call \(issue 136\):\*\* the orchestrator runs only")
+
+    def test_orchestration_says_goldens_are_owner_only_on_purpose(self):  # #273: the doc settles it, the allowlist stays closed
+        doc = self.read("docs/ORCHESTRATION.md")
+        self.assertRegex(doc, r"(?s)Screenshot goldens \(`app/src/test/screenshots/\*\*`\) are owner-only on purpose.*owner-batch")
+        self.assertNotIn("Screenshot goldens and new gate tests are follow-ups", doc)
+        golden = doc[doc.index("Screenshot goldens (`app/src/test/screenshots/**`) are owner-only on purpose"):]
+        golden = golden[: golden.index("\n")]  # R1-02: both routes of §1.1 are named, the low-risk record (7680868799) and the approver (7243276183)
+        self.assertRegex(golden, r"7680868799")
+        self.assertRegex(golden, r"approve_facts\.py --low-risk")
+        self.assertRegex(golden, r"7243276183")
+
+    def test_orchestration_says_tasks_sync_runs_the_tasks_toml_content_check_and_owner_rows_go_owner_batch(self):  # #275, #276
+        doc = self.read("docs/ORCHESTRATION.md")
+        self.assertRegex(doc, r"(?s)`tasks-sync` runs the same `docs/tasks\.toml` content check as `general`")
+        row = next(ln for ln in doc.splitlines() if ln.startswith("| Owner task finished"))
+        self.assertNotIn("next PR", row)
+        self.assertRegex(row, r"owner-batch")
+        self.assertRegex(row, r"`general` and `tasks-sync` leave owner rows alone")
+
+    def test_planner_and_implementer_prompts_say_gate_tests_go_in_the_architecture_package(self):  # #274
+        for rel in ("agents/prompts/planner.md", "agents/prompts/implementer.md"):
+            with self.subTest(rel=rel):
+                self.assertRegex(self.read(rel), r"(?is)gate test.{0,200}`architecture` package")
 
     def test_docs_describe_the_pin_tag_check_and_the_cooldown(self):
         doc = self.read("docs/ORCHESTRATION.md")
