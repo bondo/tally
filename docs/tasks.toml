@@ -5365,6 +5365,16 @@ notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted script
 
 # slot 1
 [[task]]
+id = "M2-101"
+title = "Bug #1051: a second household invite shows invite failed although the invite was written"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-15", "M2-56"]
+notes = "Owner decision 7829945878 item 3: fix now, over the caps. Normal env. Found by M2-56's test (#1037), which retries once with '// Works around #1051'. Test first: a JVM test of the invite count with a fake wire whose commit reaches the server and then throws a non-denial error (session restart or lost answer): the invite must be reported created, since the invite exists on the server. Negative cases: a denial is still tried with the other shape and still ends in the limit or failed, a failed commit that wrote nothing is still Failed, a failed check of the invite is Failed. Then the fix in FirestoreInviteCount, and remove the retry from HouseholdManagementTest. A held invite is also created when both shapes are denied (the SDK sent a taken batch again: denied as an update). Emulator tests (ui job) cover the real wire. About 250 changed lines"
+
+[[task]]
 id = "M2-91"
 title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"
 milestone = "M2"
