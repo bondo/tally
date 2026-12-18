@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.itemsheet
 
-import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearError
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
@@ -54,7 +53,7 @@ class ItemSheetViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model() = ItemSheetViewModel(fake, { NOW_2026 }, SavedStateHandle())
+    private fun model() = ItemSheetViewModel(fake, { NOW_2026 })
 
     private suspend fun stored(): OpenList.Open = fake.open("l1").first() as OpenList.Open
 
@@ -361,10 +360,7 @@ class ItemSheetViewModelTest {
         runTest {
             fake.seed(list())
             val gate = CompletableDeferred<Unit>()
-            val m =
-                ItemSheetViewModel(gated(gate), {
-                    NOW_2026
-                }, SavedStateHandle()).apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            val m = ItemSheetViewModel(gated(gate)) { NOW_2026 }.apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
             m.setName("Milk")
             m.add()
             m.add() // a double tap

@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
@@ -78,7 +77,7 @@ class OpenListRouteTest {
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails()) { 9_000L }
 
-    private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
+    private val sheet = ItemSheetViewModel(items) { 9_000L }
 
     private var backs = 0
     private var id by mutableStateOf("l1")
@@ -248,7 +247,7 @@ class OpenListRouteTest {
                 override fun open(listId: String) =
                     gate.flatMapLatest { loading -> if (loading) flowOf(OpenList.Loading) else items.open(listId) }
             }
-        val flakySheet = ItemSheetViewModel(flaky, { 9_000L }, SavedStateHandle())
+        val flakySheet = ItemSheetViewModel(flaky) { 9_000L }
         val flakyModel = OpenListViewModel(flaky, opened, me, FakeHouseholdDetails()) { 9_000L }
         items.seed(list("l1"), listOf(item("1", "Milk")))
         compose.setContent {

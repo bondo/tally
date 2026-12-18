@@ -8,7 +8,6 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -49,7 +48,7 @@ class OpenListTransitionOrderTest {
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 9_000L }
-    private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
+    private val sheet = ItemSheetViewModel(items) { 9_000L }
     private var running by mutableStateOf(true)
 
     private val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)

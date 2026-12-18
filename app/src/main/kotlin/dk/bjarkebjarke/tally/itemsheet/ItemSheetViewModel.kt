@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.itemsheet
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,8 +17,6 @@ import dk.bjarkebjarke.tally.domain.list.hasDuplicateName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -61,18 +58,12 @@ data class ItemSheetUiState(
 class ItemSheetViewModel(
     private val items: Items,
     private val now: () -> Long,
-    private val savedState: SavedStateHandle,
 ) : ViewModel() {
     @Inject
-    constructor(items: Items, savedState: SavedStateHandle) : this(items, System::currentTimeMillis, savedState)
+    constructor(items: Items) : this(items, System::currentTimeMillis)
 
-    // An open sheet survives the death of the process (M2-65): its state is kept in [savedState] as it changes.
-    private val state = MutableStateFlow(SheetSaving.restored(savedState) ?: fresh())
+    private val state = MutableStateFlow(fresh())
     val uiState: StateFlow<ItemSheetUiState> = state.asStateFlow()
-
-    init {
-        state.onEach { SheetSaving.save(savedState, it) }.launchIn(viewModelScope)
-    }
 
     private var listItems = emptyList<ListItem>()
     private var writing = false

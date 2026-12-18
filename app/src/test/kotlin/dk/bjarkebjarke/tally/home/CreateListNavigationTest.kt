@@ -61,15 +61,7 @@ class CreateListNavigationTest {
                     id,
                     onBack,
                     ->
-                    OpenListRoute(
-                        openModel,
-                        id,
-                        ItemSheetViewModel(items, SavedStateHandle()),
-                        onBack,
-                        {},
-                        { _, _ -> },
-                        { _, _ -> },
-                    )
+                    OpenListRoute(openModel, id, ItemSheetViewModel(items), onBack, {}, { _, _ -> }, { _, _ -> })
                 },
             )
         }
