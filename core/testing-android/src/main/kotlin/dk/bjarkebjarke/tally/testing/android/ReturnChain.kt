@@ -16,4 +16,13 @@ data class ReturnOutcome(
  * M2-102: runs the steps in order until one works; later steps do not run. A step that returns false or throws counts
  * as failed, and the failure says which.
  */
-fun returnByFirstStep(steps: List<ReturnStep>): ReturnOutcome = ReturnOutcome(null, steps.map { "stub" })
+fun returnByFirstStep(steps: List<ReturnStep>): ReturnOutcome {
+    val failures = mutableListOf<String>()
+    for (step in steps) {
+        val outcome = runCatching { step.run() }
+        if (outcome.getOrDefault(false)) return ReturnOutcome(step.name, failures)
+        val error = outcome.exceptionOrNull()
+        failures += "${step.name}: " + (error?.let { "threw ${it::class.simpleName}: ${it.message}" } ?: "did not work")
+    }
+    return ReturnOutcome(null, failures)
+}

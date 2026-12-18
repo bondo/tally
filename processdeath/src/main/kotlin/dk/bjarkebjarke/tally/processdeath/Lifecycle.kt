@@ -3,7 +3,9 @@ package dk.bjarkebjarke.tally.processdeath
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
+import dk.bjarkebjarke.tally.testing.android.ReturnStep
 import dk.bjarkebjarke.tally.testing.android.actOnFresh
+import dk.bjarkebjarke.tally.testing.android.returnByFirstStep
 
 private const val KILL_MS = 10_000L
 private const val POLL_MS = 250L
@@ -33,21 +35,39 @@ fun AppDriver.killProcess() {
     check(pid() != before) { "${AppDriver.PACKAGE} (pid $before) survived am kill" }
 }
 
-/** Back to the app through Recents, as a user does; the system starts a new process and restores the activity. */
+/**
+ * Back to the app through Recents, as a user does; the system starts a new process and restores the activity.
+ * M2-102 (#1061, ui logs of #1069 and #1072): on the first Recents of a run the launcher can show only its "Select"
+ * tip, with no card carrying the app's label. The card is then tapped where the focused one sits (the middle of the
+ * screen); when that does not bring the app back either, the failure carries the system's own list of recent tasks.
+ */
 fun AppDriver.returnThroughRecents() {
     openRecents()
-    // #1052: the card is found again if the object goes stale while the screen settles; never held across it.
-    val clicked =
-        actOnFresh(
-            find = { device.wait(Until.findObject(CARD), CARD_MS) },
-            act = { it.click() },
-            isStale = { it is StaleObjectException },
+    val outcome =
+        returnByFirstStep(
+            listOf(
+                ReturnStep("click the Recents card") {
+                    // #1052: the card is found again if the object goes stale while the screen settles.
+                    actOnFresh(
+                        find = { device.findObject(CARD) },
+                        act = { it.click() },
+                        isStale = { it is StaleObjectException },
+                    ) != null && appCameBack()
+                },
+                ReturnStep("tap the focused card") {
+                    device.click(device.displayWidth / 2, device.displayHeight / 2)
+                    appCameBack()
+                },
+            ),
         )
-    checkNotNull(clicked) { "No Recents card for ${AppDriver.APP_LABEL}; the device showed: ${device.screenSummary()}" }
-    check(
-        device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS),
-    ) { "${AppDriver.PACKAGE} did not come back from Recents" }
+    checkNotNull(outcome.winner) {
+        "${AppDriver.PACKAGE} did not come back from Recents: ${outcome.failures.joinToString("; ")}. " +
+            "Recents tasks: ${recentsTasks()}. The device showed: ${device.screenSummary()}"
+    }
 }
+
+private fun AppDriver.appCameBack(): Boolean =
+    device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)
 
 /**
  * Opens Recents and waits for the app's card. When no card shows (a press the launcher dropped while it was still

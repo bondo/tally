@@ -5480,11 +5480,11 @@ notes = "Owner decision 7724857399 on #937. findings.py accepts a round block on
 id = "M2-102"
 title = "Fix the flaky processdeath Recents return for good: CreateAccountSurvivalTest (#1052, #1057, #1061)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-100"]
-notes = "Issues #1052, #1057, #1061; main 064264f3 was red after #1055 (ui job 154956732118: thePasswordDoesNotSurviveProcessDeath, 'No Recents card for Tally' with the launcher in Recents showing its Select tip, so Recents was open and no card matched descContains(Tally)). First step: screenSummary now lists the labels the screen shows (summarizeLabels, JVM-tested) in 170 characters, because scripts/failing_tests.py cuts a failure line at 300, the line already starts with about 118 characters, and the resource-id list never reached the labels. The cause is not proven (no emulator or artifact access in the implementer session); the next red run names the card labels. About 100 changed lines for the fix. Normal env (processdeath and core/testing-android only)"
+notes = "Issues #1052, #1057, #1061; main 064264f3 was red after #1055 (ui job 154956732118: thePasswordDoesNotSurviveProcessDeath, 'No Recents card for Tally' with the launcher in Recents showing its Select tip, so Recents was open and no card matched descContains(Tally)). First step: screenSummary now lists the labels the screen shows (summarizeLabels, JVM-tested) in 170 characters, because scripts/failing_tests.py cuts a failure line at 300, the line already starts with about 118 characters, and the resource-id list never reached the labels. The cause is not proven (no emulator or artifact access in the implementer session); the next red run names the card labels. Fix (second PR, from the ui logs of #1069 and #1072: Recents open, only the launcher Select tip, no card): returnThroughRecents tries the labelled card, then a tap on the focused card in the middle of the screen (returnByFirstStep, JVM-tested), and a failure carries dumpsys activity recents for the app. The launcher cause itself is not proven. About 100 changed lines for the fix. Normal env (processdeath and core/testing-android only)"
 
 [[task]]
 id = "M2-92"

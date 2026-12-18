@@ -76,6 +76,15 @@ class AppDriver {
         device.wait(Until.findObject(selector), UI_MS)
             ?: error("No $what within $UI_MS ms; the screen showed: ${device.windowSummary()}")
 
+    /** The system's own list of recent tasks, cut to the lines naming the app: is the task in Recents at all. */
+    fun recentsTasks(): String =
+        shell("dumpsys activity recents")
+            .lines()
+            .filter { it.contains(PACKAGE) }
+            .joinToString(" | ") { it.trim() }
+            .ifEmpty { "none names $PACKAGE" }
+            .take(TASKS_MAX)
+
     fun shell(command: String): String = device.executeShellCommand(command)
 
     companion object {
@@ -83,6 +92,7 @@ class AppDriver {
         const val APP_LABEL = "Tally"
         const val LAUNCH_MS = 20_000L
         private const val UI_MS = 15_000L
+        private const val TASKS_MAX = 400
     }
 }
 
