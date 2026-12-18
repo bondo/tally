@@ -35,10 +35,7 @@ object GoldenCases {
             GoldenCase("en", dark = true, fontScale200 = true, offline = false),
         )
 
-    /**
-     * Screens that show an offline state (the Lists and open-list screens): English dark at 200 % is taken offline,
-     * and Danish light at 100 % offline is added.
-     */
+    /** Offline screens: English dark at 200 % is taken offline and Danish light at 100 % offline is added. */
     val withOffline: List<GoldenCase> =
         online.map { if (it.language == "en" && it.dark && it.fontScale200) it.copy(offline = true) else it } +
             GoldenCase("da", dark = false, fontScale200 = false, offline = true)

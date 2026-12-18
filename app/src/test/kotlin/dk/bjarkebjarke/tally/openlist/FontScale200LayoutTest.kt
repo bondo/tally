@@ -59,7 +59,6 @@ class FontScale200LayoutTest {
                 )
             }
         }
-        // Save is as tall as Cancel's single line: not broken into "Sa" / "ve"
         (height("Save") <= height("Cancel") + 1) shouldBe true
     }
 
