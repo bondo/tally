@@ -4189,6 +4189,26 @@ depends_on = ["M2-20.2", "M2-33"]
 notes = "Owner decision 7577984652 item 4 (docs/TESTING.md section 10, V4). Risk class A, area sync-merge (first reviewer at max effort, second reviewer). Normal env. An emulator androidTest in :core:data: client A, offline, queues an item rename and an item create on a shared list; the test loads a stricter ruleset into the Firestore emulator that denies that rename shape (the emulator's rules endpoint), then A reconnects. Asserts: M2-06's DeniedWrite classifies both as rejected (not benign, stale or item removed), each is resent once and then dropped, A's cache then equals the server, and A's repository emits one rejected-change event. The test restores the real rules in a finally block (the suite is shared, F4). Negative cases: a queued write the stricter rules still allow goes through; a write denied because the list was deleted meanwhile gives SYNC-02's removed message, not this event. App: on that event the open screen shows one short message (en and da, a plural when several changes were dropped) and the update gate reads config/app again, so an app below the live minVersionCode lands on Update the app; Robolectric tests with fakes for both, and goldens of the message light/dark, en/da. The wording goes into docs/product/stories.md as a new SYNC-02 line marked for the owner in the PR body. About 400 changed lines"
 
 [[task]]
+id = "M2-79.1"
+title = "Data: a queued write the live rules reject is resent once, dropped and told of; the emulator test with stricter rules (part 1 of M2-79)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.2", "M2-33"]
+notes = "Split from M2-79 before review (section 7.1; orchestrator #159). area:sync-merge. CountedWrites.after shows a Rejected change once its resend is denied again, so ItemCommits emits one ItemDenial(Rejected) per dropped change on Items.denials. QueuedWritesRulesEmulatorTest: the project's rules made stricter (item names of at most 20 code points) while a rename and an add are queued offline, restored in a finally; both Rejected, resent once, dropped, told of once each, the cache equals the server; negative cases: an allowed tick and add land untold, a rename on a list being deleted tells of AccessLost. About 250 changed lines"
+
+[[task]]
+id = "M2-79.2"
+title = "App: the open list tells of dropped changes in one plural message and the update gate reads config/app again (part 2 of M2-79)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-79.1"]
+notes = "Split from M2-79 before review (section 7.1; orchestrator #159); stays on PR #1053 (branch m2/queued-writes-rules-79) and sets M2-79 done. UpdateRechecks (core/domain) reads a gate again at each ask; GateModule's update gate is rechecked; OpenListViewModel shows ChangesDropped(count) (plurals en and da) and asks on each Rejected denial. Robolectric tests, goldens OpenListDropped light/dark en/da, the SYNC-02.6 line in docs/product/stories.md. About 350 changed lines"
+
+[[task]]
 id = "M2-80"
 title = "Read-only lists: a list whose schemaVersion is newer than the app knows opens read-only with an update prompt"
 milestone = "M2"
