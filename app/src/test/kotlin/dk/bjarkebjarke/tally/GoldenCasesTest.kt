@@ -5,6 +5,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import org.junit.Test
+import java.io.File
 
 /** M2-75 (TESTING.md section 4, T8): the golden case lists cover every pair of values of the factors. */
 class GoldenCasesTest {
@@ -86,5 +87,24 @@ class GoldenCasesTest {
         val oldFive = GoldenCases.online.take(5)
         missingPairs(oldFive, 3).isNotEmpty() shouldBe true
         missingPairs(GoldenCases.withOffline.filterNot { it.offline }, 4).isNotEmpty() shouldBe true
+    }
+
+    // R1-01: each screen's goldens on disk are exactly the file names of its case list
+    @Test
+    fun everyScreensGoldensOnDiskAreExactlyTheCasesOfItsList() {
+        val files = File("src/test/screenshots").list().orEmpty().toList()
+        val screens =
+            files.mapNotNull {
+                Regex(
+                    "(\\w+?)_(?:en|da)_(?:light|dark).*",
+                ).matchEntire(it)?.groupValues?.get(1)
+            }
+        for (screen in screens.toSortedSet()) {
+            val cases = if (screen in GoldenCases.offlineScreens) GoldenCases.withOffline else GoldenCases.online
+            withClue(screen) {
+                files.filter { it.startsWith("${screen}_") }.sorted() shouldBe
+                    cases.map { it.fileName(screen) }.sorted()
+            }
+        }
     }
 }
