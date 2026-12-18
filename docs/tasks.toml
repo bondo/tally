@@ -5572,11 +5572,11 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 id = "M2-103"
 title = "Fix the flaky AccountFlowTest Firestore internal-error crash (#1074)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Issue #1074; owner decisions 7797500111 and 7797993108 (flaky tests first, outside the caps). The cause is NOT found: scripts/failing_tests.py cut the panic after 5 lines, so the ui log never showed the Caused by, and the connected-test-reports artifact (run 50297231648, job 155141943783; kept 14 days) cannot be downloaded from the implementer session (blob host 403). Done in PR 1076 (Refs #1074): failing_tests.py now also prints up to 4 Caused by lines (tested), and AccountFlowTest.savedNames() reads over the emulator REST as hygiene (one fewer SDK user in the test; not shown to be the cause). Left: read the Caused by in the next red ui log or that artifact, then fix it, failing test first where a JVM test can show it, and close #1074 from that PR. Normal env, tooling and test code"
+notes = "Issue #1074; owner decisions 7797500111 and 7797993108. Cause (artifact connected-test-reports of run 50297231648): the panic is Caused by SQLiteReadOnlyDatabaseException SQLITE_READONLY_DBMOVED in SQLiteMutationQueue.start of a NEW FirestoreClient. A test's @After signs out, SignedOutCleanup terminates the instance and clearPersistence deletes its SQLite files (NonCancellable, outliving the test's application scope), and the next test's FlowHarnessRule asked the registry for an instance (a new one on the same files) while the delete ran. Fix: FlowHarnessRule ends each test by signing out, clearing and waiting for the clear before it stops the watcher and before the next test starts. No JVM test can show it (SQLite and the Firestore client are Android only); the ui job is the check. PR 1076 added the Caused by lines to failing_tests.py. Normal env, test code only"
 
 [[task]]
 id = "M2-93"
