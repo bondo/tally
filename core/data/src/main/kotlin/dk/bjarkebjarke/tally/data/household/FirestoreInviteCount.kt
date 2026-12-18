@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.household
 
+import android.util.Log
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
@@ -77,7 +78,7 @@ internal class FirestoreInviteCount(
         opensWindow: Boolean,
     ): InviteResult =
         when (val second = commit(householdId, code, invite, opensWindow)) {
-            Committed.Denied -> limitOrFailed(householdId)
+            Committed.Denied -> deniedTwice(householdId, code)
             else -> second.result(code)
         }
 
@@ -100,12 +101,25 @@ internal class FirestoreInviteCount(
             Committed.Denied -> error("a denial has no result")
         }
 
+    /**
+     * Both shapes denied: nothing was written, unless the server took the batch and the SDK sent it again, which the
+     * rules deny as an update of an existing invite. A held invite is created; else the household doc says whether the
+     * limit is why (M2-15.2).
+     */
+    private suspend fun deniedTwice(
+        householdId: String,
+        code: String,
+    ): InviteResult = if (wire.written(code) == true) InviteResult.Created(code) else limitOrFailed(householdId)
+
     private suspend fun limitOrFailed(householdId: String): InviteResult {
         val window = wire.window(householdId)
         val resetsAt = Invites.limitResetsAt(window.invitesInWindow, window.startMs, clock())
         return if (resetsAt == null) InviteResult.Failed else InviteResult.LimitReached(resetsAt)
     }
 }
+
+/** The tag of the app's Firestore warnings, which the device tests print on a failure. */
+private const val LOG_TAG = "Firestore"
 
 /** [InviteWire] over the session's Firestore instance, asked at every use. */
 internal class FirestoreInviteWire(
@@ -130,6 +144,8 @@ internal class FirestoreInviteWire(
             }.await()
             Committed.Done
         } catch (failed: FirebaseFirestoreException) {
+            // The code is a secret of the invite: only the status is logged (#1051, which path ran on a device).
+            Log.w(LOG_TAG, "invite commit (opens window: $opensWindow): ${failed.code}")
             if (failed.code == PERMISSION_DENIED) Committed.Denied else Committed.Failed(failed)
         }
     }
@@ -137,8 +153,9 @@ internal class FirestoreInviteWire(
     override suspend fun written(code: String): Boolean? =
         runCatching { started { session.firestore().document("$INVITES/$code").get(Source.SERVER) }.await().exists() }
             .getOrElse {
-                // The rules deny the get of a code that does not exist (readsInvite): not held, as nothing was written.
+                // Denied: a code that does not exist, or one not readable now; either way not known to be held.
                 if (it !is FirebaseFirestoreException) throw it
+                Log.w(LOG_TAG, "invite look-up after a failed commit: ${it.code}")
                 if (it.code == PERMISSION_DENIED) false else null
             }
 
