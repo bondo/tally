@@ -6324,7 +6324,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner OK in orchestrator #160's session (2026-12-18), over the cap (PC4). Docs only: DECISIONS RA5 (7804682580), MG5 (7730767085 item 2), MG6 and MG7 (7759872691 items 2-3), MG8 (7797500111, 7797993108), PC4 cross-reference; the rest of the pending comments (7688187519, 7695898772, 7714596259, 7795928328, 7829945878 item 4) are already in scripts or docs and are listed in the pointer list. Follow-up: approve_facts.py still prints FAIL for the RA5 shape"
+notes = "Owner OK in orchestrator #160's session (2026-12-18), over the cap (PC4). Docs only: DECISIONS RA5 (7804682580), MG5 (7730767085 item 2), MG6 and MG7 (7759872691 items 2-3), MG8 (7797500111, 7797993108), TO4 (7831394474), PC4 cross-reference; the rest of the pending comments (7688187519, 7695898772, 7714596259, 7795928328, 7829945878 item 4) are already in scripts or docs and are listed in the pointer list. Follow-up: approve_facts.py still prints FAIL for the RA5 shape"
 
 # slot 9
 [[task]]

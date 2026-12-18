@@ -46,6 +46,10 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   ready. (7541072627, 7541568913 item 2, 7507409242 item 1.)
 * **TO3 Early burn-down.** Follow-up burn-down runs alongside the milestone: up to two batches of related open
   follow-ups at once, oldest and most severe first, about 400 changed lines each. (7454123724 item 1.)
+* **TO4 Critical path.** When no other consideration applies, the orchestrator starts the ready task with the longest
+  dependency chain ahead of it: the longest path of not-done tasks in `docs/tasks.toml` that transitively depend on it.
+  It is a tie-break only: TO1, TO2's M2 order, TO3, the caps, the over-the-cap rules and conflicts with work in flight
+  come first. (7831394474.)
 
 ## Orchestrator handover and wakes
 
