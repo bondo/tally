@@ -77,25 +77,45 @@ internal class ShapeFixture(
             return ShapeFixture(root["shapeSet"] as String, writes)
         }
 
-        /** [shapes] as the fixture file's text: one write a line, fields in name order. */
+        /**
+         * [shapes] as the fixture file's text, laid out as Prettier (printWidth 100) leaves it, as firebase/'s
+         * `format:check` demands: fields on one line when they fit, else one a line, in name order.
+         */
         fun render(
             name: String,
             shapes: List<WriteShape>,
         ): String {
             fun q(s: String?) = if (s == null) "null" else "\"$s\""
-            val lines =
-                shapes.map { s ->
+            val writes =
+                shapes.joinToString(",\n") { s ->
                     val fields =
                         s
                             .types()
                             .toSortedMap()
                             .entries
-                            .joinToString(",") { "${q(it.key)}:${q(it.value)}" }
-                    "    {\"id\":${q(s.id)},\"method\":${q(s.method.wire)},\"path\":${q(s.path)}," +
-                        "\"actor\":${q(s.actor)},\"batch\":${q(s.batch)},\"fields\":{$fields}}"
+                            .map { "${q(it.key)}: ${q(it.value)}" }
+                    val inline = "      \"fields\": { ${fields.joinToString(", ")} }"
+                    val laidOut =
+                        when {
+                            fields.isEmpty() -> "      \"fields\": {}"
+                            inline.length <= PRINT_WIDTH -> inline
+                            else -> fields.joinToString(",\n", "      \"fields\": {\n", "\n      }") { "        $it" }
+                        }
+                    listOf(
+                        "    {",
+                        "      \"id\": ${q(s.id)},",
+                        "      \"method\": ${q(s.method.wire)},",
+                        "      \"path\": ${q(s.path)},",
+                        "      \"actor\": ${q(s.actor)},",
+                        "      \"batch\": ${q(s.batch)},",
+                        laidOut,
+                        "    }",
+                    ).joinToString("\n")
                 }
-            return "{\n  \"shapeSet\": ${q(name)},\n  \"writes\": [\n${lines.joinToString(",\n")}\n  ]\n}\n"
+            return "{\n  \"shapeSet\": ${q(name)},\n  \"writes\": [\n$writes\n  ]\n}\n"
         }
+
+        private const val PRINT_WIDTH = 100
     }
 }
 
