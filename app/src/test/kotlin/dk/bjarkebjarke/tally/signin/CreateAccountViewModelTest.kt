@@ -261,6 +261,34 @@ class CreateAccountViewModelTest {
         empty(savedState).uiState.value.checkYourEmail shouldBe false
     }
 
+    /** #1031: Sign out while the sign-up's last step is in flight must not leave the flag for the next sign-up. */
+    @Test
+    fun aSignUpAnsweringAfterSignOutLeavesNoCheckYourEmailFlag() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.checkYourEmailShown() // Sign out, before the sign-up answered
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.value shouldBe CreateAccountUiState()
+    }
+
+    @Test
+    fun aSignUpStartedAfterSignOutStillShowsCheckYourEmail() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.checkYourEmailShown()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.nameChanged("Kim")
+        viewModel.emailChanged("kim@example.com")
+        viewModel.passwordChanged("twelve chars!")
+        viewModel.createAccount()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
+    }
+
     @Test
     fun showingTheCheckYourEmailScreenConsumesTheFlag() {
         val viewModel = filled()
