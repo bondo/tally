@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 311/325 (95%) | 14 |
-| M2 | Inventory lists | 128/163 (78%) | 35 |
+| M2 | Inventory lists | 129/167 (77%) | 38 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 128/163 done (78%), 35 open.
+**Progress:** 129/167 done (77%), 38 open.
 
 ### Tasks
 
@@ -614,6 +614,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-74 | Status page&#58; donut graphs of story, risk-class and system-level coverage (static SVG, light and da… | blocked | M2-73 | implementer |  |
 | M2-75 | Pairwise golden set&#58; English dark at 200 % on every screen, Danish light offline on screens with … | in progress | M2-35 | implementer | [#1047](https://github.com/bondo/tally/issues/1047) |
 | M2-76 | Compat 1&#58; the app's Firestore write shapes as a checked-in fixture, and a test that fails when t… | ready | M2-20.4.1 | implementer |  |
+| M2-76.1 | Compat 1, part 1a&#58; users and households write payloads as pure builders | done | M2-20.4.1 | implementer |  |
+| M2-76.2 | Compat 1, part 1b&#58; list and item write payloads as pure builders | ready | M2-76.1 | implementer |  |
+| M2-76.3 | Compat 1, part 2a&#58; the write-shape fixture reader, diff and renderer | blocked | M2-76.2 | implementer |  |
+| M2-76.4 | Compat 1, part 2b&#58; the real write-shape catalog, compat-1 and the scan of every call site | blocked | M2-76.3 | implementer |  |
 | M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | blocked | M2-76 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
@@ -631,7 +635,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.5, M2-38, M2-39, M2-90, M2-91, M2-81, M2-92, M2-82, M2-93, M2-93.1, M2-83, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-86, M2-96, M2-96.2, M2-97, M2-87, M2-88, M2-98, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-77, M2-78, M2-79, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.5, M2-38, M2-39, M2-90, M2-91, M2-81, M2-92, M2-82, M2-93, M2-93.1, M2-83, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-86, M2-96, M2-96.2, M2-97, M2-87, M2-88, M2-98, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
 | M2-90 | LIST-01.5 in the stories&#58; a tap on a list opens it, and Back returns to the Lists screen (bug #945)… | done | none | implementer |  |
 | M2-91 | Fix&#58; CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928) | done | none | implementer | [#952](https://github.com/bondo/tally/issues/952) |
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | done | none | implementer |  |
@@ -688,20 +692,23 @@ flowchart LR
     n18["M2-74 Status page: donut graphs of story, ris… (blocked)"]:::blocked
     n19["M2-75 Pairwise golden set: English dark at 2… (in progress)"]:::progress
     n20["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
-    n21["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
-    n22["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n23["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n24["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
-    n25["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n26["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
-    n27["M2-49.3.4 Go on with the change of password and… (in progress)"]:::progress
-    n28["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n29["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n30["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n31["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n32["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n33["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n21["M2-76.2 Compat 1, part 1b: list and item wri… (ready)"]:::ready
+    n22["M2-76.3 Compat 1, part 2a: the write-shape fi… (blocked)"]:::blocked
+    n23["M2-76.4 Compat 1, part 2b: the real write-sha… (blocked)"]:::blocked
+    n24["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
+    n25["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n26["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
+    n27["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
+    n28["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n29["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
+    n30["M2-49.3.4 Go on with the change of password and… (in progress)"]:::progress
+    n31["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n32["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n33["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n34["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n35["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n36["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n10 --> n1
     n10 --> n2
     n3 --> n5
@@ -722,73 +729,78 @@ flowchart LR
     n10 --> n14
     n1 --> n14
     n17 --> n18
-    n20 --> n21
     n21 --> n22
-    n26 --> n25
-    n28 --> n25
-    n29 --> n25
-    n30 --> n25
-    n27 --> n26
-    n26 --> n28
-    n28 --> n29
-    n29 --> n30
-    n25 --> n31
-    n2 --> n32
+    n22 --> n23
+    n20 --> n24
+    n24 --> n25
+    n29 --> n28
+    n31 --> n28
+    n32 --> n28
+    n33 --> n28
+    n30 --> n29
+    n29 --> n31
     n31 --> n32
-    n9 --> n32
-    n10 --> n32
-    n11 --> n32
-    n12 --> n32
-    n13 --> n32
-    n14 --> n32
-    n25 --> n32
-    n3 --> n32
-    n4 --> n32
-    n5 --> n32
-    n6 --> n32
-    n7 --> n32
-    n8 --> n32
-    n15 --> n32
-    n16 --> n32
-    n17 --> n32
-    n18 --> n32
-    n19 --> n32
-    n20 --> n32
-    n21 --> n32
-    n22 --> n32
-    n23 --> n32
-    n24 --> n32
-    n2 --> n33
-    n3 --> n33
-    n4 --> n33
-    n5 --> n33
-    n6 --> n33
-    n7 --> n33
-    n8 --> n33
-    n9 --> n33
-    n10 --> n33
-    n11 --> n33
-    n12 --> n33
-    n13 --> n33
-    n14 --> n33
-    n15 --> n33
-    n16 --> n33
-    n17 --> n33
-    n18 --> n33
-    n19 --> n33
-    n20 --> n33
-    n21 --> n33
-    n22 --> n33
-    n23 --> n33
-    n24 --> n33
-    n25 --> n33
-    n26 --> n33
-    n27 --> n33
-    n28 --> n33
-    n29 --> n33
-    n31 --> n33
     n32 --> n33
-    n34 --> n33
+    n28 --> n34
+    n2 --> n35
+    n34 --> n35
+    n9 --> n35
+    n10 --> n35
+    n11 --> n35
+    n12 --> n35
+    n13 --> n35
+    n14 --> n35
+    n28 --> n35
+    n3 --> n35
+    n4 --> n35
+    n5 --> n35
+    n6 --> n35
+    n7 --> n35
+    n8 --> n35
+    n15 --> n35
+    n16 --> n35
+    n17 --> n35
+    n18 --> n35
+    n19 --> n35
+    n20 --> n35
+    n24 --> n35
+    n25 --> n35
+    n26 --> n35
+    n27 --> n35
+    n2 --> n36
+    n3 --> n36
+    n4 --> n36
+    n5 --> n36
+    n6 --> n36
+    n7 --> n36
+    n8 --> n36
+    n9 --> n36
+    n10 --> n36
+    n11 --> n36
+    n12 --> n36
+    n13 --> n36
+    n14 --> n36
+    n15 --> n36
+    n16 --> n36
+    n17 --> n36
+    n18 --> n36
+    n19 --> n36
+    n20 --> n36
+    n21 --> n36
+    n22 --> n36
+    n23 --> n36
+    n24 --> n36
+    n25 --> n36
+    n26 --> n36
+    n27 --> n36
+    n28 --> n36
+    n29 --> n36
+    n30 --> n36
+    n31 --> n36
+    n32 --> n36
+    n34 --> n36
+    n35 --> n36
+    n37 --> n36
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
