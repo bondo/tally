@@ -623,7 +623,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | blocked | M2-76 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
-| M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | ready | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
+| M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | in progress | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer | [#1069](https://github.com/bondo/tally/issues/1069) |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
@@ -702,7 +702,7 @@ flowchart LR
     n25["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
     n26["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
     n27["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n28["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
+    n28["M2-80 Read-only lists: a list whose schemaV… (in progress)"]:::progress
     n29["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n30["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
     n31["M2-49.3.4 Go on with the change of password and… (in progress)"]:::progress
