@@ -166,6 +166,8 @@ class ListScreensTest {
 
     /** LIST-04: the confirm names the list and its item count; Cancel keeps both, Delete removes both. */
     private fun deleteKeepsBothOnCancel(id: String) {
+        // The fresh add is a queued write: it is on the server before Cancel's check means anything (R3-01).
+        awaitServerItems(id, setOf(SECOND))
         menu(R.string.open_list_delete)
         steps.awaitText(R.string.delete_list_title)
         compose
