@@ -97,14 +97,17 @@ STANDING = r"the orchestrator merges " + STANDING_TAIL  # ORCHESTRATION 7.5; the
 # Owner decision on #15, comment 7085221356 (no authorization in a merge agent's own session; it checks the decision comment itself) is retired
 # with the session (M1-193.1): these sentences are stale wording.
 OLD_MERGE_AGENT_AUTH = (r"owner authorizes it there", r"has no owner authorization in its own session", r"authorizing each new merge agent")
-CLASSES_TAIL = (r"as kind `owner-batch` once the owner's batch approval lists it, every other ready pr as kind "
+CLASSES_TAIL = (r"as kind `owner-batch` once the approver's `batch approval:` record \(the owner's own for the owner-retained list, §1\.1\) "
+                r"lists it, every other ready pr as kind "
                 r"`general` \(d3, #15 comment 7007421567\)")
 CLASSES = r"an owner-only pr is merged by the orchestrator " + CLASSES_TAIL
 CLASSES_PROMPT = r"an owner-only pr is merged " + CLASSES_TAIL
-BATCH = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in the orchestrator's session, "
+BATCH = (r"batch approval \(d1\): the approver \(the owner only for the owner-retained list, §1\.1\) posts one ordered list "
+         r"`batch approval: #n@sha, #m@sha` on #15 \(or in the orchestrator's session, "
          r"recorded on #15\); the orchestrator merges the listed prs in that order, one at a time \(update-branch only when "
          r"`merge_ready\.py` refuses, §7\.5 mg4\)")
-BATCH_PROMPT = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in your session, "
+BATCH_PROMPT = (r"batch approval \(d1\): the approver \(the owner only for the owner-retained list, §1\.1\) posts one ordered list "
+                r"`batch approval: #n@sha, #m@sha` on #15 \(or in your session, "
                 r"recorded on #15\); you merge the listed prs in that order, one at a time \(update-branch only when "
                 r"`merge_ready\.py` refuses, §7\.5 mg4\)")
 SAME_PATCH = (r"a listed pr may be merged at a head that differs from its approved sha only by update-branch merge commits of `main` whose tree equals "
@@ -500,7 +503,8 @@ _MERGE_RETIRED_ORCH = tuple(re.escape(t) for t in (
     "and rotates no session for merging.",
     "The one standing authorization is 7005366747 (§7.5), under which the orchestrator merges; nothing is relayed.",
     "and the orchestrator merges against it like the owner's own, with no event check.",
-    "owner-only PRs wait for the owner's batch approval (below), the orchestrator merges every other one.",
+    "owner-only PRs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below), "
+    "the orchestrator merges every other one.",
     "it keeps itself and any session still running or with unpushed work",
     "* **Who merges what:** the orchestrator merges every READY PR that is not owner-only under the owner's standing authorization, one at a "
     "time, and an owner-only PR only as kind `owner-batch`.",
@@ -523,7 +527,7 @@ _MERGE_RETIRED_PLAN = tuple(re.escape(t) for t in (
     "| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1)",
 ))
 _MERGE_RETIRED_REVIEW = (re.escape("the orchestrator squash-merges it"),)
-_MERGE_RETIRED_FOLLOWUPS = (re.escape("(the orchestrator merges it; an owner-only PR waits for the owner's approval"),)
+_MERGE_RETIRED_FOLLOWUPS = (re.escape("(the orchestrator merges it; an owner-only PR waits for the approver's `batch approval:` record"),)
 _MERGE_RETIRED_ROLES = (r"approver: model: opus effort: high session: fresh, one per wake",)
 
 _DECISIONS_7368_ORCHESTRATOR = tuple(re.escape(t) for t in (
@@ -1044,8 +1048,8 @@ _APPROVER_WORDING_ORCHESTRATOR = tuple(re.escape(t) for t in (
     "opened",
     "docs prs that stay working drafts (kind `working-draft-docs`) are merged the same way and carry the status line "
     "`working draft ...; not owner-approved (see issue #15)` until a later owner-only docs pr drops it (the approver approves that pr)",
-    "once the approver's `batch approval:` record (the owner's own for the owner-retained list) lists it",
-    "batch approval (d1): the approver (the owner only for the owner-retained list) posts one ordered list",
+    "once the approver's `batch approval:` record (the owner's own for the owner-retained list, §1.1) lists it",
+    "batch approval (d1): the approver (the owner only for the owner-retained list, §1.1) posts one ordered list",
 ))
 _APPROVER_WORDING_ORCHESTRATOR_STALE = (
     r"an owner merge\)", r"owner approval can wait", r"once the owner's batch approval lists it", r"batch approval \(d1\): the owner posts one ordered list",
@@ -1809,8 +1813,8 @@ RULES = (
             r"who merges what \(§7\.5\): you merge every ready pr except the owner-only ones, one at a time",
             OWNER_ONLY,
             r"a pr in the security-rules, sync-merge or release area is marked ready only after the independent second-reviewer pass is clean",
-            r"docs prs whose owner approval can wait are merged the same way and carry the status line "
-            r"`working draft \.\.\.; not owner-approved \(see issue #15\)`",
+            r"docs prs that stay working drafts \(kind `working-draft-docs`\) are merged the same way and carry the status line "
+            r"`working draft \.\.\.; not owner-approved \(see issue #15\)` until a later owner-only docs pr drops it \(the approver approves that pr\)",
             r"the owner-only exception above means not under the standing authorization",
             r"you merge " + STANDING_TAIL, CLASSES_PROMPT, OWNER_HANDS, BATCH_PROMPT, APPROVAL_FORM, SAME_PATCH,
             r"merge order \(#15 comment 7005414860\): merge " + ORDER_TAIL,
@@ -2362,9 +2366,9 @@ DOC_RULES = (
     DocRule(
         "followups-accepted-signal", "docs/FOLLOW-UPS.md",
         (
-            r"that is the signal to mark the pr ready \(the orchestrator merges it; an owner-only pr waits for the owner's approval, "
+            r"that is the signal to mark the pr ready \(the orchestrator merges it; an owner-only pr waits for the approver's `batch approval:` record, "
             r"`orchestration\.md` §7\.5\)",
-            r"deferrals are re-checked when the owner approves an owner-only pr",
+            r"deferrals are re-checked when the approver approves an owner-only pr",
         ),
         "FOLLOW-UPS 4: `accepted:` is the signal to mark the PR READY for the orchestrator's merge, "
         "and the owner re-checks deferrals when approving an owner-only PR (R2-01 of #262)",
@@ -2627,8 +2631,9 @@ DOC_RULES = (
             r"one at a time, and an owner-only pr only as kind `owner-batch`",
             OWNER_ONLY,
             r"a pr in the security-rules, sync-merge or release area is marked ready only after the independent second-reviewer pass is clean",
-            r"docs prs whose owner approval can wait are merged the same way and carry the status line "
-            r"`working draft \.\.\.; not owner-approved \(see issue #15\)`",
+            r"docs prs that stay working drafts \(kind `working-draft-docs` of `merge_ready\.py`\) are merged the same way and carry the status line "
+            r"`working draft \.\.\.; not owner-approved \(see issue #15\)` until a later owner-only docs pr drops it; "
+            r"the approver approves that pr \(7379631488 item 2\)",
             STANDING + r", with no authorization in its own session; "
             r"owner-only prs still need a batch approval, `veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check",
             CLASSES, OWNER_HANDS, BATCH, APPROVAL_FORM, SAME_PATCH,
@@ -2719,15 +2724,18 @@ DOC_RULES = (
     DocRule(
         "orch-owner-merge-exceptions", ORCH,
         (
-            r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the owner's batch approval \(below\), the orchestrator merges every other one",
+            r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the approver's `batch approval:` record "
+            r"\(the owner's own only for the owner-retained list, §1\.1; below\), "
+            r"the orchestrator merges every other one",
             r"\*\*before the merge request\*\* \(its own merge, or the batch-approval request for an owner-only pr \(the approver, or the "
             r"owner for the retained list, 7379631488\)\) the orchestrator checks",
             r"the orchestrator runs `scripts/update-branch\.sh` \(above\) only when `merge_ready\.py` refuses for another reason, never as a routine "
             r"step after each merge",
             r"then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
-            r"owner's batch approval lists it \(§7\.5\)",
+            r"approver's `batch approval:` record \(the owner's own for the owner-retained list, §1\.1\) lists it \(§7\.5\)",
         ),
-        "ORCHESTRATION 7.5, 7.6: the orchestrator merges every READY PR, an owner-only one as owner-batch once the owner's batch approval lists it (issue 147)",
+        "ORCHESTRATION 7.5, 7.6: the orchestrator merges every READY PR, an owner-only one as owner-batch once the approver's batch approval lists it "
+        "(issue 147; M1-40.1)",
         forbidden=(
             r"the owner's queue is `is:open is:pr draft:false`", r"before asking the owner to merge", r"after each owner merge, the \*\*orchestrator\*\*",
             r"because it is mergeable; the owner merges\.", r"after each merge by the owner, the \*\*orchestrator\*\*",

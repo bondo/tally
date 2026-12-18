@@ -2625,12 +2625,13 @@ class TokenRulesAndOwnerMergeTests(unittest.TestCase):
 
     def test_each_owner_merge_exception_is_needed(self):
         for old, new in (
-            ("owner-only prs wait for the owner's batch approval (below), the orchestrator merges every other one",
+            ("owner-only prs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below), the "
+             "orchestrator merges every other one",
              "every ready pr goes to the owner"),
             ("(its own merge, or the batch-approval request for an owner-only pr (the approver, or the owner for the retained list, "
              "7379631488)) the orchestrator checks", "(to the owner) the orchestrator checks"),
             ("then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
-             "owner's batch approval lists it (§7.5)", "then the owner merges it"),
+             "approver's `batch approval:` record (the owner's own for the owner-retained list, §1.1) lists it (§7.5)", "then the owner merges it"),
             ("the orchestrator runs `scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason, "
              "never as a routine step after each merge", "after each merge the owner updates the next ready pr"),
         ):
@@ -5031,7 +5032,8 @@ class MergeAgentRetiredTests(unittest.TestCase):
                "spawns, tags and rotates no session for merging."),
         (ORCH, "The one standing authorization is 7005366747 (§7.5), under which the orchestrator merges; nothing is relayed."),
         (ORCH, "and the orchestrator merges against it like the owner's own, with no event check."),
-        (ORCH, "owner-only PRs wait for the owner's batch approval (below), the orchestrator merges every other one."),
+        (ORCH, "owner-only PRs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below), the "
+               "orchestrator merges every other one."),
         (ORCH, "it keeps itself and any session still running or with unpushed work"),
         (ORCH, "* **Who merges what:** the orchestrator merges every READY PR that is not owner-only under the owner's standing authorization, "
                "one at a time, and an owner-only PR only as kind `owner-batch`."),
@@ -5049,7 +5051,7 @@ class MergeAgentRetiredTests(unittest.TestCase):
         ("docs/PLAN.md", "the orchestrator squash-merges every READY PR that is not owner-only"),
         ("docs/PLAN.md", "| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1)"),
         ("REVIEW.md", "the orchestrator squash-merges it"),
-        ("docs/FOLLOW-UPS.md", "(the orchestrator merges it; an owner-only PR waits for the owner's approval"),
+        ("docs/FOLLOW-UPS.md", "(the orchestrator merges it; an owner-only PR waits for the approver's `batch approval:` record"),
     )
     # Sentences the removed text said; each one, added to the real file, must fail a `merge-retired` rule.
     STALE = (
