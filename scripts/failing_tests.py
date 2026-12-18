@@ -2,7 +2,8 @@
 
 Usage: python3 -I scripts/failing_tests.py [--summary FILE] <results-dir-or-xml>...
 Prints one `class.method` per failing or erroring test, sorted and without duplicates, each followed by the first MAX_LINES lines
-of its failure message (indented, each cut at MAX_WIDTH; issue 448), and appends the names to FILE (the job summary) when given.
+of its failure message, the test's own first frame and up to MAX_CAUSES `Caused by:` lines when those are cut off (indented, each
+cut at MAX_WIDTH; issue 448, #1074), and appends the names to FILE (the job summary) when given.
 A run with no failing test prints nothing and leaves FILE alone. An unreadable XML file is named too, since
 the test it holds cannot be named. Always exits 0 (the failing job already fails); 2 only for a usage error.
 """
@@ -46,7 +47,11 @@ def failing(paths: Iterable[Path]) -> tuple[list[tuple[str, tuple[str, str]]], l
 
 
 def message_lines(classname: str, message: str) -> list[str]:
-    """The first MAX_LINES lines, plus the first frame in the test's own class when they hold none (R2-01: bare asserts fill them), plus the first MAX_CAUSES `Caused by:` lines not yet shown (#1074)."""
+    """The first MAX_LINES lines of the failure, plus what they may cut off.
+
+    Plus the first frame in the test's own class when they hold none (R2-01: bare asserts fill them), and the first
+    MAX_CAUSES `Caused by:` lines not yet shown (#1074).
+    """
     lines = [ln for ln in message.splitlines() if ln.strip()]
     kept = lines[:MAX_LINES]
     own = (f"at {classname}.", f"at {classname}$")  # `$`: a suspend lambda's frame, Class$method$1.invokeSuspend

@@ -179,9 +179,8 @@ class AccountFlowTest {
     }
 
     /**
-     * The users doc's name and the own member doc's displayName, read from the emulator over REST past the rules: not
-     * through the app's Firestore instance, which the sign-out cleanup terminates and a second use of
-     * `getInstance()` can start unpointed or race (#1074: the SDK's internal error killed the process).
+     * The users doc's name and the own member doc's displayName, read from the emulator over REST past the rules, so
+     * the test is not a second user of the app's Firestore instance (as #1009; #1074, not shown to be its cause).
      */
     private fun savedNames(): Pair<String?, String?> {
         val uid = FirebaseAuth.getInstance().currentUser!!.uid
