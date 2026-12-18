@@ -285,7 +285,7 @@ if [ "$FAST" = 0 ]; then
 else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
-step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
+step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
 # M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
 step_join prompt-rules-tests

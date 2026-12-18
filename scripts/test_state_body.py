@@ -595,7 +595,7 @@ class CliTest(unittest.TestCase):
 
 
 class RotationTest(unittest.TestCase):
-    """M1-78, owner decision #15 7076313976: validate reports when the state issue passes about 250 comments or a body of about 15 KB, so the
+    """M1-78, owner decision #15 7076313976: validate reports when the state issue passes about 500 comments or a body of about 15 KB, so the
     orchestrator rotates at the next handover boundary. A report is not an error: the body stays valid (exit 0)."""
 
     def validate(self, text, *flags):
@@ -624,11 +624,11 @@ class RotationTest(unittest.TestCase):
         self.assertLess(len(self.padded(state_body.BODY_LIMIT)), state_body.BODY_LIMIT, "the multi-byte prose must count as bytes, not characters")
 
     def test_the_comment_limit(self):
-        self.assertEqual(state_body.COMMENT_LIMIT, 250)
-        code, out, _ = self.validate(body(), "--comments", "250")
+        self.assertEqual(state_body.COMMENT_LIMIT, 500)
+        code, out, _ = self.validate(body(), "--comments", "500")
         self.assertEqual(code, 0)
-        self.assertIn("rotate: the issue has 250 comments (limit 250)", out)
-        self.assertNotIn("rotate", self.validate(body(), "--comments", "249")[1])
+        self.assertIn("rotate: the issue has 500 comments (limit 500)", out)
+        self.assertNotIn("rotate", self.validate(body(), "--comments", "499")[1])
 
     def test_both_limits_passed_gives_two_lines_after_the_ok_line(self):
         code, out, _ = self.validate(self.padded(state_body.BODY_LIMIT + 1), "--comments", "570")

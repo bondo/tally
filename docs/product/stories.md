@@ -15,8 +15,8 @@ security review, comment 6927207374), and [the plan](../PLAN.md). Decided questi
 * Each story has a "so that" value and acceptance criteria written as **Given / When / Then**, so a test can check them.
 * **Accessibility lines for every START, AUTH and HH screen** (owner decision on #15, comment 7058176190): every
   icon-only button has its own English and Danish label; screen titles are headings; at 200 % font scale in Danish
-  nothing is cut off (one light golden per screen). The item-row checkbox label is
-  decided with ITEM-04 in M2 planning.
+  nothing is cut off (one light golden per screen). The item-row checkbox label is "I have it: <name>" (Danish
+  "Jeg har den: <name>"), one string with a placeholder, so TalkBack tells rows apart (M2 plan L13).
 * **Words used:** *user* = a signed-in person. *Household* = a group of users (PLAN section 1). *Household owner* = the
   one member who manages the household. *List creator* = the user who created a list (not the same as household owner).
   *Private list* = only its creator can see it. *Shared list* = every member of the creator's household can see it and
@@ -231,8 +231,8 @@ lists.
 * Given I confirm leaving, then every list I created goes with me: it stays mine and is private to me, and the other
   members lose the lists I had shared (OQ-5). The confirmation says so and offers "Cancel" and "Leave" (wireframe 34).
   (Household deletion works differently: HH-06.) <!-- ac: HH-05.2 M1 -->
-* Given I added items to lists other members created, then those items stay in those lists, shown as added by a former
-  member (OQ-18). <!-- ac: HH-05.3 M2 -->
+* Given I added items to lists other members created, then those items stay in those lists, and the data keeps no name or account id for the adder once a member opens the list
+  (no adder is shown in v1; OQ-18, M2 plan Q1 A and Q2 A). <!-- ac: HH-05.3 M2 -->
 
 **HH-06 Manage the household (household owner).** As the household owner, I want to remove a member, hand over
 ownership or delete the household, so that the household stays under control.
@@ -392,7 +392,7 @@ bad connection never stops me.
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
 * Given two members have the same shared list open online, when one checks an item, then the other sees it checked
-  without refreshing (PLAN section 7, M2 done-when); time limit for the test: set in M2 planning. <!-- ac: SYNC-02.1 M2 -->
+  without refreshing (PLAN section 7, M2 done-when); time limit for the test: 10 seconds on the CI emulator (M2 plan L16). <!-- ac: SYNC-02.1 M2 -->
 * Given two people change the same field of the same item at about the same time, then the last write wins (PLAN
   section 1, Sync); changes to different fields are both kept (PLAN section 3.2). <!-- ac: SYNC-02.2 M2 -->
 * Given I edited an item offline and another member deleted it meanwhile, when the network returns, then the item stays
@@ -507,7 +507,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-14 | **Decided (2026-11-16):** a small banner shows the offline state and that changes wait to be sent. | SYNC-01 |
 | OQ-16 | **Confirmed (2026-11-18, issue #15 comment 6991888410):** a member who joins later sees all lists already shared with the household (sharing is per household, not per person). | VIS-02 |
 | OQ-17 | **Decided (2026-11-16):** when a household is deleted, its shared lists go back to being private to their creators; nothing is lost, creators are notified and may share again later. This is the one exception to the OQ-5 rule: a member who leaves, is removed or deletes their account still takes the lists they created with them. | AUTH-04, HH-05, HH-06 |
-| OQ-18 | **Decided (2026-11-18, issue #15 comment 6992089109):** an item belongs to the list it is in. (a) Items a person added to other people's lists stay there (shown as added by a former member); (b) items others added to that person's shared lists go with those lists. On account deletion the person's name on remaining items is removed (anonymised). **Added (2026-11-19, #15 comment 7000527780):** when another member removes an item and taps Undo, the item keeps its original adder, not the member who pressed Undo. Open, deferred to M2 planning (#15 comment 7000513565): anonymising at leave, removal, stop sharing or household deletion. | AUTH-04, HH-05, HH-06 |
+| OQ-18 | **Decided (2026-11-18, issue #15 comment 6992089109):** an item belongs to the list it is in. (a) Items a person added to other people's lists stay there (shown as added by a former member); (b) items others added to that person's shared lists go with those lists. On account deletion the person's name on remaining items is removed (anonymised). **Added (2026-11-19, #15 comment 7000527780):** when another member removes an item and taps Undo, the item keeps its original adder, not the member who pressed Undo. **Decided (M2 planning, #640 comment 7459231100):** Q1 A, lazy anonymise of former members' uids when a member opens the list, and the soft delete nulls households.createdBy; Q2 A, v1 shows no adder. | AUTH-04, HH-05, HH-06 |
 | OQ-19 | **Decided (2026-11-16):** no rule between the two years: each is optional, either may be set alone and in any order; each only has to be from 1900 to the current year plus 50. Labels: English "re-release year", Danish "Genudgivelsesår". | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-20..22 | **Decided (2026-11-16):** see [flow section 10](flow.md#10-new-open-questions): sharing without a household is disabled; an invite page "install, then tap the link again"; household, invite and sharing actions need a connection. | VIS-02, HH-03, SYNC-03 |
 | OQ-23 | **Decided (2026-11-16):** email and password sign-in is built together with Google in v1 (M1), not later. Google stays the main button. **Amended (2026-11-23, owner decision, #15 comment 7110878938):** Google sign-in does not block v1. v1 ships with email and password only; Google stays in the code behind a build-time switch in :app (M1-86), off in v1, and is turned on after v1 once Tally has a public support email (M3-O1, then M3-O2 and M3-O3, then an app update). While the switch is off, "Continue with Google" is not shown. **Amended (owner decision 7272832415 item 3 on #431, M1-154):** the public support email exists, so Google sign-in is on in v1 and the 2026-11-23 "after v1" part no longer holds; the off state stays a build-time parameter (`-Ptally.googleSignIn=false`, M1-86, M1-139). | AUTH-01, AUTH-05..08, AUTH-10 |
