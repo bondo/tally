@@ -97,8 +97,9 @@ enum class DeniedWrite {
 
     /**
      * The counts do not explain the denial (an Undo naming an adder the rules no longer accept, L5; a state that
-     * changed back before the read). Plan it once more on the server state and send it, an Undo with `createdBy` null
-     * (L5); if that is denied again, drop it: the listener shows the server's state.
+     * changed back before the read; a rules change deployed while it was queued, M2-79). Plan it once more on the
+     * server state and send it, an Undo with `createdBy` null (L5); if that is denied again, drop it and tell the user
+     * (V4 of docs/TESTING.md section 10): the listener shows the server's state.
      */
     Rejected,
 
@@ -128,7 +129,10 @@ enum class AfterDenial {
     /** Plan it again on the server state ([CountedWrites.batch]) and send it. */
     Resend,
 
-    /** Tell the user (SYNC-02, PLAN 3.2): an [ItemDenial] on [Items.denials] (M2-20.2.1), which M2-33 shows. */
+    /**
+     * Tell the user (SYNC-02, PLAN 3.2): an [ItemDenial] on [Items.denials] (M2-20.2.1), which M2-33 shows; for a
+     * [Rejected] change, that it was dropped (M2-79).
+     */
     Show,
 }
 
@@ -172,7 +176,7 @@ object CountedWrites {
     /**
      * What follows a denial classified as [kind] of a batch sent [sends] times (M2.md L2): [Benign] and [Superseded]
      * nothing; [ItemRemoved], [ListFull] and [AccessLost] a message; [Stale] a resend while [sends] < [MAX_SENDS];
-     * [Rejected] one resend, after its first send only, then nothing (the listener shows the server's state).
+     * [Rejected] one resend, after its first send only, then a message that the change was dropped (M2-79, V4).
      */
     fun after(
         kind: DeniedWrite,
@@ -182,7 +186,7 @@ object CountedWrites {
             Benign, Superseded -> AfterDenial.Drop
             ItemRemoved, ListFull, AccessLost -> AfterDenial.Show
             Stale -> if (sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
-            Rejected -> if (sends == 1) AfterDenial.Resend else AfterDenial.Drop
+            Rejected -> if (sends == 1) AfterDenial.Resend else AfterDenial.Show
         }
 
     /** The add item UI says the list is full instead of adding (L8). */

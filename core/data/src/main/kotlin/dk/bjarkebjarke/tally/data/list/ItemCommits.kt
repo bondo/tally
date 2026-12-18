@@ -61,7 +61,10 @@ internal class ItemCommits(
     /** Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped. */
     private val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
 
-    /** The denials the user is told of (ItemRemoved, ListFull, AccessLost), each once; hot: none is kept for later. */
+    /**
+     * The denials the user is told of (ItemRemoved, ListFull, AccessLost, and Rejected once dropped after its resend:
+     * M2-79), each once; hot: none is kept for later.
+     */
     val denials: Flow<ItemDenial> = told.asSharedFlow()
 
     /**
