@@ -11,6 +11,8 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -44,19 +46,26 @@ class CreateListViewModel
     ) : ViewModel() {
         private val state = MutableStateFlow(restoredDraft())
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
+
+        init {
+            state.onEach(::saveDraft).launchIn(viewModelScope)
+        }
+
         private val createdId = MutableStateFlow<String?>(null)
 
         /** The id of the list just created, until [createdShown]: the screen opens it (state, not a callback). */
         val created: StateFlow<String?> = createdId.asStateFlow()
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
-        fun open() = update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
+        fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
 
-        fun nameChanged(name: String) = update { it?.copy(name = name, error = null) }
+        fun nameChanged(name: String) = state.update { it?.copy(name = name, error = null) }
 
-        fun kindChosen(kind: ListKind) = update { it?.copy(kind = kind) }
+        fun kindChosen(kind: ListKind) = state.update { it?.copy(kind = kind) }
 
-        fun cancel() = update { null }
+        fun cancel() {
+            state.value = null
+        }
 
         /**
          * Creates the list; on success the dialog closes and [created] holds the new id. An invalid name keeps the
@@ -68,12 +77,12 @@ class CreateListViewModel
                 // Failed: nobody is signed in, and the start gates leave this screen.
                 when (val result = lists.create(draft.kind, draft.name)) {
                     is ListCreation.Created -> {
-                        update { null }
+                        state.value = null
                         createdId.value = result.id
                     }
 
                     is ListCreation.InvalidName -> {
-                        update { it?.copy(error = result.error) }
+                        state.update { it?.copy(error = result.error) }
                     }
 
                     ListCreation.Failed -> {
@@ -83,9 +92,7 @@ class CreateListViewModel
             }
         }
 
-        private fun update(change: (CreateListDraft?) -> CreateListDraft?) {
-            state.update(change)
-            val draft = state.value
+        private fun saveDraft(draft: CreateListDraft?) {
             savedState[OPEN_KEY] = draft != null
             savedState[NAME_KEY] = draft?.name
             savedState[KIND_KEY] = draft?.kind?.name
