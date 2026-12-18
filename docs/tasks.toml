@@ -4129,6 +4129,17 @@ depends_on = ["M2-67", "M2-70"]
 notes = "Owner decision 7576740539 item 4 (docs/TESTING.md sections 3, 6 and 8, T6). Risk class B. Normal env. New scripts/coverage_model.py (standard library, python3 -I, no network): a pure function of the repository tree, reading trace_check.py's lines and tags (M2-67), docs/tasks.toml through tasks.py (risk_class, status, assignee) and docs/product/flow.md section 9 (stories with a flow), returning a dict (`--json` prints it) with: (a) per milestone with acceptance lines: traced, charter-only and untraced counts; (b) per class, done implementer rows covered at the required level (any tag naming the row's task id counts, with or without line ids; the row's kind comes from where its tagged tests live, TESTING.md section 3: class A app-code rows (a tag under core/ or app/) need component and integration, class A rules rows (tags only in firebase/test) integration, class A tooling rows (tags only under scripts/) component; B and C any level), not covered, and two groups shown apart and never in a slice: done rows without a class, and docs-only rows (title ending in `(docs)`, TESTING.md section 3) with no tag; (c) per story area (START, AUTH, HH, LIST, ITEM, VIS, SYNC, LANG): covered at system level or not, and per story: traced at system level, traced only below it, untraced. Test first on fixture trees with known counts, one per slice, each failing before the code. Negative and edge cases: a class A app-code row with only component tests is not covered, with component and integration it is; a class A rules row with integration tags only is covered; a class A tooling row with component tags only is covered; a row covered through task-only tags counts like one with line ids; a class B row with no tag is not covered; a class A `(docs)` row with no tag is docs-only, the same row with a component tag only is not covered; a tag outside the test trees counts nothing; an empty milestone or class gives zeros, not a division error; the output is the same for the same tree (sorted). About 350 changed lines"
 
 [[task]]
+id = "M2-73.1"
+title = "CI steps for the coverage model tests and script"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-73"]
+notes = "Follow-up of M2-73. Tooling env (TALLY_TASK=tooling: the CI workflow file is a protected path, owner-only merge). Add two steps after the trace steps, as in scripts/verify.sh: `python3 -I scripts/test_coverage_model.py` and `python3 -I scripts/coverage_model.py`. If a workflow test reads the CI file, it changes first with a negative case. About 10 changed lines"
+
+[[task]]
 id = "M2-74"
 title = "Status page: donut graphs of story, risk-class and system-level coverage (static SVG, light and dark)"
 milestone = "M2"
