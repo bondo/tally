@@ -141,6 +141,8 @@ class DeleteAccountDialogsTest {
                 DeleteAccountError.WrongAccount to "That is not the Google account you signed in with.",
                 DeleteAccountError.SignInAgain to "For your safety, sign in again, then delete your account.",
                 DeleteAccountError.TooManyAttempts to "Too many attempts, try again later",
+                DeleteAccountError.SecondFactorExpired to
+                    "Two-step verification was not finished, so the deletion did not go on. Try again.",
             )
         texts.keys shouldBe DeleteAccountError.entries.toSet()
         var error by mutableStateOf(DeleteAccountError.NeedsConnection)

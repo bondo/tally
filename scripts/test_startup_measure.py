@@ -504,7 +504,7 @@ class Entry(unittest.TestCase):
     def test_a_good_set_exits_0_and_writes_the_json(self):
         code, out, _ = self.main(FakeDevice(self.suite))
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out.read_text())["set"], "P")
+        self.assertEqual(json.loads(out.read_text())["sets"][0]["set"], "P")
 
     def test_adb_and_serial_given_to_main_reach_the_runner(self):
         self.main(FakeDevice(self.suite), "--adb", "myadb", "--serial", "SER1")
@@ -515,7 +515,7 @@ class Entry(unittest.TestCase):
         code, out, _ = self.main(FakeDevice(self.suite), out_args=False, stdout=printed)
         self.assertEqual(code, 0)
         self.assertFalse(out.exists())
-        self.assertEqual(json.loads(printed.getvalue())["set"], "P")
+        self.assertEqual(json.loads(printed.getvalue())["sets"][0]["set"], "P")
 
     def test_a_failed_install_exits_1_with_a_message_and_no_file(self):
         code, out, err = self.main(lambda args: (1, "Failure") if "install" in args else (0, ""))

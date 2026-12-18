@@ -2,12 +2,15 @@ package dk.bjarkebjarke.tally.update
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +37,9 @@ import dk.bjarkebjarke.tally.TallyTheme
 
 /** The mark above the title (wireframe 41), for tests. */
 const val UPDATE_MARK_TAG = "update_mark"
+
+/** The download icon in the button (wireframe 41), for tests. */
+const val UPDATE_BUTTON_ICON_TAG = "update_button_icon"
 
 /** Tally on Google Play: the store app link, and the web page when no store app handles it (M1-216). */
 const val MARKET_URL = "market://details?id=dk.bjarkebjarke.tally"
@@ -64,6 +71,8 @@ fun UpdateScreen(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
         )
         Button({ openPlayListing(uriHandler) }, Modifier.fillMaxWidth().padding(top = Spacing.s)) {
+            Icon(painterResource(R.drawable.ic_system_update), null, Modifier.testTag(UPDATE_BUTTON_ICON_TAG))
+            Spacer(Modifier.width(Spacing.s))
             Text(stringResource(R.string.gate_update_button))
         }
         Text(

@@ -2168,7 +2168,7 @@ class WiringTests(unittest.TestCase):
     def test_docs_say_an_approval_may_sit_on_the_current_or_the_previous_state_issue(self):  # M1-78
         doc = re.sub(r"\s+", " ", self.read("docs/ORCHESTRATION.md"))
         self.assertIn("it must be the owner's account, on the current or the previous state issue (#15 until the first rotation; "
-                      "`STATE_ISSUE` and `PREVIOUS_STATE_ISSUE` in the script, moved by an owner-merged PR) and unedited", doc)
+                      "`STATE_ISSUE` and `PREVIOUS_STATE_ISSUE` in the script, moved by an owner-only PR) and unedited", doc)
         self.assertNotIn("it must be the owner's account, on #15 and unedited", doc)
 
     def test_docs_describe_the_merge_race_check(self):  # M1-220

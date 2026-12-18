@@ -2125,7 +2125,7 @@ pr = 343
 id = "M1-27.1"
 title = "M1-FU batch: update screen: DataStore and wireframe 41 art (#344, #345)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -2518,7 +2518,7 @@ notes = "Tooling env (process docs and prompts), rule test first, owner merge; a
 id = "M1-40.1"
 title = "M1-FU batch: owner-merge and approval wording in process docs (#563, #564, #567, #568)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -3990,13 +3990,33 @@ notes = "Split from M2-43 for size (PR 774 was +757 lines): this row adds, on to
 
 [[task]]
 id = "M2-43.1"
-title = "Startup measurement 3c: scripts/startup_measure.py part 2, the delayed and offline sets, base and head alternating, the figures table, phone mode"
+title = "Startup measurement 3c: scripts/startup_measure.py part 2, the offline set, base and head alternating, the figures table"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-43", "M2-43.3"]
+notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md section 6); split from M2-43 (R1-03 of PR 714). Tooling env (tests in ci.yml), owner merge. Test-first with M2-43's fakes, negative cases. Adds set O (airplane mode, the offline start; the command's refusal fails the set), base and head APKs alternating on the same emulator with each APK's own owner-path check, and a markdown table (per set and APK: median, min and max of Fully drawn and TotalTime, failed runs) for the job summary. Split again for size (798 counted lines at the first push): set P-RTT (emulator delay, delaying proxy, delay check) and phone mode moved to M2-43.4, the netem fallback to M2-43.2. About 420 changed lines with tests"
+
+[[task]]
+id = "M2-43.4"
+title = "Startup measurement 3c-2: set P-RTT (emulator delay, then a delaying proxy, a delay check) and phone mode"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-43", "M2-43.3"]
-notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md section 6); split from M2-43 (R1-03 of PR 714). Tooling env (tests in ci.yml), owner merge. Test-first with M2-43's fakes, negative cases. Adds set P-RTT, a fixed delay on the traffic to the emulator suite so the gates' server round trips show (the suite answers with near-zero latency): first `adb emu network delay`; the script checks that the delay reached the suite traffic (the gate:selfHeal section grows by at least the delay times its sequential reads); if not, a standard-library delaying TCP proxy in the script in front of the suite ports (M2-42's port properties point the APK at it), or netem on the runner's loopback limited to the suite ports; only if all fail is P-RTT dropped, and the M2-44 run that finds it records that on #713 for M2-O3. Set O: airplane mode, the offline start. With two APKs (base and head) the runs alternate on the same emulator. A markdown table (per set and APK: median, min and max of Fully drawn and TotalTime, failed runs) for the job summary. Phone mode: against the owner's phone over adb, no seeding, signed in by hand. About 400 changed lines with tests; if it heads past about 500, the implementer stops and the planner splits the proxy and netem fallbacks off as M2-43.2, which M2-44 then also waits for"
+depends_on = ["M2-43.1"]
+notes = "Split from M2-43.1 for size (798 counted lines at its first push; M2-43.1 keeps sets P and O, base and head alternating, the table). On top of measure_pair, run_sets and markdown_table: set P-RTT: first `adb emu network delay <ms>` (reset to none afterwards, also when the set fails); delay_took_effect: every APK's Fully drawn median in P-RTT grows over P's by at least the delay times its sequential reads, a set without figures is no proof; if the command fails or the delay did not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at), closed afterwards and closing the client when the upstream is unreachable; if neither delays the traffic P-RTT is dropped, with the reason in the JSON (`dropped`) and under the table, never kept, and the M2-44 run that finds it records that on #713 for M2-O3. The table names the delay method. Phone mode (--phone): the owner's phone over adb, no seeding, install or sign-in (signed in by hand), P and O only, label `phone`. CLI: P-RTT needs P in --sets, is refused with --phone, --delay-ms positive, proxy ports as a pair. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.1's fakes, negative cases. About 350 changed lines"
+
+[[task]]
+id = "M2-43.2"
+title = "Startup measurement 3d: netem on the runner's loopback as the last fallback for the P-RTT delay"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-43.4"]
+notes = "Split from M2-43.1 for size (its notes allow it): M2-43.4 delays the suite traffic with `adb emu network delay`, then a delaying TCP proxy (--proxy-auth-port, --proxy-firestore-port), and drops P-RTT with the reason when neither reaches the traffic (delay_took_effect). This row adds the third try in scripts/startup_measure.py: `tc qdisc add dev lo root netem delay` limited to the suite ports on the runner's loopback (the ports the benchmark APK is pointed at through M2-42's properties), removed afterwards even when the set fails. Tooling env (tests in ci.yml), owner merge. Test first with a fake tc runner, negative cases: tc missing or refused (falls through to dropping P-RTT with the reason), qdisc removed after a failed set, the delay not reaching the traffic (dropped, never kept). About 150 changed lines"
 
 [[task]]
 id = "M2-44"
@@ -4005,7 +4025,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-43.1"]
+depends_on = ["M2-43.1", "M2-43.4", "M2-43.2"]
 notes = "#713, part 5 of 5 of the startup measurement (owner decision 7517172417 on #663: measure on a GitHub runner first; docs/milestones/M2.md section 6). A workflow change is a process file (.github/): tooling env (TALLY_TASK=tooling) and owner-only merge. Emulator choice (M2.md S2): reactivecircus/android-emulator-runner, pinned as in ci.yml's ui job, same image (API 34 google_apis x86_64, Play services as on a phone), same KVM step and the same `firebase emulators:exec --only auth,firestore --project demo-tally` wrapper; not a Gradle managed device. A new .github/workflows/startup.yml (not ci.yml, so ci.yml's frozen jobs and required checks stay as they are; not a required check), triggers: workflow_dispatch, push to main when app/, core/ or gradle/ change, and pull_request labelled measure:startup (the orchestrator creates the label). It builds :app:assembleBenchmark for the head and, on a pull request, for the merge base with main, and runs M2-43's script (with M2-43.1) on both in one emulator (runs alternate), so a fix PR gets before and after from one run. permissions: contents: read; no secrets. Figures: the job summary table and an uploaded artifact (startup-figures: JSON, the table, traces; 30 days); no PR comment (that needs a write token). Test first: a check script in the style of scripts/check_ui_emulators.py (job shape, pinned actions, image, permissions, triggers) with negative cases, in verify.sh and CI. Its own merge touches no app/, core/ or gradle/ path, so it starts no run: after the owner merges, the orchestrator runs workflow_dispatch on main and posts the job summary table and the run link on #713 as the before figures, then sets this row done (no startup fix starts before that, 7517172417). About 250 changed lines"
 
 [[task]]
@@ -4167,7 +4187,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.4.1"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.4 (orchestrator decision on #159, 2026-12-18): the PR would count about 1650 lines. This row is done when M2-76.4 merges."
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.4 (orchestrator decision on #159, 2026-12-18): the parts add up to about 1900 lines. This row is done when M2-76.4 merges."
 
 [[task]]
 id = "M2-76.1"
@@ -4183,7 +4203,7 @@ notes = "Split of M2-76 (#159). A pure refactor, no behaviour change: the users 
 id = "M2-76.2"
 title = "Compat 1, part 1b: list and item write payloads as pure builders"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-76.1"]
@@ -4323,7 +4343,7 @@ notes = "Split from M2-49.3 (size). PasswordAuthentication.reauthenticate answer
 id = "M2-49.3.4"
 title = "Go on with the change of password and the deletion after the code"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.3.3"]
@@ -4347,7 +4367,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.4"]
-notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry, the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
+notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
 
 [[task]]
 id = "M2-O4"
@@ -4376,7 +4396,7 @@ milestone = "M2"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-20.4.1", "M2-21", "M2-21.1", "M2-21.1.1", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-25.1", "M2-25.2", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
+depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10", "M2-11", "M2-12", "M2-13", "M2-14", "M2-15", "M2-15.1", "M2-15.2", "M2-16", "M2-17", "M2-18", "M2-18.1", "M2-19", "M2-19.1", "M2-19.1.1", "M2-20", "M2-20.1", "M2-20.2", "M2-20.3", "M2-20.4", "M2-20.4.1", "M2-21", "M2-21.1", "M2-21.1.1", "M2-21.2", "M2-22", "M2-23", "M2-24", "M2-25", "M2-25.1", "M2-25.2", "M2-26", "M2-27", "M2-28", "M2-29", "M2-30.1", "M2-30.2", "M2-30.3", "M2-30.4", "M2-31", "M2-32", "M2-33", "M2-34", "M2-35", "M2-36", "M2-37", "M2-38", "M2-40", "M2-01", "M2-02", "M2-41", "M2-42", "M2-43", "M2-43.3", "M2-43.1", "M2-43.4", "M2-43.2", "M2-44", "M2-45", "M2-46", "M2-47", "M2-48", "M2-49", "M2-50", "M2-50.1", "M2-50.2", "M2-50.3", "M2-50.4", "M2-51", "M2-52", "M2-53", "M2-54", "M2-55", "M2-56", "M2-57", "M2-58", "M2-59", "M2-60", "M2-61", "M2-62", "M2-63", "M2-64", "M2-65", "M2-66", "M2-67", "M2-68", "M2-69", "M2-70", "M2-71", "M2-72", "M2-73", "M2-74", "M2-75", "M2-76", "M2-77", "M2-78", "M2-79", "M2-80"]
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
@@ -5265,6 +5285,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M2-100"
+title = "Fix the flaky CreateAccountSurvivalTest StaleObjectException in returnThroughRecents (#1052)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-64"]
+notes = "Issue #1052, owner decision 7797500111: flaky tests get a fix task first, outside the M2 and pacing caps. The Recents card was a UiObject2 held while the screen settled; it is now found again through actOnFresh (core/testing-android, JVM-tested with a fake that goes stale) and never held across the app switch; openRecents presses Home and Recents again (3 tries) when no card shows; #1057: a typed field is read again until it shows the typed characters (pollUntil), not once. Normal env"
+
+[[task]]
 id = "M1-250"
 title = "Tooling: state_body.py apply keeps existing claims: a list edit that drops items is refused unless the row says replace: true"
 milestone = "M1"
@@ -5436,6 +5466,16 @@ depends_on = []
 notes = "Owner decision 7724857399 on #937. findings.py accepts a round block only from a comment whose WORKER-RESULT role is a reviewer role; approve_facts head coverage uses the primary reviewer only; orch_wake, spawn_msg, review_block and round_rows read the one parser and session regex. merge_ready.py LOW_RISK_NOTE_RE unchanged. Tooling, scripts"
 
 # slot 2
+
+[[task]]
+id = "M2-102"
+title = "Fix the flaky processdeath Recents return for good: CreateAccountSurvivalTest (#1052, #1057, #1061)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-100"]
+notes = "Issues #1052, #1057, #1061; main 064264f3 was red after #1055 (ui job 154956732118: thePasswordDoesNotSurviveProcessDeath, 'No Recents card for Tally' with the launcher in Recents showing its Select tip, so Recents was open and no card matched descContains(Tally)). First step: screenSummary now lists the labels the screen shows (summarizeLabels, JVM-tested) in 170 characters, because scripts/failing_tests.py cuts a failure line at 300, the line already starts with about 118 characters, and the resource-id list never reached the labels. The cause is not proven (no emulator or artifact access in the implementer session); the next red run names the card labels. About 100 changed lines for the fix. Normal env (processdeath and core/testing-android only)"
 
 [[task]]
 id = "M2-92"
@@ -6326,6 +6366,16 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Issue #1009, owner decision 7797500111 (fix flaky tests first, outside the caps). Failed ui runs of PR #995 and PR #994 on 2026-12-16 both timed out in aPageDeniedBecauseAnotherFinisherDeletedTheListEndsAsDeletedWithoutARetry. Fix the cause, not the timeout"
+
+[[task]]
+id = "M1-258"
+title = "Decisions-only PR: write the pending standing owner decisions into docs/DECISIONS.md"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner OK in orchestrator #160's session (2026-12-18), over the cap (PC4). Docs only: DECISIONS RA5 (7804682580), MG5 (7730767085 item 2), MG6 and MG7 (7759872691 items 2-3), MG8 (7797500111, 7797993108), TO4 (7831394474), HO2 wording (7388825967 item 4), PC4 cross-reference; the rest of the pending comments (7688187519, 7695898772, 7714596259, 7795928328, 7829945878 item 4) are already in scripts or docs and are listed in the pointer list. Follow-up: approve_facts.py still prints FAIL for the RA5 shape"
 
 # slot 9
 [[task]]
