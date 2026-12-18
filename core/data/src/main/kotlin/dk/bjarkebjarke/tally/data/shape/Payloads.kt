@@ -3,6 +3,9 @@ package dk.bjarkebjarke.tally.data.shape
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemField
+import dk.bjarkebjarke.tally.domain.list.ItemFields
 import java.time.Instant
 
 /** A field value that is not data: the server's time, a counter step, a field removal. */
@@ -82,6 +85,54 @@ internal object HouseholdPayloads {
 
     fun tombstone() = mapOf("deleted" to true, "name" to "", "createdBy" to null)
 }
+
+/** Lists (stubs for the failing test, M2-76.2). */
+internal object ListPayloads {
+    fun list(
+        kind: String,
+        name: String,
+        uid: String,
+        schemaVersion: Int,
+    ): Map<String, Any?> = mapOf("stub" to listOf(kind, name, uid, schemaVersion))
+
+    fun listName(name: String): Map<String, Any?> = mapOf("stub" to name)
+
+    fun sharedWith(householdId: String?): Map<String, Any?> = mapOf("stub" to householdId)
+
+    fun deleting(): Map<String, Any?> = mapOf("stub" to now)
+
+    fun nulled(keys: Collection<String>): Map<String, Any?> = mapOf("stub" to keys)
+}
+
+internal data class NewItem(
+    val name: String,
+    val have: Boolean,
+    val createdBy: String?,
+    val createdAt: Any,
+    val releaseYear: Int?,
+    val reReleaseYear: Int?,
+)
+
+internal object ItemPayloads {
+    fun stamp(uid: String): Map<String, Any?> = mapOf("stub" to uid)
+
+    fun item(new: NewItem): Map<String, Any?> = mapOf("stub" to new)
+
+    fun have(have: Boolean): Map<String, Any?> = mapOf("stub" to have)
+
+    fun edit(
+        changed: Collection<ItemField>,
+        fields: ItemFields,
+    ): Map<String, Any?> = mapOf("stub" to listOf(changed, fields))
+
+    fun counts(
+        batch: ItemBatch,
+        counted: String,
+    ): Map<String, Any?> = mapOf("stub" to listOf(batch, counted))
+}
+
+internal val ItemField.key: String
+    get() = name
 
 /** A payload as the Firestore SDK takes it. */
 internal fun Map<String, Any?>.toFirestore(): Map<String, Any?> =

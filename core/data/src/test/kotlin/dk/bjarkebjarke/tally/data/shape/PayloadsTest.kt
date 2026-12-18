@@ -3,12 +3,17 @@ package dk.bjarkebjarke.tally.data.shape
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import dk.bjarkebjarke.tally.domain.household.Invites
+import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemChange
+import dk.bjarkebjarke.tally.domain.list.ItemField
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import java.time.Instant
 
-// trace: M2-76.1
+// trace: M2-76.1, M2-76.2
 class PayloadsTest {
     private val now = Sentinel.ServerTimestamp
 
@@ -71,5 +76,82 @@ class PayloadsTest {
         sent["d"] shouldBe Timestamp(7, 9)
         sent["e"] shouldBe "x"
         sent["f"] shouldBe null
+    }
+
+    @Test
+    fun `the list payloads`() {
+        ListPayloads.list("Movies", "  Films ", "u", 1) shouldBe
+            mapOf(
+                "kind" to "Movies",
+                "name" to "Films",
+                "createdBy" to "u",
+                "sharedWith" to null,
+                "schemaVersion" to 1,
+                "createdAt" to now,
+                "updatedAt" to now,
+                "itemCount" to 0,
+                "haveCount" to 0,
+            )
+        ListPayloads.listName(" New ") shouldBe mapOf("name" to "New", "updatedAt" to now)
+        ListPayloads.sharedWith("h") shouldBe mapOf("sharedWith" to "h", "updatedAt" to now)
+        ListPayloads.sharedWith(null) shouldBe mapOf("sharedWith" to null, "updatedAt" to now)
+        ListPayloads.deleting() shouldBe mapOf("deleting" to true, "updatedAt" to now)
+        ListPayloads.nulled(listOf("createdBy", "updatedBy")) shouldBe mapOf("createdBy" to null, "updatedBy" to null)
+        ListPayloads.nulled(emptyList()) shouldBe emptyMap()
+    }
+
+    @Test
+    fun `an item with and without years, and the stamp and have payloads`() {
+        ItemPayloads.item(NewItem("Dune", false, "u", now, null, null)) shouldBe
+            mapOf("name" to "Dune", "have" to false, "createdBy" to "u", "createdAt" to now)
+        ItemPayloads.item(NewItem("Dune", true, null, Instant.ofEpochSecond(3), 1965, 1984)) shouldBe
+            mapOf(
+                "name" to "Dune",
+                "have" to true,
+                "createdBy" to null,
+                "createdAt" to Instant.ofEpochSecond(3),
+                "releaseYear" to 1965,
+                "reReleaseYear" to 1984,
+            )
+        ItemPayloads.item(NewItem("Dune", false, "u", now, null, 1984)) shouldBe
+            mapOf("name" to "Dune", "have" to false, "createdBy" to "u", "createdAt" to now, "reReleaseYear" to 1984)
+        ItemPayloads.stamp("u") shouldBe mapOf("updatedAt" to now, "updatedBy" to "u")
+        ItemPayloads.have(true) shouldBe mapOf("have" to true)
+        ItemPayloads.have(false) shouldBe mapOf("have" to false)
+    }
+
+    @Test
+    fun `an edit writes the changed fields only and a cleared year is removed`() {
+        val fields = ItemFields(" Dune ", 1965, null)
+        ItemPayloads.edit(listOf(ItemField.Name), fields) shouldBe mapOf("name" to "Dune")
+        ItemPayloads.edit(listOf(ItemField.ReleaseYear), fields) shouldBe mapOf("releaseYear" to 1965)
+        ItemPayloads.edit(listOf(ItemField.ReReleaseYear), fields) shouldBe mapOf("reReleaseYear" to Sentinel.Delete)
+        ItemPayloads.edit(ItemField.entries, fields) shouldBe
+            mapOf("name" to "Dune", "releaseYear" to 1965, "reReleaseYear" to Sentinel.Delete)
+        ItemPayloads.edit(emptyList(), fields) shouldBe emptyMap()
+        ItemField.Name.key shouldBe "name"
+        ItemField.ReleaseYear.key shouldBe "releaseYear"
+        ItemField.ReReleaseYear.key shouldBe "reReleaseYear"
+    }
+
+    @Test
+    fun `the list counts of a create, a tick, an untick and a delete batch`() {
+        val create = ItemBatch(ItemChange.Create("i", true), ItemWrite.Create, 1, 1)
+        ItemPayloads.counts(create, "i") shouldBe
+            mapOf(
+                "itemCount" to Sentinel.Increment(1),
+                "haveCount" to Sentinel.Increment(1),
+                "countedItem" to "i",
+                "updatedAt" to now,
+            )
+        val tick = ItemBatch(ItemChange.SetHave("i", true), ItemWrite.Update, 0, 1)
+        ItemPayloads.counts(tick, "i") shouldBe
+            mapOf("haveCount" to Sentinel.Increment(1), "countedItem" to "i", "updatedAt" to now)
+        val untick = ItemBatch(ItemChange.SetHave("i", false), ItemWrite.Update, 0, -1)
+        ItemPayloads.counts(untick, "i") shouldBe
+            mapOf("haveCount" to Sentinel.Increment(-1), "countedItem" to "i", "updatedAt" to now)
+        val delete = ItemBatch(ItemChange.Delete("i"), ItemWrite.Delete, -1, 0)
+        ItemPayloads.counts(delete, "i") shouldBe
+            mapOf("itemCount" to Sentinel.Increment(-1), "countedItem" to "i", "updatedAt" to now)
     }
 }
