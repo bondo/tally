@@ -263,15 +263,14 @@ class CreateAccountViewModelTest {
 
     /** #1031: Sign out while the sign-up's last step is in flight must not leave the flag for the next sign-up. */
     @Test
-    fun aSignUpAnsweringAfterSignOutLeavesNoCheckYourEmailFlagAndKeepsTheFields() {
+    fun aSignUpAnsweringAfterSignOutLeavesNoCheckYourEmailFlagAndAnEmptyForm() {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val viewModel = filled()
         viewModel.createAccount()
         viewModel.checkYourEmailShown() // Sign out, before the sign-up answered
         dispatcher.scheduler.advanceUntilIdle()
-        viewModel.uiState.value shouldBe
-            CreateAccountUiState(name = "  Kim Larsen ", email = " kim@example.com ", password = "twelve chars!")
+        viewModel.uiState.value shouldBe CreateAccountUiState()
     }
 
     /** R1-01: a Create account tapped after Sign out is not ignored for the first sign-up and ends on the screen. */
