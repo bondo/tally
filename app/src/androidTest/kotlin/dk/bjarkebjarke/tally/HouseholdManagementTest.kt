@@ -147,6 +147,7 @@ class HouseholdManagementTest {
         ask(uidB, R.string.household_menu_remove)
         confirm()
         awaitNo(hasText(NAME_B))
+        awaitServerMembers(setOf(uidOf(emailA)))
         assertEquals(setOf(uidOf(emailA)), roles().keys)
         steps.backToLists()
         steps.signOutFromAccount()
@@ -371,6 +372,13 @@ class HouseholdManagementTest {
     }
 
     private fun uidOf(email: String): String = AuthEmulator.accounts(email).getJSONObject(0).getString("localId")
+
+    /**
+     * Waits until the server's member docs are [uids]. The members listener answers a local write at once, so the row
+     * is gone from the screen before the batch's commit has reached the server (#1077).
+     */
+    private fun awaitServerMembers(uids: Set<String>) =
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { roles().keys == uids }
 
     /** The server's member docs of the household as uid to role, read as an administrator. */
     private fun roles(): Map<String, String> {
