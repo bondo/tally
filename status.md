@@ -984,6 +984,5 @@ flowchart LR
 - **PR to merge** [#1084](https://github.com/bondo/tally/issues/1084): M6-05.1.2.2.1&#58; mypy --strict, step 2c (six modules)
 - **PR to merge** [#1086](https://github.com/bondo/tally/issues/1086): M2-65&#58; item edit sheet survives rotation and process death (2 of 2)
 - **PR to merge** [#1087](https://github.com/bondo/tally/issues/1087): M6-05.1.2.2.1&#58; mypy --strict, step 2c (six modules), test-first order
-- **PR to merge** [#1089](https://github.com/bondo/tally/issues/1089): tooling&#58; state issue pointer #1012 -&gt; #1088 (rotation)
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +5
