@@ -54,10 +54,13 @@ fun AppDriver.returnThroughRecents() {
  * settling after the kill), Home first closes whatever is open, so the next press cannot toggle Recents shut again.
  */
 private fun AppDriver.openRecents() {
-    repeat(OPEN_RECENTS_TRIES) {
+    repeat(OPEN_RECENTS_TRIES) { attempt ->
         device.pressRecentApps()
         if (device.wait(Until.hasObject(CARD), CARD_MS)) return
-        device.pressHome()
-        device.waitForIdle()
+        // Not after the last try: the failure message then shows the Recents screen that lacked the card (R2-01).
+        if (attempt < OPEN_RECENTS_TRIES - 1) {
+            device.pressHome()
+            device.waitForIdle()
+        }
     }
 }

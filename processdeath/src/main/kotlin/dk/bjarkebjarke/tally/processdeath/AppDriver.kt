@@ -8,6 +8,8 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dk.bjarkebjarke.tally.testing.android.PollClock
+import dk.bjarkebjarke.tally.testing.android.pollUntil
 
 /**
  * M2-64 (F13): drives the benchmark build of the app from this module's own process, so the app's process can die
@@ -48,6 +50,12 @@ class AppDriver {
         text: String,
     ) {
         tag(tag).text = text
+        // #1057: setting the text returns before the screen shows it; read the field again until it does.
+        val shown =
+            pollUntil(UI_MS, RealClock, { runCatching { device.findObject(By.res(tag))?.text?.length }.getOrNull() }) {
+                it == text.length
+            }
+        checkNotNull(shown) { "$tag did not show the ${text.length} typed characters within $UI_MS ms" }
     }
 
     /** The text of a field as the screen shows it; a password field shows bullets, one per character. */
@@ -90,3 +98,11 @@ internal fun UiDevice.screenSummary(): String =
             .take(SUMMARY_MAX)
 
 private const val SUMMARY_MAX = 1_500
+
+private object RealClock : PollClock {
+    override fun now() = System.currentTimeMillis()
+
+    override fun pause() = Thread.sleep(POLL_MS)
+
+    private const val POLL_MS = 250L
+}
