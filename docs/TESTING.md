@@ -206,6 +206,10 @@ section is the write side.
 **Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
 are checked-in fixtures. Every fixture at or above the floor runs against the current rules as the right actor (allow) and
 as the wrong actor (deny). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
+The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` (no payload is built at a call site; a JVM test scans for it) and listed in
+`WriteShapes`. A shape change makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
+fixture, `TALLY_WRITE_FIXTURE=compat-2 ./gradlew :core:data:testDebugUnitTest --rerun` (it writes the next compat-N file in `firebase/test/compat` from the builders), and keeps
+`compat-1.json` as it was. The path templates in `WriteShapes` are listed by hand, not read from the call sites.
 
 **`schemaVersion` policy: read-only** (owner decision 7578582042, from the options in PR #776). An app that meets a list
 whose `schemaVersion` is newer than it knows opens it read-only, with "Update the app to edit this list" and a Play link,

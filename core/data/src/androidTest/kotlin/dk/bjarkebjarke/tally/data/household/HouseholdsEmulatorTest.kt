@@ -59,6 +59,7 @@ import java.util.UUID
  */
 @RunWith(AndroidJUnit4::class)
 class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
+    // trace: M2-76
     @Test
     fun theCreatorIsTheOwnerAndOnlyMemberAndInvitesToTheHousehold() =
         emulatorTest {
