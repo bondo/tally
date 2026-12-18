@@ -4010,13 +4010,33 @@ notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md sec
 
 [[task]]
 id = "M2-43.4"
-title = "Startup measurement 3c-2: set P-RTT (emulator delay, then a delaying proxy, a delay check) and phone mode"
+title = "Startup measurement 3c-2: set P-RTT with the emulator delay, and the delay check"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-43.1"]
+notes = "Split from M2-43.1 for size (798 counted lines at its first push; M2-43.1 keeps sets P and O, base and head alternating, the table), then again at its own first push (916 counted lines: the full version is on the branch m2/startup-prtt-43-4-full): this row is the emulator delay, the delay check, the dropped reporting and the CLI; M2-43.5 adds the delaying proxy, M2-43.6 phone mode. On top of measure_pair, run_sets and markdown_table: set P-RTT: `adb emu network delay <ms>` (reset to none afterwards, also when the set fails); delay_took_effect: every APK's Fully drawn median in P-RTT grows over P's by at least the delay times its sequential reads (--sequential-reads, default 1), a set without figures is no proof; if the command fails or the delay did not reach the traffic, P-RTT is dropped with the reason in the JSON (`dropped`) and under the table, never kept (M2-43.5 puts the proxy before the drop), and the M2-44 run that finds it records that on #713 for M2-O3. P-RTT runs after the other sets, needs P in --sets and a positive --delay-ms. The table names the delay method. Tooling env (tests in ci.yml), owner merge. About 420 changed lines with tests"
+
+[[task]]
+id = "M2-43.5"
+title = "Startup measurement 3c-3: the delaying proxy as the second way for set P-RTT"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-43.1"]
-notes = "Split from M2-43.1 for size (798 counted lines at its first push; M2-43.1 keeps sets P and O, base and head alternating, the table). On top of measure_pair, run_sets and markdown_table: set P-RTT: first `adb emu network delay <ms>` (reset to none afterwards, also when the set fails); delay_took_effect: every APK's Fully drawn median in P-RTT grows over P's by at least the delay times its sequential reads, a set without figures is no proof; if the command fails or the delay did not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at), closed afterwards and closing the client when the upstream is unreachable; if neither delays the traffic P-RTT is dropped, with the reason in the JSON (`dropped`) and under the table, never kept, and the M2-44 run that finds it records that on #713 for M2-O3. The table names the delay method. Phone mode (--phone): the owner's phone over adb, no seeding, install or sign-in (signed in by hand), P and O only, label `phone`. CLI: P-RTT needs P in --sets, is refused with --phone, --delay-ms positive, proxy ports as a pair. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.1's fakes, negative cases. About 350 changed lines"
+depends_on = ["M2-43.4"]
+notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: DelayProxy, delaying_proxies, the CLI ports and their tests). When `adb emu network delay` fails or does not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay, chunks held until their arrival plus half, not one sleep after another) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at; both or neither, valid, distinct and not the suite's own ports), closed afterwards, also when the set fails, and closing the client when the upstream is unreachable; P-RTT is dropped only when neither way delays the traffic, the reason naming both. The proxy runs for P-RTT only, so M2-44 builds the P-RTT APK with the proxy ports. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.4's fakes and real loopback sockets for the proxy, negative cases. About 320 changed lines"
+
+[[task]]
+id = "M2-43.6"
+title = "Startup measurement 3c-4: phone mode for scripts/startup_measure.py"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-43.4"]
+notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: measure_phone, --phone and their tests). Phone mode (--phone): the owner's phone over adb, no seeding, install or sign-in (signed in by hand), P and O only (O with airplane mode, put back also on failure), label `phone` in the JSON and the table; refused with P-RTT, --apk and --base-apk. Known limit to state in the PR: no home-tag check, since the phone may run a build without test tags. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.1's fakes, negative cases. About 200 changed lines"
 
 [[task]]
 id = "M2-43.2"
@@ -4025,8 +4045,8 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-43.4"]
-notes = "Split from M2-43.1 for size (its notes allow it): M2-43.4 delays the suite traffic with `adb emu network delay`, then a delaying TCP proxy (--proxy-auth-port, --proxy-firestore-port), and drops P-RTT with the reason when neither reaches the traffic (delay_took_effect). This row adds the third try in scripts/startup_measure.py: `tc qdisc add dev lo root netem delay` limited to the suite ports on the runner's loopback (the ports the benchmark APK is pointed at through M2-42's properties), removed afterwards even when the set fails. Tooling env (tests in ci.yml), owner merge. Test first with a fake tc runner, negative cases: tc missing or refused (falls through to dropping P-RTT with the reason), qdisc removed after a failed set, the delay not reaching the traffic (dropped, never kept). About 150 changed lines"
+depends_on = ["M2-43.5"]
+notes = "Split from M2-43.1 for size (its notes allow it): M2-43.4 delays the suite traffic with `adb emu network delay`, M2-43.5 adds a delaying TCP proxy (--proxy-auth-port, --proxy-firestore-port), and P-RTT is dropped with the reason when neither reaches the traffic (delay_took_effect). This row adds the third try in scripts/startup_measure.py: `tc qdisc add dev lo root netem delay` limited to the suite ports on the runner's loopback (the ports the benchmark APK is pointed at through M2-42's properties), removed afterwards even when the set fails. Tooling env (tests in ci.yml), owner merge. Test first with a fake tc runner, negative cases: tc missing or refused (falls through to dropping P-RTT with the reason), qdisc removed after a failed set, the delay not reaching the traffic (dropped, never kept). About 150 changed lines"
 
 [[task]]
 id = "M2-44"
@@ -4035,7 +4055,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-depends_on = ["M2-43.1", "M2-43.4", "M2-43.2"]
+depends_on = ["M2-43.1", "M2-43.4", "M2-43.5", "M2-43.6", "M2-43.2"]
 notes = "#713, part 5 of 5 of the startup measurement (owner decision 7517172417 on #663: measure on a GitHub runner first; docs/milestones/M2.md section 6). A workflow change is a process file (.github/): tooling env (TALLY_TASK=tooling) and owner-only merge. Emulator choice (M2.md S2): reactivecircus/android-emulator-runner, pinned as in ci.yml's ui job, same image (API 34 google_apis x86_64, Play services as on a phone), same KVM step and the same `firebase emulators:exec --only auth,firestore --project demo-tally` wrapper; not a Gradle managed device. A new .github/workflows/startup.yml (not ci.yml, so ci.yml's frozen jobs and required checks stay as they are; not a required check), triggers: workflow_dispatch, push to main when app/, core/ or gradle/ change, and pull_request labelled measure:startup (the orchestrator creates the label). It builds :app:assembleBenchmark for the head and, on a pull request, for the merge base with main, and runs M2-43's script (with M2-43.1) on both in one emulator (runs alternate), so a fix PR gets before and after from one run. permissions: contents: read; no secrets. Figures: the job summary table and an uploaded artifact (startup-figures: JSON, the table, traces; 30 days); no PR comment (that needs a write token). Test first: a check script in the style of scripts/check_ui_emulators.py (job shape, pinned actions, image, permissions, triggers) with negative cases, in verify.sh and CI. Its own merge touches no app/, core/ or gradle/ path, so it starts no run: after the owner merges, the orchestrator runs workflow_dispatch on main and posts the job summary table and the run link on #713 as the before figures, then sets this row done (no startup fix starts before that, 7517172417). About 250 changed lines"
 
 [[task]]
