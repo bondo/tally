@@ -2882,8 +2882,8 @@ class DelegatedDecisionsTests(unittest.TestCase):
 
     def test_review_md_names_the_approver_scope_not_only_tooling(self):
         self.assertIn("review-approver-record", self.doc_replace(
-            "REVIEW.md", "for PRs in the approver's scope (`docs/ORCHESTRATION.md` §1.1), the approver's record",
-            "for tooling, build, CI and gate PRs, the approver's record"))
+            "REVIEW.md", "the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1)",
+            "the owner's own for tooling, build, CI and gate PRs)"))
 
     # The approver prompt.
     def test_each_approver_clause_is_pinned(self):
@@ -3004,8 +3004,8 @@ class PrReviewRound1Tests(unittest.TestCase):
     def test_the_approver_record_is_named_where_owner_only_prs_wait_for_the_owner(self):
         for path, rule in (("REVIEW.md", "review-approver-record"), ("docs/PLAN.md", "plan-approver-record")):
             norm = prompt_rules.normalize(self.doc(path))
-            self.assertIn("the approver's record", norm, path)
-            self.assertIn(rule, self.doc_swap(path, "the approver's record", "nothing"))
+            self.assertIn("the approver's `batch approval:` record", norm, path)
+            self.assertIn(rule, self.doc_swap(path, "the approver's `batch approval:` record", "nothing"))
 
     # R1-04: one scope rule in both texts.
     def test_the_approver_scope_is_that_of_section_7_5_and_matches_merge_ready(self):

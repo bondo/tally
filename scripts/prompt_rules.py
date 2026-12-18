@@ -1820,7 +1820,7 @@ RULES = (
             r"merge order \(#15 comment 7005414860\): merge " + ORDER_TAIL,
             r"you update a pr's branch yourself with `scripts/update-branch\.sh <n> <expected head sha>` \(owner decision, #15 comment 7008033864\)",
         ),
-        "the orchestrator merges general PRs under the standing authorization and owner-only PRs from the owner's batch approval (D1-D3 of #229)",
+        "the orchestrator merges general PRs under the standing authorization and owner-only PRs from the approver's batch approval (D1-D3 of #229)",
         forbidden=_STALE_MERGE_AGENT,
     ),
     Rule(
@@ -2371,7 +2371,7 @@ DOC_RULES = (
             r"deferrals are re-checked when the approver approves an owner-only pr",
         ),
         "FOLLOW-UPS 4: `accepted:` is the signal to mark the PR READY for the orchestrator's merge, "
-        "and the owner re-checks deferrals when approving an owner-only PR (R2-01 of #262)",
+        "and the approver re-checks deferrals when approving an owner-only PR (R2-01 of #262)",
         forbidden=(r"owner's signal to merge", r"re-checked by the owner at merge time"),
     ),
     DocRule(
@@ -2859,14 +2859,22 @@ DOC_RULES = (
     ),
     DocRule(
         "review-approver-record", "REVIEW.md",
-        (r"an owner-only pr waits for the owner's approval or, for prs in the approver's scope \(`docs/orchestration\.md` §1\.1\), the approver's record",),
-        "REVIEW.md Loop and cap item 3: an owner-only PR waits for the owner or, for PRs in the approver's scope (ORCHESTRATION 1.1), the approver's record",
+        (r"an owner-only pr waits for the approver's `batch approval:` record \(the owner's own only for the owner-retained list, "
+         r"`docs/orchestration\.md` §1\.1\)",),
+        "REVIEW.md Loop and cap item 3: an owner-only PR waits for the approver's record, the owner's own only for the owner-retained list "
+        "(ORCHESTRATION 1.1; 7379631488 item 2; M1-40.1)",
+        forbidden=(r"an owner-only pr waits for the owner's approval",),
     ),
     DocRule(
         "plan-approver-record", "docs/PLAN.md",
-        (r"an owner-only pr waits for the owner's approval or the approver's record",
-         r"or an owner-only pr waits for the owner or the approver's record"),
-        "PLAN section 6: an owner-only PR waits for the owner or the approver's record (#15 comment 7075812943)",
+        (r"an owner-only pr waits for the approver's `batch approval:` record \(the owner's own only for the owner-retained list, "
+         r"`docs/orchestration\.md` §1\.1, §7\.5\) \|",
+         r"or an owner-only pr waits for the approver's `batch approval:` record \(the owner's own only for the owner-retained list, "
+         r"`docs/orchestration\.md` §1\.1, §7\.5\)"),
+        "PLAN section 6: an owner-only PR waits for the approver's record, the owner's own only for the owner-retained list "
+        "(#15 comment 7075812943; 7379631488 item 2; M1-40.1)",
+        forbidden=(r"an owner-only pr waits for the owner or the approver's record",
+                   r"an owner-only pr waits for the owner's approval or the approver's record"),
     ),
     DocRule(
         "plan-escalation-final", "docs/PLAN.md",
