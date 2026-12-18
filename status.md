@@ -284,7 +284,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-195 | Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName | done | M1-39.4, M1-123 | implementer |  |
 | M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
 | M1-40.1 | M1-FU batch&#58; owner-merge and approval wording in process docs (#563, #564, #567, #568) | done | none | implementer |  |
-| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, handoff, protected-path lists, check-in (#442, #561… | ready | M1-40.1 | implementer |  |
+| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, handoff, protected-path lists, check-in (#442, #561… | in progress | M1-40.1 | implementer | [#1091](https://github.com/bondo/tally/issues/1091) |
 | M1-41 | check_gradle_repos.py&#58; dotted repositories.google(), raw strings and nested templates (issues 226… | done | M1-01 | implementer |  |
 | M1-41.1 | Follow-up batch&#58; check_gradle_repos.py gaps (#226, #227, #271, #272) | done | none | implementer | [#633](https://github.com/bondo/tally/issues/633) |
 | M1-42 | guards check 2c&#58; actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174) | done | M1-01 | implementer | [#321](https://github.com/bondo/tally/issues/321) |
@@ -458,7 +458,7 @@ flowchart LR
     n2["M1-35.2.1 Household data: a plain member's self… (in progress)"]:::progress
     n3["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
     n4["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
-    n5["M1-40.2 M1-FU batch: process text: pacing, wa… (ready)"]:::ready
+    n5["M1-40.2 M1-FU batch: process text: pacing, wa… (in progress)"]:::progress
     n6["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n7["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (in progress)"]:::progress
     n8["M1-138 Java API level check: also look up clas… (parked)"]:::parked
@@ -615,7 +615,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.1 | Compat 1, part 1a&#58; users and households write payloads as pure builders | done | M2-20.4.1 | implementer |  |
 | M2-76.2 | Compat 1, part 1b&#58; list and item write payloads as pure builders | done | M2-76.1 | implementer |  |
 | M2-76.3 | Compat 1, part 2a&#58; the write-shape fixture reader, diff and renderer | done | M2-76.2 | implementer |  |
-| M2-76.4 | Compat 1, part 2b&#58; the real write-shape catalog, compat-1 and the scan of every call site | ready | M2-76.3 | implementer |  |
+| M2-76.4 | Compat 1, part 2b&#58; the real write-shape catalog, compat-1 and the scan of every call site | in progress | M2-76.3 | implementer | [#1090](https://github.com/bondo/tally/issues/1090) |
 | M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | blocked | M2-76 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
@@ -694,7 +694,7 @@ flowchart LR
     n17["M2-74 Status page: donut graphs of story, ris… (ready)"]:::ready
     n18["M2-75 Pairwise golden set: English dark at 2… (in progress)"]:::progress
     n19["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
-    n20["M2-76.4 Compat 1, part 2b: the real write-sha… (ready)"]:::ready
+    n20["M2-76.4 Compat 1, part 2b: the real write-sha… (in progress)"]:::progress
     n21["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
     n22["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
     n23["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
@@ -978,7 +978,12 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1080](https://github.com/bondo/tally/issues/1080): M2-43.4&#58; startup measurement 3c-2&#58; set P-RTT with the emulator delay, and the delay check
+- **PR to merge** [#1081](https://github.com/bondo/tally/issues/1081): M2-103&#58; the flow harness waits for the sign-out clear before the next test (#1074)
 - **PR to merge** [#1082](https://github.com/bondo/tally/issues/1082): M2-72&#58; REVIEW.md test-strategy item, a CLAUDE.md line and the role prompts
+- **PR to merge** [#1083](https://github.com/bondo/tally/issues/1083): M6-05.1.1.1.1.1.1&#58; ruff format, chunk 5 (issue 40)
 - **PR to merge** [#1084](https://github.com/bondo/tally/issues/1084): M6-05.1.2.2.1&#58; mypy --strict, step 2c (six modules)
+- **PR to merge** [#1086](https://github.com/bondo/tally/issues/1086): M2-65&#58; item edit sheet survives rotation and process death (2 of 2)
+- **PR to merge** [#1087](https://github.com/bondo/tally/issues/1087): M6-05.1.2.2.1&#58; mypy --strict, step 2c (six modules), test-first order
+- **PR to merge** [#1089](https://github.com/bondo/tally/issues/1089): tooling&#58; state issue pointer #1012 -&gt; #1088 (rotation)
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +5
