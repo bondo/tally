@@ -3832,7 +3832,7 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-56"
 title = "Device coverage 2: household management on the emulator (remove member and its notice, leave, transfer ownership, delete household and its notice)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-51"]
@@ -4176,7 +4176,47 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.4.1"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines"
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.4 (orchestrator decision on #159, 2026-12-18): the PR would count about 1650 lines. This row is done when M2-76.4 merges."
+
+[[task]]
+id = "M2-76.1"
+title = "Compat 1, part 1a: users and households write payloads as pure builders"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-20.4.1"]
+notes = "Split of M2-76 (#159). A pure refactor, no behaviour change: the users doc, household, member, invite and removed-marker payloads move into shape/Payloads.kt (UserPayloads, HouseholdPayloads, Sentinel, toFirestore) with their call sites and a unit test of each builder. No fixture and no scan yet. About 300 changed lines"
+
+[[task]]
+id = "M2-76.2"
+title = "Compat 1, part 1b: list and item write payloads as pure builders"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-76.1"]
+notes = "Split of M2-76 (#159). The same refactor for lists and items (ListPayloads, ItemPayloads, NewItem) with their call sites and unit tests. No fixture and no scan yet. About 320 changed lines"
+
+[[task]]
+id = "M2-76.3"
+title = "Compat 1, part 2a: the write-shape fixture reader, diff and renderer"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-76.2"]
+notes = "Split of M2-76 (#159). The shape model (WriteShape, Method), the fixture reader, the diff naming write and field, and the Prettier-layout renderer, tested with an in-test catalog and the negative cases of M2-76 (renamed, dropped, new field, changed type, a newer fixture). About 360 changed lines"
+
+[[task]]
+id = "M2-76.4"
+title = "Compat 1, part 2b: the real write-shape catalog, compat-1 and the scan of every call site"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-76.3"]
+notes = "Split of M2-76 (#159). WriteShapes catalog, firebase/test/compat/compat-1.json (generated, about 490 lines; big-pr by the orchestrator), the test that the builders equal the newest fixture, the scan that no payload is built at a call site, the trace: M2-76 tags on the emulator tests, the TESTING.md note. Sets M2-76 done. About 930 changed lines"
 
 [[task]]
 id = "M2-77"
@@ -5233,6 +5273,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+[[task]]
+id = "M2-100"
+title = "Fix the flaky CreateAccountSurvivalTest StaleObjectException in returnThroughRecents (#1052)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-64"]
+notes = "Issue #1052, owner decision 7797500111: flaky tests get a fix task first, outside the M2 and pacing caps. The Recents card was a UiObject2 held while the screen settled; it is now found again through actOnFresh (core/testing-android, JVM-tested with a fake that goes stale) and never held across the app switch; openRecents presses Home and Recents again (3 tries) when no card shows; #1057: a typed field is read again until it shows the typed characters (pollUntil), not once. Normal env"
+
 [[task]]
 id = "M1-250"
 title = "Tooling: state_body.py apply keeps existing claims: a list edit that drops items is refused unless the row says replace: true"
