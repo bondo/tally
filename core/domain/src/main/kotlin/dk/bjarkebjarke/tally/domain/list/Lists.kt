@@ -22,7 +22,11 @@ data class TallyList(
     val itemCount: Int,
     val haveCount: Int,
     val deleting: Boolean = false,
-)
+    val schemaVersion: Long? = null,
+) {
+    /** False when the stored [schemaVersion] is newer than this app knows (M2-80). */
+    val editable: Boolean get() = ListSchema.editable(schemaVersion)
+}
 
 /**
  * An item as `lists/{lid}/items/{iid}` stores it. The years are set only on a [ListKind.COLLECTION] list, each
