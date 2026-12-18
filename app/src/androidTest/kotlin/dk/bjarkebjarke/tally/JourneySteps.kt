@@ -178,10 +178,12 @@ class JourneySteps(
     /** Every Compose root's semantics tree (the sheet is a dialog, so a second root), unmerged, as text. */
     fun semanticsTree(): String =
         compose
-            .onAllNodes(isRoot())
+            .onAllNodes(isRoot(), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .indices
-            .joinToString("\n--- next root ---\n") { compose.onAllNodes(isRoot())[it].printToString(PRINT_DEPTH) }
+            .joinToString("\n--- next root ---\n") {
+                compose.onAllNodes(isRoot(), useUnmergedTree = true)[it].printToString(PRINT_DEPTH)
+            }
 
     /** ITEM-04: ticks the item's I have it box on the open list. */
     fun tickHave(name: String) {

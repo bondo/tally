@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -69,7 +70,7 @@ class AddTwoItemsTest {
         steps.tickHave(first)
         steps.addItem(second)
         assertBoth()
-        steps.haveBox(first)
+        steps.haveBox(first).assertIsOn()
         checkScreen()
     }
 
