@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 import java.time.Year
 import java.time.ZoneOffset
 
-// trace: M2-79
+// trace: M2-79.1
 
 /**
  * M2-79 (docs/TESTING.md section 10, V4) on the emulators: Ann queues writes offline on her list shared with her
@@ -90,6 +90,32 @@ class QueuedWritesRulesEmulatorTest {
                 }
             }
             on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    // R1-01: a later tick of the item does not supersede the rename; the rename is still told of.
+    @Test
+    fun aRenameSavedWithATickIsToldOfWhileTheTickLands() =
+        onSharedList { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG_NAME), true))
+            online { classified(DeniedWrite.Rejected, DeniedWrite.Rejected) }
+            assertEquals(listOf(ItemDenial(listId, milk.id, DeniedWrite.Rejected)), told.value)
+            val server = on.read("lists/$listId/items/${milk.id}")
+            assertEquals(listOf<Any?>("Milk", true), listOf(server.getString("name"), server.getBoolean("have")))
+            assertCopyEqualsServer(listId)
+            on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    // S1-01: a rename this phone renamed again since is not resent over the later name, nor told of.
+    @Test
+    fun aRenameRenamedAgainSinceIsNotResentOverTheLaterName() =
+        onSharedList { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG_NAME), false))
+            assertEquals(ItemSave.Saved, items.save(listId, milk.copy(name = LONG_NAME), ItemFields("Oat milk"), true))
+            online { classified(DeniedWrite.Superseded) }
+            assertEquals(emptyList<ItemDenial>(), told.value)
+            val server = on.read("lists/$listId/items/${milk.id}")
+            assertEquals(listOf<Any?>("Oat milk", true), listOf(server.getString("name"), server.getBoolean("have")))
+            assertCopyEqualsServer(listId)
         }
 
     @Test

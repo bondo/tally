@@ -178,7 +178,7 @@ internal class ItemCommits(
         quiet: Boolean,
     ): DeniedWrite {
         val itemId = sent.batch.change.itemId
-        val kind = CountedWrites.classify(sent.batch, server, record.later(sent.listId, itemId, sent.number))
+        val kind = CountedWrites.classify(sent.batch, server, record.after(sent.listId, itemId, sent.number))
         val resent =
             when (CountedWrites.after(kind, sent.sends)) {
                 AfterDenial.Drop -> {

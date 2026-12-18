@@ -163,6 +163,36 @@ class ChangeRecord {
         itemId: String,
         number: Long,
     ): ItemChange? = last[listId to itemId]?.takeIf { it.first > number }?.second
+
+    /** This client's changes of [itemId] on [listId] noted after the change numbered [number]. */
+    @Synchronized
+    fun after(
+        listId: String,
+        itemId: String,
+        number: Long,
+    ): LaterChanges = LaterChanges.of(later(listId, itemId, number))
+}
+
+/**
+ * This client's changes of an item after one of its changes ([ChangeRecord.after]): the [last] of them, and whether
+ * one ticked or unticked it ([have]), which fields one edited ([fields]) and whether one deleted it ([deleted]).
+ */
+data class LaterChanges(
+    val last: ItemChange?,
+    val have: Boolean = false,
+    val fields: Set<ItemField> = emptySet(),
+    val deleted: Boolean = false,
+) {
+    companion object {
+        /** [change] alone after it; nothing for null. */
+        fun of(change: ItemChange?) =
+            LaterChanges(
+                change,
+                change is ItemChange.SetHave,
+                (change as? ItemChange.Edit)?.fields.orEmpty(),
+                change is ItemChange.Delete,
+            )
+    }
 }
 
 /** Pure planning and classification of counted item writes (M2.md L2, L8; #207). */
@@ -251,13 +281,19 @@ object CountedWrites {
     fun classify(
         batch: ItemBatch,
         server: ServerView,
-        later: ItemChange?,
+        later: LaterChanges,
     ): DeniedWrite {
         if (server !is ServerView.Readable) return AccessLost
         val kind = byCounts(batch, server)
-        val superseded = later != null && (batch.write != ItemWrite.Create || later is ItemChange.Delete)
+        val superseded = later.last != null && (batch.write != ItemWrite.Create || later.last is ItemChange.Delete)
         return if (superseded && kind != ListFull) Superseded else kind
     }
+
+    /** M2-79.1: what of a [Rejected] [change] is resent: an edit less the fields this client edited again ([later]). */
+    fun unrestated(
+        change: ItemChange,
+        later: LaterChanges,
+    ): ItemChange = if (change is ItemChange.Edit) change.copy(fields = change.fields - later.fields) else change
 
     private fun byCounts(
         batch: ItemBatch,
