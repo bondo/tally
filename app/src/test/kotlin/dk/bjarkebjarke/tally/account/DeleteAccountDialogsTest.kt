@@ -142,7 +142,7 @@ class DeleteAccountDialogsTest {
                 DeleteAccountError.SignInAgain to "For your safety, sign in again, then delete your account.",
                 DeleteAccountError.TooManyAttempts to "Too many attempts, try again later",
                 DeleteAccountError.SecondFactorExpired to
-                    "The code step ended before your account was deleted. Enter your password and try again.",
+                    "Two-step verification was not finished, so the deletion did not go on. Try again.",
             )
         texts.keys shouldBe DeleteAccountError.entries.toSet()
         var error by mutableStateOf(DeleteAccountError.NeedsConnection)

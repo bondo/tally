@@ -136,6 +136,27 @@ class ChangePasswordViewModelTest {
     }
 
     @Test
+    fun withNoCodeStepTheCodeCallsChangeNothingAndAskNothing() {
+        val viewModel = viewModel()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorExpired()
+        authentication.steps shouldBe emptyList()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW)
+    }
+
+    @Test
+    fun theCodeIsAcceptedOnce() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        authentication.updatePasswordAnswer = PasswordAnswer.NoConnection
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorDone()
+        authentication.steps shouldBe listOf("reauthenticate", "updatePassword")
+    }
+
+    @Test
     fun anEmptyCurrentPasswordIsWrongAndAsksNothing() {
         val viewModel = viewModel(current = "")
         viewModel.changePassword()

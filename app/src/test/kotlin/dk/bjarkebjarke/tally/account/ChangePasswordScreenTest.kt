@@ -280,7 +280,7 @@ class ChangePasswordScreenTest {
     fun expiredCodeShowsItsLine() =
         assertError(
             ChangePasswordError.SecondFactorExpired,
-            "The code step ended before the password was changed. Enter your current password and try again.",
+            "Two-step verification was not finished, so your password was not changed. Try again.",
         )
 
     @Test
@@ -288,7 +288,7 @@ class ChangePasswordScreenTest {
     fun expiredCodeInDanish() =
         assertError(
             ChangePasswordError.SecondFactorExpired,
-            "Kodetrinnet sluttede, før adgangskoden blev ændret. Skriv din nuværende adgangskode og prøv igen.",
+            "Totrinsbekræftelsen blev ikke afsluttet, så din adgangskode blev ikke ændret. Prøv igen.",
         )
 
     @Test

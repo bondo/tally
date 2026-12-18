@@ -319,6 +319,46 @@ class DeleteAccountViewModelTest {
     }
 
     @Test
+    fun withNoCodeStepTheCodeCallsChangeNothingAndRunNothing() {
+        val viewModel = viewModel()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorExpired()
+        viewModel.state() shouldBe DeleteAccountUiState()
+        server.steps shouldBe emptyList()
+        passwords.steps shouldBe emptyList()
+        marker.saved shouldBe null
+    }
+
+    @Test
+    fun theCodeIsAcceptedOnceAndAnExpiryWhileTheRunGoesOnChangesNothing() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        server.gate = CompletableDeferred()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorExpired()
+        server.steps shouldBe listOf("deleteUserDoc")
+        viewModel.state().busy shouldBe true
+        viewModel.state().error shouldBe null
+        server.gate?.complete(Unit)
+    }
+
+    @Test
+    fun aDismissedDialogForgetsTheCodeStep() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.cancel()
+        viewModel.secondFactorDone()
+        server.steps shouldBe emptyList()
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
     fun editingThePasswordClearsItsError() {
         passwords.reauthenticateAnswer = PasswordAnswer.Refused
         val viewModel = viewModel().atPasswordPrompt()
