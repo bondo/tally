@@ -10,6 +10,42 @@ import dk.bjarkebjarke.tally.domain.household.InviteResult
 import dk.bjarkebjarke.tally.domain.household.Invites
 import kotlinx.coroutines.tasks.await
 
+/** The household's invite window as the server holds it: the count and the window's start (epoch millis). */
+internal data class InviteWindow(
+    val invitesInWindow: Long?,
+    val startMs: Long?,
+)
+
+/** How a commit of [InviteWire] ended: not by throwing, so that the decisions can be tested off the device. */
+internal sealed interface Committed {
+    data object Done : Committed
+
+    /** The rules said no: nothing was written. */
+    data object Denied : Committed
+
+    /** Any other failure: the server may or may not have taken the batch. */
+    data class Failed(
+        val cause: Exception,
+    ) : Committed
+}
+
+/** What [FirestoreInviteCount] needs from Firestore, apart from it so the decisions can be tested (#1051). */
+internal interface InviteWire {
+    /** The invite and the household count update in one batch. */
+    suspend fun commit(
+        householdId: String,
+        code: String,
+        invite: Map<String, Any?>,
+        opensWindow: Boolean,
+    ): Committed
+
+    /** Whether the server holds the invite [code]; null when that could not be read. */
+    suspend fun written(code: String): Boolean?
+
+    /** The household doc's invite window, read from the server; a failure throws [FirebaseFirestoreException]. */
+    suspend fun window(householdId: String): InviteWindow
+}
+
 /**
  * The invite and the household update that counts it in one batch (PLAN 3.1 Create invite, the invite cap, M2-15): a
  * new window at the server's time or +1, as [Invites.opensWindow] guessed; a denied guess is tried once with the other
@@ -17,9 +53,11 @@ import kotlinx.coroutines.tasks.await
  * (M2-15.2).
  */
 internal class FirestoreInviteCount(
-    private val session: FirestoreSession,
+    private val wire: InviteWire,
     private val clock: () -> Long,
 ) {
+    constructor(session: FirestoreSession, clock: () -> Long) : this(FirestoreInviteWire(session), clock)
+
     /** The made invite, the limit state or a failure; a failure other than a denial throws. */
     suspend fun write(
         householdId: String,
@@ -27,12 +65,9 @@ internal class FirestoreInviteCount(
         invite: Map<String, Any?>,
         opensWindow: Boolean,
     ): InviteResult =
-        try {
-            batch(householdId, code, invite, opensWindow)
-            InviteResult.Created(code)
-        } catch (denied: FirebaseFirestoreException) {
-            if (denied.code != PERMISSION_DENIED) throw denied
-            otherShape(householdId, code, invite, !opensWindow)
+        when (val first = commit(householdId, code, invite, opensWindow)) {
+            Committed.Denied -> otherShape(householdId, code, invite, !opensWindow)
+            else -> first.result(code)
         }
 
     private suspend fun otherShape(
@@ -41,40 +76,66 @@ internal class FirestoreInviteCount(
         invite: Map<String, Any?>,
         opensWindow: Boolean,
     ): InviteResult =
-        try {
-            batch(householdId, code, invite, opensWindow)
-            InviteResult.Created(code)
-        } catch (denied: FirebaseFirestoreException) {
-            if (denied.code != PERMISSION_DENIED) throw denied
-            limitOrFailed(householdId)
+        when (val second = commit(householdId, code, invite, opensWindow)) {
+            Committed.Denied -> limitOrFailed(householdId)
+            else -> second.result(code)
         }
 
-    private suspend fun limitOrFailed(householdId: String): InviteResult {
-        val household = started { session.firestore().document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
-        val resetsAt =
-            Invites.limitResetsAt(
-                household.getLong(INVITES_IN_WINDOW),
-                household.getTimestamp(INVITE_WINDOW)?.toDate()?.time,
-                clock(),
-            )
-        return if (resetsAt == null) InviteResult.Failed else InviteResult.LimitReached(resetsAt)
-    }
-
-    private suspend fun batch(
+    private suspend fun commit(
         householdId: String,
         code: String,
         invite: Map<String, Any?>,
         opensWindow: Boolean,
-    ) {
+    ): Committed = wire.commit(householdId, code, invite, opensWindow)
+
+    /** Created when the commit was, else the failure thrown. */
+    private fun Committed.result(code: String): InviteResult =
+        when (this) {
+            Committed.Done -> InviteResult.Created(code)
+            is Committed.Failed -> throw cause
+            Committed.Denied -> error("a denial has no result")
+        }
+
+    private suspend fun limitOrFailed(householdId: String): InviteResult {
+        val window = wire.window(householdId)
+        val resetsAt = Invites.limitResetsAt(window.invitesInWindow, window.startMs, clock())
+        return if (resetsAt == null) InviteResult.Failed else InviteResult.LimitReached(resetsAt)
+    }
+}
+
+/** [InviteWire] over the session's Firestore instance, asked at every use. */
+internal class FirestoreInviteWire(
+    private val session: FirestoreSession,
+) : InviteWire {
+    override suspend fun commit(
+        householdId: String,
+        code: String,
+        invite: Map<String, Any?>,
+        opensWindow: Boolean,
+    ): Committed {
         val db = session.firestore()
-        started {
-            db
-                .batch()
-                .set(db.document("$INVITES/$code"), invite.toFirestore())
-                .update(
-                    db.document("$HOUSEHOLDS/$householdId"),
-                    HouseholdPayloads.inviteCount(code, opensWindow).toFirestore(),
-                ).commit()
-        }.await()
+        return try {
+            started {
+                db
+                    .batch()
+                    .set(db.document("$INVITES/$code"), invite.toFirestore())
+                    .update(
+                        db.document("$HOUSEHOLDS/$householdId"),
+                        HouseholdPayloads.inviteCount(code, opensWindow).toFirestore(),
+                    ).commit()
+            }.await()
+            Committed.Done
+        } catch (failed: FirebaseFirestoreException) {
+            if (failed.code == PERMISSION_DENIED) Committed.Denied else Committed.Failed(failed)
+        }
+    }
+
+    override suspend fun written(code: String): Boolean? =
+        runCatching { started { session.firestore().document("$INVITES/$code").get(Source.SERVER) }.await().exists() }
+            .getOrElse { if (it is FirebaseFirestoreException) null else throw it }
+
+    override suspend fun window(householdId: String): InviteWindow {
+        val household = started { session.firestore().document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+        return InviteWindow(household.getLong(INVITES_IN_WINDOW), household.getTimestamp(INVITE_WINDOW)?.toDate()?.time)
     }
 }
