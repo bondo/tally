@@ -585,7 +585,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | done | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
 | M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | blocked | M2-44, M2-31 | implementer |  |
 | M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | done | M2-50, M2-50.4, M2-50.2 | implementer |  |
-| M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | in progress | M2-64, M2-30.1, M2-32 | implementer | [#1071](https://github.com/bondo/tally/issues/1071) |
+| M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | ready | M2-64, M2-30.1, M2-32 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | done | M2-31, M2-50.3 | implementer |  |
 | M2-37 | Privacy text en/da and the stories wording after the M2 decisions (docs) | done | M2-O1, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-28 | implementer |  |
 | M2-41 | Startup measurement 1&#58; report fully drawn when the start root is Ready, and trace sections for … | done | none | implementer |  |
@@ -680,7 +680,7 @@ flowchart LR
     n5["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
     n6["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n7["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n8["M2-65 Process death and rotation 2: create li… (in progress)"]:::progress
+    n8["M2-65 Process death and rotation 2: create li… (ready)"]:::ready
     n9["M2-43.4 Startup measurement 3c-2: set P-RTT (… (in progress)"]:::progress
     n10["M2-43.2 Startup measurement 3d: netem on the… (blocked)"]:::blocked
     n11["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
@@ -862,7 +862,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
 | M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | done | M6-05.1.2 | implementer |  |
 | M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | done | M6-05.1.2.1 | implementer |  |
-| M6-05.1.2.2.1 | mypy --strict, step 2c&#58; the next six modules, one per-module section each (issue 40; about 130 e… | ready | M6-05.1.2.2 | implementer |  |
+| M6-05.1.2.2.1 | mypy --strict, step 2c&#58; the next six modules, one per-module section each (issue 40; about 130 e… | in progress | M6-05.1.2.2 | implementer | [#1084](https://github.com/bondo/tally/issues/1084) |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | ready | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | blocked | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
@@ -879,7 +879,7 @@ flowchart LR
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n4["M6-05.1.2.2.1 mypy --strict, step 2c: the next six … (ready)"]:::ready
+    n4["M6-05.1.2.2.1 mypy --strict, step 2c: the next six … (in progress)"]:::progress
     n5["M6-05.1.2.2.2 guards.sh: a line whose only change is… (ready)"]:::ready
     n6["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (blocked)"]:::blocked
     n7["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -982,6 +982,5 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1068](https://github.com/bondo/tally/issues/1068): M2-73&#58; coverage model computed from repository data
-- **PR to merge** [#1071](https://github.com/bondo/tally/issues/1071): M2-65&#58; create list survives rotation and process death (1 of 2)
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +5
