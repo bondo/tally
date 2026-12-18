@@ -8,8 +8,10 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
 import dk.bjarkebjarke.tally.testing.android.pollUntil
+import dk.bjarkebjarke.tally.testing.android.summarizeLabels
 
 /**
  * M2-64 (F13): drives the benchmark build of the app from this module's own process, so the app's process can die
@@ -90,14 +92,20 @@ internal fun UiDevice.windowSummary(): String =
         .joinToString("; ") { "${it.resourceName}=${it.text}" }
         .ifEmpty { "nothing of ${AppDriver.PACKAGE}" }
 
-/** What is on top, for a failure message: the foreground package and its nodes (resource id, description, text). */
+/**
+ * What is on top, for a failure message: the foreground package, then the labels it shows (#1061: short, because
+ * `scripts/failing_tests.py` keeps 300 characters of a line, and the earlier resource-id list never got that far).
+ */
 internal fun UiDevice.screenSummary(): String =
     "$currentPackageName: " +
-        findObjects(By.pkg(currentPackageName))
-            .joinToString("; ") { "${it.resourceName}|${it.contentDescription}|${it.text}" }
-            .take(SUMMARY_MAX)
+        summarizeLabels(
+            findObjects(By.pkg(currentPackageName)).map { NodeLabel(it.contentDescription, it.text) },
+            SUMMARY_MAX,
+        )
 
-private const val SUMMARY_MAX = 1_500
+// failing_tests.py keeps 300 characters of a line; the line starts with 118 characters before the labels (the exception
+// name, "No Recents card for Tally; the device showed: ", the launcher package), so 170 leaves a margin (R1-01).
+private const val SUMMARY_MAX = 170
 
 internal object RealClock : PollClock {
     override fun now() = System.currentTimeMillis()

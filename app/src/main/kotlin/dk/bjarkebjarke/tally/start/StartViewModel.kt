@@ -89,6 +89,13 @@ class StartViewModel
         /** Wireframe 38 after the finish (OK or Go to household) was seen. */
         fun transferFirstSeen() = resume.transferFirstSeen()
 
+        /** The code screen for the start's finish of a deletion (AUTH-04.4): shown, accepted or expired. */
+        fun secondFactorShown() = resume.secondFactorShown()
+
+        fun secondFactorDone() = resume.secondFactorDone()
+
+        fun secondFactorExpired() = resume.secondFactorExpired()
+
         /**
          * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
          * self-heal's writes (the clear, then the copy's deletion) run in [externalScope], the application's, so
