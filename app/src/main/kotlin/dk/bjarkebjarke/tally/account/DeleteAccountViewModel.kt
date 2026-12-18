@@ -92,9 +92,9 @@ class DeleteAccountViewModel
             }
         }
 
-        /** Nothing waits for a code any more (AUTH-09.3): the deletion ends with its own message; nothing written. */
+        /** Nothing waits for a code any more, also after a restart (AUTH-09.3): its message shows; nothing written. */
         fun secondFactorExpired() {
-            if (!awaitingCode || state.value.busy) return
+            if (state.value.busy) return
             awaitingCode = false
             state.update { it.copy(error = DeleteAccountError.SecondFactorExpired) }
         }

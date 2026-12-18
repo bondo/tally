@@ -103,9 +103,12 @@ class ResumeDeletion
             scope?.launch { awaitingCode = state.applied(profiles, deleteAccount.afterCode(), submitted) }
         }
 
-        /** Nothing waits for a code any more (AUTH-09.3): its message shows and the prompt stays. */
+        /**
+         * Nothing waits for a code any more (AUTH-09.3): its message shows and the prompt stays. It writes nothing,
+         * so it needs no code step: after a restart the code screen can come back with none.
+         */
         fun secondFactorExpired() {
-            if (!awaitingCode || (state.value as? ResumeState.Blocked)?.ui?.busy != false) return
+            if ((state.value as? ResumeState.Blocked)?.ui?.busy != false) return
             awaitingCode = false
             state.change { it.copy(error = DeleteAccountError.SecondFactorExpired) }
         }

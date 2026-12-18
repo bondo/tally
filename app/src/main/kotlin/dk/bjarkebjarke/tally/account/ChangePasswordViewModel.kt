@@ -76,9 +76,9 @@ class ChangePasswordViewModel
             }
         }
 
-        /** Nothing waits for a code any more (AUTH-09.3): the change ends with its own message; the form stays. */
+        /** Nothing waits for a code any more, also after a restart (AUTH-09.3): its message shows; the form stays. */
         fun secondFactorExpired() {
-            if (!awaitingCode || state.value.busy) return
+            if (state.value.busy) return
             awaitingCode = false
             state.update { it.copy(error = ChangePasswordError.SecondFactorExpired) }
         }
