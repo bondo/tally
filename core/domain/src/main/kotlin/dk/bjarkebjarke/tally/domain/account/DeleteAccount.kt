@@ -99,6 +99,12 @@ class DeleteAccount(
         return if (saved) run(uid, marked) else ended(uid, Failed, wrote = false)
     }
 
+    /** Stub for the failing test (M2-49.3.4). */
+    suspend fun afterCode(): DeleteAccountRun {
+        marker.delete()
+        return DeleteAccountRun(Failed, wrote = false, resumes = false)
+    }
+
     /**
      * M1-32.4, at the start before the gates: the deletion of the signed-in user that the marker says may have
      * written, from where it stopped, without asking for the sign-in (when Firebase wants one, SignInAgain: the user

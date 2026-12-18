@@ -117,6 +117,12 @@ class PasswordAccount(
             }
         }
 
+    /** Stub for the failing test (M2-49.3.4). */
+    suspend fun changePasswordAfterCode(newPassword: String): ChangePasswordResult {
+        authentication.updatePassword(newPassword)
+        return ChangePasswordResult.Failed
+    }
+
     private suspend fun created(
         answer: PasswordAnswer,
         saveName: suspend () -> Unit,
