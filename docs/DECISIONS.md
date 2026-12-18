@@ -30,8 +30,9 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   7095943127 item 3.)
 * **PC4 Over the cap.** These start at once without a free slot: every ready M1 agent task (TO1), anything the owner
   asks directly to start (its PR adds its own task row), token-saving tasks, the state-rotation pointer PR, and short
-  unblocking jobs the orchestrator chooses (a conflict merge, a re-check, an approver), each with its reason in the
-  state body's `updated.after`. (7541568913 item 7, 7236959180, 7289099153, 7389447445 item 3.)
+  unblocking jobs the orchestrator chooses (a conflict merge, a re-check, an approver), and flaky-test fix tasks (MG8),
+  each with its reason in the state body's `updated.after`. (7541568913 item 7, 7236959180, 7289099153, 7389447445 item 3,
+  7797993108.)
 * **PC5 Usage limits.** A 5-hour warning or any reached limit blocks new sessions, a `seven_day` warning alone does
   not, and is no reason to hold back work (7812833302); whenever usage is near a limit the orchestrator keeps a self-bound wake a few minutes after `resetsAt`.
   (7064860659, 7402172642.)
@@ -78,6 +79,10 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   into ORCHESTRATION §1.1 and §7.5, the orchestrator and approver prompts, the card and `merge_ready.py`. Dependabot bumps keep the
   7412178313 item 2 note until the owner decides.
   (7680868799; widens 7412178313 item 2.)
+* **RA5 Test-only dependency.** A test-only dependency (`testImplementation` or `androidTestImplementation` with its
+  version-catalog and verification-metadata entries) added in the same commit as the first test that uses it counts as
+  test-first; until `approve_facts.py` accepts that shape, the approver applies this by hand. (7804682580, extending
+  7688187519.)
 
 ## Merges and CI
 
@@ -91,6 +96,20 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **MG4 Up to date off.** "Require branches to be up to date" stays off for good, update-branch runs only when
   `merge_ready.py` refuses for another reason, and no server-side update-branch is used while one starts no CI.
   (7541568913 item 4, 7368963250 item 1, 7355829200.)
+* **MG5 Subscriptions.** The orchestrator subscribes to a PR only when its merge has to wait (CI pending or a branch
+  update), not when `merge_ready.py` can merge it at once. It amends the subscription part of 7457791636 item 1 and
+  7289078829. (7730767085 item 2.)
+* **MG6 CI re-run.** After a triage reads the failure of a required check as a flake (for example emulator timeouts
+  unrelated to the diff), the orchestrator may re-run that check's failed jobs itself, once per head; a second failure on
+  the same head goes to the implementer as a real bug, failing test first. No empty commits. (7759872691 item 2.)
+* **MG7 Golden re-note.** After a head move by our own sessions (a main merge, update-branch, the pushed held goldens),
+  accident check (c) is not a stop-and-ask: a re-check round confirms the goldens are identical or judges any change, then
+  the orchestrator re-notes `golden-update` at the new head. A label without any note, or a head moved by someone else,
+  still stops and asks (ORCHESTRATION 7.6 item 2). (7759872691 item 3.)
+* **MG8 Flaky tests.** A flaky test seen in CI gets an issue (label `bug`) at once, naming the test and the jobs and
+  heads where it failed and passed on re-run; its fix task starts at the next spawn, first in order, one implementer per
+  flake, outside the M2 and pacing caps; the one re-run per head (MG6) may still unblock a PR but never replaces the fix.
+  (7797500111 items 1-3, confirmed by 7797993108.)
 
 ## Owner questions
 
@@ -124,4 +143,7 @@ rules (§7.2, `agents/roles.yaml`, REVIEW.md); deferrals (FOLLOW-UPS.md); implem
 orchestrator wakes, lease, subscriptions and lineage depth (§1.1, §5, the card); state issue shape, rotation trigger and
 pruning (§3, §5.4); the Google SDK terms acceptance; `golden-update` and `big-pr` labels (§1.1); parked tasks
 (`tasks.py`); the MO milestone (`docs/milestones/MO.md`); the CodeQL merge case (`merge_ready.py`); local verify skips
-(`ci_scope.py`). The full mapping is section 2.9 and section 3 of `docs/proposals/decision-cleanup.md`.
+(`ci_scope.py`); a compile stub in the failing-test commit counts as test-first (`approve_facts.py`, 7688187519 item 1);
+the dropped closing-keyword rule (7695898772 item 1: gone from the approver prompt and `approve_facts.py`); the slim state
+body, with no `expects` or `checked` rows (ORCHESTRATION §3, 7714596259); the Opus orchestrator (§1 table, 7795928328);
+the owner starting the successor at lineage depth 6 (§5.1 step 5, §9 F3, 7829945878 item 4; HO2). The full mapping is section 2.9 and section 3 of `docs/proposals/decision-cleanup.md`.
