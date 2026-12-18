@@ -81,3 +81,12 @@ internal fun UiDevice.windowSummary(): String =
     findObjects(By.pkg(AppDriver.PACKAGE))
         .joinToString("; ") { "${it.resourceName}=${it.text}" }
         .ifEmpty { "nothing of ${AppDriver.PACKAGE}" }
+
+/** What is on top, for a failure message: the foreground package and its nodes (resource id, description, text). */
+internal fun UiDevice.screenSummary(): String =
+    "$currentPackageName: " +
+        findObjects(By.pkg(currentPackageName))
+            .joinToString("; ") { "${it.resourceName}|${it.contentDescription}|${it.text}" }
+            .take(SUMMARY_MAX)
+
+private const val SUMMARY_MAX = 1_500
