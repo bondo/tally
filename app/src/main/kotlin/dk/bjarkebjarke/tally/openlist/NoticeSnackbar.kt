@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 
@@ -26,10 +27,25 @@ internal fun NoticeSnackbar(
 ) {
     val text =
         when (notice) {
-            is OpenListNotice.Removed -> stringResource(R.string.open_list_item_removed, notice.item.name)
-            OpenListNotice.ItemRemoved -> stringResource(R.string.open_list_item_gone)
-            OpenListNotice.ListFull -> stringResource(R.string.item_sheet_full)
-            is OpenListNotice.ChangesDropped, OpenListNotice.ListGone, null -> null
+            is OpenListNotice.Removed -> {
+                stringResource(R.string.open_list_item_removed, notice.item.name)
+            }
+
+            OpenListNotice.ItemRemoved -> {
+                stringResource(R.string.open_list_item_gone)
+            }
+
+            OpenListNotice.ListFull -> {
+                stringResource(R.string.item_sheet_full)
+            }
+
+            is OpenListNotice.ChangesDropped -> {
+                pluralStringResource(R.plurals.open_list_changes_dropped, notice.count, notice.count)
+            }
+
+            OpenListNotice.ListGone, null -> {
+                null
+            }
         }
     val undo = stringResource(R.string.open_list_undo)
     val undone by rememberUpdatedState(onUndo)

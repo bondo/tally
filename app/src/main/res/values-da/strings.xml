@@ -278,5 +278,9 @@
     <string name="open_list_undo">Fortryd</string>
     <string name="open_list_item_gone">Denne ting er fjernet</string>
     <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
+    <plurals name="open_list_changes_dropped">
+        <item quantity="one">%d ændring kunne ikke gemmes</item>
+        <item quantity="other">%d ændringer kunne ikke gemmes</item>
+    </plurals>
     <string name="item_sheet_save">Gem</string>
 </resources>

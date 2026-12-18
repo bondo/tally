@@ -279,5 +279,9 @@
     <string name="open_list_undo">Undo</string>
     <string name="open_list_item_gone">This item was removed</string>
     <string name="open_list_gone">This list is no longer available</string>
+    <plurals name="open_list_changes_dropped">
+        <item quantity="one">%d change could not be saved</item>
+        <item quantity="other">%d changes could not be saved</item>
+    </plurals>
     <string name="item_sheet_save">Save</string>
 </resources>
