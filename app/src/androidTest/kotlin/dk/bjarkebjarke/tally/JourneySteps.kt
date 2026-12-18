@@ -162,7 +162,10 @@ class JourneySteps(
         type(R.string.item_sheet_name, name)
         if (releaseYear != null) type(R.string.item_sheet_release_year, releaseYear.toString())
         compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
-        compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
+        // The item on the list, not the sheet's own field, which holds the typed name until the add is answered.
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasText(name) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
         try {
             compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
