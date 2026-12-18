@@ -10,6 +10,7 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -43,6 +44,24 @@ class UpdateRechecksTest :
                     reads shouldBe minimums.size
                     seen shouldBe minimums.map { updateRequired(INSTALLED, it) }
                 }
+            }
+        }
+
+        test("a read still running when asked again is replaced: only the new one answers") {
+            runTest {
+                val answers = mutableListOf(CompletableDeferred<Boolean>(), CompletableDeferred())
+                var reads = 0
+                val rechecks = UpdateRechecks()
+                val gate = rechecks.rechecked(UpdateGate { flow { emit(answers[reads++].await()) } })
+                val seen = mutableListOf<Boolean>()
+                val reading = launch { gate.updateRequired().collect { seen += it } }
+                runCurrent()
+                rechecks.ask()
+                runCurrent()
+                answers.forEach { it.complete(true) }
+                runCurrent()
+                reading.cancel()
+                seen shouldBe listOf(true)
             }
         }
 

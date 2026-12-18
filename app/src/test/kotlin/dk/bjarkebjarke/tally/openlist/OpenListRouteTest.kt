@@ -474,13 +474,31 @@ class OpenListRouteTest {
     }
 
     @Test
-    fun aChangeDroppedOnAnotherListIsNotToldHere() {
+    fun aChangeDroppedOnAnotherListIsNotToldHereButTheGateIsReadAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
         items.seed(list("l1"), listOf(item("1", "Milk")))
         show()
         compose.waitForIdle()
         items.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.Rejected))
         compose.waitForIdle()
         compose.onNodeWithText("1 change could not be saved").assertDoesNotExist()
+        reading.cancel()
+        reads shouldBe 2
+    }
+
+    @Test
+    fun aDroppedChangeAfterTheMessageWasDismissedCountsFromOneAgain() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        model.dismissNotice()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
     }
 
     @Test
