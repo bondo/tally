@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 313/326 (96%) | 13 |
+| M1 | Accounts and households | 314/326 (96%) | 12 |
 | M2 | Inventory lists | 132/170 (77%) | 38 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 313/326 done (96%), 13 open.
+**Progress:** 314/326 done (96%), 12 open.
 
 ### Tasks
 
@@ -283,8 +283,8 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-39.5 | M1-FU batch&#58; profile rename race and offline first start (#604, #609) | ready | none | implementer |  |
 | M1-195 | Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName | done | M1-39.4, M1-123 | implementer |  |
 | M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
-| M1-40.1 | M1-FU batch&#58; owner-merge and approval wording in process docs (#563, #564, #567, #568) | in progress | none | implementer | [#1067](https://github.com/bondo/tally/issues/1067) |
-| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, handoff, protected-path lists, check-in (#442, #561… | blocked | M1-40.1 | implementer |  |
+| M1-40.1 | M1-FU batch&#58; owner-merge and approval wording in process docs (#563, #564, #567, #568) | done | none | implementer |  |
+| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, handoff, protected-path lists, check-in (#442, #561… | ready | M1-40.1 | implementer |  |
 | M1-41 | check_gradle_repos.py&#58; dotted repositories.google(), raw strings and nested templates (issues 226… | done | M1-01 | implementer |  |
 | M1-41.1 | Follow-up batch&#58; check_gradle_repos.py gaps (#226, #227, #271, #272) | done | none | implementer | [#633](https://github.com/bondo/tally/issues/633) |
 | M1-42 | guards check 2c&#58; actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174) | done | M1-01 | implementer | [#321](https://github.com/bondo/tally/issues/321) |
@@ -295,7 +295,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-73 | Advanced CodeQL workflow&#58; java-kotlin with a Gradle build, plus actions, javascript-typescript a… | done | M1-01 | implementer |  |
 | M1-74 | Hash-locked pip requirements for the lint tools (issue 189 item 5) | done | M1-44 | implementer | [#355](https://github.com/bondo/tally/issues/355) |
 | M1-45 | merge_ready.py nits still open after PRs 248 and 245 (issue 148) | done | M1-01 | implementer | [#292](https://github.com/bondo/tally/issues/292) |
-| M1-45.1 | M1-FU batch&#58; merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275, #276) | blocked | M1-40.1 | implementer |  |
+| M1-45.1 | M1-FU batch&#58; merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275, #276) | ready | M1-40.1 | implementer |  |
 | M1-46 | build-logic convention plugins; no allprojects or subprojects configuration (issue 217 items 1-3) | done | M1-02 | implementer |  |
 | M1-68 | Root check tasks without cross-project reads&#58; checkWarningsAsErrors, checkJdkRelease, checkJavaAp… | done | M1-46 | implementer | [#359](https://github.com/bondo/tally/issues/359) |
 | M1-84 | Isolated projects&#58; module build files read the root through isolated.rootProject, check 4 denies o… | done | M1-68 | implementer | [#384](https://github.com/bondo/tally/issues/384) |
@@ -457,27 +457,23 @@ flowchart LR
     n2["M1-35.2.1 Household data: a plain member's self… (in progress)"]:::progress
     n3["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
     n4["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
-    n5["M1-40.1 M1-FU batch: owner-merge and approva… (in progress)"]:::progress
-    n6["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
-    n7["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n8["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n9["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (in progress)"]:::progress
-    n10["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n11["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n12["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
-    n6 --> n3
-    n5 --> n6
+    n5["M1-40.2 M1-FU batch: process text: pacing, wa… (ready)"]:::ready
+    n6["M1-45.1 M1-FU batch: merge_ready.py allowlis… (ready)"]:::ready
+    n7["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n8["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (in progress)"]:::progress
+    n9["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n10["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n11["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n5 --> n3
+    n0 --> n7
+    n1 --> n7
+    n2 --> n7
+    n3 --> n7
+    n4 --> n7
     n5 --> n7
-    n0 --> n8
-    n1 --> n8
-    n2 --> n8
-    n3 --> n8
-    n4 --> n8
-    n5 --> n8
-    n6 --> n8
-    n7 --> n8
-    n9 --> n8
-    n12 --> n8
+    n6 --> n7
+    n8 --> n7
+    n11 --> n7
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -989,6 +985,4 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **task** M1-36.1: waits on M1-40.2
-- **task** M1-40.2: waits on M1-40.1
-- **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +7
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +6
