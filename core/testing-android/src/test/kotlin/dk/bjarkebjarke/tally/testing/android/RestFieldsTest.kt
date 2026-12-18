@@ -39,4 +39,11 @@ class RestFieldsTest {
     @Test
     fun aFieldNameInsideAValueIsNotTheField() =
         assertNull(RestFields.string("""{"fields":{"a":{"stringValue":"\"b\": {\"stringValue\": \"x\"}"}}}""", "b"))
+
+    @Test
+    fun unescapesCarriageReturnBackspaceAndFormFeed() =
+        assertEquals(
+            "a\rb\bc\u000c",
+            RestFields.string("""{"fields":{"a":{"stringValue":"a\rb\bc\f"}}}""", "a"),
+        )
 }
