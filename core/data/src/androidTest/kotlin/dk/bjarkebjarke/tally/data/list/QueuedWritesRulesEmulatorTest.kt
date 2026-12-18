@@ -118,6 +118,23 @@ class QueuedWritesRulesEmulatorTest {
             assertCopyEqualsServer(listId)
         }
 
+    // R2-01, S2-01: an edit whose name was edited again since is resent with its year only, so the later name stays.
+    @Test
+    fun aRejectedEditPartlyEditedAgainSinceIsResentWithTheRestOnly() =
+        onSharedList(ListKind.COLLECTION) { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG_NAME, YEAR), false))
+            val renamed = milk.copy(name = LONG_NAME, releaseYear = YEAR)
+            assertEquals(ItemSave.Saved, items.save(listId, renamed, ItemFields("Oat milk", YEAR), false))
+            online { classified(DeniedWrite.Rejected) } // the resend writes the year alone and lands
+            assertEquals(emptyList<ItemDenial>(), told.value)
+            val server = on.read("lists/$listId/items/${milk.id}")
+            assertEquals(
+                listOf<Any?>("Oat milk", YEAR.toLong()),
+                listOf(server.getString("name"), server.getLong("releaseYear")),
+            )
+            assertCopyEqualsServer(listId)
+        }
+
     @Test
     fun aTickAndAnAddTheStricterRulesStillAllowLandUntold() =
         onSharedList { listId, milk ->
@@ -143,32 +160,34 @@ class QueuedWritesRulesEmulatorTest {
         }
 
     /**
-     * [block] with Ann offline on her new list, shared with Home, her household, holding one item, Milk, which it is
-     * given; open, and its denials collected into [told].
+     * [block] with Ann offline on her new [kind] list, shared with Home, her household, holding one item, Milk,
+     * which it is given; open, and its denials collected into [told].
      */
-    private fun onSharedList(block: suspend (listId: String, milk: ListItem) -> Unit) =
-        on.emulatorTest {
-            on.signIn("Ann")
-            on.member(on.households.create("Home"))
-            val listId = (lists.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
-            db.waitForPendingWrites().await() // share reads the list from the server
-            assertEquals(ListSharing.Done, lists.share(listId))
-            val jobs =
-                listOf(
-                    launch(start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told.value += it } },
-                    launch { items.open(listId).collect { open.value = it } },
-                )
-            try {
-                withTimeout(WAIT_MS) { open.first { it is OpenList.Open } } // an add plans on the open list's copy
-                val id = (items.add(listId, ItemFields("Milk")) as ItemAdd.Added).id
-                db.waitForPendingWrites().await()
-                val milk = withTimeout(WAIT_MS) { open.first { it.shown().any { item -> item.id == id } } }
-                db.disableNetwork().await()
-                block(listId, milk.shown().single())
-            } finally {
-                jobs.forEach(Job::cancel)
-            }
+    private fun onSharedList(
+        kind: ListKind = ListKind.PLAIN,
+        block: suspend (listId: String, milk: ListItem) -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        on.member(on.households.create("Home"))
+        val listId = (lists.create(kind, "Groceries") as ListCreation.Created).id
+        db.waitForPendingWrites().await() // share reads the list from the server
+        assertEquals(ListSharing.Done, lists.share(listId))
+        val jobs =
+            listOf(
+                launch(start = CoroutineStart.UNDISPATCHED) { items.denials.collect { told.value += it } },
+                launch { items.open(listId).collect { open.value = it } },
+            )
+        try {
+            withTimeout(WAIT_MS) { open.first { it is OpenList.Open } } // an add plans on the open list's copy
+            val id = (items.add(listId, ItemFields("Milk")) as ItemAdd.Added).id
+            db.waitForPendingWrites().await()
+            val milk = withTimeout(WAIT_MS) { open.first { it.shown().any { item -> item.id == id } } }
+            db.disableNetwork().await()
+            block(listId, milk.shown().single())
+        } finally {
+            jobs.forEach(Job::cancel)
         }
+    }
 
     /** Back online under the stricter rules: [block] once every queued write was answered, then the project's rules. */
     private suspend fun online(block: suspend () -> Unit) {
@@ -215,6 +234,7 @@ class QueuedWritesRulesEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val QUIET_MS = 3_000L
+        const val YEAR = 2001
         val LONG_NAME = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
     }
 }
