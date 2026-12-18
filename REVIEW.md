@@ -104,7 +104,7 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
   `ready_deferred` and `cap_reached` are set by the decider, never by the reviewer.
 
 ## Loop and cap
-1. The author (the same implementer session in every round) fixes everything above `nit` and every `minor` whose fix is small
+1. The author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context, `docs/ORCHESTRATION.md` §7.2) fixes everything above `nit` and every `minor` whose fix is small
    (about 30 changed lines or fewer), or disputes with a reason, and pushes every turn.
 2. A new reviewer session runs the next round, with the whole PR diff.
 3. When only nits or deferred findings remain the reviewer posts `ready_nits_only`; the orchestrator then marks the PR READY and the orchestrator squash-merges it (an owner-only PR waits for the approver's `batch approval:` record (the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1); `docs/ORCHESTRATION.md` §7.5).

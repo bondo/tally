@@ -636,11 +636,11 @@ class M015Tests(unittest.TestCase):
 
     def test_environment_pick_weakened(self):
         for old, new in (
-            ("a task that touches a process file", "a task that touches a docs file"),
+            ("a task that touches a path in `protected`", "a task that touches a docs file"),
             ("gets the tooling environment (`tally_task=tooling`)", "gets the normal environment"),
             ("(`tally_task=tooling`)", "(`listicles_task=tooling`)"),
             ("every other task gets the normal one", "every other task gets the tooling one"),
-            ("`.githooks/`", "`.github-hooks/`"), ("`scripts/hooks/`", "`scripts/hook/`"), ("`scripts/guards.sh`", "`scripts/`"),
+            ("`scripts/hooks/pretooluse_guard.py`", "`scripts/hooks/guard.py`"), ("(the process files, listed in §7.1)", "(the process files)"),
             ("before every `create_session`", "after every `create_session`"),
             ("a wrong pick blocks the worker", "a wrong pick is harmless"),
         ):
@@ -1300,7 +1300,7 @@ class Pr3RuleTests(unittest.TestCase):
     def test_plan_and_template_follow_the_new_rules(self):  # R1-02, R1-03 of #129
         plan = prompt_rules.normalize(self.doc("docs/PLAN.md")).lower()
         for needle in ("agents/roles.yaml", "**second reviewer**", "**escalation reviewer**", "`caused by: #n`",
-                       "one implementer session per pr, kept across its review rounds"):
+                       "one implementer session holds a pr across its review rounds"):
             self.assertIn(needle, plan)
         for stale in ("sonnet / low", "haiku", "token budget", "search narrowly", "label `escaped`", "once 50% is crossed",
                       "starting budgets", "tokens/pr", "tokens per round"):  # R2-01 of #129: the budgets in section 9.4
@@ -4845,7 +4845,7 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "delete the check-in and every extra or post-spawn check",  # §7.7.2 step 3
         "(b), an `[owner]` issue closed by a non-owner",  # §7.6 item 2
         "one-line `decision` comment",
-        "up to 10 sessions at once, more when independent work exists",  # §7.1
+        "worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers, approvers and merges hold no slot)",  # §7.1
         "close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",  # §1.1
         "on collaborator input: tier 0 and tier 1 need no ask; tier 2 (code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, "
         "closing owner issues) needs the owner",
@@ -5164,7 +5164,7 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
         (ORCH, 'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run '
                '(`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, '
                'clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h'),
-        (ORCH, 'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner'),
+        (ORCH, 'the orchestrator sets it from the daily pacing run (§7.1, docs/decisions.md pc1), not the owner'),
         (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date '
                'before merging" stays off for good'),
         (ORCH, '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason'),
@@ -5374,8 +5374,8 @@ class FuProcessText402Tests(unittest.TestCase):
             "approvers and merges hold no slot); throttle only near a limit (§7.7.6)."),
         (CARD, "a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, "
             "listed in §7.1) gets the tooling environment"),
-        (ORCHP, "on a near-limit or limit-reached reading keep exactly one `send_later` into your own session at "
-            "`resetsat` + 5 minutes, recorded in `triggers` (while paused it is the single resume reminder; owner "
+        (ORCHP, "on a near-limit or limit-reached reading keep exactly one `send_later` into your own session for "
+            "the reset time plus 5 minutes, recorded in `triggers` (while paused it is the single resume reminder; owner "
             "decision 7402172642, §7.7.1); a successor recreates it at handover."),
         (ORCHP, "the worker cap is the pacing cap of §7.1 (`docs/decisions.md` pc1, pc3, pc4), recomputed by the daily "
             "pacing run, not a fixed 10; reviewers, approvers and merges hold no slot."),
@@ -5477,9 +5477,10 @@ class FuProcessText402Tests(unittest.TestCase):
 
     @staticmethod
     def documented_list(text):
-        """The paths in the sentence `(the whole list: `a`, `b`, ...)` of a process file or doc, or None when it has none."""
+        """The paths of the sentence `(the whole list: `a`, `b`, .tools/, ...)` of a process file or doc, or None when it has none. An entry is
+        in backticks, except `.tools/`: docs_check reads that as a path that is not in the tree (the directory is git-ignored)."""
         m = re.search(r"the whole list: ([^)]*)\)", text)
-        return None if m is None else re.findall(r"`([^`]+)`", m.group(1))
+        return None if m is None else [x.strip().strip("`") for x in m.group(1).split(", ")]
 
     def test_the_documented_process_file_list_is_the_guards_protected_list(self):  # #566
         sys.path.insert(0, str(ROOT / "scripts" / "hooks"))
