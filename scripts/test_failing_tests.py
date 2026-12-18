@@ -137,6 +137,25 @@ class AndroidTestResults(Cli):
         lines = self.agp_failure(["java.lang.AssertionError", *[f"\tat org.junit.Assert.f{i}(Assert.java:{i})" for i in range(9)]])
         self.assertEqual(len(lines), 6)
 
+    def test_the_caused_by_lines_are_printed_when_the_first_lines_cut_them_off(self):
+        """#1074: the Firestore panic's cause is a `Caused by:` line far below the first 5 lines."""
+        frames = [f"\tat com.google.firebase.firestore.util.AsyncQueue.f{i}(AsyncQueue.java:{i})" for i in range(9)]
+        trace = ["java.lang.RuntimeException: Internal error in Cloud Firestore (27.2.0).", *frames]
+        trace += ["Caused by: java.lang.IllegalStateException: INTERNAL ASSERTION FAILED: x", *frames, "Caused by: java.io.IOException: root"]
+        lines = self.agp_failure(trace)
+        self.assertIn("    Caused by: java.lang.IllegalStateException: INTERNAL ASSERTION FAILED: x", lines)
+        self.assertEqual(lines[-1], "    Caused by: java.io.IOException: root")
+
+    def test_a_caused_by_line_already_printed_is_not_repeated(self):
+        lines = self.agp_failure(["java.lang.RuntimeException: a", "Caused by: java.io.IOException: b", "\tat x.Y.z(Y.kt:1)"])
+        self.assertEqual(lines.count("    Caused by: java.io.IOException: b"), 1)
+
+    def test_at_most_four_caused_by_lines_are_added(self):
+        trace = ["java.lang.RuntimeException: a", *[f"\tat x.Y.f{i}(Y.kt:{i})" for i in range(6)]]
+        trace += [f"Caused by: java.io.IOException: c{i}" for i in range(9)]
+        lines = self.agp_failure(trace)
+        self.assertEqual(len([ln for ln in lines if "Caused by" in ln]), 4)
+
     def test_a_passing_connected_run_prints_nothing(self):
         self.xml("app/build/outputs/androidTest-results/connected/debug/TEST-Pixel-app.xml", PASS)
         self.assertEqual(self.run_cli(str(self.dir / "app/build/outputs")).stdout, "")
