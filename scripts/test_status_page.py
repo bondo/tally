@@ -53,7 +53,7 @@ class Structure(unittest.TestCase):
         # a burn-down task lists every task of its milestone; clipping the cell hid ids the graph only shows for open tasks
         ids = [f"A-{n:02d}" for n in range(10, 40)]
         extra = "".join(
-            f'\n[[task]]\nid = "{i}"\ntitle = "t"\nmilestone = "A"\nstatus = "done"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n' for i in ids
+            f'\n[[task]]\nid = "{i}"\ntitle = "t"\nmilestone = "A"\nstatus = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []\n' for i in ids
         )
         extra += (
             '\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
