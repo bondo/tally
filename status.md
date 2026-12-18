@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 316/327 (96%) | 11 |
-| M2 | Inventory lists | 136/173 (78%) | 37 |
+| M2 | Inventory lists | 137/173 (79%) | 36 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -485,7 +485,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 136/173 done (78%), 37 open.
+**Progress:** 137/173 done (79%), 36 open.
 
 ### Tasks
 
@@ -577,7 +577,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-55 | Device coverage 1&#58; account and start screens on the emulator (reset password, change password, e… | done | M2-51, M2-50.4 | implementer |  |
 | M2-56 | Device coverage 2&#58; household management on the emulator (remove member and its notice, leave,… | done | M2-51 | implementer |  |
 | M2-57 | Device coverage 3&#58; list screens beyond the journey on the emulator (rename, delete, remove with… | done | M2-52, M2-30.3, M2-33, M2-35 | implementer |  |
-| M2-57.1 | Find why a second item added to one list hangs on the add sheet's Done in the ui job (found by M… | ready | M2-57 | implementer |  |
+| M2-57.1 | Find why a second item added to one list hangs on the add sheet's Done in the ui job (found by M… | in progress | M2-57 | implementer | [#1078](https://github.com/bondo/tally/issues/1078) |
 | M2-58 | Device coverage 4&#58; export lists to JSON and CSV on the emulator | in progress | M2-52, M2-28 | implementer | [#1066](https://github.com/bondo/tally/issues/1066) |
 | M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | blocked | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer |  |
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | done | none | implementer |  |
@@ -638,7 +638,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-101 | Bug #1051&#58; a second household invite shows invite failed although the invite was written | done | M2-15, M2-56 | implementer |  |
 | M2-91 | Fix&#58; CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928) | done | none | implementer | [#952](https://github.com/bondo/tally/issues/952) |
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | done | none | implementer |  |
-| M2-102 | Fix the flaky processdeath Recents return for good&#58; CreateAccountSurvivalTest (#1052, #1057, #1061) | in progress | M2-100 | implementer | [#1075](https://github.com/bondo/tally/issues/1075) |
+| M2-102 | Fix the flaky processdeath Recents return for good&#58; CreateAccountSurvivalTest (#1052, #1057, #1061) | done | M2-100 | implementer |  |
 | M2-92 | No re-order shows while the open-list transition runs&#58; the Lists screen and the open list (bug #9… | done | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
 | M2-93 | Fix&#58; the add item sheet and the keyboard rise together in one movement (bug #958) | done | M2-93.1 | implementer | [#963](https://github.com/bondo/tally/issues/963) |
@@ -674,7 +674,7 @@ flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
-    n3["M2-57.1 Find why a second item added to one l… (ready)"]:::ready
+    n3["M2-57.1 Find why a second item added to one l… (in progress)"]:::progress
     n4["M2-58 Device coverage 4: export lists to JSON… (in progress)"]:::progress
     n5["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
     n6["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
@@ -706,8 +706,7 @@ flowchart LR
     n32["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n33["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n34["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n35["M2-102 Fix the flaky processdeath Recents retu… (in progress)"]:::progress
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n11 --> n1
     n11 --> n2
     n4 --> n5
@@ -796,7 +795,6 @@ flowchart LR
     n32 --> n34
     n33 --> n34
     n35 --> n34
-    n36 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
