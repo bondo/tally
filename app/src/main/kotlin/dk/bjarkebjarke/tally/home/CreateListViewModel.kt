@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,7 +31,8 @@ data class CreateListActions(
 )
 
 /**
- * The create-list dialog's state (LIST-02); null while it is closed. The draft lives here, so it survives a rotation.
+ * The create-list dialog's state (LIST-02); null while it is closed. The draft lives here and in [savedState], so it
+ * survives a rotation and the death of the process (M2-65).
  * Validation and trimming are [Lists.create]'s (ListValidation): an invalid name comes back as the field error.
  */
 @HiltViewModel
@@ -38,8 +40,9 @@ class CreateListViewModel
     @Inject
     constructor(
         private val lists: Lists,
+        private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow<CreateListDraft?>(null)
+        private val state = MutableStateFlow(restoredDraft())
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
         private val createdId = MutableStateFlow<String?>(null)
 
@@ -47,15 +50,13 @@ class CreateListViewModel
         val created: StateFlow<String?> = createdId.asStateFlow()
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
-        fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
+        fun open() = update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
 
-        fun nameChanged(name: String) = state.update { it?.copy(name = name, error = null) }
+        fun nameChanged(name: String) = update { it?.copy(name = name, error = null) }
 
-        fun kindChosen(kind: ListKind) = state.update { it?.copy(kind = kind) }
+        fun kindChosen(kind: ListKind) = update { it?.copy(kind = kind) }
 
-        fun cancel() {
-            state.value = null
-        }
+        fun cancel() = update { null }
 
         /**
          * Creates the list; on success the dialog closes and [created] holds the new id. An invalid name keeps the
@@ -67,12 +68,12 @@ class CreateListViewModel
                 // Failed: nobody is signed in, and the start gates leave this screen.
                 when (val result = lists.create(draft.kind, draft.name)) {
                     is ListCreation.Created -> {
-                        state.value = null
+                        update { null }
                         createdId.value = result.id
                     }
 
                     is ListCreation.InvalidName -> {
-                        state.update { it?.copy(error = result.error) }
+                        update { it?.copy(error = result.error) }
                     }
 
                     ListCreation.Failed -> {
@@ -82,8 +83,30 @@ class CreateListViewModel
             }
         }
 
+        private fun update(change: (CreateListDraft?) -> CreateListDraft?) {
+            state.update(change)
+            val draft = state.value
+            savedState[OPEN_KEY] = draft != null
+            savedState[NAME_KEY] = draft?.name
+            savedState[KIND_KEY] = draft?.kind?.name
+        }
+
+        private fun restoredDraft(): CreateListDraft? =
+            if (savedState.get<Boolean>(OPEN_KEY) != true) {
+                null
+            } else {
+                val kind = savedState.get<String>(KIND_KEY)?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
+                CreateListDraft(savedState.get<String>(NAME_KEY).orEmpty(), kind ?: ListKind.PLAIN, null)
+            }
+
         /** The screen has opened [created]. */
         fun createdShown() {
             createdId.value = null
+        }
+
+        private companion object {
+            const val OPEN_KEY = "createList.open"
+            const val NAME_KEY = "createList.name"
+            const val KIND_KEY = "createList.kind"
         }
     }
