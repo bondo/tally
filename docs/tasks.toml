@@ -3842,11 +3842,21 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-57"
 title = "Device coverage 3: list screens beyond the journey on the emulator (rename, delete, remove with Undo, stop sharing, offline banner)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-52", "M2-30.3", "M2-33", "M2-35"]
 notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :app androidTest on M2-50.3's harness with M2-52's helpers, ATF checks on. Rename (LIST-03: the new name on the server; negative: an empty name keeps the old one), delete (LIST-04: the confirm names the list and its item count; the list and its items are gone from the emulator; negative: Cancel keeps both), remove with Undo (ITEM-03: Undo brings the item back as it was, same have and years; negative: after the snackbar is dismissed the item is gone on the server), stop sharing (VIS-04: the member's Lists screen no longer shows the list after their next sign-in; negative: a member is offered no stop sharing), offline banner (SYNC-01: the device's network off with `svc wifi disable` and `svc data disable` shows the banner and a tick still shows at once; network on: the banner goes and the tick is on the server). Not M2-36's live two-client case (F3). Test-only row (F11). About 350 changed lines"
+
+[[task]]
+id = "M2-57.1"
+title = "Find why a second item added to one list hangs on the add sheet's Done in the ui job (found by M2-57, #1062 R1-01)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-57"]
+notes = "On the ui job (run 50247365605, head 5b687dd6) ListScreensTest timed out at JourneySteps.addItem waiting for the add sheet's Done to go, on the second add to one list, with no snackbar shown; JourneyTest adds one item to each of two lists and passes. Cause unknown (an app bug on the add sheet, or a step defect: Done clicked under the keyboard, or an exit animation). M2-57 avoids it by one add per list. Test first: a minimal androidTest that adds two items to one list, with and without a tick between, on the emulator; if it is an app bug, fix it in its own PR. A failure of addItem should print the semantics tree. About 100 changed lines"
 
 [[task]]
 id = "M2-58"
