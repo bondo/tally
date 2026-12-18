@@ -263,14 +263,46 @@ class CreateAccountViewModelTest {
 
     /** #1031: Sign out while the sign-up's last step is in flight must not leave the flag for the next sign-up. */
     @Test
-    fun aSignUpAnsweringAfterSignOutLeavesNoCheckYourEmailFlag() {
+    fun aSignUpAnsweringAfterSignOutLeavesNoCheckYourEmailFlagAndKeepsTheFields() {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         val viewModel = filled()
         viewModel.createAccount()
         viewModel.checkYourEmailShown() // Sign out, before the sign-up answered
         dispatcher.scheduler.advanceUntilIdle()
-        viewModel.uiState.value shouldBe CreateAccountUiState()
+        viewModel.uiState.value shouldBe
+            CreateAccountUiState(name = "  Kim Larsen ", email = " kim@example.com ", password = "twelve chars!")
+    }
+
+    /** R1-01: a Create account tapped after Sign out is not ignored for the first sign-up and ends on the screen. */
+    @Test
+    fun aCreateAccountTappedAfterSignOutWhileTheFirstIsBusyStillEndsOnCheckYourEmail() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.checkYourEmailShown()
+        viewModel.nameChanged("Kim")
+        viewModel.emailChanged("kim@example.com")
+        viewModel.passwordChanged("twelve chars!")
+        viewModel.createAccount()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "kim@example.com")
+        authentication.emails shouldBe listOf("kim@example.com", "kim@example.com")
+    }
+
+    /** R1-01: the stale answer landing while the next form is typed wipes nothing. */
+    @Test
+    fun aStaleAnswerKeepsWhatWasTypedAfterSignOut() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.checkYourEmailShown()
+        viewModel.emailChanged("alex@example.com")
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.value.email shouldBe "alex@example.com"
+        viewModel.uiState.value.checkYourEmail shouldBe false
     }
 
     @Test

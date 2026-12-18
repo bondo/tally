@@ -46,6 +46,9 @@ class CreateAccountViewModel
         /** Bumped by [checkYourEmailShown]: a sign-up that answers after it belongs to an earlier screen (#1031). */
         private var screen = 0
 
+        /** The [screen] of the sign-up that is running. */
+        private var busyOn = 0
+
         fun nameChanged(name: String) {
             savedState[NAME_KEY] = name
             state.update { it.copy(name = name, nameError = null) }
@@ -63,7 +66,8 @@ class CreateAccountViewModel
 
         fun createAccount() {
             val current = state.value
-            if (current.busy) return
+            // A sign-up left behind by Sign out does not block the next one (#1031, R1-01).
+            if (current.busy && busyOn == screen) return
             val nameError = Validation.name(current.name)
             if (nameError != null) {
                 state.update { it.copy(nameError = nameError, error = null) }
@@ -71,15 +75,21 @@ class CreateAccountViewModel
             }
             state.update { it.copy(busy = true, error = null) }
             val startedOn = screen
+            busyOn = startedOn
             viewModelScope.launch {
                 val result =
                     account.createAccount(current.email, current.password) {
                         profiles.saveName(Validation.normalizedName(current.name))
                     }
-                // Signed out while it ran: its flag would show Check your email over the sign-in flow, for the next
-                // sign-up to find (#1031). The form is emptied as a finished sign-up's is.
-                val stale = startedOn != screen && result == SignUpResult.CheckYourEmail
-                state.update { if (stale) CreateAccountUiState() else it.finished(result, current.email) }
+                if (startedOn != screen) {
+                    // Signed out while it ran: its flag would show Check your email over the sign-in flow (#1031).
+                    // A later sign-up owns the state; otherwise only the busy mark and the flag go; the fields stay.
+                    if (busyOn == startedOn) {
+                        state.update { it.copy(busy = false, checkYourEmail = false, checkedEmail = "") }
+                    }
+                    return@launch
+                }
+                state.update { it.finished(result, current.email) }
                 if (result == SignUpResult.CheckYourEmail) {
                     savedState.remove<String>(NAME_KEY)
                     savedState.remove<String>(EMAIL_KEY)
