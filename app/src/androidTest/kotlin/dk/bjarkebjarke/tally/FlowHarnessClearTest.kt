@@ -1,7 +1,10 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.auth.FirebaseAuth
@@ -9,6 +12,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
@@ -40,6 +44,12 @@ class FlowHarnessClearTest {
     private val steps = JourneySteps(compose, context) { }
     private val account = AccountSteps(compose, context, steps)
 
+    /** P15: ATF checks run before every action, and on the whole screen below. */
+    @Before
+    fun setUp() {
+        compose.enableAccessibilityChecks()
+    }
+
     /** What every flow test ends with: a plain sign-out, nothing waits for the clear it starts. */
     @After
     fun tearDown() {
@@ -49,6 +59,7 @@ class FlowHarnessClearTest {
     @Test
     fun aSignedInTestLeavesNoFirestoreFilesWhenItEnds() {
         account.signUpVerified("harness-${UUID.randomUUID()}@example.com", "correct-horse-battery", "Alma Andersen")
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
     @Test
