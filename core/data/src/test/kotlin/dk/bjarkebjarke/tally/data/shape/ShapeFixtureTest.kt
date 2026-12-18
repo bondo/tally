@@ -181,4 +181,44 @@ class ShapeFixtureTest {
         ShapeFixture.newest(dir).differences(after).shouldBeEmpty()
         File(dir, "compat-1.json").readText() shouldBe one
     }
+
+    @Test
+    fun `an inline fields line of exactly 100 columns stays inline, 101 goes one a line`() {
+        fun fieldsLine(keyLength: Int): String =
+            ShapeFixture
+                .render(
+                    "c",
+                    listOf(
+                        WriteShape(
+                            "w",
+                            Method.Set,
+                            "a/{b}",
+                            "self",
+                            null,
+                            mapOf("k".repeat(keyLength) to "x"),
+                        ),
+                    ),
+                ).lines()
+                .first { it.contains("\"fields\"") }
+        fieldsLine(68).length shouldBe 100
+        fieldsLine(68) shouldContain "{ \""
+        fieldsLine(69) shouldBe "      \"fields\": {"
+    }
+
+    @Test
+    fun `two catalog writes with the same id are an error naming the id`() {
+        val twin = catalog.first().copy(fields = mapOf("other" to "x"))
+        val message = runCatching { diff(catalog + twin) }.exceptionOrNull()?.message
+        message shouldContain "duplicate write id list.create"
+    }
+
+    @Test
+    fun `a fixture with the same id twice is an error naming the id`() {
+        val twin = catalog.first().copy(fields = mapOf("other" to "x"))
+        val message =
+            runCatching {
+                ShapeFixture.parse(ShapeFixture.render("compat-1", catalog + twin))
+            }.exceptionOrNull()?.message
+        message shouldContain "duplicate write id list.create"
+    }
 }
