@@ -87,7 +87,7 @@ class ShapeFixtureTest {
 
     @Test
     fun `the render is in name order, inline when it fits and one a line when it does not`() {
-        one shouldContain "\"fields\": { \"createdAt\": \"serverTimestamp\", \"itemCount\": \"int\""
+        one shouldContain "\"fields\": { \"at\": \"timestamp\", \"x\": \"null\" }"
         one shouldContain "\"fields\": {}"
         val wide =
             WriteShape("w", Method.Set, "a/{b}", "self", null, (1..8).associate { "someLongFieldName$it" to "x" })

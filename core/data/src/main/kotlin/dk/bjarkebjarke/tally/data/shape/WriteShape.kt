@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.data.shape
 
+import java.time.Instant
+
 /** How a write reaches the document (M2-76). */
 internal enum class Method(
     val wire: String,
@@ -26,4 +28,15 @@ internal data class WriteShape(
     fun types(): Map<String, String> = fields.mapValues { (_, value) -> typeOf(value) }
 }
 
-internal fun typeOf(value: Any?): String = error("not yet: $value")
+internal fun typeOf(value: Any?): String =
+    when (value) {
+        null -> "null"
+        is String -> "string"
+        is Boolean -> "bool"
+        is Int, is Long -> "int"
+        is Instant -> "timestamp"
+        Sentinel.ServerTimestamp -> "serverTimestamp"
+        is Sentinel.Increment -> "increment"
+        Sentinel.Delete -> "delete"
+        else -> error("no shape type for ${value::class.simpleName}")
+    }
