@@ -1521,5 +1521,92 @@ class NextIdTest(unittest.TestCase):
         self.assertIn("only next-id takes a task id", err)
 
 
+class ChainLengthTest(unittest.TestCase):
+    """M1-259: the length of the longest path of not-done tasks that transitively depend on a task."""
+
+    def chains(self, *parts):
+        return tasks.chain_lengths(graph(*parts))
+
+    def test_a_chain_of_three_dependants_counts_three(self):
+        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-02"]), task("M0-04", deps=["M0-03"]))
+        self.assertEqual(c, {"M0-01": 3, "M0-02": 2, "M0-03": 1, "M0-04": 0})
+
+    def test_a_diamond_counts_its_longest_path_not_its_task_count(self):
+        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-01"]),
+                        task("M0-04", deps=["M0-02", "M0-03"]))
+        self.assertEqual(c["M0-01"], 2)  # 01 -> 02 -> 04, not 3 dependants
+
+    def test_the_longer_branch_wins(self):
+        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-02"]), task("M0-04", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 2)
+
+    def test_done_and_dropped_tasks_are_not_counted(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="dropped", deps=["M0-01"]), task("M0-04", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 1)
+        c = self.chains(task("M0-01", status="done"), task("M0-02", status="done", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 0)
+
+    def test_a_not_done_task_behind_a_dropped_one_is_not_reached_through_it(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="dropped", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
+        self.assertEqual(c["M0-01"], 0)
+
+    def test_a_parked_dependant_counts_as_not_done(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="parked", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 1)
+
+    def test_no_dependants_is_zero(self):
+        self.assertEqual(self.chains(task("M0-01"), task("M0-02")), {"M0-01": 0, "M0-02": 0})
+
+    def test_a_milestone_dependency_counts_as_depending_on_each_task_of_it(self):
+        c = self.chains(task("M0-01"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
+        self.assertEqual(c["M0-01"], 1)
+
+    def test_a_cycle_is_an_error_naming_its_ids(self):
+        g = graph(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
+        g.by_id["M0-01"].depends_on.append("M0-03")  # parse refuses a cycle; this is a graph built some other way
+        with self.assertRaises(tasks.TaskFileError) as cm:
+            tasks.chain_lengths(g)
+        for tid in ("M0-01", "M0-02", "M0-03"):
+            self.assertIn(tid, str(cm.exception))
+
+
+class ReadyChainColumnTest(unittest.TestCase):
+    def ready(self, text, *args):
+        return CliTest().run_cli(text, *args, "ready")
+
+    TEXT = task("M0-01") + task("M0-02", deps=["M0-01"]) + task("M0-03", deps=["M0-02"])
+
+    def test_the_line_shows_chain_after_risk_and_keeps_the_id_first(self):
+        code, out, _ = self.ready(self.TEXT)
+        self.assertEqual(code, 0)
+        line = [ln for ln in out.splitlines() if ln.startswith("M0-01")][0]
+        self.assertRegex(line, r"^M0-01 +implementer +normal +chain=\d+ +t M0-01")
+        self.assertEqual(line.split()[0], "M0-01")
+
+    def test_the_burn_down_task_counts_as_the_last_link(self):
+        _, out, _ = self.ready(self.TEXT)  # M0-FU depends on every other M0 task: 01 -> 02 -> 03 -> FU
+        self.assertRegex(out.splitlines()[0], r"M0-01 +implementer +normal +chain=3 ")
+
+    def test_json_gets_a_chain_key(self):
+        _, out, _ = self.ready(self.TEXT, "--json")
+        self.assertEqual({r["id"]: r["chain"] for r in json.loads(out)}, {"M0-01": 3})
+
+    def test_the_ready_order_is_unchanged(self):
+        text = task("M0-01") + task("M0-02") + task("M0-03", deps=["M0-02"])
+        _, out, _ = self.ready(text)
+        self.assertEqual([ln.split()[0] for ln in out.splitlines() if ln.startswith("M0-0")], ["M0-01", "M0-02"])
+
+    def test_status_lines_have_no_chain(self):
+        _, out, _ = CliTest().run_cli(self.TEXT, "status")
+        self.assertNotIn("chain=", out)
+
+    def test_a_cycle_is_an_error_not_a_hang(self):
+        text = task("M0-01", deps=["M0-02"]) + task("M0-02", deps=["M0-01"])
+        code, out, err = self.ready(text)  # tasks.py refuses the file while parsing, naming the ids
+        self.assertNotEqual(code, 0)
+        self.assertIn("M0-01", err)
+        self.assertIn("M0-02", err)
+
+
 if __name__ == "__main__":
     unittest.main()
