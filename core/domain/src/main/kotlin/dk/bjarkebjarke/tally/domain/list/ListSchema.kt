@@ -6,8 +6,8 @@ object ListSchema {
     const val KNOWN_VERSION = 1
 
     /**
-     * Whether a list stored with [stored] may be written: missing (null, also a value that is not a whole number, which
-     * the data layer reads as null), older and equal are editable; newer than [known] is read-only.
+     * Whether a list stored with [stored] may be written: missing (null), older and
+     * equal are editable; newer than [known] is read-only.
      */
     fun editable(
         stored: Long?,

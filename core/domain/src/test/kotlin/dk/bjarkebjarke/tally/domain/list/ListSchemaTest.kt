@@ -3,10 +3,11 @@ package dk.bjarkebjarke.tally.domain.list
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
 
-// trace: M2-80 LIST-01
+// trace: M2-80
 
 /** M2-80 (owner decision 7578582042): a list whose `schemaVersion` is newer than the app knows is read-only. */
 class ListSchemaTest :
@@ -21,7 +22,8 @@ class ListSchemaTest :
         }
 
         test("property: editable is exactly stored <= known, for every stored version") {
-            checkAll(Arb.long()) { stored ->
+            checkAll(Arb.choice(Arb.long(), Arb.long(known - 3L..known + 3L))) { stored ->
+                // draws near the boundary too
                 ListSchema.editable(stored) shouldBe (stored <= known)
             }
         }
