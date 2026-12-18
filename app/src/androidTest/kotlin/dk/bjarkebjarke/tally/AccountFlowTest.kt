@@ -10,17 +10,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.android.gms.tasks.Task
-import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Source
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dk.bjarkebjarke.tally.account.CHANGE_PASSWORD_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SEND_LINK_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,7 +27,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 
 /**
  * M2-55 (owner decision 7576375018 item 1, F12): the account screens no other flow test opens, once each on the
@@ -182,17 +178,19 @@ class AccountFlowTest {
         }
     }
 
-    /** The users doc's name and the own member doc's displayName, read from the server as the signed-in user. */
+    /**
+     * The users doc's name and the own member doc's displayName, read from the emulator over REST past the rules: not
+     * through the app's Firestore instance, which the sign-out cleanup terminates and a second use of
+     * `getInstance()` can start unpointed or race (#1074: the SDK's internal error killed the process).
+     */
     private fun savedNames(): Pair<String?, String?> {
-        val db = FirebaseFirestore.getInstance()
         val uid = FirebaseAuth.getInstance().currentUser!!.uid
-        val user = await(db.document("users/$uid").get(Source.SERVER))
-        val member =
-            await(db.document("households/${user.getString("householdId")}/members/$uid").get(Source.SERVER))
-        return Pair(user.getString("name"), member.getString("displayName"))
+        val household = EmulatorAdminReads.stringField("users/$uid", "householdId")
+        return Pair(
+            EmulatorAdminReads.stringField("users/$uid", "name"),
+            household?.let { EmulatorAdminReads.stringField("households/$it/members/$uid", "displayName") },
+        )
     }
-
-    private fun <T> await(task: Task<T>): T = Tasks.await(task, JourneySteps.TIMEOUT_MS, TimeUnit.MILLISECONDS)
 
     /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */
     private fun checkScreen() = compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
