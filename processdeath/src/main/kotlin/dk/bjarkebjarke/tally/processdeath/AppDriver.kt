@@ -103,7 +103,9 @@ internal fun UiDevice.screenSummary(): String =
             SUMMARY_MAX,
         )
 
-private const val SUMMARY_MAX = 220
+// failing_tests.py keeps 300 characters of a line; the line starts with 118 characters before the labels (the exception
+// name, "No Recents card for Tally; the device showed: ", the launcher package), so 170 leaves a margin (R1-01).
+private const val SUMMARY_MAX = 170
 
 private object RealClock : PollClock {
     override fun now() = System.currentTimeMillis()
