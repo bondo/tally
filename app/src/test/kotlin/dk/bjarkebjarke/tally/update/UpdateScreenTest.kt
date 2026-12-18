@@ -47,6 +47,14 @@ class UpdateScreenTest {
         compose.onNodeWithTag(UPDATE_MARK_TAG).assertExists()
     }
 
+    /** M1-27.1 (#345), wireframe 41: the download icon leads the button label. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theButtonHasTheDownloadIcon() {
+        show()
+        compose.onNodeWithTag(UPDATE_BUTTON_ICON_TAG, useUnmergedTree = true).assertExists()
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun english() {
