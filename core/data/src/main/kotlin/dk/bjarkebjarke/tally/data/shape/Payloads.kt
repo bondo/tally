@@ -113,9 +113,6 @@ internal object ListPayloads {
     fun sharedWith(householdId: String?) = mapOf("sharedWith" to householdId, "updatedAt" to now)
 
     fun deleting() = mapOf("deleting" to true, "updatedAt" to now)
-
-    /** An anonymise page's update of one item: only the named [keys], set to null. */
-    fun nulled(keys: Collection<String>): Map<String, Any?> = keys.associateWith { null }
 }
 
 /** A new item as an add or an Undo creates it; [createdAt] is the server's time or the deleted item's own. */
@@ -140,11 +137,12 @@ internal object ItemPayloads {
                 new.reReleaseYear?.let { "reReleaseYear" to it },
             )
 
-    /** An anonymise page's update of one item: the named uid fields set to null (stub). */
+    /** An anonymise page's update of one item: the flagged uid fields, set to null. */
     fun anonymised(
         createdBy: Boolean,
         updatedBy: Boolean,
-    ): Map<String, Any?> = mapOf("stub" to listOf(createdBy, updatedBy))
+    ): Map<String, Any?> =
+        listOfNotNull("createdBy".takeIf { createdBy }, "updatedBy".takeIf { updatedBy }).associateWith { null }
 
     fun have(have: Boolean) = mapOf("have" to have)
 

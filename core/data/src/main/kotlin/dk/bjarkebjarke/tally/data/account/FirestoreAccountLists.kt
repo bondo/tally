@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.list.ListDeletePass
 import dk.bjarkebjarke.tally.data.list.PassStep
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
@@ -157,8 +158,18 @@ class FirestoreAccountLists internal constructor(
             started {
                 list.firestore
                     .batch()
-                    .apply { page.forEach { (item, keys) -> update(item, ListPayloads.nulled(keys)) } }
-                    .commit()
+                    .apply {
+                        page.forEach { (item, keys) ->
+                            update(
+                                item,
+                                ItemPayloads
+                                    .anonymised(
+                                        CREATED_BY in keys,
+                                        UPDATED_BY in keys,
+                                    ).toFirestore(),
+                            )
+                        }
+                    }.commit()
             }.await()
         }
     }

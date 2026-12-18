@@ -7,7 +7,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.Anonymise
 import dk.bjarkebjarke.tally.domain.list.FormerMembers
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -181,9 +182,8 @@ internal class FirestoreFormerMembers(
             val db = session.firestore()
             val batch = db.batch()
             page.forEach { update ->
-                val nulled =
-                    listOfNotNull("createdBy".takeIf { update.createdBy }, "updatedBy".takeIf { update.updatedBy })
-                batch.update(db.document("lists/$listId/items/${update.itemId}"), ListPayloads.nulled(nulled))
+                val nulled = ItemPayloads.anonymised(update.createdBy, update.updatedBy).toFirestore()
+                batch.update(db.document("lists/$listId/items/${update.itemId}"), nulled)
             }
             batch.commit()
         }.await()

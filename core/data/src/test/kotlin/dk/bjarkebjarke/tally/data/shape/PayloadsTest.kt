@@ -97,8 +97,6 @@ class PayloadsTest {
         ListPayloads.sharedWith("h") shouldBe mapOf("sharedWith" to "h", "updatedAt" to now)
         ListPayloads.sharedWith(null) shouldBe mapOf("sharedWith" to null, "updatedAt" to now)
         ListPayloads.deleting() shouldBe mapOf("deleting" to true, "updatedAt" to now)
-        ListPayloads.nulled(listOf("createdBy", "updatedBy")) shouldBe mapOf("createdBy" to null, "updatedBy" to null)
-        ListPayloads.nulled(emptyList()) shouldBe emptyMap()
     }
 
     @Test
