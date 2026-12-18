@@ -46,9 +46,6 @@ class CreateAccountViewModel
         /** Bumped by [checkYourEmailShown]: a sign-up that answers after it belongs to an earlier screen (#1031). */
         private var screen = 0
 
-        /** The [screen] of the sign-up that is running. */
-        private var busyOn = 0
-
         fun nameChanged(name: String) {
             savedState[NAME_KEY] = name
             state.update { it.copy(name = name, nameError = null) }
@@ -66,8 +63,7 @@ class CreateAccountViewModel
 
         fun createAccount() {
             val current = state.value
-            // A sign-up left behind by Sign out does not block the next one (#1031, R1-01).
-            if (current.busy && busyOn == screen) return
+            if (current.busy) return
             val nameError = Validation.name(current.name)
             if (nameError != null) {
                 state.update { it.copy(nameError = nameError, error = null) }
@@ -75,20 +71,14 @@ class CreateAccountViewModel
             }
             state.update { it.copy(busy = true, error = null) }
             val startedOn = screen
-            busyOn = startedOn
             viewModelScope.launch {
                 val result =
                     account.createAccount(current.email, current.password) {
                         profiles.saveName(Validation.normalizedName(current.name))
                     }
-                if (startedOn != screen) {
-                    // Signed out while it ran: its flag would show Check your email over the sign-in flow (#1031).
-                    // A later sign-up owns the state; otherwise only the busy mark and the flag go; the fields stay.
-                    if (busyOn == startedOn) {
-                        state.update { it.copy(busy = false, checkYourEmail = false, checkedEmail = "") }
-                    }
-                    return@launch
-                }
+                // Signed out while it ran: Sign out already emptied the form and freed the button, and this answer
+                // belongs to the signed-out user, so it changes nothing (#1031).
+                if (startedOn != screen) return@launch
                 state.update { it.finished(result, current.email) }
                 if (result == SignUpResult.CheckYourEmail) {
                     savedState.remove<String>(NAME_KEY)
@@ -97,10 +87,16 @@ class CreateAccountViewModel
             }
         }
 
-        /** The "check your email" screen is over: the flag is spent (it is also called when Sign out leaves it). */
+        /**
+         * The "check your email" screen is over: the flag is spent. Also called when Sign out leaves it, and then the
+         * form is emptied and the button freed, whatever sign-up still runs.
+         */
         fun checkYourEmailShown() {
             screen++
-            state.update { it.copy(checkYourEmail = false, checkedEmail = "") }
+            // Also what Sign out leaves behind: the form of the user who left, and a sign-up still running for them.
+            savedState.remove<String>(NAME_KEY)
+            savedState.remove<String>(EMAIL_KEY)
+            state.update { CreateAccountUiState() }
         }
 
         private companion object {
