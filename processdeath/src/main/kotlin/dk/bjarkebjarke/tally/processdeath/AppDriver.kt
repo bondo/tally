@@ -67,7 +67,7 @@ class AppDriver {
         shell("am force-stop $PACKAGE")
     }
 
-    private fun await(
+    fun await(
         selector: BySelector,
         what: String,
     ): UiObject2 =
@@ -80,7 +80,7 @@ class AppDriver {
         const val PACKAGE = "dk.bjarkebjarke.tally"
         const val APP_LABEL = "Tally"
         const val LAUNCH_MS = 20_000L
-        private const val UI_MS = 15_000L
+        const val UI_MS = 15_000L
     }
 }
 
@@ -99,7 +99,7 @@ internal fun UiDevice.screenSummary(): String =
 
 private const val SUMMARY_MAX = 1_500
 
-private object RealClock : PollClock {
+internal object RealClock : PollClock {
     override fun now() = System.currentTimeMillis()
 
     override fun pause() = Thread.sleep(POLL_MS)
