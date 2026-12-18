@@ -117,11 +117,16 @@ class PasswordAccount(
             }
         }
 
-    /** Stub for the failing test (M2-49.3.4). */
-    suspend fun changePasswordAfterCode(newPassword: String): ChangePasswordResult {
-        authentication.updatePassword(newPassword)
-        return ChangePasswordResult.Failed
-    }
+    /**
+     * The new password once the code step accepted the code (AUTH-04.4, AUTH-09.3): the sign-in again is done, so the
+     * current password is not asked for again. Checks the new one and the connection as [changePassword] does.
+     */
+    suspend fun changePasswordAfterCode(newPassword: String): ChangePasswordResult =
+        when {
+            Validation.password(newPassword) != null -> ChangePasswordResult.PasswordTooShort
+            !connectivity.isOnline() -> ChangePasswordResult.NeedsConnection
+            else -> passwordUpdated(authentication.updatePassword(newPassword))
+        }
 
     private suspend fun created(
         answer: PasswordAnswer,
