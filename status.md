@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 311/325 (95%) | 14 |
+| M1 | Accounts and households | 312/325 (96%) | 13 |
 | M2 | Inventory lists | 131/170 (77%) | 39 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 311/325 done (95%), 14 open.
+**Progress:** 312/325 done (96%), 13 open.
 
 ### Tasks
 
@@ -246,7 +246,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-25 | Account view model and profile wiring (AUTH-03 over the M1-14 sign-out); the screen is M1-125,… | done | M1-60, M1-88 | implementer | [#419](https://github.com/bondo/tally/issues/419) |
 | M1-26 | App Check&#58; Play Integrity in release, debug provider in debug builds (not enforced) | done | M1-30 | implementer |  |
 | M1-27 | Minimum app version&#58; config/app.minVersionCode, schemaVersion, update screen | done | M1-08, M1-60, M1-62 | implementer | [#343](https://github.com/bondo/tally/issues/343) |
-| M1-27.1 | M1-FU batch&#58; update screen&#58; DataStore and wireframe 41 art (#344, #345) | in progress | none | implementer | [#1046](https://github.com/bondo/tally/issues/1046) |
+| M1-27.1 | M1-FU batch&#58; update screen&#58; DataStore and wireframe 41 art (#344, #345) | done | none | implementer |  |
 | M1-28 | Privacy text draft in English and Danish (OQ-30) | done | M1-01 | planner | [#286](https://github.com/bondo/tally/issues/286) |
 | M1-33 | Release smoke build with R8 in CI (best-practices checklist follow-up 7) | done | M1-30 | implementer |  |
 | M1-52 | Rules test harness&#58; default-deny paths from PLAN section 3, list and collection-group queries, unv… | done | M1-35 | implementer | [#301](https://github.com/bondo/tally/issues/301) |
@@ -453,32 +453,30 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (ready)"]:::ready
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
-    n2["M1-27.1 M1-FU batch: update screen: DataStore … (in progress)"]:::progress
-    n3["M1-35.2.1 Household data: a plain member's self… (in progress)"]:::progress
-    n4["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
-    n5["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
-    n6["M1-40.1 M1-FU batch: owner-merge and approva… (in progress)"]:::progress
-    n7["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
-    n8["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
-    n9["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n10["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (in progress)"]:::progress
-    n11["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n12["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n13["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
-    n7 --> n4
-    n6 --> n7
+    n2["M1-35.2.1 Household data: a plain member's self… (in progress)"]:::progress
+    n3["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
+    n4["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
+    n5["M1-40.1 M1-FU batch: owner-merge and approva… (in progress)"]:::progress
+    n6["M1-40.2 M1-FU batch: process text: pacing, wa… (blocked)"]:::blocked
+    n7["M1-45.1 M1-FU batch: merge_ready.py allowlis… (blocked)"]:::blocked
+    n8["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n9["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (in progress)"]:::progress
+    n10["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n11["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n12["M1-253.1 M1-FU batch: orchestration script pagi… (ready)"]:::ready
+    n6 --> n3
+    n5 --> n6
+    n5 --> n7
+    n0 --> n8
+    n1 --> n8
+    n2 --> n8
+    n3 --> n8
+    n4 --> n8
+    n5 --> n8
     n6 --> n8
-    n0 --> n9
-    n1 --> n9
-    n2 --> n9
-    n3 --> n9
-    n4 --> n9
-    n5 --> n9
-    n6 --> n9
-    n7 --> n9
-    n8 --> n9
-    n10 --> n9
-    n13 --> n9
+    n7 --> n8
+    n9 --> n8
+    n12 --> n8
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -995,4 +993,4 @@ flowchart LR
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-27.1 +8
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +7
