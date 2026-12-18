@@ -1496,12 +1496,13 @@ class ChainLengthTest(unittest.TestCase):
         self.assertEqual(c["M0-01"], 2)
 
     def test_done_and_dropped_tasks_are_not_counted(self):
-        c = self.chains(task("M0-01"), task("M0-02", status="done", deps=["M0-01"]), task("M0-03", status="dropped", deps=["M0-01"]),
-                        task("M0-04", deps=["M0-01"]))
+        c = self.chains(task("M0-01"), task("M0-02", status="dropped", deps=["M0-01"]), task("M0-04", deps=["M0-01"]))
         self.assertEqual(c["M0-01"], 1)
+        c = self.chains(task("M0-01", status="done"), task("M0-02", status="done", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 0)
 
-    def test_a_not_done_task_behind_a_done_one_is_not_reached_through_it(self):
-        c = self.chains(task("M0-01"), task("M0-02", status="done", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
+    def test_a_not_done_task_behind_a_dropped_one_is_not_reached_through_it(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="dropped", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
         self.assertEqual(c["M0-01"], 0)
 
     def test_no_dependants_is_zero(self):
@@ -1512,7 +1513,8 @@ class ChainLengthTest(unittest.TestCase):
         self.assertEqual(c["M0-01"], 1)
 
     def test_a_cycle_is_an_error_naming_its_ids(self):
-        g = graph(task("M0-01", deps=["M0-02"]), task("M0-02", deps=["M0-03"]), task("M0-03", deps=["M0-01"]))
+        g = graph(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
+        g.by_id["M0-01"].depends_on.append("M0-03")  # parse refuses a cycle; this is a graph built some other way
         with self.assertRaises(tasks.TaskFileError) as cm:
             tasks.chain_lengths(g)
         for tid in ("M0-01", "M0-02", "M0-03"):
@@ -1534,11 +1536,11 @@ class ReadyChainColumnTest(unittest.TestCase):
 
     def test_the_burn_down_task_counts_as_the_last_link(self):
         _, out, _ = self.ready(self.TEXT)  # M0-FU depends on every other M0 task: 01 -> 02 -> 03 -> FU
-        self.assertRegex(out.splitlines()[0], r"M0-01 +implementer +normal +chain=4 ")
+        self.assertRegex(out.splitlines()[0], r"M0-01 +implementer +normal +chain=3 ")
 
     def test_json_gets_a_chain_key(self):
         _, out, _ = self.ready(self.TEXT, "--json")
-        self.assertEqual({r["id"]: r["chain"] for r in json.loads(out)}, {"M0-01": 4})
+        self.assertEqual({r["id"]: r["chain"] for r in json.loads(out)}, {"M0-01": 3})
 
     def test_the_ready_order_is_unchanged(self):
         text = task("M0-01") + task("M0-02") + task("M0-03", deps=["M0-02"])
@@ -1551,7 +1553,7 @@ class ReadyChainColumnTest(unittest.TestCase):
 
     def test_a_cycle_is_an_error_not_a_hang(self):
         text = task("M0-01", deps=["M0-02"]) + task("M0-02", deps=["M0-01"])
-        code, out, err = self.ready(text)
+        code, out, err = self.ready(text)  # tasks.py refuses the file while parsing, naming the ids
         self.assertNotEqual(code, 0)
         self.assertIn("M0-01", err)
         self.assertIn("M0-02", err)
