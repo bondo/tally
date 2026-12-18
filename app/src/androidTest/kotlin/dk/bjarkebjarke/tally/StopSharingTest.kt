@@ -45,6 +45,7 @@ class StopSharingTest {
     private val steps = JourneySteps(compose, context, ::viewLink)
     private val emailA = "stop-a-${UUID.randomUUID()}@example.com"
     private val emailB = "stop-b-${UUID.randomUUID()}@example.com"
+    private var uidA = ""
     private val list = "Shelf ${UUID.randomUUID().toString().take(SUFFIX)}"
 
     private fun viewLink(intent: Intent) {
@@ -73,6 +74,7 @@ class StopSharingTest {
         steps.createAccount(emailA, PASSWORD, NAME_A)
         steps.verifyEmail(emailA)
         steps.saveNameIfAsked(NAME_A)
+        uidA = FirebaseAuth.getInstance().currentUser!!.uid
         steps.createHousehold(HOUSEHOLD)
         val link = steps.inviteSomeone()
         steps.backToLists()
@@ -91,8 +93,11 @@ class StopSharingTest {
         steps.createList(list, collection = false)
         steps.addItem(ITEM)
         steps.shareList()
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.listId(list) != null }
         val id = checkNotNull(AdminReads.listId(list))
-        assertEquals(householdOf(id), AdminReads.field("lists/$id", "sharedWith"))
+        // The household id comes from A's own user document, not from the list.
+        val household = checkNotNull(AdminReads.field("users/$uidA", "householdId"))
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.field("lists/$id", "sharedWith") == household }
         steps.backToListsFromList()
         steps.signOutFromAccount()
 
@@ -127,11 +132,11 @@ class StopSharingTest {
 
         // B's next sign-in: the list is gone from B's Lists screen.
         steps.signIn(emailB, PASSWORD)
+        // B owns no list, so the loaded empty state shows before the absence means anything (Loading shows HOME too).
+        steps.awaitText(R.string.lists_empty_title)
         awaitNo(hasText(list))
         steps.signOutFromAccount()
     }
-
-    private fun householdOf(list: String): String = AdminReads.field("lists/$list", "sharedWith").orEmpty()
 
     /** Assertions run no accessibility check; only actions do, so run them on the whole screen. */
     private fun checkScreen() = compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()

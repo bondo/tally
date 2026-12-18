@@ -11,6 +11,8 @@ object AdminReads {
     fun get(path: String): JSONObject {
         val url = URL("http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/" + EmulatorRest.document(path))
         val connection = url.openConnection() as HttpURLConnection
+        connection.connectTimeout = CONNECT_MS
+        connection.readTimeout = READ_MS
         try {
             connection.setRequestProperty("Authorization", "Bearer owner")
             if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return JSONObject()
@@ -30,7 +32,11 @@ object AdminReads {
 
     /** The id of the one list named [name] (any list a test made), or null. */
     fun listId(name: String): String? =
-        ids("lists").firstOrNull { field("lists/$it", "name") == name && field("lists/$it", "deleting") != "true" }
+        ids("lists").firstOrNull { id ->
+            val fields = get("lists/$id").optJSONObject("fields")
+            fields?.optJSONObject("name")?.optString("stringValue") == name &&
+                fields.optJSONObject("deleting")?.optBoolean("booleanValue") != true
+        }
 
     /** A string, integer or boolean field of the document at [path] as text; "null" for a null; null when absent. */
     fun field(
@@ -41,4 +47,7 @@ object AdminReads {
         val key = value.keys().next()
         return if (key == "nullValue") "null" else value.get(key).toString()
     }
+
+    private const val CONNECT_MS = 2_000
+    private const val READ_MS = 20_000
 }

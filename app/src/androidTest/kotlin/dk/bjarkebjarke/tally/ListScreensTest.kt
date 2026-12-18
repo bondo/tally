@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -82,7 +83,9 @@ class ListScreensTest {
         steps.createList(vinyl, collection = true)
         steps.addItem(KIND, YEAR)
         steps.tickHave(KIND)
-        val id = checkNotNull(AdminReads.listId(vinyl))
+        // R1-01: the second item goes in before any snackbar has been up (an add after a dismissed Undo hung on Done).
+        steps.addItem(SECOND)
+        val id = awaitListId(vinyl)
         theNameIsKeptWhenEmpty(id)
         theRemovedItemComesBackWithUndo(id)
         theRemovedItemIsGoneWhenTheSnackbarGoes(id)
@@ -115,11 +118,11 @@ class ListScreensTest {
     /** ITEM-03: Remove shows the snackbar; Undo brings the item back with its year and I have it. */
     private fun theRemovedItemComesBackWithUndo(id: String) {
         removeItem(KIND)
-        assertEquals(emptyList<String>(), AdminReads.ids("lists/$id/items"))
+        awaitServerItems(id, setOf(SECOND))
         steps.text(R.string.open_list_undo).performClick()
         steps.awaitName(KIND)
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.ids("lists/$id/items").size == 1 }
-        val item = "lists/$id/items/${AdminReads.ids("lists/$id/items").single()}"
+        awaitServerItems(id, setOf(KIND, SECOND))
+        val item = itemPath(id, KIND)
         assertEquals(KIND, AdminReads.field(item, "name"))
         assertEquals("true", AdminReads.field(item, "have"))
         assertEquals(YEAR.toString(), AdminReads.field(item, "releaseYear"))
@@ -132,29 +135,29 @@ class ListScreensTest {
         removeItem(KIND)
         compose.onNodeWithContentDescription(snackbarDismiss()).performClick()
         awaitNo(hasText(context.getString(R.string.open_list_undo)))
-        assertEquals(emptyList<String>(), AdminReads.ids("lists/$id/items"))
+        awaitServerItems(id, setOf(SECOND))
         awaitNo(hasText(KIND))
-        steps.addItem(SECOND)
     }
 
     /** SYNC-01: offline shows the banner and a tick at once; online again the banner goes and the tick is sent. */
     private fun theBannerShowsOfflineAndATickStillShows(id: String) {
+        // The server is read only while the device has its network: the path first, the values after it is back.
+        val second = itemPath(id, SECOND)
         network(on = false)
         steps.awaitText(R.string.offline_banner)
         compose.onAllNodes(hasTestTag(OFFLINE_BANNER_TAG)).fetchSemanticsNodes().also { assertEquals(1, it.size) }
         steps.haveBox(SECOND).performClick()
         compose.waitUntil(TICK_MS) {
             compose
-                .onAllNodes(hasContentDescription(context.getString(R.string.open_list_have_it, SECOND)))
+                .onAllNodes(hasContentDescription(context.getString(R.string.open_list_have_it, SECOND)) and isOn())
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
         steps.haveBox(SECOND).assertIsOn()
-        assertNotEquals("true", AdminReads.field(itemPath(id, SECOND), "have"))
 
         network(on = true)
         awaitNo(hasTestTag(OFFLINE_BANNER_TAG))
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.field(itemPath(id, SECOND), "have") == "true" }
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.field(second, "have") == "true" }
     }
 
     /** LIST-04: the confirm names the list and its item count; Cancel keeps both, Delete removes both. */
@@ -162,13 +165,13 @@ class ListScreensTest {
         menu(R.string.open_list_delete)
         steps.awaitText(R.string.delete_list_title)
         compose
-            .onNodeWithText(context.resources.getQuantityString(R.plurals.delete_list_body, 1, renamed, 1))
+            .onNodeWithText(context.resources.getQuantityString(R.plurals.delete_list_body, 2, renamed, 2))
             .assertExists()
         checkScreen()
         steps.text(R.string.delete_list_cancel).performClick()
         awaitNo(hasText(context.getString(R.string.delete_list_title)))
         assertNotEquals("true", AdminReads.field("lists/$id", "deleting"))
-        assertEquals(1, AdminReads.ids("lists/$id/items").size)
+        assertEquals(2, AdminReads.ids("lists/$id/items").size)
 
         menu(R.string.open_list_delete)
         steps.awaitText(R.string.delete_list_title)
@@ -178,6 +181,19 @@ class ListScreensTest {
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             AdminReads.get("lists/$id").length() == 0 && AdminReads.ids("lists/$id/items").isEmpty()
         }
+    }
+
+    private fun awaitListId(name: String): String {
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.listId(name) != null }
+        return checkNotNull(AdminReads.listId(name))
+    }
+
+    /** The server's item names of the list, once they are [names] (a write is sent after its local commit). */
+    private fun awaitServerItems(
+        list: String,
+        names: Set<String>,
+    ) = compose.waitUntil(JourneySteps.TIMEOUT_MS) {
+        AdminReads.ids("lists/$list/items").map { AdminReads.field("lists/$list/items/$it", "name") }.toSet() == names
     }
 
     private fun itemPath(
