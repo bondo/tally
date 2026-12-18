@@ -5,9 +5,12 @@ object ListSchema {
     /** The `schemaVersion` this app writes on a list it creates. */
     const val KNOWN_VERSION = 1
 
-    /** Stub: off by one on purpose, so the boundary test fails first. */
+    /**
+     * Whether a list stored with [stored] may be written: missing (null, also a value that is not a whole number, which
+     * the data layer reads as null), older and equal are editable; newer than [known] is read-only.
+     */
     fun editable(
         stored: Long?,
         known: Int = KNOWN_VERSION,
-    ): Boolean = stored == null || stored <= known + 1L
+    ): Boolean = stored == null || stored <= known
 }
