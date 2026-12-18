@@ -243,10 +243,8 @@ class Proxy(unittest.TestCase):
         sock = self.connect(self.proxy(100, port=free_port()))
         with contextlib.suppress(OSError):
             sock.sendall(b"ping")
-        try:
+        with contextlib.suppress(ConnectionResetError):
             self.assertEqual(sock.recv(4), b"")
-        except ConnectionResetError:
-            pass
 
     def test_closing_stops_accepting_and_ends_open_connections(self):
         proxy = self.proxy(50)
@@ -254,10 +252,8 @@ class Proxy(unittest.TestCase):
         proxy.close()
         with self.assertRaises(OSError):
             socket.create_connection(("127.0.0.1", proxy.port), timeout=1)
-        try:
+        with contextlib.suppress(ConnectionResetError):
             self.assertEqual(sock.recv(4), b"")
-        except ConnectionResetError:
-            pass
 
     def test_it_is_a_context_manager_that_closes(self):
         with sm.DelayProxy(0, "127.0.0.1", self.upstream.port, 50) as proxy:
@@ -526,7 +522,8 @@ class Cli(unittest.TestCase):
         self.refused("--apk", "h", "--proxy-auth-port", "9199", "--proxy-firestore-port", "8080")  # the suite's own Firestore port
 
     def test_a_proxy_pair_points_at_the_suite_urls(self):
-        args = sm.parse_args(["--apk", "h", "--auth-url", "http://127.0.0.1:9000", "--firestore-url", "http://localhost:8000", "--proxy-auth-port", "9199", "--proxy-firestore-port", "9180"])
+        urls = ["--auth-url", "http://127.0.0.1:9000", "--firestore-url", "http://localhost:8000"]
+        args = sm.parse_args(["--apk", "h", *urls, "--proxy-auth-port", "9199", "--proxy-firestore-port", "9180"])
         self.assertEqual(args.proxies, [(9199, "127.0.0.1", 9000), (9180, "localhost", 8000)])
 
     def test_phone_mode_takes_no_apk(self):
@@ -573,7 +570,8 @@ class Entry(unittest.TestCase):
 
     def test_p_and_p_rtt_with_the_table_naming_the_method(self):
         out, table = self.paths()
-        argv = ["--apk", "head.apk", "--base-apk", "base.apk", "--sets", "P,P-RTT", "--runs", "3", "--delay-ms", "100", "--out", str(out), "--table", str(table)]
+        argv = ["--apk", "head.apk", "--base-apk", "base.apk", "--sets", "P,P-RTT", "--runs", "3", "--delay-ms", "100"]
+        argv += ["--out", str(out), "--table", str(table)]
         code, _ = self.main(PrttDevice(self.suite, proxies=self.proxies), *argv)
         self.assertEqual(code, 0)
         data = json.loads(out.read_text())
