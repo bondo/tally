@@ -114,9 +114,6 @@ class FirestoreProfileRepository(
     private companion object {
         const val USERS = "users"
 
-        /** The member doc's copy of the name (P9). */
-        const val DISPLAY_NAME = "displayName"
-
         /** A cache read takes milliseconds; one on an instance terminated meanwhile never answers. */
         const val CACHE_READ_MS = 2_000L
     }

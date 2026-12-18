@@ -19,10 +19,9 @@ internal sealed interface Sentinel {
 private val now = Sentinel.ServerTimestamp
 
 /**
- * Every payload the app writes, as pure builders (M2-76): no Firebase type in a result, so a JVM test can describe the
- * shapes ([WriteShapes]) and compare them with the newest fixture under firebase/test/compat. [toFirestore] turns a
- * result into what the SDK takes. A payload built inline at a call site is not allowed (the shape test scans for it).
- * The users doc and the member doc's name copy:
+ * Every payload the app writes, as pure builders (M2-76): no Firebase type in a result, so a JVM test can compare the
+ * shapes with a fixture (M2-76.3, M2-76.4). [toFirestore] turns a result into what the SDK takes. This object holds the
+ * users doc and the member doc's name copy; [HouseholdPayloads] the households'; lists and items follow (M2-76.2).
  */
 internal object UserPayloads {
     fun userName(name: String) = mapOf("name" to name)

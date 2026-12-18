@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.data.household
 
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
-import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
@@ -31,7 +30,6 @@ import dk.bjarkebjarke.tally.domain.household.writeTries
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
 import java.time.Instant
-import java.util.Date
 
 /**
  * [Households] over Firestore (M1-18, M1-100, M1-31.2 to M1-31.5): the writes of PLAN 3.1 as the rules accept them

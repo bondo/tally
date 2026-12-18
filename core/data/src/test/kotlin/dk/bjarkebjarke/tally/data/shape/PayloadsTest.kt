@@ -4,7 +4,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import dk.bjarkebjarke.tally.domain.household.Invites
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import java.time.Instant
 
@@ -64,12 +64,12 @@ class PayloadsTest {
                 "e" to "x",
                 "f" to null,
             ).toFirestore()
-        sent["a"].shouldBeInstanceOf<FieldValue>()
-        sent["b"].shouldBeInstanceOf<FieldValue>()
-        sent["c"].shouldBeInstanceOf<FieldValue>()
+        sent["a"] shouldBe FieldValue.serverTimestamp()
+        sent["b"] shouldBe FieldValue.increment(2)
+        sent["b"] shouldNotBe FieldValue.increment(1)
+        sent["c"] shouldBe FieldValue.delete()
         sent["d"] shouldBe Timestamp(7, 9)
         sent["e"] shouldBe "x"
         sent["f"] shouldBe null
-        (sent["a"] == sent["b"]) shouldBe false
     }
 }
