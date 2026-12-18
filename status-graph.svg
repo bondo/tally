@@ -73,7 +73,7 @@
 <path d="M202 330 H216" class="edge s1 crit" data-from="M1-40.1" data-to="M1-40.2" marker-end="url(#ac1)"/>
 <path d="M385 330 H400" class="edge s0 crit" data-from="M1-40.2" data-to="M1-36.1" marker-end="url(#ac0)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 311/325 done, 14 open</text>
-<text x="34" y="504" class="fg h">M2 Inventory lists: 129/167 done, 38 open</text>
+<text x="34" y="504" class="fg h">M2 Inventory lists: 130/168 done, 38 open</text>
 <text x="34" y="1042" class="fg h">M6 Release: 15/23 done, 8 open</text>
 <text x="34" y="1274" class="fg h">MO Owner backlog: 17/29 done, 12 open</text>
 <g data-id="M1-143.1" data-state="ready"><title>M1-143.1: M1-FU batch: screenshot goldens: create-account and household screens (#461, #551) (ready)</title><rect x="34" y="154" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-143.1</text></g>
@@ -93,7 +93,7 @@
 <g data-id="M2-O2" data-state="owner"><title>M2-O2: R10 device notes for M2 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="34" y="518" width="168" height="24" rx="4" class="nd-owner"/><polygon points="39,530 44,525 49,530 44,535" class="bad mk-owner"/><text x="54" y="535" class="fg n">M2-O2</text></g>
 <g data-id="M2-O3" data-state="owner"><title>M2-O3: Decide the #713 startup fixes from the CI before figures: gate semantics for fixes 2a and 2b, and… (owner to-do)</title><rect x="401" y="580" width="168" height="24" rx="4" class="nd-owner"/><polygon points="406,592 411,587 416,592 411,597" class="bad mk-owner"/><text x="421" y="597" class="fg n">M2-O3</text></g>
 <g data-id="M2-23" data-state="blocked"><title>M2-23: Data: list part of Remove member, at removal and at the owner's start (#574) (blocked)</title><rect x="401" y="548" width="168" height="24" rx="4" class="nd-blocked"/><rect x="407" y="556" width="8" height="8" class="warn mk-blocked"/><text x="421" y="565" class="fg n">M2-23</text></g>
-<g data-id="M2-57" data-state="ready"><title>M2-57: Device coverage 3: list screens beyond the journey on the emulator (rename, delete, remove with… (ready)</title><rect x="34" y="580" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="592" r="4.5" class="ok mk-ready"/><text x="54" y="597" class="fg n">M2-57</text></g>
+<g data-id="M2-57" data-state="review"><title>M2-57: Device coverage 3: list screens beyond the journey on the emulator (rename, delete, remove with… (in progress)</title><rect x="34" y="580" width="168" height="24" rx="4" class="nd-review"/><polygon points="39,596 49,596 44,587" class="info mk-progress"/><text x="54" y="597" class="fg n">M2-57</text></g>
 <g data-id="M2-58" data-state="ready"><title>M2-58: Device coverage 4: export lists to JSON and CSV on the emulator (ready)</title><rect x="34" y="610" width="168" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="622" r="4.5" class="ok mk-ready"/><text x="54" y="627" class="fg n">M2-58</text></g>
 <g data-id="M2-59" data-state="blocked"><title>M2-59: Device coverage 5: a JVM check that every screen of the app is opened by at least one emulator te… (blocked)</title><rect x="217" y="610" width="168" height="24" rx="4" class="nd-blocked"/><rect x="223" y="618" width="8" height="8" class="warn mk-blocked"/><text x="237" y="627" class="fg n">M2-59</text></g>
 <g data-id="M2-61" data-state="blocked"><title>M2-61: Old data 2: install over the previous version on the emulator: the signed-in user stays signed in … (blocked)</title><rect x="401" y="610" width="168" height="24" rx="4" class="nd-blocked"/><rect x="407" y="618" width="8" height="8" class="warn mk-blocked"/><text x="421" y="627" class="fg n">M2-61</text></g>
@@ -170,5 +170,5 @@
 <text x="24" y="1616" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1636" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1656" class="muted s">55 transitive arrows hidden.</text>
-<text x="24" y="1676" class="muted s">Also not drawn: 622 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1676" class="muted s">Also not drawn: 623 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
