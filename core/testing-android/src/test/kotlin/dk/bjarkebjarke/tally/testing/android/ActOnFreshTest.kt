@@ -79,6 +79,22 @@ class ActOnFreshTest {
     }
 
     @Test
+    fun aFindThatFindsNothingAfterAStaleActRethrowsTheStaleError() {
+        var finds = 0
+        assertThrows(Stale::class.java) {
+            actOnFresh(
+                find = {
+                    finds++
+                    if (finds == 1) Node(Int.MAX_VALUE) else null
+                },
+                act = { it.act() },
+                isStale = isStale,
+            )
+        }
+        assertEquals(2, finds)
+    }
+
+    @Test
     fun anErrorThatIsNotStaleIsNotRetried() {
         var finds = 0
         val boom = IllegalStateException("boom")
