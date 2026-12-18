@@ -5214,6 +5214,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M2-100"
+title = "Fix the flaky CreateAccountSurvivalTest StaleObjectException in returnThroughRecents (#1052)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-64"]
+notes = "Issue #1052, owner decision 7797500111: flaky tests get a fix task first, outside the M2 and pacing caps. The Recents card was a UiObject2 held while the screen settled; it is now found again through actOnFresh (core/testing-android, JVM-tested with a fake that goes stale) and never held across the app switch. Normal env"
+
+[[task]]
 id = "M1-250"
 title = "Tooling: state_body.py apply keeps existing claims: a list edit that drops items is refused unless the row says replace: true"
 milestone = "M1"
