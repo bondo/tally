@@ -42,6 +42,7 @@ title = "Done thing"
 milestone = "A"
 status = "done"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = []
 
@@ -51,6 +52,7 @@ title = "Ready thing"
 milestone = "A"
 status = "todo"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = ["A-01"]
 
@@ -60,6 +62,7 @@ title = "Dropped thing"
 milestone = "A"
 status = "dropped"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = []
 
@@ -78,6 +81,7 @@ title = "Waits for the owner"
 milestone = "A"
 status = "todo"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = ["A-O1"]
 
@@ -87,6 +91,7 @@ title = "Next milestone"
 milestone = "B"
 status = "todo"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = ["milestone:A"]
 """

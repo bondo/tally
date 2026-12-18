@@ -53,10 +53,10 @@ class Structure(unittest.TestCase):
         # a burn-down task lists every task of its milestone; clipping the cell hid ids the graph only shows for open tasks
         ids = [f"A-{n:02d}" for n in range(10, 40)]
         extra = "".join(
-            f'\n[[task]]\nid = "{i}"\ntitle = "t"\nmilestone = "A"\nstatus = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []\n' for i in ids
+            f'\n[[task]]\nid = "{i}"\ntitle = "t"\nmilestone = "A"\nstatus = "done"\nassignee = "implementer"\nrisk_class = "B"\nrisk = "normal"\ndepends_on = []\n' for i in ids
         )
         extra += (
-            '\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
+            '\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\nrisk_class = "B"\n'
             'risk = "normal"\ndepends_on = ' + json.dumps(ids) + "\n"
         )
         row = next(r for r in page(tasks=fx.TASKS + extra).splitlines() if r.startswith("| A-FU "))
@@ -180,8 +180,8 @@ class DependencyGraph(unittest.TestCase):
 
     def test_a_milestone_with_nothing_open_has_no_graph(self):
         text = fx.TASKS.replace(
-            'status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
-            'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []',
+            'status = "todo"\nassignee = "implementer"\nrisk_class = "B"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
+            'status = "done"\nassignee = "implementer"\nrisk_class = "B"\nrisk = "normal"\ndepends_on = []',
         )
         sec = milestone_section(page(tasks=text), "B")
         self.assertEqual(mermaid(sec), [])
@@ -224,7 +224,7 @@ class DependencyGraph(unittest.TestCase):
 
 class CrossMilestone(unittest.TestCase):
     EXTRA = (
-        '\n[[task]]\nid = "B-02"\ntitle = "Needs an alpha task"\nmilestone = "B"\nstatus = "todo"\nassignee = "implementer"\n'
+        '\n[[task]]\nid = "B-02"\ntitle = "Needs an alpha task"\nmilestone = "B"\nstatus = "todo"\nassignee = "implementer"\nrisk_class = "B"\n'
         'risk = "normal"\ndepends_on = ["A-O1"]\n'
     )
 
