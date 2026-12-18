@@ -93,6 +93,48 @@ class ChangePasswordViewModelTest {
     }
 
     @Test
+    fun theCodeAcceptedSetsTheNewPasswordWithoutAskingForTheCurrentOneAgain() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        authentication.steps.clear()
+        authentication.passwords.clear()
+        viewModel.secondFactorDone()
+        authentication.steps shouldBe listOf("updatePassword")
+        authentication.passwords shouldBe listOf(NEW)
+        viewModel.state() shouldBe ChangePasswordUiState(changed = true)
+    }
+
+    @Test
+    fun afterTheCodeAFailedUpdateKeepsTheFormWithItsError() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        authentication.updatePasswordAnswer = PasswordAnswer.NoConnection
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, error = ChangePasswordError.NeedsConnection)
+        authentication.updatePasswordAnswer = PasswordAnswer.WeakPassword
+        viewModel.secondFactorDone()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, newTooShort = true)
+    }
+
+    @Test
+    fun anExpiredCodeEndsTheChangeWithItsOwnMessageAndSetsNothing() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorExpired()
+        authentication.steps shouldBe listOf("reauthenticate")
+        viewModel.state() shouldBe
+            ChangePasswordUiState(CURRENT, NEW, error = ChangePasswordError.SecondFactorExpired)
+        viewModel.newPasswordChanged("$NEW!")
+        viewModel.state().error shouldBe null
+    }
+
+    @Test
     fun anEmptyCurrentPasswordIsWrongAndAsksNothing() {
         val viewModel = viewModel(current = "")
         viewModel.changePassword()

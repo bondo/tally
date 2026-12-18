@@ -117,6 +117,8 @@
     <string name="change_password_button">Skift adgangskode</string>
     <string name="change_password_wrong">Forkert adgangskode.</string>
     <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
+    <string name="second_factor_expired_change_password">Kodetrinnet sluttede, før adgangskoden blev ændret. Skriv din nuværende adgangskode og prøv igen.</string>
+    <string name="second_factor_expired_delete_account">Kodetrinnet sluttede, før din konto blev slettet. Skriv din adgangskode og prøv igen.</string>
     <!-- AUTH-04, wireframes 18, 19 og 38: Slet konto (M1-32.6, M1-32.6.2). account_delete matcher site/delete-account. -->
     <string name="account_delete">Slet konto</string>
     <string name="delete_account_title">Slet din konto?</string>

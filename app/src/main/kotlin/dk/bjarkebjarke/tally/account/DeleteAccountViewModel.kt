@@ -38,7 +38,7 @@ class DeleteAccountViewModel
 
         /** "Delete account" on Account: the check, then the dialog it names, or its error. */
         fun start() {
-            if (!begin(DeleteAccountStep.None)) return
+            if (!state.begin(DeleteAccountStep.None)) return
             viewModelScope.launch {
                 val check = deleteAccount.check()
                 state.update { it.checked(check) }
@@ -71,6 +71,12 @@ class DeleteAccountViewModel
         /** Show or hide the password's text. */
         fun togglePasswordShown() = state.update { it.copy(passwordShown = !it.passwordShown) }
 
+        /** Stub for the failing tests (M2-49.3.4). */
+        fun secondFactorDone() = state.update { it }
+
+        /** Stub for the failing tests (M2-49.3.4). */
+        fun secondFactorExpired() = state.update { it }
+
         /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
 
@@ -79,27 +85,27 @@ class DeleteAccountViewModel
 
         private fun run(signIn: RecentSignIn) {
             val submitted = state.value
-            if (!begin(submitted.step)) return
+            if (!state.begin(submitted.step)) return
             viewModelScope.launch {
                 val run = deleteAccount(signIn)
                 state.update { it.finished(run, submitted) }
             }
         }
+    }
 
-        /** Marks the state busy on [step], with no error shown; false when a check or a run is already going on. */
-        private fun begin(step: DeleteAccountStep): Boolean {
-            var started = false
-            state.update {
-                started = !it.busy
-                if (it.busy) {
-                    it
-                } else {
-                    it.copy(busy = true, step = step, passwordWrong = false, error = null)
-                }
-            }
-            return started
+/** Marks the state busy on [step], with no error shown; false when a check or a run is already going on. */
+private fun MutableStateFlow<DeleteAccountUiState>.begin(step: DeleteAccountStep): Boolean {
+    var started = false
+    update {
+        started = !it.busy
+        if (it.busy) {
+            it
+        } else {
+            it.copy(busy = true, step = step, passwordWrong = false, error = null)
         }
     }
+    return started
+}
 
 private fun DeleteAccountUiState.checked(check: DeleteAccountCheck): DeleteAccountUiState =
     when (check) {
@@ -170,7 +176,14 @@ private fun DeleteAccountUiState.ended(
 enum class DeleteAccountStep { None, TransferFirst, Confirm, Password }
 
 /** What a check or a run that ended without its end shows; a wrong password is [DeleteAccountUiState.passwordWrong]. */
-enum class DeleteAccountError { NeedsConnection, Failed, WrongAccount, SignInAgain, TooManyAttempts }
+enum class DeleteAccountError {
+    NeedsConnection,
+    Failed,
+    WrongAccount,
+    SignInAgain,
+    TooManyAttempts,
+    SecondFactorExpired,
+}
 
 data class DeleteAccountUiState(
     val step: DeleteAccountStep = DeleteAccountStep.None,

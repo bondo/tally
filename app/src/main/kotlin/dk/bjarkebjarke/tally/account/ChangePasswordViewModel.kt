@@ -52,6 +52,12 @@ class ChangePasswordViewModel
         /** The screen was left and Account shows (M1-22.3): the form is emptied, unless a change still runs. */
         fun closed() = state.update { if (it.busy) it else ChangePasswordUiState() }
 
+        /** Stub for the failing tests (M2-49.3.4). */
+        fun secondFactorDone() = state.update { it }
+
+        /** Stub for the failing tests (M2-49.3.4). */
+        fun secondFactorExpired() = state.update { it }
+
         /** The code step has been shown for [ChangePasswordUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
 
@@ -108,4 +114,4 @@ data class ChangePasswordUiState(
 )
 
 /** The one error under the form that no field owns. */
-enum class ChangePasswordError { TooManyAttempts, NeedsConnection, Failed }
+enum class ChangePasswordError { TooManyAttempts, NeedsConnection, Failed, SecondFactorExpired }

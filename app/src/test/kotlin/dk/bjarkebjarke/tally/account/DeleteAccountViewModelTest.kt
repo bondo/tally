@@ -267,6 +267,57 @@ class DeleteAccountViewModelTest {
     }
 
     @Test
+    fun theCodeAcceptedRunsTheDeletionFromItsFirstWriteOnWithTheMarkerAndNoSignInAgain() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        server.steps.clear()
+        viewModel.secondFactorDone()
+        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
+        passwords.steps shouldBe listOf("reauthenticate")
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun afterTheCodeAFailedRunKeepsTheMarkerAndTheDialogForARunAgain() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        server.authAnswer = DeletionAnswer.RecentSignInRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        marker.saved shouldBe ME
+        viewModel.state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = PASSWORD,
+                error = DeleteAccountError.SignInAgain,
+                finishesAtNextStart = true,
+            )
+    }
+
+    @Test
+    fun anExpiredCodeEndsTheDeletionWithItsOwnMessageAndWritesNothing() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorExpired()
+        server.steps shouldBe emptyList()
+        marker.saved shouldBe null
+        viewModel.state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = PASSWORD,
+                error = DeleteAccountError.SecondFactorExpired,
+            )
+    }
+
+    @Test
     fun editingThePasswordClearsItsError() {
         passwords.reauthenticateAnswer = PasswordAnswer.Refused
         val viewModel = viewModel().atPasswordPrompt()

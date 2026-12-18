@@ -198,4 +198,5 @@ private fun DeleteAccountError.text(): Int =
         DeleteAccountError.WrongAccount -> R.string.delete_account_wrong_account
         DeleteAccountError.SignInAgain -> R.string.delete_account_sign_in_again
         DeleteAccountError.TooManyAttempts -> R.string.email_signin_too_many
+        DeleteAccountError.SecondFactorExpired -> R.string.second_factor_expired_delete_account
     }
