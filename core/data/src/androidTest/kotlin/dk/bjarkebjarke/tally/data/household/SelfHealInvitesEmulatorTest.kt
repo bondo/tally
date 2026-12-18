@@ -60,6 +60,12 @@ class SelfHealInvitesEmulatorTest {
         return Seeded(home, ann, bob, cat, setOf(bobOpen, bobExpired), setOf(catInvite, annInvite))
     }
 
+    /** The invites left under the tombstone, as its owner lists them (a get of one is the owner's only), Bob again. */
+    private suspend fun HouseholdsEmulatorFixture.left(home: String): Set<String> {
+        signIn("Ann")
+        return invitesOf(home).also { signIn("Bob") }
+    }
+
     private class Seeded(
         val home: String,
         val ann: String,
@@ -76,12 +82,11 @@ class SelfHealInvitesEmulatorTest {
             val order = mutableListOf<String>()
             val notices = SelfHealNotices(Recording(start, order), names)
             assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.pending().first())
-            assertTrue(s.bobs.all { read("invites/$it").exists() }) // nothing written before the notice was seen
+            assertEquals(s.bobs + s.others, left(s.home)) // nothing written before the notice was seen
             notices.acknowledge()
 
             assertEquals(listOf("invites", "member"), order.filter { it == "invites" || it == "member" })
-            signIn("Ann") // the owner lists what is left under the tombstone
-            assertEquals(s.others, invitesOf(s.home)) // another member's and the owner's invites stay
+            assertEquals(s.others, left(s.home)) // another member's and the owner's invites stay
             assertEquals(listOf(null), fields("users/${s.bob}", "householdId"))
             assertNull(names.copy())
         }
@@ -93,7 +98,7 @@ class SelfHealInvitesEmulatorTest {
             val crashed = SelfHealNotices(EndsBeforeTheMemberDelete(start), names)
             crashed.pending().first()
             crashed.acknowledge()
-            assertTrue(s.bobs.none { read("invites/$it").exists() })
+            assertEquals(s.others, left(s.home))
             assertTrue(read("households/${s.home}/members/${s.bob}").exists())
             assertEquals(listOf(s.home), fields("users/${s.bob}", "householdId")) // kept for the next start
             assertEquals(HouseholdNameCopy(s.home, "Home"), names.copy())
@@ -110,13 +115,12 @@ class SelfHealInvitesEmulatorTest {
         fixture {
             val s = tombstoneWithInvites()
             assertTrue(start.deleteOwnMember(s.bob, s.home)) // an earlier P6 delete whose clear failed
-            assertTrue(s.bobs.all { read("invites/$it").exists() })
+            assertEquals(s.bobs + s.others, left(s.home))
             val notices = SelfHealNotices(start, names)
             assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.pending().first())
             notices.acknowledge()
 
-            signIn("Ann")
-            assertEquals(s.others, invitesOf(s.home))
+            assertEquals(s.others, left(s.home))
             assertEquals(listOf(null), fields("users/${s.bob}", "householdId"))
         }
 
@@ -127,8 +131,7 @@ class SelfHealInvitesEmulatorTest {
             assertFalse(start.deleteOwnInvites(s.cat, s.home)) // the uid guard: another uid writes nothing
             assertTrue(start.deleteOwnInvites(s.bob, s.home))
             assertTrue(start.deleteOwnInvites(s.bob, s.home)) // nothing left: still done
-            assertTrue(s.bobs.none { read("invites/$it").exists() })
-            assertTrue(s.others.all { read("invites/$it").exists() })
+            assertEquals(s.others, left(s.home))
         }
 
     /** [start] that notes the order of the own-invite and own-member deletes. */
