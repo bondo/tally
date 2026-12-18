@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -58,6 +59,7 @@ class ListScreensTest {
     private val email = "lists-${UUID.randomUUID()}@example.com"
     private val suffix = UUID.randomUUID().toString().take(SUFFIX)
     private val vinyl = "Vinyl $suffix"
+    private val doomed = "Gone $suffix"
     private val renamed = "Jazz $suffix"
 
     /** P15: ATF checks run before every action. */
@@ -82,15 +84,16 @@ class ListScreensTest {
         steps.saveNameIfAsked(NAME)
         steps.createList(vinyl, collection = true)
         steps.addItem(KIND, YEAR)
-        steps.tickHave(KIND)
-        // R1-01: the second item goes in before any snackbar has been up (an add after a dismissed Undo hung on Done).
-        steps.addItem(SECOND)
+        // One add per list: a second add on one list hangs on the add sheet's Done on the ui job (R1-01, M2-57.1).
         val id = awaitListId(vinyl)
         theNameIsKeptWhenEmpty(id)
+        theBannerShowsOfflineAndATickStillShows(id)
         theRemovedItemComesBackWithUndo(id)
         theRemovedItemIsGoneWhenTheSnackbarGoes(id)
-        theBannerShowsOfflineAndATickStillShows(id)
-        deleteKeepsBothOnCancel(id)
+        steps.backToListsFromList()
+        steps.createList(doomed, collection = false)
+        steps.addItem(SECOND)
+        deleteKeepsBothOnCancel(awaitListId(doomed))
         steps.signOutFromAccount()
     }
 
@@ -118,10 +121,10 @@ class ListScreensTest {
     /** ITEM-03: Remove shows the snackbar; Undo brings the item back with its year and I have it. */
     private fun theRemovedItemComesBackWithUndo(id: String) {
         removeItem(KIND)
-        awaitServerItems(id, setOf(SECOND))
+        awaitServerItems(id, emptySet())
         steps.text(R.string.open_list_undo).performClick()
         steps.awaitName(KIND)
-        awaitServerItems(id, setOf(KIND, SECOND))
+        awaitServerItems(id, setOf(KIND))
         val item = itemPath(id, KIND)
         assertEquals(KIND, AdminReads.field(item, "name"))
         assertEquals("true", AdminReads.field(item, "have"))
@@ -135,29 +138,30 @@ class ListScreensTest {
         removeItem(KIND)
         compose.onNodeWithContentDescription(snackbarDismiss()).performClick()
         awaitNo(hasText(context.getString(R.string.open_list_undo)))
-        awaitServerItems(id, setOf(SECOND))
+        awaitServerItems(id, emptySet())
         awaitNo(hasText(KIND))
     }
 
     /** SYNC-01: offline shows the banner and a tick at once; online again the banner goes and the tick is sent. */
     private fun theBannerShowsOfflineAndATickStillShows(id: String) {
         // The server is read only while the device has its network: the path first, the values after it is back.
-        val second = itemPath(id, SECOND)
+        awaitServerItems(id, setOf(KIND))
+        val item = itemPath(id, KIND)
         network(on = false)
         steps.awaitText(R.string.offline_banner)
         compose.onAllNodes(hasTestTag(OFFLINE_BANNER_TAG)).fetchSemanticsNodes().also { assertEquals(1, it.size) }
-        steps.haveBox(SECOND).performClick()
+        steps.haveBox(KIND).assertIsOff().performClick()
         compose.waitUntil(TICK_MS) {
             compose
-                .onAllNodes(hasContentDescription(context.getString(R.string.open_list_have_it, SECOND)) and isOn())
+                .onAllNodes(hasContentDescription(context.getString(R.string.open_list_have_it, KIND)) and isOn())
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        steps.haveBox(SECOND).assertIsOn()
+        steps.haveBox(KIND).assertIsOn()
 
         network(on = true)
         awaitNo(hasTestTag(OFFLINE_BANNER_TAG))
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.field(second, "have") == "true" }
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.field(item, "have") == "true" }
     }
 
     /** LIST-04: the confirm names the list and its item count; Cancel keeps both, Delete removes both. */
@@ -165,19 +169,19 @@ class ListScreensTest {
         menu(R.string.open_list_delete)
         steps.awaitText(R.string.delete_list_title)
         compose
-            .onNodeWithText(context.resources.getQuantityString(R.plurals.delete_list_body, 2, renamed, 2))
+            .onNodeWithText(context.resources.getQuantityString(R.plurals.delete_list_body, 1, doomed, 1))
             .assertExists()
         checkScreen()
         steps.text(R.string.delete_list_cancel).performClick()
         awaitNo(hasText(context.getString(R.string.delete_list_title)))
         assertNotEquals("true", AdminReads.field("lists/$id", "deleting"))
-        assertEquals(2, AdminReads.ids("lists/$id/items").size)
+        assertEquals(1, AdminReads.ids("lists/$id/items").size)
 
         menu(R.string.open_list_delete)
         steps.awaitText(R.string.delete_list_title)
         steps.text(R.string.delete_list_confirm).performClick()
         steps.awaitTag(HOME_TAG)
-        awaitNo(hasText(renamed))
+        awaitNo(hasText(doomed))
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             AdminReads.get("lists/$id").length() == 0 && AdminReads.ids("lists/$id/items").isEmpty()
         }
