@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 314/326 (96%) | 12 |
-| M2 | Inventory lists | 132/171 (77%) | 39 |
+| M2 | Inventory lists | 133/171 (77%) | 38 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -486,7 +486,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 132/171 done (77%), 39 open.
+**Progress:** 133/171 done (77%), 38 open.
 
 ### Tasks
 
@@ -622,11 +622,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
-| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | blocked | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4 | implementer |  |
+| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | ready | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4 | implementer |  |
 | M2-49.3.1 | Second factor domain&#58; SecondFactorRequired, SecondFactorResolver, SecondFactor.submit | done | M2-49.2 | implementer |  |
 | M2-49.3.2 | Second factor at sign-in&#58; Firebase resolver and PasswordSignInResult.SecondFactorNeeded | done | M2-49.3.1 | implementer |  |
 | M2-49.3.3 | Second factor at re-auth and the code screen's view model (wireframe 31) | done | M2-49.3.2, M1-32.1 | implementer |  |
-| M2-49.3.4 | Go on with the change of password and the deletion after the code | in progress | M2-49.3.3 | implementer | [#1058](https://github.com/bondo/tally/issues/1058) |
+| M2-49.3.4 | Go on with the change of password and the deletion after the code | done | M2-49.3.3 | implementer |  |
 | M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | blocked | M2-49.2, M2-49.3 | implementer |  |
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
@@ -660,7 +660,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-98 | Fix the flaky ListDeleteEmulatorTest 60 s timeout in the ui job | done | none | implementer |  |
 | M2-99 | Flaky SignUpSmokeTest same-account timeout (#1031)&#58; guard test and failure diagnostics | done | none | implementer |  |
-| M2-99.1 | Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… | in progress | M2-99, M2-97 | implementer | [#1060](https://github.com/bondo/tally/issues/1060) |
+| M2-99.1 | Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… | ready | M2-99, M2-97 | implementer |  |
 | M2-89 | Screen callbacks without no-op defaults, and an architecture test that rejects &#96;on...&#58; () -&gt; Unit … | done | M2-88 | implementer |  |
 | M2-89.1 | Screen action bundles without no-op defaults&#58; AccountActions, ExportActions, ManageActions and th… | done | M2-89 | implementer |  |
 
@@ -699,16 +699,15 @@ flowchart LR
     n26["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
     n27["M2-80 Read-only lists: a list whose schemaV… (in progress)"]:::progress
     n28["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n29["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
-    n30["M2-49.3.4 Go on with the change of password and… (in progress)"]:::progress
-    n31["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n32["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n33["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n34["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n35["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n36["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n37["M2-102 Fix the flaky processdeath Recents retu… (ready)"]:::ready
-    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (in progress)"]:::progress
+    n29["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
+    n30["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n31["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n32["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n33["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n34["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n35["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n36["M2-102 Fix the flaky processdeath Recents retu… (ready)"]:::ready
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n11 --> n1
     n11 --> n2
     n3 --> n5
@@ -735,16 +734,46 @@ flowchart LR
     n21 --> n24
     n24 --> n25
     n29 --> n28
+    n30 --> n28
     n31 --> n28
     n32 --> n28
-    n33 --> n28
-    n30 --> n29
-    n29 --> n31
+    n29 --> n30
+    n30 --> n31
     n31 --> n32
-    n32 --> n33
+    n28 --> n33
+    n2 --> n34
+    n33 --> n34
+    n9 --> n34
+    n10 --> n34
+    n11 --> n34
+    n12 --> n34
+    n13 --> n34
+    n14 --> n34
+    n15 --> n34
     n28 --> n34
+    n3 --> n34
+    n4 --> n34
+    n5 --> n34
+    n6 --> n34
+    n7 --> n34
+    n8 --> n34
+    n16 --> n34
+    n17 --> n34
+    n18 --> n34
+    n19 --> n34
+    n20 --> n34
+    n21 --> n34
+    n24 --> n34
+    n25 --> n34
+    n26 --> n34
+    n27 --> n34
     n2 --> n35
-    n34 --> n35
+    n3 --> n35
+    n4 --> n35
+    n5 --> n35
+    n6 --> n35
+    n7 --> n35
+    n8 --> n35
     n9 --> n35
     n10 --> n35
     n11 --> n35
@@ -752,58 +781,26 @@ flowchart LR
     n13 --> n35
     n14 --> n35
     n15 --> n35
-    n28 --> n35
-    n3 --> n35
-    n4 --> n35
-    n5 --> n35
-    n6 --> n35
-    n7 --> n35
-    n8 --> n35
     n16 --> n35
     n17 --> n35
     n18 --> n35
     n19 --> n35
     n20 --> n35
     n21 --> n35
+    n22 --> n35
+    n23 --> n35
     n24 --> n35
     n25 --> n35
     n26 --> n35
     n27 --> n35
-    n2 --> n36
-    n3 --> n36
-    n4 --> n36
-    n5 --> n36
-    n6 --> n36
-    n7 --> n36
-    n8 --> n36
-    n9 --> n36
-    n10 --> n36
-    n11 --> n36
-    n12 --> n36
-    n13 --> n36
-    n14 --> n36
-    n15 --> n36
-    n16 --> n36
-    n17 --> n36
-    n18 --> n36
-    n19 --> n36
-    n20 --> n36
-    n21 --> n36
-    n22 --> n36
-    n23 --> n36
-    n24 --> n36
-    n25 --> n36
-    n26 --> n36
-    n27 --> n36
-    n28 --> n36
-    n29 --> n36
-    n30 --> n36
-    n31 --> n36
-    n32 --> n36
-    n34 --> n36
-    n35 --> n36
-    n37 --> n36
-    n38 --> n36
+    n28 --> n35
+    n29 --> n35
+    n30 --> n35
+    n31 --> n35
+    n33 --> n35
+    n34 --> n35
+    n36 --> n35
+    n37 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -987,5 +984,7 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1065](https://github.com/bondo/tally/issues/1065): M1-259&#58; the ready query prints each task's downstream dependency-chain length
+- **PR to merge** [#1068](https://github.com/bondo/tally/issues/1068): M2-73&#58; coverage model computed from repository data
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +6
