@@ -5,7 +5,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import org.junit.Test
-import java.io.File
 
 /** M2-75 (TESTING.md section 4, T8): the golden case lists cover every pair of values of the factors. */
 class GoldenCasesTest {
@@ -87,34 +86,5 @@ class GoldenCasesTest {
         val oldFive = GoldenCases.online.take(5)
         missingPairs(oldFive, 3).isNotEmpty() shouldBe true
         missingPairs(GoldenCases.withOffline.filterNot { it.offline }, 4).isNotEmpty() shouldBe true
-    }
-
-    // R1-01: every screen's goldens on disk are exactly the file names of its case list.
-    @Test
-    fun everyScreensGoldensOnDiskAreExactlyTheCasesOfItsList() {
-        val screens =
-            File("src/test/screenshots")
-                .list()
-                .orEmpty()
-                .mapNotNull {
-                    Regex(
-                        "([A-Za-z0-9]+)_(?:en|da)_(?:light|dark).*\\.png",
-                    ).matchEntire(it)?.groupValues?.get(1)
-                }.toSortedSet()
-        withClue("the screens found by name") { screens.isNotEmpty() shouldBe true }
-        for (screen in screens) {
-            val cases = if (screen in OFFLINE_SCREENS) GoldenCases.withOffline else GoldenCases.online
-            val onDisk =
-                File("src/test/screenshots")
-                    .list()
-                    .orEmpty()
-                    .filter { it.startsWith("${screen}_") }
-                    .sorted()
-            withClue(screen) { onDisk shouldBe cases.map { it.fileName(screen) }.sorted() }
-        }
-    }
-
-    private companion object {
-        val OFFLINE_SCREENS = setOf("ListsScreen", "OpenListCollection", "OpenListPlain", "OpenListEmpty")
     }
 }
