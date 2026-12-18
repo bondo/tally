@@ -524,7 +524,7 @@ jobs:
         run: python3 -I scripts/test_startup_measure.py
       - name: startup measurement offline set, base and head, table tests (M2-43.1)
         run: python3 -I scripts/test_startup_measure_sets.py
-      - name: startup measurement P-RTT set and phone mode tests (M2-43.4)
+      - name: startup measurement P-RTT set tests (M2-43.4)
         run: python3 -I scripts/test_startup_measure_prtt.py
       - name: release launch script tests (M2-54)
         run: python3 -I scripts/test_release_launch.py
