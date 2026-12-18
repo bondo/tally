@@ -365,6 +365,17 @@ def file_problems(kind, files, resolve):
     return problems
 
 
+def tasks_base(api, repo, base, sha):
+    """What docs/tasks.toml is compared with: the merge base of the head and main, so that only the PR's own change is judged (R1-01 of PR 1072: a status
+    flip another PR made on main since is not this PR's, and the race check decides whether the merge is still valid). The ref `base` when the compare API
+    gives no readable merge base: stricter, never looser, and race_problems refuses the same unreadable answer."""
+    try:
+        found = ((api.get(f"repos/{repo}/compare/{base}...{sha}") or {}).get("merge_base_commit") or {}).get("sha")
+    except (ApiError, KeyError, TypeError, ValueError, AttributeError):
+        return base
+    return found if isinstance(found, str) and SHA_RE.fullmatch(found) else base
+
+
 def tasks_problems(api, repo, base, sha):
     """Reasons docs/tasks.toml at the head changes more than the `status` and `pr` lines of agent tasks against the base, and a status only todo to done
     (R7-04, R8-01, R9-01; owner decision #15 7059534826): comments, order, other fields, owner tasks and any other status refuse."""
@@ -789,7 +800,7 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, t
     problems += file_problems(kind, files, resolve)
     problems += sign_off_problems(api, repo, pr["base"]["ref"], sha, kind, files)
     if kind in ("general", "tasks-sync") and any("docs/tasks.toml" in (f["filename"], f.get("previous_filename")) for f in files):  # R8-02 (#275)
-        problems += tasks_problems(api, repo, pr["base"]["ref"], sha)
+        problems += tasks_problems(api, repo, tasks_base(api, repo, pr["base"]["ref"], sha), sha)
     if kind == "general":
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above

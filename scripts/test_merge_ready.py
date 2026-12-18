@@ -2136,7 +2136,8 @@ class TasksSyncContentTests(unittest.TestCase):
 
     def test_a_status_sync_is_judged_against_the_merge_base_not_main_s_tip(self):  # R1-01: main's other status flips are not this PR's
         old = TASKS_BASE.replace('id = "M1-02"\ntitle = "C"\nstatus = "done"', 'id = "M1-02"\ntitle = "C"\nstatus = "todo"')
-        head = old.replace('id = "M1-02"\ntitle = "C"\nstatus = "todo"', 'id = "M1-02"\ntitle = "C"\nstatus = "done"')  # the PR flips M1-02 (todo at the merge base)
+        # the PR flips M1-02, which is todo at the merge base
+        head = old.replace('id = "M1-02"\ntitle = "C"\nstatus = "todo"', 'id = "M1-02"\ntitle = "C"\nstatus = "done"')
         for kind in ("tasks-sync", "general"):
             with self.subTest(kind=kind):
                 api = self.moved_api(head)
