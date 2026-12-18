@@ -1,0 +1,120 @@
+package dk.bjarkebjarke.tally.data.shape
+
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+// trace: M2-76
+class WriteShapesTest {
+    private val fixtures = File("../../firebase/test/compat")
+
+    private fun changed(
+        id: String,
+        change: (WriteShape) -> WriteShape,
+    ) = WriteShapes.all.map { if (it.id == id) change(it) else it }
+
+    @Test
+    fun `the app's current write shapes equal the newest fixture`() {
+        ShapeFixture.newest(fixtures).differences(WriteShapes.all).shouldBeEmpty()
+    }
+
+    @Test
+    fun `the catalog regenerates the checked-in compat-1 byte for byte`() {
+        ShapeFixture.render("compat-1", WriteShapes.all) shouldBe File(fixtures, "compat-1.json").readText()
+    }
+
+    @Test
+    fun `a rendered fixture reads back as the same shapes, and TALLY_WRITE_FIXTURE=compat-N writes the next one`() {
+        ShapeFixture
+            .parse(
+                ShapeFixture.render("compat-9", WriteShapes.all),
+            ).differences(WriteShapes.all)
+            .shouldBeEmpty()
+        System.getenv("TALLY_WRITE_FIXTURE")?.let {
+            File(fixtures, "$it.json").writeText(ShapeFixture.render(it, WriteShapes.all))
+        }
+    }
+
+    @Test
+    fun `a renamed field fails, naming the write and the field`() {
+        val renamed =
+            changed("list.rename") { it.copy(fields = it.fields - "name" + ("title" to "x")) }
+        val lines = ShapeFixture.newest(fixtures).differences(renamed)
+        lines shouldContain "write list.rename: field name dropped (or renamed)"
+        lines shouldContain "write list.rename: field title is new (or renamed)"
+    }
+
+    @Test
+    fun `a dropped field fails, naming the write and the field`() {
+        val dropped = changed("item.tick") { it.copy(fields = it.fields - "updatedBy") }
+        ShapeFixture.newest(fixtures).differences(dropped) shouldBe
+            listOf("write item.tick: field updatedBy dropped (or renamed)")
+    }
+
+    @Test
+    fun `a new field fails, naming the write and the field`() {
+        val added = changed("list.create") { it.copy(fields = it.fields + ("color" to "red")) }
+        ShapeFixture.newest(fixtures).differences(added) shouldBe
+            listOf("write list.create: field color is new (or renamed)")
+    }
+
+    @Test
+    fun `a changed type fails, naming the write, the field and both types`() {
+        val retyped = changed("list.create") { it.copy(fields = it.fields + ("itemCount" to "0")) }
+        ShapeFixture.newest(fixtures).differences(retyped) shouldBe
+            listOf("write list.create: field itemCount type int -> string")
+    }
+
+    @Test
+    fun `a changed sentinel, method, path, actor or batch fails`() {
+        val lines =
+            ShapeFixture.newest(fixtures).differences(
+                changed("item.tick.list") {
+                    it.copy(
+                        fields = it.fields + ("haveCount" to Sentinel.ServerTimestamp),
+                        method = Method.Set,
+                        path = "lists/{id}",
+                        actor = "owner",
+                        batch = null,
+                    )
+                },
+            )
+        lines.size shouldBe 5
+    }
+
+    @Test
+    fun `a write added or removed fails`() {
+        val extra = WriteShapes.all + WriteShape("x.new", Method.Delete, "x/{id}", "self", null)
+        ShapeFixture.newest(fixtures).differences(extra) shouldBe listOf("write x.new: sent now, not in compat-1")
+        ShapeFixture.newest(fixtures).differences(WriteShapes.all.drop(1)) shouldBe
+            listOf("write ${WriteShapes.all.first().id}: in compat-1, not sent any more")
+    }
+
+    @Test
+    fun `a new fixture makes the change pass and leaves compat-1 as it was`(
+        @TempDir dir: File,
+    ) {
+        val one = File(fixtures, "compat-1.json").readText()
+        File(dir, "compat-1.json").writeText(one)
+        val after = changed("list.create") { it.copy(fields = it.fields + ("color" to "red")) }
+        ShapeFixture.newest(dir).differences(after) shouldNotBe emptyList<String>()
+        File(dir, "compat-2.json").writeText(ShapeFixture.render("compat-2", after))
+        ShapeFixture.newest(dir).name shouldBe "compat-2"
+        ShapeFixture.newest(dir).differences(after).shouldBeEmpty()
+        File(dir, "compat-1.json").readText() shouldBe one
+    }
+
+    @Test
+    fun `a fixture holds placeholders, no uid and no email`() {
+        val text = File(fixtures, "compat-1.json").readText()
+        text.contains("@") shouldBe false
+        Regex("[A-Za-z0-9]{20,}").containsMatchIn(text.replace(Regex("\"[a-zA-Z.]+\""), "")) shouldBe false
+        ShapeFixture.parse(text).writes.values.forEach { w ->
+            w.path.split("/").forEach { part -> (part.startsWith("{") || part.matches(Regex("[a-z]+"))) shouldBe true }
+        }
+    }
+}
