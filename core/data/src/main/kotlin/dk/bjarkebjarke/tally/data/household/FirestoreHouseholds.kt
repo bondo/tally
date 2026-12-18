@@ -2,14 +2,15 @@ package dk.bjarkebjarke.tally.data.household
 
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
-import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
+import dk.bjarkebjarke.tally.data.shape.UserPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
@@ -28,7 +29,7 @@ import dk.bjarkebjarke.tally.domain.household.membership
 import dk.bjarkebjarke.tally.domain.household.writeTries
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
-import java.util.Date
+import java.time.Instant
 
 /**
  * [Households] over Firestore (M1-18, M1-100, M1-31.2 to M1-31.5): the writes of PLAN 3.1 as the rules accept them
@@ -67,14 +68,14 @@ class FirestoreHouseholds(
             val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
             membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
                 val household = db.collection(HOUSEHOLDS).document()
-                val fields = mapOf("createdBy" to uid, "createdAt" to NOW, OWNER_UID to uid, "deleted" to false)
-                val owner = mapOf("role" to "owner", "displayName" to displayName, "joinedAt" to NOW)
                 started {
                     db
                         .batch()
-                        .set(household, fields + ("name" to Validation.normalizedName(name)))
-                        .set(household.collection("members").document(uid), owner)
-                        .update(user.reference, HOUSEHOLD_ID, household.id)
+                        .set(household, HouseholdPayloads.household(uid, Validation.normalizedName(name)).toFirestore())
+                        .set(
+                            household.collection("members").document(uid),
+                            HouseholdPayloads.ownerMember(displayName).toFirestore(),
+                        ).update(user.reference, UserPayloads.userHousehold(household.id).toFirestore())
                         .commit()
                 }.await()
                 Membership.Member(household.id)
@@ -97,9 +98,8 @@ class FirestoreHouseholds(
             val household = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
             names.remember(householdId, stateOf(household)) // a read of the live household doc (HH-06 household name)
             val code = Invites.newCode(householdId, random)
-            val expiresAt = Timestamp(Date(Invites.expiresAt(clock())))
-            val invite = mapOf(HOUSEHOLD_ID to householdId, "createdBy" to uid, "expiresAt" to expiresAt)
-            val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.stringOrNull("name"))
+            val expiresAt = Instant.ofEpochMilli(Invites.expiresAt(clock()))
+            val fields = HouseholdPayloads.invite(householdId, uid, expiresAt, household.stringOrNull("name"))
             val opens = Invites.opensWindow(household.getTimestamp(INVITE_WINDOW)?.toDate()?.time, clock())
             counting.write(householdId, code, fields, opens)
         } catch (expected: FirebaseFirestoreException) {
@@ -156,13 +156,14 @@ class FirestoreHouseholds(
         return try {
             val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
             membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
-                val member = mapOf("role" to "member", "displayName" to displayName, "joinedAt" to NOW)
                 started {
                     db
                         .batch()
-                        .set(db.document("$HOUSEHOLDS/$householdId/members/$uid"), member + ("viaInvite" to code))
-                        .delete(db.document("$INVITES/$code"))
-                        .update(user.reference, HOUSEHOLD_ID, householdId)
+                        .set(
+                            db.document("$HOUSEHOLDS/$householdId/members/$uid"),
+                            HouseholdPayloads.joinMember(displayName, code).toFirestore(),
+                        ).delete(db.document("$INVITES/$code"))
+                        .update(user.reference, UserPayloads.userHousehold(householdId).toFirestore())
                         .commit()
                 }.await()
                 Membership.Member(householdId)
@@ -204,7 +205,7 @@ class FirestoreHouseholds(
                     .batch()
                     .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
                     .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
-                    .update(db.document("users/$uid"), HOUSEHOLD_ID, null)
+                    .update(db.document("users/$uid"), UserPayloads.userHousehold(null).toFirestore())
                     .commit()
             }.await()
             Leaving.Left
@@ -229,8 +230,6 @@ class FirestoreHouseholds(
         auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
 }
 
-/** The server's time of the write, which the rules compare with `request.time`. */
-internal val NOW: FieldValue = FieldValue.serverTimestamp()
 internal const val INVITE_WINDOW = "inviteWindow"
 internal const val INVITES_IN_WINDOW = "invitesInWindow"
 internal const val HOUSEHOLDS = "households"

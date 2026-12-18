@@ -1,11 +1,12 @@
 package dk.bjarkebjarke.tally.data.household
 
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.REMOVE_BATCH_INVITES
@@ -78,7 +79,7 @@ internal class FirestoreRemoveMember(
         started {
             db
                 .batch()
-                .set(db.document(marker(householdId, target)), mapOf("removedAt" to FieldValue.serverTimestamp()))
+                .set(db.document(marker(householdId, target)), HouseholdPayloads.removedMarker().toFirestore())
                 .delete(db.document(memberPath(householdId, target)))
                 .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
                 .commit()
