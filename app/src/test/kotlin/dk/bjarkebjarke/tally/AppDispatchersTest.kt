@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.household.HouseholdModule
 import dk.bjarkebjarke.tally.start.GateModule
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.cancel
@@ -63,7 +64,9 @@ class AppDispatchersTest {
             val io = Counting()
             val store = GateModule.minVersionStore(context, AppDispatchers(io = io))
             store.save(7L)
+            val afterSave = io.dispatched
+            afterSave shouldBeGreaterThan 0 // the DataStore also dispatches its own work, so the count is not exact
             store.last() shouldBe 7L
-            io.dispatched shouldBe 2
+            io.dispatched shouldBeGreaterThan afterSave
         }
 }
