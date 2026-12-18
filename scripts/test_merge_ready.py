@@ -156,7 +156,8 @@ class HappyPathTests(unittest.TestCase):
         self.assertEqual(api.merged, [(f"repos/{REPO}/pulls/{N}/merge", want)])
 
     def test_tasks_sync_with_only_tasks_toml(self):
-        api = with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", base=TASKS_BASE, head=TASKS_DONE)  # R8-02: the content is checked
+        # R8-02: the content is checked, so the fixture serves a readable tasks.toml at the base and the head
+        api = with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", base=TASKS_BASE, head=TASKS_DONE)
         self.assertEqual(go(api, kind="tasks-sync")[0], 0)
         self.assertEqual(len(api.merged), 1)
 
