@@ -5,12 +5,16 @@ Seeds the slow path (self-heal plus the owner's marker list) through the Auth an
 a verified-email user, the users doc's name, a Live household, the owner's member doc and one leftover removed marker. Also the pure
 parts of a run: TotalTime and `Fully drawn` parsing, and the summary (the first run is the warm-up and is discarded; median, min and
 max of the others, a failed run counted never dropped). Part 3b (M2-43.3) adds adb, the sign-in,
-the owner-path check, set P and the CLI; M2-43.1 (3c) adds the other sets, base and head, the table and phone mode. Python standard library only.
+the owner-path check, set P and the CLI; M2-43.1 (3c) adds set O, base and head and the table. Python standard library only.
 
-Usage: scripts/startup_measure.py --apk app/build/outputs/apk/benchmark/app-benchmark.apk [--out figures.json] [--runs 10] [--serial S]
+Part 3c (M2-43.1) adds the sets P (online) and O (airplane mode), base and head alternating run by run on one emulator, and the markdown
+table. M2-43.4 adds P-RTT (a fixed delay on the suite traffic) and phone mode; M2-43.2 the netem fallback.
+
+Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O] [--out figures.json] [--table table.md] [--runs 10]
 """
 
 import argparse
+import contextlib
 import json
 import re
 import secrets
@@ -30,6 +34,7 @@ SIGN_IN_TAG = "email_signin_button"
 FULLY_DRAWN_WAIT_S = 30
 MARKER_WAIT_S = 30
 SCREEN_WAIT_S = 30
+SETS = ("P", "O")
 
 
 class MeasureError(Exception):
@@ -263,12 +268,15 @@ def summarize(runs):
     }
 
 
-def check_owner_path(adb, emulators, seed, sleep, clock):
-    """After the warm-up run: the home's tag is on screen, and the seeded marker is gone within 30 s (the owner's marker work ran)."""
+def check_owner_path(adb, emulators, seed, sleep, clock, check_marker=True):
+    """After the warm-up run: the home's tag is on screen, and the seeded marker is gone within 30 s (the owner's marker work ran;
+    not checked offline, where nothing can reach the suite)."""
     try:
         wait_for(adb, HOME_TAG, sleep, clock, seconds=10)
     except MeasureError as error:
         raise SetFailed("the run did not take the owner path: the home's tag is not on screen") from error
+    if not check_marker:
+        return
     deadline = clock() + MARKER_WAIT_S
     while emulators.marker_exists(seed):
         if clock() >= deadline:
@@ -276,12 +284,16 @@ def check_owner_path(adb, emulators, seed, sleep, clock):
         sleep(1)
 
 
-def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
-    """One set: a clean install, the seed, one sign-in, the marker re-seeded, then `runs` runs with the owner-path check after the first."""
-    adb.run("uninstall", package)
+def _install(adb, apk):
     rc, out = adb.run("install", "-r", "-g", apk)
     if rc != 0:
         raise MeasureError("adb install failed: " + out.strip()[:200])
+
+
+def _prepare(adb, emulators, apk, package, sleep, clock):
+    """A clean install, the seed, one sign-in, and the sign-in's own marker work finished; returns the seed with the app stopped."""
+    adb.run("uninstall", package)
+    _install(adb, apk)
     seed = emulators.seed_owner()
     sign_in(adb, seed, package, sleep, clock)
     # The sign-in's own marker work must be over first, or its delete could land after the re-seed and let check (2) pass without the
@@ -292,18 +304,92 @@ def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
             raise SetFailed(f"the run did not take the owner path: the seeded marker is still there {MARKER_WAIT_S} s after the sign-in")
         sleep(1)
     adb.shell("am", "force-stop", package)
-    emulators.seed_marker(seed)  # before each set: its warm-up run must delete it again
+    return seed
+
+
+def _warm_up(adb, emulators, seed, package, sleep, clock, online):
+    """The first run of an APK: its marker re-seeded first (online), then the owner-path check. Offline nothing can delete the marker."""
+    if online:
+        emulators.seed_marker(seed)
+    result = run_once(adb, package, sleep, clock)
+    check_owner_path(adb, emulators, seed, sleep, clock, check_marker=online)
+    return result
+
+
+def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
+    """One set: a clean install, the seed, one sign-in, the marker re-seeded, then `runs` runs with the owner-path check after the first."""
+    seed = _prepare(adb, emulators, apk, package, sleep, clock)
     results = []
     for index in range(runs):
-        results.append(run_once(adb, package, sleep, clock))
-        if index == 0:
-            check_owner_path(adb, emulators, seed, sleep, clock)
+        results.append(_warm_up(adb, emulators, seed, package, sleep, clock, True) if index == 0 else run_once(adb, package, sleep, clock))
     return {"set": name, "apk": apk, "runs": results, "summary": summarize(results)}
+
+
+def _entry(apk, results):
+    return {"apk": apk, "runs": results, "summary": summarize(results)}
+
+
+@contextlib.contextmanager
+def airplane_mode(adb):
+    """Offline for the runs; always back online, also when the set fails."""
+    try:
+        rc, out = adb.shell("cmd", "connectivity", "airplane-mode", "enable")
+        if rc != 0:  # the runs would be online starts under the name of the offline set
+            raise SetFailed("the airplane-mode command was refused, so the offline set cannot run: " + out.strip()[:200])
+        yield
+    finally:
+        adb.shell("cmd", "connectivity", "airplane-mode", "disable")
+
+
+def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=False):
+    """One set for one or two APKs (label -> path, base first): the runs alternate base, head, base, head on the same device, so
+    device drift hits both alike. Each APK's first run is its warm-up with its own owner-path check (a faster path must fail the set)."""
+    labels = list(apks)
+    seed = _prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
+    results = {label: [] for label in labels}
+    with airplane_mode(adb) if offline else contextlib.nullcontext():
+        for index in range(runs):
+            for label in labels:
+                if not (index == 0 and label == labels[0]):  # the first APK is still installed from the prepare
+                    _install(adb, apks[label])
+                try:
+                    if index == 0:
+                        results[label].append(_warm_up(adb, emulators, seed, package, sleep, clock, not offline))
+                    else:
+                        results[label].append(run_once(adb, package, sleep, clock))
+                except SetFailed as error:
+                    raise SetFailed(f"{label} APK: {error}") from error
+    return {"set": name, "apks": {label: _entry(apks[label], results[label]) for label in labels}}
+
+
+def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock):
+    """The sets in order: P (online) and O (offline). P-RTT and phone mode are M2-43.4's."""
+    return {"sets": [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets]}
+
+
+def _cells(stats):
+    return [str(stats[k]) if stats else "n/a" for k in ("median", "min", "max")]
+
+
+def markdown_table(result):
+    """The job summary: per set and APK the median, min and max of Fully drawn and TotalTime (ms) and the failed runs."""
+    lines = [
+        "| Set | APK | Fully drawn median | min | max | TotalTime median | min | max | Failed runs |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for entry in result["sets"]:
+        for label, apk in entry["apks"].items():
+            summary = apk["summary"]
+            cells = _cells(summary["fully_drawn_ms"]) + _cells(summary["total_time_ms"])
+            lines.append("| " + " | ".join([entry['set'], label, *cells, str(summary["failed_runs"])]) + " |")
+    return "\n".join(lines) + "\n"
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--apk", required=True, help="the benchmark APK (M2-42)")
+    parser.add_argument("--apk", required=True, help="the head benchmark APK (M2-42)")
+    parser.add_argument("--base-apk", default=None, help="the merge base's APK: base and head runs then alternate")
+    parser.add_argument("--sets", default="P", help="comma list of P (online) and O (offline)")
     parser.add_argument("--package", default=PACKAGE)
     parser.add_argument("--runs", type=int, default=10, help="runs per set, the first discarded (at least 2)")
     parser.add_argument("--project", default="demo-tally")
@@ -312,21 +398,30 @@ def parse_args(argv):
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial", default=None)
     parser.add_argument("--out", default=None, help="write the JSON here (default: stdout)")
+    parser.add_argument("--table", default=None, help="write the markdown table (the job summary) here")
     args = parser.parse_args(argv)
+    args.sets = [name for name in args.sets.split(",") if name]
     if args.runs < 2:
         parser.error("--runs must be at least 2 (the first run is discarded)")
+    if not args.sets or any(name not in SETS for name in args.sets) or len(set(args.sets)) != len(args.sets):
+        parser.error("--sets takes a comma list of " + ", ".join(SETS) + ", each at most once")
     return args
 
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
     adb = Adb(subprocess_runner(args.adb, args.serial))
-    emulators = Emulators(args.auth_url, args.firestore_url, args.project)
     try:
-        result = measure_set(adb, emulators, args.apk, args.package, "P", args.runs, time.sleep, time.monotonic)
+        emulators = Emulators(args.auth_url, args.firestore_url, args.project)
+        apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
+        result = run_sets(adb, emulators, apks, args.package, args.sets, args.runs, time.sleep, time.monotonic)
     except MeasureError as error:
         print("startup_measure: " + str(error), file=sys.stderr)
         return 1
+    for path, text in ((args.table, markdown_table(result)),):
+        if path:
+            with open(path, "w") as handle:
+                handle.write(text)
     text = json.dumps(result, indent=2) + "\n"
     if args.out:
         with open(args.out, "w") as handle:
