@@ -18,6 +18,7 @@ import org.junit.Test
 
 // trace: M1-22.2 AUTH-11.1 AUTH-11.2
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 
 /** M1-22.2 (AUTH-11, OQ-26, SYNC-03): what "Change password" leaves on wireframe 32, with a fake for each answer. */
 @OptIn(ExperimentalCoroutinesApi::class)

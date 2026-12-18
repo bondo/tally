@@ -52,11 +52,23 @@ class ChangePasswordViewModel
         /** The screen was left and Account shows (M1-22.3): the form is emptied, unless a change still runs. */
         fun closed() = state.update { if (it.busy) it else ChangePasswordUiState() }
 
-        /** Stub for the failing tests (M2-49.3.4). */
-        fun secondFactorDone() = state.update { it }
+        /**
+         * The code was accepted (AUTH-04.4, AUTH-09.3): the new password the form kept is set, without asking for the
+         * current one again. Its answers are shown as [changePassword]'s, on the form that is still there.
+         */
+        fun secondFactorDone() {
+            val current = state.value
+            if (current.busy) return
+            state.update { it.copy(busy = true, currentWrong = false, newTooShort = false, error = null) }
+            viewModelScope.launch {
+                val result = account.changePasswordAfterCode(current.newPassword)
+                state.update { it.finished(result, current) }
+            }
+        }
 
-        /** Stub for the failing tests (M2-49.3.4). */
-        fun secondFactorExpired() = state.update { it }
+        /** Nothing waits for a code any more (AUTH-09.3): the change ends with its own message; the form stays. */
+        fun secondFactorExpired() =
+            state.update { it.copy(busy = false, error = ChangePasswordError.SecondFactorExpired) }
 
         /** The code step has been shown for [ChangePasswordUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }

@@ -71,11 +71,22 @@ class DeleteAccountViewModel
         /** Show or hide the password's text. */
         fun togglePasswordShown() = state.update { it.copy(passwordShown = !it.passwordShown) }
 
-        /** Stub for the failing tests (M2-49.3.4). */
-        fun secondFactorDone() = state.update { it }
+        /**
+         * The code was accepted (AUTH-04.4, AUTH-09.3): the deletion runs from its first write on, with the marker, as
+         * after a recent sign-in that needed no code. Its end is shown as any run's, on the prompt that is still there.
+         */
+        fun secondFactorDone() {
+            val submitted = state.value
+            if (!state.begin(submitted.step)) return
+            viewModelScope.launch {
+                val run = deleteAccount.afterCode()
+                state.update { it.finished(run, submitted) }
+            }
+        }
 
-        /** Stub for the failing tests (M2-49.3.4). */
-        fun secondFactorExpired() = state.update { it }
+        /** Nothing waits for a code any more (AUTH-09.3): the deletion ends with its own message; nothing written. */
+        fun secondFactorExpired() =
+            state.update { it.copy(busy = false, error = DeleteAccountError.SecondFactorExpired) }
 
         /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }

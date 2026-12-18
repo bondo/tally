@@ -112,6 +112,7 @@ private class Server :
 
 // trace: M1-32.5 AUTH-04.1 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 
 /** M1-32.5 (AUTH-04, SYNC-03): what the Delete account dialogs show and what each button runs, over fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
