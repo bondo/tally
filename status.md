@@ -983,5 +983,6 @@ flowchart LR
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1068](https://github.com/bondo/tally/issues/1068): M2-73&#58; coverage model computed from repository data
+- **PR to merge** [#1072](https://github.com/bondo/tally/issues/1072): M1-45.1&#58; merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275, #276)
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +6
