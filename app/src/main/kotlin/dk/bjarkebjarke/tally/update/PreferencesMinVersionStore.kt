@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -41,8 +40,6 @@ class PreferencesMinVersionStore(
             try {
                 dataStore.edit { if (minVersionCode == null) it.remove(KEY) else it[KEY] = minVersionCode }
                 Unit
-            } catch (e: CancellationException) {
-                throw e
             } catch (ignored: IOException) {
                 // justified: a failed write leaves the old minimum, which only matters offline
             }
