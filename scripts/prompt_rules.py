@@ -1018,7 +1018,65 @@ _HIT_PROMPT = (
 )
 _HIT_STALE = (r"stays the hard brake",)
 
+# M1-40.1 (#563, #564, #568; owner decision 7379631488 item 2 on #520): the approver approves every owner-only PR merge, the owner's own
+# `batch approval:` is only for the owner-retained list (ORCHESTRATION 1.1). Process texts that still make the owner the default approver, call the
+# rotation pointer PR an owner merge, keep a "not owner-approved until the owner approves" path, or say a hook-bypass major needs owner OK are rejected.
+_APPROVER_WORDING_ORCH = tuple(re.escape(t) for t in (
+    "merges an owner-only pr without the approver's recorded `batch approval:` (the owner's own for the owner-retained list, §1.1)",
+    "the pointer pr goes to the approver like any owner-only pr (§1.1, 7379631488 item 2)",
+    "owner-only prs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below)",
+    "docs prs that stay working drafts (kind `working-draft-docs` of `merge_ready.py`)",
+    "until a later owner-only docs pr drops it; the approver approves that pr (7379631488 item 2)",
+    "once the approver's `batch approval:` record (the owner's own for the owner-retained list, §1.1) lists it",
+    "batch approval (d1): the approver (the owner only for the owner-retained list, §1.1) posts one ordered list",
+    "moved by an owner-only pr",
+    "owner-only prs need the approver's `batch approval:` record (the owner's own for the owner-retained list)",
+    "hook-bypass finding is deferred by §7.2.1 (no owner ok, 7325527346; a blocker never)",
+))
+_APPROVER_WORDING_STALE = (
+    r"owner-only prs wait for the owner's batch approval", r"without the owner's recorded approval", r"an \*{0,2}owner merge\b",
+    r"once the owner's batch approval lists it", r"moved by an owner-merged pr", r"owner-only prs need the owner's batch approval",
+    r"until the owner approves them in a later pr", r"batch approval \(d1\): the owner posts one ordered list", r"\(all open\)",
+    r"a major needs owner ok",
+)
+_APPROVER_WORDING_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "has the pointer pr (`state_issue`, `previous_state_issue` in `scripts/merge_ready.py`, an owner-only pr the approver approves like any other) "
+    "opened",
+    "docs prs that stay working drafts (kind `working-draft-docs`) are merged the same way and carry the status line "
+    "`working draft ...; not owner-approved (see issue #15)` until a later owner-only docs pr drops it (the approver approves that pr)",
+    "once the approver's `batch approval:` record (the owner's own for the owner-retained list) lists it",
+    "batch approval (d1): the approver (the owner only for the owner-retained list) posts one ordered list",
+))
+_APPROVER_WORDING_ORCHESTRATOR_STALE = (
+    r"an owner merge\)", r"owner approval can wait", r"once the owner's batch approval lists it", r"batch approval \(d1\): the owner posts one ordered list",
+)
+_APPROVER_WORDING_IMPLEMENTER = (
+    re.escape("its own small docs pr (owner-only; the approver approves it, 7379631488)"),
+)
+_APPROVER_WORDING_IMPLEMENTER_STALE = (r"for the owner's batch approval",)
+_APPROVER_WORDING_PLAN = tuple(re.escape(t) for t in (
+    "asks the owner for decisions and, for the owner-retained list only, for batch approvals of owner-only merges",
+    "and of owner-only prs once the approver's `batch approval:` record is on the state issue (the owner's own for the owner-retained list; "
+    "7007421567 d1, d3; 7379631488 item 2)",
+))
+_APPROVER_WORDING_PLAN_STALE = (r"asks the owner for decisions and for batch approvals", r"once the owner's approval is recorded on #15")
+_APPROVER_WORDING_FOLLOWUPS = tuple(re.escape(t) for t in (
+    "an owner-only pr waits for the approver's `batch approval:` record",
+    "when the approver approves an owner-only pr",
+))
+_APPROVER_WORDING_FOLLOWUPS_STALE = (r"waits for the owner's approval", r"when the owner approves an owner-only pr")
+_APPROVER_WORDING_CARD = (
+    re.escape("else, for the owner-retained list only, the owner's own batch approval"),
+)
+_APPROVER_WORDING_CARD_STALE = (r"else the owner's batch approval",)
+
 RULES = (
+    Rule("approver-wording-orchestrator", ("orchestrator",), _APPROVER_WORDING_ORCHESTRATOR,
+         "the orchestrator prompt: the pointer PR and a product-doc working draft go to the approver, a batch approval is the approver's record "
+         "(#563, #564; owner decision 7379631488 item 2 on #520; M1-40.1)", forbidden=_APPROVER_WORDING_ORCHESTRATOR_STALE),
+    Rule("approver-wording-implementer", ("implementer",), _APPROVER_WORDING_IMPLEMENTER,
+         "the implementer prompt: a product-doc docs PR is owner-only and the approver approves it (#564; 7379631488 item 2; M1-40.1)",
+         forbidden=_APPROVER_WORDING_IMPLEMENTER_STALE),
     Rule("decisions-7379-d5-orchestrator", ("orchestrator",), _D5_ORCHESTRATOR,
          "the orchestrator prompt: a collaborator never approves a design, the approver approves the merge, the review-sheet answers stay with the "
          "owner and an owner-only PR needs the approver's record (#520 comment 7379631488; #545 comment 7402060404; M1-189)",
@@ -2023,6 +2081,18 @@ RULES = (
 
 ORCH = "docs/ORCHESTRATION.md"
 DOC_RULES = (
+    DocRule("approver-wording-orch", ORCH, _APPROVER_WORDING_ORCH,
+            "ORCHESTRATION 1, 5.4, 7.5, 7.8 and 9 F18: the approver's record approves an owner-only PR, the pointer PR included; a hook-bypass major "
+            "needs no owner OK (#563, #564, #568; 7379631488 item 2; 7325527346; M1-40.1)", forbidden=_APPROVER_WORDING_STALE),
+    DocRule("approver-wording-plan", "docs/PLAN.md", _APPROVER_WORDING_PLAN,
+            "PLAN 9.1: the orchestrator and merge agent rows name the approver's record (#563; 7379631488 item 2; M1-40.1)",
+            forbidden=_APPROVER_WORDING_PLAN_STALE),
+    DocRule("approver-wording-followups", "docs/FOLLOW-UPS.md", _APPROVER_WORDING_FOLLOWUPS,
+            "FOLLOW-UPS 2: an owner-only PR waits for the approver's record (#563; 7379631488 item 2; M1-40.1)",
+            forbidden=_APPROVER_WORDING_FOLLOWUPS_STALE),
+    DocRule("approver-wording-card", "agents/prompts/orchestrator-card.md", _APPROVER_WORDING_CARD,
+            "orchestrator card: the owner's own batch approval is for the retained list only (#563; 7379631488 item 2; M1-40.1)",
+            forbidden=_APPROVER_WORDING_CARD_STALE),
     DocRule("hit-limit-dec", "docs/DECISIONS.md", _HIT_DEC,
             "DECISIONS PC1, PC2, PC5: the goal is 100 % of the weekly allowance at the reset; a 7-day warning is no reason to hold back (M1-257)",
             forbidden=_HIT_STALE),
