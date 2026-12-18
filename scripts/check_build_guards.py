@@ -17,7 +17,8 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    set is checked. M2-42, M2-50.2: a network security config of :app's `src/benchmark/` or `src/debug/` (the benchmark and debug build
    types, never shipped: bundleRelease builds release only) may permit cleartext only on top-level `<domain-config>`s that name
    10.0.2.2 alone, without subdomains and with no nested `<domain-config>` (it would inherit the permission); their manifests are
-   checked like any other, so `usesCleartextTraffic` stays off.
+   checked like any other, so `usesCleartextTraffic` stays off. M2-64: the same exception covers the network security config in
+   `processdeath/src/main/res/` alone (the test module whose own process seeds the Auth emulator; it is a com.android.test APK, never shipped).
 
 3. Catalog-only coordinates (M1-59, follow-up 3). Libraries and plugins come from gradle/libs.versions.toml as `libs.<name>`. A Gradle file
    fails on: a string literal that starts with a literal `group:artifact` anywhere inside a `dependencies { }` block (so any
@@ -327,7 +328,8 @@ def is_android_test(p):
     return "/src/androidTest/" in "/" + p
 
 
-EMULATOR_SETS = ("app/src/benchmark/res/", "app/src/debug/res/")  # :app's build types that are never shipped and reach the Firebase emulator suite
+# :app's build types that are never shipped and reach the Firebase emulator suite, and (M2-64) the :processdeath test module's own process
+EMULATOR_SETS = ("app/src/benchmark/res/", "app/src/debug/res/", "processdeath/src/main/res/")
 EMULATOR_HOST = "10.0.2.2"  # the host loopback as an Android emulator sees it, where those builds find the Firebase emulator suite
 
 
@@ -638,8 +640,8 @@ OWNED = re.compile(
     r"|useJUnitPlatform|failOnNoDiscoveredTests)\b|(-Xjdk-release)"
     r"|(?<![\w$])testImplementation\s*\(\s*project\s*\(\s*(?:path\s*=\s*)?\":core:testing\""
 )
-# The four module conventions; tally.dependency.floors is not one (it carries none of the module settings; R1-03).
-MODULE_CONVENTION = r"tally\.(?:jvm\.(?:library|testsupport)|android\.(?:library|application))"
+# The five module conventions; tally.dependency.floors is not one (it carries none of the module settings; R1-03).
+MODULE_CONVENTION = r"tally\.(?:jvm\.(?:library|testsupport)|android\.(?:library|application|test))"
 CONVENTION = re.compile(rf"\balias\s*\(\s*libs\.plugins\.{MODULE_CONVENTION}\s*\)|\bid\s*\(\s*\"{MODULE_CONVENTION}\"\s*\)")
 INCLUDE_CALL = re.compile(r"\binclude\s*\(([^)]*)\)")
 
@@ -942,7 +944,7 @@ def convention_problems(root):
     return problems
 
 
-ROOT_MODULES = re.compile(r"(?m)^val tallyModules = listOf\(([^)]*)\)")
+ROOT_MODULES = re.compile(r"(?m)^val tallyModules =\s*listOf\(([^)]*)\)")
 ROOT_WIRING = re.compile(r'(?m)^tasks\.named\("detekt"\)\s*\{\s*dependsOn\(tallyModules\.map\s*\{\s*"\$it:tallyChecks"\s*\}\)\s*\}')
 
 

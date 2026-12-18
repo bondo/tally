@@ -38,4 +38,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "tally"
 
-include(":app", ":core:data", ":core:domain", ":core:testing", ":core:testing-android")
+include(":app", ":core:data", ":core:domain", ":core:testing", ":core:testing-android", ":processdeath")

@@ -15,12 +15,14 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **PC1 Cap.** The orchestrator sets the worker cap for non-M1 work itself, raising and lowering it, from the daily
   pacing run (02:13 UTC, carried over at every handover): cap = ceil(((B − S)/H − O)/r), aiming at 100 % of the fixed weekly
   budget B (PC2) at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %.
+  The goal is 100 % of the weekly allowance at `resetsAt`; a projection below that means start more work (up to the cap, and rerun the
+  pacing run to raise the cap by its formula), never restraint (7812833302).
   (7541568913 item 1, 7541376561, 7140524328, 7246353514; replaces every owner cap value, last 7540998101 item 1.)
 * **PC2 Fixed budget.** The weekly budget B is fixed at $2,900 per week. S is read from every state issue in the
   7-day window, following the "replaces #N" chain back past `resetsAt` − 7 days, not only the newest ones. Weekly-usage readings the owner reads out
   no longer recalibrate B; they stay in the state body and its comments, not in this file. A reading only flags a
   mismatch: when it and S/B differ by 15 points or more, the orchestrator tells the owner and B stays as it is; the
-  platform's `seven_day` warning stays the hard brake (PC5).
+  platform's `seven_day` warning is not a brake (PC5).
   (owner decision 7610874705 items 1-2 on #778, which replaces the $1,600 of 7566120962 items 1-2 on #733; replaces the calibration of 7140524328 and 7153392516 item 3.)
 * **PC3 Who holds a slot.** Worker sessions hold a slot, including an implementer whose PR waits for review and an
   idle implementer on a parked bug; an implementer whose PR has passed review does not (until its PR comes back to
@@ -31,7 +33,7 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   unblocking jobs the orchestrator chooses (a conflict merge, a re-check, an approver), each with its reason in the
   state body's `updated.after`. (7541568913 item 7, 7236959180, 7289099153, 7389447445 item 3.)
 * **PC5 Usage limits.** A 5-hour warning or any reached limit blocks new sessions, a `seven_day` warning alone does
-  not, and whenever usage is near a limit the orchestrator keeps a self-bound wake a few minutes after `resetsAt`.
+  not, and is no reason to hold back work (7812833302); whenever usage is near a limit the orchestrator keeps a self-bound wake a few minutes after `resetsAt`.
   (7064860659, 7402172642.)
 
 ## Task order and starting work
@@ -55,7 +57,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   with the bootstrap prompt, sends the owner a push notification, and keeps running until the owner-started successor
   acks. (7258587099 item 2, 7488582104 item 2, 7292827906.)
 * **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued, and its pointer PR goes
-  over the cap (PC4) and through the approver. (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.)
+  over the cap (PC4) and through the approver. (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.) The comment limit is 500, raised from 250
+  (7800520301 on #1012).
 * **HO4 No compaction.** Orchestrators hand over instead of compacting and do not rely on autocompaction, until the
   platform lets us set the compaction point. (7403086226, 7403034555.)
 

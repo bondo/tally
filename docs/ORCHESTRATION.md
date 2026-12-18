@@ -212,7 +212,7 @@ Only `merge_ready.py --approval` follows the pointer: until the pointer PR (§3.
 
 ### 3.5 Rotation (owner decision 7076313976, amending item 3 of 7076085601)
 
-Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 15000 bytes or more, or the issue has 250 or
+Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 15000 bytes or more, or the issue has 500 or
 more comments; N comes from `gh api repos/{owner}/{repo}/issues/<current state issue> --jq .comments`), or at the end of a milestone. The
 orchestrator runs `validate --comments N` on every wake that writes the body. Rotation happens **only at a handover boundary** (§5.4): the
 outgoing orchestrator does not open the new issue, its successor does, after the release.
@@ -258,11 +258,14 @@ risk = "high"             # normal | high (PLAN 9.1 risk:high → high effort, m
 depends_on = ["M1-02", "M0.5-O1"]   # task ids, or "milestone:M0" = all of M0 done, dropped or parked
 issue = 31                # optional; owner tasks: the to-do issue
 pr = 7                    # optional; the PR that delivers it
+risk_class = "B"          # optional; A | B | C, implementer rows only; A is exactly risk "high" (docs/TESTING.md section 3)
 notes = "…"               # optional free text (decisions, follow-ups for a named session)
 ```
 
 `scripts/tasks.py validate` rejects:
 * unknown fields, missing fields and bad enum values
+* a `risk_class` other than A, B or C, on a row that is not an implementer row, class A on a `risk = "normal"` row,
+  or class B or C on a `risk = "high"` row
 * duplicate ids, and ids that don't start with their milestone
 * owner ids on non-owner tasks, and the reverse
 * unknown dependencies, and dependencies on the task's own milestone
@@ -449,7 +452,7 @@ successor takes them over only after the outgoing one has released them.
 ### 5.2 Incoming orchestrator checklist
 
 1. Read the orchestrator card (`agents/prompts/orchestrator-card.md`), then only the sections of this file it points to, as each step needs them
-   (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover`.
+   (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover` (on a wake `orch_wake.py` prints only those since `Inbox since:`, one line each, metrics blocks counted only: its `## State comments` section, M1-253.2).
    Don't read predecessor transcripts. If there is no `handover` comment, or the predecessor
    isn't what the lock says, go to §5.3 first.
 2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3) and compare its lines with the rows, not raw `get_session` calls in your own context. `python3 -I scripts/handover_check.py incoming --state S --sweep F [--prs P --log L]` compares the sweep lines with the rows, each branch row's SHA with `git ls-remote` and the `accepted:` comments carrying a `metrics:round` block with the log, and prints only the mismatches (`no mismatches` otherwise); copy the missing round rows into the log. Run the ready query (§4.3), the `review` list and `drift`.
@@ -506,7 +509,7 @@ and stops. A session that finds a lower-id claim than its own does the same.
 ### 5.4 Rotating the state issue (owner decision 7076313976)
 
 A rotation is a handover (§5.1, §5.2) with extra steps, so that approvals, vetoes and the lock stay readable throughout. It is due when
-`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 15000 bytes or more, or 250 or more comments) or at milestone end (§3.5).
+`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 15000 bytes or more, or 500 or more comments) or at milestone end (§3.5).
 Never rotate mid-batch or without a handover.
 
 1. **Outgoing** (during §5.1): run `validate --comments N` on the final body and name the rotation in the `handover` comment (the old issue number, why).
@@ -867,6 +870,8 @@ Measure (owner decision 7778294128): the next orchestrators' `handover-metrics` 
 The 5-hour limit is account-wide: when it hits, every worker and the check-in stop together. This section lets any orchestrator
 handle it without the owner asking (issue #60).
 
+The goal is to use 100 % of the weekly allowance at `resetsAt` (owner decision 7812833302 on #1012): ending under it is not a good outcome and a 7-day warning is no reason to hold work back. Only a reached limit or a 5-hour warning pauses.
+
 **§7.7.1 Early warning (every wake, first step).** `get_session` on the orchestrator's own session (omit `session_id`) and read
 `external_metadata.rate_limit_info`: `status`, `rateLimitType`, `resetsAt` (epoch seconds; `date -u -d @<resetsAt>`) and
 `isUsingOverage`. Decide from **`rateLimitType` and `status` together**, never from `status` alone: a warning on the 7-day limit
@@ -945,6 +950,7 @@ but say so in the `Usage:` line.
    not trusted from the comment.
 
 **§7.7.5 Spend control.** There is no dollar cap, but limits can be forecast and made less likely:
+* **Pace to the limit:** at each check-in compare the projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %, rerunning the pacing run for the cap, never raising it by hand (`scripts/agent_metrics.py pacing`, DECISIONS PC1).
 * **Concurrency:** a pipeline-flow rule (§7.1), never a cost control; the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner.
 * **Track cost per round and per window:** the session row (§6.1, reviewer sessions are one per round) carries `cost_usd`. Once
   `scripts/agent_metrics.py` (M0.5-13) has produced `docs/agent-metrics.csv`, sum it; for rounds not saved there yet sum the `metrics:session` comments.
@@ -952,7 +958,7 @@ but say so in the `Usage:` line.
   `usage-limit` incident row's `impact`. The window is from `resetsAt` minus 5 hours (`five_hour`) or from the last `RESUMED` comment (any other `rateLimitType`), up to now. Compare the running window cost with the last two such rows at every wake: when it passes the
   smaller one, set `Usage:` to **near limit (5-hour, forecast)** early (§7.7.1: no new workers, an extra check-in; the second look reads `rate_limit_info` only, so a forecast never pauses by itself). The numbers are a rough forecast; `rate_limit_info` decides.
 
-**§7.7.6 Throttle order.** Concurrency is limited for flow, not cost (§7.1), so throttle only near a rate limit. A 7-day `allowed_warning` holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15 (a 5-hour warning or a reached limit pauses, §7.7.2).
+**§7.7.6 Throttle order.** Concurrency is limited for flow, not cost (§7.1), so throttle only near a rate limit. A 7-day `allowed_warning` holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15 (a 5-hour warning or a reached limit pauses, §7.7.2). Stage 1 never lowers the number of workers.
 Throughput goes first, quality last; the stages are cumulative: (1) no optional extras (recurring reviews R3 and R4, transcript sampling, explorer runs the task does not need); (2) halve the concurrency limit, once per check-in while stage 2 applies, at most twice; (3) pause new work and finish the open PRs. A stage lifts, and the limit returns to the §7.1 default, at the first check-in where its trigger no longer applies.
 Never throttled: review rounds, verification of blockers and majors, the second reviewer on security-rules, sync-merge and release PRs, delta reviews, and the R2 usage read of §7.7.1.
 
