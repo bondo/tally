@@ -640,7 +640,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-101 | Bug #1051&#58; a second household invite shows invite failed although the invite was written | done | M2-15, M2-56 | implementer |  |
 | M2-91 | Fix&#58; CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928) | done | none | implementer | [#952](https://github.com/bondo/tally/issues/952) |
 | M2-81 | Rules tests&#58; the beforeAll initializeTestEnvironment of a suite times out at Jest's 5,000 ms hoo… | done | none | implementer |  |
-| M2-102 | Fix the flaky processdeath Recents return for good&#58; CreateAccountSurvivalTest (#1052, #1057, #1061) | ready | M2-100 | implementer |  |
+| M2-102 | Fix the flaky processdeath Recents return for good&#58; CreateAccountSurvivalTest (#1052, #1057, #1061) | in progress | M2-100 | implementer | [#1075](https://github.com/bondo/tally/issues/1075) |
 | M2-92 | No re-order shows while the open-list transition runs&#58; the Lists screen and the open list (bug #9… | done | none | implementer |  |
 | M2-82 | Tooling&#58; scripts/session_sweep.py formats the session-sweep lines from saved list_sessions and … | done | none | implementer |  |
 | M2-93 | Fix&#58; the add item sheet and the keyboard rise together in one movement (bug #958) | done | M2-93.1 | implementer | [#963](https://github.com/bondo/tally/issues/963) |
@@ -709,7 +709,7 @@ flowchart LR
     n33["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n34["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n35["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n36["M2-102 Fix the flaky processdeath Recents retu… (ready)"]:::ready
+    n36["M2-102 Fix the flaky processdeath Recents retu… (in progress)"]:::progress
     n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n11 --> n1
     n11 --> n2
@@ -985,6 +985,7 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1068](https://github.com/bondo/tally/issues/1068): M2-73&#58; coverage model computed from repository data
 - **PR to merge** [#1071](https://github.com/bondo/tally/issues/1071): M2-65&#58; create list survives rotation and process death (1 of 2)
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +6
