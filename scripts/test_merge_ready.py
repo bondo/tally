@@ -66,8 +66,8 @@ def doc_text(status=DRAFT, lines_before=0):
 
 
 def with_contents(api, name, base=None, head=None):
-    """Serve a file's text at the base (main) and at the head (SHA), as the contents API does."""
-    for ref, text in (("main", base), (SHA, head)):
+    """Serve a file's text at the base (main and the merge base MB) and at the head (SHA), as the contents API does."""
+    for ref, text in (("main", base), (MB, base), (SHA, head)):  # the merge base is main as the PR saw it, unless a test says main moved
         if text is not None:
             api.data[f"repos/{REPO}/contents/{name}?ref={ref}"] = {"content": base64.b64encode(text.encode()).decode()}
     return api
@@ -877,6 +877,7 @@ class GeneralKindTests(unittest.TestCase):
             api = make_api(files=[file_entry("docs/tasks.toml")])
             enc = lambda s: {"content": base64.b64encode(s.encode()).decode()}  # noqa: E731  # justified: two-use local helper
             api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = enc(base)
+            api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={MB}"] = enc(base)  # the merge base: main as the PR saw it
             api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={SHA}"] = enc(new)
             return api
 
@@ -2121,6 +2122,34 @@ class TasksSyncContentTests(unittest.TestCase):
             with self.subTest(name):
                 self.refused(self.api(new))
 
+    def moved_api(self, head):
+        """The PR branched at the merge base MB (M1-02 still todo); main's tip has since marked M1-01 done (a status-sync of another PR)."""
+        api = with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", head=head)
+        main_tip = TASKS_BASE.replace('title = "A"\nstatus = "todo"', 'title = "A"\nstatus = "done"')
+        old = TASKS_BASE.replace('id = "M1-02"\ntitle = "C"\nstatus = "done"', 'id = "M1-02"\ntitle = "C"\nstatus = "todo"')
+        api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = {"content": base64.b64encode(main_tip.encode()).decode()}
+        api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={MB}"] = {"content": base64.b64encode(old.encode()).decode()}
+        api.data[f"repos/{REPO}/compare/main...{SHA}"] = {"merge_base_commit": {"sha": MB}, "base_commit": {"sha": TIP}}
+        for until in ("main", TIP):  # main changed tasks.toml since the merge base
+            api.data[f"repos/{REPO}/compare/{MB}...{until}"] = {"files": [file_entry("docs/tasks.toml")]}
+        return api
+
+    def test_a_status_sync_is_judged_against_the_merge_base_not_main_s_tip(self):  # R1-01: main's other status flips are not this PR's
+        old = TASKS_BASE.replace('id = "M1-02"\ntitle = "C"\nstatus = "done"', 'id = "M1-02"\ntitle = "C"\nstatus = "todo"')
+        head = old.replace('id = "M1-02"\ntitle = "C"\nstatus = "todo"', 'id = "M1-02"\ntitle = "C"\nstatus = "done"')  # the PR flips M1-02 (todo at the merge base)
+        for kind in ("tasks-sync", "general"):
+            with self.subTest(kind=kind):
+                api = self.moved_api(head)
+                code, text = go(api, kind=kind, tasks_merge=lambda h, t: [])
+                self.assertEqual((code, len(api.merged)), (0, 1), text)
+
+    def test_the_merge_base_still_catches_an_owner_flip_that_main_already_made(self):  # the same row done on main does not excuse the PR's own change
+        old = TASKS_BASE.replace('id = "M1-02"\ntitle = "C"\nstatus = "done"', 'id = "M1-02"\ntitle = "C"\nstatus = "todo"')
+        head = old.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"')
+        api = self.moved_api(head)
+        api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={SHA}"]  # main has it too
+        self.refused(api, r"M1-O1 is an owner task")
+
     def test_an_unreadable_tasks_toml_refuses(self):  # fail closed
         class Broken(FakeApi):
             def get(self, path):
@@ -2216,6 +2245,11 @@ class WiringTests(unittest.TestCase):
         doc = self.read("docs/ORCHESTRATION.md")
         self.assertRegex(doc, r"(?s)Screenshot goldens \(`app/src/test/screenshots/\*\*`\) are owner-only on purpose.*owner-batch")
         self.assertNotIn("Screenshot goldens and new gate tests are follow-ups", doc)
+        golden = doc[doc.index("Screenshot goldens (`app/src/test/screenshots/**`) are owner-only on purpose"):]
+        golden = golden[: golden.index("\n")]  # R1-02: both routes of §1.1 are named, the low-risk record (7680868799) and the approver (7243276183)
+        self.assertRegex(golden, r"7680868799")
+        self.assertRegex(golden, r"approve_facts\.py --low-risk")
+        self.assertRegex(golden, r"7243276183")
 
     def test_orchestration_says_tasks_sync_runs_the_tasks_toml_content_check_and_owner_rows_go_owner_batch(self):  # #275, #276
         doc = self.read("docs/ORCHESTRATION.md")
