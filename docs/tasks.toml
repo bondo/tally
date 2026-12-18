@@ -3839,16 +3839,6 @@ depends_on = ["M2-51"]
 notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :app androidTest on M2-50.3's harness; two users from M2-51's helpers (owner A, member B, one after the other, F1). Screens no other flow test opens, in one sequence: A removes B (HH-04 menu and confirm) and B's next start shows the removed notice (HH-06, wireframe 21), then B's household screen offers create or join; B joins again with a new invite and leaves (HH-05, wireframe 34: B without a household, A's screen lists A alone); B joins again, A makes B the owner (transfer, HH-04: B's screen shows B as owner and A as member), B deletes the household (wireframe 37) and A's next start shows the household-deleted notice (wireframe 20, the name from A's device copy). Negative cases: Cancel on each confirm changes nothing on the server (the emulator's member docs unchanged); a non-owner sees no remove or make-owner action. Screens and notices only: the list parts of Leave, Remove and Delete stay M2-22 and M2-23's emulator tests. Test-only row (F11). About 400 changed lines"
 
 [[task]]
-id = "M2-101"
-title = "Bug #1051: a second household invite shows invite failed although the invite was written"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-depends_on = ["M2-15", "M2-56"]
-notes = "Owner decision 7829945878 item 3: fix now, over the caps. Normal env. Found by M2-56's test (#1037), which retries once with '// Works around #1051'. Test first: a JVM test of the invite count with a fake wire whose commit reaches the server and then throws a non-denial error (session restart or lost answer): the invite must be reported created, since the invite exists on the server. Negative cases: a denial is still tried with the other shape and still ends in the limit or failed, a failed commit that wrote nothing is still Failed, a failed check of the invite is Failed. Then the fix in FirestoreInviteCount, and remove the retry from HouseholdManagementTest. Emulator tests (ui job) cover the real wire. About 250 changed lines"
-
-[[task]]
 id = "M2-57"
 title = "Device coverage 3: list screens beyond the journey on the emulator (rename, delete, remove with Undo, stop sharing, offline banner)"
 milestone = "M2"
@@ -5344,6 +5334,16 @@ depends_on = []
 notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
 
 # slot 1
+
+[[task]]
+id = "M2-101"
+title = "Bug #1051: a second household invite shows invite failed although the invite was written"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-15", "M2-56"]
+notes = "Owner decision 7829945878 item 3: fix now, over the caps. Normal env. Found by M2-56's test (#1037), which retries once with '// Works around #1051'. Test first: a JVM test of the invite count with a fake wire whose commit reaches the server and then throws a non-denial error (session restart or lost answer): the invite must be reported created, since the invite exists on the server. Negative cases: a denial is still tried with the other shape and still ends in the limit or failed, a failed commit that wrote nothing is still Failed, a failed check of the invite is Failed. Then the fix in FirestoreInviteCount, and remove the retry from HouseholdManagementTest. Emulator tests (ui job) cover the real wire. About 250 changed lines"
 [[task]]
 id = "M2-91"
 title = "Fix: CountedRacesEmulatorTest AccessLost assertion is flaky in the ui job (#928)"

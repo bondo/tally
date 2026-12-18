@@ -39,7 +39,7 @@ internal interface InviteWire {
         opensWindow: Boolean,
     ): Committed
 
-    /** Whether the server holds the invite [code]; null when that could not be read. */
+    /** Whether the server holds the invite [code]; null when that could not be read (a denial reads as not held). */
     suspend fun written(code: String): Boolean?
 
     /** The household doc's invite window, read from the server; a failure throws [FirebaseFirestoreException]. */
@@ -136,7 +136,11 @@ internal class FirestoreInviteWire(
 
     override suspend fun written(code: String): Boolean? =
         runCatching { started { session.firestore().document("$INVITES/$code").get(Source.SERVER) }.await().exists() }
-            .getOrElse { if (it is FirebaseFirestoreException) null else throw it }
+            .getOrElse {
+                // The rules deny the get of a code that does not exist (readsInvite): not held, as nothing was written.
+                if (it !is FirebaseFirestoreException) throw it
+                if (it.code == PERMISSION_DENIED) false else null
+            }
 
     override suspend fun window(householdId: String): InviteWindow {
         val household = started { session.firestore().document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
