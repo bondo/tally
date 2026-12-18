@@ -2253,7 +2253,8 @@ DOC_RULES = (
             r"and a tag on a test that does not assert its line is a `minor` finding",
             r"the findings json does not change",
         ),
-        "REVIEW.md item 16: the row's risk class, the technique per finding area and the trace tags are checked (owner decision 7576740539, docs/TESTING.md 3 to 5)",
+        "REVIEW.md item 16: the row's risk class, the technique per finding area and the trace tags are checked "
+        "(owner decision 7576740539, docs/TESTING.md 3 to 5)",
     ),
     DocRule(
         "test-strategy-claude", "CLAUDE.md",
