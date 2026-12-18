@@ -21,7 +21,7 @@ internal data class InviteWindow(
 internal sealed interface Committed {
     data object Done : Committed
 
-    /** The rules said no: nothing was written. */
+    /** The rules said no: this send wrote nothing (an earlier send may have). */
     data object Denied : Committed
 
     /** Any other failure: the server may or may not have taken the batch. */
@@ -50,8 +50,8 @@ internal interface InviteWire {
 /**
  * The invite and the household update that counts it in one batch (PLAN 3.1 Create invite, the invite cap, M2-15): a
  * new window at the server's time or +1, as [Invites.opensWindow] guessed; a denied guess is tried once with the other
- * shape. When both are denied nothing was written, and the household doc, read again, says whether the limit is why
- * (M2-15.2).
+ * shape. When both are denied, a held invite is created (a resent batch); else the household doc, read again, says
+ * whether the limit is why (M2-15.2).
  */
 internal class FirestoreInviteCount(
     private val wire: InviteWire,
@@ -155,7 +155,7 @@ internal class FirestoreInviteWire(
             .getOrElse {
                 // Denied: a code that does not exist, or one not readable now; either way not known to be held.
                 if (it !is FirebaseFirestoreException) throw it
-                Log.w(LOG_TAG, "invite look-up after a failed commit: ${it.code}")
+                Log.w(LOG_TAG, "invite look-up: ${it.code}")
                 if (it.code == PERMISSION_DENIED) false else null
             }
 

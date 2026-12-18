@@ -74,6 +74,13 @@ class FirestoreInviteCountTest {
     }
 
     @Test
+    fun `a held last invite of the window is created and not the limit`() {
+        val window = InviteWindow(Invites.CAP.toLong(), NOW - 1_000)
+        val wire = Wire(Committed.Denied, Committed.Denied, window = window).also { it.server += CODE }
+        write(wire) shouldBe InviteResult.Created(CODE)
+    }
+
+    @Test
     fun `two denials with nothing held are a failure`() {
         val wire = Wire(Committed.Denied, Committed.Denied)
         write(wire) shouldBe InviteResult.Failed
