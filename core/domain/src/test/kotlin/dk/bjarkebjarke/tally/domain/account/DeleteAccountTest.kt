@@ -303,6 +303,33 @@ class DeleteAccountTest :
             }
         }
 
+        test("AUTH-04.4, AUTH-09.3: after the code the deletion runs from the marker on, with no sign-in again") {
+            runTest {
+                scenarios.forEach { (name, start) ->
+                    val phone = DeletingPhone(start.first(), backgroundScope)
+                    withClue(name) {
+                        phone.delete.afterCode() shouldBe DELETED
+                        phone.steps shouldBe listOf("saveMarker") + start.second + GONE + SIGNED_OUT
+                    }
+                }
+            }
+        }
+
+        test("AUTH-04.4: after the code, offline, signed out or transfer first writes nothing and keeps no marker") {
+            runTest {
+                val offline = DeletingPhone(Server(), backgroundScope, online = false)
+                offline.delete.afterCode() shouldBe nothingWritten(DeleteAccountResult.NeedsConnection)
+                val signedOut = DeletingPhone(Server().apply { authUser = false }, backgroundScope)
+                signedOut.delete.afterCode() shouldBe nothingWritten(Failed)
+                val owner = DeletingPhone(Server(owner = ME), backgroundScope)
+                owner.delete.afterCode() shouldBe nothingWritten(DeleteAccountResult.TransferFirst)
+                owner.steps shouldBe listOf("saveMarker", "deleteMarker")
+                listOf(offline, signedOut, owner).forEach { it.marker.saved shouldBe null }
+                offline.steps shouldBe emptyList()
+                signedOut.steps shouldBe emptyList()
+            }
+        }
+
         test(
             "P7, from every start: a crash after any write, then the next start finishes the deletion, with no sign-in",
         ) {

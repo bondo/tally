@@ -1,7 +1,7 @@
 package dk.bjarkebjarke.tally.processdeath
 
-import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -100,8 +100,25 @@ object Seed {
         return id
     }
 
-    /** The ids of the lists on the server. */
-    fun listIds(): Set<String> = EmulatorAdminReads.ids("lists").toSet()
+    /** The ids of the lists [owner] created, all of them (a query, not a page of the whole collection). */
+    fun listIds(owner: SeededOwner): Set<String> {
+        val filter =
+            JSONObject()
+                .put("field", JSONObject().put("fieldPath", "createdBy"))
+                .put("op", "EQUAL")
+                .put("value", JSONObject().put("stringValue", owner.uid))
+        val query =
+            JSONObject()
+                .put("from", JSONArray().put(JSONObject().put("collectionId", "lists")))
+                .put("where", JSONObject().put("fieldFilter", filter))
+        val body = JSONObject().put("structuredQuery", query)
+        val url = "$docs/projects/${EmulatorRest.PROJECT_ID}/databases/(default)/documents:runQuery"
+        val rows = JSONArray(checkNotNull(call("POST", url, body, ADMIN)) { "the query answered nothing" })
+        return (0 until rows.length())
+            .mapNotNull { rows.getJSONObject(it).optJSONObject("document")?.getString("name") }
+            .map { it.substringAfterLast('/') }
+            .toSet()
+    }
 
     /** The fields of the document at [path] as an administrator reads them, or null when it is not there. */
     fun fields(path: String): JSONObject? {

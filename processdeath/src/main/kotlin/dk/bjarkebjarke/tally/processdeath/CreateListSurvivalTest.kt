@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.processdeath
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -15,13 +16,14 @@ import org.junit.Test
  */
 class CreateListSurvivalTest {
     private val app = AppDriver()
+    private lateinit var owner: SeededOwner
     private lateinit var listsBefore: Set<String>
 
     @Before
     fun openCreateList() {
         EmulatorRest.requireRunning()
-        val owner = Seed.owner()
-        listsBefore = Seed.listIds()
+        owner = Seed.owner()
+        listsBefore = Seed.listIds(owner)
         app.launchFresh()
         app.signIn(owner)
         app.clickText(CREATE_LIST)
@@ -37,6 +39,7 @@ class CreateListSurvivalTest {
         app.rotateAndBack()
         assertEquals(listOf(NAME), app.fieldTexts())
         assertTrue("Collection must still be chosen", app.isChosen(COLLECTION))
+        assertFalse("Plain list must not be chosen", app.isChosen(PLAIN))
     }
 
     @Test
@@ -47,6 +50,7 @@ class CreateListSurvivalTest {
         assertNotEquals("the app must run in a new process", before, app.pid())
         assertEquals(listOf(NAME), app.fieldTexts())
         assertTrue("Collection must still be chosen", app.isChosen(COLLECTION))
+        assertFalse("Plain list must not be chosen", app.isChosen(PLAIN))
     }
 
     /** Typing, choosing, rotating and dying send nothing. */
@@ -55,7 +59,7 @@ class CreateListSurvivalTest {
         app.rotateAndBack()
         app.killProcess()
         app.returnThroughRecents()
-        assertEquals(emptySet<String>(), Seed.listIds() - listsBefore)
+        assertEquals(emptySet<String>(), Seed.listIds(owner) - listsBefore)
     }
 
     /** Exactly one list after Create, with the typed name and the chosen type; a rotation sends nothing more. */
@@ -71,15 +75,15 @@ class CreateListSurvivalTest {
         assertEquals("COLLECTION", Seed.stringOf(fields, "kind"))
         app.rotateAndBack()
         Thread.sleep(SETTLE_MS)
-        assertEquals(created, Seed.listIds() - listsBefore)
+        assertEquals(created, Seed.listIds(owner) - listsBefore)
     }
 
     private fun awaitNewLists(): Set<String> {
         val deadline = System.currentTimeMillis() + CREATE_MS
-        var created = Seed.listIds() - listsBefore
+        var created = Seed.listIds(owner) - listsBefore
         while (created.isEmpty() && System.currentTimeMillis() < deadline) {
             Thread.sleep(POLL_MS)
-            created = Seed.listIds() - listsBefore
+            created = Seed.listIds(owner) - listsBefore
         }
         return created
     }
@@ -89,6 +93,7 @@ class CreateListSurvivalTest {
         const val CREATE_LIST = "Create list"
         const val CREATE = "Create"
         const val COLLECTION = "Collection"
+        const val PLAIN = "Plain list"
         const val NAME = "Survival list"
         const val CREATE_MS = 15_000L
         const val SETTLE_MS = 3_000L

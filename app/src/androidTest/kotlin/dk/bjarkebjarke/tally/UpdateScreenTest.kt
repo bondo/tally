@@ -12,14 +12,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dk.bjarkebjarke.tally.domain.config.MinVersionStore
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import javax.inject.Inject
 
 /**
  * M2-55 (owner decision 7576375018 item 1, F12): the update screen on the device (START-01, wireframe 41). The config
@@ -34,6 +37,9 @@ class UpdateScreenTest {
 
     @get:Rule(order = 1)
     val compose = createEmptyComposeRule()
+
+    @Inject
+    lateinit var minVersionStore: MinVersionStore
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val steps = JourneySteps(compose, context) { }
@@ -53,11 +59,7 @@ class UpdateScreenTest {
     fun tearDown() {
         scenario?.close()
         setMinimum(0L)
-        context
-            .getSharedPreferences("min_version", Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .commit()
+        runBlocking { minVersionStore.save(null) } // the minimum the phone remembers (a DataStore since M1-27.1)
     }
 
     @Test

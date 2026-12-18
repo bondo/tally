@@ -279,31 +279,17 @@ class HouseholdManagementTest {
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
-        val before = serverInvites().size
         try {
             return steps.inviteSomeone()
-        } catch (first: ComposeTimeoutException) {
-            // Works around #1051; remove with its fix. Its signature: the app says the invite failed and the server
-            // holds one more invite. Any other first-try failure (a denial, no user) fails the test.
-            val signature = has(R.string.household_invite_failed) && serverInvites().size == before + 1
-            if (!signature) throw noShare(first, "at the first try")
-            try {
-                return steps.inviteSomeone()
-            } catch (second: ComposeTimeoutException) {
-                throw noShare(second, "after one retry")
-            }
+        } catch (timeout: ComposeTimeoutException) {
+            throw noShare(timeout)
         }
     }
 
-    private fun has(res: Int) = compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
-
-    private fun noShare(
-        cause: ComposeTimeoutException,
-        note: String = "",
-    ): AssertionError {
+    private fun noShare(cause: ComposeTimeoutException): AssertionError {
         val intents = Intents.getIntents().joinToString { "${it.action} ${it.component?.shortClassName}" }
         return AssertionError(
-            "No invite was shared $note. ${inviteFacts()}\nIntents: [$intents]. ${whereTheAppIs()}.\n" +
+            "No invite was shared. ${inviteFacts()}\nIntents: [$intents]. ${whereTheAppIs()}.\n" +
                 "Firestore log:\n${firestoreLog()}",
             cause,
         )

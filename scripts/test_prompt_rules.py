@@ -2625,12 +2625,13 @@ class TokenRulesAndOwnerMergeTests(unittest.TestCase):
 
     def test_each_owner_merge_exception_is_needed(self):
         for old, new in (
-            ("owner-only prs wait for the owner's batch approval (below), the orchestrator merges every other one",
+            ("owner-only prs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below), the "
+             "orchestrator merges every other one",
              "every ready pr goes to the owner"),
             ("(its own merge, or the batch-approval request for an owner-only pr (the approver, or the owner for the retained list, "
              "7379631488)) the orchestrator checks", "(to the owner) the orchestrator checks"),
             ("then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
-             "owner's batch approval lists it (§7.5)", "then the owner merges it"),
+             "approver's `batch approval:` record (the owner's own for the owner-retained list, §1.1) lists it (§7.5)", "then the owner merges it"),
             ("the orchestrator runs `scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason, "
              "never as a routine step after each merge", "after each merge the owner updates the next ready pr"),
         ):
@@ -2881,8 +2882,8 @@ class DelegatedDecisionsTests(unittest.TestCase):
 
     def test_review_md_names_the_approver_scope_not_only_tooling(self):
         self.assertIn("review-approver-record", self.doc_replace(
-            "REVIEW.md", "for PRs in the approver's scope (`docs/ORCHESTRATION.md` §1.1), the approver's record",
-            "for tooling, build, CI and gate PRs, the approver's record"))
+            "REVIEW.md", "the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1)",
+            "the owner's own for tooling, build, CI and gate PRs)"))
 
     # The approver prompt.
     def test_each_approver_clause_is_pinned(self):
@@ -3003,8 +3004,8 @@ class PrReviewRound1Tests(unittest.TestCase):
     def test_the_approver_record_is_named_where_owner_only_prs_wait_for_the_owner(self):
         for path, rule in (("REVIEW.md", "review-approver-record"), ("docs/PLAN.md", "plan-approver-record")):
             norm = prompt_rules.normalize(self.doc(path))
-            self.assertIn("the approver's record", norm, path)
-            self.assertIn(rule, self.doc_swap(path, "the approver's record", "nothing"))
+            self.assertIn("the approver's `batch approval:` record", norm, path)
+            self.assertIn(rule, self.doc_swap(path, "the approver's `batch approval:` record", "nothing"))
 
     # R1-04: one scope rule in both texts.
     def test_the_approver_scope_is_that_of_section_7_5_and_matches_merge_ready(self):
@@ -4585,6 +4586,93 @@ class Decisions7379D5Tests(unittest.TestCase):
                     self.assertNotIn(gone, norm)
 
 
+class ApproverWordingTests(unittest.TestCase):
+    """M1-40.1 (#563, #564, #568; owner decision 7379631488 item 2 on #520): the approver approves every owner-only PR merge and the owner's own
+    `batch approval:` is for the owner-retained list only; the rotation pointer PR and a product-doc docs PR go to the approver; a hook-bypass major
+    needs no owner OK (7325527346). Each phrase is pinned by an `approver-wording` check (deleting it fails) and the replaced wording is rejected."""
+
+    ORCH, PLAN, FOLLOW, CARD = ("docs/ORCHESTRATION.md", "docs/PLAN.md", "docs/FOLLOW-UPS.md", "agents/prompts/orchestrator-card.md")
+    PINNED = (
+        (ORCH, "merges an owner-only pr without the approver's recorded `batch approval:` (the owner's own for the owner-retained list, §1.1)"),
+        (ORCH, "the pointer pr goes to the approver like any owner-only pr (§1.1, 7379631488 item 2)"),
+        (ORCH, "owner-only prs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below)"),
+        (ORCH, "until a later owner-only docs pr drops it; the approver approves that pr (7379631488 item 2)"),
+        (ORCH, "once the approver's `batch approval:` record (the owner's own for the owner-retained list, §1.1) lists it"),
+        (ORCH, "owner-only prs need the approver's `batch approval:` record (the owner's own for the owner-retained list)"),
+        (ORCH, "hook-bypass finding is deferred by §7.2.1 (no owner ok, 7325527346; a blocker never)"),
+        ("orchestrator", "an owner-only pr the approver approves like any other) opened"),
+        ("orchestrator", "until a later owner-only docs pr drops it (the approver approves that pr)"),
+        ("implementer", "its own small docs pr (owner-only; the approver approves it, 7379631488)"),
+        (PLAN, "for the owner-retained list only, for batch approvals of owner-only merges"),
+        (FOLLOW, "an owner-only pr waits for the approver's `batch approval:` record"),
+        (CARD, "else, for the owner-retained list only, the owner's own batch approval"),
+    )
+    STALE = (
+        (ORCH, "Owner-only PRs wait for the owner's batch approval (below)."),
+        (ORCH, "merges an owner-only PR without the owner's recorded approval"),
+        (ORCH, "`scripts/merge_ready.py` is owner-only, so this is an **owner merge**;"),
+        (ORCH, "once the owner's batch approval lists it"),
+        (ORCH, "moved by an owner-merged PR"),
+        (ORCH, "owner-only PRs need the owner's batch approval."),
+        (ORCH, "until the owner approves them in a later PR"),
+        (ORCH, "Batch approval (D1): the owner posts one ordered list"),
+        (ORCH, "closing of #21-#26 (all open)"),
+        (ORCH, "deferred only as §7.2.1 allows (minors and nits; a major needs owner OK)"),
+        ("orchestrator", "has the pointer PR opened (an owner merge)"),
+        ("orchestrator", "Docs PRs whose owner approval can wait are merged the same way"),
+        ("orchestrator", "once the owner's batch approval lists it"),
+        ("orchestrator", "Batch approval (D1): the owner posts one ordered list"),
+        ("implementer", "its own small docs PR for the owner's batch approval"),
+        (PLAN, "asks the owner for decisions and for batch approvals of owner-only merges"),
+        (PLAN, "once the owner's approval is recorded on #15"),
+        (FOLLOW, "an owner-only PR waits for the owner's approval"),
+        (FOLLOW, "when the owner approves an owner-only PR"),
+        (CARD, "else the owner's batch approval."),
+    )
+    # right wording the stale patterns must not catch
+    FINE = (
+        (ORCH, "until the owner merges PR #16 (task M0-O8)"),
+        (ORCH, "the owner posts `batch approval:` for the owner-retained list"),
+        ("implementer", "an owner-only docs PR the approver approves"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("approver-wording")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+    def test_fine_wording_is_not_rejected(self):
+        for key, ok in self.FINE:
+            with self.subTest(key=key, ok=ok[:60]):
+                self.assertEqual(self.problems(key, self.text(key) + "\n\n" + ok + "\n"), [])
+
+
 class OrchestratorCardTests(unittest.TestCase):
     """M1-152, owner decision 7269669470 group 1 on #431: the orchestrator reads a short card first (`agents/prompts/orchestrator-card.md`: the wake
     routine, the hard rules and, for each step, the ORCHESTRATION.md section to read) and reads ORCHESTRATION.md only by section. The checker
@@ -4944,7 +5032,8 @@ class MergeAgentRetiredTests(unittest.TestCase):
                "spawns, tags and rotates no session for merging."),
         (ORCH, "The one standing authorization is 7005366747 (§7.5), under which the orchestrator merges; nothing is relayed."),
         (ORCH, "and the orchestrator merges against it like the owner's own, with no event check."),
-        (ORCH, "owner-only PRs wait for the owner's batch approval (below), the orchestrator merges every other one."),
+        (ORCH, "owner-only PRs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below), the "
+               "orchestrator merges every other one."),
         (ORCH, "it keeps itself and any session still running or with unpushed work"),
         (ORCH, "* **Who merges what:** the orchestrator merges every READY PR that is not owner-only under the owner's standing authorization, "
                "one at a time, and an owner-only PR only as kind `owner-batch`."),
@@ -4962,7 +5051,7 @@ class MergeAgentRetiredTests(unittest.TestCase):
         ("docs/PLAN.md", "the orchestrator squash-merges every READY PR that is not owner-only"),
         ("docs/PLAN.md", "| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1)"),
         ("REVIEW.md", "the orchestrator squash-merges it"),
-        ("docs/FOLLOW-UPS.md", "(the orchestrator merges it; an owner-only PR waits for the owner's approval"),
+        ("docs/FOLLOW-UPS.md", "(the orchestrator merges it; an owner-only PR waits for the approver's `batch approval:` record"),
     )
     # Sentences the removed text said; each one, added to the real file, must fail a `merge-retired` rule.
     STALE = (
