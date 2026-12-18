@@ -14,6 +14,8 @@ import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
+import dk.bjarkebjarke.tally.domain.config.MinVersionGate
+import dk.bjarkebjarke.tally.domain.config.MinVersionRemote
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
@@ -21,10 +23,12 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeMinVersionStore
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
@@ -46,6 +50,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+// trace: M2-79 SYNC-02.6
 // trace: M1-60 START-01.1 START-01.4 AUTH-01.1 AUTH-02.1 AUTH-06.6 AUTH-12.3
 
 /** M1-60 and M1-62: the start-up root routes over all gates of P10. The real [StartViewModel] runs against fakes. */
@@ -88,6 +93,22 @@ class StartRoutingTest {
             )
         compose.setContent { TallyAppNoOps(viewModel) }
         return viewModel
+    }
+
+    // M2-79 (V4): a change the live rules rejected asks the gate again; an app below the live minimum lands on Update.
+    @Test
+    fun aRecheckReadsTheMinimumAgainAndAnAppBelowItLandsOnUpdate() {
+        session.signedIn = true
+        var live = INSTALLED
+        val rechecks = UpdateRechecks()
+        val remote = MinVersionRemote { Result.success(live) }
+        val viewModel = start(update = rechecks.rechecked(MinVersionGate(remote, FakeMinVersionStore(), INSTALLED)))
+        compose.onNodeWithText(home).assertExists()
+        live = INSTALLED + 1
+        rechecks.ask()
+        compose.waitForIdle()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Update)
+        compose.onNodeWithText(home).assertDoesNotExist()
     }
 
     @Test
@@ -357,3 +378,5 @@ class StartRoutingTest {
             override suspend fun acknowledge() = Unit
         }
 }
+
+private const val INSTALLED = 27L

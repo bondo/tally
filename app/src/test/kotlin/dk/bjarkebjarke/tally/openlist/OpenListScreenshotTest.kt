@@ -23,7 +23,7 @@ import java.time.Instant
 /**
  * M2-31.3 goldens of the open list: the collection list (wireframe 05), the plain list (22) and the empty
  * collection (13), in light and dark in English and Danish and in Danish light at 200 % font scale
- * (owner decision Q3 A).
+ * (owner decision Q3 A). M2-79: the plain list with the message of dropped changes, light and dark, en and da.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -91,18 +91,37 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun emptyDanishLight200() = capture("OpenListEmpty_da_light_font200.png", emptyCollection(), false, FONT_200)
 
+    // M2-79: the message of changes dropped after their resend, in the plural.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun droppedEnglishLight() = capture("OpenListDropped_en_light.png", plain(), false, notice = DROPPED)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun droppedEnglishDark() = capture("OpenListDropped_en_dark.png", plain(), true, notice = DROPPED)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun droppedDanishLight() = capture("OpenListDropped_da_light.png", plain(), false, notice = DROPPED)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun droppedDanishDark() = capture("OpenListDropped_da_dark.png", plain(), true, notice = DROPPED)
+
     private fun capture(
         fileName: String,
         state: OpenListUiState,
         dark: Boolean,
         fontScale: Float = 1f,
+        notice: OpenListNotice? = null,
     ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                TallyTheme(dark) { OpenListScreenNoOps(state) }
+                TallyTheme(dark) { OpenListScreenNoOps(state, notice = notice) }
             }
         }
+        if (notice != null) compose.waitForIdle() // the snackbar shows once its effect ran
         compose.onRoot().captureGolden(fileName)
     }
 
@@ -153,6 +172,7 @@ class OpenListScreenshotTest {
         )
 
     private companion object {
+        val DROPPED = OpenListNotice.ChangesDropped(2)
         const val DEVICE = "w360dp-h640dp-xhdpi"
         const val FONT_200 = 2f
     }

@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.onlyMissing
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.list.sortItems
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +80,14 @@ sealed interface OpenListNotice {
 
     /** The list was deleted, unshared or is no longer readable: the screen leaves it (SYNC-02.4, SYNC-02.5). */
     data object ListGone : OpenListNotice
+
+    /**
+     * Changes of this phone the server's rules rejected again after their resend were dropped (M2-79, V4): [count] of
+     * them while the message showed, one message for all.
+     */
+    data class ChangesDropped(
+        val count: Int,
+    ) : OpenListNotice
 }
 
 /**
@@ -92,6 +101,7 @@ class OpenListViewModel(
     private val lastOpened: LastOpenedStore,
     private val me: CurrentMembership,
     private val details: HouseholdDetails,
+    private val rechecks: UpdateRechecks = UpdateRechecks(),
     private val now: () -> Long,
 ) : ViewModel() {
     @Inject
@@ -100,7 +110,8 @@ class OpenListViewModel(
         lastOpened: LastOpenedStore,
         me: CurrentMembership,
         details: HouseholdDetails,
-    ) : this(items, lastOpened, me, details, System::currentTimeMillis)
+        rechecks: UpdateRechecks,
+    ) : this(items, lastOpened, me, details, rechecks, System::currentTimeMillis)
 
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
@@ -122,6 +133,8 @@ class OpenListViewModel(
     init {
         viewModelScope.launch {
             items.denials.collect { denial ->
+                // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
+                if (denial.kind == DeniedWrite.Rejected) rechecks.ask()
                 if (denial.listId != request.value?.id) return@collect
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
@@ -136,6 +149,12 @@ class OpenListViewModel(
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
                         lost.value = request.value?.n
                         info.value = OpenListNotice.ListGone
+                    }
+
+                    DeniedWrite.Rejected -> {
+                        // Dropped after its resend (SYNC-02.6): one message, counting those that come while it shows
+                        val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
+                        info.value = OpenListNotice.ChangesDropped(shown + 1)
                     }
 
                     else -> {

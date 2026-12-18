@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.start
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.FakeMinVersionRemote
 import dk.bjarkebjarke.tally.testing.FakeMinVersionStore
 import io.kotest.matchers.shouldBe
@@ -20,7 +21,14 @@ class GateModuleTest {
 
     private fun required(min: Long?) =
         runBlocking {
-            GateModule.updateGate(context, FakeMinVersionRemote(min), FakeMinVersionStore()).updateRequired().first()
+            GateModule
+                .updateGate(
+                    context,
+                    FakeMinVersionRemote(min),
+                    FakeMinVersionStore(),
+                    UpdateRechecks(),
+                ).updateRequired()
+                .first()
         }
 
     @Test

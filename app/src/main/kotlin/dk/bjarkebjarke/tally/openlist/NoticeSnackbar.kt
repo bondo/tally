@@ -29,7 +29,7 @@ internal fun NoticeSnackbar(
             is OpenListNotice.Removed -> stringResource(R.string.open_list_item_removed, notice.item.name)
             OpenListNotice.ItemRemoved -> stringResource(R.string.open_list_item_gone)
             OpenListNotice.ListFull -> stringResource(R.string.item_sheet_full)
-            OpenListNotice.ListGone, null -> null
+            is OpenListNotice.ChangesDropped, OpenListNotice.ListGone, null -> null
         }
     val undo = stringResource(R.string.open_list_undo)
     val undone by rememberUpdatedState(onUndo)
