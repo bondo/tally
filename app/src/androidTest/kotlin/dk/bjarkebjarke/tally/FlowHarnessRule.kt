@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.tasks.Tasks
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -11,12 +10,8 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.account.PreferencesCrashReports
-import dk.bjarkebjarke.tally.domain.session.LocalUserData
-import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -34,10 +29,6 @@ interface AppSetUpEntryPoint {
 
     @ApplicationScope
     fun applicationScope(): CoroutineScope
-
-    fun localUserData(): LocalUserData
-
-    fun signedOutCleanup(): SignedOutCleanup
 }
 
 /**
@@ -86,34 +77,16 @@ class FlowHarnessRule(
                             try {
                                 inner.evaluate()
                             } finally {
-                                endSession(graph)
+                                // The graph's watchers (SignedOutCleanup) end with their test.
+                                graph.applicationScope().cancel()
                             }
                         }
                     }
                 },
             ).apply(base, description)
 
-    /**
-     * #1074: the sign-out a test ends with (its @After) makes the graph's SignedOutCleanup terminate the Firestore
-     * instance and delete its files, a clear that outlives the test's application scope (it is NonCancellable). The
-     * next test's start-up then asked the registry for an instance (a new one, which opens the same SQLite files)
-     * while that clear still deleted them: `SQLITE_READONLY_DBMOVED` in the new client's start, an SDK panic that
-     * killed the process. So the test's own end clears first and waits: sign out, clear, stop the watcher, and wait
-     * for a clear the watcher had already started.
-     */
-    private fun endSession(graph: AppSetUpEntryPoint) {
-        FirebaseAuth.getInstance().signOut()
-        runBlocking {
-            withTimeout(CLEAR_MILLIS) { graph.localUserData().clear() }
-            // The graph's watchers (SignedOutCleanup) end with their test.
-            graph.applicationScope().cancel()
-            withTimeout(CLEAR_MILLIS) { graph.signedOutCleanup().cleared() }
-        }
-    }
-
     private companion object {
         var started = false
         const val TERMINATE_SECONDS = 10L
-        const val CLEAR_MILLIS = 30_000L
     }
 }
