@@ -147,6 +147,7 @@ class HouseholdManagementTest {
         ask(uidB, R.string.household_menu_remove)
         confirm()
         awaitNo(hasText(NAME_B))
+        awaitServerRoles(mapOf(uidOf(emailA) to OWNER))
         assertEquals(setOf(uidOf(emailA)), roles().keys)
         steps.backToLists()
         steps.signOutFromAccount()
@@ -215,6 +216,7 @@ class HouseholdManagementTest {
         confirm()
         // A is now a member: "(you)" beside Member, no menu on B, no Delete.
         awaitNo(hasTestTag(MEMBER_MENU_TAG_PREFIX + uidB))
+        awaitServerRoles(mapOf(uidOf(emailA) to MEMBER, uidB to OWNER))
         assertEquals(mapOf(uidOf(emailA) to MEMBER, uidB to OWNER), roles())
         assertYouAre(NAME_A, R.string.household_role_member)
         compose.onAllNodes(hasTestTag(DELETE_HOUSEHOLD_BUTTON_TAG)).assertCountEquals(0)
@@ -371,6 +373,19 @@ class HouseholdManagementTest {
     }
 
     private fun uidOf(email: String): String = AuthEmulator.accounts(email).getJSONObject(0).getString("localId")
+
+    /**
+     * Waits until the server's member docs are [want]. The listeners answer a local write at once, so the screen
+     * shows a removal or a transfer before the batch's commit has reached the server (#1077). A timeout falls through
+     * to the caller's assert, which prints what the server held.
+     */
+    private fun awaitServerRoles(want: Map<String, String>) {
+        try {
+            compose.waitUntil(JourneySteps.TIMEOUT_MS) { roles() == want }
+        } catch (expected: ComposeTimeoutException) {
+            // the caller's assertEquals reports the server's roles
+        }
+    }
 
     /** The server's member docs of the household as uid to role, read as an administrator. */
     private fun roles(): Map<String, String> {

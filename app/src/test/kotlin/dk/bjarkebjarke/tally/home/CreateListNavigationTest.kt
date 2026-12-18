@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -38,7 +39,7 @@ class CreateListNavigationTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val lists = FakeLists("sam")
-    private val model = CreateListViewModel(lists)
+    private val model = CreateListViewModel(lists, SavedStateHandle())
     private val items = FakeItems("sam")
     private val openModel =
         OpenListViewModel(

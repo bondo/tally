@@ -2644,7 +2644,7 @@ notes = "Tooling env, owner merge. Start only after PRs 248 and 245 have merged;
 id = "M1-45.1"
 title = "M1-FU batch: merge_ready.py allowlist and tasks-sync gaps (#273, #274, #275, #276)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-40.1"]
@@ -3852,7 +3852,7 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-57.1"
 title = "Find why a second item added to one list hangs on the add sheet's Done in the ui job (found by M2-57, #1062 R1-01)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-57"]
@@ -4172,11 +4172,22 @@ notes = "Owner decision 7576740539 item 3 (docs/TESTING.md sections 3 to 5). Ris
 id = "M2-73"
 title = "Coverage model: story, risk-class and system-level coverage computed from repository data"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-67", "M2-70"]
 notes = "Owner decision 7576740539 item 4 (docs/TESTING.md sections 3, 6 and 8, T6). Risk class B. Normal env. New scripts/coverage_model.py (standard library, python3 -I, no network): a pure function of the repository tree, reading trace_check.py's lines and tags (M2-67), docs/tasks.toml through tasks.py (risk_class, status, assignee) and docs/product/flow.md section 9 (stories with a flow), returning a dict (`--json` prints it) with: (a) per milestone with acceptance lines: traced, charter-only and untraced counts; (b) per class, done implementer rows covered at the required level (any tag naming the row's task id counts, with or without line ids; the row's kind comes from where its tagged tests live, TESTING.md section 3: class A app-code rows (a tag under core/ or app/) need component and integration, class A rules rows (tags only in firebase/test) integration, class A tooling rows (tags only under scripts/) component; B and C any level), not covered, and two groups shown apart and never in a slice: done rows without a class, and docs-only rows (title ending in `(docs)`, TESTING.md section 3) with no tag; (c) per story area (START, AUTH, HH, LIST, ITEM, VIS, SYNC, LANG): covered at system level or not, and per story: traced at system level, traced only below it, untraced. Test first on fixture trees with known counts, one per slice, each failing before the code. Negative and edge cases: a class A app-code row with only component tests is not covered, with component and integration it is; a class A rules row with integration tags only is covered; a class A tooling row with component tags only is covered; a row covered through task-only tags counts like one with line ids; a class B row with no tag is not covered; a class A `(docs)` row with no tag is docs-only, the same row with a component tag only is not covered; a tag outside the test trees counts nothing; an empty milestone or class gives zeros, not a division error; the output is the same for the same tree (sorted). About 350 changed lines"
+
+[[task]]
+id = "M2-73.1"
+title = "CI steps for the coverage model tests and script"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-73"]
+notes = "Follow-up of M2-73. Tooling env (TALLY_TASK=tooling: the CI workflow file is a protected path, owner-only merge). Add two steps after the trace steps, as in scripts/verify.sh: `python3 -I scripts/test_coverage_model.py` and `python3 -I scripts/coverage_model.py`. If a workflow test reads the CI file, it changes first with a negative case. About 10 changed lines"
 
 [[task]]
 id = "M2-74"
@@ -5500,11 +5511,11 @@ notes = "Owner decision 7724857399 on #937. findings.py accepts a round block on
 id = "M2-102"
 title = "Fix the flaky processdeath Recents return for good: CreateAccountSurvivalTest (#1052, #1057, #1061)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-100"]
-notes = "Issues #1052, #1057, #1061; main 064264f3 was red after #1055 (ui job 154956732118: thePasswordDoesNotSurviveProcessDeath, 'No Recents card for Tally' with the launcher in Recents showing its Select tip, so Recents was open and no card matched descContains(Tally)). First step: screenSummary now lists the labels the screen shows (summarizeLabels, JVM-tested) in 170 characters, because scripts/failing_tests.py cuts a failure line at 300, the line already starts with about 118 characters, and the resource-id list never reached the labels. The cause is not proven (no emulator or artifact access in the implementer session); the next red run names the card labels. About 100 changed lines for the fix. Normal env (processdeath and core/testing-android only)"
+notes = "Issues #1052, #1057, #1061; main 064264f3 was red after #1055 (ui job 154956732118: thePasswordDoesNotSurviveProcessDeath, 'No Recents card for Tally' with the launcher in Recents showing its Select tip, so Recents was open and no card matched descContains(Tally)). First step: screenSummary now lists the labels the screen shows (summarizeLabels, JVM-tested) in 170 characters, because scripts/failing_tests.py cuts a failure line at 300, the line already starts with about 118 characters, and the resource-id list never reached the labels. The cause is not proven (no emulator or artifact access in the implementer session); the next red run names the card labels. Fix (second PR, from the ui logs of #1069 and #1072: Recents open, only the launcher Select tip, no card): returnThroughRecents tries the labelled card, then a tap on the focused card in the middle of the screen (returnByFirstStep, JVM-tested), and a failure carries dumpsys activity recents for the app. The launcher cause itself is not proven. About 100 changed lines for the fix. Normal env (processdeath and core/testing-android only)"
 
 [[task]]
 id = "M2-92"
@@ -5587,6 +5598,17 @@ depends_on = []
 notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ (also through a parent directory: cp, mv, rsync, install, tar -C, unzip -d into ~) and the config.worktree files are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, git clone and worktree targets are checked against ~/.claude and git internals, and the branch that a git switch, checkout, branch -m or symbolic-ref earlier on the same line moves to is read per repository by the push and reset checks. .claude/settings.json: an explicit timeout on every hook and onFailure block on the PreToolUse guard (test_settings_hooks.py pins them with the matcher). Fix round 1 of #942 added onFailure, the repository key and the parent-directory and clone checks; about 540 changed lines, over the 400 guideline because the guard and its tests are one concern. Accepted residuals (R2-01 to R2-06 of #942, the hook is a tripwire): abbreviated --force-create=, symbolic-ref -m, rebase onto a branch, writing HEAD in the git dir, tar option clusters with -C, implicit clone destinations. Tooling env, process files; touches .claude/settings.json: owner merge"
 
 # slot 3
+
+[[task]]
+id = "M2-103"
+title = "Fix the flaky AccountFlowTest Firestore internal-error crash (#1074)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Issue #1074; owner decisions 7797500111 and 7797993108 (flaky tests first, outside the caps). The cause is NOT found: scripts/failing_tests.py cut the panic after 5 lines, so the ui log never showed the Caused by, and the connected-test-reports artifact (run 50297231648, job 155141943783; kept 14 days) cannot be downloaded from the implementer session (blob host 403). Done in PR 1076 (Refs #1074): failing_tests.py now also prints up to 4 Caused by lines (tested), and AccountFlowTest.savedNames() reads over the emulator REST as hygiene (one fewer SDK user in the test; not shown to be the cause). Left: read the Caused by in the next red ui log or that artifact, then fix it, failing test first where a JVM test can show it, and close #1074 from that PR. Normal env, tooling and test code"
+
 [[task]]
 id = "M2-93"
 title = "Fix: the add item sheet and the keyboard rise together in one movement (bug #958)"
@@ -5782,6 +5804,17 @@ depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, the M1-253.1 pattern). Issues #1015 (orch_wake prints a `## State comments` section: comments since the body's Updated and the latest handover, one line each, metrics blocks counted only) and #1025 (state-issue rotation limit 250 to 500, owner decision 7800520301 on #1012). Owner decision 7800560853 on #1012 made this batch first in the next burn-down slot. Files: scripts/orch_wake.py, scripts/state_body.py, their tests, ORCHESTRATION §3.5, the orchestrator prompts and DECISIONS HO3. Environment: tooling. Tests first"
 
 # slot 4
+
+[[task]]
+id = "M2-104"
+title = "Fix main ui: HouseholdManagementTest, a removed member stays in members (#1077)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-101"]
+notes = "Issue #1077: main ui fails at HouseholdManagementTest.kt:150 since #1062/#1063. The members listener answers the batch's local write at once, so the row is gone before the commit reaches the server and the test's admin read races it; the test now waits for the server's member docs. Not reproduced locally (no emulator in the container); the ui job on the PR is the evidence"
+
 [[task]]
 id = "M1-234"
 title = "Tooling: orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdict and open counts, round in progress, head moved)"
