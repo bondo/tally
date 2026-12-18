@@ -43,7 +43,7 @@ title = "Eight"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
-risk_class = "B"
+risk_class = "A"
 risk = "high"
 depends_on = []
 """
