@@ -616,7 +616,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76 | Compat 1&#58; the app's Firestore write shapes as a checked-in fixture, and a test that fails when t… | ready | M2-20.4.1 | implementer |  |
 | M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | blocked | M2-76 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
-| M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | ready | M2-20.2, M2-33 | implementer |  |
+| M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | ready | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
@@ -691,7 +691,7 @@ flowchart LR
     n21["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
     n22["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
     n23["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n24["M2-79 Queued offline writes rejected after a… (ready)"]:::ready
+    n24["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
     n25["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
     n26["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n27["M2-49.3 Second factor at sign-in and at re-auth… (blocked)"]:::blocked
@@ -976,7 +976,6 @@ flowchart LR
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#1045](https://github.com/bondo/tally/issues/1045): M2-43.1&#58; startup measurement 3c&#58; the offline set, base and head alternating, the figures table
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-40.2: waits on M1-40.1
 - **task** M1-45.1: waits on M1-40.1
