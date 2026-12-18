@@ -40,10 +40,11 @@ class FontScale200LayoutTest {
             }
         }
 
-    private fun lines(text: String): Int {
-        val node = compose.onNodeWithText(text).fetchSemanticsNode()
-        return node.boundsInRoot.height.toInt()
-    }
+    private fun height(text: String) =
+        compose
+            .onNodeWithText(text)
+            .fetchSemanticsNode()
+            .boundsInRoot.height
 
     @Test
     fun theEditSheetActionsKeepTheirLabelsOnOneLineAt200Percent() {
@@ -59,7 +60,7 @@ class FontScale200LayoutTest {
             }
         }
         // Save is as tall as Cancel's single line: not broken into "Sa" / "ve"
-        (lines("Save") <= lines("Cancel") + 1) shouldBe true
+        (height("Save") <= height("Cancel") + 1) shouldBe true
     }
 
     @Test

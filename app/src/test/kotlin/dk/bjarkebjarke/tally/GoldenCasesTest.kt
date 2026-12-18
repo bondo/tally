@@ -33,12 +33,8 @@ class GoldenCasesTest {
     }
 
     @Test
-    fun theOnlineListCoversEveryPairOfTheThreeFactors() {
+    fun theListsCoverEveryPairOfTheirFactors() {
         missingPairs(GoldenCases.online, 3).shouldBeEmpty()
-    }
-
-    @Test
-    fun theOfflineListCoversEveryPairOfTheFourFactors() {
         missingPairs(GoldenCases.withOffline, 4).shouldBeEmpty()
     }
 
