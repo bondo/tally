@@ -18,7 +18,7 @@ internal class ShapeFixture(
 ) {
     /** What differs between this fixture and [actual], one line each, naming the write and the field. */
     fun differences(actual: List<WriteShape>): List<String> {
-        val now = actual.associateBy { it.id }
+        val now = byId(actual.map { it.id to it })
         val lines = mutableListOf<String>()
         (writes.keys - now.keys).forEach { lines += "write $it: in $name, not sent any more" }
         (now.keys - writes.keys).forEach { lines += "write $it: sent now, not in $name" }
@@ -47,6 +47,19 @@ internal class ShapeFixture(
     }
 
     companion object {
+        /** [pairs] as a map; an id twice would hide one write from the check, so it is an error. */
+        private fun <T> byId(pairs: List<Pair<String, T>>): Map<String, T> {
+            val ids = pairs.map { it.first }
+            val twice =
+                ids
+                    .groupingBy { it }
+                    .eachCount()
+                    .filterValues { it > 1 }
+                    .keys
+            require(twice.isEmpty()) { "duplicate write id ${twice.joinToString()}" }
+            return pairs.toMap()
+        }
+
         /** The fixture with the highest number in [dir]. */
         fun newest(dir: File): ShapeFixture =
             checkNotNull(
@@ -63,17 +76,19 @@ internal class ShapeFixture(
         fun parse(text: String): ShapeFixture {
             val root = Json(text).value() as Map<*, *>
             val writes =
-                (root["writes"] as List<*>).associate { entry ->
-                    val w = entry as Map<*, *>
-                    w["id"] as String to
-                        Recorded(
-                            w["method"] as String,
-                            w["path"] as String,
-                            w["actor"] as String,
-                            w["batch"] as String?,
-                            (w["fields"] as Map<*, *>).entries.associate { it.key as String to it.value as String },
-                        )
-                }
+                byId(
+                    (root["writes"] as List<*>).map { entry ->
+                        val w = entry as Map<*, *>
+                        w["id"] as String to
+                            Recorded(
+                                w["method"] as String,
+                                w["path"] as String,
+                                w["actor"] as String,
+                                w["batch"] as String?,
+                                (w["fields"] as Map<*, *>).entries.associate { it.key as String to it.value as String },
+                            )
+                    },
+                )
             return ShapeFixture(root["shapeSet"] as String, writes)
         }
 
