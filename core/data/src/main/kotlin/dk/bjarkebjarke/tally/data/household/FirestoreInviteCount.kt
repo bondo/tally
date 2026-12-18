@@ -88,11 +88,15 @@ internal class FirestoreInviteCount(
         opensWindow: Boolean,
     ): Committed = wire.commit(householdId, code, invite, opensWindow)
 
-    /** Created when the commit was, else the failure thrown. */
-    private fun Committed.result(code: String): InviteResult =
+    /**
+     * Created when the commit was. A commit that failed otherwise may have come after the server took it (the session
+     * restarted, the answer was lost: #1051), so the invite, a code made for this call alone, is looked up first: held,
+     * it is created; not held or not readable, the failure is thrown.
+     */
+    private suspend fun Committed.result(code: String): InviteResult =
         when (this) {
             Committed.Done -> InviteResult.Created(code)
-            is Committed.Failed -> throw cause
+            is Committed.Failed -> if (wire.written(code) == true) InviteResult.Created(code) else throw cause
             Committed.Denied -> error("a denial has no result")
         }
 
