@@ -91,6 +91,7 @@ class ExportListsTest {
         assertEquals("tally-export", json.getString("format"))
         assertEquals(1, json.getInt("version"))
         val lists = json.getJSONArray("lists")
+        assertEquals(2, lists.length())
         val byName = (0 until lists.length()).map { lists.getJSONObject(it) }.associateBy { it.getString("name") }
         assertEquals(setOf(PLAIN, COLLECTION), byName.keys)
         assertEquals(false, byName.getValue(PLAIN).getBoolean("shared"))
@@ -110,8 +111,8 @@ class ExportListsTest {
         val csv = export(R.string.export_csv, "export.csv")
         val rows = csv.trimEnd().split("\r\n")
         assertEquals("list,type,item,have,releaseYear,reReleaseYear", rows.first())
-        val expected = setOf("Groceries,plain,Oat milk,false,,", "Vinyl,collection,Kind of Blue,false,$RELEASE_YEAR,")
-        assertEquals(expected, rows.drop(1).toSet())
+        val expected = listOf("Groceries,plain,Oat milk,false,,", "Vinyl,collection,Kind of Blue,false,$RELEASE_YEAR,")
+        assertEquals(expected.sorted(), rows.drop(1).sorted())
 
         // Negative: neither file names a user, by uid or by email.
         val identities = listOf(account.uidOf(emailA), account.uidOf(emailB), emailA, emailB)
@@ -167,7 +168,8 @@ class ExportListsTest {
     private fun aCancelledPickerWritesNothing() {
         val file = File(context.cacheDir, "${UUID.randomUUID()}-cancelled.json").also { files += it }
         val before = pickers()
-        stubPicker(Activity.RESULT_CANCELED, null)
+        // The cancel still carries the file's Uri: the app must not write to it.
+        stubPicker(Activity.RESULT_CANCELED, Uri.fromFile(file))
         account.openAccount()
         steps.text(R.string.account_export).performClick()
         steps.awaitText(R.string.export_title)
