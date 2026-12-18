@@ -70,6 +70,18 @@ object RestFields {
                         out.append('\t')
                     }
 
+                    'r' -> {
+                        out.append('\r')
+                    }
+
+                    'b' -> {
+                        out.append('\b')
+                    }
+
+                    'f' -> {
+                        out.append('\u000c')
+                    }
+
                     'u' -> {
                         out.append(body.substring(i + 1, i + 1 + UNICODE_DIGITS).toInt(HEX).toChar())
                         i += UNICODE_DIGITS
