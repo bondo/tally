@@ -4332,7 +4332,7 @@ notes = "Split from M2-49.3 (size). PasswordAuthentication.reauthenticate answer
 id = "M2-49.3.4"
 title = "Go on with the change of password and the deletion after the code"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.3.3"]
@@ -4356,7 +4356,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.4"]
-notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry, the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
+notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
 
 [[task]]
 id = "M2-O4"

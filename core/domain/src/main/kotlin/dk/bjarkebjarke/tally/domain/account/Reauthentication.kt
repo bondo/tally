@@ -83,7 +83,7 @@ enum class DeleteAccountResult {
  * The recent sign-in before the deletion's first write (AUTH-04; PLAN 3.1 Account deletion), so a refused one leaves
  * nothing half-done: the password through the re-auth of M1-22.1, or the account picker and then Firebase with the
  * picked account's ID token. An account with two-step verification answers [DeleteAccountResult.SecondFactorNeeded]
- * (M2-49.3.3); going on after its code is M2-49.3.4.
+ * (M2-49.3.3); [DeleteAccount.afterCode] goes on after its code (M2-49.3.4).
  */
 class Reauthentication(
     private val passwords: PasswordAuthentication,

@@ -112,6 +112,7 @@ private class Server :
 
 // trace: M1-32.5 AUTH-04.1 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 
 /** M1-32.5 (AUTH-04, SYNC-03): what the Delete account dialogs show and what each button runs, over fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -264,6 +265,98 @@ class DeleteAccountViewModelTest {
             DeleteAccountUiState(step = DeleteAccountStep.Password, password = PASSWORD, secondFactorNeeded = true)
         viewModel.secondFactorShown()
         viewModel.state().secondFactorNeeded shouldBe false
+    }
+
+    @Test
+    fun theCodeAcceptedRunsTheDeletionFromItsFirstWriteOnWithTheMarkerAndNoSignInAgain() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        server.steps.clear()
+        viewModel.secondFactorDone()
+        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
+        passwords.steps shouldBe listOf("reauthenticate")
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun afterTheCodeAFailedRunKeepsTheMarkerAndTheDialogForARunAgain() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        server.authAnswer = DeletionAnswer.RecentSignInRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        marker.saved shouldBe ME
+        viewModel.state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = PASSWORD,
+                error = DeleteAccountError.SignInAgain,
+                finishesAtNextStart = true,
+            )
+    }
+
+    @Test
+    fun anExpiredCodeEndsTheDeletionWithItsOwnMessageAndWritesNothing() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorExpired()
+        server.steps shouldBe emptyList()
+        marker.saved shouldBe null
+        viewModel.state() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = PASSWORD,
+                error = DeleteAccountError.SecondFactorExpired,
+            )
+    }
+
+    @Test
+    fun withNoCodeStepAcceptedChangesNothingAndAnExpiryOnlyShowsItsMessage() {
+        val viewModel = viewModel()
+        viewModel.secondFactorDone()
+        viewModel.state() shouldBe DeleteAccountUiState()
+        viewModel.secondFactorExpired()
+        viewModel.state() shouldBe DeleteAccountUiState(error = DeleteAccountError.SecondFactorExpired)
+        server.steps shouldBe emptyList()
+        passwords.steps shouldBe emptyList()
+        marker.saved shouldBe null
+    }
+
+    @Test
+    fun theCodeIsAcceptedOnceAndAnExpiryWhileTheRunGoesOnChangesNothing() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.secondFactorShown()
+        server.gate = CompletableDeferred()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorExpired()
+        server.steps shouldBe listOf("deleteUserDoc")
+        viewModel.state().busy shouldBe true
+        viewModel.state().error shouldBe null
+        server.gate?.complete(Unit)
+    }
+
+    @Test
+    fun aDismissedDialogForgetsTheCodeStep() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.cancel()
+        viewModel.secondFactorDone()
+        server.steps shouldBe emptyList()
+        viewModel.state() shouldBe DeleteAccountUiState()
     }
 
     @Test
