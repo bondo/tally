@@ -67,10 +67,30 @@ class FirestoreInviteCountTest {
     }
 
     @Test
-    fun `a denial is never taken for a write, whatever the server holds`() {
+    fun `two denials after the server took the batch, a resend denied as an update, are a created invite`() {
         val wire = Wire(Committed.Denied, Committed.Denied).also { it.server += CODE }
+        write(wire) shouldBe InviteResult.Created(CODE)
+        wire.shapes shouldBe listOf(true, false)
+    }
+
+    @Test
+    fun `two denials with nothing held are a failure`() {
+        val wire = Wire(Committed.Denied, Committed.Denied)
         write(wire) shouldBe InviteResult.Failed
         wire.shapes shouldBe listOf(true, false)
+    }
+
+    @Test
+    fun `two denials with the invite unreadable are a failure, and the limit still shows`() {
+        val start = NOW - 1_000
+        val wire =
+            Wire(
+                Committed.Denied,
+                Committed.Denied,
+                checkFails = true,
+                window = InviteWindow(Invites.CAP.toLong(), start),
+            )
+        write(wire) shouldBe InviteResult.LimitReached(start + Invites.WINDOW_MS)
     }
 
     @Test
