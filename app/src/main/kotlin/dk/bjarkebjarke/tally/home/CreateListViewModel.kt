@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,6 +11,8 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,7 +33,8 @@ data class CreateListActions(
 )
 
 /**
- * The create-list dialog's state (LIST-02); null while it is closed. The draft lives here, so it survives a rotation.
+ * The create-list dialog's state (LIST-02); null while it is closed. The draft lives here and in [savedState], so it
+ * survives a rotation and the death of the process (M2-65).
  * Validation and trimming are [Lists.create]'s (ListValidation): an invalid name comes back as the field error.
  */
 @HiltViewModel
@@ -38,9 +42,15 @@ class CreateListViewModel
     @Inject
     constructor(
         private val lists: Lists,
+        private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow<CreateListDraft?>(null)
+        private val state = MutableStateFlow(restoredDraft())
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
+
+        init {
+            state.onEach(::saveDraft).launchIn(viewModelScope)
+        }
+
         private val createdId = MutableStateFlow<String?>(null)
 
         /** The id of the list just created, until [createdShown]: the screen opens it (state, not a callback). */
@@ -82,8 +92,28 @@ class CreateListViewModel
             }
         }
 
+        private fun saveDraft(draft: CreateListDraft?) {
+            savedState[OPEN_KEY] = draft != null
+            savedState[NAME_KEY] = draft?.name
+            savedState[KIND_KEY] = draft?.kind?.name
+        }
+
+        private fun restoredDraft(): CreateListDraft? =
+            if (savedState.get<Boolean>(OPEN_KEY) != true) {
+                null
+            } else {
+                val kind = savedState.get<String>(KIND_KEY)?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
+                CreateListDraft(savedState.get<String>(NAME_KEY).orEmpty(), kind ?: ListKind.PLAIN, null)
+            }
+
         /** The screen has opened [created]. */
         fun createdShown() {
             createdId.value = null
+        }
+
+        private companion object {
+            const val OPEN_KEY = "createList.open"
+            const val NAME_KEY = "createList.name"
+            const val KIND_KEY = "createList.kind"
         }
     }
