@@ -164,6 +164,16 @@ class ClassTest(Base):
         self.assertEqual(m["unclassed"], ["M2-1"])
         self.assertEqual(sum(c["covered"] + c["not_covered"] for c in m["classes"].values()), 1)
 
+    def test_classless_docs_row_is_unclassed_not_docs_only(self):
+        m = self.fx(tasks(row("M2-1", title="Write the plan (docs)")), {}).model()
+        self.assertEqual(m["unclassed"], ["M2-1"])
+        self.assertEqual(m["docs_only"], [])
+
+    def test_class_b_docs_row_without_a_tag_is_docs_only(self):
+        m = self.fx(tasks(row("M2-1", risk_class="B", title="Write the plan (docs)")), {}).model()
+        self.assertEqual(m["docs_only"], ["M2-1"])
+        self.assertEqual(m["unclassed"], [])
+
     def test_class_a_docs_row_without_a_tag_is_docs_only(self):
         m = self.fx(tasks(row("M2-1", risk_class="A", title="Write the plan (docs)")), {}).model()
         self.assertEqual(m["docs_only"], ["M2-1"])
