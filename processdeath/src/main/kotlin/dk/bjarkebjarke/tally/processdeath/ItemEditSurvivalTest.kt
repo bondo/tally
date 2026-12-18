@@ -69,7 +69,7 @@ class ItemEditSurvivalTest {
         app.killProcess()
         app.returnThroughRecents()
         app.text(EDIT_TITLE)
-        app.clickText(CANCEL)
+        app.clickReachable(CANCEL)
         Thread.sleep(SETTLE_MS)
         assertOriginalOnTheServer()
     }
@@ -80,7 +80,7 @@ class ItemEditSurvivalTest {
         app.killProcess()
         app.returnThroughRecents()
         app.text(EDIT_TITLE)
-        app.clickText(SAVE)
+        app.clickReachable(SAVE)
         val deadline = System.currentTimeMillis() + SAVE_MS
         while (Seed.stringOf(Seed.fields(itemPath), "name") != EDITED && System.currentTimeMillis() < deadline) {
             Thread.sleep(POLL_MS)
