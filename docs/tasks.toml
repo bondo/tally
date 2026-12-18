@@ -2518,7 +2518,7 @@ notes = "Tooling env (process docs and prompts), rule test first, owner merge; a
 id = "M1-40.1"
 title = "M1-FU batch: owner-merge and approval wording in process docs (#563, #564, #567, #568)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
@@ -4176,7 +4176,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.4.1"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.4 (orchestrator decision on #159, 2026-12-18): the PR would count about 1650 lines. This row is done when M2-76.4 merges."
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.4 (orchestrator decision on #159, 2026-12-18): the parts add up to about 1900 lines. This row is done when M2-76.4 merges."
 
 [[task]]
 id = "M2-76.1"
@@ -4192,7 +4192,7 @@ notes = "Split of M2-76 (#159). A pure refactor, no behaviour change: the users 
 id = "M2-76.2"
 title = "Compat 1, part 1b: list and item write payloads as pure builders"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-76.1"]
@@ -4332,7 +4332,7 @@ notes = "Split from M2-49.3 (size). PasswordAuthentication.reauthenticate answer
 id = "M2-49.3.4"
 title = "Go on with the change of password and the deletion after the code"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.3.3"]
@@ -4356,7 +4356,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-49.4"]
-notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry, the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
+notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
 
 [[task]]
 id = "M2-O4"
@@ -5455,6 +5455,16 @@ depends_on = []
 notes = "Owner decision 7724857399 on #937. findings.py accepts a round block only from a comment whose WORKER-RESULT role is a reviewer role; approve_facts head coverage uses the primary reviewer only; orch_wake, spawn_msg, review_block and round_rows read the one parser and session regex. merge_ready.py LOW_RISK_NOTE_RE unchanged. Tooling, scripts"
 
 # slot 2
+
+[[task]]
+id = "M2-102"
+title = "Fix the flaky processdeath Recents return for good: CreateAccountSurvivalTest (#1052, #1057, #1061)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-100"]
+notes = "Issues #1052, #1057, #1061; main 064264f3 was red after #1055 (ui job 154956732118: thePasswordDoesNotSurviveProcessDeath, 'No Recents card for Tally' with the launcher in Recents showing its Select tip, so Recents was open and no card matched descContains(Tally)). First step: screenSummary now lists the labels the screen shows (summarizeLabels, JVM-tested) in 170 characters, because scripts/failing_tests.py cuts a failure line at 300, the line already starts with about 118 characters, and the resource-id list never reached the labels. The cause is not proven (no emulator or artifact access in the implementer session); the next red run names the card labels. About 100 changed lines for the fix. Normal env (processdeath and core/testing-android only)"
 
 [[task]]
 id = "M2-92"
