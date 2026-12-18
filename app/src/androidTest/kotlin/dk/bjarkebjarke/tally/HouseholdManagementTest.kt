@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
@@ -280,11 +279,14 @@ class HouseholdManagementTest {
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
+        val before = serverInvites().size
         try {
             return steps.inviteSomeone()
         } catch (first: ComposeTimeoutException) {
-            // Works around #1051; remove with its fix.
-            if (!has(R.string.household_invite_failed)) throw noShare(first, "at the first try")
+            // Works around #1051; remove with its fix. Its signature: the app says the invite failed and the server
+            // holds one more invite. Any other first-try failure (a denial, no user) fails the test.
+            val signature = has(R.string.household_invite_failed) && serverInvites().size == before + 1
+            if (!signature) throw noShare(first, "at the first try")
             try {
                 return steps.inviteSomeone()
             } catch (second: ComposeTimeoutException) {
@@ -408,6 +410,14 @@ class HouseholdManagementTest {
         }
     }
 
+    /** The codes of the household's invites on the server, read as an administrator. */
+    private fun serverInvites(): List<String> {
+        val documents = adminGet("invites?pageSize=1000").optJSONArray("documents") ?: return emptyList()
+        return (0 until documents.length())
+            .map { documents.getJSONObject(it).getString("name").substringAfterLast('/') }
+            .filter { it.startsWith("${householdId}_") }
+    }
+
     /**
      * The first line of the failure of [invite]: the button's state, the error texts on screen and the server's
      * invites and cap count for the household, each of which decides a different fix.
@@ -424,19 +434,7 @@ class HouseholdManagementTest {
                 R.string.household_already,
             ).filter { compose.onAllNodes(hasText(context.getString(it))).fetchSemanticsNodes().isNotEmpty() }
                 .map { context.resources.getResourceEntryName(it) }
-        val invites =
-            adminGet("invites?pageSize=1000")
-                .optJSONArray("documents")
-                ?.let { documents ->
-                    (0 until documents.length()).map {
-                        documents
-                            .getJSONObject(
-                                it,
-                            ).getString("name")
-                            .substringAfterLast('/')
-                    }
-                }.orEmpty()
-                .filter { it.startsWith("${householdId}_") }
+        val invites = serverInvites()
         val household = adminGet("households/$householdId").optJSONObject("fields")
         val window = household?.optJSONObject("invitesInWindow")?.optString("integerValue")
         return "Invite buttons usable: $clickable, errors on screen: $errors, " +
