@@ -268,9 +268,9 @@ class PasswordAccountTest :
                         when (answer) {
                             PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
 
+                            // #599: not "wrong"
                             PasswordAnswer.AccountUnavailable -> ChangePasswordResult.Failed
 
-                            // #599, not "wrong"
                             PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
 
                             PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
