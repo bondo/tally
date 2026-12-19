@@ -22,7 +22,7 @@ ANY_USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<ref>\S+)")
 TIMEOUT = 60
 
 
-def pins(root):
+def pins(root: str | Path) -> list[tuple[str, str, str, str]]:
     """(workflow file name, owner/repo, sha, tag) of every pinned remote `uses:` line, in file and line order."""
     found = []
     for path in sorted((Path(root) / ".github/workflows").glob("*.y*ml")):
@@ -32,7 +32,7 @@ def pins(root):
     return found
 
 
-def _ls_remote(url, tag, retries):
+def _ls_remote(url: str, tag: str, retries: int) -> str | None:
     """The commit of `tag` in the repository at url, or None when it has no such tag; raises OSError when the repository cannot be read."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"GIT_TERMINAL_PROMPT": "0"}
     refs = [f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"]
@@ -52,7 +52,7 @@ def _ls_remote(url, tag, retries):
     raise OSError(error)
 
 
-def unreadable(root):
+def unreadable(root: str | Path) -> list[str]:
     """Remote `uses:` lines that pins() cannot read (tag comment `# v1.2.3-rc1`, none, a ref that is no sha): skipped, they would go unchecked."""
     found = []
     for path in sorted((Path(root) / ".github/workflows").glob("*.y*ml")):
@@ -62,11 +62,12 @@ def unreadable(root):
     return found
 
 
-def problems(root=ROOT, base=BASE, retries=3):
+def problems(root: str | Path = ROOT, base: str = BASE, retries: int = 3) -> list[str]:
     found = pins(root)
     if not found:
         return ["no pinned `uses: owner/repo@<sha> # vX.Y` line found in .github/workflows: the pin check read nothing"]
-    out, commits = unreadable(root), {}
+    out = unreadable(root)
+    commits: dict[tuple[str, str], str | OSError | None] = {}
     for file, repo, sha, tag in found:
         if (repo, tag) not in commits:
             try:
