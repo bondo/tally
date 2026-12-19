@@ -226,7 +226,7 @@ class ListsTest :
             }
         }
 
-        // trace: M2-80 LIST-01.8
+        // trace: M2-80.1 LIST-01.8
         test("a list with a newer schemaVersion refuses rename, share, stop sharing and delete, one each, unchanged") {
             runTest {
                 val newer = seeded("n", "me", null).copy(schemaVersion = ListSchema.KNOWN_VERSION + 1L)
@@ -241,6 +241,7 @@ class ListsTest :
             }
         }
 
+        // trace: M2-80.1 LIST-01.8
         test("a list at the known, an older or no schemaVersion keeps every write, none is refused") {
             for (version in listOf(ListSchema.KNOWN_VERSION.toLong(), ListSchema.KNOWN_VERSION - 1L, null)) {
                 runTest {

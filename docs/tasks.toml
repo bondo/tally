@@ -4389,14 +4389,14 @@ notes = "Open list of a read-only list hides or disables add, edit, remove, chec
 
 [[task]]
 id = "M2-80.4"
-title = "Read-only lists, step 5: emulator test"
+title = "Read-only lists, step 5: emulator test for the item writes, and closing M2-80"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-80.3"]
-notes = "Emulator test in :core:data: a list seeded with schemaVersion known + 1 reads fine and a rename is refused without a Firestore write; LIST-01.8 in docs/product/stories.md with its trace id. Sets M2-80 status done"
+notes = "Emulator test in :core:data for the item writes (add, edit, remove, check, undo) of a list seeded with schemaVersion known + 1, no Firestore write sent; the list writes have theirs in M2-80.1 and LIST-01.8 exists since M2-80.1. Sets M2-80 done"
 
 [[task]]
 id = "M2-49"
