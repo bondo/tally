@@ -179,6 +179,12 @@ suspend fun membership(
         else -> batch(name)
     }
 
+/** The refusal [membership] gives for these two fields of `users/{uid}`, or null when the batch may run (M1-39.5). */
+fun membershipRefusal(
+    householdId: String?,
+    name: String?,
+): Membership? = listOfNotNull(householdId, name).let { null } // stub: the test comes first
+
 /**
  * An invite the rules let the caller read, as the join screen shows it: open while [expiresAtMs] is after [nowMs] (the
  * phone's clock; the join's rule then checks the server's), with its stored [householdName] (P2). The rules deny the

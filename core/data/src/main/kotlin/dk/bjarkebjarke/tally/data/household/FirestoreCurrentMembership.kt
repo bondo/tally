@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 /**
  * [CurrentMembership] over Firestore (M1-19.3): a snapshot listener on `users/{uid}` of the user Firebase Auth has
@@ -100,3 +101,16 @@ private fun document(
         }
         awaitClose { registration?.remove() }
     }.conflate()
+
+/**
+ * [this] with a snapshot that [isCachedAbsence] marks (a doc the phone's cache holds as not existing) held back for
+ * [afterMs]: a later snapshot (the server's answer) replaces it, and once the wait is over it is emitted
+ * (M1-39.5, #609).
+ */
+internal fun <S> Flow<S>.settleCachedAbsence(
+    isCachedAbsence: (S) -> Boolean,
+    afterMs: Long,
+): Flow<S> {
+    require(afterMs >= 0)
+    return onEach { isCachedAbsence(it) } // stub: the test comes first
+}
