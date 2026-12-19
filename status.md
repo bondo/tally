@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 320/328 (97%) | 8 |
+| M1 | Accounts and households | 321/328 (97%) | 7 |
 | M2 | Inventory lists | 153/181 (84%) | 28 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 320/328 done (97%), 8 open.
+**Progress:** 321/328 done (97%), 7 open.
 
 ### Tasks
 
@@ -228,7 +228,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-22.4 | Change password screen and route (wireframe 32) | done | M1-22.2 | implementer | [#618](https://github.com/bondo/tally/issues/618) |
 | M1-22.5 | Change password screen&#58; field errors and the error under the form (wireframe 32) | done | M1-22.4 | implementer | [#620](https://github.com/bondo/tally/issues/620) |
 | M1-22.3 | Account&#58; Change password row and its navigation | done | M1-22.2, M1-22.4, M1-22.5, M1-123 | implementer | [#624](https://github.com/bondo/tally/issues/624) |
-| M1-22.6 | M1-FU batch&#58; change-password nits (#599, #612) | in progress | none | implementer | [#1113](https://github.com/bondo/tally/issues/1113) |
+| M1-22.6 | M1-FU batch&#58; change-password nits (#599, #612) | done | none | implementer |  |
 | M1-32 | Account&#58; delete account (AUTH-04) with recent sign-in, resumable | done | M1-22, M1-21, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.1, M1-32.6.2, M1-32.7, M1-32.8, M1-32.8.1 | implementer |  |
 | M1-32.1 | Delete account&#58; the recent sign-in before the first write (password or Google) | done | M1-22.1 | implementer | [#635](https://github.com/bondo/tally/issues/635) |
 | M1-32.2 | Delete account&#58; the deletion order in the domain, resumable by running it again | done | M1-32.1, M1-31 | implementer | [#641](https://github.com/bondo/tally/issues/641) |
@@ -455,18 +455,16 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (in progress)"]:::progress
-    n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (in progress)"]:::progress
-    n2["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (in progress)"]:::progress
-    n3["M1-39.5 M1-FU batch: profile rename race and … (in progress)"]:::progress
-    n4["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n5["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n7["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
-    n0 --> n4
-    n1 --> n4
-    n2 --> n4
-    n3 --> n4
-    n7 --> n4
+    n1["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (in progress)"]:::progress
+    n2["M1-39.5 M1-FU batch: profile rename race and … (in progress)"]:::progress
+    n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n6["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n0 --> n3
+    n1 --> n3
+    n2 --> n3
+    n6 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -957,7 +955,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 0 | 4 |
+| Class A | 0 | 5 |
 | Class B | 2 | 5 |
 | Class C | 2 | 9 |
 
@@ -990,9 +988,10 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1094](https://github.com/bondo/tally/issues/1094): M2-76.6&#58; list and item write shapes and the scan of every call site
 - **PR to merge** [#1105](https://github.com/bondo/tally/issues/1105): M1-261&#58; sweep pages with a trailing note; archive check for missing blocks
 - **PR to merge** [#1107](https://github.com/bondo/tally/issues/1107): M2-43.6&#58; Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py
 - **PR to merge** [#1108](https://github.com/bondo/tally/issues/1108): M1-264&#58; state_body intent verbs (claim, spawned, archived, merged, trigger)
 - **PR to merge** [#1112](https://github.com/bondo/tally/issues/1112): M1-266&#58; state body rotation limit 15000 -&gt; 25000 bytes
 - **PR to merge** [#1114](https://github.com/bondo/tally/issues/1114): M6-05.1.2.2.1.1.1&#58; mypy --strict, step 2e (six modules), test-first order
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-36.1 +2
+- **task** M1-FU: waits on M1-143.1, M1-36.1, M1-39.5 +1
