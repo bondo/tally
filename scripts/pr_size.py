@@ -17,6 +17,7 @@ import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 WARN_ABOVE = 500  # a PR above 500 counted lines is split before its first review round (implementer prompt); the CI guard fails at 600
 # Generated and third-party files do not count; docs and tests do. A git pathspec glob (`:!*.png`), as guards.sh used to spell it.
@@ -31,21 +32,21 @@ class Problem(Exception):
     pass
 
 
-def git(*args, cwd=None):
+def git(*args: str, cwd: str | Path | None = None) -> str:
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
     if r.returncode != 0:
         raise Problem(f"git {args[0]} failed: {r.stderr.strip() or r.stdout.strip()}")
     return r.stdout
 
 
-def merge_base(base, head="HEAD", cwd=None):
+def merge_base(base: str, head: str = "HEAD", cwd: str | Path | None = None) -> str:
     try:
         return git("merge-base", base, head, cwd=cwd).strip()
     except Problem as e:
         raise Problem(f"cannot read the base {base!r} ({e})") from None
 
 
-def count(base, head="HEAD", cwd=None):
+def count(base: str, head: str = "HEAD", cwd: str | Path | None = None) -> int:
     """Added plus deleted lines from the merge base with `base` to HEAD, outside EXCLUDES (binary files count nothing)."""
     out = git("diff", "--numstat", merge_base(base, head, cwd), head, "--", ".", *(f":!{e}" for e in EXCLUDES), cwd=cwd)
     total = 0
@@ -56,11 +57,11 @@ def count(base, head="HEAD", cwd=None):
     return total
 
 
-def owner_or_agent(email):
+def owner_or_agent(email: str) -> bool:
     return email in OWNER_EMAILS or email == AGENT_EMAIL or bool(OWNER_NOREPLY.fullmatch(email))
 
 
-def foreign(base, head="HEAD", cwd=None):
+def foreign(base: str, head: str = "HEAD", cwd: str | Path | None = None) -> list[list[str]]:
     """[(short sha, author, committer, subject)] in BASE..HEAD that are neither the owner's nor the agent's. A web-flow committer passes only
     when the author does (an owner's web edit, an update-branch merge); a collaborator's web edit shows their author and is foreign."""
     merge_base(base, head, cwd)  # the base and the head must exist
@@ -69,8 +70,8 @@ def foreign(base, head="HEAD", cwd=None):
     return [r for r in rows if not (owner_or_agent(r[1]) and (owner_or_agent(r[2]) or r[2] == WEB_FLOW))]
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--base", default="origin/main")
     ap.add_argument("--head", default="HEAD", help="the commit to judge (the pre-push hook passes each pushed sha)")
     ap.add_argument("--count", action="store_true", help="print only the number")

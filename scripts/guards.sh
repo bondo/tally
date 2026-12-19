@@ -1372,7 +1372,8 @@ if [ "$STAGED" = 0 ]; then
       # that scripts/hooks/guards_reformat.py reads as a pure reformat: the hunks of a .py file whose whole old and whole new text give
       # the same tokens once blank lines, the width of indentation, line breaks inside brackets, the quote style, the trailing comma of a
       # call or display and the parentheses around a lone string are set aside. A removed line passes when every hunk it was removed in
-      # is one of them. Every other file, and a file with any other change, keeps the line rules.
+      # is one of them. M6-05.1.2.2.2: so is a hunk of a .py file whose tokens are the same once the parameter and return annotations of a def (and the
+      # trailing comma of its parameter list) are dropped. Every other file, and a hunk with any other change, keeps the line rules.
       function reformat(k,   n, a, i) {
         n = split(RH[k], a, ",")
         for (i = 1; i <= n; i++) if (a[i] != "" && !index(REFMT, "," a[i] ",")) return 0

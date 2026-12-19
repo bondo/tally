@@ -38,6 +38,7 @@ class AltDevice(FakeDevice):
         self.break_on_airplane = break_on_airplane
         self.keeps_marker_apks = set(keeps_marker_apks)
         self.airplane_refused = airplane_refused
+        self.extra_ms = 0  # added to every start's figures (a delayed network)
         self.fail_runs = {}  # apk -> set of per-apk run indexes without a Fully drawn line
 
     def __call__(self, args):
@@ -64,7 +65,7 @@ class AltDevice(FakeDevice):
             return 0, ""
         if "am start" in joined and "-W" in args:
             off = OFFSETS.get(self.installed, 0)
-            self.drawn = [(500 + off, 800 + off)] * 50
+            self.drawn = [(500 + off + self.extra_ms, 800 + off + self.extra_ms)] * 50
             self.starts_by_apk.append(self.installed)
             index = self.starts_by_apk[:-1].count(self.installed)
             if index in self.fail_runs.get(self.installed, ()):

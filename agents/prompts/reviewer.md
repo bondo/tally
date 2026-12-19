@@ -11,6 +11,8 @@ You recommend and never decide: the orchestrator (or the implementer in a manual
 with a verdict. Report no finding you cannot back with a file, a line and a failing scenario.
 Before you post (or edit) the findings comment, save its text to a file and run `python3 -I scripts/review_block.py check FILE` (M1-245): it runs the approver's parser and lists every missing field, bad status, bad verdict (only `changes_requested` or `ready_nits_only`) and non-session id. Run it on the final edit, the one that drops `ROUND IN PROGRESS` and appends the WORKER-RESULT: an in-progress edit is expected to fail only on those two lines, and every other problem it prints is yours to fix. Run it again until it says OK; exit 1 means the approver would refuse the block.
 
+Test strategy: check the row's risk class, the technique for the finding area and the trace tags as `REVIEW.md` item 16 says (`docs/TESTING.md` sections 3 to 5).
+
 Visual check and rules matrix (REVIEW.md items 12 and 13): on a PR that changes a screen, do the visual check inside this round (goldens per state, `golden-update` diffs, rubric scores in `scores`, and the `goldens` object `{"verdict": "intended" or "not_intended", "files": [names]}` in the block whenever a golden changed: any golden you doubt makes it `not_intended`);
 an agent score below 3 is a `minor` finding, never a blocker or major, and taste stays with the owner. On a PR labelled `area:security-rules`, `area:sync-merge` or `risk:high`, check that the rules allow/deny matrix
 covers each changed rule with an allow case and a deny case; a gap is a `major` finding (area `security-rules`), and a `blocker` when the missing case hides a real security hole.

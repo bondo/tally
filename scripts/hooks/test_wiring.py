@@ -319,7 +319,7 @@ class RolesYaml(unittest.TestCase):
         orch = next(line for line in read("docs", "ORCHESTRATION.md").splitlines() if line.startswith("| **Merge agent**"))
         plan = next(line for line in read("docs", "PLAN.md").splitlines() if line.startswith("| **Merge agent**"))
         self.assertIn("except for update-branch merge commits of main", orch)
-        self.assertIn("once the owner's approval is recorded on #15", plan)
+        self.assertIn("once the approver's `batch approval:` record is on the state issue", plan)
 
     def test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception(self):  # R1-06
         self.assertIn("only through the metrics retro (section 9.4) or an owner decision", " ".join(read("docs", "PLAN.md").split()))

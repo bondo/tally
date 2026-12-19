@@ -7,16 +7,32 @@ import unittest
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 from test_guard_round1 import Base
-from test_pretooluse_guard import TOOLING, run
+from test_pretooluse_guard import TOOLING
+from test_pretooluse_guard import run as _run
+
+
+def run(tool: str, tool_input: dict[str, str], cwd: str, env: dict[str, str] | None = None) -> int:
+    return int(_run(tool, tool_input, cwd, env))  # type: ignore[no-untyped-call]  # justified: test_pretooluse_guard is not typed yet
 
 
 class Round1Fixes(Base):
+    d: str
+
     @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
+    def setUpClass(cls) -> None:
+        super().setUpClass()  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
         os.makedirs(os.path.join(cls.d, "sub"), exist_ok=True)
 
-    def test_r1_02_the_branch_moves_the_guard_could_not_follow(self):
+    def bash(self, c: str, env: dict[str, str] | None = None, d: str | None = None) -> int:
+        return int(super().bash(c, env, d))  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
+
+    def deny(self, cmds: list[str], both: bool = True, d: str | None = None) -> None:
+        super().deny(cmds, both, d)  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
+
+    def allow(self, cmds: list[str], d: str | None = None) -> None:
+        super().allow(cmds, d)  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
+
+    def test_r1_02_the_branch_moves_the_guard_could_not_follow(self) -> None:
         self.deny(
             [
                 "git switch main && cd sub && git push origin HEAD",
@@ -49,7 +65,7 @@ class Round1Fixes(Base):
             ]
         )
 
-    def test_r1_03_home_claude_through_its_parent_and_git_clone(self):
+    def test_r1_03_home_claude_through_its_parent_and_git_clone(self) -> None:
         home = tempfile.mkdtemp()
         os.makedirs(os.path.join(home, "notes"))
         env = {"HOME": home}
@@ -79,7 +95,7 @@ class Round1Fixes(Base):
                 self.assertEqual(self.bash(c, env), 0)
         self.assertEqual(run("Edit", {"file_path": f"{home}/notes/a.txt"}, self.d, env), 0)
 
-    def test_r2_07_worktrees_under_dot_claude_are_allowed_in_a_normal_session(self):
+    def test_r2_07_worktrees_under_dot_claude_are_allowed_in_a_normal_session(self) -> None:
         """R2-07 of #942: clone and worktree targets are judged against ~/.claude and git internals only, not the repo process files."""
         for c in ["git worktree add .claude/worktrees/r2 HEAD", "git worktree remove .claude/worktrees/w",
                   f"git worktree add {self.d}/.claude/worktrees/w HEAD", f"git worktree remove {self.d}/.claude/worktrees/w",

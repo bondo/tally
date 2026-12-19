@@ -2,12 +2,14 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.key
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
 import dk.bjarkebjarke.tally.domain.list.ChangeRecord
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
@@ -95,20 +97,16 @@ internal class ItemCommits(
     private fun queue(sent: Sent) {
         val batch = sent.batch
         val ref = session.items(sent.listId).document(batch.change.itemId)
-        val stamped = sent.fields + stamp(sent.uid)
+        val stamped = sent.fields + ItemPayloads.stamp(sent.uid)
         val db = session.firestore()
         val write = db.batch()
         when (batch.write) {
-            ItemWrite.Create -> write.set(ref, stamped)
-            ItemWrite.Update -> write.update(ref, stamped)
+            ItemWrite.Create -> write.set(ref, stamped.toFirestore())
+            ItemWrite.Update -> write.update(ref, stamped.toFirestore())
             ItemWrite.Delete -> write.delete(ref)
         }
         batch.countedItem?.let { counted ->
-            val counts =
-                listOf(ITEM_COUNT to batch.itemCountDelta, "haveCount" to batch.haveCountDelta)
-                    .filter { it.second != 0 }
-                    .associate { (key, delta) -> key to FieldValue.increment(delta.toLong()) }
-            write.update(session.list(sent.listId), counts + mapOf("countedItem" to counted, UPDATED_AT to NOW))
+            write.update(session.list(sent.listId), ItemPayloads.counts(batch, counted).toFirestore())
         }
         val commit = write.commit()
         val gate = seams.gate?.invoke(batch)

@@ -33,6 +33,7 @@ title = "Nine"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = []
 
@@ -42,6 +43,7 @@ title = "Eight"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
+risk_class = "A"
 risk = "high"
 depends_on = []
 """

@@ -242,6 +242,7 @@ private fun ChangePasswordError.text(): Int =
         ChangePasswordError.TooManyAttempts -> R.string.email_signin_too_many
         ChangePasswordError.NeedsConnection -> R.string.needs_connection
         ChangePasswordError.Failed -> R.string.change_password_failed
+        ChangePasswordError.SecondFactorExpired -> R.string.second_factor_expired_change_password
     }
 
 @Preview(locale = "da")
