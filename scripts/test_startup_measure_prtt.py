@@ -418,11 +418,14 @@ class PRtt(Env):
         self.assertTrue(self.proxies)
         self.assertTrue(all(not p.up and p.closed == 1 and p.delay_ms == 0 for p in self.proxies))
 
-    def test_a_proxy_that_cannot_listen_drops_the_set_with_its_reason(self):
-        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies)
-        result = self.run_sets(device, self.delay(fail_start=True))
-        self.assertEqual([s["set"] for s in result["sets"]], ["P"])  # the sets that need no delay still run
-        self.assertIn("address already in use", result["dropped"][0]["reason"])
+    def test_a_proxy_that_cannot_listen_fails_the_run_at_once_naming_the_reason(self):
+        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies, via_proxy=True)  # the APK reaches the suite only through the proxies
+        with self.assertRaises(sm.MeasureError) as ctx:
+            self.run_sets(device, self.delay(fail_start=True))
+        self.assertIn("the proxies could not listen", str(ctx.exception))
+        self.assertIn("address already in use", str(ctx.exception))
+        self.assertEqual(device.installs, [])  # nothing was measured, so no sign-in failure hides the reason
+        self.assertTrue(all(not p.up for p in self.proxies))
 
     def test_neither_method_reaching_the_traffic_drops_p_rtt_with_both_reasons(self):
         device = PrttDevice(self.suite, emu="ignored", proxies=self.proxies, reads=0)
