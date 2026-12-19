@@ -1,12 +1,12 @@
 """M2-44 (#713, docs/milestones/M2.md section 6): freezes .github/workflows/startup.yml, the cold-start measurement on a runner emulator.
 
-Fails closed: `contents: read` and no override, no secret or token, one job, not a required check, only the keys name, on,
-permissions, env (GRADLE_OPTS) and jobs at the top, and the cancelling concurrency in the job (a run its `if` skips must not cancel a
-measurement). Triggers: workflow_dispatch, a push to main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator, the pinned actions,
-the KVM step and the emulators:exec wrapper are the ui job's in ci.yml (M2.md S2; the frozen job takes them from ci.yml, so a bump moves
-both). The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and
-P-RTT with `--tc 'sudo -n tc'`; the figures go to the job summary and the artifact startup-figures (30 days, also when the run fails).
-The whole parsed job is compared with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
+Fails closed: `contents: read` and no override, no secret or token, one job, not a required check, only the keys name, on, permissions, env
+(GRADLE_OPTS) and jobs at the top, and the cancelling concurrency in the job (a run its `if` skips must not cancel a measurement). Triggers:
+workflow_dispatch, a push to main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator,
+the pinned actions, the KVM step and the emulators:exec wrapper are the ui job's in ci.yml (M2.md S2; the frozen job takes them from ci.yml, so a bump
+moves both). The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and P-RTT
+with `--tc 'sudo -n tc'`; the figures go to the job summary and the artifact startup-figures (30 days, also when the run fails). The whole parsed job
+is compared with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
 Run: python3 -I scripts/check_startup_workflow.py  (exit 1 and one line per problem).
 """
 
