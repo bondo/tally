@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
+import dk.bjarkebjarke.tally.domain.list.LaterChanges
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
@@ -63,7 +64,10 @@ internal class ItemCommits(
     /** Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped. */
     private val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
 
-    /** The denials the user is told of (ItemRemoved, ListFull, AccessLost), each once; hot: none is kept for later. */
+    /**
+     * The denials the user is told of (ItemRemoved, ListFull, AccessLost, and Rejected once dropped after its resend:
+     * M2-79), each once; hot: none is kept for later.
+     */
     val denials: Flow<ItemDenial> = told.asSharedFlow()
 
     /**
@@ -173,7 +177,8 @@ internal class ItemCommits(
         quiet: Boolean,
     ): DeniedWrite {
         val itemId = sent.batch.change.itemId
-        val kind = CountedWrites.classify(sent.batch, server, record.later(sent.listId, itemId, sent.number))
+        val later = record.after(sent.listId, itemId, sent.number)
+        val kind = CountedWrites.classify(sent.batch, server, later)
         val resent =
             when (CountedWrites.after(kind, sent.sends)) {
                 AfterDenial.Drop -> {
@@ -186,7 +191,7 @@ internal class ItemCommits(
                 }
 
                 AfterDenial.Resend -> {
-                    (server as? ServerView.Readable)?.let { resend(sent, it.have) } ?: false
+                    (server as? ServerView.Readable)?.let { resend(sent, it.have, later) } ?: false
                 }
             }
         when {
@@ -199,16 +204,24 @@ internal class ItemCommits(
 
     /**
      * [sent] planned again on [have], the server's item (null: not there), and queued under its change's number; not
-     * when the server holds it already. A create names no adder but the caller ([UndoAdder.resent]). Whether it was
+     * when the server holds it already. A create names no adder but the caller ([UndoAdder.resent]); an edit only the
+     * fields this client did not edit again since ([later], [CountedWrites.unrestated]; M2-79.1). Whether it was
      * queued.
      */
     private fun resend(
         sent: Sent,
         have: Boolean?,
+        later: LaterChanges,
     ): Boolean {
-        val again = CountedWrites.batch(sent.batch.change, have) ?: return false
+        val again = CountedWrites.batch(CountedWrites.unrestated(sent.batch.change, later), have) ?: return false
         val adder = UndoAdder.resent(sent.fields[CREATED_BY] as? String, sent.uid)
-        val fields = if (again.write == ItemWrite.Create) sent.fields + (CREATED_BY to adder) else sent.fields
+        val keys = (again.change as? ItemChange.Edit)?.fields?.map { it.key }
+        val fields =
+            when {
+                again.write == ItemWrite.Create -> sent.fields + (CREATED_BY to adder)
+                keys != null -> sent.fields.filterKeys { it in keys }
+                else -> sent.fields
+            }
         return queued { queue(sent.copy(batch = again, fields = fields, sends = sent.sends + 1)) }
     }
 

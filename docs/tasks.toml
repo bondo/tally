@@ -2491,7 +2491,7 @@ notes = "Split from M1-39. Account's \"Your name\" row opens wireframe 43, prefi
 id = "M1-39.5"
 title = "M1-FU batch: profile rename race and offline first start (#604, #609)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4058,7 +4058,7 @@ notes = "Split from M2-43.4 for size (its full version is on the branch m2/start
 id = "M2-43.6"
 title = "Startup measurement 3c-4: phone mode for scripts/startup_measure.py"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -4251,7 +4251,7 @@ notes = "Owner decision 7576740539 item 1, TMap data combination test (docs/TEST
 id = "M2-76"
 title = "Compat 1: the app's Firestore write shapes as a checked-in fixture, and a test that fails when they change without a new one"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4314,7 +4314,7 @@ notes = "Split of M2-76.4 (#1090). The member.remove, household.transfer, househ
 id = "M2-76.6"
 title = "Compat 1, part 2d: list and item write shapes in compat-1 and the scan of every call site"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4353,6 +4353,28 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-20.2", "M2-33"]
 notes = "Owner decision 7577984652 item 4 (docs/TESTING.md section 10, V4). Risk class A, area sync-merge (first reviewer at max effort, second reviewer). Normal env. An emulator androidTest in :core:data: client A, offline, queues an item rename and an item create on a shared list; the test loads a stricter ruleset into the Firestore emulator that denies that rename shape (the emulator's rules endpoint), then A reconnects. Asserts: M2-06's DeniedWrite classifies both as rejected (not benign, stale or item removed), each is resent once and then dropped, A's cache then equals the server, and A's repository emits one rejected-change event. The test restores the real rules in a finally block (the suite is shared, F4). Negative cases: a queued write the stricter rules still allow goes through; a write denied because the list was deleted meanwhile gives SYNC-02's removed message, not this event. App: on that event the open screen shows one short message (en and da, a plural when several changes were dropped) and the update gate reads config/app again, so an app below the live minVersionCode lands on Update the app; Robolectric tests with fakes for both, and goldens of the message light/dark, en/da. The wording goes into docs/product/stories.md as a new SYNC-02 line marked for the owner in the PR body. About 400 changed lines"
+
+[[task]]
+id = "M2-79.1"
+title = "Data: a queued write the live rules reject is resent once, dropped and told of; the emulator test with stricter rules (part 1 of M2-79)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-20.2", "M2-33"]
+notes = "Split from M2-79 before review (section 7.1; orchestrator #159). area:sync-merge. CountedWrites.after shows a Rejected change once its resend is denied again, so ItemCommits emits one ItemDenial(Rejected) per dropped change on Items.denials. QueuedWritesRulesEmulatorTest: the project's rules made stricter (item names of at most 20 code points) while a rename and an add are queued offline, restored in a finally; both Rejected, resent once, dropped, told of once each, the cache equals the server; negative cases: an allowed tick and add land untold, a rename on a list being deleted tells of AccessLost. Round 1 (R1-01, S1-01): a Rejected tick is Superseded only by a later tick or delete, a Rejected edit only by a later delete or edits of all its fields (ChangeRecord.after, LaterChanges), and is resent less the fields edited again since; so a rename saved with 'I have it' is told of while the tick lands. About 500 changed lines (above 400 after round 1)"
+
+[[task]]
+id = "M2-79.2"
+title = "App: the open list tells of dropped changes in one plural message and the update gate reads config/app again (part 2 of M2-79)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79.1"]
+notes = "Split from M2-79 before review (section 7.1; orchestrator #159); stays on PR #1053 (branch m2/queued-writes-rules-79) and sets M2-79 done. UpdateRechecks (core/domain) reads a gate again at each ask; GateModule's update gate is rechecked; OpenListViewModel shows ChangesDropped(count) (plurals en and da) and asks on each Rejected denial. Robolectric tests, goldens OpenListDropped light/dark en/da, the SYNC-02.6 line in docs/product/stories.md. About 350 changed lines"
 
 [[task]]
 id = "M2-80"
@@ -4771,12 +4793,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1"
 title = "mypy --strict, step 2e: the next six modules, one per-module section each (issue 40; about 132 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1 (which also made pr_size and testdata/fake_gh strict): re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (coverage_model 5, hooks/test_guard_runners 22, round_rows 25, test_jdk_release_gate 26, check_play_internal 27, coverage_impact 27); as long as the change stays about 400 lines or less add more. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1"
+title = "mypy --strict, step 2f: the next six modules, one per-module section each (issue 40; about 167 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_jdk_release_gate 26, hooks/test_settings_hooks 27, play_upload 27, hooks/test_update_branch 28, hooks/test_session_end_metrics 29, check_release_smoke 30); as long as the change stays about 400 lines or less add more. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -5522,6 +5555,17 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7562826131 item 1 on #733. Incident: #742 deleted scripts/check_debug_apk.py after #735's CI had run, and #735 then merged with a new test calling it, so main went red until #756. 'Require branches to be up to date' stays off for good (DECISIONS MG4), so merge_ready.py takes the merge base of the PR head and main (at or before what its CI saw), lists the files main changed since it (one unpaged compare answer, at most 300 files, 300 or more refuses; a rename lists both names, a delete its path) and refuses when any is also changed by the PR (old name of a rename included), naming the files and saying merge main into the PR and let CI run. A disjoint change and a PR that contains main merge as before. Tests first with negative cases (scripts/test_merge_ready.py, in verify.sh and CI), ORCHESTRATION 7.5 and BRANCH-PROTECTION updated, the guard pin MERGE_READY_SHA256 moved, nothing removed from DECISIONS.md. Tooling environment, process files"
 
+[[task]]
+id = "M1-260"
+title = "Tooling: review round 1 reports the counted PR size (approve_facts item 3), so a PR above 500 counted lines is split before approval"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-245"]
+notes = "Owner decision 7861818371 item 2 on #1088 (cases: #1091 refused at 505 by 7860448505, #1095 at 595 by 7861057312, both after clean rounds). Round 1's findings block carries `counted_lines` (the number scripts/pr_size.py prints); scripts/review_block.py check requires it in the primary reviewer's round 1 (second and design reviewers are exempt), refuses a non-whole number, and refuses ready_nits_only above 500 unless the block says big_pr: true (the big-pr label with its record, as approve_facts item 3 allows). REVIEW.md and agents/prompts/reviewer.md say so. Test-first in scripts/test_review_block.py (already in verify.sh and CI). Tooling env, process files"
+
 # slot 1
 [[task]]
 id = "M2-101"
@@ -5623,6 +5667,17 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7724857399 on #937. findings.py accepts a round block only from a comment whose WORKER-RESULT role is a reviewer role; approve_facts head coverage uses the primary reviewer only; orch_wake, spawn_msg, review_block and round_rows read the one parser and session regex. merge_ready.py LOW_RISK_NOTE_RE unchanged. Tooling, scripts"
 
+[[task]]
+id = "M1-261"
+title = "Tooling: session_sweep.py reads a list_sessions reply with text after the other-session wrapper; the archive step fails loudly when a requested round block is missing"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861818371 item 4 on #1088. Sweep pages were rejected as 'text after the closing </other-session> tag' (a trailing 'More rows exist...' line); archive comment 7861076815 held 1 of 7 requested round blocks (the rest were posted by hand as 7861084095). `session_sweep.py ids` drops one trailing note after a list_sessions page (a second <other-session block after it, a wrong closing nonce and any trailing text on a get_session reply stay errors); new `session_sweep.py check-archive FILE --sessions N --rounds M` exits 1 naming the counts when the comment file lacks a requested block, and agents/prompts/session-sweep.md runs it before the post and stops without posting. Over the cap (PC4, owner asked). Tooling env; tests first in scripts/test_session_sweep_script.py and test_session_sweep.py (both in verify.sh)"
+
 # slot 2
 
 [[task]]
@@ -5714,6 +5769,17 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ (also through a parent directory: cp, mv, rsync, install, tar -C, unzip -d into ~) and the config.worktree files are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, git clone and worktree targets are checked against ~/.claude and git internals, and the branch that a git switch, checkout, branch -m or symbolic-ref earlier on the same line moves to is read per repository by the push and reset checks. .claude/settings.json: an explicit timeout on every hook and onFailure block on the PreToolUse guard (test_settings_hooks.py pins them with the matcher). Fix round 1 of #942 added onFailure, the repository key and the parent-directory and clone checks; about 540 changed lines, over the 400 guideline because the guard and its tests are one concern. Accepted residuals (R2-01 to R2-06 of #942, the hook is a tripwire): abbreviated --force-create=, symbolic-ref -m, rebase onto a branch, writing HEAD in the git dir, tar option clusters with -C, implicit clone destinations. Tooling env, process files; touches .claude/settings.json: owner merge"
+
+[[task]]
+id = "M1-262"
+title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags, comment and state edit in code; the agent keeps only the MCP calls and saves"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-261"]
+notes = "Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-archive step is the first piece). The archive list, the session-row and round-row flags, the comment and the state-issue edit move into scripts/session_sweep.py; agents/prompts/session-sweep.md keeps only the MCP calls and saving their replies. Over the cap (PC4, owner asked). Tooling env; tests first"
 
 # slot 3
 
@@ -6096,6 +6162,17 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-94.3"]
 notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956, the open list re-ordering its own items, the reported symptom). Split from M2-94.3 (review R1-01 on #961) to keep each under about 400 lines. OpenListRoute turns isTransitioning() changes into MotionStarted and MotionSettled and renders OrderHold's shown order of the items, so the cache snapshot's order holds until the transition settles and then the server's applies. HeldWhileRunning and its test are deleted (OpenListRoute is its last user); isTransitioning() stays, it is the Compose-to-event translation. The same behaviour change as M2-94.3 (only the order is held: an item's have or name shows at once, an added item shows last, a removed item leaves at once), in the PR text. Test-first on the M2-94.1 helper: a fake list store emits the cache order, then the server order, while the transition is stepped frame by frame; the items' order never changes until it settles, then it is the server's; an item added by the server snapshot shows last mid-transition. With OrderHold bypassed the test fails. M2-92's OpenListTransitionOrderTest moves onto the helper with its assertions kept. Normal env. About 250 changed lines"
+
+[[task]]
+id = "M1-264"
+title = "Tooling: scripts/state_body.py intent verbs (claim, spawned, archived, merged, trigger add/drop) that build and pre-check the edit before apply"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Tooling env. Owner decision 7861921972 item M1-264 on #1088. Each verb builds the edit from the fetched body and refuses up front: a double claim (names the holder), an unknown session id (lists the ids), a session row left without expects and without a branch row, archived without --sweep-comment naming the session, a trigger still firing into an archived session; merged --pr N drops the branch row and its in_review. Every verb goes through apply (dry-run first). M1-262 calls archived for the sweep"
 
 # slot 5
 [[task]]

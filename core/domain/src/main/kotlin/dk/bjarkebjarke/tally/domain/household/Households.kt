@@ -172,11 +172,17 @@ suspend fun membership(
     householdId: String?,
     name: String?,
     batch: suspend (displayName: String) -> Membership,
-): Membership =
+): Membership = membershipRefusal(householdId, name) ?: batch(checkNotNull(name))
+
+/** The refusal [membership] gives for these two fields of `users/{uid}`, or null when the batch may run (M1-39.5). */
+fun membershipRefusal(
+    householdId: String?,
+    name: String?,
+): Membership? =
     when {
         householdId != null -> Membership.AlreadyInHousehold
         name == null -> Membership.Failed
-        else -> batch(name)
+        else -> null
     }
 
 /**

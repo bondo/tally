@@ -158,6 +158,7 @@ class FormerMembersEmulatorTest {
     private fun uids(state: OpenList): Map<String, List<String?>>? =
         (state as? OpenList.Open)?.items?.associate { it.id to listOf(it.createdBy, it.updatedBy) }
 
+    // trace: M2-76
     @Test
     fun aRemovedMembersAndALeaversUidsGoAndACurrentMembersAndTheCreatorsStay() =
         on.emulatorTest {

@@ -10,14 +10,15 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 
 /**
  * [CurrentMembership] over Firestore (M1-19.3): a snapshot listener on `users/{uid}` of the user Firebase Auth has
@@ -38,9 +39,9 @@ class FirestoreCurrentMembership(
 /**
  * `users/{uid}` of the user [auth] has signed in, on [session]'s instance, as [read] makes it (also a doc that does not
  * exist): another user's sign-in follows that user's doc; null while signed out and once the listener fails (a sign-out
- * terminated the instance, the rules refuse). A doc nothing is cached for yet waits for the server. Shared by
- * [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState] (M1-39.1) and the saved name
- * of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4).
+ * terminated the instance, the rules refuse). A doc the cache holds as not existing waits [OFFLINE_FIRST_START_MS] for
+ * the server (M1-39.5). Shared by [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState]
+ * (M1-39.1) and the saved name of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Any> usersDoc(
@@ -53,7 +54,7 @@ internal fun <T : Any> usersDoc(
             flowOf(null)
         } else {
             document(session, uid)
-                .filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server
+                .settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
         }
@@ -100,3 +101,25 @@ private fun document(
         }
         awaitClose { registration?.remove() }
     }.conflate()
+
+/**
+ * [this] with a snapshot that [isCachedAbsence] marks (a doc the phone's cache holds as not existing) held back for
+ * [afterMs]: a later snapshot (the server's answer) replaces it, and once the wait is over it is emitted
+ * (M1-39.5, #609).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun <S> Flow<S>.settleCachedAbsence(
+    isCachedAbsence: (S) -> Boolean,
+    afterMs: Long,
+): Flow<S> =
+    transformLatest { snapshot ->
+        if (isCachedAbsence(snapshot)) delay(afterMs)
+        emit(snapshot)
+    }
+
+/**
+ * How long a doc the cache holds as not existing waits for the server: offline with nothing cached the wait ends and
+ * the phone goes on with no doc (a new account's first start); a doc that does hold a household is corrected by the
+ * server's snapshot once a connection is back, and a write over it is refused by the rules (P5).
+ */
+internal const val OFFLINE_FIRST_START_MS = 3_000L
