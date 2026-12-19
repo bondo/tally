@@ -616,12 +616,18 @@ class RotationTest(unittest.TestCase):
         self.assertNotIn("rotate", out)
 
     def test_the_body_limit_is_counted_in_utf8_bytes(self):
-        self.assertEqual(state_body.BODY_LIMIT, 15000)
+        self.assertEqual(state_body.BODY_LIMIT, 25000)  # M1-266, owner decision 7862088239 on #1088
         code, out, _ = self.validate(self.padded(state_body.BODY_LIMIT))
         self.assertEqual(code, 0)
         self.assertIn(f"rotate: the body is {state_body.BODY_LIMIT} bytes (limit {state_body.BODY_LIMIT})", out)
         self.assertIn("at the next handover boundary", out)
         self.assertLess(len(self.padded(state_body.BODY_LIMIT)), state_body.BODY_LIMIT, "the multi-byte prose must count as bytes, not characters")
+
+    def test_the_body_limit_boundary_is_25000_bytes(self):
+        """M1-266: 24999 bytes prints no rotate line, 25000 prints one (literal numbers, not the constant)."""
+        self.assertNotIn("rotate", self.validate(self.padded(24999))[1])
+        self.assertIn("rotate: the body is 25000 bytes (limit 25000)", self.validate(self.padded(25000))[1])
+        self.assertNotIn("rotate", self.validate(self.padded(15000))[1])
 
     def test_the_comment_limit(self):
         self.assertEqual(state_body.COMMENT_LIMIT, 500)

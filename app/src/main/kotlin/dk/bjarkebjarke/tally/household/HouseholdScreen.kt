@@ -4,6 +4,8 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -327,20 +329,7 @@ private fun Invites(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        state.invites.forEach { invite ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_link), null, Modifier.padding(end = Spacing.l))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.household_invite_link), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        pluralStringResource(R.plurals.household_invite_expires, invite.daysLeft, invite.daysLeft),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                TextButton({ actions.onRevoke(invite.code) }) { Text(stringResource(R.string.household_revoke)) }
-            }
-        }
+        state.invites.forEach { invite -> InviteItem(invite, actions.onRevoke) }
         Button(
             actions.onInvite,
             Modifier.fillMaxWidth().testTag(INVITE_BUTTON_TAG),
@@ -348,6 +337,34 @@ private fun Invites(
         ) {
             Icon(painterResource(R.drawable.ic_share), null, Modifier.padding(end = Spacing.s))
             Text(stringResource(R.string.household_invite))
+        }
+    }
+}
+
+/** One open invite; when the label and the revoke button do not fit side by side the button wraps under the label. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InviteItem(
+    invite: InviteRow,
+    onRevoke: (String) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_link), null, Modifier.padding(end = Spacing.l))
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.Center,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(stringResource(R.string.household_invite_link), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    pluralStringResource(R.plurals.household_invite_expires, invite.daysLeft, invite.daysLeft),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            TextButton({ onRevoke(invite.code) }) { Text(stringResource(R.string.household_revoke)) }
         }
     }
 }
@@ -366,7 +383,7 @@ private fun Message(
         }
     Text(
         text,
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center,
