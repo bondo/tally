@@ -1879,7 +1879,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-17", "M1-25", "M1-125", "M1-123", "M1-22.1", "M1-22.2", "M1-22.4", "M1-22.5", "M1-22.3"]
-notes = "Split (size: about 700 counted lines in one PR, then M1-22.2 and M1-22.4 by size again): closes when M1-22.1, M1-22.2, M1-22.4, M1-22.5 and M1-22.3 are all done"
+notes = "Split (size: too large for one PR, then M1-22.2 and M1-22.4 by size again; each part carries its own estimate, so no total is kept here, #598): closes when M1-22.1, M1-22.2, M1-22.4, M1-22.5 and M1-22.3 are all done"
 
 [[task]]
 id = "M1-22.1"
@@ -2405,7 +2405,7 @@ notes = "Owner merge (signed-off docs). Issues #194, #195, #196, #198 items 1 an
 id = "M1-36.1"
 title = "M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
