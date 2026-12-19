@@ -38,41 +38,77 @@ BUILD_ON = "steps.gate.outputs.build == 'true'"
 GATE_RUN = "python3 -I scripts/play_gate.py"
 GATE_ENV = {f"HAS_{n}": f"${{{{ {'secrets' if g.kind == 'secret' else 'vars'}.{n} != '' }}}}" for g in play_gate.GROUPS for n in g.names}
 RUN_NUMBER = {"VERSION_CODE": "${{ github.run_number }}"}
-BUNDLE = ':app:bundleRelease'
+BUNDLE = ":app:bundleRelease"
 BUILD_RUN = f'./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" {BUNDLE}'
-STORE_RUN = ("umask 077\n"
-            "printf '%s' \"$PLAY_UPLOAD_KEYSTORE_B64\" | base64 -d > \"$RUNNER_TEMP/tally-upload.p12\"\n"
-            "printf '%s' \"$GOOGLE_SERVICES_JSON\" > app/google-services.json\n")
+STORE_RUN = (
+    "umask 077\n"
+    'printf \'%s\' "$PLAY_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tally-upload.p12"\n'
+    "printf '%s' \"$GOOGLE_SERVICES_JSON\" > app/google-services.json\n"
+)
 ARTIFACT = "tally-play-${{ github.run_number }}-${{ github.run_attempt }}"
 CHECKOUT = {"uses": "actions/checkout@", "with": {"persist-credentials": False}}
 PYTHON = {"uses": "actions/setup-python@", "with": {"python-version": "3.13"}}
 BUILD_STEPS = [
-    CHECKOUT, PYTHON, {"id": "gate", "env": GATE_ENV, "run": GATE_RUN},
+    CHECKOUT,
+    PYTHON,
+    {"id": "gate", "env": GATE_ENV, "run": GATE_RUN},
     {"if": BUILD_ON, "uses": "actions/setup-java@", "with": {"distribution": "temurin", "java-version": 21}},
     {"if": BUILD_ON, "run": STORE_RUN, "env": {n: f"${{{{ secrets.{n} }}}}" for n in ("PLAY_UPLOAD_KEYSTORE_B64", "GOOGLE_SERVICES_JSON")}},
-    {"if": BUILD_ON, "run": BUILD_RUN, "env": {"TALLY_UPLOAD_KEYSTORE": "${{ runner.temp }}/tally-upload.p12",
-                                               "TALLY_UPLOAD_KEYSTORE_PASSWORD": "${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}", **RUN_NUMBER}},
-    {"if": BUILD_ON, "uses": "actions/upload-artifact@", "with": {
-        "name": ARTIFACT, "path": "app/build/outputs/bundle/release/app-release.aab", "retention-days": 1, "if-no-files-found": "error"}},
+    {
+        "if": BUILD_ON,
+        "run": BUILD_RUN,
+        "env": {
+            "TALLY_UPLOAD_KEYSTORE": "${{ runner.temp }}/tally-upload.p12",
+            "TALLY_UPLOAD_KEYSTORE_PASSWORD": "${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}",
+            **RUN_NUMBER,
+        },
+    },
+    {
+        "if": BUILD_ON,
+        "uses": "actions/upload-artifact@",
+        "with": {"name": ARTIFACT, "path": "app/build/outputs/bundle/release/app-release.aab", "retention-days": 1, "if-no-files-found": "error"},
+    },
     {"if": "always()", "run": 'rm -f "$RUNNER_TEMP/tally-upload.p12" app/google-services.json'},
 ]
 UPLOAD_STEPS = [
     # R1-02 on #626: the build job's name, so "Re-run failed jobs" (the upload job alone, a new run_attempt) finds the AAB
-    CHECKOUT, PYTHON, {"uses": "actions/download-artifact@", "with": {"name": "${{ needs.build.outputs.artifact }}", "path": "${{ runner.temp }}/aab"}},
-    {"id": "auth", "uses": "google-github-actions/auth@", "with": {
-        "workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}",
-        "token_format": "access_token", "access_token_scopes": "https://www.googleapis.com/auth/androidpublisher",
-        "create_credentials_file": False}},
-    {"env": {"PLAY_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
-     "run": 'python3 -I scripts/play_upload.py --aab "$RUNNER_TEMP/aab/app-release.aab"'},
+    CHECKOUT,
+    PYTHON,
+    {"uses": "actions/download-artifact@", "with": {"name": "${{ needs.build.outputs.artifact }}", "path": "${{ runner.temp }}/aab"}},
+    {
+        "id": "auth",
+        "uses": "google-github-actions/auth@",
+        "with": {
+            "workload_identity_provider": "${{ vars.WIF_PROVIDER }}",
+            "service_account": "${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}",
+            "token_format": "access_token",
+            "access_token_scopes": "https://www.googleapis.com/auth/androidpublisher",
+            "create_credentials_file": False,
+        },
+    },
+    {
+        "env": {"PLAY_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
+        "run": 'python3 -I scripts/play_upload.py --aab "$RUNNER_TEMP/aab/app-release.aab"',
+    },
 ]
 JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}
 JOBS = {
-    "build": {**JOB, "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork", "timeout-minutes": 45,
-              "permissions": {"contents": "read"}, "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},
-              "steps": BUILD_STEPS},
-    "upload": {**JOB, "needs": "build", "if": "github.event_name == 'push' && needs.build.outputs.upload == 'true'", "timeout-minutes": 30,
-               "permissions": {"contents": "read", "id-token": "write"}, "steps": UPLOAD_STEPS},
+    "build": {
+        **JOB,
+        "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork",
+        "timeout-minutes": 45,
+        "permissions": {"contents": "read"},
+        "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},
+        "steps": BUILD_STEPS,
+    },
+    "upload": {
+        **JOB,
+        "needs": "build",
+        "if": "github.event_name == 'push' && needs.build.outputs.upload == 'true'",
+        "timeout-minutes": 30,
+        "permissions": {"contents": "read", "id-token": "write"},
+        "steps": UPLOAD_STEPS,
+    },
 }
 COMMANDS = ("python3 -I scripts/test_check_play_internal.py", "python3 -I scripts/check_play_internal.py")
 DOC_HEADING = "## Play internal track"
@@ -154,8 +190,10 @@ def workflow_problems(w):
         out.append(f"play-internal.yml: one gate step (id gate) must run `{GATE_RUN}` with env exactly {GATE_ENV} (play_gate.GROUPS)")
     names = [w.get("name")] + [j.get("name") for j in jobs.values() if isinstance(j, dict)] + [s.get("name") for s in steps]
     if any("${{" in str(n) for n in names if n is not None):
-        out.append("play-internal.yml: a workflow, job or step name holds an expression: names are left out of the freeze and shown"
-                   " unmasked in the run UI (a value derived from a secret is not masked)")
+        out.append(
+            "play-internal.yml: a workflow, job or step name holds an expression: names are left out of the freeze and shown"
+            " unmasked in the run UI (a value derived from a secret is not masked)"
+        )
     bundles = [s for s in steps if BUNDLE in str(s.get("run"))]
     if len(bundles) != 1 or bundles[0].get("run") != BUILD_RUN or {k: v for k, v in (bundles[0].get("env") or {}).items() if k == "VERSION_CODE"} != RUN_NUMBER:
         out.append(f"play-internal.yml: the one {BUNDLE} step must take the version code from the run number ({RUN_NUMBER}, `{BUILD_RUN}`)")

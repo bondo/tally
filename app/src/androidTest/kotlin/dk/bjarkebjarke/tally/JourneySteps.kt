@@ -5,6 +5,7 @@ import android.app.Instrumentation.ActivityResult
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -13,12 +14,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import dk.bjarkebjarke.tally.home.HOME_TAG
@@ -101,9 +104,11 @@ class JourneySteps(
      */
     fun inviteSomeone(): String {
         Intents.intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(ActivityResult(Activity.RESULT_OK, null))
+        // Intents holds every share since Intents.init(): wait for one more than before the click, read the newest.
+        val before = shares().size
         compose.onNodeWithTag(INVITE_BUTTON_TAG).performClick()
-        compose.waitUntil(TIMEOUT_MS) { sharedText() != null }
-        return LINK.find(sharedText()!!)!!.value
+        compose.waitUntil(TIMEOUT_MS) { shares().size > before }
+        return LINK.find(shares().last())!!.value
     }
 
     /** Back to Lists from the household screen. */
@@ -157,10 +162,28 @@ class JourneySteps(
         type(R.string.item_sheet_name, name)
         if (releaseYear != null) type(R.string.item_sheet_release_year, releaseYear.toString())
         compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
-        compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
+        // The item on the list, not the sheet's own field, which holds the typed name until the add is answered.
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasText(name) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
-        compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
+        try {
+            compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
+        } catch (e: ComposeTimeoutException) {
+            // M2-57.1: a hang here names what the screen held, not only that it timed out.
+            throw AssertionError("the add sheet's Done stayed after adding \"$name\"; screen:\n${semanticsTree()}", e)
+        }
     }
+
+    /** Every Compose root's semantics tree (the sheet is a dialog, so a second root), unmerged, as text. */
+    fun semanticsTree(): String =
+        compose
+            .onAllNodes(isRoot(), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .indices
+            .joinToString("\n--- next root ---\n") {
+                compose.onAllNodes(isRoot(), useUnmergedTree = true)[it].printToString(PRINT_DEPTH)
+            }
 
     /** ITEM-04: ticks the item's I have it box on the open list. */
     fun tickHave(name: String) {
@@ -225,15 +248,21 @@ class JourneySteps(
         text: String,
     ) = compose.onNode(hasText(context.getString(label)) and hasSetTextAction()).performTextInput(text)
 
-    private fun sharedText(): String? =
+    private fun shares(): List<String> =
         Intents
             .getIntents()
-            .firstOrNull { it.action == Intent.ACTION_CHOOSER }
-            ?.let { it.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) }
-            ?.getStringExtra(Intent.EXTRA_TEXT)
+            .filter { it.action == Intent.ACTION_CHOOSER }
+            .mapNotNull {
+                it
+                    .getParcelableExtra(
+                        Intent.EXTRA_INTENT,
+                        Intent::class.java,
+                    )?.getStringExtra(Intent.EXTRA_TEXT)
+            }
 
     companion object {
         const val TIMEOUT_MS = 20_000L
+        private const val PRINT_DEPTH = 40
         const val VERIFY_EMAIL = "VERIFY_EMAIL"
         private val LINK = Regex("https://\\S+")
     }

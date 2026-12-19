@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
@@ -90,22 +91,32 @@ private class NoHouseholdServer(
     override suspend fun deleteAuthUser(): DeletionAnswer = authAnswer.also { authAnswer = DeletionAnswer.Done }
 }
 
+/** What [NoHouseholdServer] answers: an owner with other members, the first Auth delete's answer, a held read. */
+class IdleServer(
+    val ownerWithMembers: Boolean = false,
+    val authAnswer: DeletionAnswer = DeletionAnswer.Done,
+    val hold: CompletableDeferred<Unit>? = null,
+)
+
 /** A [DeleteAccount] over [NoHouseholdServer] and [marker], for the screens and the start that only need one. */
 fun idleDeleteAccount(
     connectivity: FakeConnectivity = FakeConnectivity(),
-    ownerWithMembers: Boolean = false,
+    answers: IdleServer = IdleServer(),
     marker: FakeDeletionMarker = FakeDeletionMarker(),
-    authAnswer: DeletionAnswer = DeletionAnswer.Done,
-    hold: CompletableDeferred<Unit>? = null,
+    reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
 ): DeleteAccount {
-    val server = NoHouseholdServer(ownerWithMembers, authAnswer, hold)
+    val server = NoHouseholdServer(answers.ownerWithMembers, answers.authAnswer, answers.hold)
     val credentials = FakeGoogleCredentials()
     return DeleteAccount(
         connectivity,
         server,
         FakeHouseholds(),
         server,
-        Reauthentication(FakePasswordAuthentication(), credentials, server),
+        Reauthentication(
+            FakePasswordAuthentication().apply { reauthenticateAnswer = reauthAnswer },
+            credentials,
+            server,
+        ),
         DeletionPhone(
             SignOut(
                 connectivity,
@@ -125,6 +136,6 @@ fun idleDeleteAccountViewModel(
     ownerWithMembers: Boolean = false,
 ): DeleteAccountViewModel =
     DeleteAccountViewModel(
-        idleDeleteAccount(connectivity, ownerWithMembers),
+        idleDeleteAccount(connectivity, IdleServer(ownerWithMembers)),
         FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
     )

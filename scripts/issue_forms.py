@@ -3,6 +3,7 @@
 import re
 import sys
 from pathlib import Path
+from typing import Any, TypeGuard
 
 try:
     import yaml
@@ -20,11 +21,11 @@ ITEM_KEYS = {"type", "id", "attributes", "validations"}
 TOP_LEVEL_KEYS = {"name", "description", "title", "labels", "assignees", "projects", "type", "body"}
 
 
-def _is_text(v):
+def _is_text(v: object) -> TypeGuard[str]:
     return isinstance(v, str) and bool(v.strip())
 
 
-def _check_attrs(where, item, attrs):
+def _check_attrs(where: str, item: dict[str, Any], attrs: object) -> list[str]:
     """Errors for the attributes of one non-markdown field (label, value, options)."""
     errs = []
     if not isinstance(attrs, dict):
@@ -44,7 +45,7 @@ def _check_attrs(where, item, attrs):
     return errs
 
 
-def _check_dropdown(where, options):
+def _check_dropdown(where: str, options: object) -> list[str]:
     if not isinstance(options, list) or not options:
         return [f"{where} (dropdown) needs a non-empty attributes.options list"]
     errs = [f"{where} dropdown option {o!r} must be a non-empty string" for o in options if not _is_text(o)]
@@ -53,7 +54,7 @@ def _check_dropdown(where, options):
     return errs
 
 
-def _check_checkboxes(where, options):
+def _check_checkboxes(where: str, options: object) -> list[str]:
     if not isinstance(options, list) or not options:
         return [f"{where} (checkboxes) needs a non-empty attributes.options list"]
     errs = []
@@ -65,7 +66,7 @@ def _check_checkboxes(where, options):
     return errs
 
 
-def _check_body(name, body):
+def _check_body(name: str, body: object) -> list[str]:
     if not isinstance(body, list) or not body:
         return [f"{name}: body must be a non-empty list"]
     errs, required, seen, labels = [], False, set(), set()
@@ -118,7 +119,7 @@ def _check_body(name, body):
     return errs
 
 
-def validate_form(name, text, allowed):
+def validate_form(name: str, text: str, allowed: set[str]) -> list[str]:
     try:
         doc = yaml.safe_load(text)
     except yaml.YAMLError as e:
@@ -139,7 +140,7 @@ def validate_form(name, text, allowed):
     return errs + _check_body(name, doc.get("body"))
 
 
-def validate_dir(d, allowed=ALLOWED_LABELS):
+def validate_dir(d: str | Path, allowed: set[str] = ALLOWED_LABELS) -> list[str]:
     d = Path(d)
     errs = []
     forms = sorted(p for p in d.glob("*.yml") if p.name != "config.yml")

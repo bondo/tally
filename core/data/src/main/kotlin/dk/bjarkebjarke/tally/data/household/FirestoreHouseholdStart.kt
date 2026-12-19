@@ -10,6 +10,8 @@ import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.UserPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
@@ -54,7 +56,10 @@ class FirestoreHouseholdStart(
         }
 
     override suspend fun clear(uid: String): Boolean =
-        write(uid, "users/$uid") { transaction, user -> transaction.update(user, HOUSEHOLD_ID, null) }
+        write(
+            uid,
+            "users/$uid",
+        ) { transaction, user -> transaction.update(user, UserPayloads.userHousehold(null).toFirestore()) }
 
     override suspend fun deleteOwnMember(
         uid: String,

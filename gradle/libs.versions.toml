@@ -20,6 +20,7 @@ roborazzi = "1.79.0"
 robolectricAndroidAll = "17-robolectric-16653203-i7"
 androidxTestJunit = "1.3.0"
 androidxTestRunner = "1.7.0"
+uiautomator = "2.3.0"
 # Espresso 3.5.1 (what Compose test pulls) calls InputManager.getInstance(), gone on SDK 37, so Compose tests fail under Robolectric.
 androidxTestEspresso = "3.7.0"
 detekt = "2.0.0-alpha.6"
@@ -70,6 +71,7 @@ compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestJunit" }
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidxTestEspresso" }
 androidx-test-espresso-intents = { module = "androidx.test.espresso:espresso-intents", version.ref = "androidxTestEspresso" }
+androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 junit4 = { module = "junit:junit", version.ref = "junit4" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -123,6 +125,7 @@ tally-jvm-library = { id = "tally.jvm.library" }
 tally-jvm-testsupport = { id = "tally.jvm.testsupport" }
 tally-android-library = { id = "tally.android.library" }
 tally-android-application = { id = "tally.android.application" }
+tally-android-test = { id = "tally.android.test" }
 tally-dependency-floors = { id = "tally.dependency.floors" }
 # M1-124: PIT without gradle-pitest-plugin, which isolated projects rejects.
 tally-pitest = { id = "tally.pitest" }
