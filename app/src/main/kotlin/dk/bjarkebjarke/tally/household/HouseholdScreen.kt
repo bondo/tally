@@ -4,6 +4,8 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -340,31 +341,33 @@ private fun Invites(
     }
 }
 
-/** One open invite; at a large font the revoke button moves under the label so the label's words stay whole. */
+/** One open invite; when the label and the revoke button do not fit side by side the button wraps under the label. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InviteItem(
     invite: InviteRow,
     onRevoke: (String) -> Unit,
 ) {
-    val stacked = LocalDensity.current.fontScale > STACK_FONT_SCALE
-    val revoke =
-        @Composable { TextButton({ onRevoke(invite.code) }) { Text(stringResource(R.string.household_revoke)) } }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_link), null, Modifier.padding(end = Spacing.l))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.household_invite_link), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                pluralStringResource(R.plurals.household_invite_expires, invite.daysLeft, invite.daysLeft),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (stacked) revoke()
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.Center,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(stringResource(R.string.household_invite_link), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    pluralStringResource(R.plurals.household_invite_expires, invite.daysLeft, invite.daysLeft),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            TextButton({ onRevoke(invite.code) }) { Text(stringResource(R.string.household_revoke)) }
         }
-        if (!stacked) revoke()
     }
 }
-
-private const val STACK_FONT_SCALE = 1.5f
 
 @Composable
 private fun Message(
@@ -380,7 +383,7 @@ private fun Message(
         }
     Text(
         text,
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center,
