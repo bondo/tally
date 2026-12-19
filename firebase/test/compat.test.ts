@@ -60,6 +60,10 @@ describe("loading the fixtures", () => {
         expect(() => c.loadShapeSets(dir({ "compat-1.json": body("xcompat-1") }))).toThrow(
             "xcompat-1",
         );
+        // A valid name in the wrong file: a fixture copied to compat-2.json with its shapeSet left at compat-1.
+        expect(() => c.loadShapeSets(dir({ "compat-2.json": body("compat-1") }))).toThrow(
+            "compat-2.json",
+        );
         expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", []) }))).toThrow(
             "compat-1",
         );

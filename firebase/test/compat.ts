@@ -35,7 +35,6 @@ export function loadShapeSets(dir: string): ShapeSet[] {
             if (!isRecord(v) || !Array.isArray(v.writes) || v.writes.length === 0)
                 throw new Error(`${f}: no writes`);
             const name = text(v, "shapeSet");
-            rank(name);
             if (`${name}.json` !== f) throw new Error(`${f}: names the shape set ${name}`);
             return { shapeSet: name, writes: v.writes };
         })
