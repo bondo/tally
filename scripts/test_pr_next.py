@@ -218,7 +218,7 @@ class DeltaReviewTests(unittest.TestCase):
             self.assertTrue(self.step(100, [name]).startswith("reviewer (full"), name)
 
     def test_handoff_and_readme_markdown_are_docs(self):
-        self.assertTrue(self.step(40, ["handoff/m1-x.md"]).startswith("recheck-reviewer"))
+        self.assertTrue(self.step(40, ["handoff/m1-x.md", "scripts/README.md"]).startswith("recheck-reviewer"))
         self.assertTrue(self.step(150, ["handoff/m1-x.md", "docs/PLAN.md", "scripts/test_foo.py"]).startswith("recheck-reviewer"))
         self.assertTrue(self.step(40, ["handoff/m1-x.md", "scripts/foo.py"]).startswith("reviewer (full"))
 

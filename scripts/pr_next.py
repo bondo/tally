@@ -15,9 +15,9 @@ window), verdicts (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
-cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round}: one per PR, 7.2.2), accepted
+cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never batch-relative}: one per PR, 7.2.2), accepted
 (null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3).
-`above_nit` counts only findings that are not deferred.
+`above_nit` counts only findings that are not deferred; disputed counts those of them the author disputed after the reviewed round (REVIEW.md item 5).
 """
 
 from __future__ import annotations
@@ -34,14 +34,20 @@ MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
 KEYS = ("number", "head", "draft", "labels", "ci", "round", "verdicts", "above_nit", "progress", "unparsed", "reviewed", "goldens", "holder",
-        "needs_owner", "files", "delta", "approvals", "batch_round", "escalation", "accepted")
+        "needs_owner", "files", "delta", "approvals", "batch_round", "escalation", "accepted", "disputed")
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
+
+
+def _process_text(name):
+    """A path on merge_ready's explicit owner-only lists (process files); its fail-closed fallback would make handoff/ and README.md process text."""
+    n = name.casefold()
+    return n in merge_ready.OWNER_ONLY_FILES or n.startswith(merge_ready.OWNER_ONLY_PREFIXES) or n.rsplit("/", 1)[-1] in merge_ready.OWNER_ONLY_BASENAMES
 
 
 def _kind(name):
     if TEST_RE.search(name):
         return "tests"
-    return "docs" if name.endswith(".md") and not merge_ready.owner_only(name) else "code"  # owner-only markdown is process text
+    return "docs" if name.endswith(".md") and not _process_text(name) else "code"
 
 
 def _full(why):
@@ -89,12 +95,14 @@ def _open_step(f):
     """Findings above nit are open on the reviewed head: the fix round, the one escalation per PR, or the owner (REVIEW.md Loop and cap item 4)."""
     esc, rnd = f["escalation"], f["batch_round"] or f["round"]
     if esc is None:
-        if rnd >= MAX_ROUNDS:
+        if rnd >= MAX_ROUNDS:  # the cap is per batch (6.2)
             return f"escalation reviewer: round {rnd} of the batch still has findings above nit (7.2.2)"
     elif esc.get("ruling") == "split":
         return "split: the escalation reviewer ruled split, the work moves to a new PR from main with merge commits (7.2.2)"
-    elif esc.get("ruling") not in ("fix", "owner") or not isinstance(esc.get("round"), int) or rnd > esc["round"]:
+    elif esc.get("ruling") not in ("fix", "owner") or not isinstance(esc.get("round"), int) or f["round"] > esc["round"]:  # both PR rounds
         return "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
+    if f["disputed"] >= f["above_nit"] > 0:
+        return _full(f"every open finding above nit is disputed by the author ({f['disputed']}); a fresh reviewer withdraws or restates it (item 5)")
     who = f["holder"] or "no session holds the branch: spawn a fix-round implementer from handoff/<branch>.md"
     why = "the goldens are not intended" if f["goldens"] == "not_intended" else f"{f['above_nit']} finding(s) above nit open"
     return f"fix round ({why}): {who}"
