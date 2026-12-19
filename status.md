@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 18/25 (72%) | 7 |
+| M6 | Release | 19/26 (73%) | 7 |
 | MO | Owner backlog | 17/29 (58%) | 12 |
 
 ## M0 Foundation and process
@@ -820,7 +820,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 18/25 done (72%), 7 open.
+**Progress:** 19/26 done (73%), 7 open.
 
 ### Tasks
 
@@ -845,12 +845,13 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.1 | mypy --strict, step 2a&#58; the next six modules with the fewest errors, one per-module section ea… | done | M6-05.1.2 | implementer |  |
 | M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | done | M6-05.1.2.1 | implementer |  |
 | M6-05.1.2.2.1 | mypy --strict, step 2c&#58; the next six modules, one per-module section each (issue 40; about 130 e… | done | M6-05.1.2.2 | implementer |  |
-| M6-05.1.2.2.1.1 | mypy --strict, step 2d&#58; the next six modules, one per-module section each (issue 40; about 45 er… | in progress | M6-05.1.2.2.1 | implementer | [#1099](https://github.com/bondo/tally/issues/1099) |
+| M6-05.1.2.2.1.1 | mypy --strict, step 2d&#58; the next six modules, one per-module section each (issue 40; about 45 er… | done | M6-05.1.2.2.1 | implementer |  |
+| M6-05.1.2.2.1.… | mypy --strict, step 2e&#58; the next six modules, one per-module section each (issue 40; about 132 e… | ready | M6-05.1.2.2.1.1 | implementer |  |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | ready | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -862,7 +863,7 @@ flowchart LR
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n4["M6-05.1.2.2.1.1 mypy --strict, step 2d: the next six … (in progress)"]:::progress
+    n4["M6-05.1.2.2.1.1.1 mypy --strict, step 2e: the next six … (ready)"]:::ready
     n5["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (ready)"]:::ready
     n6["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n6
@@ -968,7 +969,7 @@ flowchart LR
 |---|---|---|
 | Class A | 0 | 0 |
 | Class B | 1 | 4 |
-| Class C | 1 | 6 |
+| Class C | 1 | 7 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -1000,6 +1001,5 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1090](https://github.com/bondo/tally/issues/1090): M2-76.4&#58; the write-shape catalog and compat-1 for users, households and invites
-- **PR to merge** [#1099](https://github.com/bondo/tally/issues/1099): M6-05.1.2.2.1.1&#58; mypy --strict, step 2d (six modules), test-first order
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +5
