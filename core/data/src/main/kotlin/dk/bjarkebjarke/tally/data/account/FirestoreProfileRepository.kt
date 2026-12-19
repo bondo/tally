@@ -2,8 +2,6 @@ package dk.bjarkebjarke.tally.data.account
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
@@ -59,7 +57,8 @@ class FirestoreProfileRepository(
     }
 
     /**
-     * One batch over [ProfileRepository.rename]'s two docs, read from the server first: the users doc, and the own
+     * One transaction over [ProfileRepository.rename]'s two docs, read in it (a join of the same user, on another
+     * phone, that commits between the read and the write makes it run again, M1-39.5, #604): the users doc, and the own
      * member doc in its household (the own path, readable in any household). A stale `householdId` (the caller was
      * removed; the self-heal settles it) has no member doc, so only the name is set; under a tombstone whose cleanup
      * has not reached the member doc the rules refuse the batch whole. Offline, signed out, a users doc that is gone or
@@ -69,14 +68,18 @@ class FirestoreProfileRepository(
         val uid = auth.currentUser?.uid ?: return Renaming.Failed
         val db = session.firestore()
         return try {
-            val user = started { db.document("$USERS/$uid").get(Source.SERVER) }.await()
-            val member = user.stringOrNull(HOUSEHOLD_ID)?.let { ownMember(db, it, uid) }
             started {
-                db
-                    .batch()
-                    .update(user.reference, UserPayloads.userName(name).toFirestore())
-                    .apply { member?.let { update(it.reference, UserPayloads.memberName(name).toFirestore()) } }
-                    .commit()
+                db.runTransaction { tx ->
+                    val user = tx.get(db.document("$USERS/$uid"))
+                    val member = user.stringOrNull(HOUSEHOLD_ID)?.let { tx.get(db.document(memberPath(it, uid))) }
+                    tx.update(user.reference, UserPayloads.userName(name).toFirestore())
+                    member?.takeIf { it.exists() }?.let {
+                        tx.update(
+                            it.reference,
+                            UserPayloads.memberName(name).toFirestore(),
+                        )
+                    }
+                }
             }.await()
             Renaming.Renamed
         } catch (expected: FirebaseFirestoreException) {
@@ -89,16 +92,6 @@ class FirestoreProfileRepository(
         usersDoc(session, auth) { _, doc -> doc.stringOrNull(NAME).orEmpty() }
             .map { it?.ifEmpty { null } }
             .distinctUntilChanged()
-
-    /** [uid]'s member doc in [householdId], read from the server; null when there is none (removed, or cleaned up). */
-    private suspend fun ownMember(
-        db: FirebaseFirestore,
-        householdId: String,
-        uid: String,
-    ): DocumentSnapshot? =
-        started {
-            db.document(memberPath(householdId, uid)).get(Source.SERVER)
-        }.await().takeIf { it.exists() }
 
     /**
      * Whether the phone's cache holds the doc. A doc it does not know, a terminated instance (a sign-out's clear) and

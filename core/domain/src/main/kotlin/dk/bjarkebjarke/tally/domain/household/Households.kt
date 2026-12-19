@@ -172,18 +172,18 @@ suspend fun membership(
     householdId: String?,
     name: String?,
     batch: suspend (displayName: String) -> Membership,
-): Membership =
-    when {
-        householdId != null -> Membership.AlreadyInHousehold
-        name == null -> Membership.Failed
-        else -> batch(name)
-    }
+): Membership = membershipRefusal(householdId, name) ?: batch(checkNotNull(name))
 
 /** The refusal [membership] gives for these two fields of `users/{uid}`, or null when the batch may run (M1-39.5). */
 fun membershipRefusal(
     householdId: String?,
     name: String?,
-): Membership? = listOfNotNull(householdId, name).let { null } // stub: the test comes first
+): Membership? =
+    when {
+        householdId != null -> Membership.AlreadyInHousehold
+        name == null -> Membership.Failed
+        else -> null
+    }
 
 /**
  * An invite the rules let the caller read, as the join screen shows it: open while [expiresAtMs] is after [nowMs] (the
