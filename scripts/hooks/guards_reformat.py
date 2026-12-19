@@ -184,14 +184,18 @@ def annotation_marks(rows: list[Row]) -> set[int]:
         start = header_end(rows, i) if (typ, text) == (tokenize.NAME, "def") and i + 2 < len(rows) else None
         if start is None:
             continue
-        depth, prev, default, j = 0, "(", False, start
+        depth, prev, default, lambdas, j = 0, "(", False, 0, start  # lambdas: the `lambda`s of the default whose `:` has not come yet
         while j < len(rows):
             o = op(rows, j)
             depth += (o in OPEN) - (o in SHUT)
             if depth == 0:
                 break
             if depth == 1 and j > start:
-                if default and o == ",":
+                if default and rows[j][0] == (tokenize.NAME, "lambda"):
+                    lambdas += 1  # the commas up to its `:` separate its own parameters, not those of the def
+                elif default and o == ":" and lambdas:
+                    lambdas -= 1
+                elif default and o == "," and not lambdas:
                     default = False
                 elif o == "=":
                     default = True
@@ -202,7 +206,8 @@ def annotation_marks(rows: list[Row]) -> set[int]:
                         deep += (ok in OPEN) - (ok in SHUT)
                         if deep < 0 or (deep == 0 and ok in (",", "=")):
                             break
-                        gone.add(k)
+                        if rows[k][0][0] != tokenize.COMMENT:  # a comment is never an annotation: it is compared
+                            gone.add(k)
                         k += 1
                     j = k - 1
             prev = op(rows, j) or "name"
@@ -221,7 +226,8 @@ def annotation_marks(rows: list[Row]) -> set[int]:
                 deep += (ok in OPEN) - (ok in SHUT)
                 if deep == 0 and ok == ":" and k > j + 1:
                     break
-                gone.add(k)
+                if rows[k][0][0] != tokenize.COMMENT:
+                    gone.add(k)
                 k += 1
     return gone
 

@@ -113,9 +113,9 @@ class OtherChangesStillFail(Case):
         # R1-01 of PR 1096: the comma between a lambda's parameters in a default is no parameter separator of the def.
         for old, new in (
             ("def run(x, gate=lambda pct, threshold: pct >= 80):\n", "def run(x, gate=lambda pct, threshold: True):\n"),
-            ("def run(x, gate=lambda a, *rest: a >= 80):\n", "def run(x, gate=lambda a, *rest: a >= 70):\n"),
-            ("def run(x, gate=lambda a, b=lambda c, d: 1: a >= 80):\n", "def run(x, gate=lambda a, b=lambda c, d: 1: a >= 70):\n"),
-            ("def run(x, gate=lambda a, b: a >= 80, y=1):\n", "def run(x, gate=lambda a, b: a >= 70, y=1):\n"),
+            ("def run(x, gate=lambda a, *threshold: a >= 80):\n", "def run(x, gate=lambda a, *threshold: True):\n"),
+            ("def run(x, gate=lambda threshold, b=lambda c, d: 1: a >= 80):\n", "def run(x, gate=lambda threshold, b=lambda c, d: 1: True):\n"),
+            ("def run(x, gate=lambda a, threshold: a >= 80, y=1):\n", "def run(x, gate=lambda a, threshold: True, y=1):\n"),
         ):
             with self.subTest(new=new):
                 self.rewrite("scripts/tool.py", old + "    pass\n", new + "    pass\n", REMOVED)
