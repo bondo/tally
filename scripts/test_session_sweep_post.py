@@ -9,9 +9,11 @@ import io
 import json
 import sys
 import tempfile
+import os
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import session_sweep as ss  # noqa: E402  # justified: must follow the sys.path insert above
@@ -209,6 +211,27 @@ class PostTests(Case):
         self.assertIn("session_w | skipped: working", out)
         self.assertNotIn("comment", out)
         self.assertFalse([c for c in fake.calls if c[0] == "gh"])
+
+    def test_without_repo_in_the_spec_it_posts_to_this_checkouts_slug(self):
+        self.save_replies("session_a")
+        s = spec(sess("session_a"))
+        del s["repo"]
+        fake = Fake()
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO}):
+            self.assertEqual(self.post(s, fake)[0], 0)
+        self.assertIn(f"repos/{REPO}/issues/15/comments", [c for c in fake.calls if c[0] == "gh"][0])
+
+    def test_another_owners_repo_is_a_message_before_any_command_runs(self):
+        self.save_replies("session_a")
+        s = spec(sess("session_a"))
+        del s["repo"]
+        fake = Fake()
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
+            code, out, err = self.post(s, fake)
+        self.assertEqual((code, out, fake.calls), (1, "", []))
+        self.assertIn("someone/else", err)
+        self.assertIn("give repo in the spec", err)
+        self.assertNotIn("Traceback", err)
 
     def test_the_real_session_row_runs_on_the_saved_reply_unchanged(self):
         body = {"id": "session_real", "status_bucket": "SESSION_STATUS_BUCKET_COMPLETED", "configured_model": "sonnet",
