@@ -37,7 +37,7 @@ class CreateListSurvivalTest {
     @Test
     fun theNameAndTypeSurviveRotation() {
         app.rotateAndBack()
-        assertEquals(listOf(NAME), app.fieldTexts())
+        assertEquals(listOf(NAME), app.fieldTextsAfterRecreate())
         assertTrue("Collection must still be chosen", app.isChosen(COLLECTION))
         assertFalse("Plain list must not be chosen", app.isChosen(PLAIN))
     }
@@ -48,7 +48,7 @@ class CreateListSurvivalTest {
         app.killProcess()
         app.returnThroughRecents()
         assertNotEquals("the app must run in a new process", before, app.pid())
-        assertEquals(listOf(NAME), app.fieldTexts())
+        assertEquals(listOf(NAME), app.fieldTextsAfterRecreate())
         assertTrue("Collection must still be chosen", app.isChosen(COLLECTION))
         assertFalse("Plain list must not be chosen", app.isChosen(PLAIN))
     }

@@ -4,6 +4,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dk.bjarkebjarke.tally.testing.android.fieldsAfterRecreate
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 
 // M2-65: what the dialogs and sheets need beyond the tagged screens. They have no resource ids, so a field is found
@@ -29,6 +30,13 @@ fun AppDriver.signIn(owner: SeededOwner) {
 
 /** The text fields on screen in order, as the screen shows them. */
 fun AppDriver.fieldTexts(): List<String> = device.findObjects(FIELD).map { it.text.orEmpty() }
+
+/**
+ * The text fields on screen once the screen shows some (#1101: right after a rotation the rebuilt dialog can show
+ * none for a moment).
+ */
+fun AppDriver.fieldTextsAfterRecreate(): List<String> =
+    fieldsAfterRecreate(AppDriver.UI_MS, RealClock) { runCatching { fieldTexts() }.getOrDefault(emptyList()) }
 
 /** Types [text] into the [index]th text field on screen, and reads it back (#1057). */
 fun AppDriver.typeInField(
