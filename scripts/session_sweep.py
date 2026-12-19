@@ -183,6 +183,7 @@ OPTIONAL = ("pr", "tasks", "env", "effort", "handoffs", "verify_fails", "ci_red_
             "context_pct_first_checkin", "context_pct_handover", "checkin_turns")
 ROUND_ROLES = ("reviewer", "recheck-reviewer")
 ID_RE = re.compile(r"[A-Za-z0-9_-]+")
+PY = [sys.executable, "-I"]
 
 
 def run_cmd(argv):
@@ -191,10 +192,6 @@ def run_cmd(argv):
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, "", f"{argv[0]}: {e}"
     return p.returncode, p.stdout, p.stderr
-
-
-def script(name, *args):
-    return [sys.executable, "-I", str(HERE / name), *args]
 
 
 def message(text):
@@ -285,7 +282,7 @@ def post_main(args, run):
         if line_of(replies[sid])[0] == "working":
             lines.append(f"{sid} | skipped: working")
             continue
-        code, out, err = run(script("agent_metrics.py", "session-row", str(replies[sid]), *row_flags(s)))
+        code, out, err = run([*PY, str(HERE / "agent_metrics.py"), "session-row", str(replies[sid]), *row_flags(s)])
         if code != 0:
             lines.append(f"{sid} | skipped: {message(err)}")
             continue
@@ -293,7 +290,7 @@ def post_main(args, run):
         notes[sid] = [x.strip() for x in err.splitlines() if x.strip()]
         if "round" in s:
             want += 1
-            code, out, err = run(script("round_rows.py", "--pr", str(s["pr"]), "--batch", str(s["batch"]), "--round", str(s["round"])))
+            code, out, err = run([*PY, str(HERE / "round_rows.py"), "--pr", str(s["pr"]), "--batch", str(s["batch"]), "--round", str(s["round"])])
             if code == 0:
                 rounds.append(out)
             else:

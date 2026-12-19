@@ -145,7 +145,7 @@ class ReviewRound1Tests(unittest.TestCase):
             with self.subTest(path=path, start=start):
                 text = " ".join(section(read(path), start, end).split())
                 self.assertRegex(text, r"(?i)interim.{0,200}7861872451.{0,200}M1-262\.2|M1-262\.2.{0,200}7861872451.{0,200}interim")
-                self.assertRegex(text, r"JSON spec")
+                self.assertRegex(text, r"JSON spec.{0,1500}session_sweep\.py plan")
         tasks = read("docs/tasks.toml")
         row = lambda tid: tasks.partition(f'id = "{tid}"')[2].partition("[[task]]")[0]  # noqa: E731  # justified: one-line row lookup
         self.assertIn('status = "todo"', row("M1-262"))
