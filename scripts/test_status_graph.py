@@ -21,8 +21,9 @@ NOW = "2026-11-22T12:00:00Z"
 
 def task(tid, milestone, status="todo", deps=(), assignee="implementer", title=None):
     ds = ", ".join(f'"{d}"' for d in deps)
+    rc = 'risk_class = "B"\n' if assignee == "implementer" else ""
     return (f'\n[[task]]\nid = "{tid}"\ntitle = {json.dumps(title or tid + " title")}\nmilestone = "{milestone}"\nstatus = "{status}"\n'
-            f'assignee = "{assignee}"\nrisk = "normal"\ndepends_on = [{ds}]\n')
+            f'assignee = "{assignee}"\nrisk = "normal"\n{rc}depends_on = [{ds}]\n')
 
 
 def tasks_text(*rows, milestones=("A", "B", "C", "D")):

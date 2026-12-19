@@ -44,6 +44,7 @@ milestone = "A"
 status = "done"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = []
 
 [[task]]
@@ -53,6 +54,7 @@ milestone = "A"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = ["A-01"]
 
 [[task]]
@@ -62,6 +64,7 @@ milestone = "A"
 status = "dropped"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = []
 
 [[task]]
@@ -80,6 +83,7 @@ milestone = "A"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = ["A-O1"]
 
 [[task]]
@@ -89,6 +93,7 @@ milestone = "B"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = ["milestone:A"]
 """
 
@@ -193,7 +198,7 @@ class BuildModel(unittest.TestCase):
     def test_a_burn_down_task_lists_its_implied_dependencies_as_deps(self):
         # owner decision 7242447401 item 2: the Mx-FU line of the file is empty, the page still draws its edges
         fu = ('\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
-              'risk = "normal"\ndepends_on = []\n')
+              'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n')
         ms = {m["id"]: m for m in model(tasks=TASKS + fu)["milestones"]}
         row = next(t for t in ms["A"]["tasks"] if t["id"] == "A-FU")
         self.assertEqual(row["deps"], ["A-01", "A-02", "A-03", "A-04"])
@@ -320,8 +325,8 @@ class BuildModel(unittest.TestCase):
 
 
 PARKED = ('\n[[task]]\nid = "A-05"\ntitle = "Deferred thing"\nmilestone = "A"\nstatus = "parked"\nassignee = "implementer"\n'
-          'risk = "normal"\ndepends_on = []\n\n[[task]]\nid = "A-06"\ntitle = "Needs the deferred thing"\nmilestone = "A"\n'
-          'status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["A-05"]\n')
+          'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n\n[[task]]\nid = "A-06"\ntitle = "Needs the deferred thing"\nmilestone = "A"\n'
+          'status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["A-05"]\n')
 
 
 class ParkedTasks(unittest.TestCase):
@@ -351,7 +356,7 @@ def rows(*specs):
     """The header of TASKS and one agent task per (id, milestone, status, deps) spec."""
     return TASKS.split("[[task]]")[0] + "".join(
         f'[[task]]\nid = "{i}"\ntitle = "t {i}"\nmilestone = "{m}"\nstatus = "{s}"\nassignee = "implementer"\n'
-        f'risk = "normal"\ndepends_on = {json.dumps(d)}\n\n' for i, m, s, d in specs)
+        f'risk = "normal"\nrisk_class = "B"\ndepends_on = {json.dumps(d)}\n\n' for i, m, s, d in specs)
 
 
 class CurrentMilestone(unittest.TestCase):
@@ -419,8 +424,8 @@ class RenderSvg(unittest.TestCase):
         self.assertNotIn("Dropped thing", joined)
 
     def test_a_fully_done_milestone_shows_only_its_count(self):
-        text = TASKS.replace('status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
-                             'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []')
+        text = TASKS.replace('status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["milestone:A"]',
+                             'status = "done"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []')
         lines = texts(status_visual.render_svg(model(tasks=text)))
         self.assertIn("1 done", lines)
         self.assertIn("100% 1/1", lines)
@@ -428,7 +433,7 @@ class RenderSvg(unittest.TestCase):
     def test_big_milestones_show_a_capped_number_of_open_tasks_and_count_the_rest(self):
         extra = "".join(
             f'\n[[task]]\nid = "A-{n:02d}"\ntitle = "Extra {n}"\nmilestone = "A"\nstatus = "todo"\n'
-            f'assignee = "implementer"\nrisk = "normal"\ndepends_on = []\n' for n in range(10, 40))
+            f'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n' for n in range(10, 40))
         lines = texts(status_visual.render_svg(model(tasks=TASKS + extra)))
         shown = [line for line in lines if line.startswith("Extra ")]
         self.assertEqual(len(shown), status_visual.MAX_OPEN_PER_MILESTONE - 3)  # A-02, A-O1 and A-04 come first
@@ -473,7 +478,7 @@ class RenderSvg(unittest.TestCase):
 
     def test_task_states_have_distinct_marker_shapes(self):
         extra = ('\n[[task]]\nid = "A-05"\ntitle = "Another ready thing"\nmilestone = "A"\nstatus = "todo"\n'
-                 'assignee = "implementer"\nrisk = "normal"\ndepends_on = []\n')
+                 'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n')
         svg = self.svg(prs=[pr(20)], tasks=TASKS + extra)
         for shape in ("mk-ready", "mk-progress", "mk-blocked", "mk-owner", "mk-done"):
             self.assertIn(shape, svg)

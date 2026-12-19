@@ -57,7 +57,7 @@ class Structure(unittest.TestCase):
         )
         extra += (
             '\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
-            'risk = "normal"\ndepends_on = ' + json.dumps(ids) + "\n"
+            'risk = "normal"\nrisk_class = "B"\ndepends_on = ' + json.dumps(ids) + "\n"
         )
         row = next(r for r in page(tasks=fx.TASKS + extra).splitlines() if r.startswith("| A-FU "))
         deps = row.split("|")[4]
@@ -180,8 +180,8 @@ class DependencyGraph(unittest.TestCase):
 
     def test_a_milestone_with_nothing_open_has_no_graph(self):
         text = fx.TASKS.replace(
-            'status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
-            'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []',
+            'status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["milestone:A"]',
+            'status = "done"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []',
         )
         sec = milestone_section(page(tasks=text), "B")
         self.assertEqual(mermaid(sec), [])
@@ -225,7 +225,7 @@ class DependencyGraph(unittest.TestCase):
 class CrossMilestone(unittest.TestCase):
     EXTRA = (
         '\n[[task]]\nid = "B-02"\ntitle = "Needs an alpha task"\nmilestone = "B"\nstatus = "todo"\nassignee = "implementer"\n'
-        'risk = "normal"\ndepends_on = ["A-O1"]\n'
+        'risk = "normal"\nrisk_class = "B"\ndepends_on = ["A-O1"]\n'
     )
 
     def node_lines(self, mid):
