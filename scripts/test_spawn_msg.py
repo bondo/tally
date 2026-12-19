@@ -1251,6 +1251,12 @@ class FixroundTest(Base):
                      f"Orchestrator session: {ORCH}."):
             self.assertIn(rule, out)
 
+    def test_the_verify_and_test_rules_follow_the_implementer_prompt_not_a_blanket_full_run(self):  # R1-01 of #1110: MT3, owner decision 7541673061
+        _, out, _ = self.go(comments=[comment(11, 1, findings=ROUND1, head=MID)])
+        self.assertIn("`scripts/verify.sh --fast` on a UI or docs task (owner decision 7541673061)", out)
+        self.assertIn("a docs-only fix needs no test", out)
+        self.assertNotIn("run `scripts/verify.sh` before each push", out)
+
     def test_an_owner_deferral_link_excludes_an_open_finding_and_the_latest_round_wins(self):
         r1 = comment(11, 1, findings=[finding("R1-01"), finding("R1-02", title="Second")], head=MID)
         r2 = comment(12, 2, findings=[finding("R1-02", status="fixed"), finding("R2-01", title="New one")], head=HEAD)
