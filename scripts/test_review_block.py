@@ -23,8 +23,10 @@ def full(fid="R1-01", **kw):
     return {k: v for k, v in f.items() if v is not None}
 
 
-def block(findings, verdict="changes_requested", session="session_abc123", rng=RANGE, role_line="role: reviewer"):
-    data = {"round": 2, "reviewed_range": rng, "findings": findings, "verdict": verdict}
+def block(findings, verdict="changes_requested", session="session_abc123", rng=RANGE, role_line="role: reviewer", rnd=2, counted=None):
+    data = {"round": rnd, "reviewed_range": rng, "findings": findings, "verdict": verdict}
+    if counted is not None:
+        data["counted_lines"] = counted
     body = "Round 2.\n\n```json\n" + json.dumps(data, indent=1) + "\n```\n"
     if session is not None:
         body += f"\n```\nWORKER-RESULT\nstatus: done\n{role_line}\nsession: {session}\npr: 7\n```\n"
@@ -124,6 +126,31 @@ class Check(unittest.TestCase):
         orch = (Path(__file__).resolve().parent.parent / "docs/ORCHESTRATION.md").read_text()
         self.assertRegex(orch, r"review_block\.py check FILE`[^.]*final edit")
 
+    def test_round_1_must_report_the_counted_size(self):  # M1-260
+        out = problems(block([full()], rnd=1))
+        self.assertTrue(any("counted_lines" in p for p in out), out)
+        self.assertEqual(problems(block([full()], rnd=1, counted=412)), [])
+        self.assertEqual(problems(block([], verdict="ready_nits_only", rnd=1, counted=0)), [])
+
+    def test_a_bad_counted_size_is_refused_in_any_round(self):
+        for bad in ("412", -1, 4.5, True, None):
+            data = json.loads(block([full()], rnd=1, counted=1).split("```json\n")[1].split("\n```")[0])
+            data["counted_lines"] = bad
+            body = "```json\n" + json.dumps(data) + "\n```\n\n```\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_abc\npr: 7\n```\n"
+            self.assertTrue(any("counted_lines" in p for p in problems(body)), bad)
+        self.assertTrue(any("counted_lines" in p for p in problems(block([full()], counted="x"))))
+
+    def test_later_rounds_may_leave_the_size_out_or_restate_it(self):
+        self.assertEqual(problems(block([full()])), [])
+        self.assertEqual(problems(block([full()], counted=380)), [])
+
+    def test_a_pr_above_500_counted_lines_cannot_be_ready(self):
+        self.assertEqual(problems(block([full()], rnd=1, counted=500)), [])
+        self.assertTrue(any("split" in p for p in problems(block([], verdict="ready_nits_only", rnd=1, counted=501))))
+        self.assertTrue(any("split" in p for p in problems(block([full(severity="nit", verified=None)], verdict="ready_nits_only", rnd=1, counted=595))))
+        # changes_requested with the split named is fine
+        self.assertEqual(problems(block([full(area="process", title="PR above 500 counted lines: split before approval")], rnd=1, counted=505)), [])
+
     def test_the_input_is_not_changed(self):
         f = [full()]
         before = copy.deepcopy(f)
@@ -177,6 +204,13 @@ class RulesExample(unittest.TestCase):
             data["goldens"] = bad
             body = "```json\n" + json.dumps(data) + "\n```\n"
             self.assertTrue(any("goldens" in p for p in problems(body)), bad)
+
+    def test_the_review_rules_and_reviewer_prompt_name_the_size_key(self):  # M1-260
+        for f in ("REVIEW.md", "agents/prompts/reviewer.md"):
+            text = (self.ROOT / f).read_text()
+            self.assertIn("`counted_lines`", text, f)
+            self.assertIn("pr_size.py", text, f)
+        self.assertIn("counted_lines", self.example())
 
     def test_the_review_rules_and_both_reviewer_prompts_name_the_key(self):
         for f in ("REVIEW.md", "agents/prompts/reviewer.md", "agents/prompts/second-reviewer.md"):
