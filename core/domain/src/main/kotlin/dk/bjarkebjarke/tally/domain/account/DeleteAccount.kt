@@ -93,10 +93,29 @@ class DeleteAccount(
                 uid == null -> Failed
                 else -> reauthentication.signIn(signIn)
             }
-        if (before != null || uid == null) return ended(uid, before ?: Failed, wrote = false)
+        return if (before != null || uid == null) ended(uid, before ?: Failed, wrote = false) else markedRun(uid)
+    }
+
+    /** Saves the marker (kept if it is [uid]'s already), then runs; a failed save writes nothing. */
+    private suspend fun markedRun(uid: String): DeleteAccountRun {
         val marked = marker.uid() == uid
         val saved = marked || marker.save(uid)
         return if (saved) run(uid, marked) else ended(uid, Failed, wrote = false)
+    }
+
+    /**
+     * The deletion once the code step accepted the code (AUTH-04.4, AUTH-09.3): the recent sign-in is done, so none is
+     * asked for again; the marker is saved and the run goes on as after [invoke]'s sign-in.
+     */
+    suspend fun afterCode(): DeleteAccountRun {
+        val uid = start.signedInUid()
+        val before =
+            when {
+                !connectivity.isOnline() -> DeleteAccountResult.NeedsConnection
+                uid == null -> Failed
+                else -> null
+            }
+        return if (before != null || uid == null) ended(uid, before ?: Failed, wrote = false) else markedRun(uid)
     }
 
     /**
@@ -217,15 +236,18 @@ class DeleteAccount(
 
         /**
          * A tombstone's or a removal's writes as the self-heal's: the owner's cleanup, the unshare of the own lists,
-         * P6's delete, then the clear; none when the reads disagree (a removal between).
+         * the delete of the own invites (#281), P6's delete, then the clear; none when the reads disagree (a removal
+         * between).
          */
         private suspend fun settled(step: SelfHealStep): Boolean {
             val own = step.deleteOwnMemberIn
             val tombstone = step.cleanUpIn
             val shared = step.unshareIn
+            val invites = step.deleteInvitesIn
             if (!step.clear) return true
             return (tombstone == null || write { start.cleanUpDeleted(uid, tombstone) }) &&
                 (shared == null || write { start.unshareOwnLists(uid, shared) }) &&
+                (invites == null || write { start.deleteOwnInvites(uid, invites) }) &&
                 (own == null || write { start.deleteOwnMember(uid, own) }) &&
                 write { start.clear(uid) }
         }

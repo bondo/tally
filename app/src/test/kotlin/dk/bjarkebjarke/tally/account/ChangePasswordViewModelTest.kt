@@ -18,6 +18,7 @@ import org.junit.Test
 
 // trace: M1-22.2 AUTH-11.1 AUTH-11.2
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 
 /** M1-22.2 (AUTH-11, OQ-26, SYNC-03): what "Change password" leaves on wireframe 32, with a fake for each answer. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,6 +91,72 @@ class ChangePasswordViewModelTest {
         viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, secondFactorNeeded = true)
         viewModel.secondFactorShown()
         viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW)
+    }
+
+    @Test
+    fun theCodeAcceptedSetsTheNewPasswordWithoutAskingForTheCurrentOneAgain() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        authentication.steps.clear()
+        authentication.passwords.clear()
+        viewModel.secondFactorDone()
+        authentication.steps shouldBe listOf("updatePassword")
+        authentication.passwords shouldBe listOf(NEW)
+        viewModel.state() shouldBe ChangePasswordUiState(changed = true)
+    }
+
+    @Test
+    fun afterTheCodeAFailedUpdateKeepsTheFormWithItsError() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        authentication.updatePasswordAnswer = PasswordAnswer.NoConnection
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, error = ChangePasswordError.NeedsConnection)
+        authentication.updatePasswordAnswer = PasswordAnswer.WeakPassword
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, newTooShort = true)
+    }
+
+    @Test
+    fun anExpiredCodeEndsTheChangeWithItsOwnMessageAndSetsNothing() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorExpired()
+        authentication.steps shouldBe listOf("reauthenticate")
+        viewModel.state() shouldBe
+            ChangePasswordUiState(CURRENT, NEW, error = ChangePasswordError.SecondFactorExpired)
+        viewModel.newPasswordChanged("$NEW!")
+        viewModel.state().error shouldBe null
+    }
+
+    @Test
+    fun withNoCodeStepAcceptedChangesNothingAndAnExpiryOnlyShowsItsMessage() {
+        val viewModel = viewModel()
+        viewModel.secondFactorDone()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW)
+        viewModel.secondFactorExpired()
+        viewModel.state() shouldBe ChangePasswordUiState(CURRENT, NEW, error = ChangePasswordError.SecondFactorExpired)
+        authentication.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun theCodeIsAcceptedOnce() {
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        authentication.updatePasswordAnswer = PasswordAnswer.NoConnection
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorDone()
+        authentication.steps shouldBe listOf("reauthenticate", "updatePassword")
     }
 
     @Test
@@ -208,6 +275,23 @@ class ChangePasswordViewModelTest {
         viewModel.state().busy shouldBe false
     }
 
+    @Test
+    fun anExpiryWhileTheRunAfterTheCodeGoesOnChangesNothing() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        authentication.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        viewModel.secondFactorExpired()
+        viewModel.state().error shouldBe null
+        viewModel.state().busy shouldBe true
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.state() shouldBe ChangePasswordUiState(changed = true)
+    }
+
     /** Runs "Change password", edits a field while Firebase answers [answer], and gives back the state after. */
     private fun answerAfterEditing(
         answer: PasswordAnswer,
@@ -221,6 +305,49 @@ class ChangePasswordViewModelTest {
         viewModel.edit()
         dispatcher.scheduler.advanceUntilIdle()
         return viewModel.state()
+    }
+
+    /** The state while a second tap's call runs, after the first one's answer left its errors (#612). */
+    private fun busyAfterSecondTap(
+        reauthenticate: PasswordAnswer = PasswordAnswer.Done,
+        update: PasswordAnswer = PasswordAnswer.Done,
+        online: Boolean = true,
+    ): Pair<ChangePasswordUiState, ChangePasswordUiState> {
+        authentication.reauthenticateAnswer = reauthenticate
+        authentication.updatePasswordAnswer = update
+        connectivity.online = online
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        dispatcher.scheduler.advanceUntilIdle()
+        val before = viewModel.state()
+        viewModel.changePassword()
+        return before to viewModel.state()
+    }
+
+    @Test
+    fun tappingAgainClearsTheCurrentPasswordErrorWhileItRuns() {
+        val (before, running) = busyAfterSecondTap(reauthenticate = PasswordAnswer.Refused)
+        before.currentWrong shouldBe true
+        running.busy shouldBe true
+        running.currentWrong shouldBe false
+    }
+
+    @Test
+    fun tappingAgainClearsTheNewPasswordErrorWhileItRuns() {
+        val (before, running) = busyAfterSecondTap(update = PasswordAnswer.WeakPassword)
+        before.newTooShort shouldBe true
+        running.busy shouldBe true
+        running.newTooShort shouldBe false
+    }
+
+    @Test
+    fun tappingAgainClearsTheErrorUnderTheFormWhileItRuns() {
+        val (before, running) = busyAfterSecondTap(online = false)
+        before.error shouldBe ChangePasswordError.NeedsConnection
+        running.busy shouldBe true
+        running.error shouldBe null
     }
 
     @Test

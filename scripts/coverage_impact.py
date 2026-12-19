@@ -26,17 +26,17 @@ class CoverageError(Exception):
     """The coverage data or the diff cannot be used."""
 
 
-def unquote(text):
+def unquote(text: str) -> str:
     """Undo git's C-style quoting of a path (`"b/a\\tb.kt"`, octal bytes are UTF-8); an unquoted path is returned as it is."""
     if len(text) < 2 or text[0] != '"' or text[-1] != '"':
         return text
     return text[1:-1].encode().decode("unicode_escape").encode("latin-1").decode("utf-8", "replace")
 
 
-def changed_lines(diff_text):
+def changed_lines(diff_text: str) -> dict[str, set[int]]:
     """{path: {line numbers}} of the added or changed lines of a `git diff -U0` text (new-file numbering)."""
-    out = {}
-    path = None
+    out: dict[str, set[int]] = {}
+    path: str | None = None
     in_header = False  # between `diff --git` and the first hunk: only there is `+++ ` a file name, not added content
     for line in diff_text.splitlines():
         if line.startswith("diff --git "):
@@ -52,7 +52,7 @@ def changed_lines(diff_text):
     return out
 
 
-def coverage_lines(xml_text):
+def coverage_lines(xml_text: str) -> dict[str, dict[int, bool]]:
     """{package path/file: {line: covered}} for every line with code in a Kover (JaCoCo format) report."""
     try:
         root = ET.fromstring(xml_text)  # the DOCTYPE names a DTD that expat never fetches
@@ -60,7 +60,7 @@ def coverage_lines(xml_text):
         raise CoverageError(f"the coverage report is not valid XML ({e})") from e
     if root.tag != "report":
         raise CoverageError("the file is not a coverage report (no <report> element)")
-    found = {}
+    found: dict[str, dict[int, bool]] = {}
     for package in root.iter("package"):
         for source in package.iter("sourcefile"):
             lines = {int(ln.get("nr", "0")): int(ln.get("ci", "0")) > 0 for ln in source.iter("line")}
@@ -73,17 +73,19 @@ def coverage_lines(xml_text):
 
 @dataclass
 class Impact:
-    uncovered: dict  # path -> sorted line numbers
+    uncovered: dict[str, list[int]]  # path -> sorted line numbers
     measured: int  # changed lines that have code
-    unmeasured: list  # changed main Kotlin files with no entry in the report
+    unmeasured: list[str]  # changed main Kotlin files with no entry in the report
 
 
-def is_main_kotlin(path):
+def is_main_kotlin(path: str) -> bool:
     return path.endswith(".kt") and "/src/main/" in path
 
 
-def impact(changed, coverage):
-    uncovered, unmeasured, measured = {}, [], 0
+def impact(changed: dict[str, set[int]], coverage: dict[str, dict[int, bool]]) -> Impact:
+    uncovered: dict[str, list[int]] = {}
+    unmeasured: list[str] = []
+    measured = 0
     for path in sorted(changed):
         entry = next((v for k, v in coverage.items() if path.endswith("/" + k)), None)
         if entry is None:
@@ -98,13 +100,13 @@ def impact(changed, coverage):
     return Impact(uncovered, measured, unmeasured)
 
 
-def ranges(lines):
+def ranges(lines: list[int]) -> str:
     """[1, 2, 3, 5, 7, 8] -> '1-3, 5, 7-8'."""
     runs = ([n for _, n in g] for _, g in groupby(enumerate(lines), lambda t: t[1] - t[0]))
     return ", ".join(str(r[0]) if len(r) == 1 else f"{r[0]}-{r[-1]}" for r in runs)
 
 
-def render(r):
+def render(r: Impact) -> str:
     total = sum(len(v) for v in r.uncovered.values())
     if total:
         head = f"### Test impact: {total} uncovered changed lines in {len(r.uncovered)} files ({r.measured} changed executable lines)"
@@ -121,14 +123,14 @@ def render(r):
     return "\n".join(out) + "\n"
 
 
-def git(*args, top=None):
+def git(*args: str, top: str | None = None) -> str:
     r = subprocess.run(["git", *(["-C", top] if top else []), *args], capture_output=True, encoding="utf-8", errors="replace")
     if r.returncode:
         raise CoverageError(r.stderr.strip() or f"git {args[0]} failed")
     return r.stdout
 
 
-def diff_since(base):
+def diff_since(base: str) -> dict[str, set[int]]:
     """Added lines since the merge base of `base` and HEAD, in the working tree; untracked files count as all changed."""
     try:
         top = git("rev-parse", "--show-toplevel").strip()
@@ -158,7 +160,7 @@ def diff_since(base):
     return changed
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="coverage_impact.py", exit_on_error=False)
     p.add_argument("--xml", required=True)
     p.add_argument("--base", required=True)

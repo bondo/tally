@@ -66,7 +66,7 @@ import java.util.concurrent.atomic.AtomicReference
 // trace: M2-20.2.1
 // trace: M2-20.4.1
 // trace: M2-20.4.2
-// trace: M2-79
+// trace: M2-79.1
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -76,7 +76,8 @@ import java.util.concurrent.atomic.AtomicReference
  * recount of its items on the server (`count()` aggregates), and in the races on open lists each phone's copy and
  * open list show them; the 2,001st item's race checks the server and the ListFull answers. M2-20.2: each denied
  * batch is classified (M2-06's DeniedWrite) as the races and the tests after them make each kind, then dropped,
- * or resent; M2-20.2.1: or told of, on the phone's Items.denials (ItemRemoved, ListFull, AccessLost), each once.
+ * or resent; M2-20.2.1: or told of, on the phone's Items.denials (ItemRemoved, ListFull, AccessLost, and Rejected once
+ * dropped after its resend: M2-79.1), each once.
  * M2-20.4.1: a tick or edit made after the phone's own denied create of its item is held, not classified, and lands
  * once the item exists again, or is dropped unseen with the create. M2-20.4.2: also one whose denial is answered after
  * the create's read-back found the item there, which a seam holding a commit's answer pins.
@@ -805,7 +806,8 @@ class CountedRacesEmulatorTest {
     fun aHeldReadBackAnsweredForTheSameUserIsClassified() =
         shared { listId ->
             val held = heldReadBack(listId)
-            assertEquals(DeniedWrite.Rejected to emptyList<ItemDenial>(), held.kind to held.told)
+            // R1-02: told of at the first classification; the denied resend is told of after it (M2-79.1)
+            assertEquals(DeniedWrite.Rejected to emptyList<ItemDenial>(), held.kind to held.toldWhenClassified)
         }
 
     // S1-01, R1-02: a denied read-back is a lost list, told of for its user only, never for whoever signed in since.

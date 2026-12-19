@@ -20,6 +20,7 @@ Run: python3 -I scripts/check_play_internal.py  (exit 1 and one line per problem
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -38,41 +39,77 @@ BUILD_ON = "steps.gate.outputs.build == 'true'"
 GATE_RUN = "python3 -I scripts/play_gate.py"
 GATE_ENV = {f"HAS_{n}": f"${{{{ {'secrets' if g.kind == 'secret' else 'vars'}.{n} != '' }}}}" for g in play_gate.GROUPS for n in g.names}
 RUN_NUMBER = {"VERSION_CODE": "${{ github.run_number }}"}
-BUNDLE = ':app:bundleRelease'
+BUNDLE = ":app:bundleRelease"
 BUILD_RUN = f'./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" {BUNDLE}'
-STORE_RUN = ("umask 077\n"
-            "printf '%s' \"$PLAY_UPLOAD_KEYSTORE_B64\" | base64 -d > \"$RUNNER_TEMP/tally-upload.p12\"\n"
-            "printf '%s' \"$GOOGLE_SERVICES_JSON\" > app/google-services.json\n")
+STORE_RUN = (
+    "umask 077\n"
+    'printf \'%s\' "$PLAY_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tally-upload.p12"\n'
+    "printf '%s' \"$GOOGLE_SERVICES_JSON\" > app/google-services.json\n"
+)
 ARTIFACT = "tally-play-${{ github.run_number }}-${{ github.run_attempt }}"
 CHECKOUT = {"uses": "actions/checkout@", "with": {"persist-credentials": False}}
 PYTHON = {"uses": "actions/setup-python@", "with": {"python-version": "3.13"}}
 BUILD_STEPS = [
-    CHECKOUT, PYTHON, {"id": "gate", "env": GATE_ENV, "run": GATE_RUN},
+    CHECKOUT,
+    PYTHON,
+    {"id": "gate", "env": GATE_ENV, "run": GATE_RUN},
     {"if": BUILD_ON, "uses": "actions/setup-java@", "with": {"distribution": "temurin", "java-version": 21}},
     {"if": BUILD_ON, "run": STORE_RUN, "env": {n: f"${{{{ secrets.{n} }}}}" for n in ("PLAY_UPLOAD_KEYSTORE_B64", "GOOGLE_SERVICES_JSON")}},
-    {"if": BUILD_ON, "run": BUILD_RUN, "env": {"TALLY_UPLOAD_KEYSTORE": "${{ runner.temp }}/tally-upload.p12",
-                                               "TALLY_UPLOAD_KEYSTORE_PASSWORD": "${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}", **RUN_NUMBER}},
-    {"if": BUILD_ON, "uses": "actions/upload-artifact@", "with": {
-        "name": ARTIFACT, "path": "app/build/outputs/bundle/release/app-release.aab", "retention-days": 1, "if-no-files-found": "error"}},
+    {
+        "if": BUILD_ON,
+        "run": BUILD_RUN,
+        "env": {
+            "TALLY_UPLOAD_KEYSTORE": "${{ runner.temp }}/tally-upload.p12",
+            "TALLY_UPLOAD_KEYSTORE_PASSWORD": "${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}",
+            **RUN_NUMBER,
+        },
+    },
+    {
+        "if": BUILD_ON,
+        "uses": "actions/upload-artifact@",
+        "with": {"name": ARTIFACT, "path": "app/build/outputs/bundle/release/app-release.aab", "retention-days": 1, "if-no-files-found": "error"},
+    },
     {"if": "always()", "run": 'rm -f "$RUNNER_TEMP/tally-upload.p12" app/google-services.json'},
 ]
 UPLOAD_STEPS = [
     # R1-02 on #626: the build job's name, so "Re-run failed jobs" (the upload job alone, a new run_attempt) finds the AAB
-    CHECKOUT, PYTHON, {"uses": "actions/download-artifact@", "with": {"name": "${{ needs.build.outputs.artifact }}", "path": "${{ runner.temp }}/aab"}},
-    {"id": "auth", "uses": "google-github-actions/auth@", "with": {
-        "workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}",
-        "token_format": "access_token", "access_token_scopes": "https://www.googleapis.com/auth/androidpublisher",
-        "create_credentials_file": False}},
-    {"env": {"PLAY_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
-     "run": 'python3 -I scripts/play_upload.py --aab "$RUNNER_TEMP/aab/app-release.aab"'},
+    CHECKOUT,
+    PYTHON,
+    {"uses": "actions/download-artifact@", "with": {"name": "${{ needs.build.outputs.artifact }}", "path": "${{ runner.temp }}/aab"}},
+    {
+        "id": "auth",
+        "uses": "google-github-actions/auth@",
+        "with": {
+            "workload_identity_provider": "${{ vars.WIF_PROVIDER }}",
+            "service_account": "${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}",
+            "token_format": "access_token",
+            "access_token_scopes": "https://www.googleapis.com/auth/androidpublisher",
+            "create_credentials_file": False,
+        },
+    },
+    {
+        "env": {"PLAY_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
+        "run": 'python3 -I scripts/play_upload.py --aab "$RUNNER_TEMP/aab/app-release.aab"',
+    },
 ]
 JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}
 JOBS = {
-    "build": {**JOB, "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork", "timeout-minutes": 45,
-              "permissions": {"contents": "read"}, "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},
-              "steps": BUILD_STEPS},
-    "upload": {**JOB, "needs": "build", "if": "github.event_name == 'push' && needs.build.outputs.upload == 'true'", "timeout-minutes": 30,
-               "permissions": {"contents": "read", "id-token": "write"}, "steps": UPLOAD_STEPS},
+    "build": {
+        **JOB,
+        "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork",
+        "timeout-minutes": 45,
+        "permissions": {"contents": "read"},
+        "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},
+        "steps": BUILD_STEPS,
+    },
+    "upload": {
+        **JOB,
+        "needs": "build",
+        "if": "github.event_name == 'push' && needs.build.outputs.upload == 'true'",
+        "timeout-minutes": 30,
+        "permissions": {"contents": "read", "id-token": "write"},
+        "steps": UPLOAD_STEPS,
+    },
 }
 COMMANDS = ("python3 -I scripts/test_check_play_internal.py", "python3 -I scripts/check_play_internal.py")
 DOC_HEADING = "## Play internal track"
@@ -81,14 +118,14 @@ DOC_TODOS = ("M6-O5",) + tuple(f"MO-O{i}" for i in range(10, 15))  # M6-O5 staye
 CONTEXT_USE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?(\s*!=\s*'')?""", re.I)
 
 
-def _step(s):
+def _step(s: Any) -> Any:
     s = {k: v for k, v in s.items() if k != "name"} if isinstance(s, dict) else s
     if isinstance(s, dict) and isinstance(s.get("uses"), str) and re.fullmatch(r"[^@]+@[0-9a-f]{40}", s["uses"]):
         s["uses"] = s["uses"][:-40]
     return s
 
 
-def normalize(job):
+def normalize(job: Any) -> Any:
     """A job without its own and its steps' `name`, and with the 40-hex sha after a pinned `uses:` @ dropped."""
     if not isinstance(job, dict):
         return job
@@ -98,7 +135,7 @@ def normalize(job):
     return out
 
 
-def context_uses(node):
+def context_uses(node: Any) -> list[tuple[str | None, bool]]:
     """(name or None for the whole context, presence-only) for each use of the secrets context in a node's strings."""
     if isinstance(node, dict):
         return [u for k, v in node.items() for u in context_uses(k) + context_uses(v)]
@@ -109,16 +146,18 @@ def context_uses(node):
     return [(next((g for g in m.groups()[:3] if g is not None), None), bool(m.group(4))) for m in CONTEXT_USE.finditer(node)]
 
 
-def context_problems(w, jobs):
-    out = []
+def context_problems(w: dict[Any, Any], jobs: dict[Any, Any]) -> list[str]:
+    out: list[str] = []
     names = {n for n, _ in context_uses(w)}
     if names != set(CONTEXT_NAMES):
         out.append(f"play-internal.yml: the secrets named must be exactly {sorted(CONTEXT_NAMES)} by name, not {sorted(map(str, names))}")
     outside = {k: v for k, v in w.items() if k != "jobs"}, {n: j for n, j in jobs.items() if n != "build"}
-    build = jobs.get("build") if isinstance(jobs.get("build"), dict) else {}
+    got = jobs.get("build")
+    build: dict[Any, Any] = got if isinstance(got, dict) else {}
     if any(context_uses(x) for x in outside) or context_uses({k: v for k, v in build.items() if k != "steps"}) or "secrets" in build:
         out.append("play-internal.yml: a secret is named outside the build job's steps")
-    for i, s in enumerate(build.get("steps") if isinstance(build.get("steps"), list) else []):
+    build_steps = build.get("steps")
+    for i, s in enumerate(build_steps if isinstance(build_steps, list) else []):
         uses = context_uses(s)
         gate = isinstance(s, dict) and s.get("id") == "gate"
         if uses and not (gate and all(present for _, present in uses)) and not (isinstance(s, dict) and s.get("if") == BUILD_ON):
@@ -126,10 +165,10 @@ def context_problems(w, jobs):
     return out
 
 
-def workflow_problems(w):
+def workflow_problems(w: Any) -> list[str]:
     if not isinstance(w, dict):
         return ["play-internal.yml: not a mapping"]
-    out = []
+    out: list[str] = []
     if set(w) - {"name", True, "permissions", "concurrency", "jobs"}:
         out.append(f"play-internal.yml: top-level keys {sorted(map(str, set(w) - {'name', True, 'permissions', 'concurrency', 'jobs'}))} are not allowed")
     if w.get(True) != ON:
@@ -138,7 +177,8 @@ def workflow_problems(w):
         out.append("play-internal.yml: workflow-level permissions must be {}")
     if w.get("concurrency") != CONCURRENCY:
         out.append(f"play-internal.yml: concurrency must be {CONCURRENCY} (a running upload is never cancelled)")
-    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    got = w.get("jobs")
+    jobs: dict[Any, Any] = got if isinstance(got, dict) else {}
     for name, job in jobs.items():
         job = job if isinstance(job, dict) else {}
         if job.get("environment") != ENVIRONMENT:
@@ -154,8 +194,10 @@ def workflow_problems(w):
         out.append(f"play-internal.yml: one gate step (id gate) must run `{GATE_RUN}` with env exactly {GATE_ENV} (play_gate.GROUPS)")
     names = [w.get("name")] + [j.get("name") for j in jobs.values() if isinstance(j, dict)] + [s.get("name") for s in steps]
     if any("${{" in str(n) for n in names if n is not None):
-        out.append("play-internal.yml: a workflow, job or step name holds an expression: names are left out of the freeze and shown"
-                   " unmasked in the run UI (a value derived from a secret is not masked)")
+        out.append(
+            "play-internal.yml: a workflow, job or step name holds an expression: names are left out of the freeze and shown"
+            " unmasked in the run UI (a value derived from a secret is not masked)"
+        )
     bundles = [s for s in steps if BUNDLE in str(s.get("run"))]
     if len(bundles) != 1 or bundles[0].get("run") != BUILD_RUN or {k: v for k, v in (bundles[0].get("env") or {}).items() if k == "VERSION_CODE"} != RUN_NUMBER:
         out.append(f"play-internal.yml: the one {BUNDLE} step must take the version code from the run number ({RUN_NUMBER}, `{BUILD_RUN}`)")
@@ -165,11 +207,11 @@ def workflow_problems(w):
     return out
 
 
-def _runs(text, command):
+def _runs(text: str, command: str) -> bool:
     return any(re.fullmatch(rf"step\s+[\w-]+\s+{re.escape(command)}", ln.strip()) for ln in text.splitlines())
 
 
-def wiring_problems(verify, ci, readme):
+def wiring_problems(verify: str, ci: str, readme: str) -> list[str]:
     tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
     runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
     out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
@@ -178,7 +220,7 @@ def wiring_problems(verify, ci, readme):
     return out + [f"README.md section {DOC_HEADING!r} must name the owner to-do {t}" for t in DOC_TODOS if not re.search(rf"\b{t}\b", section)]
 
 
-def problems(root=ROOT):
+def problems(root: Path = ROOT) -> list[str]:
     try:
         out = workflow_problems(yaml.safe_load((root / WORKFLOW).read_text()))
         return out + wiring_problems(*((root / p).read_text() for p in ("scripts/verify.sh", ".github/workflows/ci.yml", "README.md")))

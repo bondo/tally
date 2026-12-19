@@ -319,7 +319,7 @@ class RolesYaml(unittest.TestCase):
         orch = next(line for line in read("docs", "ORCHESTRATION.md").splitlines() if line.startswith("| **Merge agent**"))
         plan = next(line for line in read("docs", "PLAN.md").splitlines() if line.startswith("| **Merge agent**"))
         self.assertIn("except for update-branch merge commits of main", orch)
-        self.assertIn("once the owner's approval is recorded on #15", plan)
+        self.assertIn("once the approver's `batch approval:` record is on the state issue", plan)
 
     def test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception(self):  # R1-06
         self.assertIn("only through the metrics retro (section 9.4) or an owner decision", " ".join(read("docs", "PLAN.md").split()))
@@ -478,7 +478,7 @@ class M011Alignment(unittest.TestCase):
 
     def test_claude_md_keeps_one_implementer_per_pr_and_a_fresh_reviewer_per_round(self):
         """M0.5-22 owns this rule; redesign PR 3 keeps the implementer across rounds, reviewers stay fresh."""
-        self.has(read("CLAUDE.md"), "One implementer session per PR, kept across its review rounds", "fresh reviewer session per round")
+        self.has(read("CLAUDE.md"), "One implementer holds the branch across review rounds", "fresh reviewer session per round")
 
     def test_findings_format_carries_area_recommend_and_deferred(self):
         review = read("REVIEW.md")

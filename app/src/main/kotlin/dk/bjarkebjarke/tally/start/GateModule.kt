@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.start
 
 import android.content.Context
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,6 +23,9 @@ import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.update.PreferencesMinVersionStore
+import dk.bjarkebjarke.tally.update.minVersionDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
 /**
@@ -35,11 +39,19 @@ object GateModule {
     @Provides
     fun minVersionRemote(session: FirestoreSession): MinVersionRemote = FirestoreMinVersionRemote(session)
 
+    /** M1-27.1 (#344): the last minimum read, in a Preferences DataStore file of its own (one DataStore per file). */
     @Provides
+    @Singleton
     fun minVersionStore(
         @ApplicationContext context: Context,
         dispatchers: AppDispatchers,
-    ): MinVersionStore = PreferencesMinVersionStore(context, dispatchers.io)
+    ): MinVersionStore =
+        PreferencesMinVersionStore(
+            minVersionDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("min_version")
+            },
+            dispatchers.io,
+        )
 
     @Provides
     fun updateGate(

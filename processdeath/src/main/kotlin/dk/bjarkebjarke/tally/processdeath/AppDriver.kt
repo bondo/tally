@@ -8,6 +8,11 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dk.bjarkebjarke.tally.testing.android.NodeLabel
+import dk.bjarkebjarke.tally.testing.android.PollClock
+import dk.bjarkebjarke.tally.testing.android.pollUntil
+import dk.bjarkebjarke.tally.testing.android.summarizeLabels
+import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
 
 /**
  * M2-64 (F13): drives the benchmark build of the app from this module's own process, so the app's process can die
@@ -48,6 +53,12 @@ class AppDriver {
         text: String,
     ) {
         tag(tag).text = text
+        // #1057: setting the text returns before the screen shows it; read the field again until it does.
+        val shown =
+            pollUntil(UI_MS, RealClock, { runCatching { device.findObject(By.res(tag))?.text?.length }.getOrNull() }) {
+                it == text.length
+            }
+        checkNotNull(shown) { "$tag did not show the ${text.length} typed characters within $UI_MS ms" }
     }
 
     /** The text of a field as the screen shows it; a password field shows bullets, one per character. */
@@ -59,12 +70,15 @@ class AppDriver {
         shell("am force-stop $PACKAGE")
     }
 
-    private fun await(
+    fun await(
         selector: BySelector,
         what: String,
     ): UiObject2 =
         device.wait(Until.findObject(selector), UI_MS)
             ?: error("No $what within $UI_MS ms; the screen showed: ${device.windowSummary()}")
+
+    /** The system's own list of recent tasks, cut to the lines naming the app: is the task in Recents at all. */
+    fun recentsTasks(): String = summarizeRecentsTasks(shell("dumpsys activity recents"), PACKAGE, TASKS_MAX)
 
     fun shell(command: String): String = device.executeShellCommand(command)
 
@@ -72,7 +86,8 @@ class AppDriver {
         const val PACKAGE = "dk.bjarkebjarke.tally"
         const val APP_LABEL = "Tally"
         const val LAUNCH_MS = 20_000L
-        private const val UI_MS = 15_000L
+        const val UI_MS = 15_000L
+        private const val TASKS_MAX = 250
     }
 }
 
@@ -81,3 +96,26 @@ internal fun UiDevice.windowSummary(): String =
     findObjects(By.pkg(AppDriver.PACKAGE))
         .joinToString("; ") { "${it.resourceName}=${it.text}" }
         .ifEmpty { "nothing of ${AppDriver.PACKAGE}" }
+
+/**
+ * What is on top, for a failure message: the foreground package, then the labels it shows (#1061: short, because
+ * `scripts/failing_tests.py` keeps 300 characters of a line, and the earlier resource-id list never got that far).
+ */
+internal fun UiDevice.screenSummary(): String =
+    "$currentPackageName: " +
+        summarizeLabels(
+            findObjects(By.pkg(currentPackageName)).map { NodeLabel(it.contentDescription, it.text) },
+            SUMMARY_MAX,
+        )
+
+// failing_tests.py keeps 5 lines of a message, 300 characters each. The screen labels have a line of their own
+// (Lifecycle.kt) that starts with about 60 characters (its name, the foreground package); 170 leaves a margin.
+private const val SUMMARY_MAX = 170
+
+internal object RealClock : PollClock {
+    override fun now() = System.currentTimeMillis()
+
+    override fun pause() = Thread.sleep(POLL_MS)
+
+    private const val POLL_MS = 250L
+}

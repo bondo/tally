@@ -26,7 +26,7 @@ time between members. Packing lists, trips and barcodes move to after v1 (milest
 | App Check | Play Integrity provider requiring **device integrity only**, not Play recognition or licensing (the default requires `PLAY_RECOGNIZED`, which sideloaded or test builds not installed from Play cannot meet[^pi]); debug provider in CI and the emulator; about two weeks of metrics before enforcing; set up before the first external tester (decided 2026-11-17) and enforced before it (owner, #204, #15 comment 7003828200) |
 | AI at runtime | No AI code and no LLM or cloud AI calls (on-device ML Kit only if barcode scanning returns after v1) |
 | Distribution | **Google Play internal testing track first** (owner decision 7436548042, issue #582): on every merge to `main` a workflow builds an AAB signed with an owner-held upload key (GitHub environment secrets, never committed; version code = the CI run number) and uploads it to the internal track through a service account limited to testing tracks, reached by Workload Identity Federation; it stays off until the owner's Play setup exists, and Google requires the first bundle to be uploaded by hand. Play App Signing: Google holds the app signing key. There is no GitHub Release on `v*` tags and no GitHub key: the GitHub APK was dropped (owner decision 7459587617 on #663) once the first AAB had been published to the internal track automatically. **Separate keys** (Play app signing and Play upload keys differ), so a debug or locally built APK needs an uninstall before the Play build is installed (cloud data is kept; decided 2026-11-17). The Play internal track is the only install channel: CI no longer uploads a debug APK either (owner decision 7522837739 on #663; tasks M1-216, M1-217). Play account: a standard developer account now (7436548042, not waiting for #120); the 12-tester closed test and production stay deferred until a Play production release is planned. |
-| Review | Every change is a PR → CI gates → a separate Claude session with no authoring context reviews it against `REVIEW.md` → fix and re-review until only nits or deferred findings remain (max 4 rounds per batch, then one escalation reviewer decides fix, split or owner) → the orchestrator squash-merges every READY PR that is not owner-only; an owner-only PR waits for the owner's approval or the approver's record (`docs/ORCHESTRATION.md` §7.5) |
+| Review | Every change is a PR → CI gates → a separate Claude session with no authoring context reviews it against `REVIEW.md` → fix and re-review until only nits or deferred findings remain (max 4 rounds per batch, then one escalation reviewer decides fix, split or owner) → the orchestrator squash-merges every READY PR that is not owner-only; an owner-only PR waits for the approver's `batch approval:` record (the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1, §7.5) |
 | Repo | **Public** (unlimited free GitHub Actions minutes). No secrets in the repo; secrets live in GitHub secrets |
 
 [^gsi]: https://developer.android.com/identity/sign-in/legacy-gsi-migration
@@ -541,8 +541,8 @@ enforce the rules rather than goodwill.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
    * PreToolUse denies `git commit --no-verify`, `git push --force`, `git reset --hard`
      on shared branches, and pushes to `main`.
-   * PreToolUse denies agent edits to the process files: `CLAUDE.md`, `REVIEW.md`,
-     `agents/`, `.claude/`, `.githooks/`, `scripts/guards.sh`, `scripts/hooks/` and `.github/`, unless the session
+   * PreToolUse denies agent edits to the process files: every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py`
+     (listed in `docs/ORCHESTRATION.md` §7.1), unless the session
      was started for a `tooling` task (an environment flag set at spawn).
    * A context-% warning (section 9.3).
 4. **CI (GitHub Actions)**, required checks on `main`:
@@ -631,12 +631,12 @@ enforce the rules rather than goodwill.
    numbered per PR and never reset per batch), a severity (`blocker | major | minor | nit`), a file and line,
    and a status (`open | fixed | disputed | withdrawn | deferred`). This makes the round-over-round
    metrics in section 9.4 possible.
-4. The author (the same implementer session in every round) fixes everything above nit and every minor whose fix is about 30 changed lines or fewer,
+4. The author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context, `docs/ORCHESTRATION.md` §7.2) fixes everything above nit and every minor whose fix is about 30 changed lines or fewer,
    or marks it `disputed` with a reason, and pushes. Once no blocker or major is open, a larger or out-of-scope minor, and any nit,
    may be `deferred` to follow-up issues instead of another round.
 5. Each later round runs in a **new** reviewer session that gets the whole PR diff, the findings JSON of earlier rounds and `REVIEW.md`,
    and focuses on the commits since the last round: it re-checks open findings, reviews the new code and how the fixes interact with the old code.
-6. When only nits or deferred findings remain, the reviewer posts "ready (nits only)" and the orchestrator marks the PR READY. The orchestrator squash-merges it, or an owner-only PR waits for the owner or the approver's record (`docs/ORCHESTRATION.md` §7.5).
+6. When only nits or deferred findings remain, the reviewer posts "ready (nits only)" and the orchestrator marks the PR READY. The orchestrator squash-merges it, or an owner-only PR waits for the approver's `batch approval:` record (the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1, §7.5).
    If round 4 of a batch still has open findings above nit (deferred findings do not count), one escalation reviewer per PR decides
    fix, split or owner (`REVIEW.md`, Loop and cap); its ruling is final; only a finding above nit still open after a `fix` ruling's round 5 reaches you.
 
@@ -711,16 +711,16 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 
 | Role | Model / effort | Runs as | Gets | Produces |
 |---|---|---|---|---|
-| **Orchestrator** | Opus / medium | One long-lived session | `PLAN.md`, `docs/ORCHESTRATION.md`, the state issue, `WORKER-RESULT` blocks | Spawns sessions, updates the state issue, asks the owner for decisions and for batch approvals of owner-only merges (autonomy rules: `docs/ORCHESTRATION.md` §1.1); never commits |
+| **Orchestrator** | Opus / medium | One long-lived session | `PLAN.md`, `docs/ORCHESTRATION.md`, the state issue, `WORKER-RESULT` blocks | Spawns sessions, updates the state issue, asks the owner for decisions and, for the owner-retained list only, for batch approvals of owner-only merges (autonomy rules: `docs/ORCHESTRATION.md` §1.1); never commits |
 | **Planner** | Opus / high | Fresh session, once per milestone | `PLAN.md`, the milestone, the relevant code | `docs/milestones/Mx.md`: PR breakdown, acceptance tests per PR; the PR-sized tasks with dependencies in `docs/tasks.toml` |
-| **Implementer (Opus)** | Opus / high | Fresh session per PR, kept across its review rounds | Its PR's section of `Mx.md`, `CLAUDE.md` | Branch + PR; tests written first; `verify.sh` green. For the cases in the split below |
+| **Implementer (Opus)** | Opus / high | Fresh session per PR, across its review rounds until it hands off at about 30% (§9.3) | Its PR's section of `Mx.md`, `CLAUDE.md` | Branch + PR; tests written first; `verify.sh` green. For the cases in the split below |
 | **Implementer (Sonnet)** | Sonnet / medium (high for tooling) | Same | Same | Same. For every other task |
 | **Reviewer** | Opus / high (max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`) | Fresh session per review round | Diff, PR description, `REVIEW.md`, previous findings | Findings labeled `blocker / major / minor / nit`, with the file and line; never edits or pushes to the PR branch (`docs/ORCHESTRATION.md` §7.2) |
 | **Re-check reviewer** | Sonnet / medium | Fresh session for the re-check of a small fix-only or docs-only commit (the delta review) | The inputs of any delta review (whole PR diff, description, previous findings, `REVIEW.md`) | The same findings block, focused on the fixed findings (`docs/ORCHESTRATION.md` §7.2.3) |
 | **Second reviewer** | Opus / high | Fresh session in the same round, for the security-rules, sync-merge and release areas only | Diff, PR description, `REVIEW.md`; not the first reviewer's findings | Findings (`S<round>-<nn>`), merged with the reviewer's |
 | **Escalation reviewer** | Opus / max | Fresh session, once per PR after round 4 or on a dispute | The whole review thread | `fix`, `split` or `owner` (`REVIEW.md`, Loop and cap) |
 | **Design reviewer** | Opus / high | Fresh session per design-PR round, max 3 rounds | Design PR, review sheet, `design/tokens.json`, wireframes, rubric (`docs/reviews/README.md` §4) | Rubric scores and findings (`D<round>-<nn>`); one joint hand-off comment to the owner and the collaborator; never edits or pushes to the PR branch |
-| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1) | The READY PR list; `scripts/merge_ready.py`, `scripts/update-branch.sh` | Squash merges of READY PRs that are not owner-only (in the merge order of `docs/ORCHESTRATION.md` §7.5), and of owner-only PRs once the owner's approval is recorded on #15 (in the owner's batch order; 7007421567 D1, D3); settings outside git stay the owner's (`docs/ORCHESTRATION.md` §7.5) |
+| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1) | The READY PR list; `scripts/merge_ready.py`, `scripts/update-branch.sh` | Squash merges of READY PRs that are not owner-only (in the merge order of `docs/ORCHESTRATION.md` §7.5), and of owner-only PRs once the approver's `batch approval:` record is on the state issue (the owner's own for the owner-retained list; 7007421567 D1, D3; 7379631488 item 2); settings outside git stay the owner's (`docs/ORCHESTRATION.md` §7.5) |
 | **Explorer** (subagent) | Sonnet / medium | Subagent inside an implementer or reviewer | A narrow question | File paths and short excerpts, no dumps |
 | **CI triage** (subagent) | Sonnet / medium | Subagent inside an implementer | Failing job log | The failing test or rule and the minimal error |
 
@@ -760,16 +760,17 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 
 ### 9.3 Context limits and handoff
 
-* **One implementer session per PR, kept across its review rounds; a fresh reviewer session per round.**
+* **One implementer session holds a PR across its review rounds (a fresh implementer takes a fix round from `handoff/<branch>.md` when the running one is above 30%, `docs/ORCHESTRATION.md` §7.2); a fresh reviewer session per round.**
 * A status line shows the context % in every session.
-* At the **step boundary** (60% of a 1M window, 40% of a 200k one; hard stage 70% / 60%), the session finishes its current step, writes
+* An implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); the orchestrator at 400k tokens or 80% of its window (`docs/ORCHESTRATION.md` §5, `docs/DECISIONS.md` HO1).
+  At the hook's **step boundary** (60% of a 1M window, 40% of a 200k one; hard stage 70% / 60%), the backstop for every session, the session finishes its current step, writes
   `handoff/<branch>.md` from a template, commits it, and ends.
   The template covers: goal, what's done, what's next, decisions made, open
   findings, and commands to resume. The orchestrator starts a fresh session with
   that file as input. `/compact` is only a fallback, e.g. in the middle of a step
   that can't be split.
 * Handoff files are deleted in the PR's final commit. Because merges are squash-only, they never reach `main`'s history.
-* The orchestrator follows the same rule, but it never commits: its state lives in the state issue
+* The orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits: its state lives in the state issue
   and it hands over with the checklist in `docs/ORCHESTRATION.md` §5.
 * The threshold warning comes from tooling, not memory: a status-line script plus a
   hook that injects a reminder once at each threshold, and again once a compaction re-arms it (`scripts/hooks/context_guard.py`).

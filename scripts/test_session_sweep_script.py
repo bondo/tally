@@ -312,10 +312,78 @@ class WrapperTests(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertIn(path, err)
 
+    def test_a_list_page_may_have_a_trailing_line_after_the_closing_tag(self):  # M1-261
+        for after in ("More rows exist; pass after_id=session_z for the next page.", "More rows exist.\n\nnext: after_id=session_z"):
+            path = self.f.save(None, raw=wrap([row("session_a")], after=after))
+            self.assertEqual(run("ids", [path]), (0, "session_a\n", ""), after)
+
+    def test_a_trailing_line_never_makes_ids_read_more_than_the_page(self):  # M1-261
+        after = json.dumps([row("session_evil")])
+        path = self.f.save(None, raw=wrap([row("session_a")], after=after))
+        self.assertEqual(run("ids", [path]), (0, "session_a\n", ""))
+
+    def test_a_second_wrapper_after_a_list_page_is_still_an_error(self):  # M1-261
+        path = self.f.save(None, raw=wrap([row("session_a")], after=wrap([row("session_b")])))
+        code, out, err = run("ids", [path])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(path, err)
+
+    def test_a_list_page_with_a_wrong_closing_nonce_is_still_an_error(self):  # M1-261
+        path = self.f.save(None, raw=wrap([row("session_a")], close_nonce="other", after="More rows exist."))
+        code, out, err = run("ids", [path])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(path, err)
+
+    def test_a_get_session_reply_keeps_rejecting_trailing_text(self):  # M1-261
+        path = self.f.save(None, raw=wrap(reply("session_a"), after="More rows exist."))
+        code, out, err = run("lines", [path])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(path, err)
+
     def test_list_pages_are_unwrapped_by_ids_too(self):
         path = self.f.save(None, raw=wrap([row("session_a")]))
         code, out, _ = run("ids", [path])
         self.assertEqual((code, out), (0, "session_a\n"))
+
+
+def comment(sessions, rounds):
+    return "\n".join(["# metrics:session\nrow\n"] * sessions + ["# metrics:round\nrow\n"] * rounds)
+
+
+class ArchiveCheckTests(unittest.TestCase):
+    """M1-261: archive comment 7861076815 had 1 of 7 requested round blocks; the post is refused when a block is missing."""
+
+    def setUp(self):
+        self.f = Files()
+
+    def check(self, text, *args):
+        return run("check-archive", [self.f.save(None, raw=text), *args])
+
+    def test_all_requested_blocks_present_passes(self):
+        self.assertEqual(self.check(comment(3, 7), "--sessions", "3", "--rounds", "7"), (0, "", ""))
+
+    def test_a_missing_round_block_is_an_error_naming_the_counts(self):
+        code, out, err = self.check(comment(3, 1), "--sessions", "3", "--rounds", "7")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("1 of 7", err)
+        self.assertIn("round", err)
+
+    def test_a_missing_session_block_is_an_error(self):
+        code, out, err = self.check(comment(2, 7), "--sessions", "3", "--rounds", "7")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("2 of 3", err)
+
+    def test_zero_requested_rounds_with_no_round_blocks_passes_and_extra_blocks_fail(self):
+        self.assertEqual(self.check(comment(2, 0), "--sessions", "2", "--rounds", "0")[0], 0)
+        self.assertEqual(self.check(comment(2, 1), "--sessions", "2", "--rounds", "0")[0], 1)
+
+    def test_missing_counts_a_bad_count_and_a_missing_file_are_errors(self):
+        self.assertNotEqual(self.check(comment(1, 1))[0], 0)
+        self.assertNotEqual(self.check(comment(1, 1), "--sessions", "x", "--rounds", "1")[0], 0)
+        self.assertNotEqual(self.check(comment(1, 1), "--sessions", "-1", "--rounds", "1")[0], 0)
+        code, out, err = run("check-archive", ["/nonexistent/c.md", "--sessions", "1", "--rounds", "0"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("/nonexistent/c.md", err)
 
 
 class CommandLineTests(unittest.TestCase):

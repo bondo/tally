@@ -34,7 +34,11 @@ class PasswordAnswerTest {
                 invalid("ERROR_INVALID_EMAIL") to PasswordAnswer.InvalidEmail,
                 invalid("ERROR_INVALID_CREDENTIAL") to PasswordAnswer.Refused,
                 invalid("ERROR_WRONG_PASSWORD") to PasswordAnswer.Refused,
-                FirebaseAuthInvalidUserException("ERROR_USER_DISABLED", "disabled") to PasswordAnswer.Refused,
+                FirebaseAuthInvalidUserException(
+                    "ERROR_USER_DISABLED",
+                    "disabled",
+                ) to PasswordAnswer.AccountUnavailable,
+                FirebaseAuthInvalidUserException("ERROR_USER_NOT_FOUND", "gone") to PasswordAnswer.AccountUnavailable,
                 auth("ERROR_OPERATION_NOT_ALLOWED") to PasswordAnswer.Failed,
                 FirebaseException("internal") to PasswordAnswer.Failed,
             )

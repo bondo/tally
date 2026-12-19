@@ -149,6 +149,23 @@ class ReviewRound1Tests(unittest.TestCase):
         self.assertRegex(text, r"still saved unchanged.{0,80}because `session_sweep.py` and `agent_metrics.py session-row` unwrap")
         self.assertIn("never strip", text)
 
+    def test_261_the_list_note_is_saved_and_the_archive_check_runs_before_the_post(self):
+        text = " ".join(read(SWEEP).split())
+        self.assertIn("`More rows exist...`", text)
+        step4 = text.partition("4. Put the printed")[2].partition("5. Only after")[0]
+        self.assertIn("session_sweep.py check-archive <file> --sessions N --rounds M", step4)
+        self.assertRegex(step4, r"exits 1, post nothing, archive nothing")
+        self.assertLess(step4.index("check-archive"), step4.index("gh api"))
+
+    def test_261_r1_01_steps_3_and_4_agree_on_a_failed_or_skipped_round(self):
+        text = " ".join(read(SWEEP).split())
+        step3 = text.partition("3. For an archived reviewer")[2].partition("4. Put the printed")[0]
+        step4 = text.partition("4. Put the printed")[2].partition("5. Only after")[0]
+        self.assertNotIn("leave the block out", step3)
+        self.assertNotIn("the session row is still posted", step3)
+        self.assertIn("step 4 then refuses the post", step3)
+        self.assertRegex(step4, r"skipped in step 1 or 2.{0,80}(left out of|not counted in) M")
+
     def test_r1_07_the_bucket_prefix_to_strip_is_the_real_one(self):
         self.assertIn("`SESSION_STATUS_BUCKET_`", read(SWEEP))
 

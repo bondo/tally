@@ -7,6 +7,9 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
+import dk.bjarkebjarke.tally.data.shape.UserPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
@@ -49,8 +52,12 @@ internal class FirestoreDeleteHousehold(
     ): Deletion? =
         deletionRefusal(householdForWrite(session, names, householdId), uid) ?: try {
             val db = session.firestore()
-            val soft = mapOf("deleted" to true, "name" to "", "createdBy" to null)
-            started { db.document("$HOUSEHOLDS/$householdId").update(soft) }.await()
+            started {
+                db
+                    .document(
+                        "$HOUSEHOLDS/$householdId",
+                    ).update(HouseholdPayloads.tombstone().toFirestore())
+            }.await()
             Deletion.Deleted
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Deletion.Failed
@@ -68,7 +75,7 @@ internal class FirestoreDeleteHousehold(
             val db = session.firestore()
             cleanUpTombstone(db, householdId)
             unshareListsOf(db, uid, householdId)
-            started { db.document("users/$uid").update(HOUSEHOLD_ID, null) }.await()
+            started { db.document("users/$uid").update(UserPayloads.userHousehold(null).toFirestore()) }.await()
             true
         } catch (expected: FirebaseFirestoreException) {
             false

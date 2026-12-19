@@ -14,14 +14,14 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
 // trace: M2-20.2
-// trace: M2-79
+// trace: M2-79.1
 
 private val anyNoted: Arb<Pair<String, ItemChange>> =
     Arb.bind(Arb.element("l1", "l2"), Arb.element("a", "b", "c"), Arb.int(0..3), Arb.boolean()) { list, id, kind, b ->
         list to
             when (kind) {
                 0 -> ItemChange.SetHave(id, b)
-                1 -> ItemChange.Edit(id)
+                1 -> ItemChange.Edit(id, if (b) ItemField.entries.toSet() else setOf(ItemField.Name))
                 2 -> ItemChange.Delete(id)
                 else -> ItemChange.Create(id, b)
             }
@@ -59,6 +59,27 @@ class DeniedWritesTest :
                             .lastOrNull { it.first == list && it.second.itemId == change.itemId }
                             ?.second
                     withClue("$i of $noted") { record.later(list, change.itemId, numbers[i]) shouldBe expected }
+                }
+            }
+        }
+
+        // M2-79.1, property: after a noted change, whether its item was ticked, which fields were edited and whether it
+        // was deleted by the changes noted after it, with the last of them.
+        test("the changes after a noted change are those of its item noted after it") {
+            checkAll(Arb.list(anyNoted, 1..20)) { noted ->
+                val record = ChangeRecord()
+                val numbers = noted.map { (list, change) -> record.note(list, change) }
+                noted.forEachIndexed { i, (list, change) ->
+                    val after = noted.drop(i + 1).filter { it.first == list && it.second.itemId == change.itemId }
+                    val changes = after.map { it.second }
+                    val expected =
+                        LaterChanges(
+                            changes.lastOrNull(),
+                            changes.any { it is ItemChange.SetHave },
+                            changes.filterIsInstance<ItemChange.Edit>().flatMap { it.fields }.toSet(),
+                            changes.any { it is ItemChange.Delete },
+                        )
+                    withClue("$i of $noted") { record.after(list, change.itemId, numbers[i]) shouldBe expected }
                 }
             }
         }

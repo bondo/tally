@@ -6,7 +6,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
@@ -14,6 +13,8 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -21,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -113,19 +115,7 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        val fields =
-            mapOf(
-                "kind" to kind.name,
-                "name" to ListValidation.normalizedListName(name),
-                CREATED_BY to uid,
-                SHARED_WITH to null,
-                "schemaVersion" to SCHEMA_VERSION,
-                "createdAt" to FieldValue.serverTimestamp(),
-                UPDATED_AT to FieldValue.serverTimestamp(),
-                "itemCount" to 0,
-                "haveCount" to 0,
-            )
-        document.set(fields)
+        document.set(ListPayloads.list(kind.name, name, uid, ListSchema.KNOWN_VERSION).toFirestore())
         return ListCreation.Created(document.id)
     }
 
@@ -145,12 +135,7 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                val changes =
-                    mapOf(
-                        "name" to ListValidation.normalizedListName(name),
-                        UPDATED_AT to FieldValue.serverTimestamp(),
-                    )
-                document.update(changes)
+                document.update(ListPayloads.listName(name).toFirestore())
                 ListRename.Renamed
             }
         }
@@ -178,9 +163,7 @@ class FirestoreLists internal constructor(
                 own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
             } else {
                 started {
-                    read.reference.update(
-                        mapOf(SHARED_WITH to to, UPDATED_AT to FieldValue.serverTimestamp()),
-                    )
+                    read.reference.update(ListPayloads.sharedWith(to).toFirestore())
                 }.await()
                 ListSharing.Done
             }
@@ -204,7 +187,7 @@ class FirestoreLists internal constructor(
     private fun flag(document: DocumentReference): Task<*>? =
         try {
             // not a suspend function, so the IllegalStateException is never a CancellationException
-            document.update(mapOf(ListDeletePass.DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
+            document.update(ListPayloads.deleting().toFirestore())
         } catch (expected: IllegalStateException) {
             null
         }
@@ -225,8 +208,6 @@ class FirestoreLists internal constructor(
         const val LISTS = "lists"
         const val CREATED_BY = "createdBy"
         const val SHARED_WITH = "sharedWith"
-        const val UPDATED_AT = "updatedAt"
-        const val SCHEMA_VERSION = 1
         const val OWN = "overview.own"
         const val SHARED = "overview.shared"
     }

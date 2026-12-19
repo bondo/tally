@@ -2,12 +2,14 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.key
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
 import dk.bjarkebjarke.tally.domain.list.ChangeRecord
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
@@ -18,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemBatch
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
+import dk.bjarkebjarke.tally.domain.list.LaterChanges
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
@@ -94,20 +97,16 @@ internal class ItemCommits(
     private fun queue(sent: Sent) {
         val batch = sent.batch
         val ref = session.items(sent.listId).document(batch.change.itemId)
-        val stamped = sent.fields + stamp(sent.uid)
+        val stamped = sent.fields + ItemPayloads.stamp(sent.uid)
         val db = session.firestore()
         val write = db.batch()
         when (batch.write) {
-            ItemWrite.Create -> write.set(ref, stamped)
-            ItemWrite.Update -> write.update(ref, stamped)
+            ItemWrite.Create -> write.set(ref, stamped.toFirestore())
+            ItemWrite.Update -> write.update(ref, stamped.toFirestore())
             ItemWrite.Delete -> write.delete(ref)
         }
         batch.countedItem?.let { counted ->
-            val counts =
-                listOf(ITEM_COUNT to batch.itemCountDelta, "haveCount" to batch.haveCountDelta)
-                    .filter { it.second != 0 }
-                    .associate { (key, delta) -> key to FieldValue.increment(delta.toLong()) }
-            write.update(session.list(sent.listId), counts + mapOf("countedItem" to counted, UPDATED_AT to NOW))
+            write.update(session.list(sent.listId), ItemPayloads.counts(batch, counted).toFirestore())
         }
         val commit = write.commit()
         val gate = seams.gate?.invoke(batch)
@@ -178,7 +177,8 @@ internal class ItemCommits(
         quiet: Boolean,
     ): DeniedWrite {
         val itemId = sent.batch.change.itemId
-        val kind = CountedWrites.classify(sent.batch, server, record.later(sent.listId, itemId, sent.number))
+        val later = record.after(sent.listId, itemId, sent.number)
+        val kind = CountedWrites.classify(sent.batch, server, later)
         val resent =
             when (CountedWrites.after(kind, sent.sends)) {
                 AfterDenial.Drop -> {
@@ -191,7 +191,7 @@ internal class ItemCommits(
                 }
 
                 AfterDenial.Resend -> {
-                    (server as? ServerView.Readable)?.let { resend(sent, it.have) } ?: false
+                    (server as? ServerView.Readable)?.let { resend(sent, it.have, later) } ?: false
                 }
             }
         when {
@@ -204,16 +204,24 @@ internal class ItemCommits(
 
     /**
      * [sent] planned again on [have], the server's item (null: not there), and queued under its change's number; not
-     * when the server holds it already. A create names no adder but the caller ([UndoAdder.resent]). Whether it was
+     * when the server holds it already. A create names no adder but the caller ([UndoAdder.resent]); an edit only the
+     * fields this client did not edit again since ([later], [CountedWrites.unrestated]; M2-79.1). Whether it was
      * queued.
      */
     private fun resend(
         sent: Sent,
         have: Boolean?,
+        later: LaterChanges,
     ): Boolean {
-        val again = CountedWrites.batch(sent.batch.change, have) ?: return false
+        val again = CountedWrites.batch(CountedWrites.unrestated(sent.batch.change, later), have) ?: return false
         val adder = UndoAdder.resent(sent.fields[CREATED_BY] as? String, sent.uid)
-        val fields = if (again.write == ItemWrite.Create) sent.fields + (CREATED_BY to adder) else sent.fields
+        val keys = (again.change as? ItemChange.Edit)?.fields?.map { it.key }
+        val fields =
+            when {
+                again.write == ItemWrite.Create -> sent.fields + (CREATED_BY to adder)
+                keys != null -> sent.fields.filterKeys { it in keys }
+                else -> sent.fields
+            }
         return queued { queue(sent.copy(batch = again, fields = fields, sends = sent.sends + 1)) }
     }
 

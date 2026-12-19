@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.security.SecureRandom
 import java.util.Date
 
 /**
@@ -32,6 +33,7 @@ class InviteCapEmulatorTest {
 
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
+    // trace: M2-76
     @Test
     fun twentyInvitesFillTheWindowTheTwentyFirstIsRefusedAndANewWindowOpensOnceItHasEnded() =
         fixture {
@@ -50,6 +52,7 @@ class InviteCapEmulatorTest {
             assertEquals(listOf(1L, Invites.countedInvite(next)), window(home))
         }
 
+    // trace: M2-76
     @Test
     fun aWrongGuessOfTheWindowIsTriedOnceMoreWithTheOtherShape() =
         fixture {
@@ -70,6 +73,21 @@ class InviteCapEmulatorTest {
             val behind = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() - 2 * SKEW_MS }
             val opened = checkNotNull(behind.inviteCode(home)) // +1 guessed, denied, then a new window
             assertEquals(listOf(1L, Invites.countedInvite(opened)), window(home))
+        }
+
+    @Test
+    fun theWireSaysWhetherTheServerHoldsAnInviteWhichIsHowALostAnswerIsTold() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val made = checkNotNull(households.inviteCode(home))
+            val wire = FirestoreInviteWire(session)
+            assertEquals(true, wire.written(made))
+            val never = Invites.newCode(home, SecureRandom())
+            assertEquals(false, wire.written(never))
+            // a batch the rules refuse is a denial, not a failure that may have been written
+            assertEquals(Committed.Denied, wire.commit(home, never, emptyMap(), true))
+            assertEquals(false, wire.written(never))
         }
 
     private suspend fun HouseholdsEmulatorFixture.window(householdId: String) =

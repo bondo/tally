@@ -131,7 +131,29 @@ def _graph(m, by_id, home):
     return lines + edges + [f"    {d}" for d in CLASS_DEFS]
 
 
-def render_page(model, repo=None):
+def _table(head, rows):
+    return ["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *["| " + " | ".join(str(c) for c in r) + " |" for r in rows], ""]
+
+
+def _coverage(cov, model):
+    """The Test coverage section: the donut picture and the same numbers as tables (its text alternative)."""
+    titles = {m["id"]: m["title"] for m in model["milestones"]}
+    alt = "Test coverage donuts: acceptance lines per milestone, done rows per risk class, system-level coverage"
+    out = ["", "## Test coverage", "", f"![{alt}](status-tests.svg)", ""]
+    out += ["### Acceptance lines by milestone", ""]
+    out += _table(["Milestone", "Traced", "Charter-only", "Untraced", "Name"],
+                  [(cell(k, 16), v["traced"], v["charter_only"], v["untraced"], cell(titles.get(k, ""), 60)) for k, v in cov["milestones"].items()])
+    out += ["### Done rows by risk class", ""]
+    out += _table(["Class", "Covered", "Not covered"], [(f"Class {k}", v["covered"], v["not_covered"]) for k, v in cov["classes"].items()])
+    out += [f"Apart, in no slice: {len(cov['unclassed'])} done rows without a class, {len(cov['docs_only'])} docs-only rows.", ""]
+    out += ["### System level", ""]
+    out += _table(["Story area", "System test", "Stories"], [(cell(k, 16), "yes" if v["system"] else "no", v["stories"]) for k, v in cov["areas"].items()])
+    st = cov["stories"]
+    out += _table(["Stories", "System level", "Only below", "Untraced"], [("Stories", len(st["system"]), len(st["below"]), len(st["untraced"]))])
+    return out[:-1]
+
+
+def render_page(model, repo=None, coverage=None):
     if repo is not None and not (isinstance(repo, str) and REPO.fullmatch(repo) and ".." not in repo):
         raise PageError("repo must look like OWNER/NAME")
     by_id = {t["id"]: t for m in model["milestones"] for t in m["tasks"]}
@@ -170,6 +192,8 @@ def render_page(model, repo=None):
                 *_graph(m, by_id, home),
                 "```",
             ]
+    if coverage is not None:
+        out += _coverage(coverage, model)
     out += ["", "## Blockers", ""]
     if not model["all_blockers"]:
         out.append("No blockers.")

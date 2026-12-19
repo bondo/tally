@@ -86,6 +86,11 @@ private object SignedOutStart : HouseholdStart {
         householdId: String,
     ) = false
 
+    override suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ) = false
+
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,

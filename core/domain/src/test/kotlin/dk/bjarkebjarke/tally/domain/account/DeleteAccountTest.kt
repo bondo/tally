@@ -116,6 +116,11 @@ private class Server(
         householdId: String,
     ) = write("deleteOwnMember", deleted) { members -= uid }
 
+    override suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ) = write("deleteInvites", deleted && owner != uid)
+
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
@@ -216,7 +221,7 @@ private val scenarios: Map<String, Pair<() -> Server, List<String>>> =
         "the own tombstone" to
             ({ Server(owner = ME, deleted = true) } to listOf("cleanUp", "unshare", "clearHouseholdId")),
         "another's tombstone" to
-            ({ Server(deleted = true) } to listOf("unshare", "deleteOwnMember", "clearHouseholdId")),
+            ({ Server(deleted = true) } to listOf("unshare", "deleteInvites", "deleteOwnMember", "clearHouseholdId")),
     )
 
 /** One phone over [server]; its fakes and the server share the server's steps. A restart keeps the [marker]. */
@@ -300,6 +305,33 @@ class DeleteAccountTest :
                 closed.delete(RecentSignIn.Google) shouldBe nothingWritten(DeleteAccountResult.Cancelled)
                 closed.steps shouldBe listOf("idToken")
                 listOf(offline, signedOut, wrong, coded, closed).forEach { it.marker.saved shouldBe null }
+            }
+        }
+
+        test("AUTH-04.4, AUTH-09.3: after the code the deletion runs from the marker on, with no sign-in again") {
+            runTest {
+                scenarios.forEach { (name, start) ->
+                    val phone = DeletingPhone(start.first(), backgroundScope)
+                    withClue(name) {
+                        phone.delete.afterCode() shouldBe DELETED
+                        phone.steps shouldBe listOf("saveMarker") + start.second + GONE + SIGNED_OUT
+                    }
+                }
+            }
+        }
+
+        test("AUTH-04.4: after the code, offline, signed out or transfer first writes nothing and keeps no marker") {
+            runTest {
+                val offline = DeletingPhone(Server(), backgroundScope, online = false)
+                offline.delete.afterCode() shouldBe nothingWritten(DeleteAccountResult.NeedsConnection)
+                val signedOut = DeletingPhone(Server().apply { authUser = false }, backgroundScope)
+                signedOut.delete.afterCode() shouldBe nothingWritten(Failed)
+                val owner = DeletingPhone(Server(owner = ME), backgroundScope)
+                owner.delete.afterCode() shouldBe nothingWritten(DeleteAccountResult.TransferFirst)
+                owner.steps shouldBe listOf("saveMarker", "deleteMarker")
+                listOf(offline, signedOut, owner).forEach { it.marker.saved shouldBe null }
+                offline.steps shouldBe emptyList()
+                signedOut.steps shouldBe emptyList()
             }
         }
 
