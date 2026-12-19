@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2572" viewBox="0 0 880 2572" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 324/331; M2 Inventory lists 156/181; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 20/27; MO Owner backlog 17/29), 12 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2572" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2572" viewBox="0 0 880 2572" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 324/331; M2 Inventory lists 156/181; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 20/27; MO Owner backlog 17/29), 13 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2572" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-19 12:51 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-19 14:28 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 132. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -46,8 +46,8 @@
 <text x="60" y="512" class="muted">parked</text>
 <text x="180" y="512" class="fg h">M1-138</text>
 <text x="262" y="512" class="fg">Java API level check: also look up classes named only in annotations on record…</text>
-<circle cx="44" cy="528" r="4.5" class="ok mk-ready"/>
-<text x="60" y="532" class="ok">ready</text>
+<polygon points="39,532 49,532 44,523" class="info mk-progress"/>
+<text x="60" y="532" class="info">in progress #1125</text>
 <text x="180" y="532" class="fg h">M1-262</text>
 <text x="262" y="532" class="fg">Tooling: session_sweep.py plan and post: the sweep&apos;s archive list, flags, co…</text>
 <rect x="39" y="547" width="10" height="3" class="muted mk-parked"/>
@@ -80,8 +80,8 @@
 <text x="180" y="756" class="fg h">M2-23</text>
 <text x="262" y="756" class="fg">Data: list part of Remove member, at removal and at the owner&apos;s start (#57…</text>
 <text x="262" y="770" class="muted s">waits on M2-44</text>
-<circle cx="44" cy="786" r="4.5" class="ok mk-ready"/>
-<text x="60" y="790" class="ok">ready</text>
+<polygon points="39,790 49,790 44,781" class="info mk-progress"/>
+<text x="60" y="790" class="info">in progress #1118</text>
 <text x="180" y="790" class="fg h">M2-59</text>
 <text x="262" y="790" class="fg">Device coverage 5: a JVM check that every screen of the app is opened by at le…</text>
 <rect x="40" y="802" width="8" height="8" class="warn mk-blocked"/>
@@ -94,8 +94,8 @@
 <text x="180" y="844" class="fg h">M2-63</text>
 <text x="262" y="844" class="fg">2,000 items 2: frame-time budget for scrolling the 2,000-item list, measur…</text>
 <text x="262" y="858" class="muted s">waits on M2-44</text>
-<circle cx="44" cy="874" r="4.5" class="ok mk-ready"/>
-<text x="60" y="878" class="ok">ready</text>
+<polygon points="39,878 49,878 44,869" class="info mk-progress"/>
+<text x="60" y="878" class="info">in progress #1122</text>
 <text x="180" y="878" class="fg h">M2-43.2</text>
 <text x="262" y="878" class="fg">Startup measurement 3d: netem on the runner&apos;s loopback as the last fallback …</text>
 <rect x="40" y="890" width="8" height="8" class="warn mk-blocked"/>
@@ -156,20 +156,20 @@
 <text x="60" y="1484" class="ok">ready</text>
 <text x="180" y="1484" class="fg h">M6-05.1.…</text>
 <text x="262" y="1484" class="fg">ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (…</text>
-<circle cx="44" cy="1500" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1504" class="ok">ready</text>
+<polygon points="39,1504 49,1504 44,1495" class="info mk-progress"/>
+<text x="60" y="1504" class="info">in progress #1121</text>
 <text x="180" y="1504" class="fg h">M6-05.1.…</text>
 <text x="262" y="1504" class="fg">ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issu…</text>
 <rect x="39" y="1519" width="10" height="3" class="muted mk-parked"/>
 <text x="60" y="1524" class="muted">parked</text>
 <text x="180" y="1524" class="fg h">M6-05.1.…</text>
 <text x="262" y="1524" class="fg">ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflo…</text>
-<circle cx="44" cy="1540" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1544" class="ok">ready</text>
+<polygon points="39,1544 49,1544 44,1535" class="info mk-progress"/>
+<text x="60" y="1544" class="info">in progress #1119</text>
 <text x="180" y="1544" class="fg h">M6-05.1.…</text>
 <text x="262" y="1544" class="fg">mypy --strict, step 2f: the next six modules, one per-module section each (i…</text>
-<circle cx="44" cy="1560" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1564" class="ok">ready</text>
+<polygon points="39,1564 49,1564 44,1555" class="info mk-progress"/>
+<text x="60" y="1564" class="info">in progress #1123</text>
 <text x="180" y="1564" class="fg h">M6-05.1.…</text>
 <text x="262" y="1564" class="fg">mypy --strict: test_pit_task.py</text>
 <rect x="40" y="1576" width="8" height="8" class="warn mk-blocked"/>
@@ -264,7 +264,7 @@
 <text x="24" y="2236" class="fg h">#935</text>
 <text x="80" y="2236" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
 <text x="856" y="2236" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2258" class="muted">+4 more</text>
+<text x="24" y="2258" class="muted">+5 more</text>
 <text x="24" y="2292" class="fg h">BLOCKERS</text>
 <text x="856" y="2292" class="muted s" text-anchor="end">11 open</text>
 <line x1="24" y1="2300" x2="856" y2="2300" class="rule"/>
@@ -304,8 +304,8 @@
 <text x="120" y="2500" class="fg h">#1056</text>
 <text x="190" y="2500" class="fg">M2-79.1: a queued write the live rules reject is resent o…</text>
 <text x="24" y="2522" class="info">PR to merge</text>
-<text x="120" y="2522" class="fg h">#1110</text>
-<text x="190" y="2522" class="fg">M1-265: spawn_msg recheck and fixround messages and a r…</text>
+<text x="120" y="2522" class="fg h">#1109</text>
+<text x="190" y="2522" class="fg">M1-260: review round 1 reports the counted PR size</text>
 <text x="24" y="2544" class="warn">task</text>
 <text x="120" y="2544" class="fg h">M1-FU</text>
 <text x="190" y="2544" class="fg">waits on M1-143.1, M1-36.1, M1-262 +1</text>

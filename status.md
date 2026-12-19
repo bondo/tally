@@ -383,7 +383,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
 | M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
 | M1-252 | Tooling&#58; guard hardening&#58; protect ~/.claude, config.worktree, extensions.* and core.hooksPath; den… | done | none | implementer |  |
-| M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags, comment and state edi… | ready | M1-261 | implementer |  |
+| M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags, comment and state edi… | in progress | M1-261 | implementer | [#1125](https://github.com/bondo/tally/issues/1125) |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
@@ -461,7 +461,7 @@ flowchart LR
     n1["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (in progress)"]:::progress
     n2["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n3["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n4["M1-262 Tooling: session_sweep.py plan and pos… (ready)"]:::ready
+    n4["M1-262 Tooling: session_sweep.py plan and pos… (in progress)"]:::progress
     n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n6["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
     n0 --> n2
@@ -574,7 +574,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-57 | Device coverage 3&#58; list screens beyond the journey on the emulator (rename, delete, remove with… | done | M2-52, M2-30.3, M2-33, M2-35 | implementer |  |
 | M2-57.1 | Find why a second item added to one list hangs on the add sheet's Done in the ui job (found by M… | done | M2-57 | implementer |  |
 | M2-58 | Device coverage 4&#58; export lists to JSON and CSV on the emulator | done | M2-52, M2-28 | implementer |  |
-| M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | ready | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer |  |
+| M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | in progress | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer | [#1118](https://github.com/bondo/tally/issues/1118) |
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | done | none | implementer |  |
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | blocked | M2-44 | implementer |  |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | done | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
@@ -591,7 +591,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.4 | Startup measurement 3c-2&#58; set P-RTT with the emulator delay, and the delay check | done | M2-43.1 | implementer |  |
 | M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | done | M2-43.4 | implementer |  |
 | M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | done | M2-43.4 | implementer |  |
-| M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | ready | M2-43.5 | implementer |  |
+| M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | in progress | M2-43.5 | implementer | [#1122](https://github.com/bondo/tally/issues/1122) |
 | M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | blocked | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
@@ -615,14 +615,14 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.4 | Compat 1, part 2b&#58; the write-shape catalog and compat-1 for users and households | done | M2-76.3 | implementer |  |
 | M2-76.5 | Compat 1, part 2c&#58; member removal, ownership transfer, household delete and cleanup write sha… | done | M2-76.4 | implementer |  |
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
-| M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | ready | M2-76 | implementer |  |
+| M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | in progress | M2-76 | implementer | [#1124](https://github.com/bondo/tally/issues/1124) |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | ready | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
-| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | ready | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4 | implementer |  |
+| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | in progress | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4 | implementer | [#1120](https://github.com/bondo/tally/issues/1120) |
 | M2-49.3.1 | Second factor domain&#58; SecondFactorRequired, SecondFactorResolver, SecondFactor.submit | done | M2-49.2 | implementer |  |
 | M2-49.3.2 | Second factor at sign-in&#58; Firebase resolver and PasswordSignInResult.SecondFactorNeeded | done | M2-49.3.1 | implementer |  |
 | M2-49.3.3 | Second factor at re-auth and the code screen's view model (wireframe 31) | done | M2-49.3.2, M1-32.1 | implementer |  |
@@ -677,21 +677,21 @@ flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
     n2["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
-    n3["M2-59 Device coverage 5: a JVM check that ev… (ready)"]:::ready
+    n3["M2-59 Device coverage 5: a JVM check that ev… (in progress)"]:::progress
     n4["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n5["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n6["M2-43.2 Startup measurement 3d: netem on the… (ready)"]:::ready
+    n6["M2-43.2 Startup measurement 3d: netem on the… (in progress)"]:::progress
     n7["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
     n8["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
     n9["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n10["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n11["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n12["M2-77 Compat 2: every supported write-shape… (ready)"]:::ready
+    n12["M2-77 Compat 2: every supported write-shape… (in progress)"]:::progress
     n13["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
     n14["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
     n15["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
     n16["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n17["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
+    n17["M2-49.3 Second factor at sign-in and at re-auth… (in progress)"]:::progress
     n18["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
     n19["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
     n20["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
@@ -820,7 +820,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | ruff format, chunk 5&#58; the next-smallest unformatted files in scripts (issue 40; about 359 change… | done | M6-05.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | in progress | M6-05.1.1.1.1.1.1 | implementer | [#1100](https://github.com/bondo/tally/issues/1100) |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | ready | M6-05.1.1 | implementer |  |
-| M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | ready | M6-05.1.1 | implementer |  |
+| M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | in progress | M6-05.1.1 | implementer | [#1121](https://github.com/bondo/tally/issues/1121) |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
@@ -829,9 +829,9 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.1 | mypy --strict, step 2c&#58; the next six modules, one per-module section each (issue 40; about 130 e… | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.1.1 | mypy --strict, step 2d&#58; the next six modules, one per-module section each (issue 40; about 45 er… | done | M6-05.1.2.2.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2e&#58; the next six modules, one per-module section each (issue 40; about 132 e… | done | M6-05.1.2.2.1.1 | implementer |  |
-| M6-05.1.2.2.1.… | mypy --strict, step 2f&#58; the next six modules, one per-module section each (issue 40; about 167 e… | ready | M6-05.1.2.2.1.1.1 | implementer |  |
+| M6-05.1.2.2.1.… | mypy --strict, step 2f&#58; the next six modules, one per-module section each (issue 40; about 167 e… | in progress | M6-05.1.2.2.1.1.1 | implementer | [#1119](https://github.com/bondo/tally/issues/1119) |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
-| M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | ready | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
+| M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | in progress | M6-05.1.2.2, M6-05.1.2.2.2 | implementer | [#1123](https://github.com/bondo/tally/issues/1123) |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
@@ -844,10 +844,10 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1 ruff format, chunk 6: the smallest st… (in progress)"]:::progress
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
-    n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
+    n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (in progress)"]:::progress
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n4["M6-05.1.2.2.1.1.1.1 mypy --strict, step 2f: the next six … (ready)"]:::ready
-    n5["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (ready)"]:::ready
+    n4["M6-05.1.2.2.1.1.1.1 mypy --strict, step 2f: the next six … (in progress)"]:::progress
+    n5["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (in progress)"]:::progress
     n6["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n6
     n1 --> n6
@@ -984,5 +984,5 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1056](https://github.com/bondo/tally/issues/1056): M2-79.1&#58; a queued write the live rules reject is resent once, dropped and told of
-- **PR to merge** [#1110](https://github.com/bondo/tally/issues/1110): M1-265&#58; spawn_msg recheck and fixround messages and a reviewer --profile
+- **PR to merge** [#1109](https://github.com/bondo/tally/issues/1109): M1-260&#58; review round 1 reports the counted PR size
 - **task** M1-FU: waits on M1-143.1, M1-36.1, M1-262 +1
