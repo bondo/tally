@@ -280,7 +280,7 @@ def post_main(args, run):
         repo = spec.get("repo") or repo_slug.resolve(owner="bondo")
     except repo_slug.RepoSlugError as e:
         raise SweepError(f"repo: {e}; give repo in the spec") from e
-    lines, rows, rounds, notes, failures = [], [], [], {}, []
+    lines, rows, rounds, notes, failures, want = [], [], [], {}, [], 0
     for s in spec["sessions"]:
         sid = s["id"]
         if line_of(replies[sid])[0] == "working":
@@ -293,14 +293,14 @@ def post_main(args, run):
         rows.append((sid, out))
         notes[sid] = [x.strip() for x in err.splitlines() if x.strip()]
         if "round" in s:
+            want += 1
             code, out, err = run(script("round_rows.py", "--pr", str(s["pr"]), "--batch", str(s["batch"]), "--round", str(s["round"])))
             if code == 0:
                 rounds.append(out)
             else:
                 failures.append(f"{sid} | round rows: {message(err)}")
     comment = "\n".join([out for _, out in rows] + rounds)
-    problems = failures + (block_problems(comment, "comment", len(rows), sum("round" in s for s in spec["sessions"] if s["id"] in dict(rows)))
-                           if rows else [])
+    problems = failures + block_problems(comment, "comment", len(rows), want)
     if problems:
         raise SweepError("\n".join(problems))
     report = "".join(f"{line}\n" for line in lines)
