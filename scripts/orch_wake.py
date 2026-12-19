@@ -316,8 +316,10 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     )
     # 7.6 item 2(c): a label is recorded on the state issue current then, so a rotation must not hide it (merge_ready.py reads approvals alike)
     issues = [merge_ready.STATE_ISSUE, *([merge_ready.PREVIOUS_STATE_ISSUE] if merge_ready.PREVIOUS_STATE_ISSUE else [])]
-    save("state-comments.json", [c for number in issues
-                                 for c in _listed(run, f"repos/{slug}/issues/{number}/comments", get(f"repos/{slug}/issues/{number}").get("comments"))])  # #949: counted
+    state = []
+    for number in issues:  # #949: each issue's comments counted against its own comments field
+        state += _listed(run, f"repos/{slug}/issues/{number}/comments", get(f"repos/{slug}/issues/{number}").get("comments"))
+    save("state-comments.json", state)
     prs = [get(f"repos/{slug}/pulls/{n}") for n in numbers]
     save("open-prs.json", prs)
     checks, commits, branches = {}, {}, {}

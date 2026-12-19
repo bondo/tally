@@ -1,6 +1,7 @@
 """Tests for scripts/orch_wake.py (M1-156). Run: python3 -I scripts/test_orch_wake.py"""
 
 import io
+import itertools
 import json
 import re
 import subprocess
@@ -614,7 +615,8 @@ class SearchGh(FakeGh):
         item = lambda n: {"number": n, "pull_request": {"merged_at": "2026-01-01T00:00:00Z"}}  # noqa: E731  # justified: a tiny local builder
         if "--paginate" not in line:
             per = int(re.search(r"per_page=(\d+)", line).group(1))
-            return subprocess.CompletedProcess(argv, 0, json.dumps({"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[:per]]}), "")
+            probe = {"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[:per]]}
+            return subprocess.CompletedProcess(argv, 0, json.dumps(probe), "")
         if len(hits) > 1000:
             return subprocess.CompletedProcess(argv, 1, "", "gh: Only the first 1000 search results are available (HTTP 422)")
         pages = [{"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[i:i + 100]]} for i in range(0, max(len(hits), 1), 100)]
@@ -734,7 +736,7 @@ class OnlineFetchTests(unittest.TestCase):
         paged = [c for c in gh.calls if "--paginate" in c and any("merged:" in a for a in c)]
         self.assertGreaterEqual(len(paged), 3)
         windows = sorted(re.search(r"merged:(\S+)\.\.(\S+)", " ".join(c)).groups() for c in paged)
-        for (_, hi), (lo, _) in zip(windows, windows[1:]):
+        for (_, hi), (lo, _) in itertools.pairwise(windows):
             self.assertLess(hi, lo)  # disjoint, so no PR is read twice
 
     def test_one_day_with_more_than_the_cap_fails_closed(self):

@@ -40,7 +40,8 @@ MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
 # `[decision:] defer R9-03 -> #52` in a decision comment.
 DEFER_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:decision:[ \t]*)?(?:defer[ \t]+)?`?([A-Z]\d+-\d+)`?(?:[ \t]+[a-z]+)?[ \t]*(?:→|->)[ \t]*#(\d+)", re.M)
-DECISION_PR_RE = re.compile(r"^[ \t]*(?:decision:[ \t]*)?deferrals?[ \t]+of[ \t]+#(\d+)\b", re.I | re.M)  # a decision comment's header: `decision: deferrals of #894`
+# a decision comment's header: `decision: deferrals of #894`
+DECISION_PR_RE = re.compile(r"^[ \t]*(?:decision:[ \t]*)?deferrals?[ \t]+of[ \t]+#(\d+)\b", re.I | re.M)
 DEFERRED_SECTION_RE = re.compile(r"^#{2,4}[ \t]+Deferred follow-ups[ \t]*$(.*?)(?=^#{1,4}[ \t]|\Z)", re.S | re.M)
 
 
