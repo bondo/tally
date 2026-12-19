@@ -2,13 +2,12 @@ package dk.bjarkebjarke.tally.data.account
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.HOUSEHOLD_ID
 import dk.bjarkebjarke.tally.data.household.memberPath
+import dk.bjarkebjarke.tally.data.household.serverTransaction
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.household.stringOrNull
 import dk.bjarkebjarke.tally.data.household.usersDoc
@@ -42,8 +41,10 @@ class FirestoreProfileRepository(
      * account, the first Google sign-in) and gets `householdId` null with the name, which the rules allow as a create
      * and refuse over a doc that holds a live household (P5). That path is for a doc with no household only: the
      * phone shows `householdId` null until the refusal comes back, and a stale one (the member doc gone) would be
-     * cleared before the self-heal raises its notice. The name step (M1-39.2) meets neither: the gate shows it only
-     * after its listener has the doc, so the cache knows it.
+     * cleared before the self-heal raises its notice. The name step (M1-39.2) meets neither while the doc
+     * is cached. After an offline first start with nothing cached (M1-39.5) the gate shows it over a doc the phone does
+     * not know: one that holds a household refuses the write and the typed name is lost, and a stale `householdId` is
+     * cleared before the self-heal raises its notice.
      */
     override suspend fun saveName(name: String) {
         val uid = auth.currentUser?.uid ?: return
@@ -59,7 +60,8 @@ class FirestoreProfileRepository(
     }
 
     /**
-     * One batch over [ProfileRepository.rename]'s two docs, read from the server first: the users doc, and the own
+     * One transaction over [ProfileRepository.rename]'s two docs, read in it (a join of the same user, on another
+     * phone, that commits between the read and the write makes it run again, M1-39.5, #604): the users doc, and the own
      * member doc in its household (the own path, readable in any household). A stale `householdId` (the caller was
      * removed; the self-heal settles it) has no member doc, so only the name is set; under a tombstone whose cleanup
      * has not reached the member doc the rules refuse the batch whole. Offline, signed out, a users doc that is gone or
@@ -69,15 +71,17 @@ class FirestoreProfileRepository(
         val uid = auth.currentUser?.uid ?: return Renaming.Failed
         val db = session.firestore()
         return try {
-            val user = started { db.document("$USERS/$uid").get(Source.SERVER) }.await()
-            val member = user.stringOrNull(HOUSEHOLD_ID)?.let { ownMember(db, it, uid) }
-            started {
-                db
-                    .batch()
-                    .update(user.reference, UserPayloads.userName(name).toFirestore())
-                    .apply { member?.let { update(it.reference, UserPayloads.memberName(name).toFirestore()) } }
-                    .commit()
-            }.await()
+            serverTransaction(db, uid) { tx ->
+                val user = tx.get(db.document("$USERS/$uid"))
+                val member = user.stringOrNull(HOUSEHOLD_ID)?.let { tx.get(db.document(memberPath(it, uid))) }
+                tx.update(user.reference, UserPayloads.userName(name).toFirestore())
+                member?.takeIf { it.exists() }?.let {
+                    tx.update(
+                        it.reference,
+                        UserPayloads.memberName(name).toFirestore(),
+                    )
+                }
+            }
             Renaming.Renamed
         } catch (expected: FirebaseFirestoreException) {
             Renaming.Failed // a failed Firestore task fails with this type, `started`'s terminated instance too
@@ -89,16 +93,6 @@ class FirestoreProfileRepository(
         usersDoc(session, auth) { _, doc -> doc.stringOrNull(NAME).orEmpty() }
             .map { it?.ifEmpty { null } }
             .distinctUntilChanged()
-
-    /** [uid]'s member doc in [householdId], read from the server; null when there is none (removed, or cleaned up). */
-    private suspend fun ownMember(
-        db: FirebaseFirestore,
-        householdId: String,
-        uid: String,
-    ): DocumentSnapshot? =
-        started {
-            db.document(memberPath(householdId, uid)).get(Source.SERVER)
-        }.await().takeIf { it.exists() }
 
     /**
      * Whether the phone's cache holds the doc. A doc it does not know, a terminated instance (a sign-out's clear) and

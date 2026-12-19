@@ -307,6 +307,49 @@ class ChangePasswordViewModelTest {
         return viewModel.state()
     }
 
+    /** The state while a second tap's call runs, after the first one's answer left its errors (#612). */
+    private fun busyAfterSecondTap(
+        reauthenticate: PasswordAnswer = PasswordAnswer.Done,
+        update: PasswordAnswer = PasswordAnswer.Done,
+        online: Boolean = true,
+    ): Pair<ChangePasswordUiState, ChangePasswordUiState> {
+        authentication.reauthenticateAnswer = reauthenticate
+        authentication.updatePasswordAnswer = update
+        connectivity.online = online
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel()
+        viewModel.changePassword()
+        dispatcher.scheduler.advanceUntilIdle()
+        val before = viewModel.state()
+        viewModel.changePassword()
+        return before to viewModel.state()
+    }
+
+    @Test
+    fun tappingAgainClearsTheCurrentPasswordErrorWhileItRuns() {
+        val (before, running) = busyAfterSecondTap(reauthenticate = PasswordAnswer.Refused)
+        before.currentWrong shouldBe true
+        running.busy shouldBe true
+        running.currentWrong shouldBe false
+    }
+
+    @Test
+    fun tappingAgainClearsTheNewPasswordErrorWhileItRuns() {
+        val (before, running) = busyAfterSecondTap(update = PasswordAnswer.WeakPassword)
+        before.newTooShort shouldBe true
+        running.busy shouldBe true
+        running.newTooShort shouldBe false
+    }
+
+    @Test
+    fun tappingAgainClearsTheErrorUnderTheFormWhileItRuns() {
+        val (before, running) = busyAfterSecondTap(online = false)
+        before.error shouldBe ChangePasswordError.NeedsConnection
+        running.busy shouldBe true
+        running.error shouldBe null
+    }
+
     @Test
     fun aFieldErrorIsNotShownForAPasswordEditedWhileChanging() {
         with(answerAfterEditing(PasswordAnswer.Refused) { currentPasswordChanged("fixed typo") }) {

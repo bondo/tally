@@ -39,6 +39,7 @@ class DeleteHouseholdEmulatorTest {
 
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
+    // trace: M2-76
     @Test
     fun theOwnerDeletesTheHouseholdItsCleanupThenTheOwnersClearAndTheCopyGoWithNoHh06() =
         fixture {

@@ -192,8 +192,8 @@ internal const val TOKEN_TIMEOUT_MS = 5_000L
 
 /**
  * Firebase's exception as a [PasswordAnswer]. Enumeration protection makes every refused sign-in one
- * `ERROR_INVALID_CREDENTIAL`; a disabled account (or, without it, an unknown email) names the user. Both are
- * [PasswordAnswer.Refused].
+ * `ERROR_INVALID_CREDENTIAL`; a disabled account (or, without it, an unknown email) names the user: that is
+ * [PasswordAnswer.AccountUnavailable] (#599), the rest [PasswordAnswer.Refused].
  */
 internal fun passwordAnswer(failure: FirebaseException): PasswordAnswer =
     when (failure) {
@@ -210,7 +210,7 @@ internal fun passwordAnswer(failure: FirebaseException): PasswordAnswer =
         }
 
         is FirebaseAuthInvalidUserException -> {
-            PasswordAnswer.Refused
+            PasswordAnswer.AccountUnavailable
         }
 
         is FirebaseAuthException -> {

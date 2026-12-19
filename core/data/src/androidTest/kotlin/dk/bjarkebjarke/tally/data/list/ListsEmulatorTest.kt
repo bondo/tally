@@ -55,6 +55,7 @@ class ListsEmulatorTest {
     private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
         withTimeout(WAIT_MS) { lists.overview().first(until) }
 
+    // trace: M2-76
     @Test
     fun aListIsCreatedPrivateWithCountsZeroAndRenamedByUpdatingOnlyItsNameAndUpdatedAt() =
         fixture {
@@ -195,6 +196,7 @@ class ListsEmulatorTest {
             assertEquals("Ann's", on.read("lists/$annsList").getString("name"))
         }
 
+    // trace: M2-76
     @Test
     fun theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndAMembersStopIsRefusedBeforeAnyWrite() =
         fixture {
