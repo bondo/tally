@@ -159,7 +159,8 @@ class PrttDevice(AltDevice):
                 return 0, "KO: unknown command"
             self.emu_ms = int(args[-1])
             return 0, "OK"
-        delay = max([self.emu_ms if self.emu == "works" else 0] + [p.delay_ms for p in self.proxies if p.up and not self.bypasses_proxy] + [self.tc.ms if self.tc else 0])
+        proxy_ms = [p.delay_ms for p in self.proxies if p.up and not self.bypasses_proxy]
+        delay = max([self.emu_ms if self.emu == "works" else 0, self.tc.ms if self.tc else 0, *proxy_ms])
         self.extra_ms = delay * self.reads
         if delay and self.silent_when_delayed and "logcat -d" in " ".join(args):
             return 0, ""
