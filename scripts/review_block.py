@@ -17,6 +17,7 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any, TextIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
@@ -27,7 +28,7 @@ TEXT_FIELDS = ("file", "title", "detail", "recommendation")
 RESULT_SESSION = re.compile(r"session_[A-Za-z0-9]+")
 
 
-def finding_problems(f):
+def finding_problems(f: dict[str, Any]) -> list[str]:
     fid, out = f.get("id", "?"), []
     for k in TEXT_FIELDS:
         if not isinstance(f.get(k), str) or not f[k].strip():
@@ -54,7 +55,7 @@ def finding_problems(f):
     return out
 
 
-def raw_block(text):
+def raw_block(text: str) -> dict[str, Any] | None:
     """The first findings block as a dict (None when there is none or it is no JSON), read without the strict checks so every problem is listed."""
     for m in findings.JSON_BLOCK_RE.finditer(text):
         try:
@@ -66,12 +67,12 @@ def raw_block(text):
     return None
 
 
-def check_text(text):
+def check_text(text: str) -> list[str]:
     """[problem] for one findings comment; [] when valid. The approver's parser runs first; the field checks then run on the raw block."""
     comment = {"id": "FILE", "author_association": "OWNER", "body": text, "created_at": date.today().isoformat()}
     out = []
     try:
-        history = findings.rounds([comment], strict=True)
+        history = findings.rounds([comment], strict=True)  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
     except findings.FindingsError as e:
         out.append(f"approve_facts.py would FAIL: {str(e).replace('comment FILE: ', '')}")
         history = None
@@ -84,7 +85,8 @@ def check_text(text):
     if verdict not in VERDICTS:
         out.append(f"verdict {verdict!r} is not one of {', '.join(VERDICTS)}")
     seen = set()
-    for f in data.get("findings") if isinstance(data.get("findings"), list) else []:
+    listed = data.get("findings")
+    for f in listed if isinstance(listed, list) else []:
         if not isinstance(f, dict) or not isinstance(f.get("id"), str) or not findings.FINDING_ID_RE.fullmatch(f["id"]):
             out.append(f"a finding has no id of the form R1-01: {str(f)[:80]}")
             continue
@@ -95,11 +97,12 @@ def check_text(text):
     if text.lstrip().startswith("ROUND IN PROGRESS"):
         out.append("the comment starts ROUND IN PROGRESS, so the approver skips it: drop that line when the round is finished")
     elif history == []:
+        role = findings.result_fields(text).get("role")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
         out.append(
-            f"WORKER-RESULT role {findings.result_fields(text).get('role') or '(none)'!r} is not one of {', '.join(findings.ROUND_ROLES)}, "
+            f"WORKER-RESULT role {role or '(none)'!r} is not one of {', '.join(findings.ROUND_ROLES)}, "
             "so the approver does not count this round (a `role:` line at the line start, ORCHESTRATION 7.3)"
         )
-    session = findings.result_lines(text).get("session")
+    session = findings.result_lines(text).get("session")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
     if session is None:
         out.append("no WORKER-RESULT block with a `session:` line (append it to the findings comment, ORCHESTRATION 7.3)")
     elif not RESULT_SESSION.fullmatch(session):
@@ -107,7 +110,7 @@ def check_text(text):
     return out
 
 
-def main(argv=None, out=None, err=None):
+def main(argv: list[str] | None = None, out: TextIO | None = None, err: TextIO | None = None) -> int:
     out, err = out or sys.stdout, err or sys.stderr
     ap = argparse.ArgumentParser(description="check a findings comment before posting it")
     ap.add_argument("command", choices=["check"])

@@ -4036,12 +4036,12 @@ notes = "Split from M2-43.1 for size (798 counted lines at its first push; M2-43
 id = "M2-43.5"
 title = "Startup measurement 3c-3: the delaying proxy as the second way for set P-RTT"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-43.4"]
-notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: DelayProxy, delaying_proxies, the CLI ports and their tests). When `adb emu network delay` fails or does not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay, chunks held until their arrival plus half, not one sleep after another) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at; both or neither, valid, distinct and not the suite's own ports), closed afterwards, also when the set fails, and closing the client when the upstream is unreachable; P-RTT is dropped only when neither way delays the traffic, the reason naming both. The proxy runs for P-RTT only, so M2-44 builds the P-RTT APK with the proxy ports. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.4's fakes and real loopback sockets for the proxy, negative cases. About 320 changed lines"
+notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: DelayProxy, delaying_proxies, the CLI ports and their tests). When `adb emu network delay` fails or does not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay, chunks held until their arrival plus half, not one sleep after another) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at; both or neither, valid, distinct and not the suite's own ports), closed afterwards, also when the set fails, and closing the client when the upstream is unreachable; P-RTT is dropped only when neither way delays the traffic, the reason naming both. With the proxy ports the proxies run for the whole run as a pass-through (0 ms) and delay only in the proxy way, so one APK serves every set and M2-44 builds the head and base APKs with the proxy ports. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.4's fakes and real loopback sockets for the proxy, negative cases. About 320 changed lines"
 
 [[task]]
 id = "M2-43.6"
@@ -4074,7 +4074,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-43.1", "M2-43.4", "M2-43.5", "M2-43.6", "M2-43.2"]
-notes = "#713, part 5 of 5 of the startup measurement (owner decision 7517172417 on #663: measure on a GitHub runner first; docs/milestones/M2.md section 6). A workflow change is a process file (.github/): tooling env (TALLY_TASK=tooling) and owner-only merge. Emulator choice (M2.md S2): reactivecircus/android-emulator-runner, pinned as in ci.yml's ui job, same image (API 34 google_apis x86_64, Play services as on a phone), same KVM step and the same `firebase emulators:exec --only auth,firestore --project demo-tally` wrapper; not a Gradle managed device. A new .github/workflows/startup.yml (not ci.yml, so ci.yml's frozen jobs and required checks stay as they are; not a required check), triggers: workflow_dispatch, push to main when app/, core/ or gradle/ change, and pull_request labelled measure:startup (the orchestrator creates the label). It builds :app:assembleBenchmark for the head and, on a pull request, for the merge base with main, and runs M2-43's script (with M2-43.1) on both in one emulator (runs alternate), so a fix PR gets before and after from one run. permissions: contents: read; no secrets. Figures: the job summary table and an uploaded artifact (startup-figures: JSON, the table, traces; 30 days); no PR comment (that needs a write token). Test first: a check script in the style of scripts/check_ui_emulators.py (job shape, pinned actions, image, permissions, triggers) with negative cases, in verify.sh and CI. Its own merge touches no app/, core/ or gradle/ path, so it starts no run: after the owner merges, the orchestrator runs workflow_dispatch on main and posts the job summary table and the run link on #713 as the before figures, then sets this row done (no startup fix starts before that, 7517172417). About 250 changed lines"
+notes = "#713, part 5 of 5 of the startup measurement (owner decision 7517172417 on #663: measure on a GitHub runner first; docs/milestones/M2.md section 6). A workflow change is a process file (.github/): tooling env (TALLY_TASK=tooling) and owner-only merge. Emulator choice (M2.md S2): reactivecircus/android-emulator-runner, pinned as in ci.yml's ui job, same image (API 34 google_apis x86_64, Play services as on a phone), same KVM step and the same `firebase emulators:exec --only auth,firestore --project demo-tally` wrapper; not a Gradle managed device. A new .github/workflows/startup.yml (not ci.yml, so ci.yml's frozen jobs and required checks stay as they are; not a required check), triggers: workflow_dispatch, push to main when app/, core/ or gradle/ change, and pull_request labelled measure:startup (the orchestrator creates the label). It builds :app:assembleBenchmark for the head and, on a pull request, for the merge base with main (both with M2-42's port properties set to the proxy ports, the same values passed to the script as --proxy-auth-port and --proxy-firestore-port, so M2-43.5's delaying proxy is the second way for P-RTT), and runs M2-43's script (with M2-43.1) on both in one emulator (runs alternate), so a fix PR gets before and after from one run. permissions: contents: read; no secrets. Figures: the job summary table and an uploaded artifact (startup-figures: JSON, the table, traces; 30 days); no PR comment (that needs a write token). Test first: a check script in the style of scripts/check_ui_emulators.py (job shape, pinned actions, image, permissions, triggers) with negative cases, in verify.sh and CI. Its own merge touches no app/, core/ or gradle/ path, so it starts no run: after the owner merges, the orchestrator runs workflow_dispatch on main and posts the job summary table and the run link on #713 as the before figures, then sets this row done (no startup fix starts before that, 7517172417). About 250 changed lines"
 
 [[task]]
 id = "M2-45"
@@ -4218,7 +4218,7 @@ notes = "Follow-up of M2-73. Tooling env (TALLY_TASK=tooling: the CI workflow fi
 id = "M2-74"
 title = "Status page: donut graphs of story, risk-class and system-level coverage (static SVG, light and dark)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -4738,7 +4738,7 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1"
 title = "mypy --strict, step 2d: the next six modules, one per-module section each (issue 40; about 45 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -4746,10 +4746,21 @@ depends_on = ["M6-05.1.2.2.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1: gh_pages (1), shard_tests (2), check_action_pins (8), trace_check (8), review_block (11) and hooks/test_guard_hardening6 (15); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and, as long as the change stays about 400 lines or less, add the next smallest modules (pr_size 15, testdata/fake_gh 17) to the step. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
+id = "M6-05.1.2.2.1.1.1"
+title = "mypy --strict, step 2e: the next six modules, one per-module section each (issue 40; about 132 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1 (which also made pr_size and testdata/fake_gh strict): re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (coverage_model 5, hooks/test_guard_runners 22, round_rows 25, test_jdk_release_gate 26, check_play_internal 27, coverage_impact 27); as long as the change stays about 400 lines or less add more. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
 id = "M6-05.1.2.2.2"
 title = "guards.sh: a line whose only change is added type annotations is not a removed check setting"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"

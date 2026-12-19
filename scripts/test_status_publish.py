@@ -41,13 +41,15 @@ class Publish(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.svg, self.json = root / "status.svg", root / "status.json"
 
-    def publish(self, stamp="2026-11-13 12:00 UTC", body="one", md=None, graph=None):
+    def publish(self, stamp="2026-11-13 12:00 UTC", body="one", md=None, graph=None, tests=None):
         self.svg.write_text(svg(stamp, body))
         self.json.write_text(f'{{"generated_at": "{stamp}"}}\n')
         if md is not None:
             (self.svg.parent / "status.md").write_text(md)
         if graph is not None:
             (self.svg.parent / "status-graph.svg").write_text(graph)
+        if tests is not None:
+            (self.svg.parent / "status-tests.svg").write_text(tests)
         return status_publish.publish(str(self.work), str(self.svg), str(self.json))
 
     def count(self):
@@ -116,6 +118,31 @@ class Publish(unittest.TestCase):
         self.assertEqual(self.publish(graph="<svg>g</svg>\n"), "created")
         self.assertEqual(git(self.origin, "show", "refs/heads/status:status-graph.svg"), "<svg>g</svg>")
         self.assertEqual(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split(), ["status-graph.svg", "status.json", "status.svg"])
+
+    # trace: M2-74
+    def test_publishes_the_coverage_donuts_found_next_to_the_svg(self):
+        self.assertEqual(self.publish(tests="<svg>t</svg>\n"), "created")
+        self.assertEqual(git(self.origin, "show", "refs/heads/status:status-tests.svg"), "<svg>t</svg>")
+        self.assertEqual(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split(), ["status-tests.svg", "status.json", "status.svg"])
+
+    def test_an_explicit_tests_path_is_published_under_its_fixed_name(self):
+        self.svg.write_text(svg())
+        self.json.write_text("{}\n")
+        other = self.svg.parent / "elsewhere.svg"
+        other.write_text("<svg>x</svg>\n")
+        self.assertEqual(status_publish.publish(str(self.work), str(self.svg), str(self.json), tests_path=str(other)), "created")
+        self.assertEqual(git(self.origin, "show", "refs/heads/status:status-tests.svg"), "<svg>x</svg>")
+
+    def test_leaves_the_donuts_out_when_absent_and_keeps_the_old_ones(self):
+        self.assertNotIn("status-tests.svg", git(self.origin, "ls-tree", "--name-only", "refs/heads/status") if self.publish() else "")
+        self.publish(tests="<svg>t</svg>\n")
+        self.publish(stamp="2026-11-13 13:00 UTC", body="two")
+        self.assertEqual(git(self.origin, "show", "refs/heads/status:status-tests.svg"), "<svg>t</svg>")
+
+    def test_a_changed_donut_alone_is_a_real_change_and_an_unchanged_one_is_not(self):
+        self.publish(tests="<svg>t</svg>\n")
+        self.assertEqual(self.publish(stamp="2026-11-13 12:30 UTC", tests="<svg>t</svg>\n"), "unchanged")
+        self.assertEqual(self.publish(tests="<svg>t2</svg>\n"), "updated")
 
     def test_the_graph_is_published_with_the_page_too(self):
         self.publish(md="# page\n", graph="<svg>g</svg>\n")

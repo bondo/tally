@@ -9,17 +9,18 @@ import base64
 import json
 import os
 import sys
+from typing import Any, NoReturn
 from urllib.parse import parse_qs, urlsplit
 
 WORLD = os.environ["FAKE_GH_WORLD"]
 
 
-def fail(msg, code=1):
+def fail(msg: str, code: int = 1) -> NoReturn:
     print(msg, file=sys.stderr)
     sys.exit(code)
 
 
-def parse(argv):
+def parse(argv: list[str]) -> tuple[str, dict[str, str], str | None, bool, str | None]:
     if not argv or argv[0] != "api":
         fail(f"fake gh: only `gh api` is served, got {argv[:1]}")
     method, fields, path, paginate, input_file, it = "GET", {}, None, False, None, iter(argv[1:])
@@ -38,13 +39,13 @@ def parse(argv):
     return method, fields, path, paginate, input_file
 
 
-def page_of(items, query, fields, paginate):
+def page_of(items: list[Any], query: dict[str, list[str]], fields: dict[str, str], paginate: bool) -> list[Any]:
     per = int(fields.get("per_page") or query.get("per_page", ["30"])[0])
     page = int(fields.get("page") or query.get("page", ["1"])[0])
     return [items] if paginate else items[(page - 1) * per : page * per]
 
 
-def serve(w, method, fields, path, paginate, payload):
+def serve(w: dict[str, Any], method: str, fields: dict[str, str], path: str, paginate: bool, payload: str | None) -> Any:
     url = urlsplit(path)
     query, parts = parse_qs(url.query), url.path.strip("/").split("/")
     if parts[:1] != ["repos"] or len(parts) < 4:
@@ -87,6 +88,8 @@ def serve(w, method, fields, path, paginate, payload):
             if rest[1:] == ["docs", "tasks.toml"] and text is not None:
                 return {"content": base64.b64encode(text.encode()).decode()}
     if method == "POST" and rest == ["issues"]:
+        if payload is None:
+            fail("fake gh: creating an issue needs --input <file>")
         with open(payload, encoding="utf-8") as fh:
             data = json.load(fh)
         num = w["next_issue"]
@@ -113,10 +116,12 @@ def serve(w, method, fields, path, paginate, payload):
     return None
 
 
-def main():
+def main() -> None:
     method, fields, path, paginate, payload = parse(sys.argv[1:])
     with open(WORLD, encoding="utf-8") as fh:
         w = json.load(fh)
+    if path is None:
+        fail("fake gh: no API path given")
     answer = serve(w, method, fields, path, paginate, payload)
     w.setdefault("log", []).append([method, path, fields])
     with open(WORLD, "w", encoding="utf-8") as fh:
