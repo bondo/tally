@@ -8,7 +8,7 @@ M2-77: the supported floor beside the write-shape fixtures and the refusal to lo
 ## Done
 - Part 1 on this PR after the orchestrator's split ruling: floor.json, loadShapeSets, parseFloor, setsFrom, lowered and their tests.
 - Round 1 fixes that touch part 1: R1-02 (lowered compares the version code), R1-05 and S1-02 (TESTING.md says locally), R1-04 (M2-77.1 is class A).
-- The runner and its fixes (S1-01, R1-03) are committed in history at 24b7370; M2-77.2 names them.
+- The runner and its fixes (S1-01, R1-03) are kept on branch m2/compat-runner-77.2 (24b7370); M2-77.2 names it.
 
 ## Next (in order)
 1. After R2 of this PR, M2-77.2 opens from main after this PR squash-merges.
