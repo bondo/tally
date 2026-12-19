@@ -12,7 +12,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py plan SPEC_JSON       Mode: archive (M1-262): the ids to fetch with get_session, one per line, from the orchestrator's spec
   session_sweep.py post SPEC_JSON --dir DIR
                                         session-row and round rows from the replies saved as DIR/<id>.json, the check, one comment on
-                                        the state issue; prints the skipped lines, `comment ID`, one `archive ID` line per row, then `ID | model note: ...` lines
+                                        the state issue; prints skipped lines, `comment ID`, `archive ID` per row, `ID | model note: ...` lines
 A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
 A file that is not valid JSON or has not the expected shape is an error naming it: exit 1, nothing printed.
 """

@@ -84,9 +84,7 @@ class PromptTests(unittest.TestCase):
         self.assertLess(archive.index("get_session"), post)
         self.assertLess(post, arch)
         self.assertRegex(archive, r"(?i)never type, edit or retype a row, flag or number")
-        for by_hand in ("gh api", "session-row <file>", "--pr N --batch B", "check-archive"):
-            with self.subTest(by_hand=by_hand):
-                self.assertNotIn(by_hand, archive)  # the script builds the flags, the comment and the state edit
+        self.assertNotRegex(archive, r"gh api|session-row <file>|--pr N --batch B|check-archive")  # the script builds flags and comment
         self.assertRegex(archive, r"(?i)one `archive <id>` line per session")
         self.assertRegex(archive, r"(?i)exactly the ids it printed")
 
@@ -145,7 +143,8 @@ class ReviewRound1Tests(unittest.TestCase):
         doc = read("docs/ORCHESTRATION.md")
         for start, end in (("### 6.1 ", "### 6.2"), ("### 7.4 ", "### 7.5")):
             with self.subTest(section=start):
-                self.assertRegex(" ".join(section(doc, start, end).split()), r"JSON spec.{0,200}`session_sweep\.py plan`|`session_sweep\.py plan`.{0,200}JSON spec")
+                text = " ".join(section(doc, start, end).split())
+                self.assertRegex(text, r"JSON spec.{0,200}`session_sweep\.py plan`|`session_sweep\.py plan`.{0,200}JSON spec")
 
     def test_r1_05_no_text_still_has_the_orchestrator_read_workers_itself(self):
         self.assertIn(SWEEP, read("agents/prompts/orchestrator.md"))
