@@ -2308,7 +2308,7 @@ class RearchiveBuildTests(unittest.TestCase):
                 with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                     self.assertEqual(am.main(["-o", str(out), *paths]), want, name)
                 if want == 0:
-                    self.assertEqual(list(csv.DictReader(out.open(encoding="utf-8")))[0]["cost_usd"], "0.58")
+                    self.assertEqual(list(csv.DictReader(io.StringIO(out.read_text(encoding="utf-8"))))[0]["cost_usd"], "0.58")
 
 
 class RearchivePacingTests(unittest.TestCase):
