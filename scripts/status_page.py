@@ -138,7 +138,8 @@ def _table(head, rows):
 def _coverage(cov, model):
     """The Test coverage section: the donut picture and the same numbers as tables (its text alternative)."""
     titles = {m["id"]: m["title"] for m in model["milestones"]}
-    out = ["", "## Test coverage", "", "![Test coverage donuts: acceptance lines per milestone, done rows per risk class, system-level coverage](status-tests.svg)", ""]
+    alt = "Test coverage donuts: acceptance lines per milestone, done rows per risk class, system-level coverage"
+    out = ["", "## Test coverage", "", f"![{alt}](status-tests.svg)", ""]
     out += ["### Acceptance lines by milestone", ""]
     out += _table(["Milestone", "Traced", "Charter-only", "Untraced", "Name"],
                   [(cell(k, 16), v["traced"], v["charter_only"], v["untraced"], cell(titles.get(k, ""), 60)) for k, v in cov["milestones"].items()])

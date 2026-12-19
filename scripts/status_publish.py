@@ -6,8 +6,8 @@ Usage: python3 -I scripts/status_publish.py --svg status.svg --json status.json 
                                             [--repo .] [--remote origin] [--branch status]
 
 The detail page status.md is published too when --md is given, or when a file named status.md sits next to the SVG; the
-open-task graph status-graph.svg the same way (--graph, or a file of that name next to the SVG). The coverage donuts status-tests.svg the same way (--tests). The graph and the donuts have no stamp, so they are
-compared byte for byte.
+open-task graph status-graph.svg the same way (--graph, or a file of that name next to the SVG); the coverage donuts
+status-tests.svg the same way (--tests). Neither has a stamp, so they are compared byte for byte.
 
 Creates the orphan branch when the remote has none; builds a new commit on the remote tip otherwise; makes no
 commit when the SVG is unchanged apart from its generated stamp and the page and the graph are unchanged. Never force-pushes: a rejected push is retried once

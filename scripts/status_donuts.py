@@ -44,7 +44,7 @@ def slice_degrees(counts):
     for n in counts:
         run += n
         cuts.append(360 * run // total)
-    return [b - a for a, b in zip(cuts, cuts[1:])]
+    return [b - a for a, b in zip(cuts, cuts[1:], strict=False)]
 
 
 def _point(cx, cy, deg):
@@ -66,7 +66,7 @@ def _donut(did, title, slices, x, y):
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{RADIUS}" class="{cls}"/>')
     else:
         start = 0
-        for (_, n, cls), deg in zip(slices, slice_degrees(counts)):
+        for (_, n, cls), deg in zip(slices, slice_degrees(counts), strict=True):
             if n:
                 end = start + deg
                 out.append(f'<path d="M {_point(cx, cy, start)} A {RADIUS} {RADIUS} 0 {1 if deg > 180 else 0} 1 {_point(cx, cy, end)}" class="{cls}"/>')
@@ -83,7 +83,10 @@ def _donut(did, title, slices, x, y):
 
 
 def _group(heading, donuts, y):
-    out = [f'<text x="{PAD}" y="{y + 20}" class="fg h">{escape(heading)}</text>', f'<line x1="{PAD}" y1="{y + 28}" x2="{WIDTH - PAD}" y2="{y + 28}" class="rule"/>']
+    out = [
+        f'<text x="{PAD}" y="{y + 20}" class="fg h">{escape(heading)}</text>',
+        f'<line x1="{PAD}" y1="{y + 28}" x2="{WIDTH - PAD}" y2="{y + 28}" class="rule"/>',
+    ]
     y += 40
     per_row = (WIDTH - 2 * PAD) // CELL
     for i in range(0, len(donuts), per_row):
@@ -99,7 +102,7 @@ def _group(heading, donuts, y):
 def groups(cov, model):
     """The three donut groups as (heading, [(id, title, [(name, count, class)])]); shared with the page table."""
     titles = {m["id"]: m["title"] for m in model["milestones"]}
-    ms = [(f"milestone-{k}", f"{k} {titles.get(k, '')}".strip(), [(n, v[key], c) for key, n, c in MILESTONE_SLICES]) for k, v in cov["milestones"].items() for v in [v]]
+    ms = [(f"milestone-{k}", f"{k} {titles.get(k, '')}".strip(), [(n, v[key], c) for key, n, c in MILESTONE_SLICES]) for k, v in cov["milestones"].items()]
     cl = [(f"class-{k}", f"Class {k}", [(n, v[key], c) for key, n, c in CLASS_SLICES]) for k, v in cov["classes"].items()]
     with_sys = sum(1 for a in cov["areas"].values() if a["system"])
     areas = ("areas", "Story areas", [("with a system test", with_sys, "s0"), ("without", len(cov["areas"]) - with_sys, "s2")])
