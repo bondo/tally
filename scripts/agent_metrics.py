@@ -307,7 +307,7 @@ def build(texts, names=None, only=None):
     are kept and duplicate-checked (blocks of other kinds are still parsed for errors but their rows are dropped)."""
     names = names or [f"input{n + 1}" for n in range(len(texts))]
     errors, out = [], []
-    sessions, rounds, reviews, bugs, readings = {}, {}, {}, {}, {}  # sessions: id -> [first at, comment, figures, index in out]
+    sessions, rounds, reviews, bugs, readings = {}, {}, {}, {}, {}  # sessions: id -> [first at, block, figures, index in out]
     for text, name in zip(texts, names, strict=True):
         lines = text.splitlines()
         i = 0
@@ -321,6 +321,7 @@ def build(texts, names=None, only=None):
                 errors.append(f"{name}:{i + 1}: unknown metrics kind {kind!r}")
                 i += 1
                 continue
+            block_at = (name, i + 1)  # a milestone file holds several comments: a block, not an input, is the unit
             rows, i = _parse_block(kind, lines, i + 1, name, errors)
             for lineno, row in rows:
                 if only is not None and kind not in only:
@@ -329,8 +330,8 @@ def build(texts, names=None, only=None):
                 if kind == "session" and row["session_id"]:
                     prev = sessions.get(row["session_id"])
                     if prev is None:
-                        sessions[row["session_id"]] = [f"{name}:{lineno}", name, [session_figures(row)], len(out)]
-                    elif prev[1] == name:  # two rows of one comment: never a re-archive
+                        sessions[row["session_id"]] = [f"{name}:{lineno}", block_at, [session_figures(row)], len(out)]
+                    elif prev[1] == block_at:  # two rows of one block: never a re-archive
                         errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} (first at {prev[0]})")
                         continue
                     else:
@@ -341,7 +342,7 @@ def build(texts, names=None, only=None):
                         if verdict != "later":
                             continue
                         replaces = prev[3]
-                        sessions[row["session_id"]] = [f"{name}:{lineno}", name, [*prev[2], session_figures(row)], prev[3]]
+                        sessions[row["session_id"]] = [f"{name}:{lineno}", block_at, [*prev[2], session_figures(row)], prev[3]]
                 if kind == "round":
                     key = (row["pr"], row["round"])
                     prev = rounds.setdefault(key, f"{name}:{lineno}")
@@ -532,7 +533,7 @@ def posted_sessions(paths):
                 continue
             rows, row_errors = build([body], [name], only=("session",))
             errors += row_errors
-            found += [(created, len(found), c.get("id", "?"), row) for row in rows if row["cost_usd"]]
+            found += [(created, len(found), c.get("id", "?"), row) for row in rows if row["cost_usd"] and row["session_id"]]
     posted = {}
     for _, _, cid, row in sorted(found, key=lambda r: r[:2]):
         entry = posted.get(row["session_id"])
@@ -842,20 +843,22 @@ def ledger_add_main(argv):
         print(f"{args.ledger}: not UTF-8 text", file=sys.stderr)
         return 1
     groups, errors = parse_ledger(text, args.ledger)
-    known = {}  # session_id -> [figures of its rows so far, latest last; where the latest is; its cost]
-    for first, _, body in groups:  # one group per comment, so a re-archive's two rows are not one comment's duplicate
+    known = {}  # session_id -> [figures of its rows so far, latest last; where the latest is; its cost; when it was posted]
+    for first, stamp, body in groups:  # one group per comment, so a re-archive's two rows are not one comment's duplicate
         held, build_errors = build([body], [f"{args.ledger}@{first}"], only=("session",))
         errors += build_errors
+        at = _instant(stamp.replace("Z", "+00:00"), "created_at")
         for r in held:
-            where = f"{args.ledger}:{first}"
+            where, sid = f"{args.ledger}:{first}", r["session_id"]
             if not r["cost_usd"]:
-                errors.append(f"{where}: session {r['session_id']!r} has no cost_usd")
-            elif r["session_id"] not in known:
-                known[r["session_id"]] = [[session_figures(r)], where, r["cost_usd"]]
-            elif rearchive(known[r["session_id"]][0], r) == "later":
-                known[r["session_id"]] = [[*known[r["session_id"]][0], session_figures(r)], where, r["cost_usd"]]
-            elif rearchive(known[r["session_id"]][0], r) == "lower":
-                errors.append(f"{where}: duplicate session_id {r['session_id']!r} with a lower cost or token count than the earlier row")
+                errors.append(f"{where}: session {sid!r} has no cost_usd")
+            elif sid not in known:
+                known[sid] = [[session_figures(r)], where, r["cost_usd"], at]
+            elif (verdict := rearchive(known[sid][0], r)) == "later":
+                known[sid] = [[*known[sid][0], session_figures(r)], where, r["cost_usd"], at]
+            elif verdict == "lower":
+                errors.append(f"{where}: duplicate session_id {sid!r} with a lower cost or token count than the earlier row "
+                              f"(latest in {known[sid][1]}: {known[sid][2]})")
     found = []
     for path in args.comments:
         try:
@@ -888,15 +891,15 @@ def ledger_add_main(argv):
                 errors.append(f"{name}: session {sid or '?'} has no {'session_id' if not sid else 'cost_usd'} "
                               f"(never estimated, never zero)")
             elif sid not in known:
-                known[sid] = [[session_figures(row)], name, cost]
+                known[sid] = [[session_figures(row)], name, cost, created]
                 new.append(row)
-            elif (verdict := rearchive(known[sid][0], row)) == "same":
-                skipped += 1
+            elif (verdict := rearchive(known[sid][0], row)) == "same" or (verdict == "lower" and created < known[sid][3]):
+                skipped += 1  # a row already in the ledger, or an older comment that a later row already supersedes
             elif verdict == "lower":
                 errors.append(f"{name}: duplicate session_id {sid!r} with a lower cost or token count: cost {cost} "
                               f"(the latest row, in {known[sid][1]}: {known[sid][2]})")
             else:  # a cumulative re-archive: appended after the earlier row, which stays
-                known[sid] = [[*known[sid][0], session_figures(row)], name, cost]
+                known[sid] = [[*known[sid][0], session_figures(row)], name, cost, created]
                 new.append(row)
         if new:
             cid = re.sub(r"[^A-Za-z0-9_.-]", "", str(c.get("id", "")))

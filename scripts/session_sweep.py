@@ -182,7 +182,7 @@ def re_archives(path, text, posted_files):
     lines = []
     for row in rows:
         entry = posted.get(row["session_id"])
-        if entry is None:
+        if entry is None or not row["session_id"]:
             continue
         verdict = agent_metrics.rearchive(entry[1], row)
         if verdict == "lower":
