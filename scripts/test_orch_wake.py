@@ -1363,6 +1363,32 @@ class PrNextSectionTests(unittest.TestCase):
         self.assertEqual(self.one([text, accepted], api=FakeApi()), f"merge: python3 -I scripts/merge_ready.py --wait 12 {HEAD12} general")
         self.assertTrue(self.one([text, accepted.replace(HEAD12[:7], "2222222")], api=FakeApi()).startswith("accept:"))
 
+    def test_a_round_above_the_cap_with_no_ruling_in_the_window_is_owner_never_a_second_escalation(self):  # R1-01
+        later = findings_text(rnd=5, findings=[finding("R5-01", "major")])
+        self.assertTrue(self.one([later]).startswith("owner:"))
+        self.assertTrue(self.one([findings_text(rnd=4, findings=[finding("R4-01", "major")])]).startswith("escalation reviewer"))  # round 4 still escalates
+
+    def test_the_rulings_the_escalation_reviewer_really_writes_are_read(self):  # R1-02
+        capped = findings_text(rnd=4, findings=[finding("R4-01", "major")])
+        bold = result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "**Decision: `fix`.**")
+        summary = result_text(role="escalation-reviewer", session="session_esc").replace("summary: s", "summary: Escalation ruling: split.")
+        self.assertTrue(self.one([capped, bold]).startswith("fix round"))
+        self.assertTrue(self.one([capped, summary]).startswith("split:"))
+
+    def test_the_dispute_lines_implementers_really_write_are_read(self):  # R1-02
+        text = findings_text(findings=[finding("R1-01", "major"), finding("R1-02", "minor")])
+        for line in ("- R1-01 and R1-02 disputed for this PR, not fixed: the guard is intended", "disputed `R1-01`, `R1-02`: see line 40"):
+            with self.subTest(line=line):
+                self.assertIn("disputed by the author (2)", self.one([text, line], api=FakeApi()))
+        one = self.one([text, "R1-01 disputed: the guard is intended"], api=FakeApi())
+        self.assertTrue(one.startswith("fix round"), one)  # one of two open findings: the other is still a fix
+        self.assertTrue(self.one([text, "R1-01 and R1-02 disputed, not fixed"], api=FakeApi()).startswith("fix round"))  # no reason
+
+    def test_the_prompts_name_the_ruling_and_dispute_lines(self):  # R1-02
+        root = Path(__file__).resolve().parent.parent / "agents/prompts"
+        self.assertIn("ruling: fix|split|owner", (root / "escalation-reviewer.md").read_text(encoding="utf-8"))
+        self.assertIn("disputed R2-01: <reason>", (root / "implementer.md").read_text(encoding="utf-8"))
+
     def test_goldens_intended_need_the_label_and_its_note(self):
         g = {"verdict": "intended", "files": ["app/src/test/screenshots/a.png"]}
         out = self.one([self.clean(goldens=g)], api=FakeApi())
