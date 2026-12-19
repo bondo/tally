@@ -490,6 +490,35 @@ class OpenListRouteTest {
         reads shouldBe 2
     }
 
+    // M2-79 (V4) negative case: only a rejected change may be an old app, so no other denial reads config/app again.
+    @Test
+    fun denialsThatAreNotRejectedDoNotReadTheUpdateGateAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        compose.waitForIdle()
+        reading.cancel()
+        reads shouldBe 1 // the first read only
+    }
+
+    // SYNC-02.4/02.5 outrank SYNC-02.6: a dropped change that comes with the loss of the list does not hide the loss.
+    @Test
+    fun aDroppedChangeAfterTheListWasLostLeavesTheListGoneMessage() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.ListGone
+    }
+
     @Test
     fun aDroppedChangeAfterTheMessageWasDismissedCountsFromOneAgain() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
