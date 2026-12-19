@@ -86,6 +86,7 @@ class FakeTc:
         self.commands = []
         self.active = False
         self.qdiscs = []  # the netem delays (ms) in place
+        self.added = []  # every netem delay (ms) ever added
 
     def __call__(self, args):
         self.commands.append(list(args))
@@ -105,6 +106,7 @@ class FakeTc:
             return 2, "RTNETLINK answers: Invalid argument"
         if "netem" in args:
             self.qdiscs.append(int(args[args.index("delay") + 1].removesuffix("ms")))
+            self.added.append(self.qdiscs[-1])
         return 0, ""
 
     @property
@@ -210,7 +212,7 @@ class NetemDelay(unittest.TestCase):
         add, *rest = tc.commands
         self.assertEqual(add[:7], ["qdisc", "add", "dev", "lo", "root", "handle", "1:"])
         self.assertIn("prio", add)
-        self.assertEqual(sorted(tc.qdiscs), [50, 50])
+        self.assertEqual(sorted(tc.added), [50, 50])
         filters = [" ".join(c) for c in rest if c[0] == "filter"]
         for port in (9099, 8080):
             self.assertEqual(sum(f"dport {port} 0xffff" in f for f in filters), 1)
@@ -228,7 +230,7 @@ class NetemDelay(unittest.TestCase):
         for ms in (1, 99, 100, 101):
             tc = FakeTc()
             self.run_netem(tc, ms=ms)
-            self.assertEqual(sum(tc.qdiscs), ms)
+            self.assertEqual(sum(tc.added), ms)
 
     def test_the_qdisc_is_in_place_for_the_body_and_removed_after(self):
         tc = FakeTc()
