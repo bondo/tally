@@ -45,6 +45,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -57,19 +58,19 @@ HEADER = agent_metrics.ROUND_REQ
 UNDER_REVIEW = ("changes_requested",)
 
 
-def collect(pr, comments):
+def collect(pr: dict[str, Any], comments: list[Any]) -> list[dict[str, Any]]:
     """One dict per round (ascending), counted as the module text says."""
-    history = findings.rounds(comments, strict=True)
+    history = findings.rounds(comments, strict=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     if not history:
         raise findings.FindingsError("no findings blocks in the comments (a PR with no finished review round has no round rows)")
-    latest = findings.latest_findings(history)
-    links = findings.deferral_links(pr, comments)
+    latest = findings.latest_findings(history)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    links = findings.deferral_links(pr, comments)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     out = []
     for n in sorted({r.round for r in history}):
         entries = [r for r in history if r.round == n]
-        own = {f["id"]: f for e in entries for f in e.findings if findings.round_of(f["id"]) == n}
+        own = {f["id"]: f for e in entries for f in e.findings if findings.round_of(f["id"]) == n}  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
         status = {fid: latest[fid]["status"] for fid in own}
-        first = next((e for e in entries if findings.is_primary(e, n)), entries[0])
+        first = next((e for e in entries if findings.is_primary(e, n)), entries[0])  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
         verdicts = [e.verdict for e in entries]
         out.append({
             "round": n,
@@ -82,13 +83,13 @@ def collect(pr, comments):
             "disputed": sum(s == "disputed" for s in status.values()),
             "withdrawn": sum(s == "withdrawn" for s in status.values()),
             "fixed": sum(s == "fixed" for s in status.values()),
-            "deferred": [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],
+            "deferred": [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
             "links": links,
         })
     return out
 
 
-def rows_text(rounds, number, batch):
+def rows_text(rounds: list[dict[str, Any]], number: int, batch: str) -> str:
     """The `# metrics:round` blocks, each checked with the parser that reads them back (a problem is a FindingsError)."""
     blocks = []
     for r in rounds:
@@ -99,13 +100,13 @@ def rows_text(rounds, number, batch):
                          r["disputed"], r["withdrawn"], len(r["deferred"]), r["verdict"]])
         blocks.append("# metrics:round\n" + buf.getvalue())
     text = "\n".join(blocks)
-    _, problems = agent_metrics.build([text], ["rows"])
+    _, problems = agent_metrics.build([text], ["rows"])  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
     if problems:
         raise findings.FindingsError("; ".join(re.sub(r"^rows:\d+: ", "", p) for p in problems))
     return text
 
 
-def table_text(rounds):
+def table_text(rounds: list[dict[str, Any]]) -> str:
     lines = ["| Round | Range | Blocker | Major | Minor | Nit | Fixed | Deferred | Verdict |", "|---|---|---|---|---|---|---|---|---|"]
     for r in rounds:
         deferred = ", ".join(f"{fid} -> #{r['links'][fid]}" if fid in r["links"] else fid for fid in r["deferred"]) or "none"
@@ -115,14 +116,16 @@ def table_text(rounds):
     return "\n".join(lines) + "\n"
 
 
-def fetch(dest, run, slug, number):
+def fetch(dest: str, run: Any, slug: str, number: int) -> None:
     """pr.json and comments.json into dest with REST calls only."""
     call = ["gh", "api", f"repos/{slug}/pulls/{number}"]
-    (Path(dest) / "pr.json").write_text(orch_wake._need(run, call), encoding="utf-8")
-    (Path(dest) / "comments.json").write_text(json.dumps(findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")), encoding="utf-8")
+    pr_text = orch_wake._need(run, call)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+    comments = findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    (Path(dest) / "pr.json").write_text(pr_text, encoding="utf-8")
+    (Path(dest) / "comments.json").write_text(json.dumps(comments), encoding="utf-8")
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Print the metrics:round rows (or the review table) of a PR from its findings comments.")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--offline", metavar="DIR")
@@ -141,7 +144,8 @@ def main(argv=None):
         else:
             with tempfile.TemporaryDirectory(prefix="round-rows-") as tmp:
                 try:
-                    fetch(tmp, orch_wake.make_runner(), repo_slug.resolve(), a.pr)
+                    runner = orch_wake.make_runner()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+                    fetch(tmp, runner, repo_slug.resolve(), a.pr)
                 except (repo_slug.RepoSlugError, findings.FetchError) as e:
                     raise findings.FindingsError(f"FETCH FAILED: {e}") from None
                 text = run_on(Path(tmp), a)
@@ -152,12 +156,13 @@ def main(argv=None):
     return 0
 
 
-def run_on(dest, a):
-    pr = findings.read_json(dest, "pr.json")
+def run_on(dest: Path, a: argparse.Namespace) -> str:
+    pr = findings.read_json(dest, "pr.json")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     number = pr.get("number")
     if isinstance(number, bool) or not isinstance(number, int):
         raise findings.FindingsError("pr.json: number missing or not an integer (the PR data is incomplete)")
-    rounds = collect(pr, findings.read_json(dest, "comments.json", need_list=True))
+    comments = findings.read_json(dest, "comments.json", need_list=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    rounds = collect(pr, comments)
     if a.table:
         return table_text(rounds)
     if a.round is not None:

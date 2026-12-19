@@ -291,6 +291,281 @@
       "actor": "member",
       "batch": null,
       "fields": {}
+    },
+    {
+      "id": "list.create",
+      "method": "set",
+      "path": "lists/{listId}",
+      "actor": "creator",
+      "batch": null,
+      "fields": {
+        "createdAt": "serverTimestamp",
+        "createdBy": "string",
+        "haveCount": "int",
+        "itemCount": "int",
+        "kind": "string",
+        "name": "string",
+        "schemaVersion": "int",
+        "sharedWith": "null",
+        "updatedAt": "serverTimestamp"
+      }
+    },
+    {
+      "id": "list.rename",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "creator",
+      "batch": null,
+      "fields": { "name": "string", "updatedAt": "serverTimestamp" }
+    },
+    {
+      "id": "list.share",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "creator",
+      "batch": null,
+      "fields": { "sharedWith": "string", "updatedAt": "serverTimestamp" }
+    },
+    {
+      "id": "list.stopSharing",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "creator",
+      "batch": null,
+      "fields": { "sharedWith": "null", "updatedAt": "serverTimestamp" }
+    },
+    {
+      "id": "list.unshare",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "creator",
+      "batch": "list.unshare",
+      "fields": { "sharedWith": "null", "updatedAt": "serverTimestamp" }
+    },
+    {
+      "id": "list.flagDeleting",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "creator",
+      "batch": null,
+      "fields": { "deleting": "bool", "updatedAt": "serverTimestamp" }
+    },
+    {
+      "id": "list.deleteItem",
+      "method": "delete",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "creator",
+      "batch": "list.delete.items",
+      "fields": {}
+    },
+    {
+      "id": "list.delete",
+      "method": "delete",
+      "path": "lists/{listId}",
+      "actor": "creator",
+      "batch": null,
+      "fields": {}
+    },
+    {
+      "id": "item.create",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.create",
+      "fields": {
+        "createdAt": "serverTimestamp",
+        "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "reReleaseYear": "int",
+        "releaseYear": "int",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.create.list",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "member",
+      "batch": "item.create",
+      "fields": {
+        "countedItem": "string",
+        "itemCount": "increment",
+        "updatedAt": "serverTimestamp"
+      }
+    },
+    {
+      "id": "item.create.had",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.create.had",
+      "fields": {
+        "createdAt": "serverTimestamp",
+        "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "reReleaseYear": "int",
+        "releaseYear": "int",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.create.had.list",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "member",
+      "batch": "item.create.had",
+      "fields": {
+        "countedItem": "string",
+        "haveCount": "increment",
+        "itemCount": "increment",
+        "updatedAt": "serverTimestamp"
+      }
+    },
+    {
+      "id": "item.undo",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.undo",
+      "fields": {
+        "createdAt": "timestamp",
+        "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.undo.stamped",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.undo",
+      "fields": {
+        "createdAt": "serverTimestamp",
+        "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.undo.noAdder",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.undo",
+      "fields": {
+        "createdAt": "timestamp",
+        "createdBy": "null",
+        "have": "bool",
+        "name": "string",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.undo.list",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "member",
+      "batch": "item.undo",
+      "fields": {
+        "countedItem": "string",
+        "haveCount": "increment",
+        "itemCount": "increment",
+        "updatedAt": "serverTimestamp"
+      }
+    },
+    {
+      "id": "item.edit",
+      "method": "update",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.edit",
+      "fields": {
+        "name": "string",
+        "reReleaseYear": "int",
+        "releaseYear": "int",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.edit.clearYear",
+      "method": "update",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.edit.clearYear",
+      "fields": {
+        "name": "string",
+        "releaseYear": "delete",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.tick",
+      "method": "update",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.tick",
+      "fields": { "have": "bool", "updatedAt": "serverTimestamp", "updatedBy": "string" }
+    },
+    {
+      "id": "item.tick.list",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "member",
+      "batch": "item.tick",
+      "fields": {
+        "countedItem": "string",
+        "haveCount": "increment",
+        "updatedAt": "serverTimestamp"
+      }
+    },
+    {
+      "id": "item.delete",
+      "method": "delete",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.delete",
+      "fields": {}
+    },
+    {
+      "id": "item.delete.list",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "member",
+      "batch": "item.delete",
+      "fields": {
+        "countedItem": "string",
+        "haveCount": "increment",
+        "itemCount": "increment",
+        "updatedAt": "serverTimestamp"
+      }
+    },
+    {
+      "id": "item.anonymise.account",
+      "method": "update",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "self",
+      "batch": "item.anonymise.account",
+      "fields": { "createdBy": "null", "updatedBy": "null" }
+    },
+    {
+      "id": "item.anonymise.former",
+      "method": "update",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.anonymise.former",
+      "fields": { "createdBy": "null", "updatedBy": "null" }
     }
   ]
 }

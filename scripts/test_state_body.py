@@ -616,12 +616,18 @@ class RotationTest(unittest.TestCase):
         self.assertNotIn("rotate", out)
 
     def test_the_body_limit_is_counted_in_utf8_bytes(self):
-        self.assertEqual(state_body.BODY_LIMIT, 15000)
+        self.assertEqual(state_body.BODY_LIMIT, 25000)  # M1-266, owner decision 7862088239 on #1088
         code, out, _ = self.validate(self.padded(state_body.BODY_LIMIT))
         self.assertEqual(code, 0)
         self.assertIn(f"rotate: the body is {state_body.BODY_LIMIT} bytes (limit {state_body.BODY_LIMIT})", out)
         self.assertIn("at the next handover boundary", out)
         self.assertLess(len(self.padded(state_body.BODY_LIMIT)), state_body.BODY_LIMIT, "the multi-byte prose must count as bytes, not characters")
+
+    def test_the_body_limit_boundary_is_25000_bytes(self):
+        """M1-266: 24999 bytes prints no rotate line, 25000 prints one (literal numbers, not the constant)."""
+        self.assertNotIn("rotate", self.validate(self.padded(24999))[1])
+        self.assertIn("rotate: the body is 25000 bytes (limit 25000)", self.validate(self.padded(25000))[1])
+        self.assertNotIn("rotate", self.validate(self.padded(15000))[1])
 
     def test_the_comment_limit(self):
         self.assertEqual(state_body.COMMENT_LIMIT, 500)
@@ -1060,6 +1066,168 @@ class Apply(unittest.TestCase):
         self.assertEqual(lines[0], "api repos/o/r/issues/7")
         self.assertEqual(lines[-1], "api -X PATCH repos/o/r/issues/7 --input -")
         self.assertEqual(json.loads(Path(f"{log}.stdin").read_text())["body"].count("```json"), 1)
+
+
+class CommentGh(FakeGh):
+    """FakeGh that also serves issue comments (`comments`: id -> body; a missing id is a 404, as gh reports it)."""
+
+    def __init__(self, text, comments_by_id=None, **kw):
+        super().__init__(text, **kw)
+        self.comments_by_id = comments_by_id or {}
+
+    def __call__(self, args, stdin=None):
+        if len(args) == 2 and "/issues/comments/" in args[1]:
+            self.calls.append(list(args))
+            cid = int(args[1].rsplit("/", 1)[1])
+            if cid not in self.comments_by_id:
+                raise state_body.StateError([f"gh {' '.join(args)} failed (1): Not Found (HTTP 404)"])
+            return json.dumps({"id": cid, "body": self.comments_by_id[cid]})
+        return super().__call__(args, stdin)
+
+
+def verb(gh, *args):
+    """Run an intent verb on issue 7 of o/r; (code, stdout, stderr)."""
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        n = 2 if args[0] == "trigger" else 1  # the options follow the sub-command
+        code = state_body.main([*args[:n], "--repo", "o/r", "--issue", "7", *args[n:]], gh=gh)
+    return code, out.getvalue(), err.getvalue()
+
+
+def metrics(*ids):
+    """A comment as the session sweep posts it: one `# metrics:session` CSV block, a row per session."""
+    return "# metrics:session\ndate,role,session_id,result\n" + "".join(f"2026-12-19,reviewer,{i},done\n" for i in ids)
+
+
+def second_session(**over):
+    row = {"id": "session_Two", "role": "implementer", "branch": "m1/two", "tasks": ["M1-77"], "spawned": "2026-11-23T06:20Z",
+           "expects": "WORKER-RESULT", "status": "running"}
+    return changed("sessions", [*STATE["sessions"], {**row, **over}])["sessions"]
+
+
+class Verbs(unittest.TestCase):  # M1-264: intent verbs build the edit and refuse a bad one up front, naming the cause
+    def written(self, gh):
+        self.assertEqual(len(gh.patches), 1, "one write")
+        text = gh.patches[0]
+        self.assertEqual((errors(text), state_body.render(text) == text), ("", True))
+        return state_body.load(text)
+
+    def refused(self, gh, args, *fragments):
+        code, out, err = verb(gh, *args)
+        self.assertEqual((code, gh.patches, out), (1, [], ""), err)
+        for f in fragments:
+            self.assertIn(f, err)
+
+    def test_claim_adds_the_task_and_keeps_the_earlier_ones(self):
+        gh = FakeGh(body())
+        code, out, err = verb(gh, "claim", "--session", S2, "--task", "M1-99", "--task", "M1-98")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.written(gh)["sessions"][0]["tasks"], ["M1-14", "M1-99", "M1-98"])
+        self.assertIn("written: issue 7", out)
+
+    def test_claim_dry_run_writes_nothing_and_a_repeat_changes_nothing(self):
+        gh = FakeGh(state_body.render(body()))
+        code, out, _ = verb(gh, "claim", "--session", S2, "--task", "M1-99", "--dry-run")
+        self.assertEqual((code, gh.patches), (0, []))
+        self.assertIn("+", out)
+        code, out, _ = verb(gh, "claim", "--session", S2, "--task", "M1-14")
+        self.assertEqual((code, gh.patches), (0, []))
+        self.assertIn("no change", out)
+
+    def test_claim_of_a_task_another_session_holds_names_the_holder(self):
+        gh = FakeGh(body(changed("sessions", second_session())))
+        self.refused(gh, ("claim", "--session", S2, "--task", "M1-77"), "M1-77", "session_Two")
+
+    def test_claim_by_an_unknown_session_lists_the_ids(self):
+        gh = FakeGh(body(changed("sessions", second_session())))
+        self.refused(gh, ("claim", "--session", "session_Nope", "--task", "M1-99"), "session_Nope", S2, "session_Two")
+
+    def test_claim_of_a_malformed_task_id_is_refused(self):
+        self.refused(FakeGh(body()), ("claim", "--session", S2, "--task", "not-a-task"), "not-a-task")
+
+    def test_spawned_adds_a_running_row(self):
+        gh = FakeGh(body())
+        code, _, err = verb(gh, "spawned", "--session", "session_Rev1", "--role", "reviewer", "--expects", "WORKER-RESULT", "--tag", "pr:331",
+                            "--pr", "331", "--task", "M1-44", "--at", "2026-11-23T06:20Z")
+        self.assertEqual((code, err), (0, ""))
+        row = next(s for s in self.written(gh)["sessions"] if s["id"] == "session_Rev1")
+        self.assertEqual((row["status"], row["spawned"], row["tags"], row["pr"], row["tasks"]),
+                         ("running", "2026-11-23T06:20Z", ["pr:331"], 331, ["M1-44"]))
+
+    def test_spawned_defaults_the_time_to_now_in_utc(self):
+        gh = FakeGh(body())
+        self.assertEqual(verb(gh, "spawned", "--session", "session_Rev1", "--role", "reviewer", "--expects", "x")[0], 0)
+        self.assertRegex(self.written(gh)["sessions"][1]["spawned"], r"^\d{4}-\d\d-\d\dT\d\d:\d\dZ$")
+
+    def test_spawned_needs_expects_unless_a_branch_row_covers_it(self):
+        gh = FakeGh(body())
+        self.refused(gh, ("spawned", "--session", "session_New", "--role", "implementer", "--branch", "m1/new"), "session_New", "expects", "branch row")
+        code, _, err = verb(gh, "spawned", "--session", "session_New", "--role", "implementer", "--branch", "tooling/ci-hardening-44")
+        self.assertEqual((code, err), (0, ""), "the branch row's disposition carries the expectation")
+
+    def test_spawned_refuses_a_known_id_and_a_task_held_elsewhere(self):
+        gh = FakeGh(body())
+        self.refused(gh, ("spawned", "--session", S2, "--role", "reviewer", "--expects", "x"), S2, "already")
+        self.refused(gh, ("spawned", "--session", "session_New", "--role", "reviewer", "--expects", "x", "--task", "M1-14"), "M1-14", S2)
+
+    def test_archived_drops_the_row_and_the_holder_that_named_it(self):
+        branch = {"name": "m1/auth-data-14", "holder": S2, "pr": 319, "in_review": [], "reviewed_through": None, "unreviewed_since": None,
+                  "disposition": "merged"}
+        data = changed("branches", [*STATE["branches"], branch])
+        gh = CommentGh(body(data), {55: metrics("session_Other", S2)})
+        code, _, err = verb(gh, "archived", "--session", S2, "--sweep-comment", "55")
+        self.assertEqual((code, err), (0, ""))
+        d = self.written(gh)
+        self.assertEqual(([s["id"] for s in d["sessions"]], d["branches"][1]["holder"]), ([], None))
+
+    def test_archived_needs_the_sweep_comment_to_exist_and_name_the_session(self):
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            verb(CommentGh(body()), "archived", "--session", S2)
+        gh = CommentGh(body(), {55: metrics("session_Other"), 57: f"WORKER-RESULT session: {S2} status: done", 58: metrics(S2 + "x"),
+                                59: f"{S2}\n# metrics:session\ndate,session_id\n"})
+        for cid in (55, 57, 58, 59):  # another session's row, no metrics block, a longer id with the same prefix, the id outside the block
+            self.refused(gh, ("archived", "--session", S2, "--sweep-comment", str(cid)), str(cid), S2, "metrics:session")
+        self.refused(gh, ("archived", "--session", S2, "--sweep-comment", "56"), "56", "not found")
+
+    def test_archived_of_an_unknown_session_lists_the_ids_and_a_firing_trigger_blocks_it(self):
+        gh = CommentGh(body(), {55: metrics(S2, "session_Nope")})
+        self.refused(gh, ("archived", "--session", "session_Nope", "--sweep-comment", "55"), "session_Nope", S2)
+        data = changed("triggers.0.fires_into", S2)
+        gh = CommentGh(body(data), {55: metrics("session_Other", S2)})
+        self.refused(gh, ("archived", "--session", S2, "--sweep-comment", "55"), "trig_01Bak4xL", "trigger drop")
+
+    def test_merged_drops_the_branch_row_and_with_it_in_review(self):
+        gh = FakeGh(body())
+        code, _, err = verb(gh, "merged", "--pr", "331")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.written(gh)["branches"], [])
+
+    def test_merged_of_an_unknown_pr_lists_the_branch_prs(self):
+        self.refused(FakeGh(body()), ("merged", "--pr", "999"), "999", "331")
+
+    def test_merged_does_not_leave_a_session_without_expects_or_branch_row(self):
+        data = changed("sessions.0", {k: v for k, v in STATE["sessions"][0].items() if k != "expects"})
+        branch = {"name": "m1/auth-data-14", "pr": 319, "disposition": "R2 next"}
+        data = changed("branches", [*STATE["branches"], branch], data)
+        gh = FakeGh(body(data))
+        self.refused(gh, ("merged", "--pr", "319"), S2, "expects", "archived")
+
+    def test_trigger_add_and_drop(self):
+        gh = FakeGh(body())
+        args = ("trigger", "add", "--id", "trig_02New", "--fires-into", S1, "--purpose", "3-hour check-in")
+        self.assertEqual(verb(gh, *args, "--next-run", "2026-11-23T09:55Z")[0], 0)
+        self.assertEqual([t["id"] for t in self.written(gh)["triggers"]], ["trig_01Bak4xL", "trig_02New"])
+        gh = FakeGh(body())
+        self.assertEqual(verb(gh, "trigger", "drop", "--id", "trig_01Bak4xL")[0], 0)
+        self.assertEqual(self.written(gh)["triggers"], [])
+
+    def test_trigger_refusals(self):
+        gh = FakeGh(body())
+        base = ("trigger", "add", "--purpose", "p")
+        self.refused(gh, (*base, "--id", "trig_01Bak4xL", "--fires-into", S1), "trig_01Bak4xL", "already")
+        self.refused(gh, (*base, "--id", "trig_02New", "--fires-into", "session_Nope"), "session_Nope", S1, S2)
+        self.refused(gh, ("trigger", "drop", "--id", "trig_Nope"), "trig_Nope", "trig_01Bak4xL")
+        self.refused(gh, (*base, "--id", "bad id", "--fires-into", S1), "bad id")
 
 
 if __name__ == "__main__":

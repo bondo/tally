@@ -144,7 +144,8 @@ enum class ItemUndo {
 
 /**
  * A denied item write the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it): [kind] is [DeniedWrite.ItemRemoved],
- * [DeniedWrite.ListFull] or [DeniedWrite.AccessLost], the kinds [CountedWrites.after] shows, of [itemId] on [listId].
+ * [DeniedWrite.ListFull], [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79), the
+ * kinds [CountedWrites.after] shows, of [itemId] on [listId].
  */
 data class ItemDenial(
     val listId: String,
