@@ -552,6 +552,67 @@ _DECISIONS_7368_APPROVER = tuple(re.escape(t) for t in (
     "the batch runs as Sonnet / medium only when every PR in it has `docs/tasks.toml` as its only owner-only path, otherwise as "
     "Opus / high (owner decision 7254118509 item 4)",
 ))
+# M1-40.3 (issue #565): an implementer hands off at about 30% and a fix round may go to a fresh implementer; the hook is the backstop for every session.
+# test_prompt_rules.FuProcessText403Tests lists the phrases.
+_FU403_CLAUDE = (
+    re.escape("implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or 80% of its "
+              "window (`docs/orchestration.md` §5)."),
+    re.escape("a hook is the backstop for every session: it reminds once at the step boundary"),
+    re.escape("one implementer holds the branch across review rounds; a fresh implementer takes a fix round from `handoff/<branch>.md` "
+              "when the running one is above 30% (`docs/orchestration.md` §7.2); a fresh reviewer session per round."),
+)
+_FU403_CLAUDE_STALE = (
+    re.escape("- one implementer session per pr, kept across its review rounds"),
+    re.escape("a hook reminds you once at the step boundary"),
+)
+
+_FU403_REVIEW = (
+    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+)
+_FU403_REVIEW_STALE = (
+    re.escape("the author (the same implementer session in every round)"),
+)
+
+_FU403_PLAN = (
+    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+    re.escape("* **one implementer session holds a pr across its review rounds (a fresh implementer takes a fix round from "
+              "`handoff/<branch>.md` when the running one is above 30%, `docs/orchestration.md` §7.2); a fresh reviewer session per "
+              "round.**"),
+    re.escape("an implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); the "
+              "orchestrator at 400k tokens or 80% of its window (`docs/orchestration.md` §5, `docs/decisions.md` ho1)."),
+    re.escape("at the hook's **step boundary** (60% of a 1m window, 40% of a 200k one; hard stage 70% / 60%), the backstop for every "
+              "session,"),
+    re.escape("the orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits"),
+    re.escape("fresh session per pr, across its review rounds until it hands off at about 30% (§9.3)"),
+)
+_FU403_PLAN_STALE = (
+    re.escape("the author (the same implementer session in every round)"),
+    re.escape("* **one implementer session per pr, kept across its review rounds; a fresh reviewer session per round.**"),
+    re.escape("the orchestrator follows the same rule, but it never commits"),
+    re.escape("fresh session per pr, kept across its review rounds"),
+)
+
+_FU403_IMPLEMENTER = (
+    re.escape("fresh session, one pr; it holds the branch across review rounds until it hands off at about 30% context, then a fix "
+              "round goes to a fresh implementer from your handoff file."),
+    re.escape("you stay on your pr through its review rounds while you are at or below 30% context; above it a fresh implementer takes "
+              "the fix round from your handoff file (`docs/orchestration.md` §7.2); reviewers are fresh each round."),
+)
+_FU403_IMPLEMENTER_STALE = (
+    re.escape("fresh session, one pr, kept across its review rounds."),
+    re.escape("you stay on your pr through every review round"),
+)
+
+_FU403_ROLES = (
+    re.escape("session: fresh, one per pr, kept across review rounds until it hands off at about 30% (a fix round then goes to a fresh "
+              "implementer from handoff/<branch>.md)"),
+)
+_FU403_ROLES_STALE = (
+    r"session: fresh, one per pr, kept across review rounds(?! until)",
+)
+
 _DECISIONS_7368_ROLES = tuple(re.escape(t) for t in (
     "use_when: - every PR in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision "
     "7254118509 item 4); every batch with a PR whose owner-only paths go beyond docs/tasks.toml (owner decision 7368963250 item 2)",
@@ -1788,7 +1849,7 @@ RULES = (
     Rule(
         "impl-kept-across-rounds", ("implementer",),
         (
-            r"you stay on your pr through every review round", r"end every turn with all work committed and pushed",
+            r"you stay on your pr through its review rounds while you are at or below 30% context", r"end every turn with all work committed and pushed",
             r"handoff file current", r"git ls-remote", r"scripts/install-hooks\.sh` again",
             r"anything not on the remote as lost", r"starts a fresh implementer from your handoff file",
         ),
@@ -2203,6 +2264,9 @@ RULES = (
                    r"this pr's scaling", r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k",
                    r"i\.e\. the orchestrator's first check-in of the utc day"),
     ),
+    Rule("fu-40-3-implementer", ("implementer",), _FU403_IMPLEMENTER,
+         "the implementer prompt: it hands off at about 30% and a fix round may go to a fresh implementer (#565; M1-40.3)",
+         forbidden=_FU403_IMPLEMENTER_STALE),
 )
 
 
@@ -2396,7 +2460,8 @@ DOC_RULES = (
     DocRule(
         "claude-handoff-and-implementer", "CLAUDE.md",
         (
-            r"60% of a 1m window, 40% of a 200k one", r"70% / 60%", r"one implementer session per pr, kept across its review rounds",
+            r"60% of a 1m window, 40% of a 200k one", r"70% / 60%",
+            r"one implementer holds the branch across review rounds", r"a fresh implementer takes a fix round from",
             r"fresh reviewer session per round", r"committed and pushed", r"git ls-remote",
         ),
         "CLAUDE.md: hook thresholds, one implementer per PR kept across rounds, push every turn (rev 46 rows 1, 2)",
@@ -2437,7 +2502,7 @@ DOC_RULES = (
     DocRule(
         "review-minors-and-cap", "REVIEW.md",
         (
-            r"the same implementer session in every round", r"pushes every turn", r"about 30 changed lines or fewer",
+            r"one implementer holds the branch across rounds", r"pushes every turn", r"about 30 changed lines or fewer",
             r"maximum 4 rounds per batch", r"the orchestrator squash-merges it",
         ),
         "REVIEW.md: the implementer is kept across rounds, minors with a small fix are fixed, the 4-round cap stays per batch, the orchestrator merges",
@@ -2483,7 +2548,7 @@ DOC_RULES = (
     DocRule(
         "plan-review-loop", "docs/PLAN.md",
         (
-            r"the same implementer session in every round", r"about 30 changed lines or fewer", r"the whole pr diff",
+            r"one implementer holds the branch across rounds", r"about 30 changed lines or fewer", r"the whole pr diff",
             r"how the fixes interact with the old code", r"one escalation reviewer per pr decides fix, split or owner",
             r"only nits or deferred findings remain", r"deferred findings do not count",
             r"2\. a \*\*fresh claude session\*\* \(no shared context\) reviews the diff against `review\.md` as soon as the author has pushed, "
@@ -2502,7 +2567,7 @@ DOC_RULES = (
     ),
     DocRule(
         "plan-handoff", "docs/PLAN.md",
-        (r"one implementer session per pr, kept across its review rounds", r"60% of a 1m window, 40% of a 200k one", r"context_guard\.py"),
+        (r"one implementer session holds a pr across its review rounds", r"60% of a 1m window, 40% of a 200k one", r"context_guard\.py"),
         "PLAN 9.3 follows CLAUDE.md and the context hook (#129 R1-02)",
         forbidden=(r"at \*\*about 50%\*\*", r"one pr per implementer session\. one review round", r"once 50% is crossed"),
     ),
@@ -3117,6 +3182,16 @@ DOC_RULES = (
         "the M1 plan gives max effort only to the first reviewer of a security-rules or sync-merge PR, as PLAN 9.1 does (7153510972)",
         forbidden=(r"both at max for `risk:high`",),
     ),
+    DocRule("fu-40-3-claude", "CLAUDE.md", _FU403_CLAUDE,
+            "CLAUDE.md: the handoff points and the fix-round implementer (#565; M1-40.3)", forbidden=_FU403_CLAUDE_STALE),
+    DocRule("fu-40-3-review", "REVIEW.md", _FU403_REVIEW,
+            "REVIEW.md: the author of a fix round may be a fresh implementer (#565; M1-40.3)", forbidden=_FU403_REVIEW_STALE),
+    DocRule("fu-40-3-plan", "docs/PLAN.md", _FU403_PLAN,
+            "PLAN 6 item 4, 9.1 and 9.3: one implementer holds the branch until it hands off at about 30%, the orchestrator has its own thresholds "
+            "(#565; M1-40.3)", forbidden=_FU403_PLAN_STALE),
+    DocRule("fu-40-3-roles", "agents/roles.yaml", _FU403_ROLES,
+            "roles.yaml: the implementer session is kept across review rounds until it hands off at about 30% (#565; M1-40.3)",
+            forbidden=_FU403_ROLES_STALE),
 )
 
 
