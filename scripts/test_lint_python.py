@@ -142,6 +142,13 @@ STRICT_MODULES = [
     "check_play_internal",
     "coverage_impact",
     "test_guard_runners",
+    "test_jdk_release_gate",
+    "test_settings_hooks",
+    "test_update_branch",
+    "test_session_end_metrics",
+    "check_release_smoke",
+    "status_publish",
+    "test_pit_task",
 ]
 
 
@@ -247,7 +254,7 @@ class Config(unittest.TestCase):
         for ln in active_lines(text):
             self.assertRegex(ln, r"^(\[mypy\]|\[mypy-[\w.]+\]|[a-z_]+\s*=\s*True|files\s*=\s*scripts|cache_dir\s*=\s*\S+)$", ln)
 
-    def test_the_forty_three_strict_modules_have_exactly_a_strict_section(self):
+    def test_the_fifty_strict_modules_have_exactly_a_strict_section(self):
         self.assertEqual(mypy_sections(read("mypy.ini")), {m: dict.fromkeys(STRICT_FLAGS, "True") for m in STRICT_MODULES})
 
     def test_every_strict_module_is_exactly_one_real_file(self):

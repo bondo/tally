@@ -13,7 +13,11 @@ delaying proxy as the second way: a TCP proxy on loopback in front of the suite 
 M2-42's port properties point the APK at). With those ports the proxies run for the whole run as a pass-through (0 ms), so the one
 APK, built with the proxy ports, reaches the suite in every set, and delays only in P-RTT's proxy way. Each way is checked that it
 reached the traffic (delay_took_effect); if neither did, P-RTT is dropped with both reasons (`dropped` in the JSON, a line under the
-table), never kept. M2-43.2 adds the netem fallback.
+table), never kept. Part 3d (M2-43.2) adds the third way: netem on the runner's loopback (`tc qdisc add dev lo root ... netem delay`), limited
+by filters to the ports the APK is pointed at (the proxy ports when given, else the suite's own) and removed afterwards, also when the set
+fails. A `tc` that is missing or refused (--tc takes the command, e.g. `sudo -n tc`; --no-netem skips the way) is a way that failed, so
+P-RTT is dropped with the reason like the others. Loopback only: an emulator whose traffic leaves the host by another route is not delayed,
+which the delay check then shows.
 
 Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
 on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
@@ -29,6 +33,7 @@ import json
 import queue
 import re
 import secrets
+import shlex
 import socket
 import subprocess
 import sys
@@ -165,6 +170,19 @@ def subprocess_runner(adb="adb", serial=None):
     def run(args):
         try:
             done = subprocess.run(prefix + args, capture_output=True, text=True, timeout=180, check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return 255, str(error)
+        return done.returncode, done.stdout + done.stderr
+
+    return run
+
+
+def tc_runner(command):
+    """`tc` over subprocess: runner(args) -> (returncode, output), args without the command (which may be `sudo -n tc`)."""
+
+    def run(args):
+        try:
+            done = subprocess.run([*command, *args], capture_output=True, text=True, timeout=60, check=False)
         except (OSError, subprocess.TimeoutExpired) as error:
             return 255, str(error)
         return done.returncode, done.stdout + done.stderr
@@ -396,6 +414,49 @@ def emu_delay(adb, delay_ms):
         adb.run("emu", "network", "delay", "none")
 
 
+NETEM_DEV = "lo"
+
+
+def _netem_commands(ports, delay_ms):
+    """Root prio qdisc whose unfiltered traffic stays in band 1:1 (no delay); two netem bands, one per direction, that add up to the
+    delay (a round trip waits it whole); a u32 filter per port and direction (to the port: band 1:2, from it: band 1:3)."""
+    to_port = delay_ms // 2
+    dev = ["dev", NETEM_DEV]
+    commands = [
+        ["qdisc", "add", *dev, "root", "handle", "1:", "prio", "bands", "4", "priomap", *["0"] * 16],
+        ["qdisc", "add", *dev, "parent", "1:2", "handle", "20:", "netem", "delay", f"{to_port}ms"],
+        ["qdisc", "add", *dev, "parent", "1:3", "handle", "30:", "netem", "delay", f"{delay_ms - to_port}ms"],
+    ]
+    for port in ports:
+        for end, band in (("dport", "1:2"), ("sport", "1:3")):
+            match = ["u32", "match", "ip", end, str(port), "0xffff", "flowid", band]
+            commands.append(["filter", "add", *dev, "parent", "1:", "protocol", "ip", "prio", "1", *match])
+    return commands
+
+
+@contextlib.contextmanager
+def netem_delay(tc, ports, delay_ms):
+    """The third way: netem on the loopback for the body, limited to `ports`, removed after it, also when the body fails. A command that
+    fails (tc missing, no right to change qdiscs, a root qdisc already there) is DelayUnavailable; a root qdisc that was not added by us
+    is never deleted, and one that cannot be deleted fails the run (MeasureError): the loopback would stay delayed for everything after."""
+    if not ports:
+        raise DelayUnavailable("no ports to delay")
+    first, *rest = _netem_commands(ports, delay_ms)
+    rc, out = tc(first)
+    if rc != 0:
+        raise DelayUnavailable("tc refused: " + out.strip()[:200])
+    try:
+        for command in rest:
+            rc, out = tc(command)
+            if rc != 0:
+                raise DelayUnavailable("tc refused: " + out.strip()[:200])
+        yield
+    finally:
+        rc, out = tc(["qdisc", "del", "dev", NETEM_DEV, "root"])
+        if rc != 0:
+            raise MeasureError(f"the netem qdisc could not be removed from {NETEM_DEV}, the loopback stays delayed: {out.strip()[:200]}")
+
+
 class DelayProxy:
     """A TCP proxy on loopback: each direction waits half the delay, so a round trip waits the whole delay. A chunk is held until its
     arrival plus half the delay (not one sleep after another), so chunks keep their order and do not pile up delay. The upstream being
@@ -508,13 +569,15 @@ class DelayProxy:
 
 class Delay:
     """What P-RTT needs: the delay (ms), the sequential reads the delay must show (a lower bound on the growth), and the proxies to
-    try second as (listen port, upstream host, upstream port)."""
+    try second as (listen port, upstream host, upstream port); with a `tc` runner, netem on `netem_ports` is the third."""
 
-    def __init__(self, ms, reads=1, proxies=(), proxy_factory=None):
+    def __init__(self, ms, reads=1, proxies=(), proxy_factory=None, tc=None, netem_ports=()):
         self.ms = ms
         self.reads = reads
         self.proxies = list(proxies)
         self.proxy_factory = proxy_factory or DelayProxy
+        self.tc = tc
+        self.netem_ports = list(netem_ports)
 
 
 @contextlib.contextmanager
@@ -566,6 +629,8 @@ def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, onlin
     ways = [("emu", lambda: emu_delay(adb, delay.ms))]
     if delay.proxies:
         ways.append(("proxy", lambda: proxy_delay(proxies, delay.ms)))
+    if delay.tc:
+        ways.append(("netem", lambda: netem_delay(delay.tc, delay.netem_ports, delay.ms)))
     reasons = []
     for method, make in ways:
         try:
@@ -580,6 +645,8 @@ def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, onlin
         reasons.append(f"{method}: the delay did not reach the traffic ({why})")
     if not delay.proxies:
         reasons.append("proxy: no proxy ports given")
+    if not delay.tc:
+        reasons.append("netem: not tried (--no-netem)")
     return None, "; ".join(reasons)
 
 
@@ -636,6 +703,13 @@ def markdown_table(result):
     return "\n".join(lines + (["", *dropped] if dropped else [])) + "\n"
 
 
+def _url_port(url):
+    try:
+        return urllib.parse.urlsplit(url).port
+    except ValueError:  # a port out of range
+        return None
+
+
 def _suite_port(parser, flag, url):
     try:
         parts = urllib.parse.urlsplit(url)
@@ -657,6 +731,8 @@ def parse_args(argv):
     parser.add_argument("--sequential-reads", type=int, default=1, help="P-RTT: the round trips the delay must show in Fully drawn, positive")
     parser.add_argument("--proxy-auth-port", type=int, default=None, help="P-RTT's delaying proxy listens here for the Auth emulator")
     parser.add_argument("--proxy-firestore-port", type=int, default=None, help="and here for the Firestore emulator (both or neither)")
+    parser.add_argument("--tc", default=None, help="P-RTT's third way: the tc command for netem on loopback (default tc; e.g. 'sudo -n tc')")
+    parser.add_argument("--no-netem", action="store_true", help="never try netem on the loopback")
     parser.add_argument("--package", default=PACKAGE)
     parser.add_argument("--runs", type=int, default=10, help="runs per set, the first discarded (at least 2)")
     parser.add_argument("--project", default="demo-tally")
@@ -677,6 +753,9 @@ def parse_args(argv):
     if PRTT in args.sets and "P" not in args.sets:
         parser.error("P-RTT needs P in --sets: its delay check compares with P")
     ports = (args.proxy_auth_port, args.proxy_firestore_port)
+    if args.tc is not None and (args.no_netem or not shlex.split(args.tc)):
+        parser.error("--tc needs a command, and not with --no-netem")
+    args.tc_command = [] if args.no_netem else shlex.split(args.tc or "tc")
     if args.phone:
         if args.apk or args.base_apk:
             parser.error("--phone measures the app on the phone: no --apk or --base-apk")
@@ -684,6 +763,8 @@ def parse_args(argv):
             parser.error("P-RTT is refused with --phone (the phone's traffic does not go through the suite)")
         if any(port is not None for port in ports):
             parser.error("the proxy ports are refused with --phone (the phone's traffic does not go through the suite)")
+        if args.tc is not None:
+            parser.error("--tc is refused with --phone (the phone's traffic does not go through the loopback)")
     elif not args.apk:
         parser.error("--apk is required (except with --phone)")
     args.proxies = []
@@ -694,6 +775,8 @@ def parse_args(argv):
         if not all(0 < port < 65536 for port in ports) or ports[0] == ports[1] or {p for _, p in upstreams} & set(ports):
             parser.error("the proxy ports must be valid, differ from each other and differ from the suite's own ports")
         args.proxies = [(port, host, upstream_port) for port, (host, upstream_port) in zip(ports, upstreams, strict=True)]
+    # the ports the APK is pointed at: the proxies' when given, else the suite's own
+    args.netem_ports = list(ports) if ports[0] is not None else [p for p in map(_url_port, (args.auth_url, args.firestore_url)) if p]
     return args
 
 
@@ -706,7 +789,8 @@ def main(argv=None):
         else:
             emulators = Emulators(args.auth_url, args.firestore_url, args.project)
             apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
-            delay = Delay(args.delay_ms, args.sequential_reads, args.proxies)
+            tc = tc_runner(args.tc_command) if args.tc_command else None
+            delay = Delay(args.delay_ms, args.sequential_reads, args.proxies, tc=tc, netem_ports=args.netem_ports)
             result = run_sets(adb, emulators, apks, args.package, args.sets, args.runs, time.sleep, time.monotonic, delay=delay)
     except MeasureError as error:
         print("startup_measure: " + str(error), file=sys.stderr)

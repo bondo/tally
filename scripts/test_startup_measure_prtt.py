@@ -5,6 +5,9 @@ Run: python3 -I scripts/test_startup_measure_prtt.py
 Same fakes as test_startup_measure.py and test_startup_measure_sets.py (fake adb, fake emulator suite on loopback); the device here also
 knows `adb emu network delay` and adds the delay to Fully drawn only when the delay would reach the traffic. The delaying proxy itself
 is tested over real sockets on loopback.
+
+Part 3d (M2-43.2) adds netem on the runner's loopback as the third way: the fake `tc` runner records every command and keeps what a real
+one would leave behind (the qdisc), and the fake device grows Fully drawn only when the recorded netem delay would reach the traffic.
 """
 
 import contextlib
@@ -73,6 +76,48 @@ class FakeProxy:
         return Handle()
 
 
+class FakeTc:
+    """A fake `tc` runner: records every command and keeps the state a real one would leave on `lo`.
+    mode: works, missing (the binary is not there), refused (the root qdisc add fails, as when one exists or without root), late (a
+    later command fails), stuck (the delete fails), ignored (accepted, the delay never reaches the traffic)."""
+
+    def __init__(self, mode="works"):
+        self.mode = mode
+        self.commands = []
+        self.active = False
+        self.qdiscs = []  # the netem delays (ms) in place
+        self.added = []  # every netem delay (ms) ever added
+
+    def __call__(self, args):
+        self.commands.append(list(args))
+        if self.mode == "missing":
+            return 255, "[Errno 2] No such file or directory: 'tc'"
+        if args[:2] == ["qdisc", "del"]:
+            if self.mode == "stuck":
+                return 2, "RTNETLINK answers: Operation not permitted"
+            self.active, self.qdiscs = False, []
+            return 0, ""
+        if args[:2] == ["qdisc", "add"] and "root" in args:
+            if self.mode == "refused":
+                return 2, "RTNETLINK answers: File exists"
+            self.active = True
+            return 0, ""
+        if self.mode == "late" and args[0] == "filter":
+            return 2, "RTNETLINK answers: Invalid argument"
+        if "netem" in args:
+            self.qdiscs.append(int(args[args.index("delay") + 1].removesuffix("ms")))
+            self.added.append(self.qdiscs[-1])
+        return 0, ""
+
+    @property
+    def ms(self):
+        """The round trip the traffic would wait: the sum of both directions' netem delays, only while the qdisc is in place."""
+        return sum(self.qdiscs) if self.active and self.mode != "ignored" else 0
+
+    def verbs(self):
+        return [" ".join(c[:2]) for c in self.commands]
+
+
 class PrttDevice(AltDevice):
     """`emu`: works (the delay reaches the traffic), refused (non-zero exit), ko (exit 0, `KO:` text) or ignored (accepted, no effect)."""
 
@@ -86,6 +131,7 @@ class PrttDevice(AltDevice):
         broken_when_delayed=False,
         via_proxy=False,
         bypasses_proxy=False,
+        tc=None,
         **kwargs,
     ):
         super().__init__(suite, **kwargs)
@@ -93,6 +139,7 @@ class PrttDevice(AltDevice):
         self.bypasses_proxy = bypasses_proxy  # the APK is built with the suite's own ports: a proxy never sees its traffic
         self.silent_when_delayed = silent_when_delayed  # no Fully drawn line while delayed
         self.broken_when_delayed = broken_when_delayed  # the app loses its home screen while delayed
+        self.tc = tc  # the FakeTc whose netem delay reaches the traffic
         self.emu = emu
         self.emu_ms = 0
         self.emu_calls = []
@@ -112,7 +159,8 @@ class PrttDevice(AltDevice):
                 return 0, "KO: unknown command"
             self.emu_ms = int(args[-1])
             return 0, "OK"
-        delay = max([self.emu_ms if self.emu == "works" else 0] + [p.delay_ms for p in self.proxies if p.up and not self.bypasses_proxy])
+        proxy_ms = [p.delay_ms for p in self.proxies if p.up and not self.bypasses_proxy]
+        delay = max([self.emu_ms if self.emu == "works" else 0, self.tc.ms if self.tc else 0, *proxy_ms])
         self.extra_ms = delay * self.reads
         if delay and self.silent_when_delayed and "logcat -d" in " ".join(args):
             return 0, ""
@@ -152,6 +200,101 @@ class EmuDelay(unittest.TestCase):
         with self.assertRaises(sm.DelayUnavailable) as ctx, sm.emu_delay(sm.Adb(PrttDevice(emu="ko")), 100):
             pass
         self.assertIn("KO", str(ctx.exception))
+
+
+class NetemDelay(unittest.TestCase):
+    def run_netem(self, tc, ports=(9099, 8080), ms=100, body=lambda: None):
+        with sm.netem_delay(tc, list(ports), ms):
+            body()
+
+    def test_a_root_prio_qdisc_with_a_netem_per_direction_and_filters_for_every_port_both_ways(self):
+        tc = FakeTc()
+        self.run_netem(tc)
+        add, *rest = tc.commands
+        self.assertEqual(add[:7], ["qdisc", "add", "dev", "lo", "root", "handle", "1:"])
+        self.assertIn("prio", add)
+        self.assertEqual(sorted(tc.added), [50, 50])
+        filters = [" ".join(c) for c in rest if c[0] == "filter"]
+        for port in (9099, 8080):
+            self.assertEqual(sum(f"dport {port} 0xffff" in f for f in filters), 1)
+            self.assertEqual(sum(f"sport {port} 0xffff" in f for f in filters), 1)
+        self.assertEqual(len(filters), 4)  # nothing but the suite ports is matched
+        self.assertTrue(all("dev lo" in f for f in filters))
+
+    def test_everything_unfiltered_stays_in_a_band_without_delay(self):
+        tc = FakeTc()
+        self.run_netem(tc)
+        self.assertIn("priomap " + " ".join(["0"] * 16), " ".join(tc.commands[0]))  # whatever no filter matches goes to band 1:1, a plain fifo
+        self.assertTrue(all("netem" not in " ".join(c) or ("parent 1:2" in " ".join(c) or "parent 1:3" in " ".join(c)) for c in tc.commands))
+
+    def test_the_two_directions_add_up_to_the_delay_also_when_odd(self):
+        for ms in (1, 99, 100, 101):
+            tc = FakeTc()
+            self.run_netem(tc, ms=ms)
+            self.assertEqual(sum(tc.added), ms)
+
+    def test_the_qdisc_is_in_place_for_the_body_and_removed_after(self):
+        tc = FakeTc()
+        seen = []
+        self.run_netem(tc, body=lambda: seen.append(tc.ms))
+        self.assertEqual(seen, [100])
+        self.assertFalse(tc.active)
+        self.assertEqual(tc.commands[-1], ["qdisc", "del", "dev", "lo", "root"])
+
+    def test_the_qdisc_is_removed_when_the_body_fails(self):
+        tc = FakeTc()
+        with self.assertRaises(sm.SetFailed):
+            self.run_netem(tc, body=lambda: (_ for _ in ()).throw(sm.SetFailed("owner path")))
+        self.assertFalse(tc.active)
+        self.assertEqual(tc.verbs()[-1], "qdisc del")
+
+    def test_a_missing_tc_is_unavailable_and_the_body_never_runs(self):
+        tc = FakeTc("missing")
+        ran = []
+        with self.assertRaises(sm.DelayUnavailable) as ctx:
+            self.run_netem(tc, body=lambda: ran.append(1))
+        self.assertEqual(ran, [])
+        self.assertIn("No such file", str(ctx.exception))
+        self.assertEqual(tc.verbs(), ["qdisc add"])  # nothing was added, so nothing is removed
+
+    def test_a_refused_root_qdisc_is_unavailable_and_a_qdisc_that_is_not_ours_is_never_deleted(self):
+        tc = FakeTc("refused")
+        with self.assertRaises(sm.DelayUnavailable) as ctx:
+            self.run_netem(tc)
+        self.assertIn("File exists", str(ctx.exception))
+        self.assertNotIn("qdisc del", tc.verbs())
+
+    def test_a_later_command_that_fails_removes_what_was_added_and_is_unavailable(self):
+        tc = FakeTc("late")
+        ran = []
+        with self.assertRaises(sm.DelayUnavailable) as ctx:
+            self.run_netem(tc, body=lambda: ran.append(1))
+        self.assertEqual(ran, [])
+        self.assertIn("Invalid argument", str(ctx.exception))
+        self.assertFalse(tc.active)
+        self.assertEqual(tc.verbs()[-1], "qdisc del")
+
+    def test_no_ports_is_unavailable_before_any_command(self):
+        tc = FakeTc()
+        with self.assertRaises(sm.DelayUnavailable):
+            self.run_netem(tc, ports=())
+        self.assertEqual(tc.commands, [])
+
+    def test_a_qdisc_that_cannot_be_removed_fails_the_run_loudly(self):
+        tc = FakeTc("stuck")
+        with self.assertRaises(sm.MeasureError) as ctx:
+            self.run_netem(tc)
+        self.assertNotIsInstance(ctx.exception, sm.DelayUnavailable)  # not a way that failed: the loopback stays delayed
+        self.assertIn("lo", str(ctx.exception))
+        self.assertIn("Operation not permitted", str(ctx.exception))
+
+    def test_the_tc_runner_runs_the_command_and_a_missing_binary_is_255(self):
+        rc, out = sm.tc_runner(["definitely-not-a-binary-xyz"])(["qdisc"])
+        self.assertEqual(rc, 255)
+        self.assertTrue(out)
+        with mock.patch.object(sm.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="ok", stderr="")) as run:
+            self.assertEqual(sm.tc_runner(["sudo", "-n", "tc"])(["qdisc", "show"]), (0, "ok"))
+        self.assertEqual(run.call_args.args[0], ["sudo", "-n", "tc", "qdisc", "show"])
 
 
 def figures(base, head):
@@ -457,6 +600,89 @@ class PRtt(Env):
         self.assertEqual([s["set"] for s in result["sets"]], ["P"])
         self.assertIn("no figures", result["dropped"][0]["reason"])
 
+    def netem_delay(self, tc, ms=100, reads=1, proxies=(), ports=(9099, 8080)):
+        delay = self.delay(ms, reads, proxies)
+        delay.tc, delay.netem_ports = tc, list(ports)
+        return delay
+
+    def test_netem_is_the_third_way_after_the_emulator_delay_and_the_proxy(self):
+        tc = FakeTc()
+        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies, bypasses_proxy=True, tc=tc)
+        result = self.run_sets(device, self.netem_delay(tc, proxies=((9199, "127.0.0.1", 9099),)))
+        rtt = self.entry(result, "P-RTT")
+        self.assertEqual(rtt["delay_method"], "netem")
+        self.assertEqual(rtt["delay_ms"], 100)
+        self.assertEqual(rtt["apks"]["head"]["summary"]["fully_drawn_ms"]["median"], 800)
+        self.assertEqual(result["dropped"], [])
+        self.assertFalse(tc.active)
+        self.assertEqual(device.emu_calls, ["100", "none"])  # the first way was tried and put back before the third
+        json.dumps(result)
+
+    def test_netem_alone_is_enough_without_proxy_ports(self):
+        tc = FakeTc()
+        device = PrttDevice(self.suite, emu="refused", tc=tc)
+        result = self.run_sets(device, self.netem_delay(tc))
+        self.assertEqual(self.entry(result, "P-RTT")["delay_method"], "netem")
+
+    def test_netem_is_not_tried_when_an_earlier_way_reaches_the_traffic(self):
+        tc = FakeTc()
+        result = self.run_sets(PrttDevice(self.suite, tc=tc), self.netem_delay(tc))
+        self.assertEqual(self.entry(result, "P-RTT")["delay_method"], "emu")
+        self.assertEqual(tc.commands, [])
+
+    def test_netem_shapes_the_given_ports_only_and_p_is_measured_without_it(self):
+        tc = FakeTc()
+        device = PrttDevice(self.suite, emu="refused", tc=tc)
+        result = self.run_sets(device, self.netem_delay(tc, ports=(9199, 9180)), sets=("P-RTT", "P"))
+        self.assertEqual(self.entry(result, "P")["apks"]["head"]["summary"]["fully_drawn_ms"]["median"], 600)
+        text = " ".join(" ".join(c) for c in tc.commands if c[0] == "filter")
+        self.assertIn("dport 9199", text)
+        self.assertIn("sport 9180", text)
+        self.assertNotIn("9099", text)
+
+    def test_the_qdisc_is_removed_when_the_set_fails_and_the_failure_propagates(self):
+        tc = FakeTc()
+        device = PrttDevice(self.suite, emu="refused", tc=tc, broken_when_delayed=True)
+        with self.assertRaises(sm.SetFailed):
+            self.run_sets(device, self.netem_delay(tc))
+        self.assertFalse(tc.active)
+        self.assertEqual(tc.verbs()[-1], "qdisc del")
+
+    def test_a_missing_tc_drops_p_rtt_with_every_reason(self):
+        tc = FakeTc("missing")
+        result = self.run_sets(PrttDevice(self.suite, emu="refused", tc=tc), self.netem_delay(tc))
+        self.assertEqual([s["set"] for s in result["sets"]], ["P"])
+        reason = result["dropped"][0]["reason"]
+        self.assertIn("emu:", reason)
+        self.assertIn("netem: tc", reason)
+        self.assertIn("No such file", reason)
+
+    def test_a_refused_tc_drops_p_rtt_and_deletes_nothing(self):
+        tc = FakeTc("refused")
+        result = self.run_sets(PrttDevice(self.suite, emu="refused", tc=tc), self.netem_delay(tc))
+        self.assertEqual([s["set"] for s in result["sets"]], ["P"])
+        self.assertIn("File exists", result["dropped"][0]["reason"])
+        self.assertNotIn("qdisc del", tc.verbs())
+
+    def test_a_netem_delay_that_does_not_reach_the_traffic_is_dropped_never_kept_and_removed(self):
+        tc = FakeTc("ignored")
+        result = self.run_sets(PrttDevice(self.suite, emu="refused", tc=tc), self.netem_delay(tc))
+        self.assertEqual([s["set"] for s in result["sets"]], ["P"])
+        self.assertIn("netem: the delay did not reach the traffic", result["dropped"][0]["reason"])
+        self.assertFalse(tc.active)
+
+    def test_all_three_failing_name_all_three_reasons(self):
+        tc = FakeTc("ignored")
+        device = PrttDevice(self.suite, emu="ignored", proxies=self.proxies, bypasses_proxy=True, tc=tc)
+        result = self.run_sets(device, self.netem_delay(tc, proxies=((9199, "127.0.0.1", 9099),)))
+        reason = result["dropped"][0]["reason"]
+        for way in ("emu:", "proxy:", "netem:"):
+            self.assertIn(way, reason)
+
+    def test_without_a_tc_command_netem_is_not_tried_and_the_reason_says_so(self):
+        result = self.run_sets(PrttDevice(self.suite, emu="refused"), self.delay(proxies=()))
+        self.assertIn("netem: not tried", result["dropped"][0]["reason"])
+
     def test_p_rtt_needs_p(self):
         with self.assertRaises(sm.MeasureError) as ctx:
             self.run_sets(PrttDevice(self.suite, proxies=self.proxies), self.delay(), sets=("P-RTT",))
@@ -542,6 +768,29 @@ class Cli(unittest.TestCase):
         args = sm.parse_args(["--apk", "h", *urls, "--proxy-auth-port", "9199", "--proxy-firestore-port", "9180"])
         self.assertEqual(args.proxies, [(9199, "127.0.0.1", 9000), (9180, "localhost", 8000)])
 
+    def test_netem_defaults_to_tc_on_the_suite_ports(self):
+        args = sm.parse_args(["--apk", "h", "--auth-url", "http://127.0.0.1:9000", "--firestore-url", "http://127.0.0.1:8000"])
+        self.assertEqual(args.tc_command, ["tc"])
+        self.assertEqual(args.netem_ports, [9000, 8000])
+
+    def test_netem_shapes_the_proxy_ports_when_the_apk_is_pointed_at_them(self):
+        args = sm.parse_args(["--apk", "h", "--proxy-auth-port", "9199", "--proxy-firestore-port", "9180"])
+        self.assertEqual(args.netem_ports, [9199, 9180])
+
+    def test_tc_takes_a_command_with_arguments_and_no_netem_turns_it_off(self):
+        self.assertEqual(sm.parse_args(["--apk", "h", "--tc", "sudo -n tc"]).tc_command, ["sudo", "-n", "tc"])
+        self.assertEqual(sm.parse_args(["--apk", "h", "--no-netem"]).tc_command, [])
+
+    def test_an_empty_tc_command_or_tc_with_no_netem_is_refused(self):
+        self.refused("--apk", "h", "--tc", "")
+        self.refused("--apk", "h", "--tc", "sudo", "--no-netem")
+
+    def test_netem_is_refused_with_phone(self):
+        self.refused("--phone", "--tc", "sudo tc")
+
+    def test_a_suite_url_without_a_port_gives_no_netem_ports_without_refusing(self):
+        self.assertEqual(sm.parse_args(["--apk", "h", "--auth-url", "http://127.0.0.1", "--firestore-url", "http://127.0.0.1"]).netem_ports, [])
+
     def test_an_apk_is_required(self):
         self.refused("--sets", "P")
 
@@ -598,6 +847,26 @@ class Entry(unittest.TestCase):
         argv = ["--apk", "head.apk", "--sets", "P,P-RTT", "--runs", "3", "--proxy-auth-port", "9199", "--proxy-firestore-port", "9180"]
         self.main(PrttDevice(self.suite, emu="refused", proxies=self.proxies), *argv)
         self.assertEqual([p.listen_port for p in self.proxies], [9199, 9180])
+
+    def test_netem_runs_through_the_tc_runner_with_the_given_command(self):
+        tc = FakeTc()
+        seen = []
+        with mock.patch.object(sm, "tc_runner", lambda command: seen.append(command) or tc):
+            out, _ = self.paths()
+            argv = ["--apk", "head.apk", "--sets", "P,P-RTT", "--runs", "3", "--tc", "sudo -n tc", "--out", str(out)]
+            code, _ = self.main(PrttDevice(self.suite, emu="refused", tc=tc), *argv)
+        self.assertEqual(code, 0)
+        self.assertEqual(seen, [["sudo", "-n", "tc"]])
+        self.assertEqual(json.loads(out.read_text())["sets"][1]["delay_method"], "netem")
+        self.assertFalse(tc.active)
+
+    def test_no_netem_never_calls_tc(self):
+        with mock.patch.object(sm, "tc_runner", side_effect=AssertionError("tc must not be touched")):
+            out, _ = self.paths()
+            argv = ["--apk", "head.apk", "--sets", "P,P-RTT", "--runs", "3", "--no-netem", "--out", str(out)]
+            code, _ = self.main(PrttDevice(self.suite, emu="refused"), *argv)
+        self.assertEqual(code, 0)
+        self.assertIn("netem: not tried", json.loads(out.read_text())["dropped"][0]["reason"])
 
     def test_a_failed_set_exits_1_and_writes_no_figures(self):
         out, table = self.paths()
