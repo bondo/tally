@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import * as c from "./compat";
 
@@ -29,17 +31,58 @@ test("only the shape sets from the floor up are chosen; a floor naming a missing
     expect(() => c.setsFrom(sets, "floor")).toThrow("floor");
 });
 
+describe("loading the fixtures", () => {
+    const dir = (files: Record<string, string>): string => {
+        const d = fs.mkdtempSync(path.join(os.tmpdir(), "compat-"));
+        for (const [name, body] of Object.entries(files))
+            fs.writeFileSync(path.join(d, name), body);
+        return d;
+    };
+    const body = (name: string, writes: unknown[] = [{ id: "a" }]): string =>
+        JSON.stringify({ shapeSet: name, writes });
+
+    test("returns the shape sets in numeric order, whatever the file order, and ignores floor.json", () => {
+        const d = dir({
+            "compat-10.json": body("compat-10"),
+            "compat-2.json": body("compat-2"),
+            "compat-1.json": body("compat-1"),
+            "floor.json": '{"shapeSet":"compat-1","versionCode":null}',
+        });
+        expect(c.loadShapeSets(d).map((x) => x.shapeSet)).toEqual([
+            "compat-1",
+            "compat-2",
+            "compat-10",
+        ]);
+    });
+
+    test("refuses a shape set that is not named compat-N, one with no writes and one that is not an object", () => {
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("one") }))).toThrow("one");
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("xcompat-1") }))).toThrow(
+            "xcompat-1",
+        );
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", []) }))).toThrow(
+            "compat-1",
+        );
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": '{"shapeSet":"compat-1"}' }))).toThrow(
+            "writes",
+        );
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": "[]" }))).toThrow();
+    });
+});
+
 describe("the floor file", () => {
     test("is valid: a shape set name and a version code that is null or a positive whole number", () => {
         expect(c.parseFloor('{"shapeSet":"compat-1","versionCode":null}')).toEqual(
             at("compat-1", null),
         );
         expect(c.parseFloor('{"shapeSet":"compat-3","versionCode":12}').versionCode).toBe(12);
+        expect(c.parseFloor('{"shapeSet":"compat-3","versionCode":1}').versionCode).toBe(1);
         for (const bad of [
             "{}",
             '{"shapeSet":"compat-1"}',
             '{"shapeSet":"one","versionCode":null}',
             '{"shapeSet":"compat-1","versionCode":0}',
+            '{"shapeSet":"compat-1","versionCode":-1}',
             '{"shapeSet":"compat-1","versionCode":1.5}',
             '{"shapeSet":"compat-1","versionCode":"7"}',
             "[]",
@@ -57,7 +100,11 @@ describe("the floor file", () => {
         expect(c.lowered(at("compat-3", null), at("compat-3", null))).toBe(false);
         expect(c.lowered(at("compat-2", null), at("compat-3", null))).toBe(false);
         expect(c.lowered(at("compat-3", null), at("compat-3", 20))).toBe(false);
-        expect(c.lowered(at("compat-1", 20), at("compat-2", 20))).toBe(false);
+        // One build ships one shape set, so a raise needs a version code above main's.
+        expect(c.lowered(at("compat-1", 20), at("compat-2", 20))).toBe(true);
+        expect(c.lowered(at("compat-1", 20), at("compat-2", 21))).toBe(false);
+        expect(c.lowered(at("compat-3", 20), at("compat-3", 21))).toBe(false);
+        expect(c.lowered(at("compat-3", 20), at("compat-3", 20))).toBe(false);
     });
 
     test("is not lower than the one on main, where main has one", () => {
