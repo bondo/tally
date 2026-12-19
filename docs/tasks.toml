@@ -4325,12 +4325,23 @@ notes = "Split of M2-76.4 (#1090). The list and item writes in WriteShapes and c
 id = "M2-77"
 title = "Compat 2: every supported write-shape fixture runs against the current rules; a supported floor in the repository"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-76"]
 notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). A floor file beside the fixtures names the oldest supported shape set and the version code that first shipped it (none before the first Play build; then the owner fills it in through a PR). A Jest suite seeds a world per write (the household, lists and items it needs, rules disabled) and runs every fixture from the floor up against firebase/firestore.rules: allowed as its actor, denied as a non-member and as an unverified token (the deny cases keep the matrix honest). Test first, each failing before the code: compat-1 passes on today's rules. Negative cases, on a copy of the rules made in the test: a rule that drops a field compat-1 writes fails the suite and names fixture and write; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a floor naming a missing shape set fails. Lowering the floor below main's value is refused by a test that reads main's file (as the guards compare floors). The suite runs in the firebase job and the verify.sh firebase-rules step with the other rules tests. About 350 changed lines"
+
+[[task]]
+id = "M2-77.1"
+title = "The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-77"]
+notes = "Found in M2-77. The compat suite refuses a lowered floor by reading firebase/test/compat/floor.json on $GUARD_BASE (default origin/main), as guards.sh does; the firebase job checks out one commit, so there the read finds no main and the test passes without comparing. Tooling env (TALLY_TASK=tooling, the ci.yml workflow): fetch the base ref in the firebase job, and with CI=true make a missing base fail the test instead of passing it. About 30 changed lines"
 
 [[task]]
 id = "M2-78"

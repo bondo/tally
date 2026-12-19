@@ -14,11 +14,17 @@ const ITEM_KEYS = ".concat(['releaseYear', 'reReleaseYear'])";
 // Rules that drop a field compat-1 writes (an item's reReleaseYear), so the create of an item is denied.
 const DROPPED = h.RULES.replace(ITEM_KEYS, ".concat(['releaseYear'])");
 // A later shape set without that field: what the app would write after the field was retired.
+const FIRST = ALL.slice(0, 1);
 const LATER: c.ShapeSet = {
     shapeSet: "compat-2",
-    writes: ALL[0]!.writes.map((w) =>
+    writes: FIRST.flatMap((x) => x.writes).map((w) =>
         w.id === "item.create" || w.id === "item.create.had"
-            ? { ...w, fields: Object.fromEntries(Object.entries(w.fields).filter(([k]) => k !== "reReleaseYear")) }
+            ? {
+                  ...w,
+                  fields: Object.fromEntries(
+                      Object.entries(w.fields).filter(([k]) => k !== "reReleaseYear"),
+                  ),
+              }
             : w,
     ),
 };
@@ -58,8 +64,12 @@ test(
     async () => {
         const sets = [...ALL.slice(0, 1), LATER];
         expect(c.setsFrom(sets, "compat-2").map((s) => s.shapeSet)).toEqual(["compat-2"]);
-        expect(await c.runCompat(DROPPED, c.setsFrom(sets, "compat-2"), { only: CREATE })).toEqual([]);
-        expect(await c.runCompat(DROPPED, c.setsFrom(sets, "compat-1"), { only: CREATE })).toHaveLength(1);
+        expect(await c.runCompat(DROPPED, c.setsFrom(sets, "compat-2"), { only: CREATE })).toEqual(
+            [],
+        );
+        expect(
+            await c.runCompat(DROPPED, c.setsFrom(sets, "compat-1"), { only: CREATE }),
+        ).toHaveLength(1);
     },
     h.SETUP_TIMEOUT,
 );
@@ -69,15 +79,19 @@ test("a floor naming a missing shape set fails", () => {
     expect(() => c.setsFrom(ALL, "floor")).toThrow("floor");
 });
 
-test("a rule that opens a write to everyone fails the deny cases", async () => {
-    const open = h.RULES.replace(
-        "allow update: if signedIn() && updatesList(lid);",
-        "allow update: if true;",
-    );
-    expect(open).not.toBe(h.RULES);
-    const failures = await c.runCompat(open, ALL.slice(0, 1), { only: ["list.rename"] });
-    expect(failures.join("\n")).toMatch(/list\.rename.*(non-member|unverified).*denied/s);
-}, h.SETUP_TIMEOUT);
+test(
+    "a rule that opens a write to everyone fails the deny cases",
+    async () => {
+        const open = h.RULES.replace(
+            "allow update: if signedIn() && updatesList(lid);",
+            "allow update: if true;",
+        );
+        expect(open).not.toBe(h.RULES);
+        const failures = await c.runCompat(open, ALL.slice(0, 1), { only: ["list.rename"] });
+        expect(failures.join("\n")).toMatch(/list\.rename.*(non-member|unverified).*denied/s);
+    },
+    h.SETUP_TIMEOUT,
+);
 
 test("every fixture write is covered by a scenario of the suite", () => {
     expect(c.uncovered(ALL)).toEqual([]);
@@ -104,7 +118,10 @@ describe("the floor file", () => {
     });
 
     test("lowering it below main's value is refused; equal and higher pass", () => {
-        const at = (shapeSet: string, versionCode: number | null): c.Floor => ({ shapeSet, versionCode });
+        const at = (shapeSet: string, versionCode: number | null): c.Floor => ({
+            shapeSet,
+            versionCode,
+        });
         expect(c.lowered(at("compat-3", null), at("compat-2", null))).toBe(true);
         expect(c.lowered(at("compat-3", 20), at("compat-3", 19))).toBe(true);
         expect(c.lowered(at("compat-3", 20), at("compat-3", null))).toBe(true);
