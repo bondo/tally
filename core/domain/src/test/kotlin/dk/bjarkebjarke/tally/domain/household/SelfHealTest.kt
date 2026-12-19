@@ -48,6 +48,7 @@ private class FakeStart(
     var deletesMarkers = true
     var cleansUp = true
     var unshares = true
+    var deletesInvites = true
 
     override fun signedInUid() = uid
 
@@ -73,6 +74,15 @@ private class FakeStart(
         if ("delete" in hangs) awaitCancellation()
         if (deletes) facts = (facts as? HouseholdFacts.InHousehold)?.copy(ownMemberDoc = false) ?: facts
         return deletes
+    }
+
+    override suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ): Boolean {
+        calls += "invites $uid $householdId"
+        if ("invites" in hangs) awaitCancellation()
+        return deletesInvites
     }
 
     override suspend fun deleteRemovedMarkers(
@@ -163,6 +173,16 @@ class SelfHealTest :
                 // so the clear never runs while the own member doc stays (M1-08)
                 val deletesOwn = step.deleteOwnMemberIn != null || step.cleanUpIn != null
                 if (step.clear) (stale?.ownMemberDoc == false || deletesOwn) shouldBe true
+            }
+        }
+
+        test("under another owner's tombstone the own invites are deleted, member doc or not; nowhere else (#281)") {
+            checkAll(uids, anyFacts, copies) { uid, facts, copy ->
+                val step = selfHealStep(uid, facts, copy)
+                val stale = facts as? HouseholdFacts.InHousehold
+                val othersTombstone = stale?.household.let { it is HouseholdDoc.Tombstone && it.ownerUid != uid }
+                step.deleteInvitesIn shouldBe stale?.householdId?.takeIf { othersTombstone }
+                if (step.deleteInvitesIn != null) step.clear shouldBe true // the clear follows the invites
             }
         }
 
@@ -303,7 +323,9 @@ class SelfHealTest :
                     start.calls shouldBe listOf("read $ME") // nothing written before the user saw it
                     notices.acknowledge()
                     val p6 = if (left) listOf("delete $ME $HOME") else emptyList()
-                    start.calls shouldBe listOf("read $ME", "unshare $ME $HOME") + p6 + "clear $ME"
+                    // the invites go before the member doc, and also when it is already gone (#281)
+                    start.calls shouldBe
+                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME") + p6 + "clear $ME"
                     start.facts shouldBe HouseholdFacts.NoHousehold
                     names.saved shouldBe null
                     notices.pending().first() shouldBe null
@@ -318,7 +340,8 @@ class SelfHealTest :
                 val notices = SelfHealNotices(start, names)
                 notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
                 notices.acknowledge()
-                start.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "delete $ME $HOME", "clear $ME")
+                start.calls shouldBe
+                    listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
                 start.facts shouldBe tombstone(ownMemberDoc = false)
                 names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                 start.clears = true
@@ -326,7 +349,7 @@ class SelfHealTest :
                 next.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home") // the name is still there
                 next.acknowledge()
                 // the delete is done: the unshare (of lists shared since, if any) and the clear
-                start.calls.drop(4) shouldBe listOf("read $ME", "unshare $ME $HOME", "clear $ME")
+                start.calls.drop(5) shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
                 start.facts shouldBe HouseholdFacts.NoHousehold
                 names.saved shouldBe null
             }
@@ -346,9 +369,36 @@ class SelfHealTest :
                     notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
                     notices.acknowledge()
                     // M1-08 would refuse the clear
-                    start.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "delete $ME $HOME")
+                    start.calls shouldBe
+                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME")
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                     SelfHealNotices(start, names).pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                }
+            }
+        }
+
+        test(
+            "an invites delete that fails or hangs skips P6 and the clear and keeps the copy; the next start retries",
+        ) {
+            runTest {
+                for (hangs in listOf(false, true)) {
+                    val start =
+                        FakeStart(tombstone(ownMemberDoc = true), hangs = if (hangs) setOf("invites") else emptySet())
+                    start.deletesInvites = false
+                    val names = FakeNames()
+                    val notices = SelfHealNotices(start, names)
+                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    notices.acknowledge()
+                    start.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME") // no P6, no clear
+                    names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                    start.hangs = emptySet()
+                    start.deletesInvites = true
+                    val next = SelfHealNotices(start, names)
+                    next.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    next.acknowledge()
+                    start.calls.drop(3) shouldBe
+                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
+                    start.facts shouldBe HouseholdFacts.NoHousehold
                 }
             }
         }

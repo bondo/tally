@@ -42,6 +42,10 @@ class ExportDialogScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun danishLightAt200PercentFontScale() = capture("ExportChoice_da_light_font200.png", false, 2f)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() = capture("ExportChoice_en_dark_font200.png", true, 2f)
+
     private fun capture(
         fileName: String,
         dark: Boolean,

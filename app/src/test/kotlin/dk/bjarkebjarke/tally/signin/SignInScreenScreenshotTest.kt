@@ -60,6 +60,17 @@ class SignInScreenScreenshotTest {
             }
         }
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("SignInScreen_en_dark_font200.png") {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
+            ) {
+                TallyAppNoOps(SIGN_IN, darkTheme = true, signIn = GOOGLE_ON)
+            }
+        }
+
     // M1-86: the switch off (v1): email and password only.
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -89,6 +100,17 @@ class SignInScreenScreenshotTest {
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
                 TallyAppNoOps(SIGN_IN, darkTheme = false, signIn = GOOGLE_OFF)
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun googleOffEnglishDarkAt200PercentFontScale() =
+        capture("SignInScreenGoogleOff_en_dark_font200.png") {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
+            ) {
+                TallyAppNoOps(SIGN_IN, darkTheme = true, signIn = GOOGLE_OFF)
             }
         }
 
