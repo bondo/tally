@@ -180,6 +180,8 @@ def parse(text: str, burn_down: bool = True) -> Graph:
                 errors.append(f"{where}: risk_class is allowed only on implementer rows")
             elif (t.risk_class == "A") != (t.risk == "high"):
                 errors.append(f"{where}: class A is exactly risk high (risk_class {t.risk_class}, risk {t.risk})")
+        elif t.assignee == "implementer" and t.status in UNFINISHED:
+            errors.append(f"{where}: risk_class is required on open implementer rows (todo or parked; docs/TESTING.md section 3)")
         owner_id = isinstance(t.id, str) and re.search(r"-O\d+$", t.id) is not None
         if owner_id != (t.assignee == "owner"):
             errors.append(f"{where}: owner tasks (and only they) use ids like {t.milestone}-O1")
