@@ -1107,7 +1107,7 @@ Role: agents/prompts/implementer.md, fix round of PR #{pr} (review round {round}
 Inputs: the round {round} review comment on the PR (the REVIEW.md json block; read each finding's full text there), handoff/{branch_slug}.md if present.
 Findings to fix (open, above nit): {ids with severity and one line each}. Deferred, leave them alone: {deferred ids}.
 Fix commits: for each finding commit a failing test first (it must fail for the right reason), then the fix; run `scripts/verify.sh` before each push; plain `git push`, never force. Fix a minor in this PR when the fix is about 30 changed lines or fewer; report a larger or out-of-scope one for docs/FOLLOW-UPS.md instead of adding it here.
-After every fix push do not wait in a loop for CI: the reviewer starts on your push (ORCHESTRATION §7.1).
+Push and stop: a review starts on your push (§7.1), so there is no CI wait to do.
 Hand off at about 30% context (status line) via handoff/{branch_slug}.md.
 Orchestrator session: {orchestrator_session}.
 Finish: post the full WORKER-RESULT block (docs/ORCHESTRATION.md §7.3) as a comment on PR #{pr}, with the commit range of your fix commits ({head_sha}..your last commit). Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
