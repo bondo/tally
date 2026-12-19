@@ -530,6 +530,8 @@ jobs:
         run: python3 -I scripts/test_startup_measure_sets.py
       - name: startup measurement P-RTT set tests (M2-43.4)
         run: python3 -I scripts/test_startup_measure_prtt.py
+      - name: startup measurement phone mode tests (M2-43.6)
+        run: python3 -I scripts/test_startup_measure_phone.py
       - name: release launch script tests (M2-54)
         run: python3 -I scripts/test_release_launch.py
       - name: release smoke build wiring tests (M1-33)

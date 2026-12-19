@@ -227,7 +227,7 @@ private class Simulation(
     ): ItemBatch? {
         val change = batch.second.change
         val now = server.items[change.itemId]
-        val kind = CountedWrites.classify(batch.second, server.view(batch), later)
+        val kind = CountedWrites.classify(batch.second, server.view(batch), LaterChanges.of(later))
         denials += change to kind
         kinds += kind
         withClue("replica ${batch.first}, $change, server have $now, itemCount ${server.itemCount}: $kind") {
@@ -284,7 +284,12 @@ class SyncSimulationTest :
                 server.commit(1, first) shouldBe true
                 server.commit(0, first) shouldBe false
                 server.commit(0, CountedWrites.batch(SetHave("x", !h), h)!!) shouldBe true
-                val kind = CountedWrites.classify(first, server.view(0 to first), later = SetHave("x", !h))
+                val kind =
+                    CountedWrites.classify(
+                        first,
+                        server.view(0 to first),
+                        later = LaterChanges.of(SetHave("x", !h)),
+                    )
                 val resend = CountedWrites.batch(first.change, server.items["x"])!!
                 if (kind == Stale || kind == Rejected) server.commit(0, resend)
                 withClue(kind) { server.items["x"] shouldBe !h }
@@ -299,7 +304,7 @@ class SyncSimulationTest :
                 val undo = CountedWrites.batch(Create("x", h), null)!!
                 val flip = CountedWrites.batch(SetHave("x", !h), h)!!
                 server.commit(0, flip) shouldBe false
-                val kind = CountedWrites.classify(undo, server.view(0 to undo), later = flip.change)
+                val kind = CountedWrites.classify(undo, server.view(0 to undo), later = LaterChanges.of(flip.change))
                 // Rejected: resent once with createdBy null; once it commits, M2-20.4 plans the later flip again.
                 if (kind == Rejected) server.commit(0, CountedWrites.batch(undo.change, null)!!) shouldBe true
                 CountedWrites.batch(flip.change, server.items["x"])?.let { server.commit(0, it) }
