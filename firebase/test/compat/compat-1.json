@@ -396,6 +396,36 @@
       }
     },
     {
+      "id": "item.create.had",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.create.had",
+      "fields": {
+        "createdAt": "serverTimestamp",
+        "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "reReleaseYear": "int",
+        "releaseYear": "int",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.create.had.list",
+      "method": "update",
+      "path": "lists/{listId}",
+      "actor": "member",
+      "batch": "item.create.had",
+      "fields": {
+        "countedItem": "string",
+        "haveCount": "increment",
+        "itemCount": "increment",
+        "updatedAt": "serverTimestamp"
+      }
+    },
+    {
       "id": "item.undo",
       "method": "set",
       "path": "lists/{listId}/items/{itemId}",
@@ -404,6 +434,36 @@
       "fields": {
         "createdAt": "timestamp",
         "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.undo.stamped",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.undo",
+      "fields": {
+        "createdAt": "serverTimestamp",
+        "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
+      "id": "item.undo.noAdder",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "item.undo",
+      "fields": {
+        "createdAt": "timestamp",
+        "createdBy": "null",
         "have": "bool",
         "name": "string",
         "updatedAt": "serverTimestamp",
