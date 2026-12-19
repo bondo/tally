@@ -9,10 +9,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * M2-59 (owner decision 7576375018 item 1, F12): the coverage list in :app androidTest names, for every screen and
- * dialog root of the app, its root test tag and the emulator test that opens it, so a screen added later cannot go
- * without one. The check runs on the sources, as the emulator tests are not on this JVM's classpath. Its negative cases
- * run on small sources here; the last test runs it on the app.
+ * M2-59 (F12): the coverage list in :app androidTest has an entry for every screen and dialog root, naming an existing
+ * emulator test. Negative cases run on small sources; the last test runs the check on the app.
  */
 class ScreenCoverageTest {
     private val home =

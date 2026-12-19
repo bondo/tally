@@ -1,9 +1,6 @@
 package dk.bjarkebjarke.tally
 
-/**
- * One screen or dialog root of the app, its root test tag, and the emulator test that opens it ("Class#method", in
- * :app androidTest or the :processdeath module).
- */
+/** A screen or dialog root, its root test tag, and the test ("Class#method", here or in :processdeath) opening it. */
 data class ScreenCoverage(
     val screen: String,
     val tag: String,
@@ -11,10 +8,8 @@ data class ScreenCoverage(
 )
 
 /**
- * M2-59 (owner decision 7576375018 item 1, F12): every screen and dialog root of the app, by its composable name.
- * ScreenCoverageTest in app/src/test reads this file and the app's sources: a root without an entry, an entry naming a
- * missing test, and an entry whose tag is not a test tag in the screen's own file each fail the build. A new screen
- * adds its entry here, with the emulator test that opens it.
+ * M2-59 (F12): every screen and dialog root, by composable name. ScreenCoverageTest (app/src/test) fails a root with no
+ * entry, a missing test, or a tag that is not a test tag in the screen's own file. A new screen adds its entry here.
  */
 val SCREEN_COVERAGE =
     listOf(
