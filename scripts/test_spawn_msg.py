@@ -1085,7 +1085,7 @@ class ProfileTest(Base):
 
     def test_the_real_roles_file_has_every_profile_the_script_can_pick(self):
         roles = spawn_msg.read_roles(spawn_msg.ROLES)
-        for name in ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro"):
+        for name in ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro", "reviewer", "recheck-reviewer"):
             self.assertIn(name, roles)
             self.assertEqual(set(roles[name]), {"model", "effort"})
 
@@ -1169,7 +1169,7 @@ class ProfileTagsTest(Base):
             code, err = self.refusal(*argv)
             self.assertEqual(code, 2, argv)
             self.assertIn(text, err, argv)
-        code, out, err = run("reviewer", "--profile", *base)
+        code, out, err = run("fixround", "--profile", *base)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("not supported", err)
 
@@ -1183,6 +1183,155 @@ class ProfileTagsTest(Base):
         code, out, err = run("approver", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
         self.assertEqual((code, out), (1, ""))  # no files.json and no --changed-path: the paths are unknown, never guessed
         self.assertIn("files.json", err)
+
+
+RECHECK_ROLE = ("Role: agents/prompts/reviewer.md, as the recheck-reviewer of agents/roles.yaml "
+                "(delta re-check: restate every REVIEW.md field of each finding and name your own session id).")
+ROUND1 = [finding("R1-01", title="Bad exit code"), finding("R1-02", status="fixed", title="Gone"),
+          dict(finding("R1-03", status="deferred", title="Later"), severity="minor"),
+          dict(finding("R1-04", title="Just a nit"), severity="nit")]
+
+
+class RecheckTest(Base):
+    def go(self, role="recheck", comments=(), **dir_args):
+        write_review_dir(self.dir, comments=comments, **dir_args)
+        return run(role, "--offline", str(self.dir), "--orchestrator", ORCH)
+
+    def test_is_the_reviewer_block_with_the_recheck_role_line(self):
+        r1 = [comment(11, 1, findings=ROUND1, head=MID)]
+        code, out, err = self.go(comments=r1)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertTrue(out.startswith(RECHECK_ROLE + f" PR #7, round 2, whole diff {BASE}..{HEAD}, focus since {MID}.\n"), out)
+        self.assertIn("Open findings to re-check: R1-01 Bad exit code; R1-04 Just a nit.", out)
+        code, rev, _ = self.go(role="reviewer", comments=r1)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.split("\n", 1)[1], rev.split("\n", 1)[1])  # only the role line differs from the reviewer message
+        self.assertNotIn("recheck", rev)
+        self.assertNotRegex(out, r"[{}]")
+
+    def test_without_an_earlier_round_or_an_open_finding_it_is_refused(self):
+        for comments in ((), [comment(11, 1, findings=[finding("R1-01", status="fixed")], head=MID)]):
+            code, out, err = self.go(comments=comments)
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn("recheck", err)
+
+    def test_a_template_without_the_role_lines_is_a_problem(self):
+        doc = self.dir / "doc.md"
+        text = Path(spawn_msg.ROOT / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
+        start = text.index("### 8.3")
+        doc.write_text(text[:start] + "### 8.3 Reviewer\n\n```\nRole: {role line}. PR #{pr}\n```\n\n" + text[text.index("### 8.4"):], encoding="utf-8")
+        write_review_dir(self.dir, comments=[comment(11, 1, findings=ROUND1, head=MID)])
+        code, out, err = run("recheck", "--offline", str(self.dir), "--orchestrator", ORCH, "--doc", str(doc))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("role line", err)
+
+
+class FixroundTest(Base):
+    def go(self, *extra, comments=(), pr=None, **dir_args):
+        write_review_dir(self.dir, comments=comments, **dir_args)
+        if pr is not None:
+            (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
+        return run("fixround", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def test_lists_the_open_ids_above_nit_and_names_the_deferred_ones_apart(self):
+        code, out, err = self.go(comments=[comment(11, 1, findings=ROUND1, head=MID)])
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("PR #7", out)
+        self.assertIn("m1/nine-9", out)
+        self.assertIn(HEAD, out)
+        self.assertIn("R1-01 (major) Bad exit code", out)
+        for left_out in ("Gone", "Just a nit"):
+            self.assertNotIn(left_out, out)
+        self.assertRegex(out, r"(?i)deferred[^\n]*R1-03")
+        self.assertNotRegex(out, r"[{}]")
+
+    def test_the_fix_commit_rules_are_in_the_message(self):
+        _, out, _ = self.go(comments=[comment(11, 1, findings=ROUND1, head=MID)])
+        for rule in ("failing test first", "scripts/verify.sh", "plain `git push`", "commit range", "WORKER-RESULT", "30%", "handoff/m1-nine-9.md",
+                     f"Orchestrator session: {ORCH}."):
+            self.assertIn(rule, out)
+
+    def test_an_owner_deferral_link_excludes_an_open_finding_and_the_latest_round_wins(self):
+        r1 = comment(11, 1, findings=[finding("R1-01"), finding("R1-02", title="Second")], head=MID)
+        r2 = comment(12, 2, findings=[finding("R1-02", status="fixed"), finding("R2-01", title="New one")], head=HEAD)
+        link = owner_comment(13, "decision: defer R1-01 -> #55")
+        code, out, _ = self.go(comments=[r1, r2, link])
+        self.assertEqual(code, 0)
+        self.assertIn("R2-01 (major) New one", out)
+        self.assertNotIn("Second", out)
+        self.assertNotIn("R1-01 (major)", out)
+        self.assertRegex(out, r"(?i)deferred[^\n]*R1-01")
+
+    def test_nothing_to_fix_is_refused(self):
+        only_nits = [dict(finding("R1-01", title="nit"), severity="nit")]
+        for comments in ((), [comment(11, 1, findings=only_nits, head=MID)], [comment(11, 1, findings=[finding("R1-01", status="fixed")], head=MID)],
+                         [comment(11, 1, findings=[finding("R1-01")], head=MID), owner_comment(12, "defer R1-01 -> #9")]):
+            code, out, err = self.go(comments=comments)
+            self.assertEqual((code, out), (1, ""), comments)
+            self.assertIn("fixround", err)
+
+    def test_a_pr_without_a_branch_is_an_error(self):
+        pr = pr_json()
+        pr["head"] = {"sha": HEAD}
+        code, out, err = self.go(comments=[comment(11, 1, findings=ROUND1, head=MID)], pr=pr)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("head.ref", err)
+
+
+class ReviewerProfileTest(Base):
+    R1 = [comment(11, 1, findings=ROUND1, head=MID)]
+
+    def go(self, role="reviewer", labels=(), comments=(), paths=("docs/tasks.toml",), **extra):
+        pr = dict(pr_json(), labels=[{"name": n} for n in labels])
+        write_review_dir(self.dir, comments=comments, files=[{"filename": p, "patch": STATUS_PATCH} for p in paths])
+        (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
+        return run(role, "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def test_the_default_reviewer_is_opus_high(self):
+        code, out, err = self.go()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(out, "profile: reviewer model=opus effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R1\n")
+        code, out, _ = self.go(comments=self.R1)
+        self.assertIn("effort=high", out)
+        self.assertTrue(out.endswith("pr:7,round:R2\n"), out)
+
+    def test_the_first_reviewer_of_a_security_or_sync_pr_runs_at_max_in_every_round(self):
+        for label in ("area:security-rules", "area:sync-merge"):
+            for comments in ((), self.R1):
+                code, out, _ = self.go(labels=("risk:high", label), comments=comments)
+                self.assertEqual(code, 0)
+                self.assertIn("profile: reviewer model=opus effort=max ", out, (label, comments))
+
+    def test_other_area_labels_stay_at_high(self):
+        code, out, _ = self.go(labels=("area:release", "area:sync-merge-docs", "area:security"))
+        self.assertIn("effort=high", out)
+
+    def test_a_recheck_is_sonnet_medium_even_on_a_security_pr(self):
+        code, out, err = self.go(role="recheck", labels=("area:security-rules",), comments=self.R1)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(out, "profile: recheck-reviewer model=sonnet effort=medium environment=normal tags=tally:M1,role:recheck-reviewer,pr:7,round:R2\n")
+
+    def test_a_process_path_in_the_diff_picks_the_tooling_environment(self):
+        for path in (".github/workflows/ci.yml", "scripts/hooks/x.py", "CLAUDE.md", "agents/roles.yaml"):
+            code, out, _ = self.go(paths=("docs/tasks.toml", path))
+            self.assertIn("environment=tooling", out, path)
+        code, out, _ = self.go(paths=("scripts/spawn_msg.py",))
+        self.assertIn("environment=normal", out)
+
+    def test_a_pr_without_labels_is_an_error_never_a_guess(self):
+        write_review_dir(self.dir)  # pr.json without a labels field
+        code, out, err = run("reviewer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("labels", err)
+        (self.dir / "pr.json").write_text(json.dumps(dict(pr_json(), labels="area:sync-merge")), encoding="utf-8")
+        code, out, err = run("reviewer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("labels", err)
+
+    def test_a_recheck_profile_with_nothing_to_re_check_is_still_refused(self):
+        code, out, err = self.go(role="recheck")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("recheck", err)
 
 
 if __name__ == "__main__":
