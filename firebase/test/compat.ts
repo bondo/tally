@@ -3,17 +3,10 @@ import * as path from "node:path";
 // M2-77 (docs/TESTING.md section 10): the checked-in write-shape sets (compat-N.json, from M2-76) and the supported
 // floor (floor.json): which set is the oldest the rules must still accept, and the version code that first shipped it.
 // The runner that sends each write to the rules is the next row (M2-77.2).
-export interface Write {
-    id: string;
-    method: "set" | "set-merge" | "update" | "delete";
-    path: string;
-    actor: "self" | "creator" | "member" | "invitee" | "owner";
-    batch: string | null;
-    fields: Record<string, string>;
-}
+// A write's fields are read by the runner (M2-77.2), which also checks them; here a shape set is its name and its writes.
 export interface ShapeSet {
     shapeSet: string;
-    writes: Write[];
+    writes: unknown[];
 }
 export interface Floor {
     shapeSet: string;
@@ -33,40 +26,18 @@ const text = (o: Record<string, unknown>, key: string): string => {
     if (typeof v !== "string") throw new Error(`compat: ${key} is not a string`);
     return v;
 };
-const METHODS = ["set", "set-merge", "update", "delete"] as const;
-const ACTORS = ["self", "creator", "member", "invitee", "owner"] as const;
-
-function toWrite(v: unknown): Write {
-    if (!isRecord(v) || !isRecord(v.fields)) throw new Error("compat: a write is not an object");
-    const method = METHODS.find((m) => m === text(v, "method"));
-    const actor = ACTORS.find((x) => x === text(v, "actor"));
-    if (method === undefined || actor === undefined)
-        throw new Error(`compat: ${text(v, "id")}: unknown method or actor`);
-    const fields = Object.fromEntries(
-        Object.entries(v.fields).map(([k, t]) => {
-            if (typeof t !== "string")
-                throw new Error(`compat: ${text(v, "id")}.${k} is not a type name`);
-            return [k, t];
-        }),
-    );
-    return {
-        id: text(v, "id"),
-        method,
-        path: text(v, "path"),
-        actor,
-        fields,
-        batch: v.batch === null ? null : text(v, "batch"),
-    };
-}
-
 export function loadShapeSets(dir: string): ShapeSet[] {
     return fs
         .readdirSync(dir)
         .filter((f) => /^compat-\d+\.json$/.test(f))
         .map((f): ShapeSet => {
             const v: unknown = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
-            if (!isRecord(v) || !Array.isArray(v.writes)) throw new Error(`${f}: no writes`);
-            return { shapeSet: text(v, "shapeSet"), writes: v.writes.map(toWrite) };
+            if (!isRecord(v) || !Array.isArray(v.writes) || v.writes.length === 0)
+                throw new Error(`${f}: no writes`);
+            const name = text(v, "shapeSet");
+            rank(name);
+            if (`${name}.json` !== f) throw new Error(`${f}: names the shape set ${name}`);
+            return { shapeSet: name, writes: v.writes };
         })
         .sort((a, b) => rank(a.shapeSet) - rank(b.shapeSet));
 }
@@ -100,11 +71,16 @@ export function setsFrom(all: ShapeSet[], floor: string): ShapeSet[] {
     return all.filter((s) => rank(s.shapeSet) >= rank(floor));
 }
 
-// Lowering: a lower shape set, or a version code that falls or goes away where main has one.
+// Lowering: a lower shape set, or a version code that falls or goes away where main has one, or that does not
+// rise with the shape set.
 export function lowered(main: Floor, now: Floor): boolean {
+    if (rank(now.shapeSet) < rank(main.shapeSet)) return true;
+    if (main.versionCode === null) return false;
+    // One build ships one shape set, so a raise needs a version code above main's.
+    const raised = rank(now.shapeSet) > rank(main.shapeSet);
     return (
-        rank(now.shapeSet) < rank(main.shapeSet) ||
-        (main.versionCode !== null &&
-            (now.versionCode === null || now.versionCode < main.versionCode))
+        now.versionCode === null ||
+        now.versionCode < main.versionCode ||
+        (raised && now.versionCode === main.versionCode)
     );
 }

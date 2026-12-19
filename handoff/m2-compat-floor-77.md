@@ -17,7 +17,7 @@ M2-77: the supported floor beside the write-shape fixtures and the refusal to lo
 - Split, not big-pr (orchestrator #169).
 
 ## Open findings
-- R1-01, S1-03 (size): fixed by the split.
+- R1-01, S1-03: fixed by the split. Round 2: R2-01..R2-03, R2-05, R2-06 fixed; R2-04 (an owner row for the floor version code) waits on the orchestrator.
 
 ## Commands to resume
 ```
