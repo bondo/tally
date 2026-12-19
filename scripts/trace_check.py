@@ -22,7 +22,9 @@ import os
 import re
 import sys
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 STORIES = "docs/product/stories.md"
 TASKS = "docs/tasks.toml"
@@ -147,7 +149,7 @@ def level_of(rel: str) -> str | None:
     return next((level for level, tree in TREES if tree.match(rel)), None)
 
 
-def source_files(root: Path):
+def source_files(root: Path) -> Iterator[tuple[str, str]]:
     """(relative path, text) of every .kt, .ts and .py file, build and dependency directories left out."""
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
@@ -225,7 +227,7 @@ def scan_charters(root: Path, line_ids: set[str]) -> tuple[list[str], set[str]]:
     return errors, named
 
 
-def load(root: Path) -> dict:
+def load(root: Path) -> dict[str, Any]:
     errors, lines = scan_stories(root)
     rows = task_rows(root) if (root / TASKS).is_file() else []
     tag_errors, tags = scan_tags(root, {r[0] for r in rows}, set(lines))
@@ -240,7 +242,7 @@ def load(root: Path) -> dict:
     return {"errors": errors + tag_errors + charter_errors, "lines": lines, "rows": rows, "levels": levels, "charter": charter, "tasks": tasks}
 
 
-def status_of(model: dict, ident: str) -> str:
+def status_of(model: dict[str, Any], ident: str) -> str:
     if ident in model["levels"]:
         return "traced"
     return "charter-only" if ident in model["charter"] else "untraced"
@@ -268,12 +270,12 @@ def check(root: Path, milestone: str | None = None) -> list[str]:
     return errors
 
 
-def report(root: Path) -> dict:
+def report(root: Path) -> dict[str, Any]:
     model = load(root)
     order = {ms: i for i, ms in enumerate(milestones(root))}
-    by_ms: dict[str, dict] = {}
-    by_story: dict[str, dict] = {}
-    out_lines: dict[str, dict] = {}
+    by_ms: dict[str, dict[str, Any]] = {}
+    by_story: dict[str, dict[str, Any]] = {}
+    out_lines: dict[str, dict[str, Any]] = {}
     for ident, (ms, _) in sorted(model["lines"].items(), key=lambda kv: kv[1][1]):
         status = status_of(model, ident)
         levels = ordered(model["levels"].get(ident, set()))
@@ -294,7 +296,7 @@ def report(root: Path) -> dict:
     }
 
 
-def format_report(rep: dict) -> str:
+def format_report(rep: dict[str, Any]) -> str:
     out = []
     for ms, c in rep["milestones"].items():
         out.append(f"{ms}: {c['traced'] + c['charter_only'] + c['untraced']} lines, {c['traced']} traced, "
