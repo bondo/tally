@@ -1,16 +1,20 @@
-"""Tests for scripts/startup_measure.py, part 3c-2 (M2-43.4, #713): set P-RTT with the emulator delay, and the delay check.
+"""Tests for scripts/startup_measure.py, part 3c-3 (M2-43.5, #713): the delaying proxy as the second way for set P-RTT (after the emulator delay, M2-43.4).
 
 Run: python3 -I scripts/test_startup_measure_prtt.py
 
 Same fakes as test_startup_measure.py and test_startup_measure_sets.py (fake adb, fake emulator suite on loopback); the device here also
-knows `adb emu network delay` and adds the delay to Fully drawn only when the delay would reach the traffic. The delaying proxy is
-M2-43.5's and phone mode M2-43.6's.
+knows `adb emu network delay` and adds the delay to Fully drawn only when the delay would reach the traffic. The delaying proxy itself
+is tested over real sockets on loopback.
 """
 
+import contextlib
 import io
 import json
+import socket
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -25,16 +29,43 @@ from test_startup_measure_sets import AltDevice, Env  # noqa: E402  # justified:
 APKS = {"base": "base.apk", "head": "head.apk"}
 
 
+class FakeProxy:
+    """Stands in for DelayProxy: a context manager that is `up` between start and close."""
+
+    def __init__(self, registry, fail_start=False):
+        self.registry = registry
+        self.fail_start = fail_start
+
+    def __call__(self, listen_port, host, port, delay_ms):
+        proxy = SimpleNamespace(listen_port=listen_port, host=host, port=port, delay_ms=delay_ms, up=False, closed=0)
+        self.registry.append(proxy)
+        fail = self.fail_start
+
+        class Handle:
+            def __enter__(self_inner):
+                if fail:
+                    raise OSError("address already in use")
+                proxy.up = True
+                return proxy
+
+            def __exit__(self_inner, *exc):
+                proxy.up = False
+                proxy.closed += 1
+
+        return Handle()
+
+
 class PrttDevice(AltDevice):
     """`emu`: works (the delay reaches the traffic), refused (non-zero exit), ko (exit 0, `KO:` text) or ignored (accepted, no effect)."""
 
-    def __init__(self, suite=None, emu="works", reads=2, silent_when_delayed=False, broken_when_delayed=False, **kwargs):
+    def __init__(self, suite=None, emu="works", proxies=(), reads=2, silent_when_delayed=False, broken_when_delayed=False, **kwargs):
         super().__init__(suite, **kwargs)
         self.silent_when_delayed = silent_when_delayed  # no Fully drawn line while delayed
         self.broken_when_delayed = broken_when_delayed  # the app loses its home screen while delayed
         self.emu = emu
         self.emu_ms = 0
         self.emu_calls = []
+        self.proxies = proxies  # the registry FakeProxy fills
         self.reads = reads  # sequential round trips of the fake app
 
     def __call__(self, args):
@@ -50,7 +81,7 @@ class PrttDevice(AltDevice):
                 return 0, "KO: unknown command"
             self.emu_ms = int(args[-1])
             return 0, "OK"
-        delay = self.emu_ms if self.emu == "works" else 0
+        delay = max([self.emu_ms if self.emu == "works" else 0] + [p.delay_ms for p in self.proxies if p.up])
         self.extra_ms = delay * self.reads
         if delay and self.silent_when_delayed and "logcat -d" in " ".join(args):
             return 0, ""
@@ -127,9 +158,118 @@ class DelayCheck(unittest.TestCase):
         self.assertFalse(sm.delay_took_effect(figures(800, 600), delayed, 100, 1)[0])
 
 
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class Upstream:
+    """A loopback server that records when each chunk arrived and answers every chunk with the same bytes."""
+
+    def __init__(self):
+        self.sock = socket.socket()
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.listen()
+        self.port = self.sock.getsockname()[1]
+        self.arrivals = []
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        while True:
+            try:
+                conn, _ = self.sock.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._echo, args=(conn,), daemon=True).start()
+
+    def _echo(self, conn):
+        with conn:
+            while True:
+                data = conn.recv(4096)
+                if not data:
+                    return
+                self.arrivals.append(time.monotonic())
+                conn.sendall(data)
+
+    def close(self):
+        self.sock.close()
+
+
+class Proxy(unittest.TestCase):
+    def setUp(self):
+        self.upstream = Upstream()
+        self.addCleanup(self.upstream.close)
+
+    def proxy(self, delay_ms=200, port=None):
+        proxy = sm.DelayProxy(0, "127.0.0.1", self.upstream.port if port is None else port, delay_ms)
+        self.addCleanup(proxy.close)
+        proxy.start()
+        return proxy
+
+    def connect(self, proxy):
+        sock = socket.create_connection(("127.0.0.1", proxy.port), timeout=5)
+        self.addCleanup(sock.close)
+        return sock
+
+    def test_bytes_go_both_ways_and_a_round_trip_waits_the_delay(self):
+        sock = self.connect(self.proxy(200))
+        started = time.monotonic()
+        sock.sendall(b"ping")
+        self.assertEqual(sock.recv(4), b"ping")
+        self.assertGreaterEqual(time.monotonic() - started, 0.2 - 0.02)
+
+    def test_each_direction_waits_half_the_delay(self):
+        sock = self.connect(self.proxy(400))
+        started = time.monotonic()
+        sock.sendall(b"ping")
+        sock.recv(4)
+        arrival = self.upstream.arrivals[0] - started
+        self.assertGreaterEqual(arrival, 0.2 - 0.02)  # the way there took half
+        self.assertLess(arrival, 0.4)  # not the whole delay
+
+    def test_chunks_are_delayed_together_not_one_after_another(self):
+        sock = self.connect(self.proxy(200))
+        started = time.monotonic()
+        for _ in range(10):
+            sock.sendall(b"x")
+            time.sleep(0.01)
+        received = b""
+        while len(received) < 10:
+            received += sock.recv(10)
+        self.assertLess(time.monotonic() - started, 0.7)  # waiting 100 ms per chunk and direction in turn would take over 2 s
+
+    def test_an_unreachable_upstream_closes_the_client(self):
+        sock = self.connect(self.proxy(100, port=free_port()))
+        with contextlib.suppress(OSError):
+            sock.sendall(b"ping")
+        with contextlib.suppress(ConnectionResetError):
+            self.assertEqual(sock.recv(4), b"")
+
+    def test_closing_stops_accepting_and_ends_open_connections(self):
+        proxy = self.proxy(50)
+        sock = self.connect(proxy)
+        proxy.close()
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", proxy.port), timeout=1)
+        with contextlib.suppress(ConnectionResetError):
+            self.assertEqual(sock.recv(4), b"")
+
+    def test_it_is_a_context_manager_that_closes(self):
+        with sm.DelayProxy(0, "127.0.0.1", self.upstream.port, 50) as proxy:
+            port = proxy.port
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", port), timeout=1)
+
+
 class PRtt(Env):
-    def delay(self, ms=100, reads=1):
-        return sm.Delay(ms, reads)
+    def setUp(self):
+        super().setUp()
+        self.proxies = []
+
+    def delay(self, ms=100, reads=1, proxies=((9199, "127.0.0.1", 9099),), fail_start=False):
+        return sm.Delay(ms, reads, list(proxies), proxy_factory=FakeProxy(self.proxies, fail_start))
 
     def run_sets(self, device, delay, sets=("P", "P-RTT")):
         return sm.run_sets(sm.Adb(device), self.emu, APKS, PKG, list(sets), 3, self.clock.sleep, self.clock.time, delay=delay)
@@ -137,67 +277,109 @@ class PRtt(Env):
     def entry(self, result, name):
         return next(s for s in result["sets"] if s["set"] == name)
 
-    def test_the_emulator_delay_grows_fully_drawn_and_the_set_names_its_method(self):
-        result = self.run_sets(PrttDevice(self.suite), self.delay())
+    def test_the_emulator_delay_is_tried_first_and_named(self):
+        device = PrttDevice(self.suite, proxies=self.proxies)
+        result = self.run_sets(device, self.delay())
         rtt = self.entry(result, "P-RTT")
         self.assertEqual(rtt["delay_method"], "emu")
         self.assertEqual(rtt["delay_ms"], 100)
         self.assertEqual(rtt["apks"]["head"]["summary"]["fully_drawn_ms"]["median"], 600 + 200)
         self.assertEqual(result["dropped"], [])
+        self.assertEqual(self.proxies, [])  # no proxy needed
         json.dumps(result)
 
     def test_the_delay_is_reset_after_the_set(self):
-        device = PrttDevice(self.suite)
+        device = PrttDevice(self.suite, proxies=self.proxies)
         self.run_sets(device, self.delay())
         self.assertEqual(device.emu_calls, ["100", "none"])
 
     def test_the_delay_is_reset_when_the_set_fails(self):
-        device = PrttDevice(self.suite, broken_when_delayed=True)
+        device = PrttDevice(self.suite, proxies=self.proxies, broken_when_delayed=True)
         with self.assertRaises(sm.SetFailed):
             self.run_sets(device, self.delay())
         self.assertEqual(device.emu_ms, 0)
         self.assertEqual(device.emu_calls[-1], "none")
 
-    def test_p_is_measured_without_a_delay_and_p_rtt_comes_after_it(self):
-        result = self.run_sets(PrttDevice(self.suite), self.delay(), sets=("P-RTT", "P"))
+    def test_p_is_measured_without_a_delay(self):
+        device = PrttDevice(self.suite, proxies=self.proxies)
+        result = self.run_sets(device, self.delay(), sets=("P-RTT", "P"))
         self.assertEqual(self.entry(result, "P")["apks"]["head"]["summary"]["fully_drawn_ms"]["median"], 600)
-        self.assertEqual([s["set"] for s in result["sets"]], ["P", "P-RTT"])
+        self.assertEqual([s["set"] for s in result["sets"]], ["P", "P-RTT"])  # P-RTT after the sets it is checked against
 
-    def test_a_refused_command_drops_p_rtt_with_the_reason(self):
-        result = self.run_sets(PrttDevice(self.suite, emu="refused"), self.delay())
-        self.assertEqual([s["set"] for s in result["sets"]], ["P"])
-        self.assertEqual([d["set"] for d in result["dropped"]], ["P-RTT"])
-        self.assertIn("no emulators", result["dropped"][0]["reason"])
-
-    def test_a_delay_that_does_not_reach_the_traffic_drops_p_rtt_never_keeps_it(self):
-        device = PrttDevice(self.suite, emu="ignored")
+    def test_a_refused_emulator_command_falls_to_the_proxy(self):
+        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies)
         result = self.run_sets(device, self.delay())
-        self.assertEqual([s["set"] for s in result["sets"]], ["P"])
-        self.assertIn("did not reach the traffic", result["dropped"][0]["reason"])
+        rtt = self.entry(result, "P-RTT")
+        self.assertEqual(rtt["delay_method"], "proxy")
+        self.assertEqual(rtt["apks"]["head"]["summary"]["fully_drawn_ms"]["median"], 800)
+        self.assertEqual(result["dropped"], [])
+
+    def test_an_emulator_delay_that_does_not_reach_the_traffic_falls_to_the_proxy(self):
+        device = PrttDevice(self.suite, emu="ignored", proxies=self.proxies)
+        result = self.run_sets(device, self.delay())
+        self.assertEqual(self.entry(result, "P-RTT")["delay_method"], "proxy")
+        self.assertEqual(device.emu_calls, ["100", "none"])  # tried, then put back before the proxy
+
+    def test_the_proxy_is_pointed_at_the_suite_and_closed_after(self):
+        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies)
+        self.run_sets(device, self.delay(proxies=((9199, "127.0.0.1", 9099), (9180, "127.0.0.1", 8080))))
+        self.assertEqual([(p.listen_port, p.host, p.port, p.delay_ms) for p in self.proxies], [(9199, "127.0.0.1", 9099, 100), (9180, "127.0.0.1", 8080, 100)])
+        self.assertTrue(all(not p.up and p.closed == 1 for p in self.proxies))
+
+    def test_the_proxy_is_closed_when_the_set_fails(self):
+        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies, broken_when_delayed=True)
+        with self.assertRaises(sm.SetFailed):
+            self.run_sets(device, self.delay())
+        self.assertTrue(self.proxies)
+        self.assertTrue(all(not p.up and p.closed == 1 for p in self.proxies))
+
+    def test_a_proxy_that_cannot_listen_drops_the_set_with_its_reason(self):
+        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies)
+        result = self.run_sets(device, self.delay(fail_start=True))
+        self.assertNotIn("P-RTT", [s["set"] for s in result["sets"]])
+        self.assertIn("address already in use", result["dropped"][0]["reason"])
+
+    def test_neither_method_reaching_the_traffic_drops_p_rtt_with_both_reasons(self):
+        device = PrttDevice(self.suite, emu="ignored", proxies=self.proxies, reads=0)
+        result = self.run_sets(device, self.delay())
+        self.assertEqual([s["set"] for s in result["sets"]], ["P"])  # never kept
+        dropped = result["dropped"]
+        self.assertEqual([d["set"] for d in dropped], ["P-RTT"])
+        self.assertIn("emu", dropped[0]["reason"])
+        self.assertIn("proxy", dropped[0]["reason"])
+        self.assertTrue(all(not p.up for p in self.proxies))
         self.assertEqual(device.emu_calls[-1], "none")
 
+    def test_without_proxy_ports_a_failing_emulator_delay_drops_p_rtt(self):
+        device = PrttDevice(self.suite, emu="refused", proxies=self.proxies)
+        result = self.run_sets(device, self.delay(proxies=()))
+        self.assertEqual([s["set"] for s in result["sets"]], ["P"])
+        self.assertIn("no proxy ports", result["dropped"][0]["reason"])
+
     def test_more_sequential_reads_need_more_growth(self):
-        result = self.run_sets(PrttDevice(self.suite, reads=2), self.delay(ms=100, reads=3))  # grows by 200, 300 needed
+        device = PrttDevice(self.suite, proxies=self.proxies, reads=2)  # grows by 200
+        result = self.run_sets(device, self.delay(ms=100, reads=3, proxies=()))
         self.assertEqual([s["set"] for s in result["sets"]], ["P"])
         self.assertIn("base", result["dropped"][0]["reason"])
         self.assertIn("head", result["dropped"][0]["reason"])
 
     def test_a_set_without_figures_under_the_delay_is_dropped(self):
-        result = self.run_sets(PrttDevice(self.suite, silent_when_delayed=True), self.delay())
+        device = PrttDevice(self.suite, proxies=self.proxies, silent_when_delayed=True)
+        result = self.run_sets(device, self.delay(proxies=()))
         self.assertEqual([s["set"] for s in result["sets"]], ["P"])
         self.assertIn("no figures", result["dropped"][0]["reason"])
 
     def test_p_rtt_needs_p(self):
         with self.assertRaises(sm.MeasureError) as ctx:
-            self.run_sets(PrttDevice(self.suite), self.delay(), sets=("P-RTT",))
+            self.run_sets(PrttDevice(self.suite, proxies=self.proxies), self.delay(), sets=("P-RTT",))
         self.assertIn("P-RTT needs set P", str(ctx.exception))
 
     def test_no_delay_given_is_refused(self):
         with self.assertRaises(sm.MeasureError):
-            self.run_sets(PrttDevice(self.suite), None)
+            self.run_sets(PrttDevice(self.suite, proxies=self.proxies), None)
 
     def test_other_sets_need_no_delay(self):
-        result = self.run_sets(PrttDevice(self.suite), None, sets=("P", "O"))
+        result = self.run_sets(PrttDevice(self.suite, proxies=self.proxies), None, sets=("P", "O"))
         self.assertEqual(result["dropped"], [])
 
 
@@ -237,6 +419,7 @@ class Cli(unittest.TestCase):
         self.assertEqual(args.sets, ["P", "P-RTT"])
         self.assertGreater(args.delay_ms, 0)
         self.assertEqual(args.sequential_reads, 1)
+        self.assertEqual(args.proxies, [])
 
     def test_p_rtt_needs_p(self):
         self.refused("--apk", "h", "--sets", "P-RTT")
@@ -249,6 +432,22 @@ class Cli(unittest.TestCase):
     def test_the_sequential_reads_must_be_positive(self):
         self.refused("--apk", "h", "--sequential-reads", "0")
 
+    def test_proxy_ports_come_as_a_pair(self):
+        self.refused("--apk", "h", "--proxy-auth-port", "9199")
+        self.refused("--apk", "h", "--proxy-firestore-port", "9180")
+
+    def test_proxy_ports_must_be_valid_and_distinct_from_each_other_and_the_suite(self):
+        self.refused("--apk", "h", "--proxy-auth-port", "0", "--proxy-firestore-port", "9180")
+        self.refused("--apk", "h", "--proxy-auth-port", "70000", "--proxy-firestore-port", "9180")
+        self.refused("--apk", "h", "--proxy-auth-port", "9199", "--proxy-firestore-port", "9199")
+        self.refused("--apk", "h", "--proxy-auth-port", "9099", "--proxy-firestore-port", "9180")  # the suite's own Auth port
+        self.refused("--apk", "h", "--proxy-auth-port", "9199", "--proxy-firestore-port", "8080")  # the suite's own Firestore port
+
+    def test_a_proxy_pair_points_at_the_suite_urls(self):
+        urls = ["--auth-url", "http://127.0.0.1:9000", "--firestore-url", "http://localhost:8000"]
+        args = sm.parse_args(["--apk", "h", *urls, "--proxy-auth-port", "9199", "--proxy-firestore-port", "9180"])
+        self.assertEqual(args.proxies, [(9199, "127.0.0.1", 9000), (9180, "localhost", 8000)])
+
     def test_an_apk_is_required(self):
         self.refused("--sets", "P")
 
@@ -260,6 +459,7 @@ class Entry(unittest.TestCase):
         self.clock = Clock()
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        self.proxies = []
 
     def main(self, device, *argv):
         emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
@@ -269,6 +469,7 @@ class Entry(unittest.TestCase):
             mock.patch.object(sm, "subprocess_runner", lambda adb, serial: device),
             redirect_stdout(io.StringIO()),
             mock.patch.object(sm, "Emulators", lambda *a, **k: emu),
+            mock.patch.object(sm, "DelayProxy", FakeProxy(self.proxies)),
             mock.patch.object(sm, "time", fake_time),
             redirect_stderr(err),
         ):
@@ -282,7 +483,7 @@ class Entry(unittest.TestCase):
         out, table = self.paths()
         argv = ["--apk", "head.apk", "--base-apk", "base.apk", "--sets", "P,P-RTT", "--runs", "3", "--delay-ms", "100"]
         argv += ["--out", str(out), "--table", str(table)]
-        code, _ = self.main(PrttDevice(self.suite), *argv)
+        code, _ = self.main(PrttDevice(self.suite, proxies=self.proxies), *argv)
         self.assertEqual(code, 0)
         data = json.loads(out.read_text())
         self.assertEqual([s["set"] for s in data["sets"]], ["P", "P-RTT"])
@@ -292,17 +493,22 @@ class Entry(unittest.TestCase):
     def test_a_dropped_p_rtt_still_exits_0_with_the_reason_in_both_outputs(self):
         out, table = self.paths()
         argv = ["--apk", "head.apk", "--sets", "P,P-RTT", "--runs", "3", "--out", str(out), "--table", str(table)]
-        code, _ = self.main(PrttDevice(self.suite, emu="refused"), *argv)
+        code, _ = self.main(PrttDevice(self.suite, emu="refused", proxies=self.proxies), *argv)
         self.assertEqual(code, 0)
         data = json.loads(out.read_text())
         self.assertEqual([s["set"] for s in data["sets"]], ["P"])
         self.assertEqual(data["dropped"][0]["set"], "P-RTT")
         self.assertIn("P-RTT dropped: ", table.read_text())
 
+    def test_the_proxy_ports_reach_the_proxy(self):
+        argv = ["--apk", "head.apk", "--sets", "P,P-RTT", "--runs", "3", "--proxy-auth-port", "9199", "--proxy-firestore-port", "9180"]
+        self.main(PrttDevice(self.suite, emu="refused", proxies=self.proxies), *argv)
+        self.assertEqual([p.listen_port for p in self.proxies], [9199, 9180])
+
     def test_a_failed_set_exits_1_and_writes_no_figures(self):
         out, table = self.paths()
         argv = ["--apk", "head.apk", "--sets", "P,P-RTT", "--runs", "3", "--out", str(out), "--table", str(table)]
-        code, err = self.main(PrttDevice(self.suite, fast_apks=("head.apk",)), *argv)
+        code, err = self.main(PrttDevice(self.suite, proxies=self.proxies, fast_apks=("head.apk",)), *argv)
         self.assertEqual(code, 1)
         self.assertIn("owner path", err)
         self.assertFalse(out.exists())
