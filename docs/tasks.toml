@@ -5829,12 +5829,12 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 id = "M1-262"
 title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags and comment in code (the state edit is M1-262.1); the agent keeps only the MCP calls and saves"
 milestone = "M1"
-status = "done"
+status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-261"]
-notes = "Split for size (about 625 counted lines): this PR is plan and post, the state edit is M1-262.1. Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-archive step is the first piece). The archive list, the session-row and round-row flags, the comment and the state-issue edit move into scripts/session_sweep.py; agents/prompts/session-sweep.md keeps only the MCP calls and saving their replies. Over the cap (PC4, owner asked). Tooling env; tests first"
+notes = "Split for size (about 625 counted lines): PR 1125 is plan and post from an orchestrator-given JSON spec (interim); the state edit is M1-262.1 and `plan --state BODY` is M1-262.2; this row stays todo until both land. Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-archive step is the first piece). The archive list, the session-row and round-row flags, the comment and the state-issue edit move into scripts/session_sweep.py; agents/prompts/session-sweep.md keeps only the MCP calls and saving their replies. Over the cap (PC4, owner asked). Tooling env; tests first"
 
 [[task]]
 id = "M1-262.1"
@@ -5846,6 +5846,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M1-262", "M1-264"]
 notes = "Split from M1-262 (PR size). After archive_session the sweep runs `session_sweep.py state --dir DIR --archived ID...`: for each archived id it runs `state_body.py archived --session ID --sweep-comment CID --issue N --repo R` (post also saves DIR/posted.json with the comment id, issue and repo; it does not yet), prints `id | row posted | archived` with the model notes, and `id | row posted | not archived` for a posted id archive_session failed on (no state edit for it); an id with no posted row is refused before any edit; a state_body refusal is shown on its line and the exit is 1. Prompt step 5 and ORCHESTRATION 6.1 and 7.4 say the sweep drops the rows. Tooling env; tests first"
+
+[[task]]
+id = "M1-262.2"
+title = "Tooling: session_sweep.py plan --state BODY works out the ids, role, env and round itself"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-262"]
+notes = "Owner decision 7861872451 on #1088, the part PR 1125 left out: `plan --state BODY` takes the ids from the rows whose `expects` says archive, role and env from the session tags and the round from the PR's findings comments (primary reviewers only), and prints the session-row and round_rows flags; it replaces the orchestrator-given JSON spec of PR 1125. Tooling env; tests first"
 
 # slot 3
 

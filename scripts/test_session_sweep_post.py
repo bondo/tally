@@ -105,18 +105,12 @@ class PlanTests(Case):
         for needle in needles:
             self.assertIn(needle, err)
 
-    def test_an_unknown_key_is_refused_naming_it_and_the_allowed_ones(self):
-        self.refused(spec(sess("session_a", cost=3)), "session_a", "cost", "context_pct_handover")
-
-    def test_a_missing_required_key_is_refused_naming_it(self):
-        s = sess("session_a")
-        del s["result"]
-        self.refused(spec(s), "session_a", "result")
-
-    def test_a_duplicate_id_is_refused(self):
+    def test_a_bad_session_entry_is_refused_naming_it(self):
+        short = sess("session_a")
+        del short["result"]
+        self.refused(spec(sess("session_a", cost=3)), "session_a", "cost", "context_pct_handover")  # an unknown key lists the allowed ones
+        self.refused(spec(short), "session_a", "result")
         self.refused(spec(sess("session_a"), sess("session_a")), "session_a", "twice")
-
-    def test_an_id_that_is_a_path_is_refused(self):
         self.refused(spec(sess("../etc/x")), "../etc/x")
 
     def test_a_round_needs_a_pr_and_a_reviewer_role(self):

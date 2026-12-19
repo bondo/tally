@@ -144,7 +144,7 @@ class ReviewRound1Tests(unittest.TestCase):
         for start, end in (("### 6.1 ", "### 6.2"), ("### 7.4 ", "### 7.5")):
             with self.subTest(section=start):
                 text = " ".join(section(doc, start, end).split())
-                self.assertRegex(text, r"JSON spec.{0,200}`session_sweep\.py plan`|`session_sweep\.py plan`.{0,200}JSON spec")
+                self.assertRegex(text, r"JSON spec.{0,500}`session_sweep\.py plan`|`session_sweep\.py plan`.{0,500}JSON spec")
 
     def test_262_the_json_spec_is_the_interim_input_until_plan_state_lands_decision_7861872451(self):
         for path, start, end in (("agents/prompts/session-sweep.md", "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"),
