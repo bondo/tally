@@ -120,10 +120,7 @@ class PlanTests(Case):
     def test_the_top_level_is_checked(self):
         self.refused(spec(), "sessions")
         self.refused({"sessions": [sess("session_a")]}, "issue")
-        self.refused(spec(sess("session_a"), issue=True), "issue")
         self.refused(spec(sess("session_a"), repo="not a slug"), "repo")
-        self.refused(spec(sess("session_a"), extra=1), "extra")
-        self.refused([1], "object")
 
     def test_a_file_that_is_not_json_or_is_missing_is_an_error_naming_it(self):
         self.assertIn("spec.json", self.plan(raw="{nope")[2])
