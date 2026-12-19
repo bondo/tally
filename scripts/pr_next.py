@@ -15,7 +15,8 @@ window), verdicts (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
-cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never batch-relative}: one per PR, 7.2.2), accepted
+cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
+batch-relative}: one per PR, 7.2.2), accepted
 (null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3).
 `above_nit` counts only findings that are not deferred; disputed counts those of them the author disputed after the reviewed round (REVIEW.md item 5).
 """
