@@ -40,6 +40,7 @@ MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
 # `[decision:] defer R9-03 -> #52` in a decision comment.
 DEFER_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:decision:[ \t]*)?(?:defer[ \t]+)?`?([A-Z]\d+-\d+)`?(?:[ \t]+[a-z]+)?[ \t]*(?:→|->)[ \t]*#(\d+)", re.M)
+DECISION_PR_RE = re.compile(r"^[ \t]*(?:decision:[ \t]*)?deferrals?[ \t]+of[ \t]+#(\d+)\b", re.I | re.M)  # a decision comment's header: `decision: deferrals of #894`
 DEFERRED_SECTION_RE = re.compile(r"^#{2,4}[ \t]+Deferred follow-ups[ \t]*$(.*?)(?=^#{1,4}[ \t]|\Z)", re.S | re.M)
 
 
@@ -196,10 +197,22 @@ def owner_texts(comments):
     return [c["body"] for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
 
 
-def deferral_links(pr, comments, keep=None):
+def pr_scoped(text, pr):
+    """The parts of a decision comment that are PR `pr`'s: a `decision: deferrals of #N` header scopes the lines below it, up to the next header,
+    to PR N (#917: a state-issue decision for another PR must not link this PR's finding of the same id). Text before the first header, and a
+    text with none, is kept. `pr` None keeps everything."""
+    heads = list(DECISION_PR_RE.finditer(text))
+    if pr is None or not heads:
+        return [text]
+    return [text[:heads[0].start()]] + [text[h.start():(heads[i + 1].start() if i + 1 < len(heads) else len(text))]
+                                        for i, h in enumerate(heads) if int(h.group(1)) == pr]
+
+
+def deferral_links(pr, comments, keep=None, number=None):
     """Finding id -> follow-up issue number, from the PR body's `### Deferred follow-ups` list (an owner-written PR only) and the owner's comments.
-    keep(id, issue), when given, filters each pair before the last one per id wins."""
-    texts = owner_texts(comments)
+    keep(id, issue), when given, filters each pair before the last one per id wins. number, when given, is this PR: a decision comment's
+    `deferrals of #N` header for another PR drops the lines it scopes (pr_scoped)."""
+    texts = [part for t in owner_texts(comments) for part in pr_scoped(t, number)]
     body = pr.get("body")
     section = DEFERRED_SECTION_RE.search(body) if pr.get("author_association") == "OWNER" and isinstance(body, str) else None
     texts += [section.group(1)] if section else []

@@ -121,7 +121,8 @@ When in doubt: `fix-now`.
 1. **Findings comment** stays the reviewer's source (never edited by others). The decider's decision goes in a
    `decision` log comment on the state issue (`defer R9-03 → #52, owner-ok label: no`); an implementer deciding
    without an active orchestrator posts it as a PR comment instead (the only case where a non-orchestrator
-   writes this record).
+   writes this record). A decision comment that lists deferrals of one PR opens with `decision: deferrals of #N` and the `defer R9-03 -> #52` lines below it;
+   `approve_facts.py` counts those lines for PR N only (finding ids repeat across PRs, #917).
 2. **PR review table** (a view: refreshed at batch close, and no later than when the PR is declared ready): one row per round, columns
    `Round | Blocker | Major | Minor | Nit | Deferred | Verdict`, plus a **Deferred** list under it:
    `R9-03 minor → #52 (target M1)`.
