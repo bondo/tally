@@ -4328,6 +4328,7 @@ milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "high"
+risk_class = "A"
 depends_on = ["M2-20.2", "M2-33"]
 notes = "Split from M2-79 before review (section 7.1; orchestrator #159). area:sync-merge. CountedWrites.after shows a Rejected change once its resend is denied again, so ItemCommits emits one ItemDenial(Rejected) per dropped change on Items.denials. QueuedWritesRulesEmulatorTest: the project's rules made stricter (item names of at most 20 code points) while a rename and an add are queued offline, restored in a finally; both Rejected, resent once, dropped, told of once each, the cache equals the server; negative cases: an allowed tick and add land untold, a rename on a list being deleted tells of AccessLost. Round 1 (R1-01, S1-01): a Rejected tick is Superseded only by a later tick or delete, a Rejected edit only by a later delete or edits of all its fields (ChangeRecord.after, LaterChanges), and is resent less the fields edited again since; so a rename saved with 'I have it' is told of while the tick lands. About 500 changed lines (above 400 after round 1)"
 
@@ -4338,6 +4339,7 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
+risk_class = "A"
 depends_on = ["M2-79.1"]
 notes = "Split from M2-79 before review (section 7.1; orchestrator #159); stays on PR #1053 (branch m2/queued-writes-rules-79) and sets M2-79 done. UpdateRechecks (core/domain) reads a gate again at each ask; GateModule's update gate is rechecked; OpenListViewModel shows ChangesDropped(count) (plurals en and da) and asks on each Rejected denial. Robolectric tests, goldens OpenListDropped light/dark en/da, the SYNC-02.6 line in docs/product/stories.md. About 350 changed lines"
 
