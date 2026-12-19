@@ -23,6 +23,10 @@ HEADER = 'milestones = ["M0", "M1"]\n\n' + milestone_tables("M0", "M1")
 
 
 def task(tid, milestone="M0", status="todo", assignee="implementer", deps=(), risk="normal", **extra):
+    if "risk_class" not in extra and assignee == "implementer" and status in ("todo", "parked"):
+        extra["risk_class"] = "A" if risk == "high" else "B"  # M2-71: required on open implementer rows
+    if extra.get("risk_class", 0) is None:  # risk_class=None: leave the field out
+        del extra["risk_class"]
     lines = [
         "[[task]]", f'id = "{tid}"', f'title = "t {tid}"', f'milestone = "{milestone}"',
         f'status = "{status}"', f'assignee = "{assignee}"', f'risk = "{risk}"',
@@ -740,8 +744,23 @@ class RiskClassTest(unittest.TestCase):
         for c in ("B", "C"):
             self.assertEqual(graph(task("M0-01", risk_class=c)).by_id["M0-01"].risk_class, c)
 
-    def test_a_row_without_the_field_validates_with_none(self):
-        self.assertIsNone(graph(task("M0-01")).by_id["M0-01"].risk_class)
+    def test_a_done_row_without_the_field_validates_with_none(self):
+        self.assertIsNone(graph(task("M0-01", status="done", risk_class=None)).by_id["M0-01"].risk_class)
+
+    def test_an_open_implementer_row_without_the_field_is_an_error_naming_the_row(self):
+        for status in ("todo", "parked"):
+            for risk in ("normal", "high"):
+                with self.subTest(status=status, risk=risk):
+                    e = errors_of(task("M0-01", status=status, risk=risk, risk_class=None))
+                    self.assertIn("M0-01", e)
+                    self.assertIn("risk_class is required on open implementer rows", e)
+
+    def test_done_dropped_and_non_implementer_rows_do_not_need_the_field(self):
+        for status in ("done", "dropped"):
+            graph(task("M0-01", status=status, risk_class=None))
+        for who in ("planner", "process", "retro"):
+            graph(task("M0-01", assignee=who))
+        graph(task("M0-O1", assignee="owner"))
 
     def test_other_values_are_errors_naming_the_row(self):
         for bad in ("a", "D", 1, ""):
@@ -771,10 +790,10 @@ class RiskClassTest(unittest.TestCase):
                 self.assertIn("class A is exactly risk high", e)
 
     def test_json_rows_carry_risk_class_or_null(self):
-        text = task("M0-01", risk="high", risk_class="A") + task("M0-02")
-        code, out, _ = CliTest().run_cli(text, "--json", "ready")
+        text = task("M0-01", risk="high", risk_class="A") + task("M0-02", status="done", risk_class=None)
+        code, out, _ = CliTest().run_cli(text, "--json", "status")
         self.assertEqual(code, 0)
-        self.assertEqual({r["id"]: r["risk_class"] for r in json.loads(out)}, {"M0-01": "A", "M0-02": None})
+        self.assertEqual({r["id"]: r["risk_class"] for r in json.loads(out) if r["id"] != "M0-FU"}, {"M0-01": "A", "M0-02": None})
 
 
 class CliTest(unittest.TestCase):

@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.processdeath
 
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.pollUntil
@@ -55,4 +56,18 @@ fun AppDriver.isChosen(label: String): Boolean {
         node = node?.parent
     }
     return false
+}
+
+private const val BUTTON_SHOWN_MS = 3_000L
+
+/**
+ * Clicks the button labelled [label]. A sheet that has the keyboard open (a restored one takes focus at once) can have
+ * its buttons below what is on screen; the sheet is then scrolled until the button shows (CI run 50382500174).
+ */
+fun AppDriver.clickReachable(label: String) {
+    val shown = By.text(label)
+    if (!device.wait(Until.hasObject(shown), BUTTON_SHOWN_MS)) {
+        device.findObjects(By.scrollable(true)).forEach { it.scrollUntil(Direction.DOWN, Until.hasObject(shown)) }
+    }
+    clickText(label)
 }
