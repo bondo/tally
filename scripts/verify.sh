@@ -197,6 +197,7 @@ step pr-size-tests python3 -I scripts/test_pr_size.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py
+step session-sweep-post-tests python3 -I scripts/test_session_sweep_post.py
 step orch-delegation-tests python3 -I scripts/test_orch_delegation.py
 step orchestrator-skill-tests python3 -I scripts/test_orchestrator_skill.py
 step orchestrator-skill python3 -I scripts/orchestrator_skill.py
