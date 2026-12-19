@@ -209,16 +209,10 @@ class FirestoreItems internal constructor(
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         return when {
             name != null -> ItemAdd.InvalidName(name)
-
             uid == null || list == null -> ItemAdd.Failed
-
             !list.editable -> ItemAdd.ReadOnly
-
-            // M2-80: nothing queued
             years != null -> ItemAdd.InvalidYears(years)
-
             CountedWrites.isFull(list.itemCount) -> ItemAdd.ListFull
-
             else -> null
         }
     }
@@ -237,16 +231,10 @@ class FirestoreItems internal constructor(
         val item = if (ok) session.cachedItem(listId, opened.id) else null
         return when {
             name != null -> ItemSave.InvalidName(name)
-
             uid == null || list == null -> ItemSave.Failed
-
             !list.editable -> ItemSave.ReadOnly
-
-            // M2-80: nothing queued
             years != null -> ItemSave.InvalidYears(years)
-
             item == null -> ItemSave.Removed
-
             else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
         }
     }
@@ -301,7 +289,7 @@ class FirestoreItems internal constructor(
             }
 
             !list.editable -> {
-                ItemTick.ReadOnly // M2-80: nothing queued
+                ItemTick.ReadOnly
             }
 
             item == null -> {
@@ -337,7 +325,7 @@ class FirestoreItems internal constructor(
             }
 
             !list.editable -> {
-                ItemDelete.ReadOnly // M2-80: nothing queued
+                ItemDelete.ReadOnly
             }
 
             item == null || batch == null -> {
@@ -366,14 +354,9 @@ class FirestoreItems internal constructor(
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
         return when {
             uid == null || list == null || created == null -> ItemUndo.Failed
-
             !list.editable -> ItemUndo.ReadOnly
-
-            // M2-80: nothing queued
             back -> ItemUndo.Queued
-
             CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
-
             else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commits.commit(listId, batch, created, uid) }
         }
     }

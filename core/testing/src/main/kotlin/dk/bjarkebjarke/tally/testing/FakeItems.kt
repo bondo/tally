@@ -71,16 +71,10 @@ class FakeItems(
         val years = years(open, fields, currentYear)
         return when {
             name != null -> ItemAdd.InvalidName(name)
-
             open == null -> ItemAdd.Failed
-
             !open.list.editable -> ItemAdd.ReadOnly
-
-            // M2-80: nothing written
             years != null -> ItemAdd.InvalidYears(years)
-
             CountedWrites.isFull(open.list.itemCount) -> ItemAdd.ListFull
-
             else -> ItemAdd.Added(added(open, fields, have))
         }
     }
@@ -118,16 +112,10 @@ class FakeItems(
         val item = open?.items?.firstOrNull { it.id == opened.id }
         return when {
             name != null -> ItemSave.InvalidName(name)
-
             open == null -> ItemSave.Failed
-
             !open.list.editable -> ItemSave.ReadOnly
-
-            // M2-80: nothing written
             years != null -> ItemSave.InvalidYears(years)
-
             item == null -> ItemSave.Removed
-
             else -> ItemSave.Saved.also { saved(open, item, ItemSavePlan.of(opened, fields, have), fields) }
         }
     }
@@ -147,12 +135,8 @@ class FakeItems(
         }
         return when {
             open == null -> ItemTick.Failed
-
             !open.list.editable -> ItemTick.ReadOnly
-
-            // M2-80: nothing written
             item == null -> ItemTick.Removed
-
             else -> ItemTick.Queued
         }
     }
@@ -167,10 +151,7 @@ class FakeItems(
         if (editable && item != null) stored.write(counted(open, itemId, null, next()))
         return when {
             open == null -> ItemDelete.Failed
-
             !editable -> ItemDelete.ReadOnly
-
-            // M2-80: nothing written
             else -> item?.let(ItemDelete::Deleted) ?: ItemDelete.Removed
         }
     }
@@ -192,12 +173,8 @@ class FakeItems(
         }
         return when {
             open == null -> ItemUndo.Failed
-
             !open.list.editable -> ItemUndo.ReadOnly
-
-            // M2-80: nothing written
             full && !back -> ItemUndo.ListFull
-
             else -> ItemUndo.Queued
         }
     }
