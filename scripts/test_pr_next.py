@@ -4,6 +4,7 @@ Run: python3 -I scripts/test_pr_next.py"""
 import io
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -195,7 +196,8 @@ class RefusalTests(unittest.TestCase):
         return pr_next.refusal_steps(refusal(*reasons), facts(**kw))
 
     def test_behind_with_no_writer_updates_the_branch(self):
-        self.assertEqual(self.steps("mergeable_state is behind, not clean (x)", holder=None), [f"NEXT: scripts/update-branch.sh 7 {HEAD}, then merge_ready.py --wait (MG4)"])
+        want = [f"NEXT: scripts/update-branch.sh 7 {HEAD}, then merge_ready.py --wait (MG4)"]
+        self.assertEqual(self.steps("mergeable_state is behind, not clean (x)", holder=None), want)
 
     def test_behind_with_a_writer_goes_to_the_writer(self):
         out = self.steps("mergeable_state is behind, not clean (x)", holder="session_W")
@@ -249,7 +251,8 @@ class RefusalTests(unittest.TestCase):
         self.assertEqual(self.steps("something new broke"), ["NEXT: read the refusal"])
 
     def test_one_unknown_reason_among_known_ones_reads_the_refusal(self):
-        self.assertEqual(self.steps("mergeable_state is behind, not clean (x)", "something new broke"), ["NEXT: read the refusal"])
+        out = self.steps("mergeable_state is behind, not clean (x)", "something new broke")
+        self.assertEqual(out, ["NEXT: read the refusal"])
 
     def test_no_refused_line_reads_the_refusal(self):
         self.assertEqual(pr_next.refusal_steps("Traceback ...\n", facts()), ["NEXT: read the refusal"])
@@ -271,11 +274,10 @@ class CliTests(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def write(self, data):
-        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        f.write(json.dumps(data))
-        f.close()
-        self.addCleanup(Path(f.name).unlink)
-        return f.name
+        path = Path(tempfile.mkdtemp(prefix="pr-next-test-")) / "facts.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.addCleanup(shutil.rmtree, path.parent)
+        return str(path)
 
     def test_next_prints_one_line(self):
         code, out, _ = self.run_cli(["next", self.write(facts(draft=True))])
