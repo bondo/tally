@@ -382,7 +382,7 @@ class Wiring(unittest.TestCase):
             (show + "\n", ""),
             (show, show.replace("uncovered changed lines", "- ")),
             (show, show.replace("|no coverage data", "")),
-            (show, show.replace('-le 12 ] ||', '-le 12 ] &&')),
+            (show, show.replace("-le 12 ] ||", "-le 12 ] &&")),
             (show, show.replace("-le 12 ]", "-le 99 ]")),
             (impact + show + "\n", show + "\n" + impact),
         ]

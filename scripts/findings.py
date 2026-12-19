@@ -92,8 +92,13 @@ GOLDENS_VERDICTS = ("intended", "not_intended")
 
 def _check_goldens(cid, g):
     """(verdict, sorted file names) of a block's `goldens` key (M1-256), or a FindingsError: never read as intended when unclear."""
-    ok = (isinstance(g, dict) and g.get("verdict") in GOLDENS_VERDICTS and isinstance(g.get("files"), list) and g["files"]
-          and all(isinstance(f, str) and f.strip() and not re.search(r"[\s,()]", f) for f in g["files"]))
+    ok = (
+        isinstance(g, dict)
+        and g.get("verdict") in GOLDENS_VERDICTS
+        and isinstance(g.get("files"), list)
+        and g["files"]
+        and all(isinstance(f, str) and f.strip() and not re.search(r"[\s,()]", f) for f in g["files"])
+    )
     if not ok:
         _fail(cid, 'goldens is not {"verdict": "intended" or "not_intended", "files": [names without spaces, commas or brackets]}')
     return g["verdict"], tuple(sorted(set(g["files"])))
@@ -128,7 +133,7 @@ def result_lines(body):
     counts); the first line of a field wins and a `- ` bullet counts. {} when there is no header."""
     m = RESULT_HEADER_RE.search(body)
     got = {}
-    for ln in body[m.end():].splitlines() if m else ():
+    for ln in body[m.end() :].splitlines() if m else ():
         line = RESULT_LINE_RE.fullmatch(ln)
         if line and line.group(1) in RESULT_FIELDS and line.group(1) not in got:
             got[line.group(1)] = line.group(2)
@@ -177,8 +182,17 @@ def rounds(comments, strict=False):
                 continue
             found = [f for f in data["findings"] if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
             head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
-            out.append(Round(data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), cid, found,
-                             session=fields.get("session", ""), role=role))
+            out.append(
+                Round(
+                    data["round"],
+                    head.group(1) if head else None,
+                    one_line(data.get("verdict", "unknown")),
+                    cid,
+                    found,
+                    session=fields.get("session", ""),
+                    role=role,
+                )
+            )
             break
     return sorted(out, key=lambda r: r.round)
 
@@ -217,8 +231,7 @@ def open_above_nit(latest, links=None):
     `latest` is latest_findings(); a link defers an open finding only, never a disputed one (is_deferred). The one rule behind approve_facts,
     defer and orch_wake (#937 M1)."""
     links = links or {}
-    return {fid: f for fid, f in latest.items() if f.get("severity") in ABOVE_NIT and f.get("status") in OPEN_STATUSES
-            and not is_deferred(f, fid, links)}
+    return {fid: f for fid, f in latest.items() if f.get("severity") in ABOVE_NIT and f.get("status") in OPEN_STATUSES and not is_deferred(f, fid, links)}
 
 
 def flatten(data):
