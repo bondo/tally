@@ -15,13 +15,15 @@ import java.io.File
  * run on small sources here; the last test runs it on the app.
  */
 class ScreenCoverageTest {
-    private val main =
+    private val home =
         """
-        @Composable
-        fun HomeScreen(x: Int) {}
+        const val HOME_TAG = "home"
+        const val UNUSED_TAG = "unused"
 
         @Composable
-        internal fun RenameListDialog() {}
+        fun HomeScreen(x: Int) {
+            Box(Modifier.testTag(HOME_TAG))
+        }
 
         @Composable
         private fun InnerDialog() {}
@@ -30,12 +32,19 @@ class ScreenCoverageTest {
         fun HomeScreenPreview() {}
 
         fun NotComposableScreen() {}
-
-        const val HOME_TAG = "home"
-        const val RENAME_TAG = "rename"
-        const val UNUSED_TAG = "unused"
-        fun body() = Modifier.testTag(HOME_TAG).testTag(Tags.RENAME_TAG).testTag(PREFIX + id)
         """.trimIndent()
+
+    private val rename =
+        """
+        const val RENAME_TAG = "rename"
+
+        @Composable
+        internal fun RenameListDialog() {
+            Modifier.testTag(Tags.RENAME_TAG).testTag(PREFIX + id)
+        }
+        """.trimIndent()
+
+    private val main = listOf(home, rename)
 
     private val tests =
         """
@@ -44,6 +53,11 @@ class ScreenCoverageTest {
             fun opensHome() {}
 
             fun notATest() {}
+        }
+
+        class OtherTest {
+            @Test
+            fun inAnotherClass() {}
         }
         """.trimIndent()
 
@@ -63,7 +77,7 @@ class ScreenCoverageTest {
         entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
         extraMain: String = "",
     ): List<String> {
-        val sources = listOf(main, extraMain)
+        val sources = main + extraMain
         return ScreenCoverageCheck.problems(
             ScreenCoverageCheck.screens(sources),
             ScreenCoverageCheck.tags(sources),
@@ -75,13 +89,30 @@ class ScreenCoverageTest {
     @Test
     fun screensAreTheNonPrivateComposablesNamedScreenDialogDialogsOrSheet() {
         ScreenCoverageCheck
-            .screens(listOf(main, "@Composable\nfun ItemSheet() {}\n@Composable\ninternal fun XDialogs() {}"))
+            .screens(main + "@Composable\nfun ItemSheet() {}\n@Composable\ninternal fun XDialogs() {}")
             .shouldContainExactly(setOf("HomeScreen", "RenameListDialog", "ItemSheet", "XDialogs"))
     }
 
     @Test
-    fun tagsAreTheConstantsUsedAsATestTag() {
-        ScreenCoverageCheck.tags(listOf(main)).shouldContainExactly(setOf("home", "rename"))
+    fun aScreensTagsAreTheConstantsItsOwnFileUsesAsATestTag() {
+        ScreenCoverageCheck.tags(main) shouldBe
+            mapOf("HomeScreen" to setOf("home"), "RenameListDialog" to setOf("rename"))
+    }
+
+    @Test
+    fun aTagOfAnotherScreenFails() {
+        withHome { it.copy(tag = "rename") }.single() shouldContain "rename"
+    }
+
+    @Test
+    fun aTagDeclaredInAnotherFileCountsWhenTheScreensFileUsesIt() {
+        val user = "@Composable\nfun UserScreen() { Modifier.testTag(HOME_TAG) }"
+        ScreenCoverageCheck.tags(main + user)["UserScreen"] shouldBe setOf("home")
+    }
+
+    @Test
+    fun aTestInAnotherClassOfTheFileIsNotTheTestOfThisOne() {
+        withHome { it.copy(test = "HomeTest#inAnotherClass") }.single() shouldContain "HomeTest#inAnotherClass"
     }
 
     @Test
@@ -136,6 +167,8 @@ class ScreenCoverageTest {
     @Test
     fun aNewScreenInTheSourcesNeedsAnEntry() {
         problems(extraMain = "@Composable\nfun NewScreen() {}").single() shouldContain "NewScreen"
+        val annotated = "@Composable\n@OptIn(ExperimentalMaterial3Api::class)\ninternal fun SecondScreen() {}"
+        problems(extraMain = annotated).single() shouldContain "SecondScreen"
     }
 
     @Test

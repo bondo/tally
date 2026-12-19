@@ -24,13 +24,14 @@ object ScreenCoverageCheck {
     fun screens(sources: Collection<String>): Set<String> =
         sources.flatMap { source -> screen.findAll(source).map { it.groupValues[1] } }.toSet()
 
-    fun tags(sources: Collection<String>): Set<String> {
+    fun tags(sources: Collection<String>): Map<String, Set<String>> {
         val values = sources.flatMap { s -> constant.findAll(s).map { it.groupValues[1] to it.groupValues[2] } }.toMap()
         val used =
             sources.flatMap { s ->
                 testTag.findAll(s).flatMap { call -> constantName.findAll(call.groupValues[1]).map { it.value } }
             }
-        return used.mapNotNull { values[it] }.toSet()
+        val all = used.mapNotNull { values[it] }.toSet()
+        return screens(sources).associateWith { all }
     }
 
     fun entries(listSource: String): List<CoverageEntry> =
@@ -43,7 +44,7 @@ object ScreenCoverageCheck {
     /** What is wrong with [entries] against the app's [screens] and [tags] and the emulator tests in [testSources]. */
     fun problems(
         screens: Set<String>,
-        tags: Set<String>,
+        tags: Map<String, Set<String>>,
         entries: List<CoverageEntry>,
         testSources: Collection<String>,
     ): List<String> {
@@ -66,7 +67,7 @@ object ScreenCoverageCheck {
             entries.flatMap { e ->
                 buildList {
                     if (e.screen !in screens) add("${e.screen}: no such screen or dialog root in the app")
-                    if (e.tag !in tags) add("${e.screen}: tag \"${e.tag}\" is used by no screen")
+                    if (e.tag !in tags.values.flatten()) add("${e.screen}: tag \"${e.tag}\" is used by no screen")
                     if (!testExists(e.test, testSources)) add("${e.screen}: test ${e.test} does not exist")
                 }
             }
