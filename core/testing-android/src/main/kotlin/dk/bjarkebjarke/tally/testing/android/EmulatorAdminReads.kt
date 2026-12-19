@@ -39,4 +39,18 @@ object EmulatorAdminReads {
         val documents = JSONObject(body).optJSONArray("documents") ?: return emptyList()
         return List(documents.length()) { documents.getJSONObject(it).getString("name").substringAfterLast('/') }
     }
+
+    /** The string field [field] of the document at [path] (`collection/id`), or null when either is missing. */
+    fun stringField(
+        path: String,
+        field: String,
+    ): String? =
+        EmulatorRest
+            .send(
+                "GET",
+                URL("$ROOT/$path"),
+                null,
+                "Reading $path as an administrator",
+                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = true),
+            ).let { RestFields.string(it, field) }
 }

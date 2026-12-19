@@ -43,6 +43,9 @@ class CreateAccountViewModel
             )
         val uiState: StateFlow<CreateAccountUiState> = state.asStateFlow()
 
+        /** Bumped by [checkYourEmailShown]: a sign-up that answers after it belongs to an earlier screen (#1031). */
+        private var screen = 0
+
         fun nameChanged(name: String) {
             savedState[NAME_KEY] = name
             state.update { it.copy(name = name, nameError = null) }
@@ -67,11 +70,15 @@ class CreateAccountViewModel
                 return
             }
             state.update { it.copy(busy = true, error = null) }
+            val startedOn = screen
             viewModelScope.launch {
                 val result =
                     account.createAccount(current.email, current.password) {
                         profiles.saveName(Validation.normalizedName(current.name))
                     }
+                // Signed out while it ran: Sign out already emptied the form and freed the button, and this answer
+                // belongs to the signed-out user, so it changes nothing (#1031).
+                if (startedOn != screen) return@launch
                 state.update { it.finished(result, current.email) }
                 if (result == SignUpResult.CheckYourEmail) {
                     savedState.remove<String>(NAME_KEY)
@@ -80,8 +87,17 @@ class CreateAccountViewModel
             }
         }
 
-        /** The "check your email" screen is over: the flag is spent (it is also called when Sign out leaves it). */
-        fun checkYourEmailShown() = state.update { it.copy(checkYourEmail = false, checkedEmail = "") }
+        /**
+         * The "check your email" screen is over: the flag is spent. Also called when Sign out leaves it, and then the
+         * form is emptied and the button freed, whatever sign-up still runs.
+         */
+        fun checkYourEmailShown() {
+            screen++
+            // Also what Sign out leaves behind: the form of the user who left, and a sign-up still running for them.
+            savedState.remove<String>(NAME_KEY)
+            savedState.remove<String>(EMAIL_KEY)
+            state.update { CreateAccountUiState() }
+        }
 
         private companion object {
             const val NAME_KEY = "name"

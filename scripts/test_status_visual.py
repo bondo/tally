@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import status_donuts  # noqa: E402  # justified: must follow the sys.path insert above
 import status_fetch  # noqa: E402  # justified: must follow the sys.path insert above
 import status_visual  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -43,6 +44,7 @@ milestone = "A"
 status = "done"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = []
 
 [[task]]
@@ -52,6 +54,7 @@ milestone = "A"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = ["A-01"]
 
 [[task]]
@@ -61,6 +64,7 @@ milestone = "A"
 status = "dropped"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = []
 
 [[task]]
@@ -79,6 +83,7 @@ milestone = "A"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = ["A-O1"]
 
 [[task]]
@@ -88,6 +93,7 @@ milestone = "B"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+risk_class = "B"
 depends_on = ["milestone:A"]
 """
 
@@ -192,7 +198,7 @@ class BuildModel(unittest.TestCase):
     def test_a_burn_down_task_lists_its_implied_dependencies_as_deps(self):
         # owner decision 7242447401 item 2: the Mx-FU line of the file is empty, the page still draws its edges
         fu = ('\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
-              'risk = "normal"\ndepends_on = []\n')
+              'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n')
         ms = {m["id"]: m for m in model(tasks=TASKS + fu)["milestones"]}
         row = next(t for t in ms["A"]["tasks"] if t["id"] == "A-FU")
         self.assertEqual(row["deps"], ["A-01", "A-02", "A-03", "A-04"])
@@ -319,8 +325,8 @@ class BuildModel(unittest.TestCase):
 
 
 PARKED = ('\n[[task]]\nid = "A-05"\ntitle = "Deferred thing"\nmilestone = "A"\nstatus = "parked"\nassignee = "implementer"\n'
-          'risk = "normal"\ndepends_on = []\n\n[[task]]\nid = "A-06"\ntitle = "Needs the deferred thing"\nmilestone = "A"\n'
-          'status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["A-05"]\n')
+          'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n\n[[task]]\nid = "A-06"\ntitle = "Needs the deferred thing"\nmilestone = "A"\n'
+          'status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["A-05"]\n')
 
 
 class ParkedTasks(unittest.TestCase):
@@ -350,7 +356,7 @@ def rows(*specs):
     """The header of TASKS and one agent task per (id, milestone, status, deps) spec."""
     return TASKS.split("[[task]]")[0] + "".join(
         f'[[task]]\nid = "{i}"\ntitle = "t {i}"\nmilestone = "{m}"\nstatus = "{s}"\nassignee = "implementer"\n'
-        f'risk = "normal"\ndepends_on = {json.dumps(d)}\n\n' for i, m, s, d in specs)
+        f'risk = "normal"\nrisk_class = "B"\ndepends_on = {json.dumps(d)}\n\n' for i, m, s, d in specs)
 
 
 class CurrentMilestone(unittest.TestCase):
@@ -418,8 +424,8 @@ class RenderSvg(unittest.TestCase):
         self.assertNotIn("Dropped thing", joined)
 
     def test_a_fully_done_milestone_shows_only_its_count(self):
-        text = TASKS.replace('status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
-                             'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []')
+        text = TASKS.replace('status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["milestone:A"]',
+                             'status = "done"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []')
         lines = texts(status_visual.render_svg(model(tasks=text)))
         self.assertIn("1 done", lines)
         self.assertIn("100% 1/1", lines)
@@ -427,7 +433,7 @@ class RenderSvg(unittest.TestCase):
     def test_big_milestones_show_a_capped_number_of_open_tasks_and_count_the_rest(self):
         extra = "".join(
             f'\n[[task]]\nid = "A-{n:02d}"\ntitle = "Extra {n}"\nmilestone = "A"\nstatus = "todo"\n'
-            f'assignee = "implementer"\nrisk = "normal"\ndepends_on = []\n' for n in range(10, 40))
+            f'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n' for n in range(10, 40))
         lines = texts(status_visual.render_svg(model(tasks=TASKS + extra)))
         shown = [line for line in lines if line.startswith("Extra ")]
         self.assertEqual(len(shown), status_visual.MAX_OPEN_PER_MILESTONE - 3)  # A-02, A-O1 and A-04 come first
@@ -472,7 +478,7 @@ class RenderSvg(unittest.TestCase):
 
     def test_task_states_have_distinct_marker_shapes(self):
         extra = ('\n[[task]]\nid = "A-05"\ntitle = "Another ready thing"\nmilestone = "A"\nstatus = "todo"\n'
-                 'assignee = "implementer"\nrisk = "normal"\ndepends_on = []\n')
+                 'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n')
         svg = self.svg(prs=[pr(20)], tasks=TASKS + extra)
         for shape in ("mk-ready", "mk-progress", "mk-blocked", "mk-owner", "mk-done"):
             self.assertIn(shape, svg)
@@ -890,6 +896,132 @@ class GhApi(unittest.TestCase):
         for bad in ("not json", '{"message": "Bad credentials"}'):
             with self.assertRaises(status_fetch.FetchError):
                 self.call("repos/o/r/x?per_page=100", [bad])
+
+
+COV = {
+    "milestones": {"M1": {"traced": 2, "charter_only": 0, "untraced": 1}, "M2": {"traced": 0, "charter_only": 0, "untraced": 0}},
+    "classes": {
+        "A": {"covered": 1, "not_covered": 0, "not_covered_ids": []},
+        "B": {"covered": 0, "not_covered": 0, "not_covered_ids": []},
+        "C": {"covered": 3, "not_covered": 1, "not_covered_ids": ["X-1"]},
+    },
+    "unclassed": ["Z-1"],
+    "docs_only": [],
+    "areas": {"START": {"system": True, "stories": 1}, "AUTH": {"system": False, "stories": 2}},
+    "stories": {"system": ["START-01"], "below": ["AUTH-01", "AUTH-02"], "untraced": []},
+}
+TITLES = {"M1": "First <b>& \"milestone\"", "M2": "Second"}
+SVG_NS = "{http://www.w3.org/2000/svg}"
+
+
+def donut_model():
+    return {"milestones": [{"id": k, "title": v} for k, v in TITLES.items()]}
+
+
+class Donuts(unittest.TestCase):
+    # trace: M2-74
+    def svg(self, cov=COV):
+        return status_donuts.render_tests_svg(cov, donut_model())
+
+    def test_slice_degrees_sum_to_the_full_circle_and_two_of_three_is_240(self):
+        self.assertEqual(status_donuts.slice_degrees([2, 1]), [240, 120])
+        for counts in ([1, 1, 1], [7, 0, 5], [1, 2, 3, 4], [100, 1]):
+            self.assertEqual(sum(status_donuts.slice_degrees(counts)), 360)
+
+    def test_slice_degrees_of_nothing_is_all_zero(self):
+        self.assertEqual(status_donuts.slice_degrees([0, 0]), [0, 0])
+
+    def test_one_non_empty_slice_draws_a_full_ring_not_a_zero_length_arc(self):
+        root = ET.fromstring(self.svg())
+        full = [g for g in root.iter(SVG_NS + "g") if g.get("data-donut") == "class-A"][0]
+        self.assertEqual(len(full.findall(SVG_NS + "circle")), 1)  # the ring itself
+        self.assertEqual(full.findall(SVG_NS + "path"), [])
+
+    def test_two_slices_where_the_first_rounds_to_zero_degrees_still_draw_a_ring(self):
+        # 1 of 401 is 0 whole degrees: both arcs would have identical end points and vanish
+        cov = {**COV, "classes": {**COV["classes"], "A": {"covered": 1, "not_covered": 400, "not_covered_ids": []}}}
+        root = ET.fromstring(self.svg(cov))
+        g = [g for g in root.iter(SVG_NS + "g") if g.get("data-donut") == "class-A"][0]
+        self.assertEqual(len(g.findall(SVG_NS + "circle")), 1)
+        self.assertEqual(g.findall(SVG_NS + "path"), [])
+
+    def test_a_zero_total_draws_the_empty_ring_with_no_data(self):
+        root = ET.fromstring(self.svg())
+        empty = [g for g in root.iter(SVG_NS + "g") if g.get("data-donut") == "class-B"][0]
+        self.assertIn("no data", "".join(empty.itertext()))
+        self.assertIn("empty", empty.find(SVG_NS + "circle").get("class"))
+
+    def test_every_slice_has_its_count_and_name_in_a_label(self):
+        root = ET.fromstring(self.svg())
+        c = [g for g in root.iter(SVG_NS + "g") if g.get("data-donut") == "class-C"][0]
+        labels = ["".join(t.itertext()) for t in c.iter(SVG_NS + "text")]
+        self.assertTrue(any("3" in t and "covered" in t for t in labels), labels)
+        self.assertTrue(any("1" in t and "not covered" in t for t in labels), labels)
+
+    def test_a_donut_exists_for_each_milestone_class_and_system_group(self):
+        ids = sorted(g.get("data-donut") for g in ET.fromstring(self.svg()).iter(SVG_NS + "g") if g.get("data-donut"))
+        self.assertEqual(ids, ["areas", "class-A", "class-B", "class-C", "milestone-M1", "milestone-M2", "stories"])
+
+    def test_both_colour_schemes_are_present(self):
+        svg = self.svg()
+        self.assertIn("prefers-color-scheme: dark", svg)
+        self.assertIn("fill:#0d1117", svg)
+
+    def test_it_is_inert_xml_with_no_script_foreign_object_or_external_reference(self):
+        svg = self.svg()
+        root = ET.fromstring(svg)
+        names = {el.tag.replace(SVG_NS, "") for el in root.iter()}
+        self.assertNotIn("script", names)
+        self.assertNotIn("foreignObject", names)
+        self.assertNotIn("image", names)
+        body = svg.replace('xmlns="http://www.w3.org/2000/svg"', "")
+        self.assertNotRegex(body, r"https?:|url\(|@import|@font-face|href=")
+
+    def test_milestone_titles_are_escaped(self):
+        svg = self.svg()
+        self.assertNotIn("<b>", svg)
+        self.assertIn("First &lt;b&gt;&amp;", svg)
+
+    def test_the_same_model_gives_the_same_bytes(self):
+        self.assertEqual(self.svg(), self.svg())
+
+    def test_unknown_milestone_titles_do_not_break_it(self):
+        self.assertIn("M9", status_donuts.render_tests_svg({**COV, "milestones": {"M9": COV["milestones"]["M1"]}}, donut_model()))
+
+    def render_args(self, d, *extra):
+        inp = Path(d) / "in.json"
+        inp.write_text(json.dumps({"prs": [], "issues": []}))
+        tasks = Path(d) / "t.toml"
+        tasks.write_text(TASKS)
+        return ["render", "--tasks", str(tasks), "--input", str(inp), "--now", NOW, "--svg", f"{d}/status.svg", "--json", f"{d}/s.json", *extra]
+
+    def test_tests_option_moves_the_donuts_and_leaves_none_next_to_the_svg(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(status_visual.main(self.render_args(d, "--tests", f"{d}/elsewhere.svg")), 0)
+            self.assertTrue((Path(d) / "elsewhere.svg").is_file())
+            self.assertFalse((Path(d) / "status-tests.svg").exists())
+
+    def test_root_option_is_what_the_coverage_model_reads(self):
+        import coverage_model  # noqa: PLC0415  # justified: patched here, loaded only for this test
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(coverage_model, "model", return_value=COV) as m:
+            self.assertEqual(status_visual.main(self.render_args(d, "--root", f"{d}/tree")), 0)
+            m.assert_called_once_with(Path(d) / "tree")
+            self.assertIn("1 untraced", (Path(d) / "status-tests.svg").read_text())
+
+    def test_render_writes_status_tests_svg_next_to_the_svg(self):
+        with tempfile.TemporaryDirectory() as d:
+            inp = Path(d) / "in.json"
+            inp.write_text(json.dumps({"prs": [], "issues": []}))
+            tasks = Path(d) / "t.toml"
+            tasks.write_text(TASKS)
+            args = ["render", "--tasks", str(tasks), "--input", str(inp), "--now", NOW, "--svg", f"{d}/status.svg", "--json", f"{d}/s.json"]
+            self.assertEqual(status_visual.main(args), 0)
+            out = (Path(d) / "status-tests.svg").read_text()
+            ET.fromstring(out)
+            self.assertIn("Test coverage", out)
+            self.assertEqual(status_visual.main(args), 0)
+            self.assertEqual(out, (Path(d) / "status-tests.svg").read_text())
 
 
 if __name__ == "__main__":

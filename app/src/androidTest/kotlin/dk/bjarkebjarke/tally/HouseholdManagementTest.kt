@@ -147,6 +147,7 @@ class HouseholdManagementTest {
         ask(uidB, R.string.household_menu_remove)
         confirm()
         awaitNo(hasText(NAME_B))
+        awaitServerRoles(mapOf(uidOf(emailA) to OWNER))
         assertEquals(setOf(uidOf(emailA)), roles().keys)
         steps.backToLists()
         steps.signOutFromAccount()
@@ -215,6 +216,7 @@ class HouseholdManagementTest {
         confirm()
         // A is now a member: "(you)" beside Member, no menu on B, no Delete.
         awaitNo(hasTestTag(MEMBER_MENU_TAG_PREFIX + uidB))
+        awaitServerRoles(mapOf(uidOf(emailA) to MEMBER, uidB to OWNER))
         assertEquals(mapOf(uidOf(emailA) to MEMBER, uidB to OWNER), roles())
         assertYouAre(NAME_A, R.string.household_role_member)
         compose.onAllNodes(hasTestTag(DELETE_HOUSEHOLD_BUTTON_TAG)).assertCountEquals(0)
@@ -279,31 +281,17 @@ class HouseholdManagementTest {
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
-        val before = serverInvites().size
         try {
             return steps.inviteSomeone()
-        } catch (first: ComposeTimeoutException) {
-            // Works around #1051; remove with its fix. Its signature: the app says the invite failed and the server
-            // holds one more invite. Any other first-try failure (a denial, no user) fails the test.
-            val signature = has(R.string.household_invite_failed) && serverInvites().size == before + 1
-            if (!signature) throw noShare(first, "at the first try")
-            try {
-                return steps.inviteSomeone()
-            } catch (second: ComposeTimeoutException) {
-                throw noShare(second, "after one retry")
-            }
+        } catch (timeout: ComposeTimeoutException) {
+            throw noShare(timeout)
         }
     }
 
-    private fun has(res: Int) = compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
-
-    private fun noShare(
-        cause: ComposeTimeoutException,
-        note: String = "",
-    ): AssertionError {
+    private fun noShare(cause: ComposeTimeoutException): AssertionError {
         val intents = Intents.getIntents().joinToString { "${it.action} ${it.component?.shortClassName}" }
         return AssertionError(
-            "No invite was shared $note. ${inviteFacts()}\nIntents: [$intents]. ${whereTheAppIs()}.\n" +
+            "No invite was shared. ${inviteFacts()}\nIntents: [$intents]. ${whereTheAppIs()}.\n" +
                 "Firestore log:\n${firestoreLog()}",
             cause,
         )
@@ -385,6 +373,19 @@ class HouseholdManagementTest {
     }
 
     private fun uidOf(email: String): String = AuthEmulator.accounts(email).getJSONObject(0).getString("localId")
+
+    /**
+     * Waits until the server's member docs are [want]. The listeners answer a local write at once, so the screen
+     * shows a removal or a transfer before the batch's commit has reached the server (#1077). A timeout falls through
+     * to the caller's assert, which prints what the server held.
+     */
+    private fun awaitServerRoles(want: Map<String, String>) {
+        try {
+            compose.waitUntil(JourneySteps.TIMEOUT_MS) { roles() == want }
+        } catch (expected: ComposeTimeoutException) {
+            // the caller's assertEquals reports the server's roles
+        }
+    }
 
     /** The server's member docs of the household as uid to role, read as an administrator. */
     private fun roles(): Map<String, String> {

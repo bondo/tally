@@ -11,6 +11,9 @@ TASKS_TESTS = "python3 -I scripts/test_tasks.py"
 TASKS_VALIDATE = "python3 -I scripts/tasks.py validate"
 DRIFT_TESTS = "python3 -I scripts/test_owner_drift_check.py"
 DRIFT_CHECK = "scripts/check_owner_drift.sh"
+COVERAGE_MODEL_TESTS = "python3 -I scripts/test_coverage_model.py"
+COVERAGE_MODEL = "python3 -I scripts/coverage_model.py"
+TRACE_CHECK = "python3 -I scripts/trace_check.py check"
 PROCESS_DOCS = (
     "docs/ORCHESTRATION.md",
     "docs/orchestrator-state.md",
@@ -165,6 +168,33 @@ class CiRunsTasks(unittest.TestCase):
     def test_tasks_job_is_not_disabled_or_allowed_to_fail(self):
         self.assertNotRegex(self.tasks_job, r"(?m)^\s*if:")
         self.assertNotIn("continue-on-error", self.tasks_job)
+
+
+class CiRunsCoverageModel(unittest.TestCase):
+    """M2-73.1: the coverage model tests and script run in the tasks job right after the trace steps, as in verify.sh."""
+
+    def setUp(self):
+        self.tasks_job = job(read(".github", "workflows", "ci.yml"), "tasks")
+
+    def test_tasks_job_runs_the_model_tests_and_the_script(self):
+        self.assertTrue(runs(self.tasks_job, COVERAGE_MODEL_TESTS))
+        self.assertTrue(runs(self.tasks_job, COVERAGE_MODEL))
+
+    def test_steps_come_after_the_trace_check_and_tests_before_script(self):
+        steps = [ln.split("run: ", 1)[1] for ln in active_lines(self.tasks_job) if "run: " in ln]
+        trace, tests, script = (steps.index(c) for c in (TRACE_CHECK, COVERAGE_MODEL_TESTS, COVERAGE_MODEL))
+        self.assertLess(trace, tests)
+        self.assertLess(tests, script)
+
+    def test_verify_runs_both_in_the_same_order(self):
+        verify = read("scripts", "verify.sh")
+        self.assertTrue(top_level_step(verify, COVERAGE_MODEL_TESTS))
+        self.assertTrue(top_level_step(verify, COVERAGE_MODEL))
+
+    def test_runs_helper_rejects_a_commented_out_or_softened_step(self):
+        self.assertFalse(runs(f"      # run: {COVERAGE_MODEL}\n", COVERAGE_MODEL))
+        self.assertFalse(runs(f"      - run: {COVERAGE_MODEL} || true\n", COVERAGE_MODEL))
+        self.assertTrue(runs(f"      - run: {COVERAGE_MODEL}\n", COVERAGE_MODEL))
 
 
 class CodeownersCoverProcessDocs(unittest.TestCase):

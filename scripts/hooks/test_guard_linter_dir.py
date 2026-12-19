@@ -2,7 +2,9 @@
 
 import unittest
 
-from test_pretooluse_guard import TOOLING, repo, run
+from test_pretooluse_guard import TOOLING
+from test_pretooluse_guard import repo as _repo
+from test_pretooluse_guard import run as _run
 
 PROTECTED_PATHS = [
     ".tools/bin/shellcheck",
@@ -17,24 +19,34 @@ PROTECTED_PATHS = [
 WRITES = ["echo x > {p}", "cp /tmp/x {p}", "tee {p} < /tmp/x", "sed -i s/a/b/ {p}", "ln -sf /tmp/x {p}", "mv /tmp/x {p}", "rm -f {p}"]
 
 
+def repo() -> str:
+    return str(_repo())  # type: ignore[no-untyped-call]  # justified: test_pretooluse_guard is not typed yet
+
+
+def run(tool: str, tool_input: dict[str, str], cwd: str, env: dict[str, str] | None = None) -> int:
+    return int(_run(tool, tool_input, cwd, env))  # type: ignore[no-untyped-call]  # justified: test_pretooluse_guard is not typed yet
+
+
 class LinterDir(unittest.TestCase):
+    d: str
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.d = repo()
 
-    def test_writes_denied_for_non_tooling_sessions(self):
+    def test_writes_denied_for_non_tooling_sessions(self) -> None:
         for p in PROTECTED_PATHS:
             for tool in ("Write", "Edit"):
                 self.assertEqual(run(tool, {"file_path": p}, self.d), 2, (tool, p))
             for w in WRITES:
                 self.assertEqual(run("Bash", {"command": w.format(p=p)}, self.d), 2, w.format(p=p))
 
-    def test_tooling_sessions_may_write(self):
+    def test_tooling_sessions_may_write(self) -> None:
         for p in PROTECTED_PATHS:
             self.assertEqual(run("Write", {"file_path": p}, self.d, TOOLING), 0, p)
         self.assertEqual(run("Bash", {"command": "echo x > .tools/bin/shellcheck"}, self.d, TOOLING), 0)
 
-    def test_reading_and_running_stay_allowed(self):
+    def test_reading_and_running_stay_allowed(self) -> None:
         for c in [
             "cat scripts/linters.pins",
             "cat scripts/install_linters.sh",

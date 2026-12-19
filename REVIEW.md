@@ -44,6 +44,7 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
     check by hand that dispatchers are injected and no `Dispatchers.IO`, `Dispatchers.Default` or `Dispatchers.Main` is hard-coded in a class
     (`docs/ANDROID-BEST-PRACTICES.md` §5); a hard-coded dispatcher is a `minor` finding. When detekt 2.0 is on, this line is removed.
 15. **Performance (owner decision 7517126875, `docs/DECISIONS.md` MT1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.
+16. **Test strategy (owner decision 7576740539, `docs/TESTING.md` sections 3 to 5)**: per finding area. The row's risk class follows `docs/TESTING.md` section 3 (a wrong class is a `minor` finding; a class A row without a test at a required level is a `major` finding). The technique for the area was applied: security-rules: decision table and elementary comparison, an allow and a deny per changed rule, with item 13; sync-merge: state transitions and the property or simulation tests; release: the system level of `release-smoke`; general UI: partitions and boundary values on inputs, goldens on the pairwise set once M2-75 is in; process: item 10's negative cases. Every new or changed test that asserts an acceptance line carries a trace tag naming a real line and its row, and a tag on a test that does not assert its line is a `minor` finding. The findings JSON does not change.
 
 ## Severity
 | Severity | Meaning | Author must |
@@ -107,7 +108,7 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
 1. The author (the same implementer session in every round) fixes everything above `nit` and every `minor` whose fix is small
    (about 30 changed lines or fewer), or disputes with a reason, and pushes every turn.
 2. A new reviewer session runs the next round, with the whole PR diff.
-3. When only nits or deferred findings remain the reviewer posts `ready_nits_only`; the orchestrator then marks the PR READY and the orchestrator squash-merges it (an owner-only PR waits for the owner's approval or, for PRs in the approver's scope (`docs/ORCHESTRATION.md` §1.1), the approver's record; `docs/ORCHESTRATION.md` §7.5).
+3. When only nits or deferred findings remain the reviewer posts `ready_nits_only`; the orchestrator then marks the PR READY and the orchestrator squash-merges it (an owner-only PR waits for the approver's `batch approval:` record (the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1); `docs/ORCHESTRATION.md` §7.5).
    Deferral: once no blocker or major is open, a `minor` whose fix is larger than about 30 changed lines or outside the PR's scope, and any `nit`, may be deferred
    to follow-up issues instead of another round, by the rules and issue template of `docs/FOLLOW-UPS.md` (one issue per deferred finding: title, file:line, scenario; linked in the PR and its review table).
    Blockers are never deferred; majors and protected areas are decided by §2's other conditions, with no owner OK (owner decision 7325527346). If every finding above `nit` was deferred and no commit
