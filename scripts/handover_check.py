@@ -136,8 +136,8 @@ def _kind(body: str) -> str:
 
 
 def outgoing(since: int, comments: list[dict[str, Any]], merged: list[dict[str, Any]], state_text: str, metrics: str) -> str:
-    figures, error = agent_metrics.handover_figures("handover-metrics: " + metrics.strip())  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
-    if error:
+    figures, error = agent_metrics.handover_figures("handover-metrics: " + metrics.strip())
+    if error or figures is None:
         raise HandoverError(error)
     for col, value in figures.items():
         ok = agent_metrics.PERCENT.match(value) if col in agent_metrics.PERCENT_FIELDS else agent_metrics.INT.match(value)
