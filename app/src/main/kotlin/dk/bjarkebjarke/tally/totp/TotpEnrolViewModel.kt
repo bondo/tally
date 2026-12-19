@@ -20,8 +20,10 @@ import javax.inject.Inject
  * the factor is on only when Firebase accepts it. A Google account is not [TotpEnrolUiState.offered] (AUTH-09.5) and
  * no call goes out. A code that is not six digits, or a wrong one, is a field error; the other answers are one error
  * of [TotpEnrolError], among them the refusal of an enrollment (owner decision 7626168106 on #808) and a missing
- * recent sign-in, which the screen answers with the sign-in step. The key and the code leave memory on [closed], when
- * the factor is on and when nobody is signed in any more; neither is kept in a saved state.
+ * recent sign-in, which the screen answers with the sign-in step. This view model's own state (key, URI and code) is
+ * cleared on [closed], when the factor is on and when nobody is signed in any more; none of it is kept in a saved
+ * state. The singleton adapter keeps the last key until the next start or a successful finish (a `cancelEnrollment()`
+ * on the port is a follow-up).
  */
 @HiltViewModel
 class TotpEnrolViewModel
