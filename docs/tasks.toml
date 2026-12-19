@@ -4384,8 +4384,52 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34"]
+depends_on = ["M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34", "M2-80.1", "M2-80.2", "M2-80.3", "M2-80.4"]
 notes = "Owner decision 7578582042 (option A of PR #776; docs/TESTING.md section 10). Risk class A (impact high: a write in a newer shape can damage the list; likelihood medium: new screen logic and a change to every list and item write in a shared module), so risk high; no protected area. Normal env. The app knows one list schema version, a constant beside the list model in core/domain (today's written value). Domain: a pure function decides editable from the stored and the known version: missing, older and equal are editable, newer is read-only. Data: the list model carries the read schemaVersion (today a write-path field the model leaves out, Lists.kt); every list and item write of the repository (rename, delete, share, stop sharing, item add, edit, remove, check) refuses a read-only list with a typed error before anything is queued. App: the open-list screen of a read-only list hides or disables every edit control (add, edit, remove, check, rename, delete, share) and shows \"Update the app to edit this list\" with the Play link the update gate uses (market:// with the https fallback); the Lists screen marks it read-only. Strings en and da. Test first, each failing before the code: boundary values on the version (known - 1, known, known + 1, missing, a non-integer read as not newer); the repository's write refusals with a fake, one per write; the screen's Robolectric tests and goldens (light/dark, en/da, Danish 200 %); an emulator test in :core:data: a list seeded with schemaVersion known + 1 reads fine and a rename is refused without a Firestore write. Negative cases: an equal-version list keeps every control, and no write is refused on it. Adds the behaviour as an acceptance line of LIST-01 in docs/product/stories.md with its trace id (owner decision 7578582042). About 350 changed lines"
+
+[[task]]
+id = "M2-80.1"
+title = "Read-only lists, step 2: list write refusals (rename, share, stop sharing, delete) and reading schemaVersion"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34"]
+notes = "Split from M2-80 by the 500-line rule. ListRename, ListSharing and ListDeletion get ReadOnly; FakeLists and FirestoreLists refuse a list whose schemaVersion is newer before anything is queued; ListDocs reads schemaVersion (a non-integer reads as none). Contract test on FakeLists; emulator test of the four refusals in ListsEmulatorTest"
+
+[[task]]
+id = "M2-80.2"
+title = "Read-only lists, step 3: item write refusals (add, edit, remove, check, undo)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-80.1"]
+notes = "Typed ReadOnly outcome on ItemAdd, ItemSave, ItemTick, ItemDelete and ItemUndo, refused by FakeItems and FirestoreItems from the open list's copy of the list doc before a batch is queued; contract tests first"
+
+[[task]]
+id = "M2-80.3"
+title = "Read-only lists, step 4: open-list and Lists screens (controls hidden, update prompt, read-only mark), strings en and da"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-80.2"]
+notes = "Open list of a read-only list hides or disables add, edit, remove, check, rename, delete and share and shows 'Update the app to edit this list' with the Play link of the update gate; the Lists screen marks it read-only. Robolectric tests and goldens (light/dark, en/da, Danish 200 %)"
+
+[[task]]
+id = "M2-80.4"
+title = "Read-only lists, step 5: emulator test for the item writes, and closing M2-80"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-80.3"]
+notes = "Emulator test in :core:data for the item writes (add, edit, remove, check, undo) of a list seeded with schemaVersion known + 1, no Firestore write sent; the list writes have theirs in M2-80.1 and LIST-01.8 exists since M2-80.1. Sets M2-80 done"
 
 [[task]]
 id = "M2-49"
