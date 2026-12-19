@@ -12,6 +12,8 @@ instead of sending a half-filled message.
 
 Usage:
   python3 -I scripts/spawn_msg.py reviewer --orchestrator SESSION (--pr N | --offline DIR)   (DIR also holds compare.json, comments.json, files.json)
+  python3 -I scripts/spawn_msg.py recheck --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the recheck-reviewer role line (M1-265)
+  python3 -I scripts/spawn_msg.py fixround --orchestrator SESSION (--pr N | --offline DIR)   the §8.8 block: open findings above nit, deferred ones apart
   python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json and comments.json only)
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION (--pr N | --offline DIR) --task ID [--task ID ...] --inputs TEXT [options]
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --branch B --task ID [--task ID ...] [--title TEXT] --inputs TEXT [options]
@@ -33,7 +35,8 @@ Usage:
   oneoff --role R --task ID [--task ID ...] --branch B --inputs TEXT   the §8.4 message (planner, retro, process review; no PR)
   design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
   --profile       print only the one profile line instead of the message (after building it, so a bad argument still fails): the §7.1 profile name, model and
-                  effort from agents/roles.yaml (--roles FILE), the environment (a task's notes naming tooling, or a changed path under a process file:
+                  effort from agents/roles.yaml (--roles FILE; reviewer: max for a PR labelled area:security-rules or area:sync-merge,
+                  recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
                   --pr, --offline, or --changed-path P, repeatable) and the §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
                   owner-only path of every PR (--pr repeats for a batch)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
@@ -64,7 +67,8 @@ import orch_wake  # noqa: E402  # justified: must follow the sys.path insert abo
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 FetchError = orch_wake.FetchError
-SECTION = {"implementer": "8.2", "reviewer": "8.3", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
+SECTION = {"implementer": "8.2", "reviewer": "8.3", "recheck": "8.3", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
+MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml reviewer.max_effort_when
 ROLES = ROOT / "agents" / "roles.yaml"
 PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
 TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env\b|TALLY_TASK=tooling", re.I)
@@ -107,7 +111,8 @@ def field(data, path, name, pattern=None, kind=str):
     return node
 
 
-def template(doc, role):
+def blocks(doc, role):
+    """The fenced blocks of the section of `role` in the doc, in order (the first is the template), or a Problem."""
     number = SECTION[role]
     text = Path(doc).read_text(encoding="utf-8") if Path(doc).is_file() else ""
     m = re.search(rf"^### {re.escape(number)} .*$", text, re.M)
@@ -115,10 +120,23 @@ def template(doc, role):
         raise Problem(f"{doc}: section {number} not found")
     rest = text[m.end() :]
     nxt = re.search(r"^#{1,3} ", rest, re.M)
-    block = re.search(r"^```[^\n]*\n(.*?)^```[ \t]*$", rest[: nxt.start()] if nxt else rest, re.S | re.M)
-    if not block:
+    found = re.findall(r"^```[^\n]*\n(.*?)^```[ \t]*$", rest[: nxt.start()] if nxt else rest, re.S | re.M)
+    if not found:
         raise Problem(f"{doc}: section {number} has no fenced template")
-    return block.group(1)
+    return found
+
+
+def template(doc, role):
+    return blocks(doc, role)[0]
+
+
+def role_line(doc, role):
+    """The `{role line}` of the §8.3 block: the second fenced block of the section for the reviewer, the third for the recheck (M1-265)."""
+    found = blocks(doc, role)
+    index = 2 if role == "recheck" else 1
+    if len(found) <= index or not found[index].strip():
+        raise Problem(f"{doc}: section {SECTION[role]} has no role line block for {role}")
+    return one_line(found[index])
 
 
 def fill(tpl, values):
@@ -223,14 +241,20 @@ def build(role, dest, a):
             "round history": "; ".join(f"round {e.round} ({round_label(e)}): {e.verdict}" for e in history) or "none",
             "deferral records": deferral_records(pr, comments, history),
         }
-    if role == "reviewer":
+    if role == "fixround":
+        return fixround(pr, findings.read_json(dest, "comments.json", need_list=True), number, branch, head, a)
+    if role in ("reviewer", "recheck"):
         history = findings.rounds(findings.read_json(dest, "comments.json", need_list=True))
         base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
         done, more = tasks_from_patch(findings.read_json(dest, "files.json", need_list=True))
         latest = findings.latest_findings(history)
         if history and history[-1].head is None:
             raise Problem(f"comments.json: round {history[-1].round} has no readable reviewed_range head (never fall back to an older round)")
+        open_ids = [i for i, f in latest.items() if f.get("status") == "open"]
+        if role == "recheck" and not (history and open_ids):
+            raise Problem("recheck: needs an earlier round with an open finding (use `reviewer` for a full round)")
         values = {
+            "role line": role_line(a.doc, role),
             "pr": str(number),
             "head_sha": head,
             "orchestrator_session": a.orchestrator,
@@ -244,6 +268,29 @@ def build(role, dest, a):
             values["task rows"] = ""
         return values
     return implementer(a, number, pr, branch)
+
+
+def fixround(pr, comments, number, branch, head, a):
+    """The values of the §8.8 block: the latest findings open above nit that no deferral record covers, and the deferred ids apart."""
+    history = findings.rounds(comments)
+    if not history:
+        raise Problem("fixround: no earlier review round on this PR, nothing to fix")
+    latest = findings.latest_findings(history)
+    links = findings.deferral_links(pr, comments)
+    todo = findings.open_above_nit(latest, links)
+    if not todo:
+        raise Problem("fixround: no finding is open above nit and not deferred, nothing to fix")
+    deferred = [i for i, f in latest.items() if findings.is_deferred(f, i, links)]
+    return {
+        "pr": str(number),
+        "round": str(history[-1].round),
+        "head_sha": head,
+        "branch": branch,
+        "branch_slug": branch.replace("/", "-"),
+        "orchestrator_session": a.orchestrator,
+        "ids with severity and one line each": "; ".join(f"{i} ({f['severity']}) {one_line(f.get('title', ''))}" for i, f in todo.items()),
+        "deferred ids": ", ".join(deferred) or "none",
+    }
 
 
 def git_show_tasks(ref):
@@ -409,12 +456,23 @@ def pr_done_ids(dests):
     return [t for d in dests if (Path(d) / "files.json").is_file() for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0]]
 
 
+def pr_labels(dest):
+    """The label names of dest/pr.json (a missing or malformed `labels` is a Problem: the effort is never guessed)."""
+    labels = findings.read_json(dest, "pr.json").get("labels")
+    if not isinstance(labels, list) or not all(isinstance(x, dict) and isinstance(x.get("name"), str) for x in labels):
+        raise Problem("pr.json: labels missing or not a list of labels (the PR data is incomplete)")
+    return [x["name"] for x in labels]
+
+
 def profile_line(a, dest, values, dests):
     """The one `profile:` line: profile name, model, effort, environment and the §2.1 tags (a PR number, round and task rows as the role has them)."""
     notes, rows = [], {}
     paths = list(a.changed_path or [])
     prs = [f"pr:{n}" for n in pr_numbers(a, dests)]
-    if a.role in ("implementer", "oneoff"):
+    if a.role in ("reviewer", "recheck"):
+        name = "recheck-reviewer" if a.role == "recheck" else "reviewer"
+        tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:R{values['round']}"]
+    elif a.role in ("implementer", "oneoff"):
         _, _, rows = task_data(a, None if a.pr is None else a.pr[0])
         notes = [str(rows[t].get("notes", "")) for t in a.task if t in rows]
         base = "implementer" if a.role == "implementer" or a.role_name == "implementer" else a.role_name
@@ -427,11 +485,13 @@ def profile_line(a, dest, values, dests):
         tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:D{values['round']}"]
     else:
         raise Problem(f"--profile is not supported for the {a.role}")
-    if a.role in ("design", "implementer") and dest is not None and not paths:
+    if a.role in ("design", "implementer", "reviewer", "recheck") and dest is not None and not paths:
         paths = changed_paths(dest)
     env, why = pick_environment(notes, paths)
     spec = read_profile(a, name)
     effort = spec["effort"]
+    if name == "reviewer" and set(pr_labels(dest)) & set(MAX_EFFORT_LABELS):
+        effort = "max"  # roles.yaml reviewer.max_effort_when: the first reviewer of a security-rules or sync-merge PR, every round
     if name == "implementer-sonnet" and (env == "tooling" or any(str(rows[t].get("title", "")).startswith("Tooling") for t in a.task if t in rows)):
         effort = "high"  # roles.yaml high_effort_when: the task is tooling
     return f"profile: {name} model={spec['model']} effort={effort} environment={env} tags={','.join(tags)}\n"
@@ -538,6 +598,8 @@ def main(argv=None):
                         raise Problem(f"FETCH FAILED: {e}") from None
                     dests.append(dest)
                 dest = dests[0]
+            if a.profile and a.role == "fixround":
+                raise Problem("--profile is not supported for the fixround (its implementer profile follows §7.1 from the task)")
             values = build(a.role, dest, a)
             text = fill(template(a.doc, a.role), values)
             if a.profile:
