@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 316/327 (96%) | 11 |
-| M2 | Inventory lists | 147/178 (82%) | 31 |
+| M2 | Inventory lists | 148/178 (83%) | 30 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -485,7 +485,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 147/178 done (82%), 31 open.
+**Progress:** 148/178 done (83%), 30 open.
 
 ### Tasks
 
@@ -594,9 +594,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.3 | Startup measurement 3b&#58; scripts/startup_measure.py, adb, sign in, the owner-path checks, one co… | done | M2-43 | implementer |  |
 | M2-43.1 | Startup measurement 3c&#58; scripts/startup_measure.py part 2, the offline set, base and head altern… | done | M2-43, M2-43.3 | implementer |  |
 | M2-43.4 | Startup measurement 3c-2&#58; set P-RTT with the emulator delay, and the delay check | done | M2-43.1 | implementer |  |
-| M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | in progress | M2-43.4 | implementer | [#1095](https://github.com/bondo/tally/issues/1095) |
+| M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | done | M2-43.4 | implementer |  |
 | M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | ready | M2-43.4 | implementer |  |
-| M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | blocked | M2-43.5 | implementer |  |
+| M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | ready | M2-43.5 | implementer |  |
 | M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | blocked | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
@@ -683,106 +683,102 @@ flowchart LR
     n4["M2-59 Device coverage 5: a JVM check that ev… (blocked)"]:::blocked
     n5["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n6["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n7["M2-43.5 Startup measurement 3c-3: the delayin… (in progress)"]:::progress
-    n8["M2-43.6 Startup measurement 3c-4: phone mode… (ready)"]:::ready
-    n9["M2-43.2 Startup measurement 3d: netem on the… (blocked)"]:::blocked
-    n10["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
-    n11["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n12["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n13["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n14["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n15["M2-75 Pairwise golden set: English dark at 2… (in progress)"]:::progress
-    n16["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
-    n17["M2-76.4 Compat 1, part 2b: the real write-sha… (in progress)"]:::progress
-    n18["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
-    n19["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n20["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n21["M2-80 Read-only lists: a list whose schemaV… (in progress)"]:::progress
-    n22["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n23["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
-    n24["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n25["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n26["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n27["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n28["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n29["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n10 --> n1
-    n10 --> n2
+    n7["M2-43.6 Startup measurement 3c-4: phone mode… (ready)"]:::ready
+    n8["M2-43.2 Startup measurement 3d: netem on the… (ready)"]:::ready
+    n9["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
+    n10["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n11["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n12["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n13["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n14["M2-75 Pairwise golden set: English dark at 2… (in progress)"]:::progress
+    n15["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
+    n16["M2-76.4 Compat 1, part 2b: the real write-sha… (in progress)"]:::progress
+    n17["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
+    n18["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n19["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
+    n20["M2-80 Read-only lists: a list whose schemaV… (in progress)"]:::progress
+    n21["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n22["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
+    n23["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n24["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n25["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n26["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n27["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n28["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n9 --> n1
+    n9 --> n2
     n3 --> n4
-    n10 --> n5
-    n10 --> n6
+    n9 --> n5
+    n9 --> n6
     n7 --> n9
-    n7 --> n10
-    n8 --> n10
+    n8 --> n9
     n9 --> n10
-    n10 --> n11
+    n1 --> n10
+    n9 --> n11
     n1 --> n11
-    n10 --> n12
+    n10 --> n11
+    n2 --> n11
+    n9 --> n12
     n1 --> n12
     n11 --> n12
-    n2 --> n12
-    n10 --> n13
+    n9 --> n13
     n1 --> n13
-    n12 --> n13
-    n10 --> n14
-    n1 --> n14
-    n16 --> n18
-    n18 --> n19
-    n23 --> n22
-    n24 --> n22
-    n25 --> n22
-    n26 --> n22
+    n15 --> n17
+    n17 --> n18
+    n22 --> n21
+    n23 --> n21
+    n24 --> n21
+    n25 --> n21
+    n22 --> n23
     n23 --> n24
     n24 --> n25
-    n25 --> n26
-    n22 --> n27
+    n21 --> n26
+    n2 --> n27
+    n26 --> n27
+    n8 --> n27
+    n9 --> n27
+    n10 --> n27
+    n11 --> n27
+    n12 --> n27
+    n13 --> n27
+    n21 --> n27
+    n3 --> n27
+    n4 --> n27
+    n5 --> n27
+    n6 --> n27
+    n14 --> n27
+    n15 --> n27
+    n17 --> n27
+    n18 --> n27
+    n19 --> n27
+    n20 --> n27
     n2 --> n28
-    n27 --> n28
+    n3 --> n28
+    n4 --> n28
+    n5 --> n28
+    n6 --> n28
+    n7 --> n28
+    n8 --> n28
     n9 --> n28
     n10 --> n28
     n11 --> n28
     n12 --> n28
     n13 --> n28
     n14 --> n28
-    n22 --> n28
-    n3 --> n28
-    n4 --> n28
-    n5 --> n28
-    n6 --> n28
     n15 --> n28
     n16 --> n28
+    n17 --> n28
     n18 --> n28
     n19 --> n28
     n20 --> n28
     n21 --> n28
-    n2 --> n29
-    n3 --> n29
-    n4 --> n29
-    n5 --> n29
-    n6 --> n29
-    n7 --> n29
-    n8 --> n29
-    n9 --> n29
-    n10 --> n29
-    n11 --> n29
-    n12 --> n29
-    n13 --> n29
-    n14 --> n29
-    n15 --> n29
-    n16 --> n29
-    n17 --> n29
-    n18 --> n29
-    n19 --> n29
-    n20 --> n29
-    n21 --> n29
-    n22 --> n29
-    n23 --> n29
-    n24 --> n29
-    n25 --> n29
-    n27 --> n29
-    n28 --> n29
-    n30 --> n29
+    n22 --> n28
+    n23 --> n28
+    n24 --> n28
+    n26 --> n28
+    n27 --> n28
+    n29 --> n28
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -840,7 +836,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1 | ruff format, chunk 3&#58; 9 of the 10 next-smallest unformatted files in scripts (issue 40; 318 chan… | done | M6-05.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.1 | ruff format, chunk 4&#58; the 10 next-smallest unformatted files in scripts (issue 40; 365 changed l… | done | M6-05.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 5&#58; the next-smallest unformatted files in scripts (issue 40; about 359 change… | done | M6-05.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | ready | M6-05.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | in progress | M6-05.1.1.1.1.1.1 | implementer | [#1100](https://github.com/bondo/tally/issues/1100) |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | ready | M6-05.1.1 | implementer |  |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
@@ -862,7 +858,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1 ruff format, chunk 6: the smallest st… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1.1 ruff format, chunk 6: the smallest st… (in progress)"]:::progress
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
@@ -972,7 +968,7 @@ flowchart LR
 |---|---|---|
 | Class A | 0 | 0 |
 | Class B | 1 | 4 |
-| Class C | 1 | 5 |
+| Class C | 1 | 6 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
