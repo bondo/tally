@@ -5590,6 +5590,17 @@ risk = "normal"
 depends_on = []
 notes = "Owner decision 7724857399 on #937. findings.py accepts a round block only from a comment whose WORKER-RESULT role is a reviewer role; approve_facts head coverage uses the primary reviewer only; orch_wake, spawn_msg, review_block and round_rows read the one parser and session regex. merge_ready.py LOW_RISK_NOTE_RE unchanged. Tooling, scripts"
 
+[[task]]
+id = "M1-261"
+title = "Tooling: session_sweep.py reads a list_sessions reply with text after the other-session wrapper; the archive step fails loudly when a requested round block is missing"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861818371 item 4 on #1088. Sweep pages were rejected as 'text after the closing </other-session> tag' (a trailing 'More rows exist...' line); archive comment 7861076815 held 1 of 7 requested round blocks (the rest were posted by hand as 7861084095). `session_sweep.py ids` drops one trailing note after a list_sessions page (a second <other-session block after it, a wrong closing nonce and any trailing text on a get_session reply stay errors); new `session_sweep.py check-archive FILE --sessions N --rounds M` exits 1 naming the counts when the comment file lacks a requested block, and agents/prompts/session-sweep.md runs it before the post and stops without posting. Tooling env; tests first in scripts/test_session_sweep_script.py and test_session_sweep.py (both in verify.sh)"
+
 # slot 2
 
 [[task]]
@@ -5681,6 +5692,17 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py: ~/.claude/ (also through a parent directory: cp, mv, rsync, install, tar -C, unzip -d into ~) and the config.worktree files are never writable, extensions.* is as risky as core.hooksPath in -c, git config and GIT_CONFIG_*, send-pack is denied (it skips the pre-push hook), checkout-index -f and worktree remove --force count as destructive, git clone and worktree targets are checked against ~/.claude and git internals, and the branch that a git switch, checkout, branch -m or symbolic-ref earlier on the same line moves to is read per repository by the push and reset checks. .claude/settings.json: an explicit timeout on every hook and onFailure block on the PreToolUse guard (test_settings_hooks.py pins them with the matcher). Fix round 1 of #942 added onFailure, the repository key and the parent-directory and clone checks; about 540 changed lines, over the 400 guideline because the guard and its tests are one concern. Accepted residuals (R2-01 to R2-06 of #942, the hook is a tripwire): abbreviated --force-create=, symbolic-ref -m, rebase onto a branch, writing HEAD in the git dir, tar option clusters with -C, implicit clone destinations. Tooling env, process files; touches .claude/settings.json: owner merge"
+
+[[task]]
+id = "M1-262"
+title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags, comment and state edit in code; the agent keeps only the MCP calls and saves"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-261"]
+notes = "Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-archive step is the first piece). The archive list, the session-row and round-row flags, the comment and the state-issue edit move into scripts/session_sweep.py; agents/prompts/session-sweep.md keeps only the MCP calls and saving their replies. Tooling env; tests first"
 
 # slot 3
 
@@ -6648,25 +6670,3 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner request in orchestrator #160's session (2026-12-18), PC4 over the cap; owner decision 7831394474 on #1012 (longest-chain tie-break). `scripts/tasks.py ready` prints `chain=N` after the risk column: the length of the longest path of not-done tasks that transitively depend on the task (0 when none; milestone and burn-down dependencies included; a cycle is an error naming the ids). `--json` ready rows get a `chain` key. The ready order is unchanged (the tie-break stays the orchestrator's judgement). Tests first in scripts/test_tasks.py (already in verify.sh and CI)"
-
-[[task]]
-id = "M1-261"
-title = "Tooling: session_sweep.py reads a list_sessions reply with text after the other-session wrapper; the archive step fails loudly when a requested round block is missing"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Owner decision 7861818371 item 4 on #1088. Sweep pages were rejected as 'text after the closing </other-session> tag' (a trailing 'More rows exist...' line); archive comment 7861076815 held 1 of 7 requested round blocks (the rest were posted by hand as 7861084095). `session_sweep.py ids` drops one trailing note after a list_sessions page (a second <other-session block after it, a wrong closing nonce and any trailing text on a get_session reply stay errors); new `session_sweep.py check-archive FILE --sessions N --rounds M` exits 1 naming the counts when the comment file lacks a requested block, and agents/prompts/session-sweep.md runs it before the post and stops without posting. Tooling env; tests first in scripts/test_session_sweep_script.py and test_session_sweep.py (both in verify.sh)"
-
-[[task]]
-id = "M1-262"
-title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags, comment and state edit in code; the agent keeps only the MCP calls and saves"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M1-261"]
-notes = "Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-archive step is the first piece). The archive list, the session-row and round-row flags, the comment and the state-issue edit move into scripts/session_sweep.py; agents/prompts/session-sweep.md keeps only the MCP calls and saving their replies. Tooling env; tests first"
