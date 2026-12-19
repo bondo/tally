@@ -4218,7 +4218,7 @@ notes = "Follow-up of M2-73. Tooling env (TALLY_TASK=tooling: the CI workflow fi
 id = "M2-74"
 title = "Status page: donut graphs of story, risk-class and system-level coverage (static SVG, light and dark)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
