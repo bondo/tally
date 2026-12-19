@@ -589,7 +589,7 @@ def metrics_comment(cid, created_at, *rows):
 
 
 class PacingTests(unittest.TestCase):
-    """`agent_metrics.py pacing`: the daily pacing cap (ORCHESTRATION 1.1 and 7.7.5) from saved state-issue comments."""
+    """`agent_metrics.py pacing`: the daily pacing cap (ORCHESTRATION 7.1) from saved state-issue comments."""
 
     RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
     NOW = "2026-12-01T00:00:00Z"  # 96 h to the reset
@@ -790,7 +790,7 @@ class PacingTests(unittest.TestCase):
         with redirect_stdout(out), self.assertRaises(SystemExit):
             am.main(["pacing", "--help"])
         text = " ".join(out.getvalue().split())
-        for cited in ("7.7.5", "1.1", "7140524328", "7159312200", "7541568913", "7541376561"):
+        for cited in ("7.1", "Cap and slots", "7140524328", "7159312200", "7541568913", "7541376561"):
             self.assertIn(cited, text)
 
     def test_help_describes_the_ceiling_and_the_100_percent_target_not_the_old_form(self):
