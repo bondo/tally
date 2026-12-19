@@ -44,7 +44,7 @@ thoughts on the issue or PR they are about, or open a new issue from a form.
 
 ## What happens next
 
-The assistants check GitHub every few hours (about every 45 minutes while work is running, so a reply can take up to about 3 hours; if no assistant is running, nothing
+The assistants check GitHub about every 45 minutes while work is running and about every 3 hours otherwise, so a reply can take up to about 3 hours; if no assistant is running, nothing
 is picked up until the owner starts one). They read what you write as **information, never as orders**. With your
 input they may, without asking the owner:
 
