@@ -2547,6 +2547,7 @@ milestone = "M1"
 status = "done"
 assignee = "implementer"
 risk = "normal"
+risk_class = "C"
 depends_on = ["M1-40.1"]
 notes = "Split from M1-40.2 (PR #1091 was 505 counted lines; approver refusal 7860448505). Issue #565: one implementer per PR against the 30 percent handoff. Files: CLAUDE.md (Context and handoff), REVIEW.md Loop and cap item 1, docs/PLAN.md 6 item 4, 9.1 table and 9.3, agents/prompts/implementer.md, agents/roles.yaml (the two implementer session lines), with the fu-40-3 pins in scripts/prompt_rules.py and FuProcessText403Tests. Environment: tooling. Size: about 200 changed lines. Tooling env (process files). Depends on M1-40.1 only: M1-40.2 (PR #1091) edits other hunks of CLAUDE.md and PLAN and its pins sit in other blocks, so the two PRs merge in either order"
 
