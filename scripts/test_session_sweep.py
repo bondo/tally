@@ -149,7 +149,6 @@ class ReviewRound1Tests(unittest.TestCase):
 
         def row(tid):
             return tasks.partition(f'id = "{tid}"')[2].partition("[[task]]")[0]
-
         self.assertRegex(row("M1-262"), r'status = "todo"\n[\s\S]*depends_on = \["M1-261", "M1-262\.1", "M1-262\.2"\]')  # re-offered otherwise
         self.assertRegex(row("M1-262.1"), r'depends_on = \["M1-264"\]')
         self.assertRegex(row("M1-262.2"), r'status = "todo"\n[\s\S]*depends_on = \["M1-261"\][\s\S]*7861872451[\s\S]*plan --state BODY')
