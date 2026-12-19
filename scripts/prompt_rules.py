@@ -1079,8 +1079,9 @@ _APPROVER_WORDING_CARD_STALE = (r"else the owner's batch approval",)
 _FU402_ORCH = (
     re.escape("* **concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly usage is below 90 "
               "%; docs/decisions.md pc1), not a fixed 10: it paces spend to the weekly limit, besides serving pipeline flow."),
-    re.escape("reviewers, approvers, merges and the orchestrator hold no slot, and fix rounds start without a free slot (pc3, pc4; "
-              "owner decision 7402140288)."),
+    re.escape("reviewers, approvers and the orchestrator hold no slot (pc3)."),
+    re.escape("§7.7.4 resumes only while `usage:` is `paused until …`; when it is not paused, the reminder is the §7.7.1 post-reset wake: "
+              "run the normal wake steps instead"),
     re.escape("the daily pacing run is recreated by a successor at handover (§5.2 step 3)."),
     re.escape("* **concurrency:** the worker cap is a spend control: the orchestrator sets it from the daily pacing run (§7.1, "
               "docs/decisions.md pc1), not the owner; below the cap, flow and file overlap limit the work (§7.1)."),
@@ -1098,6 +1099,8 @@ _FU402_ORCH = (
     re.escape("tasks that touch a process file, any path in `protected` of `scripts/hooks/pretooluse_guard.py` (the whole list: "),
 )
 _FU402_ORCH_STALE = (
+    re.escape("and fix rounds start without a free slot"),
+    re.escape("approvers, merges and the orchestrator hold no slot"),
     re.escape("for pipeline flow, not cost (owner decision of 2026-11-18, #15): up to 10 worker and reviewer sessions at once, more "
               "when independent work exists"),
     re.escape("a pipeline-flow rule (§7.1), never a cost control"),
@@ -1107,28 +1110,33 @@ _FU402_ORCH_STALE = (
 )
 
 _FU402_CARD = (
+    re.escape("(the §7.7.2 reminder when paused, an ordinary wake when not;"),
     re.escape("on a near-limit or limit-reached reading keep exactly one `send_later` into your own session at `resetsat` + 5 minutes, "
               "recorded in `triggers` and recreated at handover"),
-    re.escape("worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers, approvers and merges "
+    re.escape("worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers and approvers "
               "hold no slot); throttle only near a limit (§7.7.6)."),
     re.escape("a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, listed in §7.1) "
               "gets the tooling environment"),
 )
 _FU402_CARD_STALE = (
+    re.escape("reviewers, approvers and merges hold no slot"),
     re.escape("up to 10 sessions at once, more when independent work exists; throttle only near a limit (§7.7.6)"),
     re.escape("`scripts/guards.sh` or `scripts/hooks/` gets the tooling environment"),
 )
 
 _FU402_ORCHESTRATOR = (
+    re.escape("§7.7.4 resumes only while `usage:` is `paused until …`; when not paused the reminder is the §7.7.1 post-reset wake: "
+              "run the normal wake steps instead."),
     re.escape("on a near-limit or limit-reached reading keep exactly one `send_later` into your own session for the reset time plus 5 minutes, "
               "recorded in `triggers` (while paused it is the single resume reminder; owner decision 7402172642, §7.7.1); a successor "
               "recreates it at handover."),
     re.escape("the worker cap is the pacing cap of §7.1 (`docs/decisions.md` pc1, pc3, pc4), recomputed by the daily pacing run, not a "
-              "fixed 10; reviewers, approvers and merges hold no slot."),
+              "fixed 10; reviewers and approvers hold no slot."),
     re.escape("a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, listed in §7.1) "
               "gets the tooling environment"),
 )
 _FU402_ORCHESTRATOR_STALE = (
+    re.escape("reviewers, approvers and merges hold no slot"),
     re.escape("up to 10 worker and reviewer sessions at once, more when independent work exists"),
     re.escape("`scripts/guards.sh`, `scripts/hooks/`) gets the tooling environment"),
 )
@@ -1156,6 +1164,7 @@ _FU402_REVIEW_STALE = (
 )
 
 _FU402_PLAN = (
+    re.escape("every path in `protected` of `scripts/hooks/pretooluse_guard.py` (listed in `docs/orchestration.md` §7.1)"),
     re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
               "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
     re.escape("* **one implementer session holds a pr across its review rounds (a fresh implementer takes a fix round from "
@@ -1169,6 +1178,7 @@ _FU402_PLAN = (
     re.escape("fresh session per pr, across its review rounds until it hands off at about 30% (§9.3)"),
 )
 _FU402_PLAN_STALE = (
+    re.escape("`.githooks/`, `scripts/guards.sh`, `scripts/hooks/` and `.github/`, unless the session"),
     re.escape("the author (the same implementer session in every round)"),
     re.escape("* **one implementer session per pr, kept across its review rounds; a fresh reviewer session per round.**"),
     re.escape("the orchestrator follows the same rule, but it never commits"),
@@ -3295,7 +3305,7 @@ CARD_PINS = (
     r"delete the check-in and every extra or post-spawn check",
     r"\(b\), an `\[owner\]` issue closed by a non-owner",
     r"one-line `decision` comment",
-    r"worker sessions are limited by the pacing cap \(§7\.1, `docs/decisions\.md` pc1 to pc4; reviewers, approvers and merges hold no slot\)",
+    r"worker sessions are limited by the pacing cap \(§7\.1, `docs/decisions\.md` pc1 to pc4; reviewers and approvers hold no slot\)",
     r"close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",
     r"on collaborator input: tier 0 and tier 1 need no ask; tier 2 \(code, tooling, `docs/tasks\.toml`, settings, new workers, merges, `risk:high`, "
     r"closing owner issues\) needs the owner",

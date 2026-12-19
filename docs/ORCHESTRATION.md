@@ -640,7 +640,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
 * **Branch lock**: before spawning a writer, set the branch's holder in the state body.
   Only one writer per branch at a time. Reviewers hold no lock and never push.
 * **Concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly usage is below 90 %; docs/DECISIONS.md PC1), not a fixed 10: it paces spend to the weekly limit, besides serving pipeline flow.
-  Reviewers, approvers, merges and the orchestrator hold no slot, and fix rounds start without a free slot (PC3, PC4; owner decision 7402140288).
+  Reviewers, approvers and the orchestrator hold no slot (PC3).
   The limits are file overlap (no two implementers on the same files unless merge commits resolve it cheaply), owner-merge queue depth and account rate limits (§7.7.6).
   A review starts as soon as its PR is ready, without waiting for a slot; subagents do not count.
 * **Cap and slots (docs/DECISIONS.md PC1, PC3):** the orchestrator sets the cap on non-M1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((B - S)/H - O)/r), aiming at 100 % of the weekly budget at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsAt` minus 24 h (owner decisions 7541568913 item 1 and 7541376561). Worker sessions hold a slot, including an implementer whose PR waits for review and an idle implementer on a parked bug; an implementer whose PR has passed review does not (until its PR comes back to it), and reviewers, approvers and the orchestrator never hold one (7541568913 item 8). The daily pacing run is recreated by a successor at handover (§5.2 step 3).
@@ -938,7 +938,7 @@ but say so in the `Usage:` line.
 * log one `usage-limit` incident row (§6.3) for the pause, not one per session; start the pause protocol (§7.7.2) if not already paused, otherwise add the session to the `PAUSED` comment (§7.7.2 step 5);
 * a failure whose detail names something else still counts as a failure, limit or no limit.
 
-**§7.7.4 Resume** (the reminder wake, or a successor that finds a `PAUSED` comment with no `RESUMED` after it). §7.7.4 does nothing if the newest `PAUSED` comment already has a `RESUMED` after it (an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn.
+**§7.7.4 Resume** (the reminder wake, or a successor that finds a `PAUSED` comment with no `RESUMED` after it). §7.7.4 does nothing if the newest `PAUSED` comment already has a `RESUMED` after it (an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn. §7.7.4 resumes only while `Usage:` is `paused until …`; when it is not paused, the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead.
 1. `get_session` (own) and redo §7.7.1: if the state is still **limit reached** or **near limit (5-hour)**, set `Usage:` to the new
    `paused until HH:MM UTC`, post one line, `send_later` at the new `resetsAt` + 5 minutes (60 minutes from now if `resetsAt` is missing or already past, as in §7.7.2 step 1),
    delete the old reminder, whether or not it fired, and stop. Otherwise continue.

@@ -541,8 +541,8 @@ enforce the rules rather than goodwill.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
    * PreToolUse denies `git commit --no-verify`, `git push --force`, `git reset --hard`
      on shared branches, and pushes to `main`.
-   * PreToolUse denies agent edits to the process files: `CLAUDE.md`, `REVIEW.md`,
-     `agents/`, `.claude/`, `.githooks/`, `scripts/guards.sh`, `scripts/hooks/` and `.github/`, unless the session
+   * PreToolUse denies agent edits to the process files: every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py`
+     (listed in `docs/ORCHESTRATION.md` §7.1), unless the session
      was started for a `tooling` task (an environment flag set at spawn).
    * A context-% warning (section 9.3).
 4. **CI (GitHub Actions)**, required checks on `main`:

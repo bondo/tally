@@ -4845,7 +4845,7 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "delete the check-in and every extra or post-spawn check",  # §7.7.2 step 3
         "(b), an `[owner]` issue closed by a non-owner",  # §7.6 item 2
         "one-line `decision` comment",
-        "worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers, approvers and merges hold no slot)",  # §7.1
+        "worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers and approvers hold no slot)",  # §7.1
         "close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",  # §1.1
         "on collaborator input: tier 0 and tier 1 need no ask; tier 2 (code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, "
         "closing owner issues) needs the owner",
