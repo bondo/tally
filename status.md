@@ -1006,5 +1006,6 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **PR to merge** [#1103](https://github.com/bondo/tally/issues/1103): M1-253.1&#58; orchestration script paging and approval facts (#858, #917, #948, #949)
 - **PR to merge** [#1116](https://github.com/bondo/tally/issues/1116): M1-36.1&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598)
 - **PR to merge** [#1121](https://github.com/bondo/tally/issues/1121): M6-05.1.1.4&#58; ruff format scripts/repo_slug.py with its REPO_SLUG_SHA256 pin (issue 40)
+- **PR to merge** [#1128](https://github.com/bondo/tally/issues/1128): M6-05.1.2.2.1.1.1.1.1&#58; mypy --strict, step 2g (six modules)
 - **task** M1-FU: waits on M1-36.1, M1-262, M1-263.1 +2
 - **task** M1-263.2: waits on M1-263.1
