@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 327/333 (98%) | 6 |
+| M1 | Accounts and households | 328/336 (97%) | 8 |
 | M2 | Inventory lists | 160/187 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 327/333 done (98%), 6 open.
+**Progress:** 328/336 done (97%), 8 open.
 
 ### Tasks
 
@@ -385,6 +385,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
 | M1-252 | Tooling&#58; guard hardening&#58; protect ~/.claude, config.worktree, extensions.* and core.hooksPath; den… | done | none | implementer |  |
 | M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags, comment and state edi… | in progress | M1-261 | implementer | [#1125](https://github.com/bondo/tally/issues/1125) |
+| M1-263 | Tooling&#58; scripts/pr_next.py&#58; the NEXT step of an open PR from its facts (reviewer, recheck-revie… | done | none | implementer |  |
+| M1-263.1 | Tooling&#58; orch_wake.py prints a &#96;## PR next&#96; section, one NEXT line per open PR from pr_next.py (… | ready | M1-263 | implementer |  |
+| M1-263.2 | Tooling&#58; pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, hea… | blocked | M1-263, M1-263.1 | implementer |  |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
@@ -463,11 +466,16 @@ flowchart LR
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-262 Tooling: session_sweep.py plan and pos… (in progress)"]:::progress
-    n4["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n5["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n4["M1-263.1 Tooling: orch_wake.py prints a #96;#35;#35; PR … (ready)"]:::ready
+    n5["M1-263.2 Tooling: pr_next.py refusal handler for… (blocked)"]:::blocked
+    n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n7["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
     n0 --> n1
     n3 --> n1
+    n4 --> n1
     n5 --> n1
+    n7 --> n1
+    n4 --> n5
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -617,9 +625,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
 | M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | in progress | M2-76 | implementer | [#1124](https://github.com/bondo/tally/issues/1124) |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
-| M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
+| M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | ready | M2-20.2, M2-33 | implementer |  |
 | M2-79.1 | Data&#58; a queued write the live rules reject is resent once, dropped and told of; the emulator test… | done | M2-20.2, M2-33 | implementer |  |
-| M2-79.2 | App&#58; the open list tells of dropped changes in one plural message and the update gate reads config… | ready | M2-79.1 | implementer |  |
+| M2-79.2 | App&#58; the open list tells of dropped changes in one plural message and the update gate reads config… | in progress | M2-79.1 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | ready | M2-80.1 | implementer |  |
@@ -693,8 +701,8 @@ flowchart LR
     n10["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
     n11["M2-77 Compat 2: every supported write-shape… (in progress)"]:::progress
     n12["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n13["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n14["M2-79.2 App: the open list tells of dropped cha… (ready)"]:::ready
+    n13["M2-79 Queued offline writes rejected after a… (ready)"]:::ready
+    n14["M2-79.2 App: the open list tells of dropped cha… (in progress)"]:::progress
     n15["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
     n16["M2-80.2 Read-only lists, step 3: item write r… (ready)"]:::ready
     n17["M2-80.3 Read-only lists, step 4: open-list and … (blocked)"]:::blocked
@@ -961,7 +969,7 @@ flowchart LR
 |---|---|---|
 | Class A | 4 | 7 |
 | Class B | 2 | 5 |
-| Class C | 2 | 18 |
+| Class C | 2 | 19 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -992,5 +1000,5 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#1110](https://github.com/bondo/tally/issues/1110): M1-265&#58; spawn_msg recheck and fixround messages and a reviewer --profile
-- **task** M1-FU: waits on M1-36.1, M1-262, M1-253.1
+- **task** M1-FU: waits on M1-36.1, M1-262, M1-263.1 +2
+- **task** M1-263.2: waits on M1-263.1
