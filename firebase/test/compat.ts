@@ -114,10 +114,10 @@ export function setsFrom(all: ShapeSet[], floor: string): ShapeSet[] {
 
 // Lowering: a lower shape set, or a version code that falls or goes away where main has one.
 export function lowered(main: Floor, now: Floor): boolean {
-    if (rank(now.shapeSet) !== rank(main.shapeSet)) return rank(now.shapeSet) < rank(main.shapeSet);
     return (
-        main.versionCode !== null &&
-        (now.versionCode === null || now.versionCode < main.versionCode)
+        rank(now.shapeSet) < rank(main.shapeSet) ||
+        (main.versionCode !== null &&
+            (now.versionCode === null || now.versionCode < main.versionCode))
     );
 }
 
@@ -234,6 +234,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
         [P.item]: { ...BASE[P.item], createdBy: "gone", updatedBy: "gone" },
     },
 };
+const SELF_SERVICE = new Set(["household.create", "list.create", "household.selfHeal.member"]);
 const groupOf = (w: Write): string => w.batch ?? w.id;
 
 export const uncovered = (sets: ShapeSet[]): string[] =>
@@ -303,8 +304,8 @@ function valueOf(w: Write, field: string, type: string, ids: Record<string, stri
     return field in named ? named[field] : "Home";
 }
 
-function idsOf(w: Write): Record<string, string> {
-    const uid = UIDS[w.actor];
+function idsOf(w: Write, caller: string | null): Record<string, string> {
+    const uid = caller ?? UIDS[w.actor];
     const fresh = w.id.startsWith("household.create");
     return {
         uid,
@@ -347,6 +348,10 @@ function groups(set: ShapeSet): { name: string; key: string; writes: Write[] }[]
     });
 }
 
+// The ids of the writes the scenarios of a shape set send: every write, alternatives included.
+export const sentWrites = (set: ShapeSet): string[] =>
+    groups(set).flatMap((g) => g.writes.map((w) => w.id));
+
 // Failures, one line each: the fixture, the writes and what was expected. `only`: group names to run (tests).
 export async function runCompat(
     rules: string,
@@ -364,13 +369,18 @@ export async function runCompat(
                 if (g.writes.some((w) => w.actor !== actor))
                     throw new Error(`${g.key}: one batch, several actors`);
                 const usersOnly = g.writes.every((w) => w.path.startsWith("users/"));
-                const callers: [string, string, boolean, boolean][] = [
-                    ["as its actor", UIDS[actor], true, true],
-                    ["as a non-member", ZED, true, false],
-                    ["as an unverified token", UIDS[actor], false, false],
+                // [label, caller, verified, allowed, the caller's own uid in paths and fields]. The non-member
+                // row on its own uid is what catches a dropped membership check; a stranger may do these
+                // for itself (its users doc, a new household or list, a delete of no member doc under a tombstone).
+                const callers: [string, string, boolean, boolean, boolean][] = [
+                    ["as its actor", UIDS[actor], true, true, false],
+                    ["as a non-member on the actor's documents", ZED, true, false, false],
+                    ["as a non-member on its own uid", ZED, true, false, true],
+                    ["as an unverified token", UIDS[actor], false, false, false],
                 ];
-                for (const [label, uid, verified, allowed] of callers) {
+                for (const [label, uid, verified, allowed, own] of callers) {
                     if (!verified && usersOnly) continue;
+                    if (own && (usersOnly || SELF_SERVICE.has(g.key))) continue;
                     await env.clearFirestore();
                     const world = {
                         ...BASE,
@@ -384,7 +394,7 @@ export async function runCompat(
                     const db = connectAs(env, uid, verified);
                     const batch = db.batch();
                     for (const w of g.writes) {
-                        const ids = idsOf(w);
+                        const ids = idsOf(w, own ? uid : null);
                         const ref = db.doc(resolve(w.path, ids));
                         const data = Object.fromEntries(
                             Object.entries(w.fields).map(([f, t]) => [f, valueOf(w, f, t, ids)]),

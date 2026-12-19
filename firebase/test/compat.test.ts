@@ -93,6 +93,41 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+test(
+    "a rule that drops the membership check fails the non-member row, not only an impersonation",
+    async () => {
+        const rules = h.RULES.replace("\n        && followsList(list);", ";");
+        expect(rules).not.toBe(h.RULES);
+        const failures = await c.runCompat(rules, FIRST, { only: ["item.edit"] });
+        expect(failures.join("\n")).toMatch(
+            /item\.edit as a non-member on its own uid: expected denied/,
+        );
+    },
+    h.SETUP_TIMEOUT,
+);
+
+test(
+    "a rule that drops the null adder fails the alternative write that uses it",
+    async () => {
+        const rules = h.RULES.replace("uid == null || ", "");
+        expect(rules).not.toBe(h.RULES);
+        const failures = await c.runCompat(rules, FIRST, { only: ["item.undo"] });
+        expect(failures.join("\n")).toContain("item.undo.noAdder");
+    },
+    h.SETUP_TIMEOUT,
+);
+
+test("every write of the floor and up is sent in some scenario, alternatives included", () => {
+    const two: c.ShapeSet = {
+        shapeSet: "compat-9",
+        writes: FIRST.flatMap((x) => x.writes).filter((w) => w.batch === "item.undo"),
+    };
+    expect(two.writes).toHaveLength(4);
+    expect([...new Set(c.sentWrites(two))].sort()).toEqual(two.writes.map((w) => w.id).sort());
+    for (const set of FIRST)
+        expect([...new Set(c.sentWrites(set))].sort()).toEqual(set.writes.map((w) => w.id).sort());
+});
+
 test("every fixture write is covered by a scenario of the suite", () => {
     expect(c.uncovered(ALL)).toEqual([]);
 });
@@ -128,6 +163,9 @@ describe("the floor file", () => {
         expect(c.lowered(at("compat-3", null), at("compat-3", null))).toBe(false);
         expect(c.lowered(at("compat-2", null), at("compat-3", null))).toBe(false);
         expect(c.lowered(at("compat-3", null), at("compat-3", 20))).toBe(false);
+        expect(c.lowered(at("compat-1", 20), at("compat-2", null))).toBe(true);
+        expect(c.lowered(at("compat-1", 20), at("compat-2", 5))).toBe(true);
+        expect(c.lowered(at("compat-1", 20), at("compat-2", 20))).toBe(false);
     });
 
     test("is not lower than the one on main, where main has one", () => {
