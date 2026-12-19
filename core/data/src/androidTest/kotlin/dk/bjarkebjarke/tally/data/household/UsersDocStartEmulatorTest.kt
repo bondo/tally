@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,6 +53,22 @@ class UsersDocStartEmulatorTest {
             val home = on.member(on.households.create("Home"))
             check(on.session.clear()) // nothing cached for the doc
             assertEquals(CurrentUser(uid, home), FirestoreCurrentMembership(on.session, on.auth).current().first())
+        }
+
+    @Test
+    fun anOnlineFirstStartWhereTheServerHasNoDocGivesNoNameAtOnceNotAfterTheWait() =
+        on.emulatorTest {
+            val uid = on.signIn("Ann")
+            on.session
+                .firestore()
+                .document("users/$uid")
+                .delete()
+                .await() // allowed with no household
+            check(on.session.clear()) // nothing cached for the doc
+            val started = System.currentTimeMillis()
+            assertEquals(false, FirestoreNameState(on.session, on.auth).saved().first())
+            val waited = System.currentTimeMillis() - started
+            assertTrue("waited $waited ms for a server-confirmed absence", waited < OFFLINE_FIRST_START_MS / 2)
         }
 
     @Test
