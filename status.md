@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 327/333 (98%) | 6 |
-| M2 | Inventory lists | 159/187 (85%) | 28 |
+| M2 | Inventory lists | 160/187 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -480,7 +480,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 159/187 done (85%), 28 open.
+**Progress:** 160/187 done (85%), 27 open.
 
 ### Tasks
 
@@ -591,8 +591,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.4 | Startup measurement 3c-2&#58; set P-RTT with the emulator delay, and the delay check | done | M2-43.1 | implementer |  |
 | M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | done | M2-43.4 | implementer |  |
 | M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | done | M2-43.4 | implementer |  |
-| M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | in progress | M2-43.5 | implementer | [#1122](https://github.com/bondo/tally/issues/1122) |
-| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | blocked | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
+| M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | done | M2-43.5 | implementer |  |
+| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | ready | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
@@ -686,96 +686,92 @@ flowchart LR
     n3["M2-59 Device coverage 5: a JVM check that ev… (in progress)"]:::progress
     n4["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n5["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n6["M2-43.2 Startup measurement 3d: netem on the… (in progress)"]:::progress
-    n7["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
-    n8["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n9["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n10["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n11["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n12["M2-77 Compat 2: every supported write-shape… (in progress)"]:::progress
-    n13["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n14["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n15["M2-79.2 App: the open list tells of dropped cha… (ready)"]:::ready
-    n16["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n17["M2-80.2 Read-only lists, step 3: item write r… (ready)"]:::ready
-    n18["M2-80.3 Read-only lists, step 4: open-list and … (blocked)"]:::blocked
-    n19["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
-    n20["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n21["M2-49.4 TOTP enrol and turn-off view models (… (ready)"]:::ready
-    n22["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n23["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n24["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n25["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n26["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n27["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n7 --> n1
-    n7 --> n2
-    n7 --> n4
-    n7 --> n5
+    n6["M2-44 Startup measurement 4: CI workflow … (ready)"]:::ready
+    n7["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n8["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n9["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n10["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n11["M2-77 Compat 2: every supported write-shape… (in progress)"]:::progress
+    n12["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n13["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
+    n14["M2-79.2 App: the open list tells of dropped cha… (ready)"]:::ready
+    n15["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
+    n16["M2-80.2 Read-only lists, step 3: item write r… (ready)"]:::ready
+    n17["M2-80.3 Read-only lists, step 4: open-list and … (blocked)"]:::blocked
+    n18["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
+    n19["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n20["M2-49.4 TOTP enrol and turn-off view models (… (ready)"]:::ready
+    n21["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n22["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n23["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n24["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n25["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n6 --> n1
+    n6 --> n2
+    n6 --> n4
+    n6 --> n5
     n6 --> n7
-    n7 --> n8
+    n1 --> n7
+    n6 --> n8
     n1 --> n8
-    n7 --> n9
+    n7 --> n8
+    n2 --> n8
+    n6 --> n9
     n1 --> n9
     n8 --> n9
-    n2 --> n9
-    n7 --> n10
+    n6 --> n10
     n1 --> n10
-    n9 --> n10
-    n7 --> n11
-    n1 --> n11
-    n12 --> n13
-    n17 --> n16
-    n18 --> n16
-    n19 --> n16
+    n11 --> n12
+    n16 --> n15
+    n17 --> n15
+    n18 --> n15
+    n16 --> n17
     n17 --> n18
-    n18 --> n19
-    n21 --> n20
-    n22 --> n20
-    n23 --> n20
+    n20 --> n19
+    n21 --> n19
+    n22 --> n19
+    n20 --> n21
     n21 --> n22
-    n22 --> n23
-    n20 --> n24
+    n19 --> n23
+    n2 --> n24
+    n23 --> n24
+    n6 --> n24
+    n7 --> n24
+    n8 --> n24
+    n9 --> n24
+    n10 --> n24
+    n19 --> n24
+    n3 --> n24
+    n4 --> n24
+    n5 --> n24
+    n11 --> n24
+    n12 --> n24
+    n13 --> n24
+    n15 --> n24
     n2 --> n25
-    n24 --> n25
+    n3 --> n25
+    n4 --> n25
+    n5 --> n25
     n6 --> n25
     n7 --> n25
     n8 --> n25
     n9 --> n25
     n10 --> n25
     n11 --> n25
-    n20 --> n25
-    n3 --> n25
-    n4 --> n25
-    n5 --> n25
     n12 --> n25
     n13 --> n25
     n14 --> n25
+    n15 --> n25
     n16 --> n25
-    n2 --> n26
-    n3 --> n26
-    n4 --> n26
-    n5 --> n26
-    n6 --> n26
-    n7 --> n26
-    n8 --> n26
-    n9 --> n26
-    n10 --> n26
-    n11 --> n26
-    n12 --> n26
-    n13 --> n26
-    n14 --> n26
-    n15 --> n26
-    n16 --> n26
-    n17 --> n26
-    n18 --> n26
-    n19 --> n26
-    n20 --> n26
-    n21 --> n26
-    n22 --> n26
-    n24 --> n26
-    n25 --> n26
-    n27 --> n26
+    n17 --> n25
+    n18 --> n25
+    n19 --> n25
+    n20 --> n25
+    n21 --> n25
+    n23 --> n25
+    n24 --> n25
+    n26 --> n25
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -967,7 +963,7 @@ flowchart LR
 |---|---|---|
 | Class A | 4 | 7 |
 | Class B | 2 | 5 |
-| Class C | 2 | 16 |
+| Class C | 2 | 17 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -1000,6 +996,5 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1102](https://github.com/bondo/tally/issues/1102): M1-263&#58; pr_next.py, the NEXT step of an open PR
 - **PR to merge** [#1110](https://github.com/bondo/tally/issues/1110): M1-265&#58; spawn_msg recheck and fixround messages and a reviewer --profile
-- **PR to merge** [#1122](https://github.com/bondo/tally/issues/1122): M2-43.2&#58; netem on the runner's loopback as the third P-RTT delay
 - **PR to merge** [#1123](https://github.com/bondo/tally/issues/1123): M6-05.1.2.2.3&#58; mypy --strict for test_pit_task.py
 - **task** M1-FU: waits on M1-36.1, M1-262, M1-253.1
