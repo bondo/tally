@@ -33,21 +33,23 @@ class PublishError(Exception):
     pass
 
 
-def git(repo, *args, stdin=None, ok=(0,)):
+def git(repo: str, *args: str, stdin: str | None = None, ok: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[str]:
     res = subprocess.run(["git", "-C", repo, *args], input=stdin, capture_output=True, text=True)
     if res.returncode not in ok:
         raise PublishError(f"git {args[0]} failed: {res.stderr.strip()[:200]}")
     return res
 
 
-def _read(path):
+def _read(path: str | Path) -> str:
     try:
         return Path(path).read_text(encoding="utf-8")
     except OSError as e:
         raise PublishError(f"{path}: cannot read ({e.strerror})") from None
 
 
-def _attempt(repo, svg, js, remote, branch, md=None, graph=None, tests=None):
+def _attempt(
+    repo: str, svg: str, js: str, remote: str, branch: str, md: str | None = None, graph: str | None = None, tests: str | None = None
+) -> str:
     ref = f"refs/heads/{branch}"
     found = git(repo, "ls-remote", "--exit-code", "--heads", remote, ref, ok=(0, 2))
     parent, outcome = None, "created"
@@ -57,7 +59,7 @@ def _attempt(repo, svg, js, remote, branch, md=None, graph=None, tests=None):
         old = git(repo, "show", f"{parent}:status.svg", ok=(0, 128))
         if (
             old.returncode == 0
-            and status_visual.same_ignoring_stamp(old.stdout, svg)
+            and status_visual.same_ignoring_stamp(old.stdout, svg)  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
             and all(_same(repo, parent, name, content) for name, content in (("status.md", md), ("status-graph.svg", graph), ("status-tests.svg", tests)))
         ):
             return "unchanged"
@@ -78,12 +80,12 @@ def _attempt(repo, svg, js, remote, branch, md=None, graph=None, tests=None):
     return outcome
 
 
-def _old(repo, parent, name):
+def _old(repo: str, parent: str, name: str) -> str | None:
     res = git(repo, "show", f"{parent}:{name}", ok=(0, 128))
     return res.stdout if res.returncode == 0 else None
 
 
-def _same(repo, parent, name, content):
+def _same(repo: str, parent: str, name: str, content: str | None) -> bool:
     """True when nothing is offered for this file, or the branch already has exactly this content."""
     return content is None or _old(repo, parent, name) == content
 
@@ -92,7 +94,16 @@ class _Rejected(PublishError):
     pass
 
 
-def publish(repo, svg_path, json_path, remote="origin", branch="status", md_path=None, graph_path=None, tests_path=None):
+def publish(
+    repo: str,
+    svg_path: str,
+    json_path: str,
+    remote: str = "origin",
+    branch: str = "status",
+    md_path: str | None = None,
+    graph_path: str | None = None,
+    tests_path: str | None = None,
+) -> str:
     if branch in PROTECTED or not BRANCH.fullmatch(branch) or not re.fullmatch(r"[A-Za-z0-9._/-]+", remote):
         raise PublishError(f"refusing to publish to branch {branch!r}")
     svg, js = _read(svg_path), _read(json_path)
@@ -111,7 +122,7 @@ def publish(repo, svg_path, json_path, remote="origin", branch="status", md_path
         return _attempt(repo, svg, js, remote, branch, md, graph, tests)  # the tip moved: rebuild on it, still a plain push
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Publish the status image to the status branch.")
     ap.add_argument("--svg", required=True)
     ap.add_argument("--json", required=True)
