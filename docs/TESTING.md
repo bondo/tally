@@ -200,11 +200,11 @@ section is the write side.
   tester below the floor; (5) the PR that tightens the rules drops the old shape. Its deploy refuses while the live
   `minVersionCode` is below the floor (M2-78). An install that never read the gate can still send the old shape; that write
   is denied and handled as a rejected queued write (M2-79).
-* A rules change that fails a supported fixture fails CI from M2-77.2 unless the same PR raises the floor. Raising the floor is a
+* A rules change that fails a supported fixture fails CI from M2-77.3 unless the same PR raises the floor. Raising the floor is a
   breaking change, so it follows steps 3 to 5.
 
 **Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
-are checked-in fixtures. From M2-77.2, every fixture at or above the floor runs against the current rules as the right actor (allow) and
+are checked-in fixtures. From M2-77.3, every fixture at or above the floor runs against the current rules as the right actor (allow) and
 as the wrong actors (deny: a non-member, and an unverified token). The floor is
 `firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null until the owner records the first Play build that wrote the shape set, row MO-O21). A floor lower than main's, or a raise of the
 shape set that keeps main's version code, is refused by a test that reads main's file (locally; in CI from M2-77.1). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
