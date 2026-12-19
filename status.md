@@ -8,12 +8,12 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 321/328 (97%) | 7 |
+| M1 | Accounts and households | 322/329 (97%) | 7 |
 | M2 | Inventory lists | 154/181 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 19/26 (73%) | 7 |
+| M6 | Release | 20/27 (74%) | 7 |
 | MO | Owner backlog | 17/29 (58%) | 12 |
 
 ## M0 Foundation and process
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 321/328 done (97%), 7 open.
+**Progress:** 322/329 done (97%), 7 open.
 
 ### Tasks
 
@@ -407,6 +407,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-214 | Issue 724&#58; the household shows 'no longer available' right after the user's own create | done | none | implementer |  |
 | M1-244 | Process&#58; drop the no-closing-keyword rule (merge_ready.py, approve_facts.py, approver item 6, pr… | done | none | implementer |  |
 | M1-254 | Tooling&#58; pipeline end-to-end test of the review and merge scripts against a fake gh (#937 proposa… | done | M1-249, M1-251 | implementer |  |
+| M1-264 | Tooling&#58; scripts/state_body.py intent verbs (claim, spawned, archived, merged, trigger add/drop)… | done | none | implementer |  |
 | M1-235 | Tooling&#58; orch_wake.py --me SESSION prints the lock verdict (5.3 arbitration and presumed-dead ag… | done | M1-231, M1-232, M1-233, M1-234 | implementer |  |
 | M1-225 | Tooling&#58; owner usage readings as rows, and an agent_metrics.py &#96;calibrate&#96; command that fits B… | done | M1-224 | implementer |  |
 | M1-215 | Household screen&#58; Open invites follow joins (#726) | done | none | implementer |  |
@@ -805,7 +806,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 19/26 done (73%), 7 open.
+**Progress:** 20/27 done (74%), 7 open.
 
 ### Tasks
 
@@ -831,12 +832,13 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2 | mypy --strict, step 2b&#58; the next six modules, one per-module section each (issue 40; about 105 e… | done | M6-05.1.2.1 | implementer |  |
 | M6-05.1.2.2.1 | mypy --strict, step 2c&#58; the next six modules, one per-module section each (issue 40; about 130 e… | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.1.1 | mypy --strict, step 2d&#58; the next six modules, one per-module section each (issue 40; about 45 er… | done | M6-05.1.2.2.1 | implementer |  |
-| M6-05.1.2.2.1.… | mypy --strict, step 2e&#58; the next six modules, one per-module section each (issue 40; about 132 e… | in progress | M6-05.1.2.2.1.1 | implementer | [#1114](https://github.com/bondo/tally/issues/1114) |
+| M6-05.1.2.2.1.… | mypy --strict, step 2e&#58; the next six modules, one per-module section each (issue 40; about 132 e… | done | M6-05.1.2.2.1.1 | implementer |  |
+| M6-05.1.2.2.1.… | mypy --strict, step 2f&#58; the next six modules, one per-module section each (issue 40; about 167 e… | ready | M6-05.1.2.2.1.1.1 | implementer |  |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | ready | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -848,7 +850,7 @@ flowchart LR
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (ready)"]:::ready
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n4["M6-05.1.2.2.1.1.1 mypy --strict, step 2e: the next six … (in progress)"]:::progress
+    n4["M6-05.1.2.2.1.1.1.1 mypy --strict, step 2f: the next six … (ready)"]:::ready
     n5["M6-05.1.2.2.3 mypy --strict: test_pit_task.py (ready)"]:::ready
     n6["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n6
@@ -954,7 +956,7 @@ flowchart LR
 |---|---|---|
 | Class A | 0 | 5 |
 | Class B | 2 | 5 |
-| Class C | 2 | 10 |
+| Class C | 2 | 12 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -988,6 +990,4 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **PR to merge** [#1056](https://github.com/bondo/tally/issues/1056): M2-79.1&#58; a queued write the live rules reject is resent once, dropped and told of
 - **PR to merge** [#1094](https://github.com/bondo/tally/issues/1094): M2-76.6&#58; list and item write shapes and the scan of every call site
 - **PR to merge** [#1105](https://github.com/bondo/tally/issues/1105): M1-261&#58; sweep pages with a trailing note; archive check for missing blocks
-- **PR to merge** [#1108](https://github.com/bondo/tally/issues/1108): M1-264&#58; state_body intent verbs (claim, spawned, archived, merged, trigger)
-- **PR to merge** [#1114](https://github.com/bondo/tally/issues/1114): M6-05.1.2.2.1.1.1&#58; mypy --strict, step 2e (six modules), test-first order
 - **task** M1-FU: waits on M1-143.1, M1-36.1, M1-39.5 +1
