@@ -394,8 +394,10 @@ def _issue_number(c):
     return int(tail) if tail.isdigit() else None
 
 
-ESCALATION_RULING_RE = re.compile(r"^[ \t]*`?(?:ruling|decision)`?[ \t]*:[ \t]*`?(fix|split|owner)\b", re.I | re.M)
-DISPUTE_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?`?dispute[ds]?[ \t]+`?([RSD][1-9][0-9]*-[0-9]+)`?[ \t]*[:\u2014\u2013-][ \t]*\S", re.I | re.M)
+# `ruling: fix`, `**Decision: `fix`.**` and `Escalation ruling: fix.` all read
+ESCALATION_RULING_RE = re.compile(r"\b(?:ruling|decision)\b[*`\s]*:[*`\s]*(fix|split|owner)\b", re.I)
+DISPUTE_LINE_RE = re.compile(r"^([^:\n]*\bdispute[ds]?\b[^:\n]*):[ \t]*\S", re.I | re.M)  # a dispute word, then a colon and a reason on one line
+FINDING_ID_RE = re.compile(r"\b[RSD][1-9][0-9]*-[0-9]+\b", re.I)
 ACCEPTED_ROW_RE = re.compile(r"^(?:[^,\n]*,){6}([0-9a-f]{7,40}),", re.M)  # the head_sha column of a `# metrics:round` row
 
 
@@ -409,7 +411,8 @@ def results_parts(pr, comments):
     goldens, needs_owner, escalation, accepted, disputed; batch_round stays null, so the cap counts per PR). The three that have no
     findings JSON: `escalation` is the comment of a WORKER-RESULT `role: escalation-reviewer` (its `ruling: fix|split|owner` line, `?` when
     none; round = the highest findings round before it), `disputed` the open findings above nit named by an author line
-    `disputed R2-01: <reason>` in a comment after the reviewed round, `accepted` the head_sha of the `# metrics:round` row of an `accepted:`
+    `disputed R2-01: <reason>` (every id on a line with a dispute word before its colon and a reason after it, as in `- R1-01 and R1-02
+    disputed for this PR, not fixed: <reason>`) in a comment after the reviewed round, `accepted` the head_sha of the `# metrics:round` row of an `accepted:`
     comment.
     Every WORKER-RESULT (the newest per session), every finished findings comment of the highest round (counts summed, ids above nit
     from all, each verdict: a primary and a second reviewer post their own comment for one round, R1-01), a ROUND IN PROGRESS flag
@@ -473,9 +476,12 @@ def results_parts(pr, comments):
         heads = {r.head for r in cur if r.head}  # two reviewers at two heads: no one reviewed head
         last = max((r.cid for r in cur if isinstance(r.cid, int)), default=0)
         disputes = {m.upper() for c in comments if isinstance(c.get("id"), int) and c["id"] > last
-                    and findings.result_fields(c["body"]).get("role", "") not in findings.ROUND_ROLES for m in DISPUTE_RE.findall(c["body"])}
+                    and findings.result_fields(c["body"]).get("role", "") not in findings.ROUND_ROLES
+                    for line in DISPUTE_LINE_RE.findall(c["body"]) for m in FINDING_ID_RE.findall(line)}
         facts.update(round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None,
                      disputed=len(disputes & set(blocking)))
+        if esc is None and top > pr_next.MAX_ROUNDS:  # a ruling older than the inbox window is not seen: never a second escalation (R1-01)
+            facts["escalation"] = {"ruling": "?", "round": None}
         if esc and isinstance(esc[0], int):
             facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}
         marks = [r.goldens for r in cur if r.goldens]  # M1-256: the reviewer's goldens verdict; any not_intended of the round wins
