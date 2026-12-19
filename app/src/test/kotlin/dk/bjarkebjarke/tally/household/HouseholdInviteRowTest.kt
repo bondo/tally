@@ -64,4 +64,17 @@ class HouseholdInviteRowTest {
     fun danishLabelStaysOnOneLineAt100Percent() {
         lineCount(1f) shouldBe 1
     }
+
+    // R2-01: 1.5 is a standard Android step and a narrow 320 dp screen breaks earlier than the 360 dp one.
+    @Test
+    @Config(qualifiers = "da-w360dp-h640dp-xhdpi")
+    fun danishLabelStaysOnOneLineAt150Percent() {
+        lineCount(1.5f) shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "da-w320dp-h568dp-xhdpi")
+    fun danishLabelStaysOnOneLineAt130PercentOnANarrowScreen() {
+        lineCount(1.3f) shouldBe 1
+    }
 }
