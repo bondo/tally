@@ -1088,6 +1088,11 @@ def verb(gh, *args):
     return code, out.getvalue(), err.getvalue()
 
 
+def metrics(*ids):
+    """A comment as the session sweep posts it: one `# metrics:session` CSV block, a row per session."""
+    return "# metrics:session\ndate,role,session_id,result\n" + "".join(f"2026-12-19,reviewer,{i},done\n" for i in ids)
+
+
 def second_session(**over):
     row = {"id": "session_Two", "role": "implementer", "branch": "m1/two", "tasks": ["M1-77"], "spawned": "2026-11-23T06:20Z",
            "expects": "WORKER-RESULT", "status": "running"}
@@ -1163,7 +1168,7 @@ class Verbs(unittest.TestCase):  # M1-264: intent verbs build the edit and refus
         branch = {"name": "m1/auth-data-14", "holder": S2, "pr": 319, "in_review": [], "reviewed_through": None, "unreviewed_since": None,
                   "disposition": "merged"}
         data = changed("branches", [*STATE["branches"], branch])
-        gh = CommentGh(body(data), {55: f"# metrics:session\nsession_id: {S2}"})
+        gh = CommentGh(body(data), {55: metrics("session_Other", S2)})
         code, _, err = verb(gh, "archived", "--session", S2, "--sweep-comment", "55")
         self.assertEqual((code, err), (0, ""))
         d = self.written(gh)
@@ -1172,15 +1177,17 @@ class Verbs(unittest.TestCase):  # M1-264: intent verbs build the edit and refus
     def test_archived_needs_the_sweep_comment_to_exist_and_name_the_session(self):
         with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
             verb(CommentGh(body()), "archived", "--session", S2)
-        gh = CommentGh(body(), {55: "session_Other only"})
-        self.refused(gh, ("archived", "--session", S2, "--sweep-comment", "55"), "55", S2)
+        gh = CommentGh(body(), {55: metrics("session_Other"), 57: f"WORKER-RESULT session: {S2} status: done", 58: metrics(S2 + "x"),
+                                59: f"{S2}\n# metrics:session\ndate,session_id\n"})
+        for cid in (55, 57, 58, 59):  # another session's row, no metrics block, a longer id with the same prefix, the id outside the block
+            self.refused(gh, ("archived", "--session", S2, "--sweep-comment", str(cid)), str(cid), S2, "metrics:session")
         self.refused(gh, ("archived", "--session", S2, "--sweep-comment", "56"), "56", "not found")
 
     def test_archived_of_an_unknown_session_lists_the_ids_and_a_firing_trigger_blocks_it(self):
-        gh = CommentGh(body(), {55: f"{S2} session_Nope"})
+        gh = CommentGh(body(), {55: metrics(S2, "session_Nope")})
         self.refused(gh, ("archived", "--session", "session_Nope", "--sweep-comment", "55"), "session_Nope", S2)
         data = changed("triggers.0.fires_into", S2)
-        gh = CommentGh(body(data), {55: S2})
+        gh = CommentGh(body(data), {55: metrics("session_Other", S2)})
         self.refused(gh, ("archived", "--session", S2, "--sweep-comment", "55"), "trig_01Bak4xL", "trigger drop")
 
     def test_merged_drops_the_branch_row_and_with_it_in_review(self):
