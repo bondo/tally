@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 
-/** Root test tag of the share and stop-sharing dialog (M2-59). */
 const val SHARE_LIST_DIALOG_TAG = "share_list_dialog"
 
 /**

@@ -30,7 +30,6 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 
-/** Root test tag of the join screen (M2-59). */
 const val JOIN_TAG = "join"
 
 /** [viewModel]'s state for the invite [code] of an opened link; a finished join closes the screen. */

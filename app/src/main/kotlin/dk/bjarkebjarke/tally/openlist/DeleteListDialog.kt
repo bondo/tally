@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 
-/** Root test tag of the delete-list dialog (M2-59). */
 const val DELETE_LIST_DIALOG_TAG = "delete_list_dialog"
 
 /**

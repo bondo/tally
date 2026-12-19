@@ -41,7 +41,6 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
 
-/** Root test tag of the create-list dialog (M2-59). */
 const val CREATE_LIST_DIALOG_TAG = "create_list_dialog"
 
 /** The dialog while [model] holds a draft; [openCreated] gets the id of the list it created (LIST-02). */

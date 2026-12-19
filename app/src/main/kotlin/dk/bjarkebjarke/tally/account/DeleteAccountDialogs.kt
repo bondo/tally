@@ -33,7 +33,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 
-/** Root test tag of the delete-account confirm dialog (M2-59). */
 const val DELETE_ACCOUNT_DIALOG_TAG = "delete_account_dialog"
 
 /**

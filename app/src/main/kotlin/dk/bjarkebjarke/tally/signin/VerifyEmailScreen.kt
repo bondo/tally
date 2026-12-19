@@ -45,7 +45,6 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import kotlinx.coroutines.launch
 
-/** Root test tag of the check-your-email screen (M2-59). */
 const val VERIFY_EMAIL_TAG = "verify_email"
 
 /**

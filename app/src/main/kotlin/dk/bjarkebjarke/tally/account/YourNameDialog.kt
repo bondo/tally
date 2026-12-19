@@ -29,7 +29,6 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
 
-/** Root test tag of the edit-your-name dialog (M2-59). */
 const val YOUR_NAME_DIALOG_TAG = "your_name_dialog"
 
 /**

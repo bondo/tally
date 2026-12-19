@@ -10,7 +10,6 @@ import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 
-/** Root test tag of the household notice dialog (M2-59). */
 const val HOUSEHOLD_NOTICE_TAG = "household_notice"
 
 /**

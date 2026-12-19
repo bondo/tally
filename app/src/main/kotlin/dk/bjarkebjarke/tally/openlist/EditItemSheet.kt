@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 
-/** Root test tag of the edit-item sheet (M2-59). */
 const val EDIT_ITEM_SHEET_TAG = "edit_item_sheet"
 
 /** What the edit sheet shows (wireframe 08): the shared fields and the have box. */

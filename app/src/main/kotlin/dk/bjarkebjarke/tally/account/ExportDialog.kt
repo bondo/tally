@@ -18,7 +18,6 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import kotlinx.coroutines.launch
 
-/** Root test tag of the export format dialog (M2-59). */
 const val EXPORT_DIALOG_TAG = "export_dialog"
 
 /** The JSON or CSV choice, in the style of wireframe 18's dialogs; Cancel and a tap outside close it. */

@@ -55,7 +55,6 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 
-/** Root test tag of the Account screen (M2-59). */
 const val ACCOUNT_TAG = "account"
 
 /** The Account screen: [viewModel]'s state on the stateless [AccountScreen]. */

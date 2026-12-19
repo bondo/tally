@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 
-/** Root test tag of the add-item sheet (M2-59). */
 const val ADD_ITEM_SHEET_TAG = "add_item_sheet"
 
 /** The item sheets' typed text: the name and the two year fields as typed (M2-32.3). */

@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.NameError
 
-/** Root test tag of the rename-list dialog (M2-59). */
 const val RENAME_LIST_DIALOG_TAG = "rename_list_dialog"
 
 /** The dialog while [model] holds a draft for the list [id] (LIST-03); a draft for another list shows nothing. */
