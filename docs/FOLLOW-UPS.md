@@ -73,7 +73,7 @@ Round flow with deferral:
 3. If every finding above `nit` was deferred and no commit followed the reviewed range, the PR is accepted
    **without another review round**: nothing unreviewed exists. The orchestrator sets the round's verdict to
    `ready_deferred` (round row, PR table) and posts `accepted: all findings above nit deferred (#a, #b)`; that is the
-   signal to mark the PR READY (the orchestrator merges it; an owner-only PR waits for the approver's `batch approval:` record, `ORCHESTRATION.md` §7.5). An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
+   signal to mark the PR READY (the orchestrator merges it; an owner-only PR waits for the approver's `batch approval:` record, `ORCHESTRATION.md` §7.5). Post the `accepted:` comment on the PR (copy it to the state issue when wanted): `round_rows.py` reads the PR's comments only, so an `accepted:` posted only on the state issue shows no `ready_deferred`. An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
    round row (verdict `ready_deferred`) as a `metrics:round` block inside it; it writes nothing to the state issue, and the
    next orchestrator copies the row into the log. If this happens in round 4, `ready_deferred` takes precedence over `cap_reached`. If any fix was committed, `reviewed_through`
    rules apply (`ORCHESTRATION.md` §7.2) and the next round runs as usual. Deferrals are re-checked when the
@@ -121,7 +121,8 @@ When in doubt: `fix-now`.
 1. **Findings comment** stays the reviewer's source (never edited by others). The decider's decision goes in a
    `decision` log comment on the state issue (`defer R9-03 → #52, owner-ok label: no`); an implementer deciding
    without an active orchestrator posts it as a PR comment instead (the only case where a non-orchestrator
-   writes this record).
+   writes this record). A decision comment that lists deferrals of one PR opens with `decision: deferrals of #N` and the `defer R9-03 -> #52` lines below it;
+   `approve_facts.py` counts those lines for PR N only (finding ids repeat across PRs, #917).
 2. **PR review table** (a view: refreshed at batch close, and no later than when the PR is declared ready): one row per round, columns
    `Round | Blocker | Major | Minor | Nit | Deferred | Verdict`, plus a **Deferred** list under it:
    `R9-03 minor → #52 (target M1)`.

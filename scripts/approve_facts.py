@@ -175,7 +175,8 @@ def veto_facts(api, repo, n, state_issue):
 def own_links(api, repo, n, pr, owner_comments):
     """findings.deferral_links, keeping only follow-ups whose `**Source:** PR #n` line names this PR (the follow-up template, defer.SOURCE_RE):
     finding ids repeat across PRs (R1-02 of #919 matched #908, which is PR #904's R1-02). The pairs are filtered before the last one per id wins
-    (R1-02 of #929). An unreadable issue stays linked, so deferral_facts reports it."""
+    (R1-02 of #929). An unreadable issue stays linked, so deferral_facts reports it. A decision comment's `deferrals of #N` header for another
+    PR drops its lines before that (#917: the state issue's `deferrals of #894` lines matched #913's R1-01)."""
     seen = {}
 
     def names_this_pr(_fid, issue):
@@ -186,7 +187,7 @@ def own_links(api, repo, n, pr, owner_comments):
             except merge_ready.ApiError:
                 seen[issue] = True
         return seen[issue]
-    return findings.deferral_links(pr, owner_comments, names_this_pr)
+    return findings.deferral_links(pr, owner_comments, names_this_pr, number=n)
 
 
 def deferral_facts(api, repo, n, pr, history, owner_comments, links):
