@@ -225,4 +225,33 @@ class ListsTest :
                 }
             }
         }
+
+        // trace: M2-80.1 LIST-01.8
+        test("a list with a newer schemaVersion refuses rename, share, stop sharing and delete, one each, unchanged") {
+            runTest {
+                val newer = seeded("n", "me", null).copy(schemaVersion = ListSchema.KNOWN_VERSION + 1L)
+                val lists = FakeLists("me", householdId = "h")
+                lists.seed(newer)
+                lists.rename("n", "New name") shouldBe ListRename.ReadOnly
+                lists.share("n") shouldBe ListSharing.ReadOnly
+                lists.stopSharing("n") shouldBe ListSharing.ReadOnly
+                lists.delete("n") shouldBe ListDeletion.ReadOnly
+                lists.all shouldBe listOf(newer)
+                lists.unsent.seen shouldBe false
+            }
+        }
+
+        // trace: M2-80.1 LIST-01.8
+        test("a list at the known, an older or no schemaVersion keeps every write, none is refused") {
+            for (version in listOf(ListSchema.KNOWN_VERSION.toLong(), ListSchema.KNOWN_VERSION - 1L, null)) {
+                runTest {
+                    val lists = FakeLists("me", householdId = "h")
+                    lists.seed(seeded("a", "me", null).copy(schemaVersion = version))
+                    lists.rename("a", "Other") shouldBe ListRename.Renamed
+                    lists.share("a") shouldBe ListSharing.Done
+                    lists.stopSharing("a") shouldBe ListSharing.Done
+                    lists.delete("a") shouldBe ListDeletion.Deleted
+                }
+            }
+        }
     })
