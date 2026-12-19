@@ -172,18 +172,11 @@ class FirestoreHouseholds(
         }
     }
 
-    /**
-     * [write] over `users/{uid}` read in a transaction, so a write to that doc between the read and the commit (the
-     * same user's rename on another phone, P9) makes Firestore run it again with the new name (M1-39.5, #604).
-     */
     private suspend fun userTransaction(
         db: FirebaseFirestore,
         uid: String,
         write: (Transaction, DocumentSnapshot) -> Membership,
-    ): Membership =
-        started {
-            db.runTransaction { tx -> write(tx, tx.get(db.document("users/$uid"))) }
-        }.await()
+    ): Membership = serverTransaction(db, uid) { tx -> write(tx, tx.get(db.document("users/$uid"))) }
 
     /**
      * PLAN 3.1 Leave, in [writeTries]: a denied write re-reads the household and the invites and tries again. Once
@@ -261,3 +254,27 @@ internal fun <T> started(call: () -> Task<T>): Task<T> =
         val terminated = FirebaseFirestoreException("terminated", FirebaseFirestoreException.Code.ABORTED, expected)
         Tasks.forException(terminated)
     }
+
+/**
+ * [body] as a transaction that reads `users/{uid}`, so a write to that doc between the read and the commit (the same
+ * user's rename or join on another phone, P9) makes Firestore run it again (M1-39.5, #604). A transaction's calls reach
+ * the server whatever `disableNetwork` says and retry about 8 s on no connection, so a server read of the doc comes
+ * first: it fails at once offline. A transaction's writes skip the phone's cache, so the doc is read from the server
+ * again after the commit, which puts it in the cache before the caller goes on (a share right after a create reads
+ * `householdId` from there); that read failing leaves the committed write as it is.
+ */
+internal suspend fun <T> serverTransaction(
+    db: FirebaseFirestore,
+    uid: String,
+    body: (Transaction) -> T,
+): T {
+    val user = db.document("users/$uid")
+    started { user.get(Source.SERVER) }.await()
+    val result = started { db.runTransaction(body) }.await()
+    try {
+        started { user.get(Source.SERVER) }.await()
+    } catch (expected: FirebaseFirestoreException) {
+        // committed; the listener brings the cache up to date once the server answers
+    }
+    return result
+}

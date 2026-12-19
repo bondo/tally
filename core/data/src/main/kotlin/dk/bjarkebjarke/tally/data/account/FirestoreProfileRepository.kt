@@ -7,6 +7,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.HOUSEHOLD_ID
 import dk.bjarkebjarke.tally.data.household.memberPath
+import dk.bjarkebjarke.tally.data.household.serverTransaction
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.household.stringOrNull
 import dk.bjarkebjarke.tally.data.household.usersDoc
@@ -40,8 +41,10 @@ class FirestoreProfileRepository(
      * account, the first Google sign-in) and gets `householdId` null with the name, which the rules allow as a create
      * and refuse over a doc that holds a live household (P5). That path is for a doc with no household only: the
      * phone shows `householdId` null until the refusal comes back, and a stale one (the member doc gone) would be
-     * cleared before the self-heal raises its notice. The name step (M1-39.2) meets neither: the gate shows it only
-     * after its listener has the doc, so the cache knows it.
+     * cleared before the self-heal raises its notice. The name step (M1-39.2) meets neither while the doc
+     * is cached. After an offline first start with nothing cached (M1-39.5) the gate shows it over a doc the phone does
+     * not know: one that holds a household refuses the write and the typed name is lost, and a stale `householdId` is
+     * cleared before the self-heal raises its notice.
      */
     override suspend fun saveName(name: String) {
         val uid = auth.currentUser?.uid ?: return
@@ -68,19 +71,17 @@ class FirestoreProfileRepository(
         val uid = auth.currentUser?.uid ?: return Renaming.Failed
         val db = session.firestore()
         return try {
-            started {
-                db.runTransaction { tx ->
-                    val user = tx.get(db.document("$USERS/$uid"))
-                    val member = user.stringOrNull(HOUSEHOLD_ID)?.let { tx.get(db.document(memberPath(it, uid))) }
-                    tx.update(user.reference, UserPayloads.userName(name).toFirestore())
-                    member?.takeIf { it.exists() }?.let {
-                        tx.update(
-                            it.reference,
-                            UserPayloads.memberName(name).toFirestore(),
-                        )
-                    }
+            serverTransaction(db, uid) { tx ->
+                val user = tx.get(db.document("$USERS/$uid"))
+                val member = user.stringOrNull(HOUSEHOLD_ID)?.let { tx.get(db.document(memberPath(it, uid))) }
+                tx.update(user.reference, UserPayloads.userName(name).toFirestore())
+                member?.takeIf { it.exists() }?.let {
+                    tx.update(
+                        it.reference,
+                        UserPayloads.memberName(name).toFirestore(),
+                    )
                 }
-            }.await()
+            }
             Renaming.Renamed
         } catch (expected: FirebaseFirestoreException) {
             Renaming.Failed // a failed Firestore task fails with this type, `started`'s terminated instance too
