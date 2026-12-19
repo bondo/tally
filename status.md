@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 328/336 (97%) | 8 |
+| M1 | Accounts and households | 329/337 (97%) | 8 |
 | M2 | Inventory lists | 160/187 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 328/336 done (97%), 8 open.
+**Progress:** 329/337 done (97%), 8 open.
 
 ### Tasks
 
@@ -422,6 +422,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-185 | Process&#58; the orchestrator posts the owner's batch approvals given in its session, accepted by the … | done | none | implementer | [#531](https://github.com/bondo/tally/issues/531) |
 | M1-245 | Process&#58; reviewers check their findings block with scripts/review_block.py before posting; a re-… | done | none | implementer |  |
 | M1-255 | Tooling&#58; the orchestrator delegates read-heavy lookups to cheap subagents (CI triage, split and fin… | done | none | implementer | [#991](https://github.com/bondo/tally/issues/991) |
+| M1-265 | Tooling&#58; scripts/spawn_msg.py recheck and fixround messages and a reviewer --profile (model an… | done | none | implementer |  |
 | M1-246 | Tooling&#58; round_rows.py credits the primary reviewer, not the first-posted comment | done | none | implementer |  |
 | M1-236 | Tooling&#58; scripts/handover_check.py prints the incoming mismatches (5.2 step 2) and the outgoing … | done | M1-231, M1-232, M1-233, M1-235 | implementer |  |
 | M1-226 | Tooling&#58; one cost ledger that is never rotated (session rows leave the state issues) | done | M1-224 | implementer |  |
@@ -969,7 +970,7 @@ flowchart LR
 |---|---|---|
 | Class A | 4 | 7 |
 | Class B | 2 | 5 |
-| Class C | 2 | 19 |
+| Class C | 2 | 20 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
