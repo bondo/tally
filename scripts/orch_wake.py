@@ -484,6 +484,8 @@ def results_parts(pr, comments):
             facts["escalation"] = {"ruling": "?", "round": None}
         if esc and isinstance(esc[0], int):
             facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}
+            if (facts["escalation"]["round"] or 0) >= top:  # the ruling covers this round and is final: no dispute goes back to a reviewer (R2-01)
+                facts["disputed"] = 0
         marks = [r.goldens for r in cur if r.goldens]  # M1-256: the reviewer's goldens verdict; any not_intended of the round wins
         if marks:
             verdict = "not_intended" if any(m[0] == "not_intended" for m in marks) else "intended"
