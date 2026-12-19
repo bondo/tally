@@ -121,6 +121,7 @@ class MergeReadyGuard(unittest.TestCase):
                   "python3 -I scripts/xmerge_ready.py 12", "python3 -c 'print(1)'"):
             self.assertEqual(self.bash(c), 0, c)
 
+    # trace: M6-05.1.1.4
     def test_content_pins(self):
         for name, const in (("merge_ready.py", "MERGE_READY_SHA256"), ("repo_slug.py", "REPO_SLUG_SHA256")):
             pin = getattr(pretooluse_guard, const, "")
