@@ -1,6 +1,7 @@
 """M2-44 (#713, docs/milestones/M2.md section 6): freezes .github/workflows/startup.yml, the cold-start measurement on a runner emulator.
 
-Fails closed: `contents: read` and no override, no secret or token, one job, not a required check. Triggers: workflow_dispatch, a push to
+Fails closed: `contents: read` and no override, no secret or token, one job, not a required check, only the keys name, on,
+permissions, env (GRADLE_OPTS) and jobs at the top, and the cancelling concurrency in the job (a run its `if` skips must not cancel a measurement). Triggers: workflow_dispatch, a push to
 main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator, the pinned actions,
 the KVM step and the emulators:exec wrapper are the ui job's in ci.yml (M2.md S2; the frozen job takes them from ci.yml, so a bump moves
 both). The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and
@@ -23,6 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/startup.yml"
 CI = ".github/workflows/ci.yml"
 LABEL = "measure:startup"
+CONCURRENCY = {"group": "startup-${{ github.ref }}", "cancel-in-progress": True}  # the job's: a skipped run must not cancel a measurement
+ENV = {"GRADLE_OPTS": "-Dorg.gradle.daemon=false"}
 IF = (
     "github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'measure:startup') && "
     "(github.event.action != 'labeled' || github.event.label.name == 'measure:startup'))"
@@ -121,7 +124,7 @@ def expected_job(ui: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "with": {"name": "startup-figures", "path": ARTIFACT_PATH, "if-no-files-found": "warn", "retention-days": 30},
         },
     ]
-    return {"name": "startup", "if": IF, "runs-on": "ubuntu-latest", "timeout-minutes": 60, "steps": steps}
+    return {"name": "startup", "if": IF, "runs-on": "ubuntu-latest", "timeout-minutes": 60, "concurrency": CONCURRENCY, "steps": steps}
 
 
 def _no_comments(text: str) -> str:
@@ -162,6 +165,10 @@ def workflow_problems(root: Path) -> list[str]:
     out: list[str] = []
     if not isinstance(jobs, dict) or set(jobs) != {"startup"}:
         out.append("startup.yml must have exactly one job, startup")
+    if set(wf) - {True, "on"} != {"name", "permissions", "env", "jobs"} or wf.get("env") != ENV or wf.get("name") != "Startup measurement":
+        out.append("startup.yml top-level keys must be exactly name, on, permissions, env (GRADLE_OPTS only) and jobs (no defaults; concurrency is the job's)")
+    if job.get("concurrency") != CONCURRENCY:
+        out.append(f"startup.yml: concurrency must be the job's, exactly {CONCURRENCY} (at the workflow level a skipped run cancels a measurement)")
     if wf.get("on", wf.get(True)) != ON:
         out.append(f"startup.yml triggers (on) must be exactly {ON}")
     if wf.get("permissions") != {"contents": "read"} or "permissions" in job:
