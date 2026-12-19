@@ -47,6 +47,7 @@ class ProfileEmulatorTest {
         return read("users/$uid").data
     }
 
+    // trace: M2-76
     @Test
     fun aNewAccountWithNoUsersDocGetsOneWithTheNameAndNoHousehold() =
         fixture {
@@ -60,6 +61,7 @@ class ProfileEmulatorTest {
             assertEquals(mapOf("householdId" to null, "name" to "Ann Smith"), saved(ann, "Ann Smith"))
         }
 
+    // trace: M2-76
     @Test
     fun aKnownDocWithoutANameKeepsItsHouseholdIdAndGetsTheName() =
         fixture {

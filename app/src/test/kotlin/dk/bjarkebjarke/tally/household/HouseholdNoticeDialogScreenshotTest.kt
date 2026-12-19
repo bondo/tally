@@ -49,6 +49,11 @@ class HouseholdNoticeDialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun removedEnglishDarkAt200PercentFontScale() =
+        capture("NoticeRemoved_en_dark_font200.png", REMOVED, dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun deletedWithoutANameEnglishLight() = capture("NoticeDeletedNoName_en_light.png", DELETED, dark = false)
 
     @Test
@@ -67,6 +72,11 @@ class HouseholdNoticeDialogScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun deletedWithoutANameDanishLightAt200PercentFontScale() =
         capture("NoticeDeletedNoName_da_light_font200.png", DELETED, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun deletedWithoutANameEnglishDarkAt200PercentFontScale() =
+        capture("NoticeDeletedNoName_en_dark_font200.png", DELETED, dark = true, fontScale = FONT_SCALE_200)
 
     private fun capture(
         fileName: String,
