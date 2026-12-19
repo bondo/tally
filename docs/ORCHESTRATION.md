@@ -1106,7 +1106,7 @@ Written by `scripts/spawn_msg.py fixround` for a fix round after `changes_reques
 Role: agents/prompts/implementer.md, fix round of PR #{pr} (review round {round}, head {head_sha}). Repo bondo/tally. Branch: {branch}. You are its only writer.
 Inputs: the round {round} review comment on the PR (the REVIEW.md json block; read each finding's full text there), handoff/{branch_slug}.md if present.
 Findings to fix (open, above nit): {ids with severity and one line each}. Deferred, leave them alone: {deferred ids}.
-Fix commits: for each code finding commit a failing test first (it must fail for the right reason), then the fix (a docs-only fix needs no test); run `scripts/verify.sh` before each push, and `scripts/verify.sh --fast` on a UI or docs task (owner decision 7541673061); plain `git push`, never force. Fix a minor in this PR when the fix is about 30 changed lines or fewer; report a larger or out-of-scope one for docs/FOLLOW-UPS.md instead of adding it here.
+Fix commits: for each code finding commit a failing test first (it must fail for the right reason), then the fix (a docs-only fix needs no test); before each push run `scripts/verify.sh`, or `scripts/verify.sh --fast` instead of the full run on a UI or docs task (owner decision 7541673061); plain `git push`, never force. Fix a minor in this PR when the fix is about 30 changed lines or fewer; report a larger or out-of-scope one for docs/FOLLOW-UPS.md instead of adding it here.
 Push and stop: a review starts on your push (§7.1), so there is no CI wait to do.
 Hand off at about 30% context (status line) via handoff/{branch_slug}.md.
 Orchestrator session: {orchestrator_session}.
