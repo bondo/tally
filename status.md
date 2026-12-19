@@ -386,7 +386,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-252 | Tooling&#58; guard hardening&#58; protect ~/.claude, config.worktree, extensions.* and core.hooksPath; den… | done | none | implementer |  |
 | M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags, comment and state edi… | in progress | M1-261 | implementer | [#1125](https://github.com/bondo/tally/issues/1125) |
 | M1-263 | Tooling&#58; scripts/pr_next.py&#58; the NEXT step of an open PR from its facts (reviewer, recheck-revie… | done | none | implementer |  |
-| M1-263.1 | Tooling&#58; orch_wake.py prints a &#96;## PR next&#96; section, one NEXT line per open PR from pr_next.py (… | ready | M1-263 | implementer |  |
+| M1-263.1 | Tooling&#58; orch_wake.py prints a &#96;## PR next&#96; section, one NEXT line per open PR from pr_next.py (… | in progress | M1-263 | implementer | [#1129](https://github.com/bondo/tally/issues/1129) |
 | M1-263.2 | Tooling&#58; pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, hea… | blocked | M1-263, M1-263.1 | implementer |  |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
@@ -467,7 +467,7 @@ flowchart LR
     n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n3["M1-262 Tooling: session_sweep.py plan and pos… (in progress)"]:::progress
-    n4["M1-263.1 Tooling: orch_wake.py prints a #96;#35;#35; PR … (ready)"]:::ready
+    n4["M1-263.1 Tooling: orch_wake.py prints a #96;#35;#35; PR … (in progress)"]:::progress
     n5["M1-263.2 Tooling: pr_next.py refusal handler for… (blocked)"]:::blocked
     n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n7["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
@@ -631,7 +631,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-79.2 | App&#58; the open list tells of dropped changes in one plural message and the update gate reads config… | in progress | M2-79.1 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
-| M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | ready | M2-80.1 | implementer |  |
+| M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | in progress | M2-80.1 | implementer | [#1130](https://github.com/bondo/tally/issues/1130) |
 | M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | blocked | M2-80.2 | implementer |  |
 | M2-80.4 | Read-only lists, step 5&#58; emulator test for the item writes, and closing M2-80 | blocked | M2-80.3 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
@@ -705,7 +705,7 @@ flowchart LR
     n13["M2-79 Queued offline writes rejected after a… (ready)"]:::ready
     n14["M2-79.2 App: the open list tells of dropped cha… (in progress)"]:::progress
     n15["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n16["M2-80.2 Read-only lists, step 3: item write r… (ready)"]:::ready
+    n16["M2-80.2 Read-only lists, step 3: item write r… (in progress)"]:::progress
     n17["M2-80.3 Read-only lists, step 4: open-list and … (blocked)"]:::blocked
     n18["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
     n19["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
@@ -839,7 +839,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.1 | ruff format, chunk 4&#58; the 10 next-smallest unformatted files in scripts (issue 40; 365 changed l… | done | M6-05.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 5&#58; the next-smallest unformatted files in scripts (issue 40; about 359 change… | done | M6-05.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | in progress | M6-05.1.1.1.1.1.1 | implementer | [#1100](https://github.com/bondo/tally/issues/1100) |
-| M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | ready | M6-05.1.1 | implementer |  |
+| M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | in progress | M6-05.1.1 | implementer | [#1131](https://github.com/bondo/tally/issues/1131) |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | in progress | M6-05.1.1 | implementer | [#1121](https://github.com/bondo/tally/issues/1121) |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
@@ -850,7 +850,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.1.1 | mypy --strict, step 2d&#58; the next six modules, one per-module section each (issue 40; about 45 er… | done | M6-05.1.2.2.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2e&#58; the next six modules, one per-module section each (issue 40; about 132 e… | done | M6-05.1.2.2.1.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2f&#58; the next six modules, one per-module section each (issue 40; about 167 e… | done | M6-05.1.2.2.1.1.1 | implementer |  |
-| M6-05.1.2.2.1.… | mypy --strict, step 2g&#58; the next six modules, one per-module section each (issue 40; about 204 e… | ready | M6-05.1.2.2.1.1.1.1 | implementer |  |
+| M6-05.1.2.2.1.… | mypy --strict, step 2g&#58; the next six modules, one per-module section each (issue 40; about 204 e… | in progress | M6-05.1.2.2.1.1.1.1 | implementer | [#1128](https://github.com/bondo/tally/issues/1128) |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
@@ -864,10 +864,10 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1 ruff format, chunk 6: the smallest st… (in progress)"]:::progress
-    n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
+    n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (in progress)"]:::progress
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (in progress)"]:::progress
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n4["M6-05.1.2.2.1.1.1.1.1 mypy --strict, step 2g: the next six … (ready)"]:::ready
+    n4["M6-05.1.2.2.1.1.1.1.1 mypy --strict, step 2g: the next six … (in progress)"]:::progress
     n5["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n5
     n1 --> n5
