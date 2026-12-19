@@ -326,9 +326,15 @@ def design(a, dest):
         raise Problem("design needs --owner-handle (and --collaborator-handle when given) as a GitHub login: letters, digits and - only, no @")
     v = build("reviewer", dest, a)
     return {
-        "pr": v["pr"], "round": v["round"], "base_sha": v["base_sha"], "head_sha": v["head_sha"], "orchestrator_session": a.orchestrator,
-        "ids with one line each or none": v["ids with one line each"], "owner_handle": a.owner_handle,
-        "collaborator_handle or none": a.collaborator_handle, "collaborator_handle": a.collaborator_handle,
+        "pr": v["pr"],
+        "round": v["round"],
+        "base_sha": v["base_sha"],
+        "head_sha": v["head_sha"],
+        "orchestrator_session": a.orchestrator,
+        "ids with one line each or none": v["ids with one line each"],
+        "owner_handle": a.owner_handle,
+        "collaborator_handle or none": a.collaborator_handle,
+        "collaborator_handle": a.collaborator_handle,
     }
 
 
@@ -370,6 +376,7 @@ def pick_environment(notes, paths):
 
 def approver_profile(paths_per_pr):
     """`approver-sonnet` only when docs/tasks.toml is the only owner-only path of every PR (owner decision 7254118509 item 4, 7368963250 item 2)."""
+
     def owner_only(paths):
         return {p for p in paths if p == merge_ready.TASKS_TOML or merge_ready.owner_only(p)}
 
