@@ -186,8 +186,10 @@ def re_archives(path, text, posted_files):
             continue
         verdict = agent_metrics.rearchive(entry[1], row)
         if verdict == "lower":
-            errors.append(f"{path}: session {row['session_id']} has a lower cost or token count than its row posted in comment "
-                          f"{entry[0]}; do not post it, a re-archive is cumulative")
+            errors.append(
+                f"{path}: session {row['session_id']} has a lower cost or token count than its row posted in comment "
+                f"{entry[0]}; do not post it, a re-archive is cumulative"
+            )
         else:
             lines.append(f"re-archive: {row['session_id']} " + (f"supersedes {entry[0]}" if verdict == "later" else f"identical to {entry[0]}"))
     if errors:
