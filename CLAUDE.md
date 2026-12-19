@@ -12,8 +12,8 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 ## Rules enforced by tools (do not try to get around them)
 - No `--no-verify`, no force-push, no push to `main`, no `git reset --hard`/`stash`/`checkout .` with
   uncommitted changes (commit a WIP commit first). The PreToolUse hook blocks these.
-- Process files are read-only for you: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`,
-  `scripts/guards.sh`, `scripts/hooks/`. Only sessions started with `TALLY_TASK=tooling` may edit them.
+- Process files are read-only for you: every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the whole list: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/install-hooks.sh`, `scripts/merge_ready.py`, `scripts/test_merge_ready.py`, `scripts/repo_slug.py`, `scripts/test_repo_slug.py`, `scripts/mark-ready.sh`, `scripts/update-branch.sh`, `scripts/hooks/`, .tools/, `scripts/install_linters.sh`, `scripts/linters.pins`).
+  Only sessions started with `TALLY_TASK=tooling` may edit them.
   If you think one needs a change, say so in the PR description.
 - Never disable or skip a test, add a baseline, lower a threshold, or add a suppression. If a check is wrong, ask.
   A suppression needs `// justified: <specific reason>` on the same line, at least 3 words of letters (the guard checks that); reviewers check the content.
