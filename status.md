@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 330/337 (97%) | 7 |
+| M1 | Accounts and households | 331/338 (97%) | 7 |
 | M2 | Inventory lists | 160/187 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 330/337 done (97%), 7 open.
+**Progress:** 331/338 done (97%), 7 open.
 
 ### Tasks
 
@@ -432,6 +432,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-256 | Tooling&#58; the ready query orders M1-FU batches oldest and most severe first and says when two ru… | done | none | implementer |  |
 | M1-256.1 | Process&#58; the review rules and reviewer prompts tell the reviewer to write the goldens verdict … | done | M1-256 | implementer |  |
 | M1-266 | Tooling&#58; state body rotation limit 15000 -&gt; 25000 bytes (owner decision 7862088239) | done | none | implementer |  |
+| M1-267 | Decisions&#58; the orchestrator or its delegate may make exceptions to the test-first rule (owner de… | done | none | implementer |  |
 | M1-257 | Process&#58; the instructions say the goal is to hit the weekly usage limit at the reset | done | none | implementer |  |
 | M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
 | M1-237 | Tooling&#58; scripts/pr_size.py prints the counted size with the guard's pathspec, and pre-push runs t… | done | M1-234, M1-235, M1-236 | implementer |  |
@@ -976,7 +977,7 @@ flowchart LR
 | Class B | 2 | 5 |
 | Class C | 2 | 23 |
 
-Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
+Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 
 ### System level
 
@@ -1005,8 +1006,6 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#1103](https://github.com/bondo/tally/issues/1103): M1-253.1&#58; orchestration script paging and approval facts (#858, #917, #948, #949)
 - **PR to merge** [#1128](https://github.com/bondo/tally/issues/1128): M6-05.1.2.2.1.1.1.1.1&#58; mypy --strict, step 2g (six modules)
-- **PR to merge** [#1132](https://github.com/bondo/tally/issues/1132): M1-267&#58; Decisions RA6, test-first exceptions by the orchestrator or its delegate
 - **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2 +1
 - **task** M1-263.2: waits on M1-263.1
