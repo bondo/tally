@@ -106,7 +106,12 @@ class ScreenCoverageTest {
     @Test
     fun aScreensTagsAreTheConstantsItsOwnFileUsesAsATestTag() {
         ScreenCoverageCheck.tags(main) shouldBe
-            mapOf("HomeScreen" to setOf("home"), "RenameListDialog" to setOf("rename"))
+            mapOf(
+                "HomeScreen" to setOf("home"),
+                "InnerDialog" to setOf("home"),
+                "RenameListDialog" to setOf("rename"),
+            )
+        mapOf("HomeScreen" to setOf("home"), "RenameListDialog" to setOf("rename"))
     }
 
     @Test
