@@ -355,11 +355,14 @@ class AppGraphTest {
         field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
     }
 
-    /** M1-27.1 R1-01: one min-version store (one DataStore on its file) behind every gate; a second one would crash. */
+    /**
+     * M1-27.1 R1-01: one min-version store (one DataStore on its file) behind every gate; a second one would crash.
+     * M2-79.2: the gate is the min-version gate rechecked by UpdateRechecks.
+     */
     @Test
     fun theUpdateGateUsesTheOneMinVersionStore() {
         hilt.inject()
-        field<MinVersionStore>(update, "store") shouldBeSameInstanceAs minVersionStore
+        field<MinVersionStore>(field<UpdateGate>(update, "gate"), "store") shouldBeSameInstanceAs minVersionStore
     }
 
     /** M1-32.3, M2-24: Delete account is built from the app's Firebase classes, over its one session and picker. */
