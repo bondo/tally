@@ -222,8 +222,13 @@ class TagTest(unittest.TestCase):
         self.assertEqual(f.errors(), [])
 
     def test_skipped_directories_are_not_scanned(self):
-        f = self.fixture({"firebase/node_modules/x/test/a.ts": tag("M9-99 NOPE-01.1"), "app/build/a.kt": tag("M9-99"),
-                          ".claude/worktrees/w/scripts/test_x.py": tag("M2-30", "#")})
+        f = self.fixture(
+            {
+                "firebase/node_modules/x/test/a.ts": tag("M9-99 NOPE-01.1"),
+                "app/build/a.kt": tag("M9-99"),
+                ".claude/worktrees/w/scripts/test_x.py": tag("M2-30", "#"),
+            }
+        )
         self.assertEqual(f.errors(), [])
 
     def bad(self, text, reason, rel=KT, marker="//", line=1):
@@ -237,9 +242,16 @@ class TagTest(unittest.TestCase):
         self.assertIn(f"{rel}:{line}:", r.stdout)
 
     def test_unknown_ids_and_malformed_tags(self):
-        for text, reason in (("M2-30 LIST-09.9", "unknown line id LIST-09.9"), ("M2-99 LIST-02.1", "unknown task id M2-99"),
-                             ("LIST-02.1 M2-30", "task id must come first"), ("M2-30 list-02.1", "malformed"),
-                             ("m2-30 LIST-02.1", "malformed"), ("M2-30 2.1", "malformed"), ("M2-30 LIST-02", "malformed"), ("", "no task id")):
+        for text, reason in (
+            ("M2-30 LIST-09.9", "unknown line id LIST-09.9"),
+            ("M2-99 LIST-02.1", "unknown task id M2-99"),
+            ("LIST-02.1 M2-30", "task id must come first"),
+            ("M2-30 list-02.1", "malformed"),
+            ("m2-30 LIST-02.1", "malformed"),
+            ("M2-30 2.1", "malformed"),
+            ("M2-30 LIST-02", "malformed"),
+            ("", "no task id"),
+        ):
             with self.subTest(text):
                 self.bad(text, reason)
 

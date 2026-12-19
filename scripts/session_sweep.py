@@ -66,8 +66,13 @@ def ids_main(paths):
     for path in paths:
         for r in rows_of(path):
             sid = r.get("id")
-            if (isinstance(sid, str) and sid and sid not in seen and strip(r.get("status_bucket"), "SESSION_STATUS_BUCKET_") != "completed"
-                    and any(t.startswith(TAG_PREFIXES) for t in tags_of(r))):
+            if (
+                isinstance(sid, str)
+                and sid
+                and sid not in seen
+                and strip(r.get("status_bucket"), "SESSION_STATUS_BUCKET_") != "completed"
+                and any(t.startswith(TAG_PREFIXES) for t in tags_of(r))
+            ):
                 seen.append(sid)
     return "".join(f"{sid}\n" for sid in seen)
 
@@ -120,8 +125,7 @@ def line_of(path):
         raise SweepError(f"{path}: not a get_session reply (no id)")
     role = next((t.removeprefix("role:") for t in tags_of(body) if t.startswith("role:") and t != "role:"), "?")
     bucket = strip(body.get("status_bucket"), "SESSION_STATUS_BUCKET_")
-    fields = [sid, role, strip(body.get("session_status"), "SESSION_STATUS_"), bucket, context_text(body), cost_text(body),
-              action_text(body), needs_text(body)]
+    fields = [sid, role, strip(body.get("session_status"), "SESSION_STATUS_"), bucket, context_text(body), cost_text(body), action_text(body), needs_text(body)]
     return bucket, " | ".join(fields)
 
 

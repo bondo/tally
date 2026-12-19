@@ -571,7 +571,7 @@ class CaptureReceiver(unittest.TestCase):
             "fun SemanticsNodeInteraction.shot() = captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
             # R1-01: the window's last frame (captureToImage) turned into a Bitmap is still the stale frame
             "onRoot().captureToImage().asAndroidBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
-            "composeRule.onNodeWithTag(\"list\")\n    .captureToImage()\n    .asAndroidBitmap()\n    .captureRoboImage(path)",
+            'composeRule.onNodeWithTag("list")\n    .captureToImage()\n    .asAndroidBitmap()\n    .captureRoboImage(path)',
             "node.captureToImage().toBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
         )
         for call in calls:
