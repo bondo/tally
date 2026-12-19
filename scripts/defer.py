@@ -9,7 +9,8 @@ while a major was open (#781 R1-06). This applies the mechanical part and leaves
 * sets area:* (security-rules, sync-merge, release only) and owner-ok (a major, a protected area, or a task with risk = "high");
 * fills .github/ISSUE_TEMPLATE/follow-up.md, creates the issue with all labels in one call, re-reads it, and when a label is missing closes it
   and refuses (the finding stays open: fix it now, or ask the owner);
-* prints the decision comment (a `decision: deferrals of #N` header line, then the defer line: findings.pr_scoped counts the line for that PR only, #917) line and, when nothing above nit is left open and no commit follows the last reviewed range, the accepted: line.
+* prints the decision comment (a `decision: deferrals of #N` header line, which findings.pr_scoped reads to count the lines below it for PR N
+  only, #917, then the defer line) and, when nothing above nit is left open and no commit follows the last reviewed range, the accepted: line.
 
 Usage:
   python3 -I scripts/defer.py (--pr N | --offline DIR) --finding ID --target Mx --decider SESSION \\
