@@ -15,9 +15,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-// trace: M2-49.4 AUTH-09.1 AUTH-09.2 AUTH-09.5
+// trace: M2-49.4.1 AUTH-09.1 AUTH-09.2 AUTH-09.5
 
-/** M2-49.4 (AUTH-09.1, AUTH-09.2, AUTH-09.5): wireframes 29 and 30 over a fake [FakeTotpMultiFactor]. */
+/** M2-49.4.1 (AUTH-09.1, AUTH-09.2, AUTH-09.5): wireframes 29 and 30 over a fake [FakeTotpMultiFactor]. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TotpEnrolViewModelTest {
     private val setup = TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "ann@example.com")
