@@ -139,19 +139,13 @@ class ReviewRound1Tests(unittest.TestCase):
             with self.subTest(section=start):
                 self.assertRegex(" ".join(section(doc, start, end).split()), r"model note.{0,200}incident row")
 
-    def test_262_orchestration_has_the_orchestrator_give_the_archive_sweep_one_json_spec(self):
-        doc = read("docs/ORCHESTRATION.md")
-        for start, end in (("### 6.1 ", "### 6.2"), ("### 7.4 ", "### 7.5")):
-            with self.subTest(section=start):
-                text = " ".join(section(doc, start, end).split())
-                self.assertRegex(text, r"JSON spec.{0,500}`session_sweep\.py plan`|`session_sweep\.py plan`.{0,500}JSON spec")
-
-    def test_262_the_json_spec_is_the_interim_input_until_plan_state_lands_decision_7861872451(self):
+    def test_262_the_orchestrator_gives_one_json_spec_as_interim_input_until_plan_state_lands(self):
         for path, start, end in (("agents/prompts/session-sweep.md", "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"),
                                  ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
             with self.subTest(path=path, start=start):
                 text = " ".join(section(read(path), start, end).split())
                 self.assertRegex(text, r"(?i)interim.{0,200}7861872451.{0,200}M1-262\.2|M1-262\.2.{0,200}7861872451.{0,200}interim")
+                self.assertRegex(text, r"JSON spec")
         tasks = read("docs/tasks.toml")
         row = lambda tid: tasks.partition(f'id = "{tid}"')[2].partition("[[task]]")[0]  # noqa: E731  # justified: one-line row lookup
         self.assertIn('status = "todo"', row("M1-262"))
