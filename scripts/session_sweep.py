@@ -176,8 +176,7 @@ def check_archive_main(args):
     return ""
 
 
-# Mode: archive (M1-262). The orchestrator's spec is JSON; every flag, row and comment below is built from it and from the
-# saved replies, so the agent only makes the MCP calls and saves.
+# Mode: archive (M1-262): every flag, row and comment is built from the orchestrator's JSON spec and the saved replies, so the agent only saves.
 REQUIRED = ("date", "batch", "role", "result")
 OPTIONAL = ("pr", "tasks", "env", "effort", "handoffs", "verify_fails", "ci_red_runs", "post_cap_commits", "owner_interventions",
             "context_pct_first_checkin", "context_pct_handover", "checkin_turns")

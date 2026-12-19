@@ -137,8 +137,7 @@ class PostTests(Case):
         code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2))
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), ["comment 900", "archive session_a", "archive session_r"])
-        self.assertEqual(len(self.gh_calls()), 1)
-        self.assertEqual(self.gh_calls()[0][:3], ["gh", "api", f"repos/{REPO}/issues/15/comments"])
+        self.assertEqual([c[:3] for c in self.gh_calls()], [["gh", "api", f"repos/{REPO}/issues/15/comments"]])  # exactly one post
         self.assertEqual((self.fake.body.count("# metrics:session"), self.fake.body.count("# metrics:round")), (2, 1))
 
     def test_the_flags_come_from_the_spec_and_a_round_asks_round_rows_for_that_round_only(self):
