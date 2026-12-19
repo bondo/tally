@@ -152,7 +152,9 @@ class OpenListViewModel(
                     }
 
                     DeniedWrite.Rejected -> {
-                        // Dropped after its resend (SYNC-02.6): one message, counting those that come while it shows
+                        // Dropped after its resend (SYNC-02.6): one message, counting those that come while it shows;
+                        // a pending ListGone stays, the list is already left (SYNC-02.4, SYNC-02.5)
+                        if (info.value == OpenListNotice.ListGone) return@collect
                         val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
                         info.value = OpenListNotice.ChangesDropped(shown + 1)
                     }
