@@ -8,8 +8,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 324/331 (97%) | 7 |
-| M2 | Inventory lists | 157/183 (85%) | 26 |
+| M1 | Accounts and households | 325/332 (97%) | 7 |
+| M2 | Inventory lists | 158/183 (86%) | 25 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 324/331 done (97%), 7 open.
+**Progress:** 325/332 done (97%), 7 open.
 
 ### Tasks
 
@@ -369,6 +369,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-200 | Migrate detekt to 2.x so the compose-rules bump can land | done | none | implementer |  |
 | M1-210 | Orchestrator handover metrics&#58; context % at startup and at handover, check-in turns | done | M1-209 | implementer |  |
 | M1-220 | Process&#58; merge_ready.py refuses a merge when main changed a file the PR also changes since the … | done | none | implementer |  |
+| M1-260 | Tooling&#58; review round 1 reports the counted PR size (approve_facts item 3), so a PR above 500 cou… | done | M1-245 | implementer |  |
 | M1-231 | Tooling&#58; scripts/round_rows.py writes the metrics&#58;round rows and the PR review table from the… | done | M1-228, M1-229, M1-230 | implementer |  |
 | M1-241 | Tooling&#58; merge_ready.py&#58; a main change since the merge base that touched only docs/tasks.toml, … | done | M1-228, M1-229, M1-230 | implementer |  |
 | M1-191 | Tooling&#58; the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before … | done | none | implementer |  |
@@ -480,7 +481,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 157/183 done (85%), 26 open.
+**Progress:** 158/183 done (86%), 25 open.
 
 ### Tasks
 
@@ -624,12 +625,12 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
-| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | in progress | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4 | implementer | [#1120](https://github.com/bondo/tally/issues/1120) |
+| M2-49.3 | Second factor at sign-in and at re-auth (wireframe 31 view model) | done | M2-49.2, M1-22.1, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4 | implementer |  |
 | M2-49.3.1 | Second factor domain&#58; SecondFactorRequired, SecondFactorResolver, SecondFactor.submit | done | M2-49.2 | implementer |  |
 | M2-49.3.2 | Second factor at sign-in&#58; Firebase resolver and PasswordSignInResult.SecondFactorNeeded | done | M2-49.3.1 | implementer |  |
 | M2-49.3.3 | Second factor at re-auth and the code screen's view model (wireframe 31) | done | M2-49.3.2, M1-32.1 | implementer |  |
 | M2-49.3.4 | Go on with the change of password and the deletion after the code | done | M2-49.3.3 | implementer |  |
-| M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | blocked | M2-49.2, M2-49.3 | implementer |  |
+| M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | ready | M2-49.2, M2-49.3 | implementer |  |
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
@@ -694,14 +695,13 @@ flowchart LR
     n15["M2-79.2 App: the open list tells of dropped cha… (ready)"]:::ready
     n16["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
     n17["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n18["M2-49.3 Second factor at sign-in and at re-auth… (in progress)"]:::progress
-    n19["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n20["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n21["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n22["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n23["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n24["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n25["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n18["M2-49.4 TOTP enrol and turn-off view models (… (ready)"]:::ready
+    n19["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n20["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n21["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n22["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n23["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n7 --> n1
     n7 --> n2
     n7 --> n4
@@ -722,49 +722,46 @@ flowchart LR
     n18 --> n17
     n19 --> n17
     n20 --> n17
-    n21 --> n17
     n18 --> n19
     n19 --> n20
-    n20 --> n21
+    n17 --> n21
+    n2 --> n22
+    n21 --> n22
+    n6 --> n22
+    n7 --> n22
+    n8 --> n22
+    n9 --> n22
+    n10 --> n22
+    n11 --> n22
     n17 --> n22
+    n3 --> n22
+    n4 --> n22
+    n5 --> n22
+    n12 --> n22
+    n13 --> n22
+    n14 --> n22
+    n16 --> n22
     n2 --> n23
-    n22 --> n23
+    n3 --> n23
+    n4 --> n23
+    n5 --> n23
     n6 --> n23
     n7 --> n23
     n8 --> n23
     n9 --> n23
     n10 --> n23
     n11 --> n23
-    n17 --> n23
-    n3 --> n23
-    n4 --> n23
-    n5 --> n23
     n12 --> n23
     n13 --> n23
     n14 --> n23
+    n15 --> n23
     n16 --> n23
-    n2 --> n24
-    n3 --> n24
-    n4 --> n24
-    n5 --> n24
-    n6 --> n24
-    n7 --> n24
-    n8 --> n24
-    n9 --> n24
-    n10 --> n24
-    n11 --> n24
-    n12 --> n24
-    n13 --> n24
-    n14 --> n24
-    n15 --> n24
-    n16 --> n24
-    n17 --> n24
-    n18 --> n24
-    n19 --> n24
-    n20 --> n24
-    n22 --> n24
-    n23 --> n24
-    n25 --> n24
+    n17 --> n23
+    n18 --> n23
+    n19 --> n23
+    n21 --> n23
+    n22 --> n23
+    n24 --> n23
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -954,9 +951,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 3 | 6 |
+| Class A | 3 | 7 |
 | Class B | 2 | 5 |
-| Class C | 2 | 13 |
+| Class C | 2 | 14 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -987,5 +984,4 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
-- **PR to merge** [#1109](https://github.com/bondo/tally/issues/1109): M1-260&#58; review round 1 reports the counted PR size
 - **task** M1-FU: waits on M1-143.1, M1-36.1, M1-262 +1
