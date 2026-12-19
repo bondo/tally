@@ -1,10 +1,5 @@
 package dk.bjarkebjarke.tally.data.shape
 
-import dk.bjarkebjarke.tally.domain.list.ItemBatch
-import dk.bjarkebjarke.tally.domain.list.ItemChange
-import dk.bjarkebjarke.tally.domain.list.ItemField
-import dk.bjarkebjarke.tally.domain.list.ItemFields
-import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import java.time.Instant
 
 /**
@@ -17,13 +12,6 @@ internal object WriteShapes {
     private const val MEMBER = "$HOUSEHOLD/members/{uid}"
     private const val TARGET = "$HOUSEHOLD/members/{targetUid}"
     private const val INVITE = "invites/{code}"
-    private const val LIST = "lists/{listId}"
-    private const val ITEM = "$LIST/items/{itemId}"
-    private val years = ItemFields("n", 1999, 2000)
-    private val counted = ItemBatch(ItemChange.Create("i", true), ItemWrite.Create, 1, 1)
-    private val created = ItemBatch(ItemChange.Create("i", false), ItemWrite.Create, 1, 0)
-    private val ticked = ItemBatch(ItemChange.SetHave("i", true), ItemWrite.Update, 0, 1)
-    private val removed = ItemBatch(ItemChange.Delete("i"), ItemWrite.Delete, -1, -1)
     private val at = Instant.EPOCH
 
     val all: List<WriteShape> =
@@ -169,78 +157,5 @@ internal object WriteShapes {
                 "household.cleanup.removed",
             ),
             WriteShape("household.cleanup.member", Method.Delete, TARGET, "owner", "household.cleanup.members"),
-            WriteShape("list.create", Method.Set, LIST, "creator", null, ListPayloads.list("k", "n", "u", 1)),
-            WriteShape("list.rename", Method.Update, LIST, "creator", null, ListPayloads.listName("n")),
-            WriteShape("list.share", Method.Update, LIST, "creator", null, ListPayloads.sharedWith("h")),
-            WriteShape("list.stopSharing", Method.Update, LIST, "creator", null, ListPayloads.sharedWith(null)),
-            WriteShape("list.unshare", Method.Update, LIST, "creator", "list.unshare", ListPayloads.sharedWith(null)),
-            WriteShape("list.flagDeleting", Method.Update, LIST, "creator", null, ListPayloads.deleting()),
-            WriteShape("list.deleteItem", Method.Delete, ITEM, "creator", "list.delete.items"),
-            WriteShape("list.delete", Method.Delete, LIST, "creator", null),
-            WriteShape("item.create", Method.Set, ITEM, "member", "item.create", itemCreate()),
-            WriteShape(
-                "item.create.list",
-                Method.Update,
-                LIST,
-                "member",
-                "item.create",
-                ItemPayloads.counts(created, "i"),
-            ),
-            WriteShape("item.undo", Method.Set, ITEM, "member", "item.undo", itemUndo()),
-            WriteShape("item.undo.list", Method.Update, LIST, "member", "item.undo", ItemPayloads.counts(counted, "i")),
-            WriteShape("item.edit", Method.Update, ITEM, "member", "item.edit", edit(years)),
-            WriteShape(
-                "item.edit.clearYear",
-                Method.Update,
-                ITEM,
-                "member",
-                "item.edit.clearYear",
-                edit(ItemFields("n", null, 2000), ItemField.Name, ItemField.ReleaseYear),
-            ),
-            WriteShape(
-                "item.tick",
-                Method.Update,
-                ITEM,
-                "member",
-                "item.tick",
-                ItemPayloads.have(true) + ItemPayloads.stamp("u"),
-            ),
-            WriteShape("item.tick.list", Method.Update, LIST, "member", "item.tick", ItemPayloads.counts(ticked, "i")),
-            WriteShape("item.delete", Method.Delete, ITEM, "member", "item.delete"),
-            WriteShape(
-                "item.delete.list",
-                Method.Update,
-                LIST,
-                "member",
-                "item.delete",
-                ItemPayloads.counts(removed, "i"),
-            ),
-            WriteShape(
-                "item.anonymise.account",
-                Method.Update,
-                ITEM,
-                "self",
-                "item.anonymise.account",
-                ItemPayloads.anonymised(createdBy = true, updatedBy = true),
-            ),
-            WriteShape(
-                "item.anonymise.former",
-                Method.Update,
-                ITEM,
-                "member",
-                "item.anonymise.former",
-                ItemPayloads.anonymised(createdBy = true, updatedBy = true),
-            ),
         )
-
-    private fun itemCreate() =
-        ItemPayloads.item(NewItem("n", false, "u", Sentinel.ServerTimestamp, years.releaseYear, years.reReleaseYear)) +
-            ItemPayloads.stamp("u")
-
-    private fun itemUndo() = ItemPayloads.item(NewItem("n", true, "u", at, null, null)) + ItemPayloads.stamp("u")
-
-    private fun edit(
-        fields: ItemFields,
-        vararg changed: ItemField = ItemField.entries.toTypedArray(),
-    ) = ItemPayloads.edit(changed.toList(), fields) + ItemPayloads.stamp("u")
 }

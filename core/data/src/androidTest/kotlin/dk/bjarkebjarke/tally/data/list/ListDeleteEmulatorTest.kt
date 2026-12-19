@@ -110,7 +110,6 @@ class ListDeleteEmulatorTest {
         assertEquals(listOf(false, emptyList<String>()), gone)
     }
 
-    // trace: M2-76
     @Test
     fun theFlagThenTheItemsInPagesOfFiveThenTheListAndAnUnknownListIsFailed() =
         emulatorTest {

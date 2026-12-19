@@ -132,7 +132,6 @@ class AccountListsEmulatorTest {
 
     private fun both(name: String) = listOf(uid.getValue(name), uid.getValue(name))
 
-    // trace: M2-76
     @Test
     fun theOwnUidGoesFromOtherPeoplesSharedListsInPagesOfFiveAndNothingElseChanges() =
         on.emulatorTest {

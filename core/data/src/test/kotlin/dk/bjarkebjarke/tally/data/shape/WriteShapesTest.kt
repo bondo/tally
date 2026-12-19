@@ -42,41 +42,41 @@ class WriteShapesTest {
     @Test
     fun `a renamed field fails, naming the write and the field`() {
         val renamed =
-            changed("list.rename") { it.copy(fields = it.fields - "name" + ("title" to "x")) }
+            changed("user.rename") { it.copy(fields = it.fields - "name" + ("title" to "x")) }
         val lines = ShapeFixture.newest(fixtures).differences(renamed)
-        lines shouldContain "write list.rename: field name dropped (or renamed)"
-        lines shouldContain "write list.rename: field title is new (or renamed)"
+        lines shouldContain "write user.rename: field name dropped (or renamed)"
+        lines shouldContain "write user.rename: field title is new (or renamed)"
     }
 
     @Test
     fun `a dropped field fails, naming the write and the field`() {
-        val dropped = changed("item.tick") { it.copy(fields = it.fields - "updatedBy") }
+        val dropped = changed("household.create.member") { it.copy(fields = it.fields - "joinedAt") }
         ShapeFixture.newest(fixtures).differences(dropped) shouldBe
-            listOf("write item.tick: field updatedBy dropped (or renamed)")
+            listOf("write household.create.member: field joinedAt dropped (or renamed)")
     }
 
     @Test
     fun `a new field fails, naming the write and the field`() {
-        val added = changed("list.create") { it.copy(fields = it.fields + ("color" to "red")) }
+        val added = changed("household.create") { it.copy(fields = it.fields + ("color" to "red")) }
         ShapeFixture.newest(fixtures).differences(added) shouldBe
-            listOf("write list.create: field color is new (or renamed)")
+            listOf("write household.create: field color is new (or renamed)")
     }
 
     @Test
     fun `a changed type fails, naming the write, the field and both types`() {
-        val retyped = changed("list.create") { it.copy(fields = it.fields + ("itemCount" to "0")) }
+        val retyped = changed("household.create") { it.copy(fields = it.fields + ("deleted" to "no")) }
         ShapeFixture.newest(fixtures).differences(retyped) shouldBe
-            listOf("write list.create: field itemCount type int -> string")
+            listOf("write household.create: field deleted type bool -> string")
     }
 
     @Test
     fun `a changed sentinel, method, path, actor or batch fails`() {
         val lines =
             ShapeFixture.newest(fixtures).differences(
-                changed("item.tick.list") {
+                changed("household.create") {
                     it.copy(
-                        fields = it.fields + ("haveCount" to Sentinel.ServerTimestamp),
-                        method = Method.Set,
+                        fields = it.fields + ("name" to Sentinel.ServerTimestamp),
+                        method = Method.Update,
                         path = "lists/{id}",
                         actor = "owner",
                         batch = null,
@@ -100,7 +100,7 @@ class WriteShapesTest {
     ) {
         val one = File(fixtures, "compat-1.json").readText()
         File(dir, "compat-1.json").writeText(one)
-        val after = changed("list.create") { it.copy(fields = it.fields + ("color" to "red")) }
+        val after = changed("household.create") { it.copy(fields = it.fields + ("color" to "red")) }
         ShapeFixture.newest(dir).differences(after) shouldNotBe emptyList<String>()
         File(dir, "compat-2.json").writeText(ShapeFixture.render("compat-2", after))
         ShapeFixture.newest(dir).name shouldBe "compat-2"

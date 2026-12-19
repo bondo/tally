@@ -182,10 +182,8 @@ internal class FirestoreFormerMembers(
             val db = session.firestore()
             val batch = db.batch()
             page.forEach { update ->
-                batch.update(
-                    db.document("lists/$listId/items/${update.itemId}"),
-                    ItemPayloads.anonymised(update.createdBy, update.updatedBy).toFirestore(),
-                )
+                val nulled = ItemPayloads.anonymised(update.createdBy, update.updatedBy).toFirestore()
+                batch.update(db.document("lists/$listId/items/${update.itemId}"), nulled)
             }
             batch.commit()
         }.await()

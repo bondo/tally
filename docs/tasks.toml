@@ -4193,7 +4193,7 @@ notes = "Owner decision 7576740539 item 1, TMap data combination test (docs/TEST
 id = "M2-76"
 title = "Compat 1: the app's Firestore write shapes as a checked-in fixture, and a test that fails when they change without a new one"
 milestone = "M2"
-status = "done"
+status = "todo"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-20.4.1"]
@@ -4231,13 +4231,23 @@ notes = "Split of M2-76 (#159). The shape model (WriteShape, Method), the fixtur
 
 [[task]]
 id = "M2-76.4"
-title = "Compat 1, part 2b: the real write-shape catalog, compat-1 and the scan of every call site"
+title = "Compat 1, part 2b: the write-shape catalog and compat-1 for users and households"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M2-76.3"]
-notes = "Split of M2-76 (#159). WriteShapes catalog, firebase/test/compat/compat-1.json (generated, about 490 lines; big-pr by the orchestrator), the test that the builders equal the newest fixture, the scan that no payload is built at a call site, the trace: M2-76 tags on the emulator tests, the TESTING.md note. Sets M2-76 done. About 930 changed lines"
+notes = "Split of M2-76 (#159); split again on #1090 (orchestrator, 946 counted lines): this part is the WriteShapes catalog, compat-1 and the builders-equal-fixture test for the users, households, members, invites and removed-marker writes, with the emulator trace tags of those builders and the TESTING.md note. Lists, items, the call-site scan and the rest of compat-1 are M2-76.5. About 480 changed lines"
+
+[[task]]
+id = "M2-76.5"
+title = "Compat 1, part 2c: list and item write shapes in compat-1 and the scan of every call site"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+depends_on = ["M2-76.4"]
+notes = "Split of M2-76.4 (#1090). The list and item writes in WriteShapes and compat-1, the test that no payload is built at a call site (one inline payload in FirestoreFormerMembers moves into its builder call), the trace: M2-76 tags on the list, item and anonymise emulator tests. Sets M2-76 done. About 470 changed lines"
 
 [[task]]
 id = "M2-77"
