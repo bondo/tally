@@ -4635,6 +4635,7 @@ milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
+risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1"]
 notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 2 and 4 files already have), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and take the smallest files up to about 400 changed lines in total (many files of 1 to about 30 lines each at chunk 5). Check the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1.1.1 (tasks.py next-id), with the same re-ranking note; the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
 
