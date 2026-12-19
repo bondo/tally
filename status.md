@@ -8,8 +8,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 322/329 (97%) | 7 |
-| M2 | Inventory lists | 154/181 (85%) | 27 |
+| M1 | Accounts and households | 323/331 (97%) | 8 |
+| M2 | Inventory lists | 156/181 (86%) | 25 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 322/329 done (97%), 7 open.
+**Progress:** 323/331 done (97%), 8 open.
 
 ### Tasks
 
@@ -376,12 +376,14 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-211 | Analysis&#58; re-run the orchestrator handover-point analysis over about 10 sessions with the handover… | done | M1-210 | implementer |  |
 | M1-221 | Decisions&#58; fixed weekly budget B = $1,600 replaces PC2 recalibration (owner decision 7566120962) | done | none | implementer |  |
 | M1-251 | Round blocks count only from reviewer roles; one WORKER-RESULT parser and session-id regex in fi… | done | none | implementer |  |
+| M1-261 | Tooling&#58; session_sweep.py reads a list_sessions reply with text after the other-session wrapper;… | done | none | implementer |  |
 | M1-232 | Tooling&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with … | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
 | M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
 | M1-252 | Tooling&#58; guard hardening&#58; protect ~/.claude, config.worktree, extensions.* and core.hooksPath; den… | done | none | implementer |  |
+| M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags, comment and state edi… | ready | M1-261 | implementer |  |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
@@ -460,12 +462,14 @@ flowchart LR
     n2["M1-39.5 M1-FU batch: profile rename race and … (in progress)"]:::progress
     n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n6["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n5["M1-262 Tooling: session_sweep.py plan and pos… (ready)"]:::ready
+    n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n7["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
     n0 --> n3
     n1 --> n3
     n2 --> n3
-    n6 --> n3
+    n5 --> n3
+    n7 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -478,7 +482,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 154/181 done (85%), 27 open.
+**Progress:** 156/181 done (86%), 25 open.
 
 ### Tasks
 
@@ -606,14 +610,14 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-73.1 | CI steps for the coverage model tests and script | done | M2-73 | implementer |  |
 | M2-74 | Status page&#58; donut graphs of story, risk-class and system-level coverage (static SVG, light and da… | done | M2-73 | implementer |  |
 | M2-75 | Pairwise golden set&#58; English dark at 200 % on every screen, Danish light offline on screens with … | done | M2-35 | implementer |  |
-| M2-76 | Compat 1&#58; the app's Firestore write shapes as a checked-in fixture, and a test that fails when t… | ready | M2-20.4.1 | implementer |  |
+| M2-76 | Compat 1&#58; the app's Firestore write shapes as a checked-in fixture, and a test that fails when t… | done | M2-20.4.1 | implementer |  |
 | M2-76.1 | Compat 1, part 1a&#58; users and households write payloads as pure builders | done | M2-20.4.1 | implementer |  |
 | M2-76.2 | Compat 1, part 1b&#58; list and item write payloads as pure builders | done | M2-76.1 | implementer |  |
 | M2-76.3 | Compat 1, part 2a&#58; the write-shape fixture reader, diff and renderer | done | M2-76.2 | implementer |  |
 | M2-76.4 | Compat 1, part 2b&#58; the write-shape catalog and compat-1 for users and households | done | M2-76.3 | implementer |  |
 | M2-76.5 | Compat 1, part 2c&#58; member removal, ownership transfer, household delete and cleanup write sha… | done | M2-76.4 | implementer |  |
-| M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | in progress | M2-76.5 | implementer | [#1094](https://github.com/bondo/tally/issues/1094) |
-| M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | blocked | M2-76 | implementer |  |
+| M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
+| M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | ready | M2-76 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | ready | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
@@ -684,21 +688,19 @@ flowchart LR
     n9["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n10["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n11["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n12["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
-    n13["M2-76.6 Compat 1, part 2d: list and item wri… (in progress)"]:::progress
-    n14["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
-    n15["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n16["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n17["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
-    n18["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n19["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
-    n20["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n21["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n22["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n23["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n24["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n25["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n12["M2-77 Compat 2: every supported write-shape… (ready)"]:::ready
+    n13["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n14["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
+    n15["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
+    n16["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n17["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
+    n18["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n19["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n20["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n21["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n22["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n23["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n7 --> n1
     n7 --> n2
     n7 --> n4
@@ -715,56 +717,52 @@ flowchart LR
     n9 --> n10
     n7 --> n11
     n1 --> n11
-    n12 --> n14
-    n14 --> n15
-    n19 --> n18
-    n20 --> n18
-    n21 --> n18
-    n22 --> n18
+    n12 --> n13
+    n17 --> n16
+    n18 --> n16
+    n19 --> n16
+    n20 --> n16
+    n17 --> n18
+    n18 --> n19
     n19 --> n20
-    n20 --> n21
+    n16 --> n21
+    n2 --> n22
     n21 --> n22
+    n6 --> n22
+    n7 --> n22
+    n8 --> n22
+    n9 --> n22
+    n10 --> n22
+    n11 --> n22
+    n16 --> n22
+    n3 --> n22
+    n4 --> n22
+    n5 --> n22
+    n12 --> n22
+    n13 --> n22
+    n14 --> n22
+    n15 --> n22
+    n2 --> n23
+    n3 --> n23
+    n4 --> n23
+    n5 --> n23
+    n6 --> n23
+    n7 --> n23
+    n8 --> n23
+    n9 --> n23
+    n10 --> n23
+    n11 --> n23
+    n12 --> n23
+    n13 --> n23
+    n14 --> n23
+    n15 --> n23
+    n16 --> n23
+    n17 --> n23
     n18 --> n23
-    n2 --> n24
-    n23 --> n24
-    n6 --> n24
-    n7 --> n24
-    n8 --> n24
-    n9 --> n24
-    n10 --> n24
-    n11 --> n24
-    n18 --> n24
-    n3 --> n24
-    n4 --> n24
-    n5 --> n24
-    n12 --> n24
-    n14 --> n24
-    n15 --> n24
-    n16 --> n24
-    n17 --> n24
-    n2 --> n25
-    n3 --> n25
-    n4 --> n25
-    n5 --> n25
-    n6 --> n25
-    n7 --> n25
-    n8 --> n25
-    n9 --> n25
-    n10 --> n25
-    n11 --> n25
-    n12 --> n25
-    n13 --> n25
-    n14 --> n25
-    n15 --> n25
-    n16 --> n25
-    n17 --> n25
-    n18 --> n25
-    n19 --> n25
-    n20 --> n25
-    n21 --> n25
-    n23 --> n25
-    n24 --> n25
-    n26 --> n25
+    n19 --> n23
+    n21 --> n23
+    n22 --> n23
+    n24 --> n23
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -954,9 +952,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 0 | 5 |
+| Class A | 1 | 6 |
 | Class B | 2 | 5 |
-| Class C | 2 | 12 |
+| Class C | 2 | 13 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -988,6 +986,4 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1056](https://github.com/bondo/tally/issues/1056): M2-79.1&#58; a queued write the live rules reject is resent once, dropped and told of
-- **PR to merge** [#1094](https://github.com/bondo/tally/issues/1094): M2-76.6&#58; list and item write shapes and the scan of every call site
-- **PR to merge** [#1105](https://github.com/bondo/tally/issues/1105): M1-261&#58; sweep pages with a trailing note; archive check for missing blocks
-- **task** M1-FU: waits on M1-143.1, M1-36.1, M1-39.5 +1
+- **task** M1-FU: waits on M1-143.1, M1-36.1, M1-39.5 +2
