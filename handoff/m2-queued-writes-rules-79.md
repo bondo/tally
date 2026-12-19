@@ -8,11 +8,11 @@ M2-79.2, the app part of M2-79 (V4 of docs/TESTING.md section 10): one plural me
 ## Done
 - Part 1 (M2-79.1) merged as #1056; origin/main merged in at 91d2836, so the diff is the app part only.
 - App: UpdateRechecks (core/domain), GateModule recheck, ChangesDropped snackbar (en/da plurals), SYNC-02.6 line.
-- 4 goldens `OpenListDropped_{en,da}_{light,dark}.png` are not pushed (guard: no `golden-update` label).
+- 6 goldens `OpenListDropped_*` (en/da light/dark, da light and en dark 200 %) are not pushed (no `golden-update` label).
 
 ## Next (in order)
 1. Review round 1 (with the second reviewer, area sync-merge); fix findings.
-2. After `golden-update`: run `OpenListScreenshotTest.dropped*` with `:app:recordRoborazziDebug`, commit the 4 PNGs, push.
+2. After `golden-update`: run `OpenListScreenshotTest.dropped*` with `:app:recordRoborazziDebug`, commit the 6 PNGs, push.
 3. Verifier nits not done: drop the default `rechecks` in OpenListViewModel's primary constructor; keep ListGone over ChangesDropped.
 4. Delete this file in the final commit.
 
