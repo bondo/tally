@@ -4533,8 +4533,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-49.2", "M2-49.3", "M2-49.4.1", "M2-49.4.2"]
+notes = "Split from M2-49 (size), then split again (572 counted lines in one PR, review round 1 of #1126): closes when M2-49.4.1 and M2-49.4.2 are both done. View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+
+[[task]]
+id = "M2-49.4.1"
+title = "TOTP enrol view model (wireframes 29 and 30)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-49.2", "M2-49.3"]
-notes = "Split from M2-49 (size). View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+notes = "Split from M2-49.4 (size). TotpEnrolViewModel for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), not offered for a Google account (AUTH-09.5), the enrollment refusal as a clear error state; TotpModule. Component tests over the fake; an Auth-emulator test of the paths it relies on. About 360 counted lines"
+
+[[task]]
+id = "M2-49.4.2"
+title = "TOTP turn-off view model (wireframe 29)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.4.1"]
+notes = "Split from M2-49.4 (size). TotpTurnOffViewModel: the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5). Start from 877a02e on m2/totp-viewmodels-49-4 (TotpTurnOffViewModel.kt and its test), add busy-state tests (a second tap asks nothing; the fake suspends on a CompletableDeferred) and an Auth-emulator test tagged M2-49.4.2. About 210 counted lines"
 
 [[task]]
 id = "M2-49.5"
