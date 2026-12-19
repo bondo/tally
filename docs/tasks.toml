@@ -5772,7 +5772,7 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 
 [[task]]
 id = "M1-262"
-title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags, comment and state edit in code; the agent keeps only the MCP calls and saves"
+title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags and comment in code (the state edit is M1-262.1); the agent keeps only the MCP calls and saves"
 milestone = "M1"
 status = "done"
 assignee = "implementer"
@@ -5790,7 +5790,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-262", "M1-264"]
-notes = "Split from M1-262 (PR size). After archive_session the sweep runs `session_sweep.py state --dir DIR --archived ID...`: for each archived id it runs `state_body.py archived --session ID --sweep-comment CID --issue N --repo R` (CID, issue and repo are what post saved in DIR/posted.json), prints `id | row posted | archived` with the model notes, and `id | row posted | not archived` for a posted id archive_session failed on (no state edit for it); an id with no posted row is refused before any edit; a state_body refusal is shown on its line and the exit is 1. Prompt step 5 and ORCHESTRATION 6.1 and 7.4 say the sweep drops the rows. Tooling env; tests first"
+notes = "Split from M1-262 (PR size). After archive_session the sweep runs `session_sweep.py state --dir DIR --archived ID...`: for each archived id it runs `state_body.py archived --session ID --sweep-comment CID --issue N --repo R` (post also saves DIR/posted.json with the comment id, issue and repo; it does not yet), prints `id | row posted | archived` with the model notes, and `id | row posted | not archived` for a posted id archive_session failed on (no state edit for it); an id with no posted row is refused before any edit; a state_body refusal is shown on its line and the exit is 1. Prompt step 5 and ORCHESTRATION 6.1 and 7.4 say the sweep drops the rows. Tooling env; tests first"
 
 # slot 3
 

@@ -276,6 +276,10 @@ def post_main(args, run):
     missing = [str(p) for p in replies.values() if not p.is_file()]
     if missing:
         raise SweepError("no saved get_session reply for: " + ", ".join(missing) + "; call get_session and save the reply unchanged first")
+    try:
+        repo = spec.get("repo") or repo_slug.resolve(owner="bondo")
+    except repo_slug.RepoSlugError as e:
+        raise SweepError(f"repo: {e}; give repo in the spec") from e
     lines, rows, rounds, notes, failures = [], [], [], {}, []
     for s in spec["sessions"]:
         sid = s["id"]
@@ -304,7 +308,6 @@ def post_main(args, run):
         return report
     path = out_dir / "comment.md"
     path.write_text(comment, encoding="utf-8")
-    repo = spec.get("repo") or repo_slug.resolve(owner="bondo")
     code, out, err = run(["gh", "api", f"repos/{repo}/issues/{spec['issue']}/comments", "-F", f"body=@{path}"])
     try:
         cid = json.loads(out)["id"] if code == 0 else None
