@@ -6377,6 +6377,17 @@ pr = 991
 notes = "Owner decision 7778294128 item 1 on #910 (TO1, over the cap): before any change of the orchestrator's model it delegates more of its read-heavy work. Three fresh read-only subagents, each returning one `PROPOSAL:` line (agents/prompts/ci-red-check.md, rules-check.md, section-lookup.md, in the style of session-sweep.md), profiles in agents/roles.yaml (Sonnet or Haiku, medium), the orchestrator prompt and card, and ORCHESTRATION 1, 7.3a and 7.4. (a) red CI, ours or not the PR's; (b) a worker's split proposal or a findings comment checked against the rules; (c) which ORCHESTRATION section governs a situation. The orchestrator still decides: merges, approval records, low-risk records and accident answers stay with it and the scripts. scripts/test_orch_delegation.py (verify.sh, CI) pins the prompts, roles and wiring, each pin with a negative case. Measure: the next orchestrators' handover-metrics and cost per hour against #152 and the 02:14Z pacing. Environment: tooling. Size: about 400 changed lines. Profile implementer-sonnet (tooling: high effort)"
 
 [[task]]
+id = "M1-265"
+title = "Tooling: scripts/spawn_msg.py recheck and fixround messages and a reviewer --profile (model and effort from labels and round)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861921972 item M1-265 on #1088, tooling env. `spawn_msg.py recheck --pr N` is the §8.3 block with the recheck-reviewer role line, focus since reviewed_through and the open findings; `fixround --pr N` lists the open ids above nit (deferred ids excluded) and the fix-commit rules (failing test first, verify, push, WORKER-RESULT with the commit range, handoff above 30 %). `--profile` for the reviewer and recheck: opus/high, max for the first reviewer of area:security-rules or area:sync-merge, sonnet/medium for recheck-reviewer, environment tooling when the PR changes a process path. Template blocks in docs/ORCHESTRATION.md §8. Tests first in scripts/test_spawn_msg.py (already in verify.sh and CI)"
+
+[[task]]
 id = "M2-105"
 title = "Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101)"
 milestone = "M2"
