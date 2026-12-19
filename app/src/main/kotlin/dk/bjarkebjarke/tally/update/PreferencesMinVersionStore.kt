@@ -1,30 +1,58 @@
 package dk.bjarkebjarke.tally.update
 
-import android.content.Context
-import androidx.core.content.edit
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 
-private const val FILE = "min_version"
-private const val KEY = "min_version_code"
+private val KEY = longPreferencesKey("min_version_code")
 
 /**
- * The last minimum read, in app-private preferences, so an offline start can use it (START-01). Reads and writes run
- * on [io]: the gate is collected on Main.
+ * The last minimum read, in an app-private Preferences [DataStore], so an offline start can use it (START-01). Reads
+ * and writes run on [io]: the gate is collected on Main. An unreadable file reads as no minimum, and a write that
+ * fails changes nothing: the gate reads the minimum online again at the next start.
  */
 class PreferencesMinVersionStore(
-    context: Context,
+    private val dataStore: DataStore<Preferences>,
     private val io: CoroutineDispatcher,
 ) : MinVersionStore {
-    private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-
-    override suspend fun last(): Long? = withContext(io) { if (prefs.contains(KEY)) prefs.getLong(KEY, 0L) else null }
+    override suspend fun last(): Long? =
+        withContext(io) {
+            try {
+                dataStore.data.first()[KEY]
+            } catch (ignored: IOException) {
+                null // justified: an unreadable file is the same as no minimum read yet
+            }
+        }
 
     override suspend fun save(minVersionCode: Long?) =
         withContext(io) {
-            prefs.edit {
-                if (minVersionCode == null) remove(KEY) else putLong(KEY, minVersionCode)
+            try {
+                dataStore.edit { if (minVersionCode == null) it.remove(KEY) else it[KEY] = minVersionCode }
+                Unit
+            } catch (ignored: IOException) {
+                // justified: a failed write leaves the old minimum, which only matters offline
             }
         }
 }
+
+/** The min-version DataStore over [file], for the app and its tests; a corrupt file is replaced by an empty one. */
+fun minVersionDataStore(
+    scope: CoroutineScope,
+    file: () -> File,
+): DataStore<Preferences> =
+    PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        scope = scope,
+        produceFile = file,
+    )

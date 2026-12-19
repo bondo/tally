@@ -63,7 +63,7 @@ you do not remember.
     low-risk `batch approval:` record, only the line `approve_facts.py --low-risk` prints when it passes on the head (owner-only paths only
     app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or `risk:high`; 7680868799), or for a Dependabot bump the 7412178313 item 2 note until the owner decides, else one approver session per wake for all
     READY owner-only PRs in the approver's scope (§1.1; owner decision 7368963250 item 2; a security-rules,
-    sync-merge or release PR keeps its own), else the owner's batch approval. Subscribe to PR activity only
+    sync-merge or release PR keeps its own), else, for the owner-retained list only, the owner's own batch approval. Subscribe to PR activity only
     when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every
     check-in (7457791636 item 1, narrowing 7289078829 item 1).
 12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`);

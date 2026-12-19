@@ -226,6 +226,8 @@ step docs-check-tests python3 -I scripts/test_docs_check.py
 step docs-check python3 -I scripts/docs_check.py
 step trace-tests python3 -I scripts/test_trace_check.py
 step trace python3 -I scripts/trace_check.py check
+step coverage-model-tests python3 -I scripts/test_coverage_model.py
+step coverage-model python3 -I scripts/coverage_model.py
 step design-tokens-tests python3 -I scripts/test_design_tokens.py
 step design-tokens python3 -I scripts/design_tokens.py
 step wireframes-safety-tests python3 -I scripts/test_wireframes_safety.py
@@ -240,6 +242,8 @@ step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
+step startup-measure-sets-tests python3 -I scripts/test_startup_measure_sets.py
+step startup-measure-prtt-tests python3 -I scripts/test_startup_measure_prtt.py
 step release-launch-tests python3 -I scripts/test_release_launch.py
 step release-smoke-tests python3 -I scripts/test_check_release_smoke.py
 step release-smoke python3 -I scripts/check_release_smoke.py
@@ -284,7 +288,7 @@ if [ "$FAST" = 0 ]; then
 else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
-step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
+step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
 # M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
 step_join prompt-rules-tests

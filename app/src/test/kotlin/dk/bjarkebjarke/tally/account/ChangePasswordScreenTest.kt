@@ -276,6 +276,22 @@ class ChangePasswordScreenTest {
     fun failedShowsItsLine() = assertError(ChangePasswordError.Failed, "Could not change the password. Try again.")
 
     @Test
+    @Config(qualifiers = "en")
+    fun expiredCodeShowsItsLine() =
+        assertError(
+            ChangePasswordError.SecondFactorExpired,
+            "Two-step verification was not finished, so your password was not changed. Try again.",
+        )
+
+    @Test
+    @Config(qualifiers = "da")
+    fun expiredCodeInDanish() =
+        assertError(
+            ChangePasswordError.SecondFactorExpired,
+            "Totrinsbekræftelsen blev ikke afsluttet, så din adgangskode blev ikke ændret. Prøv igen.",
+        )
+
+    @Test
     @Config(qualifiers = "da")
     fun failedInDanish() = assertError(ChangePasswordError.Failed, "Kunne ikke ændre adgangskoden. Prøv igen.")
 

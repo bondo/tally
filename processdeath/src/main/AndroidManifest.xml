@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M2-64: the process-death test module (never shipped). Its own process talks plain HTTP to the Firebase emulator suite at
+     10.0.2.2 alone (targetSdk 37 blocks cleartext by default); scripts/check_build_guards.py accepts that in this file's
+     network security config only. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The module's own process seeds and reads the Auth emulator over the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Package visibility (API 30+): the tests start the app and read its process through the launcher intent. -->
+    <queries>
+        <package android:name="dk.bjarkebjarke.tally" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:networkSecurityConfig="@xml/processdeath_network_security_config" />
+
+</manifest>

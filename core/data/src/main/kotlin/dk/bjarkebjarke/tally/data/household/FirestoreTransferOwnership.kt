@@ -5,6 +5,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.domain.household.transferRefusal
@@ -61,9 +63,9 @@ internal class FirestoreTransferOwnership(
         started {
             db
                 .batch()
-                .update(db.document("$HOUSEHOLDS/$householdId"), OWNER_UID, newOwner)
-                .update(db.document(memberPath(householdId, uid)), "role", "member")
-                .update(db.document(memberPath(householdId, newOwner)), "role", "owner")
+                .update(db.document("$HOUSEHOLDS/$householdId"), HouseholdPayloads.ownerUid(newOwner).toFirestore())
+                .update(db.document(memberPath(householdId, uid)), HouseholdPayloads.role("member").toFirestore())
+                .update(db.document(memberPath(householdId, newOwner)), HouseholdPayloads.role("owner").toFirestore())
                 .commit()
         }.await()
         return Transfer.Transferred

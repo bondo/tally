@@ -46,6 +46,12 @@ dependencies {
     api(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
 
+    // M2-76: JVM tests of the write shapes (src/test).
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotest.assertions)
+    testRuntimeOnly(libs.junit.platform.launcher)
+
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(project(":core:testing-android"))

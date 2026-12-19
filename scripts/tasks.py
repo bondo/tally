@@ -61,7 +61,8 @@ SEVERITIES = ("blocker", "major", "minor", "nit")
 PROTECTED_AREAS = ("security-rules", "sync-merge", "release")  # deferred only with the owner-ok label (owner decision 7325527346)
 BURN_DOWN = "FU"
 REQUIRED = ("id", "title", "milestone", "status", "assignee", "risk", "depends_on")
-OPTIONAL = ("issue", "pr", "notes")
+OPTIONAL = ("issue", "pr", "notes", "risk_class")
+RISK_CLASSES = ("A", "B", "C")
 MILESTONE_DEP = "milestone:"
 MILESTONE_FIELDS = ("id", "title", "purpose")
 MAX_MILESTONE_TITLE = 40
@@ -91,6 +92,7 @@ class Task:
     issue: int | None = None
     pr: int | None = None
     notes: str = ""
+    risk_class: str | None = None
 
 
 @dataclass
@@ -154,6 +156,7 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             id=raw["id"], title=raw["title"], milestone=raw["milestone"], status=raw["status"],
             assignee=raw["assignee"], risk=raw["risk"], depends_on=raw["depends_on"], index=i,
             issue=raw.get("issue"), pr=raw.get("pr"), notes=raw.get("notes", ""),
+            risk_class=raw.get("risk_class"),
         )
         if not isinstance(t.id, str) or not re.fullmatch(rf"[A-Za-z0-9.]+-({AGENT_ID}|O\d+|FU)", t.id):
             errors.append(f"{where}: id must look like M1-03 (agent), M1-03.1 (derived), M1-O2 (owner) or M1-FU (burn-down)")
@@ -170,6 +173,15 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             errors.append(f"{where}: assignee must be one of {ASSIGNEES}")
         if t.risk not in RISKS:
             errors.append(f"{where}: risk must be one of {RISKS}")
+        if t.risk_class is not None:
+            if not isinstance(t.risk_class, str) or t.risk_class not in RISK_CLASSES:
+                errors.append(f"{where}: risk_class must be one of {RISK_CLASSES}")
+            elif t.assignee != "implementer":
+                errors.append(f"{where}: risk_class is allowed only on implementer rows")
+            elif (t.risk_class == "A") != (t.risk == "high"):
+                errors.append(f"{where}: class A is exactly risk high (risk_class {t.risk_class}, risk {t.risk})")
+        elif t.assignee == "implementer" and t.status in UNFINISHED:
+            errors.append(f"{where}: risk_class is required on open implementer rows (todo or parked; docs/TESTING.md section 3)")
         owner_id = isinstance(t.id, str) and re.search(r"-O\d+$", t.id) is not None
         if owner_id != (t.assignee == "owner"):
             errors.append(f"{where}: owner tasks (and only they) use ids like {t.milestone}-O1")
@@ -439,6 +451,29 @@ def find_cycle(graph: Graph) -> list[str] | None:
             if found:
                 return found
     return None
+
+
+def chain_lengths(graph: Graph) -> dict[str, int]:
+    """M1-259: per task, the length (in tasks) of the longest path of not-done (todo or parked, any state but done or dropped) tasks
+    that transitively depend on it; 0 when none. A dependency cycle raises TaskFileError naming its ids."""
+    cycle = find_cycle(graph)
+    if cycle:
+        raise TaskFileError([f"dependency cycle: {' -> '.join(cycle)}"])
+    open_ids = {t.id for t in graph.tasks if t.status not in ("done", "dropped")}
+    dependants: dict[str, list[str]] = {t.id: [] for t in graph.tasks}
+    for t in graph.tasks:
+        if t.id in open_ids:
+            for d in edges(graph, t):
+                if d in dependants:
+                    dependants[d].append(t.id)
+    memo: dict[str, int] = {}
+
+    def depth(tid: str) -> int:  # the graph is acyclic, so this ends; the longest chain is far below the recursion limit
+        if tid not in memo:
+            memo[tid] = max((1 + depth(n) for n in dependants[tid]), default=0)
+        return memo[tid]
+
+    return {t.id: depth(t.id) for t in graph.tasks}
 
 
 def load_github(issues: list[dict[str, Any]] | None, prs: list[dict[str, Any]] | None) -> tuple[dict[int, str], dict[str, str], set[int], dict[str, set[str]]]:
@@ -936,10 +971,17 @@ def main(argv: list[str] | None = None) -> int:
         if a.command == "ready":
             rows = order_batches(rows, fus)
     notes = followup_notes(graph, fus)
+    chains: dict[str, int] = {}
+    if a.command == "ready":
+        try:
+            chains = chain_lengths(graph)
+        except TaskFileError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
     if a.json:
         print(json.dumps([{
             "id": t.id, "title": t.title, "milestone": t.milestone, "assignee": t.assignee, "risk": t.risk,
-            "issue": t.issue, "pr": t.pr, **derived[t.id],
+            "issue": t.issue, "pr": t.pr, "risk_class": t.risk_class, **derived[t.id], **({"chain": chains[t.id]} if chains else {}),
         } for t in rows], indent=2))
         return 0
     for t in rows:
@@ -947,6 +989,8 @@ def main(argv: list[str] | None = None) -> int:
         line = f"{t.id:<9} {t.assignee:<11} {t.risk:<6} "
         if a.command == "status":
             line += f"{d['state']:<10} "
+        if chains:
+            line += f"chain={chains[t.id]:<3} "
         line += t.title
         if a.command == "status" and d["unmet"] and d["state"] in ("blocked", "claimed"):
             line += f"  [waits on {', '.join(d['unmet'])}]"

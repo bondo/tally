@@ -1,9 +1,12 @@
 """Checks that the Auth and Firestore emulators sit behind the `ui` job (M1-02, #254).
 
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
-  * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app` and `:core:data` connected tests inside
+  * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app`, `:core:data` and `:processdeath` (M2-64)
+    connected tests inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`. Any other key, step, flag, `if`, `needs` or fallback fails,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
+  * M2-64: the :processdeath test module (a self-instrumenting com.android.test module on the benchmark build) is included in settings, runs in
+    the same emulators:exec and is compiled by verify.sh,
   * :core:data has :core:testing and the JUnit Platform on its unit tests (#217 item 3): it applies tally.android.library, whose
     shared settings (build-logic Conventions.kt) add both to every module; checkTestSettings checks the result. And a smoke test.
 Run: python3 -I scripts/check_ui_emulators.py  (exit 1 and one line per problem).
@@ -58,7 +61,9 @@ EXPECTED_UI = {
                 "target": "google_apis",
                 "script": "cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "
                 '"cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest '
-                "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs ; false)\"",
+                ":processdeath:connectedBenchmarkAndroidTest "
+                "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs "
+                'processdeath/build/outputs ; false)"',
             },
         },
         {
@@ -67,7 +72,7 @@ EXPECTED_UI = {
             "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
             "with": {
                 "name": "connected-test-reports",
-                "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\n",
+                "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\nprocessdeath/build/reports/androidTests\n",
                 "if-no-files-found": "ignore",
                 "retention-days": 14,
             },
@@ -76,6 +81,16 @@ EXPECTED_UI = {
 }
 UI_PROBLEM = "ci.yml jobs.ui (parsed) is not equal to EXPECTED_UI in check_ui_emulators.py"
 DATA_COMPILE = ":core:data:assembleDebugAndroidTest"
+# M2-64: the process-death test module (F13) runs in the same emulators:exec and is compiled by verify.sh's build step.
+PD_COMPILE = ":processdeath:assembleBenchmark"
+PD_BUILD = "processdeath/build.gradle.kts"
+PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/CreateAccountSurvivalTest.kt"
+MODULE_INCLUDE_PROBLEM = 'settings.gradle.kts must include(":processdeath"), the module that kills the app\'s process (M2-64)'
+MODULE_BUILD_PROBLEM = (
+    "processdeath/build.gradle.kts must apply alias(libs.plugins.tally.android.test), target :app (targetProjectPath), set "
+    'experimentalProperties["android.experimental.self-instrumenting"] = true and create the "benchmark" build type (M2-64)'
+)
+MODULE_TEST_PROBLEM = "processdeath has no @Test that kills the app's process (killProcess) in CreateAccountSurvivalTest (M2-64)"
 PLUGIN = "build-logic/src/main/kotlin/Conventions.kt"
 CONVENTION_PROBLEM = ":core:data must apply alias(libs.plugins.tally.android.library), which gives its unit tests :core:testing (#217 item 3)"
 JUNIT_PROBLEM = (
@@ -84,27 +99,27 @@ JUNIT_PROBLEM = (
 CLASSPATH_PROBLEM = 'Conventions.kt must add :core:testing to every module\'s testImplementation (TEST_SUPPORT = ":core:testing"; #217 item 3)'
 
 
-def _active_lines(text):
+def _active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def _job(ci, job):
+def _job(ci: str, job: str) -> str:
     """One job of ci.yml: its text, or an empty string."""
     m = re.search(rf"^  {job}:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", ci, re.S | re.M)
     return m.group(1) if m else ""
 
 
-def _steps(job_text):
+def _steps(job_text: str) -> list[str]:
     return re.split(r"(?m)^      - ", job_text)[1:]
 
 
-def _constant(text, name):
+def _constant(text: str, name: str) -> str | None:
     m = re.search(rf"const val {name} = (\"[^\"]*\"|\d+)", text)
     return m.group(1).strip('"') if m else None
 
 
-def firebase_problems(root):
-    problems = []
+def firebase_problems(root: Path) -> list[str]:
+    problems: list[str] = []
     config = json.loads((root / "firebase/firebase.json").read_text()).get("emulators", {})
     helper = (root / HELPER).read_text()
     for emulator, constant in (("auth", "AUTH_PORT"), ("firestore", "FIRESTORE_PORT")):
@@ -120,16 +135,18 @@ def firebase_problems(root):
     return problems
 
 
-def ui_problems(root):
+def ui_problems(root: Path) -> list[str]:
     jobs = (yaml.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}).get("jobs") or {}
     return [] if jobs.get("ui") == EXPECTED_UI else [UI_PROBLEM]
 
 
-def wiring_problems(root):
+def wiring_problems(root: Path) -> list[str]:
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     problems = [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
     if not any(ln.startswith("step build ") and DATA_COMPILE in ln.split() for ln in verify):
         problems.append(f"verify.sh build step does not compile {DATA_COMPILE}")
+    if not any(ln.startswith("step build ") and PD_COMPILE in ln.split() for ln in verify):
+        problems.append(f"verify.sh build step does not compile {PD_COMPILE}")
     tasks = _steps(_job((root / ".github/workflows/ci.yml").read_text(), "tasks"))
     for cmd in (TESTS_CMD, CHECK_CMD):
         if not any(ln.removeprefix("- ") == f"run: {cmd}" for s in tasks for ln in _active_lines(s)):
@@ -137,8 +154,8 @@ def wiring_problems(root):
     return problems
 
 
-def data_module_problems(root):
-    problems = []
+def data_module_problems(root: Path) -> list[str]:
+    problems: list[str] = []
     build = (root / "core/data/build.gradle.kts").read_text()
     plugin = (root / PLUGIN).read_text()
     if not re.search(r"(?m)^\s*alias\(libs\.plugins\.tally\.android\.library\)\s*$", build):
@@ -154,12 +171,31 @@ def data_module_problems(root):
     return problems
 
 
-def problems(root=ROOT):
+def process_death_module_problems(root: Path) -> list[str]:
+    problems: list[str] = []
+    if ":processdeath" not in re.findall(r'"(:[^"]+)"', (root / "settings.gradle.kts").read_text()):
+        problems.append(MODULE_INCLUDE_PROBLEM)
+    build = _active_lines((root / PD_BUILD).read_text())
+    wanted = (
+        "alias(libs.plugins.tally.android.test)",
+        'targetProjectPath = ":app"',
+        'experimentalProperties["android.experimental.self-instrumenting"] = true',
+        'create("benchmark") {',
+    )
+    if not all(w in build for w in wanted):
+        problems.append(MODULE_BUILD_PROBLEM)
+    test = _active_lines((root / PD_TEST).read_text()) if (root / PD_TEST).is_file() else []
+    if "@Test" not in test or not any("app.killProcess(" in ln for ln in test):
+        problems.append(MODULE_TEST_PROBLEM)
+    return problems
+
+
+def problems(root: str | Path = ROOT) -> list[str]:
     root = Path(root)
-    return firebase_problems(root) + ui_problems(root) + wiring_problems(root) + data_module_problems(root)
+    return firebase_problems(root) + ui_problems(root) + wiring_problems(root) + data_module_problems(root) + process_death_module_problems(root)
 
 
-def main(root=ROOT):
+def main(root: str | Path = ROOT) -> int:
     found = problems(root)
     for p in found:
         print(f"check_ui_emulators: {p}")
