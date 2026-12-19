@@ -5347,11 +5347,11 @@ class FuProcessText402Tests(unittest.TestCase):
             "usage is below 90 %; docs/decisions.md pc1), not a fixed 10: it paces spend to the weekly limit, besides "
             "serving pipeline flow."),
         (ORCH, "reviewers, approvers and the orchestrator hold no slot (pc3)."),
-        (ORCH, "§7.7.4 resumes only while `usage:` is `paused until …`; when it is not paused, the reminder is the §7.7.1 "
-            "post-reset wake: run the normal wake steps instead"),
+        (ORCH, "when `usage:` is not `paused until …`, the reminder is the §7.7.1 post-reset wake: run the normal wake steps "
+            "instead of §7.7.4. while paused, §7.7.4 does nothing if the newest `paused` comment already has a `resumed` after it"),
         (CARD, "(the §7.7.2 reminder when paused, an ordinary wake when not;"),
-        (ORCHP, "§7.7.4 resumes only while `usage:` is `paused until …`; when not paused the reminder is the §7.7.1 "
-            "post-reset wake: run the normal wake steps instead."),
+        (ORCHP, "when `usage:` is not `paused until …` the reminder is the §7.7.1 post-reset wake: run the normal wake steps "
+            "instead. while paused it does nothing if the newest `paused` comment already has a `resumed` after it"),
         (PLAN, "every path in `protected` of `scripts/hooks/pretooluse_guard.py` (listed in `docs/orchestration.md` §7.1)"),
         (ORCH, "the daily pacing run is recreated by a successor at handover (§5.2 step 3)."),
         (ORCH, "* **concurrency:** the worker cap is a spend control: the orchestrator sets it from the daily pacing run "
@@ -5422,6 +5422,8 @@ class FuProcessText402Tests(unittest.TestCase):
         (STATE, "\"purpose\": \"check-in (§1.1 cadence)\""),
     )
     STALE = (
+        (ORCH, "(an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn. §7.7.4 resumes only while"),
+        (ORCHP, "a successor recreates it at handover. §7.7.4 resumes only while"),
         (ORCH, "and fix rounds start without a free slot"),
         (ORCH, "approvers, merges and the orchestrator hold no slot"),
         (CARD, "reviewers, approvers and merges hold no slot"),
