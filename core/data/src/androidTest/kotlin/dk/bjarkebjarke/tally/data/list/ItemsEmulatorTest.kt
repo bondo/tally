@@ -147,6 +147,7 @@ class ItemsEmulatorTest {
             .waitForPendingWrites()
             .await()
 
+    // trace: M2-76
     @Test
     fun anAddIsACountedCreateWithItsYearsAndTheOpenListShowsIt() =
         withOpen { listId, shown ->
@@ -362,6 +363,7 @@ class ItemsEmulatorTest {
             } as OpenList.Open
         ).items.single()
 
+    // trace: M2-76
     @Test
     fun aSaveUpdatesOnlyTheChangedFieldsAndSendsTheFlipAsACountedBatchOfItsOwn() =
         withOpen { listId, shown ->
