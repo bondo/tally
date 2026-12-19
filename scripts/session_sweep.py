@@ -12,10 +12,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py plan SPEC_JSON       Mode: archive (M1-262): the ids to fetch with get_session, one per line, from the orchestrator's spec
   session_sweep.py post SPEC_JSON --dir DIR [--dry-run]
                                         session-row and round rows from the replies saved as DIR/<id>.json, the check, one comment on
-                                        the state issue; prints the skipped lines, `comment ID` and one `archive ID` line per row
-  session_sweep.py state --dir DIR --archived ID...
-                                        after archive_session: drops each archived session's state row (state_body.py archived), prints
-                                        the report lines
+                                        the state issue; prints the skipped lines, `comment ID`, one `archive ID` line per row, then `ID | model note: ...` lines
 A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
 A file that is not valid JSON or has not the expected shape is an error naming it: exit 1, nothing printed.
 """
@@ -180,7 +177,7 @@ def check_archive_main(args):
     return ""
 
 
-# Mode: archive (M1-262). The orchestrator's spec is JSON; every flag, row, comment and state edit below is built from it and from the
+# Mode: archive (M1-262). The orchestrator's spec is JSON; every flag, row and comment below is built from it and from the
 # saved replies, so the agent only makes the MCP calls and saves.
 REQUIRED = ("date", "batch", "role", "result")
 OPTIONAL = ("pr", "tasks", "env", "effort", "handoffs", "verify_fails", "ci_red_runs", "post_cap_commits", "owner_interventions",
@@ -325,48 +322,13 @@ def post_main(args, run):
         cid = None
     if not isinstance(cid, int):
         raise SweepError(f"the comment was not posted ({message(err or out)}); archive nothing")
-    posted = {"comment": cid, "issue": spec["issue"], "repo": repo, "sessions": [sid for sid, _ in rows], "notes": notes}
-    write_all(out_dir / "posted.json", json.dumps(posted))
-    return report + f"comment {cid}\n" + "".join(f"archive {sid}\n" for sid, _ in rows)
-
-
-def state_main(args, run):
-    ap = argparse.ArgumentParser(prog="session_sweep.py state", add_help=False)
-    ap.add_argument("--dir", required=True)
-    ap.add_argument("--archived", nargs="*", default=[])
-    try:
-        a = ap.parse_args(args)
-    except SystemExit:
-        raise SweepError("state: usage: state --dir DIR --archived ID...") from None
-    path = Path(a.dir) / "posted.json"
-    try:
-        posted = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise SweepError(f"{path}: no posted comment to work from ({e}); run post first") from e
-    unknown = [sid for sid in a.archived if sid not in posted["sessions"]]
-    if unknown:
-        raise SweepError(f"{', '.join(unknown)}: no row in comment {posted['comment']}; only {', '.join(posted['sessions'])} may be archived")
-    lines, failed = [], False
-    for sid in posted["sessions"]:
-        line = f"{sid} | row posted | " + ("archived" if sid in a.archived else "not archived")
-        if sid in a.archived:
-            code, _, err = run(script("state_body.py", "archived", "--session", sid, "--sweep-comment", str(posted["comment"]),
-                                      "--issue", str(posted["issue"]), "--repo", posted["repo"]))
-            if code != 0:
-                failed = True
-                line += f" | state: {message(err)}"
-        notes = posted["notes"].get(sid, [])
-        lines.append(line + "".join(f" | model note: {n}" for n in notes))
-    text = "".join(f"{line}\n" for line in lines) + f"comment {posted['comment']}\n"
-    if failed:
-        sys.stdout.write(text)
-        raise SweepError("a state edit failed: the rows above name it; the session is archived, fix its row with state_body.py")
-    return text
+    return (report + f"comment {cid}\n" + "".join(f"archive {sid}\n" for sid, _ in rows)
+            + "".join(f"{sid} | model note: {n}\n" for sid, found in notes.items() for n in found))
 
 
 def main(argv, run=run_cmd):
     commands = {"ids": ids_main, "lines": lines_main, "check-archive": check_archive_main, "plan": plan_main,
-                "post": lambda a: post_main(a, run), "state": lambda a: state_main(a, run)}
+                "post": lambda a: post_main(a, run)}
     if not argv or argv[0] not in commands:
         print(__doc__, file=sys.stderr)
         return 2

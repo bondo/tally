@@ -77,13 +77,12 @@ class PromptTests(unittest.TestCase):
         self.assertRegex(archive, r"(?i)archive only the ids")
         self.assertRegex(archive, r"(?i)no row, no archive")
 
-    def test_262_archive_mode_is_three_script_runs_around_the_mcp_calls(self):
+    def test_262_archive_mode_is_two_script_runs_around_the_mcp_calls(self):
         archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
-        plan, post, arch, state = (archive.index(x) for x in ("session_sweep.py plan", "session_sweep.py post", "`archive_session`", "session_sweep.py state"))
+        plan, post, arch = (archive.index(x) for x in ("session_sweep.py plan", "session_sweep.py post", "`archive_session`"))
         self.assertLess(plan, archive.index("get_session"))
         self.assertLess(archive.index("get_session"), post)
         self.assertLess(post, arch)
-        self.assertLess(arch, state)
         self.assertRegex(archive, r"(?i)never type, edit or retype a row, flag or number")
         for by_hand in ("gh api", "session-row <file>", "--pr N --batch B", "check-archive"):
             with self.subTest(by_hand=by_hand):
@@ -136,7 +135,7 @@ class ReviewRound1Tests(unittest.TestCase):
 
     def test_r1_04_the_model_note_of_session_row_reaches_the_orchestrator(self):
         archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
-        self.assertRegex(archive, r"`\| model note: \.\.\.`.{0,120}session-row|model note: \.\.\.` when `session-row` printed one")
+        self.assertRegex(archive, r"`id \| model note: \.\.\.` lines.{0,700}§6\.3 incident row")
         doc = read("docs/ORCHESTRATION.md")
         for start, end in (("### 6.1 ", "### 6.2"), ("### 7.4 ", "### 7.5")):
             with self.subTest(section=start):
