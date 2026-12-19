@@ -250,12 +250,8 @@ def plan_main(args):
 
 
 def row_flags(s):
-    flags = []
-    for key in (*REQUIRED, *OPTIONAL):
-        if key in s:
-            value = s[key]
-            flags += [f"--{key.replace('_', '-')}", " ".join(map(str, value)) if isinstance(value, list) else str(value)]
-    return flags
+    text = {k: " ".join(map(str, v)) if isinstance(v, list) else str(v) for k, v in s.items()}
+    return [x for k in (*REQUIRED, *OPTIONAL) if k in s for x in (f"--{k.replace('_', '-')}", text[k])]
 
 
 def post_main(args, run):
