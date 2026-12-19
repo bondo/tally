@@ -72,10 +72,6 @@ class Case(unittest.TestCase):
         path.write_text(raw if raw is not None else json.dumps(obj), encoding="utf-8")
         return str(path)
 
-    def save_replies(self, *ids, **buckets):
-        for sid in ids:
-            self.put(f"{sid}.json", reply(sid, buckets.get(sid, "completed")))
-
     def go(self, argv, run=None):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
@@ -85,8 +81,18 @@ class Case(unittest.TestCase):
     def plan(self, s=None, raw=None):
         return self.go(["plan", self.put("spec.json", s, raw)])
 
-    def post(self, s, run, *extra):
-        return self.go(["post", self.put("spec.json", s), "--dir", str(self.dir), *extra], run)
+    def post(self, *sessions, run=None, working=(), missing=(), repo=True):
+        """Saves a reply for each session (not those in `missing`; a `working` one has that bucket) and runs post on a spec of them."""
+        for s in sessions:
+            if s["id"] not in missing:
+                self.put(f"{s['id']}.json", reply(s["id"], "working" if s["id"] in working else "completed"))
+        self.fake, s = run or Fake(), spec(*sessions)
+        if not repo:
+            del s["repo"]
+        return self.go(["post", self.put("spec.json", s), "--dir", str(self.dir)], self.fake)
+
+    def gh_calls(self):
+        return [c for c in self.fake.calls if c[0] == "gh"]
 
 
 class PlanTests(Case):
@@ -131,121 +137,90 @@ class PlanTests(Case):
 
 class PostTests(Case):
     def test_one_comment_holds_every_block_and_the_report_lists_what_to_archive(self):
-        self.save_replies("session_a", "session_r")
-        fake = Fake()
-        code, out, err = self.post(spec(sess("session_a"), sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2)), fake)
+        code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2))
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), ["comment 900", "archive session_a", "archive session_r"])
-        gh = [c for c in fake.calls if c[0] == "gh"]
-        self.assertEqual(len(gh), 1)
-        self.assertEqual(gh[0][:3], ["gh", "api", f"repos/{REPO}/issues/15/comments"])
-        self.assertEqual((fake.body.count("# metrics:session"), fake.body.count("# metrics:round")), (2, 1))
+        self.assertEqual(len(self.gh_calls()), 1)
+        self.assertEqual(self.gh_calls()[0][:3], ["gh", "api", f"repos/{REPO}/issues/15/comments"])
+        self.assertEqual((self.fake.body.count("# metrics:session"), self.fake.body.count("# metrics:round")), (2, 1))
 
     def test_the_flags_come_from_the_spec_and_a_round_asks_round_rows_for_that_round_only(self):
-        self.save_replies("session_r")
-        fake = Fake()
-        s = sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2, tasks=["M1-9", "M1-10"], env="tooling", handoffs=1,
-                 context_pct_handover=41.5)
-        self.post(spec(s), fake)
-        row = next(c for c in fake.calls if len(c) > 3 and c[3] == "session-row")
+        self.post(sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2, tasks=["M1-9", "M1-10"], env="tooling", handoffs=1,
+                       context_pct_handover=41.5))
+        row = next(c for c in self.fake.calls if len(c) > 3 and c[3] == "session-row")
         self.assertEqual(row[4], str(self.dir / "session_r.json"))
         flags = " ".join(row[5:])
         for part in ("--date 2026-12-19", "--batch M1-9", "--role reviewer", "--result done", "--pr 7", "--tasks M1-9 M1-10",
                      "--env tooling", "--handoffs 1", "--context-pct-handover 41.5"):
             self.assertIn(part, flags)
         self.assertNotIn("--round", flags)
-        rounds = [c for c in fake.calls if c[2:3] and c[2].endswith("round_rows.py")]
+        rounds = [c for c in self.fake.calls if c[2:3] and c[2].endswith("round_rows.py")]
         self.assertEqual([c[3:] for c in rounds], [["--pr", "7", "--batch", "M1-9", "--round", "2"]])
 
     def test_a_working_session_is_skipped_with_no_row_no_round_and_no_archive(self):
-        self.save_replies("session_a", "session_w", session_w="working")
-        fake = Fake()
-        code, out, _ = self.post(spec(sess("session_a"), sess("session_w", role="reviewer", pr="7", round=1)), fake)
+        code, out, _ = self.post(sess("session_a"), sess("session_w", role="reviewer", pr="7", round=1), working=("session_w",))
         self.assertEqual(code, 0)
         self.assertIn("session_w | skipped: working", out)
         self.assertNotIn("archive session_w", out)
-        self.assertEqual((fake.body.count("# metrics:session"), fake.body.count("# metrics:round")), (1, 0))
+        self.assertEqual((self.fake.body.count("# metrics:session"), self.fake.body.count("# metrics:round")), (1, 0))
 
     def test_a_session_row_failure_skips_that_session_with_the_message(self):
-        self.save_replies("session_a", "session_b")
-        fake = Fake(row_fail={"session_b": "no turns"})
-        code, out, _ = self.post(spec(sess("session_a"), sess("session_b")), fake)
+        code, out, _ = self.post(sess("session_a"), sess("session_b"), run=Fake(row_fail={"session_b": "no turns"}))
         self.assertEqual(code, 0)
         self.assertIn("session_b | skipped: no turns", out)
         self.assertNotIn("archive session_b", out)
-        self.assertEqual(fake.body.count("# metrics:session"), 1)
+        self.assertEqual(self.fake.body.count("# metrics:session"), 1)
 
     def test_a_round_rows_failure_posts_nothing_and_names_the_session(self):
-        self.save_replies("session_a", "session_r")
-        fake = Fake(round_fail={"7": "no findings block"})
-        code, out, err = self.post(spec(sess("session_a"), sess("session_r", role="reviewer", pr="7", round=1)), fake)
+        code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", round=1),
+                                   run=Fake(round_fail={"7": "no findings block"}))
         self.assertEqual((code, out), (1, ""))
         self.assertIn("session_r | round rows: no findings block", err)
         self.assertIn("do not post", err)
-        self.assertFalse([c for c in fake.calls if c[0] == "gh"])
+        self.assertFalse(self.gh_calls())
 
     def test_a_model_note_is_printed_on_its_own_line_after_the_comment(self):
-        self.save_replies("session_a", "session_b")
-        _, out, _ = self.post(spec(sess("session_a"), sess("session_b")), Fake(notes={"session_a": "served by opus"}))
+        _, out, _ = self.post(sess("session_a"), sess("session_b"), run=Fake(notes={"session_a": "served by opus"}))
         self.assertEqual(out.splitlines(), ["comment 900", "archive session_a", "archive session_b", "session_a | model note: served by opus"])
 
     def test_a_missing_saved_reply_is_refused_before_any_command_runs(self):
-        self.save_replies("session_a")
-        fake = Fake()
-        code, out, err = self.post(spec(sess("session_a"), sess("session_b")), fake)
-        self.assertEqual((code, out, fake.calls), (1, "", []))
+        code, out, err = self.post(sess("session_a"), sess("session_b"), missing=("session_b",))
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
         self.assertIn(str(self.dir / "session_b.json"), err)
 
     def test_a_failed_post_archives_nothing(self):
-        self.save_replies("session_a")
-        code, out, err = self.post(spec(sess("session_a")), Fake(gh_fail=True))
+        code, out, err = self.post(sess("session_a"), run=Fake(gh_fail=True))
         self.assertEqual((code, out), (1, ""))
         self.assertIn("HTTP 502", err)
         self.assertIn("archive nothing", err)
 
     def test_when_every_session_is_skipped_nothing_is_posted(self):
-        self.save_replies("session_w", session_w="working")
-        fake = Fake()
-        code, out, _ = self.post(spec(sess("session_w")), fake)
+        code, out, _ = self.post(sess("session_w"), working=("session_w",))
         self.assertEqual(code, 0)
         self.assertIn("session_w | skipped: working", out)
         self.assertNotIn("comment", out)
-        self.assertFalse([c for c in fake.calls if c[0] == "gh"])
+        self.assertFalse(self.gh_calls())
 
     def test_without_repo_in_the_spec_it_posts_to_this_checkouts_slug(self):
-        self.save_replies("session_a")
-        s = spec(sess("session_a"))
-        del s["repo"]
-        fake = Fake()
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO}):
-            self.assertEqual(self.post(s, fake)[0], 0)
-        self.assertIn(f"repos/{REPO}/issues/15/comments", [c for c in fake.calls if c[0] == "gh"][0])
+            self.assertEqual(self.post(sess("session_a"), repo=False)[0], 0)
+        self.assertIn(f"repos/{REPO}/issues/15/comments", self.gh_calls()[0])
 
     def test_another_owners_repo_is_a_message_before_any_command_runs(self):
-        self.save_replies("session_a")
-        s = spec(sess("session_a"))
-        del s["repo"]
-        fake = Fake()
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
-            code, out, err = self.post(s, fake)
-        self.assertEqual((code, out, fake.calls), (1, "", []))
+            code, out, err = self.post(sess("session_a"), repo=False)
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
         self.assertIn("someone/else", err)
         self.assertIn("give repo in the spec", err)
         self.assertNotIn("Traceback", err)
 
     def test_the_real_session_row_runs_on_the_saved_reply_unchanged(self):
-        body = {"id": "session_real", "status_bucket": "SESSION_STATUS_BUCKET_COMPLETED", "configured_model": "sonnet",
-                "session_context": {"effort_level": "medium"},
-                "external_metadata": {"last_served_model": "claude-sonnet-5-5",
-                                      "usage": {"cost_usd": 1.5, "input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 0,
-                                                "cache_write_tokens": 0}}}
-        self.put("session_real.json", body)
+        usage = {"cost_usd": 1.5, "input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 0, "cache_write_tokens": 0}
+        self.put("session_real.json", {**reply("session_real"), "configured_model": "sonnet", "session_context": {"effort_level": "medium"},
+                                       "external_metadata": {"last_served_model": "claude-sonnet-5-5", "usage": usage}})
         fake = Fake()
-
-        def run(argv):
-            return fake(argv) if argv[0] == "gh" else ss.run_cmd(argv)
-
-        code, out, err = self.post(spec(sess("session_real")), run)
+        code, out, err = self.post(sess("session_real"), run=lambda argv: fake(argv) if argv[0] == "gh" else ss.run_cmd(argv),
+                                   missing=("session_real",))
         self.assertEqual((code, err), (0, ""))
         self.assertIn("2026-12-19,M1-1,,,implementer,session_real,claude-sonnet-5-5,medium,,done,1.5,10,20,0,0", fake.body)
 
