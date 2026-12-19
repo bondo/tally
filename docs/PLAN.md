@@ -699,6 +699,8 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 * Approve the privacy text (OQ-30) before anyone else installs the app.
 * Done (#260 item 4): the repository is public (M0-O3), the CODEOWNERS handle is confirmed (M0-O4), branch protection
   is on (M0-O6), and the collaborator setup with labels, 2FA and the live test is finished (M0.5-O3..O5).
+* Done or dropped (#258): the secret scanning options need GitHub Advanced Security and were dropped (M1-O8, 7106703649); CodeQL default
+  setup is off since the advanced workflow of M1-73 merged (M1-O9); the repo rename was asked again before M1-O1 and is done (M1-O10).
 * Deferred decisions (2026-11-17): the web account-deletion page (before the first external tester) and the Play
   account type and the 12-tester closed test (when Play release is planned). The account type was decided on
   2026-12-05: a standard account now, with the internal track (7436548042); the closed test stays deferred. The palette (T1) was decided later the

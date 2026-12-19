@@ -10,7 +10,7 @@ roles:
   orchestrator:
     model: opus
     effort: medium
-    session: one long-lived session started by the owner (depth 0); handoff at a batch boundary at 400k tokens or 80% of the window, whichever comes first (no 200k window; see the note at `context`), see `context`
+    session: one long-lived session; successors are spawned by their predecessor, and the owner starts one only from lineage depth 6 (ORCHESTRATION §5.1 step 5); handoff at a batch boundary at 400k tokens or 80% of the window, whichever comes first (no 200k window; see the note at `context`), see `context`
     prompt: agents/prompts/orchestrator.md
   planner:
     model: opus

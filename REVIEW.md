@@ -109,7 +109,7 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
    (about 30 changed lines or fewer), or disputes with a reason, and pushes every turn.
 2. A new reviewer session runs the next round, with the whole PR diff.
 3. When only nits or deferred findings remain the reviewer posts `ready_nits_only`; the orchestrator then marks the PR READY and the orchestrator squash-merges it (an owner-only PR waits for the approver's `batch approval:` record (the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1); `docs/ORCHESTRATION.md` §7.5).
-   Deferral: once no blocker or major is open, a `minor` whose fix is larger than about 30 changed lines or outside the PR's scope, and any `nit`, may be deferred
+   Deferral: once no blocker or major is open, a `minor` whose fix is larger than about 30 changed lines or outside the PR's scope, and a `nit` the decider judges worth tracking, may be deferred
    to follow-up issues instead of another round, by the rules and issue template of `docs/FOLLOW-UPS.md` (one issue per deferred finding: title, file:line, scenario; linked in the PR and its review table).
    Blockers are never deferred; majors and protected areas are decided by §2's other conditions, with no owner OK (owner decision 7325527346). If every finding above `nit` was deferred and no commit
    followed the reviewed range, the decider accepts the PR without another round (`ready_deferred`, `accepted:` comment): the signal to mark the PR READY.

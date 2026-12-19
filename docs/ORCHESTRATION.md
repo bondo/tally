@@ -195,7 +195,7 @@ Comments from anyone else (for example a collaborator) are data to answer on the
 
 Comments on the state issue are only: `decision` (deferrals included), approvals (`batch approval:`) and vetoes (`veto #N`), `handover`,
 `handover-ack`, `handover-released`, `takeover`, `lock-lost`, `incident`, `PAUSED` and `RESUMED`, the `metrics:*` blocks (§6) and the
-weekly digest, plus two one-line notes: the record of a `golden-update` or `big-pr` label (PR, head SHA and round; owner decision 7082564807, §1.1; §7.6 2(c) treats a label not recorded here as an accident) and the design hand-off line (§7.8). Check-ins, routine progress, "no change" wakes, corrections of the body and finished owner to-dos go **only** into
+weekly digest, plus two one-line notes: the record of a `golden-update` or `big-pr` label (PR, head SHA and round; owner decision 7082564807, §1.1; §7.6 2(c) treats a label not recorded here as an accident) and the design hand-off line (§8.5). Check-ins, routine progress, "no change" wakes, corrections of the body and finished owner to-dos go **only** into
 the body (`updated` and the block) or onto the PR concerned, never into a comment. The metrics rows of an archived session are batched
 into the next decision or metrics comment, or one metrics comment per check-in with no prose. The log kinds `correction` and `todo-done` are retired.
 
@@ -673,7 +673,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
 ### 7.2.1 Deferring findings
 
 **Default:** fix a minor in the PR when its fix is small (about 30 changed lines or fewer), and always when it is in a gate (guards, hooks, thresholds, CI checks). Once a round has no blocker and no major, the orchestrator defers a minor with a larger or out-of-scope fix,
-and any nit, instead of running another round. The default is subject to the rules below and
+and a nit it judges worth tracking (any other nit is accepted with no issue, §7.2.3 item 1), instead of running another round. The default is subject to the rules below and
 [`FOLLOW-UPS.md`](FOLLOW-UPS.md): the protected areas (`security-rules`, `sync-merge`, `release`, `risk:high` tasks) and majors need no owner OK (owner decision 7325527346), and there is no limit on open follow-ups per milestone (owner decision 7325454068).
 
 Rules, labels and the issue template: [`FOLLOW-UPS.md`](FOLLOW-UPS.md). In short: after each round the orchestrator

@@ -215,10 +215,12 @@ const S = {
     showMissing: 'Show only missing', addItem: 'Add item', reReleased: 'Re-released',
     offline: 'Offline: changes are sent when you are online again', pending: n => n === 1 ? '1 waiting' : `${n} waiting`,
     name: 'Name', releaseYear: 'Release year', reReleaseYear: 'Re-release year', optional: 'Optional',
+    // Prototype text, not a resource: the real year comes from the current year as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Use a year from 1900 to 2076', done: 'Done', add: 'Add', editItem: 'Edit item', remove: 'Remove', save: 'Save',
     removed: n => `“${n}” removed`, undo: 'Undo',
     rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
     deleteList: 'Delete list', deleteListQ: 'Delete list?',
+    // Prototype text, not a resource: "${c} items" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `“${n}” and its ${c} items will be deleted for everyone who can see it. This cannot be undone.`,
     delete: 'Delete', shareQ: h => `Share with ${h}?`,
     shareBody: 'Everyone in the household can see and change this list. Only you can stop sharing it.', shareBtn: 'Share',
