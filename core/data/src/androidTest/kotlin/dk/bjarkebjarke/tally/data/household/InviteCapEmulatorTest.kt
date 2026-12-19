@@ -33,6 +33,7 @@ class InviteCapEmulatorTest {
 
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
+    // trace: M2-76
     @Test
     fun twentyInvitesFillTheWindowTheTwentyFirstIsRefusedAndANewWindowOpensOnceItHasEnded() =
         fixture {
@@ -51,6 +52,7 @@ class InviteCapEmulatorTest {
             assertEquals(listOf(1L, Invites.countedInvite(next)), window(home))
         }
 
+    // trace: M2-76
     @Test
     fun aWrongGuessOfTheWindowIsTriedOnceMoreWithTheOtherShape() =
         fixture {
