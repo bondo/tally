@@ -70,7 +70,13 @@ class HouseholdScreenScreenshotTest(
                 "Create" to NONE.copy(newName = "Vestergade 12"),
                 "CreateNameError" to NONE.copy(newName = " ", nameError = NameError.Empty),
                 "Members" to LIVE,
-                "MembersInviteFailed" to LIVE.copy(message = HouseholdMessage.InviteFailed),
+                // Few rows, so the error line below "Delete household" is inside the 360x640 viewport (R1-01).
+                "MembersInviteFailed" to
+                    LIVE.copy(
+                        members = LIVE.members.take(1),
+                        invites = emptyList(),
+                        message = HouseholdMessage.InviteFailed,
+                    ),
             )
 
         @JvmStatic
