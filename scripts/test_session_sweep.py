@@ -146,6 +146,17 @@ class ReviewRound1Tests(unittest.TestCase):
                 text = " ".join(section(doc, start, end).split())
                 self.assertRegex(text, r"JSON spec.{0,200}`session_sweep\.py plan`|`session_sweep\.py plan`.{0,200}JSON spec")
 
+    def test_262_the_json_spec_is_the_interim_input_until_plan_state_lands_decision_7861872451(self):
+        for path, start, end in (("agents/prompts/session-sweep.md", "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"),
+                                 ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
+            with self.subTest(path=path, start=start):
+                text = " ".join(section(read(path), start, end).split())
+                self.assertRegex(text, r"(?i)interim.{0,200}7861872451.{0,200}M1-262\.2|M1-262\.2.{0,200}7861872451.{0,200}interim")
+        tasks = read("docs/tasks.toml")
+        row = lambda tid: tasks.partition(f'id = "{tid}"')[2].partition("[[task]]")[0]  # noqa: E731  # justified: one-line row lookup
+        self.assertIn('status = "todo"', row("M1-262"))
+        self.assertRegex(row("M1-262.2"), r'status = "todo"[\s\S]*depends_on = \["M1-262"\][\s\S]*7861872451[\s\S]*plan --state BODY')
+
     def test_r1_05_no_text_still_has_the_orchestrator_read_workers_itself(self):
         self.assertIn(SWEEP, read("agents/prompts/orchestrator.md"))
         doc = read("docs/ORCHESTRATION.md")
