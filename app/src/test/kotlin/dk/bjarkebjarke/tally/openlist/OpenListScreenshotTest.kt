@@ -24,7 +24,7 @@ import java.time.Instant
 /**
  * M2-31.3 goldens of the open list: the collection list (wireframe 05), the plain list (22) and the empty
  * collection (13), in light and dark in English and Danish and in Danish light at 200 % font scale
- * (owner decision Q3 A). M2-79.2: the plain list with the message of dropped changes, light and dark, en and da.
+ * (owner decision Q3 A). M2-79.2: the plain list with the message of dropped changes, in the pairwise set.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -142,6 +142,14 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun droppedDanishDark() = captureDropped("OpenListDropped_da_dark.png", true)
 
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun droppedDanishLight200() = captureDropped("OpenListDropped_da_light_font200.png", false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun droppedEnglishDark200() = captureDropped("OpenListDropped_en_dark_font200.png", true, FONT_200)
+
     private fun capture(
         fileName: String,
         state: OpenListUiState,
@@ -162,8 +170,14 @@ class OpenListScreenshotTest {
     private fun captureDropped(
         fileName: String,
         dark: Boolean,
+        fontScale: Float = 1f,
     ) {
-        compose.setContent { TallyTheme(dark) { OpenListScreenNoOps(plain(), notice = DROPPED) } }
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                TallyTheme(dark) { OpenListScreenNoOps(plain(), notice = DROPPED) }
+            }
+        }
         compose.waitForIdle() // the snackbar shows once its effect ran
         compose.onRoot().captureGolden(fileName)
     }
