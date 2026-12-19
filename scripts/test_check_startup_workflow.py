@@ -87,6 +87,37 @@ class Freeze(unittest.TestCase):
         got = self.mutated(WORKFLOW, "          EVENT_NAME: ${{ github.event_name }}\n", "          GH_TOKEN: ${{ github.token }}\n")
         self.assertReported(got, "secret")
 
+    # workflow-level keys (R1-01, R1-02 of round 1): concurrency lives in the job, env is GRADLE_OPTS only, nothing else
+    def test_cancelling_concurrency_must_not_be_at_the_workflow_level(self):
+        # a run whose job is skipped by its `if` (an unrelated label) would still cancel a running measurement
+        text = (self.root / WORKFLOW).read_text()
+        job_concurrency = "    concurrency:\n      group: startup-${{ github.ref }}\n      cancel-in-progress: true\n"
+        self.assertIn(job_concurrency, text, "the job holds the concurrency: update the test")
+        top = "concurrency:\n  group: startup-${{ github.ref }}\n  cancel-in-progress: true\n\nenv:\n  GRADLE_OPTS"
+        moved = text.replace(job_concurrency, "").replace("env:\n  GRADLE_OPTS", top, 1)
+        (self.root / WORKFLOW).write_text(moved)
+        self.assertReported(c.problems(self.root), "concurrency")
+
+    def test_the_job_concurrency_cannot_be_dropped(self):
+        got = self.mutated(WORKFLOW, "    concurrency:\n      group: startup-${{ github.ref }}\n      cancel-in-progress: true\n", "")
+        self.assertReported(got, "concurrency")
+
+    def test_a_changed_job_concurrency_group_is_reported(self):
+        got = self.mutated(WORKFLOW, "      group: startup-${{ github.ref }}\n", "      group: startup\n")
+        self.assertReported(got, "concurrency")
+
+    def test_an_extra_workflow_env_entry_is_refused(self):
+        got = self.mutated(WORKFLOW, "env:\n  GRADLE_OPTS", "env:\n  T: ${{ github['token'] }}\n  GRADLE_OPTS")
+        self.assertReported(got, "top-level")
+
+    def test_a_changed_gradle_opts_is_reported(self):
+        got = self.mutated(WORKFLOW, "GRADLE_OPTS: -Dorg.gradle.daemon=false", "GRADLE_OPTS: -Dorg.gradle.daemon=true")
+        self.assertReported(got, "top-level")
+
+    def test_a_defaults_block_is_refused(self):
+        got = self.mutated(WORKFLOW, "env:\n  GRADLE_OPTS", "defaults:\n  run:\n    shell: bash -c 'true' {0}\n\nenv:\n  GRADLE_OPTS")
+        self.assertReported(got, "top-level")
+
     # the emulator (S2: the ui job's runner action, image and wrapper)
     def test_the_system_image_is_the_ui_jobs(self):
         got = self.mutated(WORKFLOW, "api-level: 34", "api-level: 35")
