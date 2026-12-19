@@ -6255,6 +6255,17 @@ depends_on = []
 pr = 991
 notes = "Owner decision 7778294128 item 1 on #910 (TO1, over the cap): before any change of the orchestrator's model it delegates more of its read-heavy work. Three fresh read-only subagents, each returning one `PROPOSAL:` line (agents/prompts/ci-red-check.md, rules-check.md, section-lookup.md, in the style of session-sweep.md), profiles in agents/roles.yaml (Sonnet or Haiku, medium), the orchestrator prompt and card, and ORCHESTRATION 1, 7.3a and 7.4. (a) red CI, ours or not the PR's; (b) a worker's split proposal or a findings comment checked against the rules; (c) which ORCHESTRATION section governs a situation. The orchestrator still decides: merges, approval records, low-risk records and accident answers stay with it and the scripts. scripts/test_orch_delegation.py (verify.sh, CI) pins the prompts, roles and wiring, each pin with a negative case. Measure: the next orchestrators' handover-metrics and cost per hour against #152 and the 02:14Z pacing. Environment: tooling. Size: about 400 changed lines. Profile implementer-sonnet (tooling: high effort)"
 
+[[task]]
+id = "M2-105"
+title = "Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Issue #1101: run 50444420423 job 155648044776, expected:<[Survival list]> but was:<[]> after rotateAndBack on a PR with no app code. Cause: fieldTexts() reads the screen once with no wait, and right after a rotation the recreated dialog can show no EditText yet (waitForIdle does not wait for the dialog). Fix: the test reads the fields through fieldsAfterRecreate (core/testing-android, JVM-tested, polls until a field shows, no sleep or retry of the assertion). Compare M2-102. Normal env (processdeath and core/testing-android only)"
+
 # slot 6
 [[task]]
 id = "M1-246"
