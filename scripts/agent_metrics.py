@@ -511,39 +511,6 @@ def _load_comments(path):
     return comments
 
 
-def posted_sessions(paths):
-    """({session_id: [id of the comment of its latest posted row, the session_figures of its posted rows, latest last]},
-    error strings) from saved state-issue comment lists, the comments read in the order they were posted (M1-268)."""
-    errors, found = [], []
-    for path in paths:
-        try:
-            comments = _load_comments(path)
-        except ValueError as e:
-            errors.append(str(e))
-            continue
-        for c in comments:
-            body = c.get("body") or ""
-            if not any(MARKER.match(line) for line in body.splitlines()):
-                continue
-            name = f"{path}#{c.get('id', '?')}"
-            try:
-                created = _instant(str(c.get("created_at", "")).replace("Z", "+00:00"), "created_at")
-            except ValueError as e:
-                errors.append(f"{name}: comment has no usable created_at ({e})")
-                continue
-            rows, row_errors = build([body], [name], only=("session",))
-            errors += row_errors
-            found += [(created, len(found), c.get("id", "?"), row) for row in rows if row["cost_usd"] and row["session_id"]]
-    posted = {}
-    for _, _, cid, row in sorted(found, key=lambda r: r[:2]):
-        entry = posted.get(row["session_id"])
-        if entry is None:
-            posted[row["session_id"]] = [cid, [session_figures(row)]]
-        elif rearchive(entry[1], row) == "later":
-            posted[row["session_id"]] = [cid, [*entry[1], session_figures(row)]]
-    return posted, errors
-
-
 def _load_live(path):
     """The live sessions of one saved JSON list of {session_id, role, cost_usd} as (id, role, Fraction), or raises ValueError."""
     try:

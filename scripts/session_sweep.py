@@ -6,11 +6,9 @@ The MCP session tools cannot be called from a script, so the sweep subagent make
   session_sweep.py lines REPLY_JSON...  the sweep lines from the saved get_session replies (completed ones are kept), sorted by
                                         bucket, then the count line
 A file is bare JSON or one <other-session nonce="N"> block around it (#906; the preamble and the closing tag are dropped).
-  session_sweep.py check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...
+  session_sweep.py check-archive FILE --sessions N --rounds M
                                         the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
-                                        exit 1 naming the counts otherwise (M1-261). With --posted (saved `gh api` comment lists of the
-                                        state issue) it prints `re-archive: <id> supersedes <comment id>` for a session that already has
-                                        a posted row (`identical to` for the same figures) and exits 1 for a lower cost or token count (M1-268)
+                                        exit 1 naming the counts otherwise (M1-261)
 A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
 A file that is not valid JSON or has not the expected shape is an error naming it: exit 1, nothing printed.
 """
@@ -141,24 +139,19 @@ def lines_main(paths):
 
 
 def check_archive_main(args):
-    """check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...: the archive comment holds exactly N session blocks and
-    M round blocks; with --posted, each session that already has a posted row is reported (M1-268)."""
-    usage = "check-archive: usage: check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]..."
+    """check-archive FILE --sessions N --rounds M: the archive comment holds exactly N session blocks and M round blocks."""
     if not args or args[0].startswith("--"):
-        raise SweepError(usage)
+        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
     path, flags = args[0], args[1:]
     if len(flags) % 2:
-        raise SweepError(usage)
-    want, posted_files = {}, []
+        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
+    want = {}
     for name, value in zip(flags[::2], flags[1::2], strict=True):
-        if name == "--posted":
-            posted_files.append(value)
-        elif name not in ("--sessions", "--rounds") or not value.isdigit() or name in want:
+        if name not in ("--sessions", "--rounds") or not value.isdigit() or name in want:
             raise SweepError(f"check-archive: bad argument {name} {value}")
-        else:
-            want[name] = int(value)
+        want[name] = int(value)
     if set(want) != {"--sessions", "--rounds"}:
-        raise SweepError(usage)
+        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as e:
@@ -170,31 +163,7 @@ def check_archive_main(args):
             problems.append(f"{path}: {have} of {want[flag]} requested {kind} blocks; do not post it, rerun the missing step and report which")
     if problems:
         raise SweepError("\n".join(problems))
-    return re_archives(path, text, posted_files) if posted_files else ""
-
-
-def re_archives(path, text, posted_files):
-    """The `re-archive:` report lines for the session rows of the archive comment text that a posted comment already has (M1-268).
-    A row with a lower cost or token count than the posted one is an error: do not post it."""
-    posted, errors = agent_metrics.posted_sessions(posted_files)
-    rows, row_errors = agent_metrics.build([text], [path], only=("session",))
-    errors += row_errors
-    lines = []
-    for row in rows:
-        entry = posted.get(row["session_id"])
-        if entry is None or not row["session_id"]:
-            continue
-        verdict = agent_metrics.rearchive(entry[1], row)
-        if verdict == "lower":
-            errors.append(
-                f"{path}: session {row['session_id']} has a lower cost or token count than its row posted in comment "
-                f"{entry[0]}; do not post it, a re-archive is cumulative"
-            )
-        else:
-            lines.append(f"re-archive: {row['session_id']} " + (f"supersedes {entry[0]}" if verdict == "later" else f"identical to {entry[0]}"))
-    if errors:
-        raise SweepError("\n".join(errors))
-    return "".join(f"{line}\n" for line in lines)
+    return ""
 
 
 def main(argv):

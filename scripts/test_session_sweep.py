@@ -157,15 +157,6 @@ class ReviewRound1Tests(unittest.TestCase):
         self.assertRegex(step4, r"exits 1, post nothing, archive nothing")
         self.assertLess(step4.index("check-archive"), step4.index("gh api"))
 
-    def test_268_the_archive_step_flags_a_re_archive_without_editing_old_comments(self):
-        text = " ".join(read(SWEEP).split())
-        step4 = text.partition("4. Put the printed")[2].partition("5. Only after")[0]
-        self.assertIn("--posted", step4)
-        self.assertIn("re-archive: supersedes <comment id>", text)
-        self.assertLess(step4.index("--posted"), step4.index("gh api repos/{owner}/{repo}/issues/N/comments -F"))
-        self.assertIn("never edit an old comment", text)
-        self.assertIn("a lower figure", step4)
-
     def test_261_r1_01_steps_3_and_4_agree_on_a_failed_or_skipped_round(self):
         text = " ".join(read(SWEEP).split())
         step3 = text.partition("3. For an archived reviewer")[2].partition("4. Put the printed")[0]
