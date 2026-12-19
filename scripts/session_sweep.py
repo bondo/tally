@@ -139,12 +139,14 @@ def check_archive_main(args):
     if not args or args[0].startswith("--"):
         raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
     path, flags = args[0], args[1:]
+    if len(flags) % 2:
+        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
     want = {}
-    for name, value in zip(flags[::2], flags[1::2]):
+    for name, value in zip(flags[::2], flags[1::2], strict=True):
         if name not in ("--sessions", "--rounds") or not value.isdigit() or name in want:
             raise SweepError(f"check-archive: bad argument {name} {value}")
         want[name] = int(value)
-    if len(flags) % 2 or set(want) != {"--sessions", "--rounds"}:
+    if set(want) != {"--sessions", "--rounds"}:
         raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
     try:
         text = Path(path).read_text(encoding="utf-8")
