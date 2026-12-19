@@ -4727,12 +4727,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1"
 title = "mypy --strict, step 2d: the next six modules, one per-module section each (issue 40; about 45 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1: gh_pages (1), shard_tests (2), check_action_pins (8), trace_check (8), review_block (11) and hooks/test_guard_hardening6 (15); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and, as long as the change stays about 400 lines or less, add the next smallest modules (pr_size 15, testdata/fake_gh 17) to the step. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1"
+title = "mypy --strict, step 2e: the next six modules, one per-module section each (issue 40; about 132 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1 (which also made pr_size and testdata/fake_gh strict): re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (coverage_model 5, hooks/test_guard_runners 22, round_rows 25, test_jdk_release_gate 26, check_play_internal 27, coverage_impact 27); as long as the change stays about 400 lines or less add more. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
