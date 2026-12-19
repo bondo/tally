@@ -47,6 +47,11 @@ class EmailSignInScreenScreenshotTest {
     fun wrongDanishLightAt200PercentFontScale() =
         capture("EmailSignInWrong_da_light_font200.png", WRONG, dark = false, fontScale = FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun wrongEnglishDarkAt200PercentFontScale() =
+        capture("EmailSignInWrong_en_dark_font200.png", WRONG, dark = true, fontScale = FONT_SCALE_200)
+
     // M1-86: the switch off drops the Google sentence.
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -81,6 +86,17 @@ class EmailSignInScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun wrongGoogleOffEnglishDarkAt200PercentFontScale() =
+        capture(
+            "EmailSignInWrongGoogleOff_en_dark_font200.png",
+            WRONG,
+            dark = true,
+            googleEnabled = false,
+            fontScale = FONT_SCALE_200,
+        )
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun tooManyEnglishLight() = capture("EmailSignInTooMany_en_light.png", TOO_MANY, dark = false)
 
     @Test
@@ -99,6 +115,11 @@ class EmailSignInScreenScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun tooManyDanishLightAt200PercentFontScale() =
         capture("EmailSignInTooMany_da_light_font200.png", TOO_MANY, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun tooManyEnglishDarkAt200PercentFontScale() =
+        capture("EmailSignInTooMany_en_dark_font200.png", TOO_MANY, dark = true, fontScale = FONT_SCALE_200)
 
     private fun capture(
         fileName: String,

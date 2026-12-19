@@ -10,6 +10,7 @@ internal object WriteShapes {
     private const val USER = "users/{uid}"
     private const val HOUSEHOLD = "households/{householdId}"
     private const val MEMBER = "$HOUSEHOLD/members/{uid}"
+    private const val TARGET = "$HOUSEHOLD/members/{targetUid}"
     private const val INVITE = "invites/{code}"
     private val at = Instant.EPOCH
 
@@ -112,5 +113,64 @@ internal object WriteShapes {
                 "household.leave",
                 UserPayloads.userHousehold(null),
             ),
+            WriteShape(
+                "member.remove.marker",
+                Method.Set,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                "member.remove",
+                HouseholdPayloads.removedMarker(),
+            ),
+            WriteShape("member.remove.member", Method.Delete, TARGET, "owner", "member.remove"),
+            WriteShape("member.remove.invite", Method.Delete, INVITE, "owner", "member.remove"),
+            WriteShape(
+                "member.remove.markerDelete",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                null,
+            ),
+            WriteShape(
+                "household.transfer.household",
+                Method.Update,
+                HOUSEHOLD,
+                "owner",
+                "household.transfer",
+                HouseholdPayloads.ownerUid("u"),
+            ),
+            WriteShape(
+                "household.transfer.oldOwner",
+                Method.Update,
+                MEMBER,
+                "owner",
+                "household.transfer",
+                HouseholdPayloads.role("member"),
+            ),
+            WriteShape(
+                "household.transfer.newOwner",
+                Method.Update,
+                TARGET,
+                "owner",
+                "household.transfer",
+                HouseholdPayloads.role("owner"),
+            ),
+            WriteShape("household.delete", Method.Update, HOUSEHOLD, "owner", null, HouseholdPayloads.tombstone()),
+            WriteShape("household.cleanup.invite", Method.Delete, INVITE, "owner", "household.cleanup.invites"),
+            WriteShape(
+                "household.cleanup.removed",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                "household.cleanup.removed",
+            ),
+            WriteShape("household.cleanup.member", Method.Delete, TARGET, "owner", "household.cleanup.members"),
+            WriteShape(
+                "household.selfHeal.marker",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                "household.selfHeal.markers",
+            ),
+            WriteShape("household.selfHeal.member", Method.Delete, MEMBER, "member", null),
         )
 }

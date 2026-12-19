@@ -45,6 +45,10 @@ class OfflineBannerScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun danishLightAt200PercentFontScale() = capture("OfflineBanner_da_light_font200.png", dark = false, fontScale = 2f)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() = capture("OfflineBanner_en_dark_font200.png", dark = true, fontScale = 2f)
+
     // M2-35.1 (R1-03): the bar online with changes unsent, same set.
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -66,6 +70,11 @@ class OfflineBannerScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun waitingDanishLightAt200PercentFontScale() =
         capture("OfflineBannerWaiting_da_light_font200.png", dark = false, BannerState.Waiting, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun waitingEnglishDarkAt200PercentFontScale() =
+        capture("OfflineBannerWaiting_en_dark_font200.png", dark = true, BannerState.Waiting, fontScale = 2f)
 
     private fun capture(
         fileName: String,
