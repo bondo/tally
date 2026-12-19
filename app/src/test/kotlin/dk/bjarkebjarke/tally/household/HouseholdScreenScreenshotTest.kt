@@ -21,7 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * M1-143.1 goldens of the household screen (#551): wireframe 14 (create form, with and without a name error) and 15
- * (members and invites, and an error line), light and dark in en and da, da light at 200 %.
+ * (members and invites, and an error line), light and dark in en and da, da light and en dark at 200 % (M2-75).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -86,6 +86,6 @@ class HouseholdScreenScreenshotTest(
 
         private val VARIANTS =
             listOf(Triple("en", false, 1f), Triple("en", true, 1f), Triple("da", false, 1f), Triple("da", true, 1f)) +
-                Triple("da", false, 2f)
+                Triple("da", false, 2f) + Triple("en", true, 2f)
     }
 }

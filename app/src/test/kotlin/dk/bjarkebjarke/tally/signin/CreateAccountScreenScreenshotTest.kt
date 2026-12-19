@@ -18,7 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * M1-143.1 goldens of wireframe 26 (#461): the empty form, every field error and a form error, light and dark in
- * en and da, da light at 200 %.
+ * en and da, da light and en dark at 200 % (M2-75).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,6 +72,6 @@ class CreateAccountScreenScreenshotTest(
 
         private val VARIANTS =
             listOf(Triple("en", false, 1f), Triple("en", true, 1f), Triple("da", false, 1f), Triple("da", true, 1f)) +
-                Triple("da", false, 2f)
+                Triple("da", false, 2f) + Triple("en", true, 2f)
     }
 }
