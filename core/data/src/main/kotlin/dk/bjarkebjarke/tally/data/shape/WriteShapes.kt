@@ -201,7 +201,25 @@ internal object WriteShapes {
                 "item.create",
                 ItemPayloads.counts(created, "i"),
             ),
+            WriteShape("item.create.had", Method.Set, ITEM, "member", "item.create.had", itemCreate(true)),
+            WriteShape(
+                "item.create.had.list",
+                Method.Update,
+                LIST,
+                "member",
+                "item.create.had",
+                ItemPayloads.counts(counted, "i"),
+            ),
             WriteShape("item.undo", Method.Set, ITEM, "member", "item.undo", itemUndo()),
+            WriteShape(
+                "item.undo.stamped",
+                Method.Set,
+                ITEM,
+                "member",
+                "item.undo",
+                itemUndo(Sentinel.ServerTimestamp),
+            ),
+            WriteShape("item.undo.noAdder", Method.Set, ITEM, "member", "item.undo", itemUndo(createdBy = null)),
             WriteShape("item.undo.list", Method.Update, LIST, "member", "item.undo", ItemPayloads.counts(counted, "i")),
             WriteShape("item.edit", Method.Update, ITEM, "member", "item.edit", edit(years)),
             WriteShape(
@@ -248,11 +266,14 @@ internal object WriteShapes {
             ),
         )
 
-    private fun itemCreate() =
-        ItemPayloads.item(NewItem("n", false, "u", Sentinel.ServerTimestamp, years.releaseYear, years.reReleaseYear)) +
+    private fun itemCreate(have: Boolean = false) =
+        ItemPayloads.item(NewItem("n", have, "u", Sentinel.ServerTimestamp, years.releaseYear, years.reReleaseYear)) +
             ItemPayloads.stamp("u")
 
-    private fun itemUndo() = ItemPayloads.item(NewItem("n", true, "u", at, null, null)) + ItemPayloads.stamp("u")
+    private fun itemUndo(
+        createdAt: Any = at,
+        createdBy: String? = "u",
+    ) = ItemPayloads.item(NewItem("n", true, createdBy, createdAt, null, null)) + ItemPayloads.stamp("u")
 
     private fun edit(
         fields: ItemFields,
