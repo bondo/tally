@@ -1494,6 +1494,22 @@ RULES = (
         forbidden=(r"a trial measured on minutes from spawn to first push",),
     ),
     Rule(
+        "test-strategy-planner", ("planner",),
+        (r"rows carry `risk_class` and name the acceptance line ids they cover \(`docs/testing\.md` sections 3 and 5\)",),
+        "the planner sets risk_class on each row and names the acceptance line ids it covers (owner decision 7576740539, docs/TESTING.md 3 and 5)",
+    ),
+    Rule(
+        "test-strategy-implementer", ("implementer",),
+        (r"tests follow the row's risk class \(`docs/testing\.md` sections 3 and 4\) and carry trace tags \(section 5\)",),
+        "the implementer's tests follow the row's risk class and carry trace tags (owner decision 7576740539, docs/TESTING.md 3 to 5)",
+    ),
+    Rule(
+        "test-strategy-reviewer", ("reviewer",),
+        (r"check the row's risk class, the technique for the finding area and the trace tags as `review\.md` item 16 says "
+         r"\(`docs/testing\.md` sections 3 to 5\)",),
+        "the reviewer checks the risk class, the technique and the trace tags (REVIEW.md item 16, owner decision 7576740539)",
+    ),
+    Rule(
         "impl-done-on-tasks-ref", ("implementer",),
         (
             r"`status = \"done\"`", r"`docs/tasks\.toml`", r"on the tasks ref, usually in the final commit", r"§4\.4", r"leave it `todo`",
@@ -2348,6 +2364,28 @@ DOC_RULES = (
         (r"## please do not press", r"\*\*resolve conversation\*\*"),
         "COLLABORATING: Resolve conversation is on the collaborator's do-not-press list (follow-up #44)",
         forbidden_sentences=resolve_permissions,
+    ),
+    DocRule(
+        "test-strategy-review", "REVIEW.md",
+        (
+            r"16\. \*\*test strategy \(owner decision 7576740539, `docs/testing\.md` sections 3 to 5\)\*\*",
+            r"the row's risk class follows `docs/testing\.md` section 3 \(a wrong class is a `minor` finding; "
+            r"a class a row without a test at a required level is a `major` finding\)",
+            r"security-rules: decision table and elementary comparison, an allow and a deny per changed rule, with item 13",
+            r"sync-merge: state transitions and the property or simulation tests", r"release: the system level of `release-smoke`",
+            r"general ui: partitions and boundary values on inputs, goldens on the pairwise set once m2-75 is in",
+            r"process: item 10's negative cases",
+            r"every new or changed test that asserts an acceptance line carries a trace tag naming a real line and its row, "
+            r"and a tag on a test that does not assert its line is a `minor` finding",
+            r"the findings json does not change",
+        ),
+        "REVIEW.md item 16: the row's risk class, the technique per finding area and the trace tags are checked "
+        "(owner decision 7576740539, docs/TESTING.md 3 to 5)",
+    ),
+    DocRule(
+        "test-strategy-claude", "CLAUDE.md",
+        (r"tests name their acceptance lines in trace tags and follow the row's risk class \(`docs/testing\.md`\)",),
+        "CLAUDE.md How to work: tests carry trace tags and follow the row's risk class (owner decision 7576740539, docs/TESTING.md)",
     ),
     DocRule(
         "claude-reading", "CLAUDE.md",

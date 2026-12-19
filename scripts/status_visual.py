@@ -375,6 +375,8 @@ def main(argv=None):
     r.add_argument("--json", required=True)
     r.add_argument("--md", help="detail page path (default: status.md next to the SVG)")
     r.add_argument("--graph", help="open-task dependency graph path (default: status-graph.svg next to the SVG)")
+    r.add_argument("--tests", help="test-coverage donuts path (default: status-tests.svg next to the SVG)")
+    r.add_argument("--root", help="repository tree the coverage model reads (default: this repository)")
     r.add_argument("--repo", help="OWNER/NAME for links in the detail page (default: $GITHUB_REPOSITORY when valid)")
     s = sub.add_parser("same")
     s.add_argument("old")
@@ -392,14 +394,19 @@ def main(argv=None):
         if repo is None and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", os.environ.get("GITHUB_REPOSITORY", "")):
             repo = os.environ["GITHUB_REPOSITORY"]
         model = build_model(_read(args.tasks), data, now)
+        import coverage_model  # noqa: PLC0415  # justified: coverage_model imports trace_check, which needs the sys.path insert at the top
+        import status_donuts  # noqa: PLC0415  # justified: status_donuts imports this module, so it can only be loaded here
         import status_graph  # noqa: PLC0415  # justified: status_graph imports this module, so it can only be loaded here
         import status_page  # noqa: PLC0415  # justified: status_page imports this module, so it can only be loaded here
+        coverage = coverage_model.model(Path(args.root) if args.root else Path(__file__).resolve().parent.parent)
         try:
-            svg, js, page = render_svg(model), status_json(model), status_page.render_page(model, repo)
+            svg, js, page = render_svg(model), status_json(model), status_page.render_page(model, repo, coverage)
         except status_page.PageError as e:
             raise StatusError(str(e)) from None
         md_path = Path(args.md) if args.md else Path(args.svg).with_name("status.md")
         graph_path = Path(args.graph) if args.graph else Path(args.svg).with_name("status-graph.svg")
+        tests_path = Path(args.tests) if args.tests else Path(args.svg).with_name("status-tests.svg")
+        tests_path.write_text(status_donuts.render_tests_svg(coverage, model), encoding="utf-8")
         graph_path.write_text(status_graph.render_graph_svg(model), encoding="utf-8")
         Path(args.svg).write_text(svg, encoding="utf-8")
         Path(args.json).write_text(js, encoding="utf-8")

@@ -51,6 +51,7 @@ title = "agent work"
 milestone = "M0"
 status = "todo"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = []
 
@@ -70,6 +71,7 @@ title = "burn down"
 milestone = "M0"
 status = "todo"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = []
 """

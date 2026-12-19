@@ -5239,6 +5239,79 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
                 self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
 
 
+class TestStrategyProcessTests(unittest.TestCase):
+    """M2-72 (owner decision 7576740539 item 3, docs/TESTING.md sections 3 to 5): REVIEW.md item 16 checks the row's risk class, the technique per finding
+    area and the trace tags; CLAUDE.md names the trace tags and the risk class; the planner, implementer and reviewer prompts point at docs/TESTING.md. Each
+    phrase must be in the real file and pinned by a `test-strategy` rule (deleting it fails the checker); a weaker severity or a dropped area must fail."""
+
+    REVIEW, CLAUDE = "REVIEW.md", "CLAUDE.md"
+    PINNED = (
+        (REVIEW, "16. **test strategy (owner decision 7576740539, `docs/testing.md` sections 3 to 5)**"),
+        (REVIEW, "the row's risk class follows `docs/testing.md` section 3 (a wrong class is a `minor` finding; "
+                 "a class a row without a test at a required level is a `major` finding)"),
+        (REVIEW, "security-rules: decision table and elementary comparison, an allow and a deny per changed rule, with item 13"),
+        (REVIEW, "sync-merge: state transitions and the property or simulation tests"),
+        (REVIEW, "release: the system level of `release-smoke`"),
+        (REVIEW, "general ui: partitions and boundary values on inputs, goldens on the pairwise set once m2-75 is in"),
+        (REVIEW, "process: item 10's negative cases"),
+        (REVIEW, "every new or changed test that asserts an acceptance line carries a trace tag naming a real line and its row, "
+                 "and a tag on a test that does not assert its line is a `minor` finding"),
+        (REVIEW, "the findings json does not change"),
+        (CLAUDE, "tests name their acceptance lines in trace tags and follow the row's risk class (`docs/testing.md`)"),
+        ("planner", "rows carry `risk_class` and name the acceptance line ids they cover (`docs/testing.md` sections 3 and 5)"),
+        ("implementer", "tests follow the row's risk class (`docs/testing.md` sections 3 and 4) and carry trace tags (section 5)"),
+        ("reviewer", "check the row's risk class, the technique for the finding area and the trace tags as `review.md` item 16 says "
+                     "(`docs/testing.md` sections 3 to 5)"),
+    )
+    WEAKER = (
+        (REVIEW, "a wrong class is a `minor` finding", "a wrong class is a `nit`"),
+        (REVIEW, "without a test at a required level is a `major` finding", "without a test at a required level is a `minor` finding"),
+        (REVIEW, "a tag on a test that does not assert its line is a `minor` finding", "a tag on a test that does not assert its line is fine"),
+        (REVIEW, "release: the system level of `release-smoke`", "release: any level"),
+        (REVIEW, "security-rules: decision table and elementary comparison", "security-rules: any test"),
+        (REVIEW, "the findings json does not change", "the findings json gets a risk_class key"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if key.endswith(".md") else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("test-strategy")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_a_weaker_wording_fails_a_rule(self):
+        for key, old, new in self.WEAKER:
+            with self.subTest(key=key, old=old[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                weak = re.sub(re.escape(old), new, norm, count=1, flags=re.I)
+                self.assertNotEqual(weak, norm)
+                self.assertTrue(self.problems(key, weak))
+
+    def test_other_roles_do_not_carry_the_rules(self):
+        for role in ("orchestrator", "verifier"):
+            with self.subTest(role=role):
+                self.assertEqual(self.problems(role, real(role)), [])
+
+
 class Decisions7506807547Tests(unittest.TestCase):
     """Owner decision 7506807547 (#663, 2026-12-08), made permanent by 7541673061 (docs/DECISIONS.md MT3): on a UI task or a docs task the implementer runs
     `scripts/verify.sh --fast` instead of the full run, for good, records its local run times, and CI's `unit` job is the gate; the security-rules, sync-merge
