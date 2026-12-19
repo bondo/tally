@@ -4344,16 +4344,6 @@ depends_on = ["M2-77"]
 notes = "Second half of M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). A Jest suite seeds a world per batch (rules disabled) and runs every fixture from the floor up against firebase/firestore.rules: allowed as its actor, denied as a non-member (on the actor's documents and on its own uid) and as an unverified token. The code is on branch m2/compat-runner-77.2 (= 24b7370 of m2/compat-floor-77; firebase/test/compat.ts from line 124 and the runner tests of compat.test.ts); open it from main after M2-77 merges, not stacked. Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test: a dropped field, a dropped membership check and a dropped null adder fail naming fixture and write, a copy whose signedIn() drops the email_verified check fails the unverified-token row (named in the failure), the same copy passes when the floor is above, a fixture below the floor is not run, every write is sent, every write has a scenario. Runs in the firebase job and the verify.sh firebase-rules step. About 450 changed lines"
 
 [[task]]
-id = "MO-O21"
-title = "Record in floor.json the version code of the first Play build that writes compat-1"
-milestone = "MO"
-status = "todo"
-assignee = "owner"
-risk = "normal"
-depends_on = ["M2-77"]
-notes = "From review round 2 of #1124 (R2-04) and orchestrator #170. Play builds already ship and compat-1 is on main, so the floor's versionCode (firebase/test/compat/floor.json, null until this row) is due: the version code of the first Play build that writes the compat-1 shapes (docs/TESTING.md section 10, V2), recorded through a PR. Once it is set, M2-78 refuses rules deploys while the live minVersionCode in config/app is below it, so set the console value first. Until then M2-78's check passes every deploy with its no-version-code line"
-
-[[task]]
 id = "M2-77.1"
 title = "The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there"
 milestone = "M2"
@@ -4363,6 +4353,16 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-77"]
 notes = "Found in M2-77. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). The compat suite refuses a lowered floor by reading firebase/test/compat/floor.json on $GUARD_BASE (default origin/main), as guards.sh does; the firebase job checks out one commit, so there the read finds no main and the test passes without comparing. Tooling env (TALLY_TASK=tooling, the ci.yml workflow): fetch the base ref in the firebase job, and with CI=true make a missing base fail the test instead of passing it. About 30 changed lines"
+
+[[task]]
+id = "MO-O21"
+title = "Record in floor.json the version code of the first Play build that writes compat-1"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-77"]
+notes = "From review round 2 of #1124 (R2-04) and orchestrator #170. Play builds already ship and compat-1 is on main, so the floor's versionCode (firebase/test/compat/floor.json, null until this row) is due: the version code of the first Play build that writes the compat-1 shapes (docs/TESTING.md section 10, V2), recorded through a PR. Once it is set, M2-78 refuses rules deploys while the live minVersionCode in config/app is below it, so set the console value first. Until then M2-78's check passes every deploy with its no-version-code line"
 
 [[task]]
 id = "M2-78"
