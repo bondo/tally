@@ -21,7 +21,7 @@ count and PATCHes once, only when the result is valid and the body is unchanged 
 
 Intent verbs (M1-264) build the EDIT for one change and refuse a bad one before it is applied; all take `--issue N [--repo O/N] [--dry-run]` and then run the same fetch, render, validate and one PATCH:
 `claim --session ID --task T...` (refused: unknown session, a task another session holds); `spawned --session ID --role R [--expects TEXT] [--tag T] [--branch B] [--pr N] [--task T] [--at TIME]`
-(refused: id known, task held, neither `expects` nor a branch row); `archived --session ID --sweep-comment ID` (drops the row; refused until that comment names the session, or while a trigger fires into it);
+(refused: id known, task held, neither `expects` nor a branch row); `archived --session ID --sweep-comment ID` (drops the row; refused until that comment holds the session's `# metrics:session` row, or while a trigger fires into it);
 `merged --pr N` (drops the branch row and its `in_review`; refused when a session would be left without `expects` or a branch row); `trigger add --id ID --fires-into SESSION --purpose TEXT [--next-run TIME]` and `trigger drop --id ID`.
 
 Read, edit, check, write by hand (prose changes, or when `apply` cannot express the edit):

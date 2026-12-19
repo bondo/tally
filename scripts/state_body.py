@@ -33,7 +33,7 @@ Usage:
         claim --session ID --task T...        add tasks to the session's claim (refused: unknown session, a task another session holds)
         spawned --session ID --role R [--expects TEXT] [--tag TAG]... [--branch B] [--pr N] [--task T]... [--at TIME]
                                               add a running session row (refused: id known, task held, neither expects nor a branch row)
-        archived --session ID --sweep-comment ID   drop the row once the sweep comment (gh api issues/comments/ID) names the session
+        archived --session ID --sweep-comment ID   drop the row once the sweep comment (gh api issues/comments/ID) holds the session's metrics:session row
                                               (refused: unknown session, no such comment, a trigger still fires into it)
         merged --pr N                         drop the branch row of PR N, and with it its in_review (refused: no such row, or a session
                                               left with neither expects nor a branch row: archive it first)
@@ -53,7 +53,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -588,7 +588,7 @@ def spawned(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -
     if any(s["id"] == a.session for s in d["sessions"]):
         raise StateError([f"session {a.session} is already in the state (sessions: {sessions_of(d)})"])
     claimable(d, a.task, a.session)
-    row: dict[str, Any] = {"id": a.session, "role": a.role, "spawned": a.at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    row: dict[str, Any] = {"id": a.session, "role": a.role, "spawned": a.at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ"),
                            "status": "running"}
     row.update({k: v for k, v in (("tags", a.tag), ("branch", a.branch), ("pr", a.pr), ("tasks", a.task), ("expects", a.expects)) if v})
     if "expects" not in row and not covered(d, row):
@@ -596,13 +596,24 @@ def spawned(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -
     return {"sessions": [row]}
 
 
+def has_metrics_row(comment: str, sid: str) -> bool:
+    """Whether the comment holds a row of a `# metrics:session` block with `sid` as a whole CSV field (not as a prefix or elsewhere)."""
+    in_block = False
+    for line in comment.splitlines():
+        if line.startswith("#"):
+            in_block = line.strip() == "# metrics:session"
+        elif in_block and sid in (f.strip() for f in line.split(",")):
+            return True
+    return False
+
+
 def archived(d: dict[str, Any], a: argparse.Namespace, comment: Callable[[int], str]) -> dict[str, Any]:
     session_row(d, a.session)
     firing = [t["id"] for t in d["triggers"] if t["fires_into"] == a.session]
     if firing:
         raise StateError([f"{', '.join(firing)} still fires into {a.session}; run `trigger drop` first"])
-    if a.session not in comment(a.sweep_comment):
-        raise StateError([f"sweep comment {a.sweep_comment} does not name {a.session}; post the metrics:session row first (session sweep)"])
+    if not has_metrics_row(comment(a.sweep_comment), a.session):
+        raise StateError([f"sweep comment {a.sweep_comment} has no metrics:session row for {a.session}; post the row first (session sweep)"])
     held = [{"name": b["name"], "holder": None} for b in d["branches"] if b["holder"] == a.session]
     return {"sessions": [{"id": a.session, "remove": True}], **({"branches": held} if held else {})}
 
