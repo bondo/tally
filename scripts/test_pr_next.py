@@ -119,10 +119,23 @@ class FixRoundTests(unittest.TestCase):
     def test_the_ruling_round_is_a_pr_round_not_a_batch_round(self):
         fix = {"ruling": "fix", "round": pr_next.MAX_ROUNDS}
         open_ = {"verdicts": ["R:changes_requested"], "above_nit": 1}
-        for rnd, batch in ((8, pr_next.MAX_ROUNDS), (8, 1), (pr_next.MAX_ROUNDS + 1, 1)):  # batch 2 hit its cap, or any round after the ruling
-            out = pr_next.next_step(facts(round=rnd, batch_round=batch, escalation=fix, **open_))
-            self.assertTrue(out.startswith("owner"), (rnd, batch, out))
+        out = pr_next.next_step(facts(round=pr_next.MAX_ROUNDS + 1, batch_round=None, escalation=fix, **open_))  # the escalated batch's round 5
+        self.assertTrue(out.startswith("owner"), out)
         self.assertTrue(pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, batch_round=pr_next.MAX_ROUNDS, escalation=fix, **open_)).startswith("fix round"))
+
+    def test_a_ruling_of_an_earlier_batch_leaves_the_next_batch_its_fresh_rounds(self):
+        fix = {"ruling": "fix", "round": pr_next.MAX_ROUNDS}  # batch 1 ended at PR round 5; batch 2 starts at round 6 (ORCHESTRATION 6.2)
+        open_ = {"verdicts": ["R:changes_requested"], "above_nit": 1}
+        for batch in range(1, pr_next.MAX_ROUNDS):
+            out = pr_next.next_step(facts(round=pr_next.MAX_ROUNDS + 1 + batch, batch_round=batch, escalation=fix, **open_))
+            self.assertTrue(out.startswith("fix round"), (batch, out))
+        out = pr_next.next_step(facts(round=pr_next.MAX_ROUNDS * 2 + 1, batch_round=pr_next.MAX_ROUNDS, escalation=fix, **open_))
+        self.assertTrue(out.startswith("owner"), out)  # the batch cap, and the PR's one escalation is used
+
+    def test_a_dispute_in_a_later_batch_is_a_reviewer_round_until_its_cap(self):
+        fix = {"ruling": "fix", "round": pr_next.MAX_ROUNDS}
+        out = pr_next.next_step(facts(round=7, batch_round=2, escalation=fix, verdicts=["R:changes_requested"], above_nit=1, disputed=1))
+        self.assertTrue(out.startswith("reviewer (full"), out)
 
     def test_a_split_ruling_moves_the_work_to_a_new_pr(self):
         split = {"ruling": "split", "round": pr_next.MAX_ROUNDS}
