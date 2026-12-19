@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -28,6 +29,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+
+/** Root test tag of the join screen (M2-59). */
+const val JOIN_TAG = "join"
 
 /** [viewModel]'s state for the invite [code] of an opened link; a finished join closes the screen. */
 @Composable
@@ -52,7 +56,11 @@ fun JoinScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.fillMaxSize().safeDrawingPadding().padding(Sizes.screenGutter),
+        modifier
+            .testTag(JOIN_TAG)
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(Sizes.screenGutter),
         verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

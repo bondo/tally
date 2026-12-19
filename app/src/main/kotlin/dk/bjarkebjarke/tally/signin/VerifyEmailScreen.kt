@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -43,6 +44,9 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import kotlinx.coroutines.launch
+
+/** Root test tag of the check-your-email screen (M2-59). */
+const val VERIFY_EMAIL_TAG = "verify_email"
 
 /**
  * The check your email screen: [viewModel]'s state on the stateless [VerifyEmailScreen]. [email] overrides the
@@ -94,7 +98,7 @@ fun VerifyEmailScreen(
             actions.onMessageShown()
         }
     }
-    Scaffold(modifier, snackbarHost = { SnackbarHost(snackbars) }) { padding ->
+    Scaffold(modifier.testTag(VERIFY_EMAIL_TAG), snackbarHost = { SnackbarHost(snackbars) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.padding(horizontal = Sizes.screenGutter).verticalScroll(rememberScrollState()),

@@ -4,9 +4,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+
+/** Root test tag of the household notice dialog (M2-59). */
+const val HOUSEHOLD_NOTICE_TAG = "household_notice"
 
 /**
  * The HH-06 notice (wireframes 20 and 40): a dialog only its button closes. The body names the household when the app's
@@ -43,6 +48,7 @@ fun HouseholdNoticeDialog(
     }
     AlertDialog(
         onDismissRequest = {},
+        modifier = Modifier.testTag(HOUSEHOLD_NOTICE_TAG),
         confirmButton = { TextButton(onAcknowledge) { Text(stringResource(R.string.gate_notice_ok)) } },
         title = { Text(stringResource(title)) },
         text = { Text(body) },

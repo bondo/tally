@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -31,6 +32,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+
+/** Root test tag of the delete-account confirm dialog (M2-59). */
+const val DELETE_ACCOUNT_DIALOG_TAG = "delete_account_dialog"
 
 /**
  * The Delete account dialog of [state] (AUTH-04): transfer first (wireframe 38), the confirm (wireframe 19), the
@@ -98,6 +102,7 @@ private fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(DELETE_ACCOUNT_DIALOG_TAG),
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
