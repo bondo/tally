@@ -6556,6 +6556,16 @@ notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py 
 
 # slot 7
 [[task]]
+id = "M1-267"
+title = "Decisions: the orchestrator or its delegate may make exceptions to the test-first rule (owner decision 7873642338)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7873642338 on #1088 (first use 7873629332). Decisions-only PR: one rule RA6 in docs/DECISIONS.md. The agent instructions file also states the test-first rule; it is protected, so the PR description says whether it should mention the exception"
+
+[[task]]
 id = "M1-257"
 title = "Process: the instructions say the goal is to hit the weekly usage limit at the reset"
 milestone = "M1"
