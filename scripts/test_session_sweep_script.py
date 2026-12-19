@@ -388,7 +388,7 @@ class ArchiveCheckTests(unittest.TestCase):
 
 def session_block(sid, cost, tokens="10,20,30,40"):
     """A valid `# metrics:session` block (the 6.1 columns) for one session."""
-    row = f"2026-12-19,M2-79,1088,M2-79.1,reviewer,{sid},claude-sonnet-5-5,medium,normal,done,{cost},{tokens},0,0,0,,,,,,"
+    row = f"2026-12-19,M2-79,1088,M2-79.1,reviewer,{sid},claude-sonnet-5-5,medium,normal,done,{cost},{tokens},0,0,0,,,,,"
     return f"# metrics:session\n{','.join(ss.agent_metrics.SESSION_ROW_COLUMNS)}\n{row}\n"
 
 
@@ -397,6 +397,7 @@ class ReArchiveCheckTests(unittest.TestCase):
 
     def setUp(self):
         self.f = Files()
+        self.addCleanup(self.f.dir.cleanup)
 
     def posted(self, *comments):
         return self.f.save([{"id": cid, "created_at": at, "body": "Archived.\n" + body} for cid, at, body in comments])
