@@ -21,6 +21,7 @@ from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 _spec = importlib.util.spec_from_file_location("run_hook_tests", Path(__file__).resolve().parent / "hooks" / "run_hook_tests.py")
 assert _spec is not None and _spec.loader is not None, "scripts/hooks/run_hook_tests.py is missing"
@@ -33,11 +34,11 @@ SHARD_LINE = "shard: ran "
 class CountingResult(unittest.TextTestResult):
     """Also counts the subtests that ran (testsRun counts a test once, however many subtests it has)."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.subtests = 0
 
-    def addSubTest(self, test, subtest, err):
+    def addSubTest(self, test: unittest.TestCase, subtest: unittest.TestCase, err: Any) -> None:
         self.subtests += 1
         super().addSubTest(test, subtest, err)
 
