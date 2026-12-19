@@ -205,7 +205,10 @@ section is the write side.
 
 **Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
 are checked-in fixtures. Every fixture at or above the floor runs against the current rules as the right actor (allow) and
-as the wrong actor (deny). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
+as the wrong actors (deny: a non-member, and an unverified token except on the own `users/{uid}` doc, which is open to it by
+design). The floor is `firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null before the first Play build); the
+suite is `firebase/test/compat.test.ts`, its scenarios (one seeded world per batch) are in `compat.ts`, so a write in a new
+fixture needs a scenario there. A floor lower than main's is refused by a test that reads main's file (locally; in CI from M2-77.1). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
 The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` and listed in
 `WriteShapes`, which so far covers the users, household create, join and leave, and invite writes (the rest follow in M2-76.5 and M2-76.6, which also adds the scan that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
 fixture, `TALLY_WRITE_FIXTURE=compat-2 ./gradlew :core:data:testDebugUnitTest --rerun` (it writes the next compat-N file in `firebase/test/compat` from the builders), and keeps
