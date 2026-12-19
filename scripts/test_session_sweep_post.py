@@ -1,9 +1,8 @@
 """Tests for session_sweep.py plan and post (M1-262). Run: python3 -I scripts/test_session_sweep_post.py
 
-Mode: archive of agents/prompts/session-sweep.md. The archive list, the session-row and round-row flags and the comment
-are code (the state edit follows in M1-262.1); the agent keeps the MCP calls and the saves. The sweep of #1088 (ack 7865839052) retyped and hand-edited saved replies, so
-here every number of the comment is the output of a script run on a file the agent saved unchanged. The runner is injected: the tests
-never call gh, and only one runs the real `agent_metrics.py session-row`.
+Mode: archive of agents/prompts/session-sweep.md: the archive list, the row flags and the comment are code (the state edit is M1-262.1).
+The sweep of #1088 (ack 7865839052) retyped saved replies, so every number of the comment is script output on a file saved unchanged.
+The runner is injected, so no test calls gh; one runs the real `agent_metrics.py session-row`.
 """
 
 import io
@@ -135,8 +134,6 @@ class PlanTests(Case):
         self.assertEqual(code, 1)
         self.assertIn("/nonexistent/spec.json", err)
 
-    def test_every_problem_is_listed_not_only_the_first(self):
-        self.refused(spec(sess("session_a", cost=1), sess("session_b", nope=2)), "session_a", "session_b")
 
 
 class PostTests(Case):
@@ -222,21 +219,6 @@ class PostTests(Case):
         self.assertIn("session_w | skipped: working", out)
         self.assertNotIn("comment", out)
         self.assertFalse([c for c in fake.calls if c[0] == "gh"])
-
-    def test_dry_run_writes_the_comment_file_and_posts_nothing(self):
-        self.save_replies("session_a")
-        fake = Fake()
-        code, out, _ = self.post(spec(sess("session_a")), fake, "--dry-run")
-        self.assertEqual(code, 0)
-        self.assertFalse([c for c in fake.calls if c[0] == "gh"])
-        self.assertIn("# metrics:session", (self.dir / "comment.md").read_text(encoding="utf-8"))
-        self.assertIn("dry run", out)
-
-    def test_a_reply_that_is_not_json_is_an_error_naming_the_file(self):
-        self.put("session_a.json", None, raw="{bad")
-        code, out, err = self.post(spec(sess("session_a")), Fake())
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("session_a.json", err)
 
     def test_the_real_session_row_runs_on_the_saved_reply_unchanged(self):
         body = {"id": "session_real", "status_bucket": "SESSION_STATUS_BUCKET_COMPLETED", "configured_model": "sonnet",

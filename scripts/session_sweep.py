@@ -10,7 +10,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
                                         exit 1 naming the counts otherwise (M1-261)
   session_sweep.py plan SPEC_JSON       Mode: archive (M1-262): the ids to fetch with get_session, one per line, from the orchestrator's spec
-  session_sweep.py post SPEC_JSON --dir DIR [--dry-run]
+  session_sweep.py post SPEC_JSON --dir DIR
                                         session-row and round rows from the replies saved as DIR/<id>.json, the check, one comment on
                                         the state issue; prints the skipped lines, `comment ID`, one `archive ID` line per row, then `ID | model note: ...` lines
 A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
@@ -263,22 +263,14 @@ def row_flags(s):
     return flags
 
 
-def write_all(path, text):
-    try:
-        path.write_text(text, encoding="utf-8")
-    except OSError as e:
-        raise SweepError(f"{path}: cannot write ({e.strerror})") from e
-
-
 def post_main(args, run):
     ap = argparse.ArgumentParser(prog="session_sweep.py post", add_help=False)
     ap.add_argument("spec")
     ap.add_argument("--dir", required=True)
-    ap.add_argument("--dry-run", action="store_true")
     try:
         a = ap.parse_args(args)
     except SystemExit:
-        raise SweepError("post: usage: post SPEC_JSON --dir DIR [--dry-run]") from None
+        raise SweepError("post: usage: post SPEC_JSON --dir DIR") from None
     spec, out_dir = load_spec(a.spec), Path(a.dir)
     replies = {s["id"]: out_dir / f"{s['id']}.json" for s in spec["sessions"]}
     missing = [str(p) for p in replies.values() if not p.is_file()]
@@ -311,9 +303,7 @@ def post_main(args, run):
     if not rows:
         return report
     path = out_dir / "comment.md"
-    write_all(path, comment)
-    if a.dry_run:
-        return report + f"dry run: comment in {path}, nothing posted\n"
+    path.write_text(comment, encoding="utf-8")
     repo = spec.get("repo") or repo_slug.resolve(owner="bondo")
     code, out, err = run(["gh", "api", f"repos/{repo}/issues/{spec['issue']}/comments", "-F", f"body=@{path}"])
     try:
