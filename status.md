@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 323/331 (97%) | 8 |
+| M1 | Accounts and households | 324/331 (97%) | 7 |
 | M2 | Inventory lists | 156/181 (86%) | 25 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 323/331 done (97%), 8 open.
+**Progress:** 324/331 done (97%), 7 open.
 
 ### Tasks
 
@@ -280,7 +280,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-39.2 | Your name 2&#58; the name step (wireframe 42) at start and at the first Google sign-in, prefilled f… | done | M1-39.1, M1-62, M1-17 | implementer | [#619](https://github.com/bondo/tally/issues/619) |
 | M1-39.3 | Your name 3&#58; the rename batch, users/{uid}.name with the own member doc's displayName (need… | done | M1-39.1, M1-10, M1-18 | implementer | [#603](https://github.com/bondo/tally/issues/603) |
 | M1-39.4 | Your name 4&#58; Edit your name in Account (wireframe 43) | done | M1-39.3, M1-25, M1-123 | implementer | [#617](https://github.com/bondo/tally/issues/617) |
-| M1-39.5 | M1-FU batch&#58; profile rename race and offline first start (#604, #609) | in progress | none | implementer | [#1111](https://github.com/bondo/tally/issues/1111) |
+| M1-39.5 | M1-FU batch&#58; profile rename race and offline first start (#604, #609) | done | none | implementer |  |
 | M1-195 | Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName | done | M1-39.4, M1-123 | implementer |  |
 | M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
 | M1-40.1 | M1-FU batch&#58; owner-merge and approval wording in process docs (#563, #564, #567, #568) | done | none | implementer |  |
@@ -459,17 +459,15 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (in progress)"]:::progress
     n1["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (in progress)"]:::progress
-    n2["M1-39.5 M1-FU batch: profile rename race and … (in progress)"]:::progress
-    n3["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n4["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n5["M1-262 Tooling: session_sweep.py plan and pos… (ready)"]:::ready
-    n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n7["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
-    n0 --> n3
-    n1 --> n3
-    n2 --> n3
-    n5 --> n3
-    n7 --> n3
+    n2["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n3["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n4["M1-262 Tooling: session_sweep.py plan and pos… (ready)"]:::ready
+    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n6["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n0 --> n2
+    n1 --> n2
+    n4 --> n2
+    n6 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -952,7 +950,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 1 | 6 |
+| Class A | 2 | 6 |
 | Class B | 2 | 5 |
 | Class C | 2 | 13 |
 
@@ -986,4 +984,5 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1056](https://github.com/bondo/tally/issues/1056): M2-79.1&#58; a queued write the live rules reject is resent once, dropped and told of
-- **task** M1-FU: waits on M1-143.1, M1-36.1, M1-39.5 +2
+- **PR to merge** [#1110](https://github.com/bondo/tally/issues/1110): M1-265&#58; spawn_msg recheck and fixround messages and a reviewer --profile
+- **task** M1-FU: waits on M1-143.1, M1-36.1, M1-262 +1
