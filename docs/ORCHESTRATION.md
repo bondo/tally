@@ -938,7 +938,7 @@ but say so in the `Usage:` line.
 * log one `usage-limit` incident row (§6.3) for the pause, not one per session; start the pause protocol (§7.7.2) if not already paused, otherwise add the session to the `PAUSED` comment (§7.7.2 step 5);
 * a failure whose detail names something else still counts as a failure, limit or no limit.
 
-**§7.7.4 Resume** (the reminder wake, or a successor that finds a `PAUSED` comment with no `RESUMED` after it). §7.7.4 does nothing if the newest `PAUSED` comment already has a `RESUMED` after it (an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn. §7.7.4 resumes only while `Usage:` is `paused until …`; when it is not paused, the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead.
+**§7.7.4 Resume** (the reminder wake, or a successor that finds a `PAUSED` comment with no `RESUMED` after it). When `Usage:` is not `paused until …`, the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead of §7.7.4. While paused, §7.7.4 does nothing if the newest `PAUSED` comment already has a `RESUMED` after it (an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn.
 1. `get_session` (own) and redo §7.7.1: if the state is still **limit reached** or **near limit (5-hour)**, set `Usage:` to the new
    `paused until HH:MM UTC`, post one line, `send_later` at the new `resetsAt` + 5 minutes (60 minutes from now if `resetsAt` is missing or already past, as in §7.7.2 step 1),
    delete the old reminder, whether or not it fired, and stop. Otherwise continue.

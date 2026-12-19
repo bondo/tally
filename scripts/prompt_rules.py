@@ -1080,8 +1080,8 @@ _FU402_ORCH = (
     re.escape("* **concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly usage is below 90 "
               "%; docs/decisions.md pc1), not a fixed 10: it paces spend to the weekly limit, besides serving pipeline flow."),
     re.escape("reviewers, approvers and the orchestrator hold no slot (pc3)."),
-    re.escape("§7.7.4 resumes only while `usage:` is `paused until …`; when it is not paused, the reminder is the §7.7.1 post-reset wake: "
-              "run the normal wake steps instead"),
+    re.escape("when `usage:` is not `paused until …`, the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead of §7.7.4. "
+              "while paused, §7.7.4 does nothing if the newest `paused` comment already has a `resumed` after it"),
     re.escape("the daily pacing run is recreated by a successor at handover (§5.2 step 3)."),
     re.escape("* **concurrency:** the worker cap is a spend control: the orchestrator sets it from the daily pacing run (§7.1, "
               "docs/decisions.md pc1), not the owner; below the cap, flow and file overlap limit the work (§7.1)."),
@@ -1099,6 +1099,7 @@ _FU402_ORCH = (
     re.escape("tasks that touch a process file, any path in `protected` of `scripts/hooks/pretooluse_guard.py` (the whole list: "),
 )
 _FU402_ORCH_STALE = (
+    re.escape("(an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn. §7.7.4 resumes only while"),
     re.escape("and fix rounds start without a free slot"),
     re.escape("approvers, merges and the orchestrator hold no slot"),
     re.escape("for pipeline flow, not cost (owner decision of 2026-11-18, #15): up to 10 worker and reviewer sessions at once, more "
@@ -1125,8 +1126,8 @@ _FU402_CARD_STALE = (
 )
 
 _FU402_ORCHESTRATOR = (
-    re.escape("§7.7.4 resumes only while `usage:` is `paused until …`; when not paused the reminder is the §7.7.1 post-reset wake: "
-              "run the normal wake steps instead."),
+    re.escape("when `usage:` is not `paused until …` the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead. "
+              "while paused it does nothing if the newest `paused` comment already has a `resumed` after it"),
     re.escape("on a near-limit or limit-reached reading keep exactly one `send_later` into your own session for the reset time plus 5 minutes, "
               "recorded in `triggers` (while paused it is the single resume reminder; owner decision 7402172642, §7.7.1); a successor "
               "recreates it at handover."),
@@ -1136,6 +1137,7 @@ _FU402_ORCHESTRATOR = (
               "gets the tooling environment"),
 )
 _FU402_ORCHESTRATOR_STALE = (
+    re.escape("a successor recreates it at handover. §7.7.4 resumes only while"),
     re.escape("reviewers, approvers and merges hold no slot"),
     re.escape("up to 10 worker and reviewer sessions at once, more when independent work exists"),
     re.escape("`scripts/guards.sh`, `scripts/hooks/`) gets the tooling environment"),
