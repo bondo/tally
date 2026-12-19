@@ -73,6 +73,14 @@ class Phone(unittest.TestCase):
         self.measure(device)
         self.assertEqual(device.airplane_calls, ["enable", "disable"])
 
+    def test_o_runs_last_whatever_the_order_given(self):
+        device = PhoneDevice()
+        result = self.measure(device, sets=("O", "P"))
+        self.assertEqual([s["set"] for s in result["sets"]], ["P", "O"])
+        back_online = next(i for i, c in enumerate(device.calls) if "airplane-mode" in c and c[-1] != "enable")
+        starts_after = [c for c in device.calls[back_online:] if "-W" in c]
+        self.assertEqual(starts_after, [])  # nothing starts after airplane mode goes off: P's runs are all before it
+
     def test_p_alone_never_touches_airplane_mode(self):
         device = PhoneDevice()
         self.measure(device, sets=("P",))
