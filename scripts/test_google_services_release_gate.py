@@ -230,8 +230,7 @@ class BenchmarkBuildType(unittest.TestCase):
         dagger = "dk/bjarkebjarke/tally/DaggerTallyApplication_HiltComponents_SingletonC.java"
         graph = {v: (ROOT / "app/build/generated/hilt/component_sources" / v / dagger).read_text() for v in outputs}
         self.assertIn(
-            "firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()), "
-            "singletonCImpl.applicationScopeProvider.get())",
+            "firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()), singletonCImpl.applicationScopeProvider.get())",
             graph["benchmark"],
         )
         self.assertIn("ImmutableSet.<FirebaseEndpoints>of(EmulatorSuiteModule_AuthEmulatorFactory.authEmulator())", graph["benchmark"])

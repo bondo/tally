@@ -215,10 +215,12 @@ const S = {
     showMissing: 'Show only missing', addItem: 'Add item', reReleased: 'Re-released',
     offline: 'Offline: changes are sent when you are online again', pending: n => n === 1 ? '1 waiting' : `${n} waiting`,
     name: 'Name', releaseYear: 'Release year', reReleaseYear: 'Re-release year', optional: 'Optional',
+    // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Use a year from 1900 to 2076', done: 'Done', add: 'Add', editItem: 'Edit item', remove: 'Remove', save: 'Save',
     removed: n => `“${n}” removed`, undo: 'Undo',
     rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
     deleteList: 'Delete list', deleteListQ: 'Delete list?',
+    // Prototype text, not a resource: "${c} items" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `“${n}” and its ${c} items will be deleted for everyone who can see it. This cannot be undone.`,
     delete: 'Delete', shareQ: h => `Share with ${h}?`,
     shareBody: 'Everyone in the household can see and change this list. Only you can stop sharing it.', shareBtn: 'Share',
@@ -295,10 +297,12 @@ const S = {
     showMissing: 'Vis kun manglende', addItem: 'Tilføj ting', reReleased: 'Genudgivet',
     offline: 'Offline: ændringer sendes, når du er online igen', pending: n => `${n} venter`,
     name: 'Navn', releaseYear: 'Udgivelsesår', reReleaseYear: 'Genudgivelsesår', optional: 'Valgfrit',
+    // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Brug et år fra 1900 til 2076', done: 'Færdig', add: 'Tilføj', editItem: 'Rediger ting', remove: 'Fjern', save: 'Gem',
     removed: n => `»${n}« er fjernet`, undo: 'Fortryd',
     rename: 'Omdøb liste', share: 'Del med husstanden', needHousehold: 'Du skal være i en husstand for at dele',
     deleteList: 'Slet liste', deleteListQ: 'Slet liste?',
+    // Prototype text, not a resource: "${c} ting" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `»${n}« og dens ${c} ting slettes for alle, der kan se den. Det kan ikke fortrydes.`,
     delete: 'Slet', shareQ: h => `Del med ${h}?`,
     shareBody: 'Alle i husstanden kan se og ændre listen. Kun du kan stoppe delingen.', shareBtn: 'Del',

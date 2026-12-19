@@ -81,8 +81,10 @@ def size_problems(data: dict[str, Any], verdict: Any, text: str = "") -> list[st
     if isinstance(n, bool) or not isinstance(n, int) or n < 0:
         return out + [f"`counted_lines` is {n!r}, not a whole number from 0"]
     if n > SIZE_LIMIT and verdict == "ready_nits_only" and big is not True:
-        out.append(f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval "
-                   "(`big_pr: true` only for a PR with the `big-pr` label and its record)")
+        out.append(
+            f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval "
+            "(`big_pr: true` only for a PR with the `big-pr` label and its record)"
+        )
     return out
 
 
@@ -130,8 +132,10 @@ def check_text(text: str) -> list[str]:
         out.append("the comment starts ROUND IN PROGRESS, so the approver skips it: drop that line when the round is finished")
     elif history == []:
         role = findings.result_fields(text).get("role")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
-        out.append(f"WORKER-RESULT role {role or '(none)'!r} is not one of {', '.join(findings.ROUND_ROLES)}, "
-                   "so the approver does not count this round (a `role:` line at the line start, ORCHESTRATION 7.3)")
+        out.append(
+            f"WORKER-RESULT role {role or '(none)'!r} is not one of {', '.join(findings.ROUND_ROLES)}, "
+            "so the approver does not count this round (a `role:` line at the line start, ORCHESTRATION 7.3)"
+        )
     session = findings.result_lines(text).get("session")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
     if session is None:
         out.append("no WORKER-RESULT block with a `session:` line (append it to the findings comment, ORCHESTRATION 7.3)")

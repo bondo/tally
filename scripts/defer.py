@@ -58,8 +58,16 @@ def open_ids(history, links):
 
 def issue_links(issues, number):
     """Finding id -> issue, from the owner's follow-up issues whose Source is PR `number` (one closed as not planned defers nothing)."""
-    keep = [i for i in issues if isinstance(i, dict) and i.get("author_association") == "OWNER" and i.get("state_reason") != "not_planned"
-            and isinstance(i.get("body"), str) and (s := SOURCE_RE.search(i["body"])) and int(s.group(1)) == number]
+    keep = [
+        i
+        for i in issues
+        if isinstance(i, dict)
+        and i.get("author_association") == "OWNER"
+        and i.get("state_reason") != "not_planned"
+        and isinstance(i.get("body"), str)
+        and (s := SOURCE_RE.search(i["body"]))
+        and int(s.group(1)) == number
+    ]
     return {f.group(0): str(i["number"]) for i in keep if (m := FINDING_RE.search(i["body"])) for f in FINDING_ID_RE.finditer(m.group(1))}
 
 
@@ -79,8 +87,10 @@ def decide(history, links, fid, risk):
     if sev in ("minor", "nit"):
         blocking = sorted(i for i, f in open_ids(history, links).items() if f["severity"] in ("blocker", "major"))
         if blocking:
-            raise Refused(f"{fid} is a {sev} and {', '.join(blocking)} (blocker or major) is still open or disputed: "
-                          f"a {sev} is deferred only once none is open (FOLLOW-UPS 2)")
+            raise Refused(
+                f"{fid} is a {sev} and {', '.join(blocking)} (blocker or major) is still open or disputed: "
+                f"a {sev} is deferred only once none is open (FOLLOW-UPS 2)"
+            )
     area = rec.get("area", "general")
     return rec, sev == "major" or area in PROTECTED_AREAS or risk == "high"
 
@@ -111,18 +121,23 @@ def issue_body(rec, number, batch, why, fix, target, owner_ok, decider):
     """The body of .github/ISSUE_TEMPLATE/follow-up.md, filled."""
     where = f"{rec['file']}:{rec['line']}" if rec.get("file") and rec.get("line") is not None else str(rec.get("file", "unknown"))
     problem = findings.one_line(f"{rec.get('title', '')}. {rec.get('detail', '')}") if rec.get("detail") else findings.one_line(rec.get("title", ""))
-    return "\n".join([
-        f"**Finding:** {rec['id']} ({rec['severity']}, area: {rec.get('area', 'general')})",
-        f"**Where:** `{where}`",
-        f"**Source:** PR #{number}, review round {findings.round_of(rec['id'])}, batch {batch}",
-        f"**Problem:** {problem}",
-        f"**Why deferred:** not small: {why[0]}; acceptance criteria and tests do not depend on it: {why[1]}; not a regression of this PR: {why[2]}"
-        + (f"; reviewer: {rec['recommend_reason']}" if rec.get("recommend_reason") else ""),
-        f"**Suggested fix:** {fix}",
-        f"**Burn down in:** {target} (the milestone's `{target}-FU` task must close this or re-defer it)",
-        f"**Owner OK:** {OWNER_OK_DECISION if owner_ok else 'not required'}",
-        f"**Decided by:** {decider}",
-    ]) + "\n"
+    return (
+        "\n".join(
+            [
+                f"**Finding:** {rec['id']} ({rec['severity']}, area: {rec.get('area', 'general')})",
+                f"**Where:** `{where}`",
+                f"**Source:** PR #{number}, review round {findings.round_of(rec['id'])}, batch {batch}",
+                f"**Problem:** {problem}",
+                f"**Why deferred:** not small: {why[0]}; acceptance criteria and tests do not depend on it: {why[1]}; not a regression of this PR: {why[2]}"
+                + (f"; reviewer: {rec['recommend_reason']}" if rec.get("recommend_reason") else ""),
+                f"**Suggested fix:** {fix}",
+                f"**Burn down in:** {target} (the milestone's `{target}-FU` task must close this or re-defer it)",
+                f"**Owner OK:** {OWNER_OK_DECISION if owner_ok else 'not required'}",
+                f"**Decided by:** {decider}",
+            ]
+        )
+        + "\n"
+    )
 
 
 def file_issue(run, slug, title, body, labels):
@@ -165,8 +180,11 @@ def accepted_line(history, links, fid, pr, issue):
     head = (pr.get("head") or {}).get("sha", "")
     if not last_head or not isinstance(head, str) or not head.startswith(last_head):
         return "not accepted yet: a commit follows the reviewed range (or the PR head is unknown): the next round runs as usual"
-    nums = {i: links.get(i) or (issue if i == fid else None) for i, f in latest.items()
-            if f["severity"] != "nit" and (i == fid or findings.is_deferred(f, i, links))}
+    nums = {
+        i: links.get(i) or (issue if i == fid else None)
+        for i, f in latest.items()
+        if f["severity"] != "nit" and (i == fid or findings.is_deferred(f, i, links))
+    }
     if not nums or None in nums.values():
         unknown = ", ".join(sorted(i for i, n in nums.items() if n is None))
         return f"not accepted yet: no follow-up issue names {unknown}" if unknown else "no accepted line: nothing above nit was deferred"
@@ -231,8 +249,7 @@ def _run(a, dest, slug, run):
     body = issue_body(rec, number, task, [findings.one_line(t) for _, t in reasons], findings.one_line(a.suggested_fix), a.target, owner_ok, a.decider)
     title = f"Follow-up from PR #{number}: {findings.one_line(rec.get('title', a.finding))}"
     issue = "?" if a.dry_run else file_issue(run, slug, title, body, labels)
-    out = [f"decision: defer {a.finding} -> #{issue}, owner-ok label: {'yes' if owner_ok else 'no'}",
-           accepted_line(history, links, a.finding, pr, issue)]
+    out = [f"decision: defer {a.finding} -> #{issue}, owner-ok label: {'yes' if owner_ok else 'no'}", accepted_line(history, links, a.finding, pr, issue)]
     if a.dry_run:
         out = ["dry run: nothing was filed", f"title: {title}", f"labels: {', '.join(labels)}", body, *out]
     sys.stdout.write("\n".join(out) + "\n")
