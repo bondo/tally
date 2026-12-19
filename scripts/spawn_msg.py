@@ -35,7 +35,8 @@ Usage:
   oneoff --role R --task ID [--task ID ...] --branch B --inputs TEXT   the §8.4 message (planner, retro, process review; no PR)
   design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
   --profile       print only the one profile line instead of the message (after building it, so a bad argument still fails): the §7.1 profile name, model and
-                  effort from agents/roles.yaml (--roles FILE; reviewer: max for a PR labelled area:security-rules or area:sync-merge, recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
+                  effort from agents/roles.yaml (--roles FILE; reviewer: max for a PR labelled area:security-rules or area:sync-merge,
+                  recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
                   --pr, --offline, or --changed-path P, repeatable) and the §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
                   owner-only path of every PR (--pr repeats for a batch)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
