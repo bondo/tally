@@ -56,6 +56,10 @@ class AccountScreenScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun danishLightAt200PercentFontScale() = capture("AccountScreen_da_light_font200.png", dark = false, fontScale = 2f)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() = capture("AccountScreen_en_dark_font200.png", dark = true, fontScale = 2f)
+
     private fun capture(
         fileName: String,
         dark: Boolean,

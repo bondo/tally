@@ -1,5 +1,10 @@
 package dk.bjarkebjarke.tally.data.shape
 
+import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemChange
+import dk.bjarkebjarke.tally.domain.list.ItemField
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import java.time.Instant
 
 /**
@@ -10,7 +15,15 @@ internal object WriteShapes {
     private const val USER = "users/{uid}"
     private const val HOUSEHOLD = "households/{householdId}"
     private const val MEMBER = "$HOUSEHOLD/members/{uid}"
+    private const val TARGET = "$HOUSEHOLD/members/{targetUid}"
     private const val INVITE = "invites/{code}"
+    private const val LIST = "lists/{listId}"
+    private const val ITEM = "$LIST/items/{itemId}"
+    private val years = ItemFields("n", 1999, 2000)
+    private val counted = ItemBatch(ItemChange.Create("i", true), ItemWrite.Create, 1, 1)
+    private val created = ItemBatch(ItemChange.Create("i", false), ItemWrite.Create, 1, 0)
+    private val ticked = ItemBatch(ItemChange.SetHave("i", true), ItemWrite.Update, 0, 1)
+    private val removed = ItemBatch(ItemChange.Delete("i"), ItemWrite.Delete, -1, -1)
     private val at = Instant.EPOCH
 
     val all: List<WriteShape> =
@@ -112,5 +125,158 @@ internal object WriteShapes {
                 "household.leave",
                 UserPayloads.userHousehold(null),
             ),
+            WriteShape(
+                "member.remove.marker",
+                Method.Set,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                "member.remove",
+                HouseholdPayloads.removedMarker(),
+            ),
+            WriteShape("member.remove.member", Method.Delete, TARGET, "owner", "member.remove"),
+            WriteShape("member.remove.invite", Method.Delete, INVITE, "owner", "member.remove"),
+            WriteShape(
+                "member.remove.markerDelete",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                null,
+            ),
+            WriteShape(
+                "household.transfer.household",
+                Method.Update,
+                HOUSEHOLD,
+                "owner",
+                "household.transfer",
+                HouseholdPayloads.ownerUid("u"),
+            ),
+            WriteShape(
+                "household.transfer.oldOwner",
+                Method.Update,
+                MEMBER,
+                "owner",
+                "household.transfer",
+                HouseholdPayloads.role("member"),
+            ),
+            WriteShape(
+                "household.transfer.newOwner",
+                Method.Update,
+                TARGET,
+                "owner",
+                "household.transfer",
+                HouseholdPayloads.role("owner"),
+            ),
+            WriteShape("household.delete", Method.Update, HOUSEHOLD, "owner", null, HouseholdPayloads.tombstone()),
+            WriteShape("household.cleanup.invite", Method.Delete, INVITE, "owner", "household.cleanup.invites"),
+            WriteShape(
+                "household.cleanup.removed",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                "household.cleanup.removed",
+            ),
+            WriteShape("household.cleanup.member", Method.Delete, TARGET, "owner", "household.cleanup.members"),
+            WriteShape(
+                "household.selfHeal.marker",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                "household.selfHeal.markers",
+            ),
+            WriteShape("household.selfHeal.member", Method.Delete, MEMBER, "member", null),
+            WriteShape("list.create", Method.Set, LIST, "creator", null, ListPayloads.list("k", "n", "u", 1)),
+            WriteShape("list.rename", Method.Update, LIST, "creator", null, ListPayloads.listName("n")),
+            WriteShape("list.share", Method.Update, LIST, "creator", null, ListPayloads.sharedWith("h")),
+            WriteShape("list.stopSharing", Method.Update, LIST, "creator", null, ListPayloads.sharedWith(null)),
+            WriteShape("list.unshare", Method.Update, LIST, "creator", "list.unshare", ListPayloads.sharedWith(null)),
+            WriteShape("list.flagDeleting", Method.Update, LIST, "creator", null, ListPayloads.deleting()),
+            WriteShape("list.deleteItem", Method.Delete, ITEM, "creator", "list.delete.items"),
+            WriteShape("list.delete", Method.Delete, LIST, "creator", null),
+            WriteShape("item.create", Method.Set, ITEM, "member", "item.create", itemCreate()),
+            WriteShape(
+                "item.create.list",
+                Method.Update,
+                LIST,
+                "member",
+                "item.create",
+                ItemPayloads.counts(created, "i"),
+            ),
+            WriteShape("item.create.had", Method.Set, ITEM, "member", "item.create.had", itemCreate(true)),
+            WriteShape(
+                "item.create.had.list",
+                Method.Update,
+                LIST,
+                "member",
+                "item.create.had",
+                ItemPayloads.counts(counted, "i"),
+            ),
+            WriteShape("item.undo", Method.Set, ITEM, "member", "item.undo", itemUndo()),
+            WriteShape(
+                "item.undo.stamped",
+                Method.Set,
+                ITEM,
+                "member",
+                "item.undo",
+                itemUndo(Sentinel.ServerTimestamp),
+            ),
+            WriteShape("item.undo.noAdder", Method.Set, ITEM, "member", "item.undo", itemUndo(createdBy = null)),
+            WriteShape("item.undo.list", Method.Update, LIST, "member", "item.undo", ItemPayloads.counts(counted, "i")),
+            WriteShape("item.edit", Method.Update, ITEM, "member", "item.edit", edit(years)),
+            WriteShape(
+                "item.edit.clearYear",
+                Method.Update,
+                ITEM,
+                "member",
+                "item.edit.clearYear",
+                edit(ItemFields("n", null, 2000), ItemField.Name, ItemField.ReleaseYear),
+            ),
+            WriteShape(
+                "item.tick",
+                Method.Update,
+                ITEM,
+                "member",
+                "item.tick",
+                ItemPayloads.have(true) + ItemPayloads.stamp("u"),
+            ),
+            WriteShape("item.tick.list", Method.Update, LIST, "member", "item.tick", ItemPayloads.counts(ticked, "i")),
+            WriteShape("item.delete", Method.Delete, ITEM, "member", "item.delete"),
+            WriteShape(
+                "item.delete.list",
+                Method.Update,
+                LIST,
+                "member",
+                "item.delete",
+                ItemPayloads.counts(removed, "i"),
+            ),
+            WriteShape(
+                "item.anonymise.account",
+                Method.Update,
+                ITEM,
+                "self",
+                "item.anonymise.account",
+                ItemPayloads.anonymised(createdBy = true, updatedBy = true),
+            ),
+            WriteShape(
+                "item.anonymise.former",
+                Method.Update,
+                ITEM,
+                "member",
+                "item.anonymise.former",
+                ItemPayloads.anonymised(createdBy = true, updatedBy = true),
+            ),
         )
+
+    private fun itemCreate(have: Boolean = false) =
+        ItemPayloads.item(NewItem("n", have, "u", Sentinel.ServerTimestamp, years.releaseYear, years.reReleaseYear)) +
+            ItemPayloads.stamp("u")
+
+    private fun itemUndo(
+        createdAt: Any = at,
+        createdBy: String? = "u",
+    ) = ItemPayloads.item(NewItem("n", true, createdBy, createdAt, null, null)) + ItemPayloads.stamp("u")
+
+    private fun edit(
+        fields: ItemFields,
+        vararg changed: ItemField = ItemField.entries.toTypedArray(),
+    ) = ItemPayloads.edit(changed.toList(), fields) + ItemPayloads.stamp("u")
 }

@@ -56,6 +56,11 @@ class ItemSheetScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun addCollectionErrorEnglishDark200() =
+        capture("AddItemCollectionError_en_dark_font200.png", true, FONT_200) { CollectionAddSheet() }
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun addPlainEnglishLight() = capture("AddItemPlain_en_light.png", false) { PlainAddSheet() }
 
     @Test
@@ -76,6 +81,10 @@ class ItemSheetScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun addPlainEnglishDark200() = capture("AddItemPlain_en_dark_font200.png", true, FONT_200) { PlainAddSheet() }
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun editEnglishLight() = capture("EditItem_en_light.png", false) { EditSheet() }
 
     @Test
@@ -93,6 +102,10 @@ class ItemSheetScreenshotTest {
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun editDanishLight200() = capture("EditItem_da_light_font200.png", false, FONT_200) { EditSheet() }
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun editEnglishDark200() = capture("EditItem_en_dark_font200.png", true, FONT_200) { EditSheet() }
 
     private fun capture(
         fileName: String,

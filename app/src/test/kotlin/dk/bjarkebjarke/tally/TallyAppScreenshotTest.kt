@@ -66,6 +66,17 @@ class TallyAppScreenshotTest {
             }
         }
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("TallyApp_en_dark_font200.png") {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
+            ) {
+                TallyAppNoOps(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _ -> })
+            }
+        }
+
     private fun capture(
         fileName: String,
         content: @Composable () -> Unit,
