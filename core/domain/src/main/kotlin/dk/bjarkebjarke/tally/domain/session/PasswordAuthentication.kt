@@ -48,9 +48,11 @@ interface PasswordAuthentication {
  * What Firebase answered, as far as the app tells answers apart; M1-121 maps Firebase's exceptions to it. [EmailInUse]:
  * sign-up for an email that has an account (`EMAIL_EXISTS`, which enumeration protection does not hide).
  * [WeakPassword]: the project's password policy refused the password (M1.md R1). [Refused]: a refused sign-in (a wrong
- * password or an email with no password account, one `INVALID_LOGIN_CREDENTIALS` under enumeration protection, or a
- * disabled account), and for a reset without enumeration protection an unknown email. [NoConnection]: the request did
- * not reach Firebase. [SecondFactorRequired]: the account has a TOTP second factor (AUTH-09) and the sign-in or re-auth
+ * password or an email with no password account, one `INVALID_LOGIN_CREDENTIALS` under enumeration protection), and
+ * for a reset without enumeration protection an unknown email. [AccountUnavailable]: Firebase names the user as
+ * disabled or not found (`USER_DISABLED`, `USER_NOT_FOUND`; #599): sign-in and reset treat it as [Refused] (AUTH-10),
+ * change password has nothing to hide and does not call it a wrong password. [NoConnection]: the request did not
+ * reach Firebase. [SecondFactorRequired]: the account has a TOTP second factor (AUTH-09) and the sign-in or re-auth
  * waits for its code (M2-49.3). [Failed]: anything else.
  */
 enum class PasswordAnswer {
@@ -61,6 +63,7 @@ enum class PasswordAnswer {
     InvalidEmail,
     WeakPassword,
     Refused,
+    AccountUnavailable,
     TooManyAttempts,
     NoConnection,
     SecondFactorRequired,

@@ -117,6 +117,11 @@ class PasswordAccountTest :
                 PasswordAnswer.TooManyAttempts to PasswordSignInResult.TooManyAttempts,
                 PasswordAnswer.NoConnection to PasswordSignInResult.NeedsConnection,
             )
+            // #599: a disabled or deleted account still reads as a wrong email or password at sign-in (AUTH-10).
+            FakePasswordAuthentication()
+                .apply { signInAnswer = PasswordAnswer.AccountUnavailable }
+                .account()
+                .signIn(EMAIL, PASSWORD) shouldBe PasswordSignInResult.WrongEmailOrPassword
         }
 
         test("AUTH-08, AUTH-10: a reset answers the same whether or not the email has an account") {
@@ -125,6 +130,7 @@ class PasswordAccountTest :
                 PasswordResetResult.Failed,
                 PasswordAnswer.Done to PasswordResetResult.SentIfAccountExists,
                 PasswordAnswer.Refused to PasswordResetResult.SentIfAccountExists,
+                PasswordAnswer.AccountUnavailable to PasswordResetResult.SentIfAccountExists,
                 PasswordAnswer.InvalidEmail to PasswordResetResult.InvalidEmail,
                 PasswordAnswer.TooManyAttempts to PasswordResetResult.TooManyAttempts,
                 PasswordAnswer.NoConnection to PasswordResetResult.NeedsConnection,
@@ -261,9 +267,16 @@ class PasswordAccountTest :
                     result shouldBe
                         when (answer) {
                             PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
+
+                            PasswordAnswer.AccountUnavailable -> ChangePasswordResult.Failed
+
+                            // #599, not "wrong"
                             PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
+
                             PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+
                             PasswordAnswer.SecondFactorRequired -> ChangePasswordResult.SecondFactorNeeded
+
                             else -> ChangePasswordResult.Failed
                         }
                     firebase.steps shouldBe listOf("reauthenticate")
