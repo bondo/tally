@@ -8,12 +8,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
+
+const val SHARE_LIST_DIALOG_TAG = "share_list_dialog"
 
 /**
  * The share or stop-sharing confirmation while [model] holds an ask for the list [id] (VIS-02, VIS-04), and the
@@ -56,6 +59,7 @@ internal fun ShareListDialog(
     val share = ask.kind == ShareKind.Share
     AlertDialog(
         onDismissRequest = onCancel,
+        modifier = Modifier.testTag(SHARE_LIST_DIALOG_TAG),
         icon = { Icon(painterResource(if (share) R.drawable.ic_group else R.drawable.ic_lock), null) },
         title = {
             val title =

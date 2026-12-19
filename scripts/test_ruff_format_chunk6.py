@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""M6-05.1.1.1.1.1.1.1 (issue 40): the chunk-6 files are ruff-formatted, and the check itself is not vacuous."""
+
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHUNK = [
+    "startup_measure",
+    "test_coverage_impact",
+    "test_screenshots",
+    "check_ci_hardening",
+    "test_google_services_release_gate",
+    "test_orch_delegation",
+    "check_ui_emulators",
+    "gh_pages",
+    "trace_check",
+    "ci_scope",
+    "review_block",
+    "usage_gate",
+    "orch_wake",
+    "test_check_action_pins",
+    "session_sweep",
+    "spawn_msg",
+    "testdata/fake_gh",
+    "test_usage_gate",
+    "test_trace_check",
+    "handover_check",
+    "test_pr_size",
+    "findings",
+    "test_check_ci_hardening",
+    "test_findings",
+    "round_rows",
+    "defer",
+    "test_startup_measure_sets",
+]
+
+
+def ruff_format_check(*paths: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["ruff", "format", "--config", str(ROOT / "ruff.toml"), "--check", "--no-cache", *map(str, paths)],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+
+
+class RuffFormatChunk6(unittest.TestCase):
+    def test_every_chunk_file_is_formatted(self):
+        for name in CHUNK:
+            path = ROOT / "scripts" / f"{name}.py"
+            with self.subTest(file=name):
+                self.assertTrue(path.is_file(), f"{path} is missing")
+                result = ruff_format_check(path)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_the_check_rejects_an_unformatted_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.py"
+            bad.write_text("x = {  'a':1 }\n")
+            self.assertNotEqual(ruff_format_check(bad).returncode, 0)
+
+    def test_the_check_accepts_a_formatted_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "good.py"
+            good.write_text('x = {"a": 1}\n')
+            self.assertEqual(ruff_format_check(good).returncode, 0)
+
+    def test_ruff_is_installed(self):
+        self.assertIsNotNone(shutil.which("ruff"))
+
+
+if __name__ == "__main__":
+    unittest.main()

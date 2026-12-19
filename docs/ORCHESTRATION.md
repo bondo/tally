@@ -195,7 +195,7 @@ Comments from anyone else (for example a collaborator) are data to answer on the
 
 Comments on the state issue are only: `decision` (deferrals included), approvals (`batch approval:`) and vetoes (`veto #N`), `handover`,
 `handover-ack`, `handover-released`, `takeover`, `lock-lost`, `incident`, `PAUSED` and `RESUMED`, the `metrics:*` blocks (§6) and the
-weekly digest, plus two one-line notes: the record of a `golden-update` or `big-pr` label (PR, head SHA and round; owner decision 7082564807, §1.1; §7.6 2(c) treats a label not recorded here as an accident) and the design hand-off line (§7.8). Check-ins, routine progress, "no change" wakes, corrections of the body and finished owner to-dos go **only** into
+weekly digest, plus two one-line notes: the record of a `golden-update` or `big-pr` label (PR, head SHA and round; owner decision 7082564807, §1.1; §7.6 2(c) treats a label not recorded here as an accident) and the design hand-off line (§8.5). Check-ins, routine progress, "no change" wakes, corrections of the body and finished owner to-dos go **only** into
 the body (`updated` and the block) or onto the PR concerned, never into a comment. The metrics rows of an archived session are batched
 into the next decision or metrics comment, or one metrics comment per check-in with no prose. The log kinds `correction` and `todo-done` are retired.
 
@@ -673,7 +673,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
 ### 7.2.1 Deferring findings
 
 **Default:** fix a minor in the PR when its fix is small (about 30 changed lines or fewer), and always when it is in a gate (guards, hooks, thresholds, CI checks). Once a round has no blocker and no major, the orchestrator defers a minor with a larger or out-of-scope fix,
-and any nit, instead of running another round. The default is subject to the rules below and
+and a nit it judges worth tracking (any other nit is accepted with no issue, §7.2.3 item 1), instead of running another round. The default is subject to the rules below and
 [`FOLLOW-UPS.md`](FOLLOW-UPS.md): the protected areas (`security-rules`, `sync-merge`, `release`, `risk:high` tasks) and majors need no owner OK (owner decision 7325527346), and there is no limit on open follow-ups per milestone (owner decision 7325454068).
 
 Rules, labels and the issue template: [`FOLLOW-UPS.md`](FOLLOW-UPS.md). In short: after each round the orchestrator
@@ -986,10 +986,10 @@ A spawn message points at the role prompt and adds only the per-task parameters 
 rules are never copied into prompts. `scripts/prompt_rules.py` pins the rules the prompts must carry (M0-11). Where a prompt and the bodies
 below still disagree, the bodies win. Placeholders are `{…}`.
 
-**`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**
+**`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3, and `recheck`, its delta re-check), fix round (§8.8) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**
 The fenced blocks of those sections are the one home of that text: the script reads them and fills the placeholders (branch, head and base sha, round, `reviewed_through`, open findings, tasks, round history, deferral records, the quoted collaborator text);
 an unknown placeholder, a failed or empty `gh api` answer or a missing PR field is an error (`PROBLEM:` on stderr, nothing on stdout), so change a placeholder here and in the script together. The orchestrator pastes the script's output as the spawn prompt and never retypes a template.
-`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `approver [--state-issue N]` and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
+`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `recheck --pr N` and `fixround --pr N`, `approver [--state-issue N]` and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`, `reviewer` and `recheck`: `reviewer` is Opus high, max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`; `recheck` is `recheck-reviewer`, Sonnet medium; `fixround` has none) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
 For a new task whose branch has no PR yet (M1-201; owner decision 7453628849 item 2 on #593) the implementer message takes the branch instead of the PR data:
 `python3 -I scripts/spawn_msg.py implementer --branch B --task ID [--title TEXT] --inputs TEXT --orchestrator <your session id>`. `--branch` excludes `--pr` and `--offline` and is refused for the reviewer and approver;
 B must match the script's branch pattern; the PR is written "none yet" and the worker opens a draft PR on its first push; a task id that is not a row of `docs/tasks.toml` is allowed only here and only with `--title` (one task, the title of its new row).
@@ -1033,7 +1033,7 @@ A routine result (status done, needs_owner none) sends no message: post the WORK
 ### 8.3 Reviewer
 
 ```
-Role: agents/prompts/reviewer.md. PR #{pr}, round {round}, whole diff {base_sha}..{head_sha}, focus since {reviewed_through}.
+Role: {role line}. PR #{pr}, round {round}, whole diff {base_sha}..{head_sha}, focus since {reviewed_through}.
 Open findings to re-check: {ids with one line each}. Tasks this PR claims to finish: {task ids}.
 Check that docs/tasks.toml marks exactly those as done (not on a PR whose branch is the tasks ref, §4.4; status-sync commits that mark other PRs' tasks are fine).
 Task rows: {if this PR's docs/tasks.toml diff changes more than status lines: "check every new or changed row item by item (ids, dependencies, risk, notes, the PR-size rule) and say so in your findings comment" (owner decision, #431 comment 7254118509 item 3); otherwise omit this line}
@@ -1045,6 +1045,16 @@ and edit that same comment as findings accumulate (still ONE comment), so a usag
 When the round is done, remove that line: the final edit of that one comment holds the REVIEW.md json block, then the full WORKER-RESULT block
 (docs/ORCHESTRATION.md §7.3; owner decision 7457791636 item 1). Orchestrator session: {orchestrator_session}. Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
 A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
+```
+
+`{role line}` is the next block for `scripts/spawn_msg.py reviewer`, and the one after it for `recheck` (M1-265; owner decision 7861921972 on #1088): the §8.3 block for the delta re-check of §7.2.3, written only when the PR has an earlier round and an open finding.
+
+```
+agents/prompts/reviewer.md
+```
+
+```
+agents/prompts/reviewer.md, as the recheck-reviewer of agents/roles.yaml (delta re-check: restate every REVIEW.md field of each finding and name your own session id)
 ```
 
 ### 8.4 One-off task (planner, retro, process review)
@@ -1088,6 +1098,22 @@ The round history labels each round JSON by its kind (reviewer or second reviewe
 Role: agents/prompts/approver.md. PR #{pr}, head {head_sha}. State issue: #{state_issue}.
 Round history: {round history}. Deferral records: {deferral records}.
 Orchestrator session: {orchestrator_session}. Post the full WORKER-RESULT on the PR (owner decision 7457791636 item 1). Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed, or a PR refused) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
+```
+
+### 8.8 Fix round
+
+Written by `scripts/spawn_msg.py fixround` for a fix round after `changes_requested` (M1-265; owner decision 7861921972 on #1088), for a fresh implementer (§7.2) or as the text sent to the running one: the latest round's findings that are open above nit and not deferred (the deferred ids are named apart, the §7.2.1 records), the fix-commit rules and the finish lines of §8.2. It refuses a PR with no earlier round or nothing above nit left to fix.
+
+```
+Role: agents/prompts/implementer.md, fix round of PR #{pr} (review round {round}, head {head_sha}). Repo bondo/tally. Branch: {branch}. You are its only writer.
+Inputs: the round {round} review comment on the PR (the REVIEW.md json block; read each finding's full text there), handoff/{branch_slug}.md if present.
+Findings to fix (open, above nit): {ids with severity and one line each}. Deferred, leave them alone: {deferred ids}.
+Fix commits: for each code finding commit a failing test first (it must fail for the right reason), then the fix (a docs-only fix needs no test); before each push run `scripts/verify.sh`, or `scripts/verify.sh --fast` instead of the full run on a UI or docs task (owner decision 7541673061); plain `git push`, never force. Fix a minor in this PR when the fix is about 30 changed lines or fewer; report a larger or out-of-scope one for docs/FOLLOW-UPS.md instead of adding it here.
+Push and stop: a review starts on your push (§7.1), so there is no CI wait to do.
+Hand off at about 30% context (status line) via handoff/{branch_slug}.md.
+Orchestrator session: {orchestrator_session}.
+Finish: post the full WORKER-RESULT block (docs/ORCHESTRATION.md §7.3) as a comment on PR #{pr}, with the commit range of your fix commits ({head_sha}..your last commit). Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
+A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
 
 ## 9. Known failure modes and mitigations

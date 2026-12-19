@@ -1879,7 +1879,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-17", "M1-25", "M1-125", "M1-123", "M1-22.1", "M1-22.2", "M1-22.4", "M1-22.5", "M1-22.3"]
-notes = "Split (size: about 700 counted lines in one PR, then M1-22.2 and M1-22.4 by size again): closes when M1-22.1, M1-22.2, M1-22.4, M1-22.5 and M1-22.3 are all done"
+notes = "Split (size: too large for one PR, then M1-22.2 and M1-22.4 by size again; each part carries its own estimate, so no total is kept here, #598): closes when M1-22.1, M1-22.2, M1-22.4, M1-22.5 and M1-22.3 are all done"
 
 [[task]]
 id = "M1-22.1"
@@ -2405,7 +2405,7 @@ notes = "Owner merge (signed-off docs). Issues #194, #195, #196, #198 items 1 an
 id = "M1-36.1"
 title = "M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -3893,12 +3893,24 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-59"
 title = "Device coverage 5: a JVM check that every screen of the app is opened by at least one emulator test"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-36", "M2-51", "M2-52", "M2-55", "M2-56", "M2-57", "M2-58", "M2-64", "M2-65"]
 notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12), so the coverage stays true for screens added later. Normal env. A coverage list in :app androidTest (screen, its root test tag, the test that opens it) and a JVM test in app/src/test that reads it and the app's sources: every screen and dialog root (each *Screen and *Dialog composable reached from TallyApp's navigation, by its root test tag) has an entry, and each entry's test method exists in app/src/androidTest or the process-death module (M2-64). Test first with negative cases: a screen with no entry, an entry naming a missing test, and an entry for a tag no screen uses each fail. About 150 changed lines"
+
+
+[[task]]
+id = "M2-59.1"
+title = "Device coverage 6: the name step and the private dialog roots of the screen coverage list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-59"]
+notes = "Split from M2-59 (PR #1118, round 3 findings R1-01 and R1-02; the PR was over 500 counted lines). Two parts, test first. (1) NameStepTest in :app androidTest reaches the name step every time: an Auth emulator account made by the app's own Firebase client (no saved name), its verification link opened, then the name step, Continue, Lists; with tryPerformAccessibilityChecks. ScreenCoverage.kt then maps NameStepScreen to it, replacing the JourneyTest mapping, which only reaches the step if the app asks for a name. (2) ScreenCoverageCheck counts private *Dialog composables as roots too (TransferFirstDialog, ErrorDialog, PasswordDialog, SignOutQuestionDialog, the private ConfirmDialog); each gets an entry with an emulator test or a ScreenNotCovered(screen, reason) in ScreenCoverage.kt that the check verifies (the screen exists, it is not also listed, the reason has at least three words), with negative cases: an unlisted private dialog, an exclusion for no screen, both excluded and listed, a short reason. Roots that share a name in two files (the private ConfirmDialog of DeleteAccountDialogs.kt and the listed one of HouseholdManage.kt) are told apart: key entries and exclusions by file and name, or fail on a shared name and rename the private one (for example DeleteAccountConfirmDialog); negative case: two same-named roots in different files with one entry fail. AccountFlowTest#cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn opens the private ConfirmDialog and, for a password account, PasswordDialog: both get entries naming it (PasswordDialog with a root tag of its own), not exclusions. Flows for the excluded dialogs (an owner with other members; a failed delete check; a sign-out with unsynced writes) are further rows if wanted. About 200 changed lines"
 
 [[task]]
 id = "M2-60"
@@ -4402,7 +4414,7 @@ notes = "Split from M2-80 by the 500-line rule. ListRename, ListSharing and List
 id = "M2-80.2"
 title = "Read-only lists, step 3: item write refusals (add, edit, remove, check, undo)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4521,8 +4533,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-49.2", "M2-49.3", "M2-49.4.1", "M2-49.4.2"]
+notes = "Split from M2-49 (size), then split again (572 counted lines in one PR, review round 1 of #1126): closes when M2-49.4.1 and M2-49.4.2 are both done. View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+
+[[task]]
+id = "M2-49.4.1"
+title = "TOTP enrol view model (wireframes 29 and 30)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-49.2", "M2-49.3"]
-notes = "Split from M2-49 (size). View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+notes = "Split from M2-49.4 (size). TotpEnrolViewModel for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), not offered for a Google account (AUTH-09.5), the enrollment refusal as a clear error state; TotpModule. Component tests over the fake; an Auth-emulator test of the paths it relies on. About 360 counted lines"
+
+[[task]]
+id = "M2-49.4.2"
+title = "TOTP turn-off view model (wireframe 29)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.4.1"]
+notes = "Split from M2-49.4 (size). TotpTurnOffViewModel: the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5). Start from 877a02e on m2/totp-viewmodels-49-4 (TotpTurnOffViewModel.kt and its test), add busy-state tests (a second tap asks nothing; the fake suspends on a CompletableDeferred) and an Auth-emulator test tagged M2-49.4.2. About 210 counted lines"
 
 [[task]]
 id = "M2-49.5"
@@ -4731,12 +4765,34 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 id = "M6-05.1.1.1.1.1.1.1"
 title = "ruff format, chunk 6: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1"]
 notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 2 and 4 files already have), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and take the smallest files up to about 400 changed lines in total (many files of 1 to about 30 lines each at chunk 5). Check the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1.1.1 (tasks.py next-id), with the same re-ranking note; the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1"
+title = "ruff format, chunk 7: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 6 added scripts/test_ruff_format_chunk6.py to verify.sh; its CI wiring is M6-05.1.1.1.1.1.1.1.1.1), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts). Leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and every process file, which a PreToolUse hook blocks for a non-tooling session: scripts/hooks/*.py (so scripts/hooks/test_prepush_hook.py, test_guard_hardening6.py and test_settings_hooks.py, which drifted, wait for a tooling-env chunk that must land before the whole-tree check row) and scripts/test_repo_slug.py (PROTECTED, with or after M6-05.1.1.4). Take the smallest remaining files up to about 320 changed lines, so the PR stays near 400 counted lines with the check: do not add a test file per chunk, extend the file list of scripts/test_ruff_format_chunk6.py and keep its file name, because the CI row M6-05.1.1.1.1.1.1.1.1.1 wires that name and can land first. Commit the extended check first, failing, then the format commit. Check the tests still pass. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.1"
+title = "Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1"]
+notes = "Found in review round 1 of M6-05.1.1.1.1.1.1.1 (R1-02): the format check is wired into scripts/verify.sh but not into CI, so CI does not catch a later PR that un-formats one of the chunk-6 files. Tooling env (TALLY_TASK=tooling, owner merge, .github/ is a process path): add `python3 -I scripts/test_ruff_format_chunk6.py` to .github/workflows/ci.yml next to the other script tests, after the lint-lock install so ruff is on PATH, with a test that asserts the wiring."
 
 [[task]]
 id = "M6-05.1.1.3"
@@ -4753,12 +4809,23 @@ notes = "Found in M6-05.1.1.1: scripts/check_rules_deploy.py pins the sha256 of 
 id = "M6-05.1.1.4"
 title = "ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lines)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M6-05.1.1"]
 notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TASK=tooling: scripts/repo_slug.py is in PROTECTED and its pin is in scripts/hooks/pretooluse_guard.py, a process path), owner merge. merge_ready.py imports scripts/repo_slug.py, which is pinned as REPO_SLUG_SHA256 (checked by merge_ready_is_pinned and by test_content_pins in scripts/hooks/test_guard_merge_ready.py). ruff format changes the file (+22/-8), the old pin then no longer matches, and the merge path (`python3 -I scripts/merge_ready.py`) is denied. Format the file and update REPO_SLUG_SHA256 in the same PR (ORCHESTRATION: an edit of the file updates its pin in the same tooling PR). Risk high: merge-path guard. Do not work around it with a suppression"
+
+[[task]]
+id = "M6-05.1.1.4.1"
+title = "ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.4"]
+notes = "Found in M6-05.1.1.4: scripts/test_repo_slug.py is in PROTECTED (scripts/hooks/pretooluse_guard.py), so it needs the tooling env (TALLY_TASK=tooling) and an owner merge; it has no content pin. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/test_repo_slug.py alone (56 insertions, 19 deletions at the current main, measured with `git diff --no-index --numstat` on a formatted copy). Check first that the figure is still about that and `python3 -I scripts/test_repo_slug.py` passes. The final chunk of the issue 40 formatting adds the row that wires `ruff format --check` over the whole tree."
 
 [[task]]
 id = "M6-05.1.1.5"
@@ -4848,12 +4915,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1"
 title = "mypy --strict, step 2f: the next six modules, one per-module section each (issue 40; about 167 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_jdk_release_gate 26, hooks/test_settings_hooks 27, play_upload 27, hooks/test_update_branch 28, hooks/test_session_end_metrics 29, check_release_smoke 30); as long as the change stays about 400 lines or less add more. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1"
+title = "mypy --strict, step 2g: the next six modules, one per-module section each (issue 40; about 204 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (handover_check 32, build_site 33, check_screenshots 34, release_launch 34, test_gh_pages 35, check_rules_deploy 36); as long as the change stays about 400 lines or less add more. play_upload (27) was skipped in step 2f because M6-05.1.1.3 reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -6377,6 +6455,17 @@ pr = 991
 notes = "Owner decision 7778294128 item 1 on #910 (TO1, over the cap): before any change of the orchestrator's model it delegates more of its read-heavy work. Three fresh read-only subagents, each returning one `PROPOSAL:` line (agents/prompts/ci-red-check.md, rules-check.md, section-lookup.md, in the style of session-sweep.md), profiles in agents/roles.yaml (Sonnet or Haiku, medium), the orchestrator prompt and card, and ORCHESTRATION 1, 7.3a and 7.4. (a) red CI, ours or not the PR's; (b) a worker's split proposal or a findings comment checked against the rules; (c) which ORCHESTRATION section governs a situation. The orchestrator still decides: merges, approval records, low-risk records and accident answers stay with it and the scripts. scripts/test_orch_delegation.py (verify.sh, CI) pins the prompts, roles and wiring, each pin with a negative case. Measure: the next orchestrators' handover-metrics and cost per hour against #152 and the 02:14Z pacing. Environment: tooling. Size: about 400 changed lines. Profile implementer-sonnet (tooling: high effort)"
 
 [[task]]
+id = "M1-265"
+title = "Tooling: scripts/spawn_msg.py recheck and fixround messages and a reviewer --profile (model and effort from labels and round)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861921972 item M1-265 on #1088, tooling env. `spawn_msg.py recheck --pr N` is the §8.3 block with the recheck-reviewer role line, focus since reviewed_through and the open findings; `fixround --pr N` lists the open ids above nit (deferred ids excluded) and the fix-commit rules (failing test first, verify, push, WORKER-RESULT with the commit range, handoff above 30 %). `--profile` for the reviewer and recheck: opus/high, max for the first reviewer of area:security-rules or area:sync-merge, sonnet/medium for recheck-reviewer, environment tooling when the PR changes a process path. Template blocks in docs/ORCHESTRATION.md §8. Tests first in scripts/test_spawn_msg.py (already in verify.sh and CI)"
+
+[[task]]
 id = "M2-105"
 title = "Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101)"
 milestone = "M2"
@@ -6533,6 +6622,16 @@ depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
 
 # slot 7
+[[task]]
+id = "M1-267"
+title = "Decisions: the orchestrator or its delegate may make exceptions to the test-first rule (owner decision 7873642338)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7873642338 on #1088 (first use 7873629332). Decisions-only PR: one rule RA6 in docs/DECISIONS.md. The agent instructions file also states the test-first rule; it is protected, so the PR description says whether it should mention the exception"
+
 [[task]]
 id = "M1-257"
 title = "Process: the instructions say the goal is to hit the weekly usage limit at the reset"
