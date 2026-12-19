@@ -1300,7 +1300,7 @@ class Pr3RuleTests(unittest.TestCase):
     def test_plan_and_template_follow_the_new_rules(self):  # R1-02, R1-03 of #129
         plan = prompt_rules.normalize(self.doc("docs/PLAN.md")).lower()
         for needle in ("agents/roles.yaml", "**second reviewer**", "**escalation reviewer**", "`caused by: #n`",
-                       "one implementer session holds a pr across its review rounds"):
+                       "one implementer session per pr, kept across its review rounds"):
             self.assertIn(needle, plan)
         for stale in ("sonnet / low", "haiku", "token budget", "search narrowly", "label `escaped`", "once 50% is crossed",
                       "starting budgets", "tokens/pr", "tokens per round"):  # R2-01 of #129: the budgets in section 9.4
@@ -5334,14 +5334,13 @@ class HitTheWeeklyLimitTests(unittest.TestCase):
 
 
 class FuProcessText402Tests(unittest.TestCase):
-    """M1-40.2 (issues #442, #561, #562, #565, #566): the check-in is named by its §1.1 cadence, the worker cap is the pacing cap, the post-reset wake of
-    owner decision 7402172642 is in §7.7.1, the implementer hands off at about 30% and a fix round may go to a fresh implementer, and the environment
-    pick names the guard's `PROTECTED` list. Each phrase must be in the real file and pinned by a `fu-40-2` rule (deleting it fails the checker); the
-    replaced wording must be rejected; the documented process-file list must equal `PROTECTED` of the guard."""
+    """M1-40.2 (issues #442, #561, #562, #566): the check-in is named by its §1.1 cadence, the worker cap is the pacing cap, the post-reset wake of
+    owner decision 7402172642 is in §7.7.1, and the environment pick names the guard's `PROTECTED` list. Each phrase must be in the real file and
+    pinned by a `fu-40-2` rule (deleting it fails the checker); the replaced wording must be rejected; the documented process-file list must equal
+    `PROTECTED` of the guard."""
 
-    ORCH, CARD, ORCHP, IMPL, ROLES, PLAN = ("docs/ORCHESTRATION.md", "agents/prompts/orchestrator-card.md", "orchestrator", "implementer",
-                                            "agents/roles.yaml", "docs/PLAN.md")
-    CLAUDE, REVIEW, README, STATE = "CLAUDE.md", "REVIEW.md", "docs/reviews/README.md", "docs/orchestrator-state.md"
+    ORCH, CARD, ORCHP, PLAN = "docs/ORCHESTRATION.md", "agents/prompts/orchestrator-card.md", "orchestrator", "docs/PLAN.md"
+    CLAUDE, README, STATE = "CLAUDE.md", "docs/reviews/README.md", "docs/orchestrator-state.md"
     PINNED = (
         (ORCH, "* **concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly "
             "usage is below 90 %; docs/decisions.md pc1), not a fixed 10: it paces spend to the weekly limit, besides "
@@ -5388,33 +5387,6 @@ class FuProcessText402Tests(unittest.TestCase):
             "listed in §7.1) gets the tooling environment"),
         (CLAUDE, "process files are read-only for you: every path in `protected` of `scripts/hooks/pretooluse_guard.py` "
             "(the whole list: "),
-        (CLAUDE, "implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or "
-            "80% of its window (`docs/orchestration.md` §5)."),
-        (CLAUDE, "a hook is the backstop for every session: it reminds once at the step boundary"),
-        (CLAUDE, "one implementer holds the branch across review rounds; a fresh implementer takes a fix round from "
-            "`handoff/<branch>.md` when the running one is above 30% (`docs/orchestration.md` §7.2); a fresh reviewer "
-            "session per round."),
-        (REVIEW, "the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
-            "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
-        (PLAN, "the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
-            "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
-        (PLAN, "* **one implementer session holds a pr across its review rounds (a fresh implementer takes a fix round "
-            "from `handoff/<branch>.md` when the running one is above 30%, `docs/orchestration.md` §7.2); a fresh "
-            "reviewer session per round.**"),
-        (PLAN, "an implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); "
-            "the orchestrator at 400k tokens or 80% of its window (`docs/orchestration.md` §5, `docs/decisions.md` "
-            "ho1)."),
-        (PLAN, "at the hook's **step boundary** (60% of a 1m window, 40% of a 200k one; hard stage 70% / 60%), the "
-            "backstop for every session,"),
-        (PLAN, "the orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits"),
-        (PLAN, "fresh session per pr, across its review rounds until it hands off at about 30% (§9.3)"),
-        (IMPL, "fresh session, one pr; it holds the branch across review rounds until it hands off at about 30% context, "
-            "then a fix round goes to a fresh implementer from your handoff file."),
-        (IMPL, "you stay on your pr through its review rounds while you are at or below 30% context; above it a fresh "
-            "implementer takes the fix round from your handoff file (`docs/orchestration.md` §7.2); reviewers are "
-            "fresh each round."),
-        (ROLES, "session: fresh, one per pr, kept across review rounds until it hands off at about 30% (a fix round then "
-            "goes to a fresh implementer from handoff/<branch>.md)"),
         (README, "every orchestrator wake (the check-in, §1.1 cadence: 3 h idle, 45 min in flight)"),
         (README, "protected files (every path in `protected` of `scripts/hooks/pretooluse_guard.py`, listed in "
             "`docs/orchestration.md` §7.1) change only in the **tooling** environment."),
@@ -5439,17 +5411,7 @@ class FuProcessText402Tests(unittest.TestCase):
         (CARD, "`scripts/guards.sh` or `scripts/hooks/` gets the tooling environment"),
         (ORCHP, "up to 10 worker and reviewer sessions at once, more when independent work exists"),
         (ORCHP, "`scripts/guards.sh`, `scripts/hooks/`) gets the tooling environment"),
-        (CLAUDE, "- One implementer session per PR, kept across its review rounds"),
         (CLAUDE, "`scripts/guards.sh`, `scripts/hooks/`. Only sessions started with `TALLY_TASK=tooling`"),
-        (CLAUDE, "A hook reminds you once at the step boundary"),
-        (REVIEW, "The author (the same implementer session in every round)"),
-        (PLAN, "The author (the same implementer session in every round)"),
-        (PLAN, "* **One implementer session per PR, kept across its review rounds; a fresh reviewer session per round.**"),
-        (PLAN, "The orchestrator follows the same rule, but it never commits"),
-        (PLAN, "Fresh session per PR, kept across its review rounds"),
-        (IMPL, "Fresh session, one PR, kept across its review rounds."),
-        (IMPL, "You stay on your PR through every review round"),
-        (ROLES, "session: fresh, one per PR, kept across review rounds"),
         (README, "Protected files (`agents/`, `REVIEW.md`, `.github/`, `CLAUDE.md`) change only"),
         (README, "every orchestrator wake (45 min)"),
         (STATE, "Re-schedule the 45-minute check-in on every wake (§1.1)"),

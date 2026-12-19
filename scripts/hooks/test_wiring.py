@@ -478,7 +478,7 @@ class M011Alignment(unittest.TestCase):
 
     def test_claude_md_keeps_one_implementer_per_pr_and_a_fresh_reviewer_per_round(self):
         """M0.5-22 owns this rule; redesign PR 3 keeps the implementer across rounds, reviewers stay fresh."""
-        self.has(read("CLAUDE.md"), "One implementer holds the branch across review rounds", "fresh reviewer session per round")
+        self.has(read("CLAUDE.md"), "One implementer session per PR, kept across its review rounds", "fresh reviewer session per round")
 
     def test_findings_format_carries_area_recommend_and_deferred(self):
         review = read("REVIEW.md")

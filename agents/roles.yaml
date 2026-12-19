@@ -23,7 +23,7 @@ roles:
   implementer:
     model: opus
     effort: high
-    session: fresh, one per PR, kept across review rounds until it hands off at about 30% (a fix round then goes to a fresh implementer from handoff/<branch>.md)
+    session: fresh, one per PR, kept across review rounds
     prompt: agents/prompts/implementer.md
     use_when:
       - a risk:high task in the security-rules, sync-merge or release area (owner decision 7457791636 item 2)
@@ -33,7 +33,7 @@ roles:
   implementer-sonnet:
     model: sonnet
     effort: medium
-    session: fresh, one per PR, kept across review rounds until it hands off at about 30% (a fix round then goes to a fresh implementer from handoff/<branch>.md)
+    session: fresh, one per PR, kept across review rounds
     prompt: agents/prompts/implementer.md
     use_when:
       - the default (owner decision 7457791636 item 2): everything the `implementer` list does not name, for example spikes, design or architecture tasks, a risk:high task outside the three areas, docs, strings and translations, UI from an approved design, small fixes, dependency bumps, mechanical refactors, ordinary features with a clear spec

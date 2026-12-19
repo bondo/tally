@@ -34,11 +34,10 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 - Broad "where is X" searches may go to the `explorer` subagent; for your own task, read directly. Report results; do not narrate.
 
 ## Context and handoff
-- The status line shows context %. Implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or 80% of its window (`docs/ORCHESTRATION.md` §5).
-  A hook is the backstop for every session: it reminds once at the step boundary (60% of a 1M window, 40% of a 200k one:
+- The status line shows context %. A hook reminds you once at the step boundary (60% of a 1M window, 40% of a 200k one:
   hand off at the next step boundary) and once at the hard stage (70% / 60%: finish the current step only), and again after a
   compaction. To hand off, write `handoff/<branch>.md` from `handoff/TEMPLATE.md`, commit, and end the session.
-- One implementer holds the branch across review rounds; a fresh implementer takes a fix round from `handoff/<branch>.md` when the running one is above 30% (`docs/ORCHESTRATION.md` §7.2); a fresh reviewer session per round. An idle container can be
+- One implementer session per PR, kept across its review rounds; a fresh reviewer session per round. An idle container can be
   reclaimed, so end every turn with all work committed and pushed and the handoff file current. On the next message check your
   branch head against `git ls-remote`, rerun `scripts/install-hooks.sh`, and treat anything not on the remote as lost.
 
