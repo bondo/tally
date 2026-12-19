@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -10,8 +11,14 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.account.PreferencesCrashReports
+import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -29,6 +36,10 @@ interface AppSetUpEntryPoint {
 
     @ApplicationScope
     fun applicationScope(): CoroutineScope
+
+    fun localUserData(): LocalUserData
+
+    fun signedOutCleanup(): SignedOutCleanup
 }
 
 /**
@@ -74,19 +85,60 @@ class FlowHarnessRule(
                                 TERMINATE_SECONDS,
                                 TimeUnit.SECONDS,
                             )
-                            try {
-                                inner.evaluate()
-                            } finally {
-                                // The graph's watchers (SignedOutCleanup) end with their test.
-                                graph.applicationScope().cancel()
+                            val failure = runCatching { inner.evaluate() }.exceptionOrNull()
+                            val endFailure = runCatching { endSession(graph) }.exceptionOrNull()
+                            // The test's own failure is the one reported; the end's rides along (R1-03).
+                            if (failure != null) {
+                                endFailure?.let(failure::addSuppressed)
+                                throw failure
                             }
+                            if (endFailure != null) throw endFailure
                         }
                     }
                 },
             ).apply(base, description)
 
+    /**
+     * #1074: the sign-out a test ends with (its @After) makes the graph's SignedOutCleanup terminate the Firestore
+     * instance and delete its files, a clear that outlives the test's application scope (it is NonCancellable). The
+     * next test's start-up then asked the registry for an instance (a new one, which opens the same SQLite files)
+     * while that clear still deleted them: `SQLITE_READONLY_DBMOVED` in the new client's start, an SDK panic that
+     * killed the process. So the test's own end clears first and waits: sign out, clear, stop the watcher, and wait
+     * for a clear the watcher had already started.
+     */
+    private fun endSession(graph: AppSetUpEntryPoint) {
+        FirebaseAuth.getInstance().signOut()
+        runBlocking {
+            try {
+                bounded { clearLocalData(graph) }
+            } finally {
+                // The graph's watchers (SignedOutCleanup) end with their test.
+                graph.applicationScope().cancel()
+            }
+            bounded { graph.signedOutCleanup().cleared() }
+        }
+    }
+
+    /**
+     * A test may leave the default Firestore instance initialised outside the graph (FirestoreCarryOverTest), which
+     * the graph's session cannot point: terminating it first drops it from the registry, as the start does.
+     */
+    private suspend fun clearLocalData(graph: AppSetUpEntryPoint) {
+        try {
+            graph.localUserData().clear()
+        } catch (expected: IllegalStateException) {
+            Tasks.await(FirebaseFirestore.getInstance().terminate(), TERMINATE_SECONDS, TimeUnit.SECONDS)
+            graph.localUserData().clear()
+        }
+    }
+
+    /** The clear is NonCancellable at every layer: only a wait in another scope can give up on it at the limit. */
+    private suspend fun <T> bounded(work: suspend () -> T): T =
+        withTimeout(CLEAR_MILLIS) { CoroutineScope(SupervisorJob()).async { work() }.await() }
+
     private companion object {
         var started = false
         const val TERMINATE_SECONDS = 10L
+        const val CLEAR_MILLIS = 30_000L
     }
 }
