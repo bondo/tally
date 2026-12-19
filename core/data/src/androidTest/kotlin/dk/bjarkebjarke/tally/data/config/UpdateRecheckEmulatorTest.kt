@@ -28,7 +28,8 @@ import org.junit.runner.RunWith
 /**
  * M2-79.2 (V4 of docs/TESTING.md section 10) against the Firestore emulator (`ui` job) with the project's own rules:
  * the update gate, rechecked, reads `config/app` on the server again at an ask and not otherwise. The minimum is
- * raised on the server after the first read, so an answer from an earlier read or a cache cannot pass for the second.
+ * raised through the emulator's admin REST after the first read, not through this client, so its cache still holds the
+ * old minimum: only a read that reaches the server can give the second answer.
  */
 @RunWith(AndroidJUnit4::class)
 class UpdateRecheckEmulatorTest {
@@ -49,23 +50,24 @@ class UpdateRecheckEmulatorTest {
 
     @After
     fun tearDown() {
-        if (::app.isInitialized) setConfig(null)
+        if (::app.isInitialized) deleteConfig()
         FirebaseEmulator.restoreProjectRules()
     }
 
-    private fun setConfig(minVersionCode: Long?) = runBlocking { writeConfig(minVersionCode) }
+    /** Written by the emulator's admin REST, past this client's cache, as the owner raises it elsewhere. */
+    private fun setConfig(minVersionCode: Long) =
+        EmulatorRest.seedFields("config/app", mapOf("minVersionCode" to minVersionCode))
 
-    /** Writes (or, with null, deletes) the minimum in `config/app` under allow-all rules, then the project's again. */
-    private suspend fun writeConfig(minVersionCode: Long?) {
-        FirebaseEmulator.loadAllowAllRules()
-        val doc = FirebaseEmulator.firestore(app).document("config/app")
-        if (minVersionCode == null) {
-            doc.delete().await()
-        } else {
-            doc.set(mapOf("minVersionCode" to minVersionCode)).await()
+    private fun deleteConfig() =
+        runBlocking {
+            FirebaseEmulator.loadAllowAllRules()
+            FirebaseEmulator
+                .firestore(app)
+                .document("config/app")
+                .delete()
+                .await()
+            FirebaseEmulator.restoreProjectRules()
         }
-        FirebaseEmulator.restoreProjectRules()
-    }
 
     /** Collects the rechecked gate (real remote, in-memory store) into [answers] while [body] runs. */
     private fun whileCollecting(body: suspend () -> Unit) =
@@ -91,7 +93,7 @@ class UpdateRecheckEmulatorTest {
         whileCollecting {
             assertEquals(false, withTimeout(WAIT_MS) { answers.receive() })
 
-            writeConfig(INSTALLED + 1)
+            setConfig(INSTALLED + 1)
             rechecks.ask()
 
             assertEquals(true, withTimeout(WAIT_MS) { answers.receive() })
@@ -103,7 +105,7 @@ class UpdateRecheckEmulatorTest {
         whileCollecting {
             assertEquals(false, withTimeout(WAIT_MS) { answers.receive() })
 
-            writeConfig(INSTALLED + 1)
+            setConfig(INSTALLED + 1)
 
             assertNull(withTimeoutOrNull(QUIET_MS) { answers.receive() })
         }
