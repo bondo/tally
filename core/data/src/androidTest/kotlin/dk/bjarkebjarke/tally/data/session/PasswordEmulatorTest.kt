@@ -103,7 +103,8 @@ class PasswordEmulatorTest {
             }
         }
 
-    /** OQ-34(c), AUTH-10: one `INVALID_LOGIN_CREDENTIALS` whatever is wrong; a disabled account answers the same. */
+    /** OQ-34(c), AUTH-10: one `INVALID_LOGIN_CREDENTIALS` whatever is wrong; a disabled account answers the same
+     * from [PasswordAccount] (#599: [PasswordAnswer.AccountUnavailable] below it). */
     @Test
     fun aWrongPasswordAnUnknownEmailOnlyGoogleAndADisabledAccountAreOneRefusal() =
         emulatorTest {
@@ -117,14 +118,14 @@ class PasswordEmulatorTest {
             auth.signOut()
             val tries =
                 listOf(
-                    withPassword to OTHER_PASSWORD,
-                    email("unknown") to PASSWORD,
-                    onlyGoogle to PASSWORD,
-                    disabled to PASSWORD,
+                    Triple(withPassword, OTHER_PASSWORD, PasswordAnswer.Refused),
+                    Triple(email("unknown"), PASSWORD, PasswordAnswer.Refused),
+                    Triple(onlyGoogle, PASSWORD, PasswordAnswer.Refused),
+                    Triple(disabled, PASSWORD, PasswordAnswer.AccountUnavailable),
                 )
 
-            for ((email, tried) in tries) {
-                assertEquals(email, PasswordAnswer.Refused, password.signIn(email, tried))
+            for ((email, tried, answer) in tries) {
+                assertEquals(email, answer, password.signIn(email, tried))
                 assertEquals(email, PasswordSignInResult.WrongEmailOrPassword, account.signIn(email, tried))
                 assertNull(auth.currentUser)
             }
@@ -152,8 +153,8 @@ class PasswordEmulatorTest {
             val unknown = email("unknown")
 
             assertEquals(PasswordAnswer.Refused, password.signIn(email, OTHER_PASSWORD))
-            assertEquals(PasswordAnswer.Refused, password.signIn(unknown, PASSWORD))
-            assertEquals(PasswordAnswer.Refused, password.sendPasswordReset(unknown))
+            assertEquals(PasswordAnswer.AccountUnavailable, password.signIn(unknown, PASSWORD))
+            assertEquals(PasswordAnswer.AccountUnavailable, password.sendPasswordReset(unknown))
             assertEquals(PasswordResetResult.SentIfAccountExists, account.resetPassword(unknown))
         }
 
