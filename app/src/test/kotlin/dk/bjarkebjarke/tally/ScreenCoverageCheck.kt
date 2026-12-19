@@ -14,8 +14,11 @@ data class CoverageEntry(
  * `testTag(...)` of the app's sources uses.
  */
 object ScreenCoverageCheck {
+    private const val ANNOTATIONS = """(?:@\w+(?:\([^)]*\))?\s+)*"""
     private val screen =
-        Regex("""@Composable\s+(?:(?:internal|public)\s+)?fun\s+(\w+(?:Screen|Dialog|Dialogs|Sheet))\s*\(""")
+        Regex(
+            """@Composable\s+$ANNOTATIONS(?:(?:internal|public)\s+)?fun\s+(\w+(?:Screen|Dialog|Dialogs|Sheet))\s*\(""",
+        )
     private val constant = Regex("""const\s+val\s+(\w+)\s*=\s*"([^"]*)"""")
     private val testTag = Regex("""testTag\(([^)]*)\)""")
     private val constantName = Regex("""[A-Z][A-Z0-9_]*""")
@@ -24,14 +27,19 @@ object ScreenCoverageCheck {
     fun screens(sources: Collection<String>): Set<String> =
         sources.flatMap { source -> screen.findAll(source).map { it.groupValues[1] } }.toSet()
 
+    /** Per screen, the tags its own file uses as a test tag: a tag of another screen does not count. */
     fun tags(sources: Collection<String>): Map<String, Set<String>> {
         val values = sources.flatMap { s -> constant.findAll(s).map { it.groupValues[1] to it.groupValues[2] } }.toMap()
-        val used =
-            sources.flatMap { s ->
-                testTag.findAll(s).flatMap { call -> constantName.findAll(call.groupValues[1]).map { it.value } }
-            }
-        val all = used.mapNotNull { values[it] }.toSet()
-        return screens(sources).associateWith { all }
+        return sources
+            .flatMap { s ->
+                val used =
+                    testTag
+                        .findAll(s)
+                        .flatMap { call -> constantName.findAll(call.groupValues[1]).map { it.value } }
+                        .mapNotNull { values[it] }
+                        .toSet()
+                screens(listOf(s)).map { it to used }
+            }.toMap()
     }
 
     fun entries(listSource: String): List<CoverageEntry> =
@@ -67,7 +75,11 @@ object ScreenCoverageCheck {
             entries.flatMap { e ->
                 buildList {
                     if (e.screen !in screens) add("${e.screen}: no such screen or dialog root in the app")
-                    if (e.tag !in tags.values.flatten()) add("${e.screen}: tag \"${e.tag}\" is used by no screen")
+                    if (e.tag !in
+                        tags[e.screen].orEmpty()
+                    ) {
+                        add("${e.screen}: tag \"${e.tag}\" is not used as a test tag in the file of ${e.screen}")
+                    }
                     if (!testExists(e.test, testSources)) add("${e.screen}: test ${e.test} does not exist")
                 }
             }
@@ -79,7 +91,13 @@ object ScreenCoverageCheck {
         sources: Collection<String>,
     ): Boolean {
         val (type, method) = test.split('#', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-        val found = Regex("""class\s+${Regex.escape(type)}\b[\s\S]*?@Test\s+fun\s+${Regex.escape(method)}\s*\(""")
-        return sources.any { found.containsMatchIn(it) }
+        val start = Regex("""(?m)^(?:\w+\s+)*class\s+${Regex.escape(type)}\b""")
+        val nextClass = Regex("""(?m)^(?:\w+\s+)*class\s""")
+        val found = Regex("""@Test(?:\([^)]*\))?\s+${ANNOTATIONS}fun\s+${Regex.escape(method)}\s*\(""")
+        return sources.any { source ->
+            val from = start.find(source)?.range?.last ?: return@any false
+            val end = nextClass.find(source, from + 1)?.range?.first ?: source.length
+            found.containsMatchIn(source.substring(from, end))
+        }
     }
 }

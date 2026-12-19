@@ -100,10 +100,10 @@ val SCREEN_COVERAGE =
         ),
         ScreenCoverage(
             "AddItemSheet",
-            "itemSheetScrim",
+            "add_item_sheet",
             "AddItemSheetKeyboardTest#theSheetRisesOnceWithTheKeyboardAndIsNeverCoveredByIt",
         ),
-        ScreenCoverage("EditItemSheet", "itemSheetScrim", "ItemEditSurvivalTest#theEditedFieldsSurviveProcessDeath"),
+        ScreenCoverage("EditItemSheet", "edit_item_sheet", "ItemEditSurvivalTest#theEditedFieldsSurviveProcessDeath"),
         ScreenCoverage(
             "ShareListDialog",
             "share_list_dialog",

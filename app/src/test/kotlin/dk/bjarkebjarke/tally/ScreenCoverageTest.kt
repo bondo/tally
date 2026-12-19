@@ -155,7 +155,7 @@ class ScreenCoverageTest {
     @Test
     fun anEntryForAScreenThatDoesNotExistFails() {
         val entries = ScreenCoverageCheck.entries(list) + CoverageEntry("GoneScreen", "home", "HomeTest#opensHome")
-        problems(entries).single() shouldContain "GoneScreen"
+        problems(entries).first() shouldContain "GoneScreen"
     }
 
     @Test
