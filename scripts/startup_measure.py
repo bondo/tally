@@ -8,9 +8,11 @@ max of the others, a failed run counted never dropped). Part 3b (M2-43.3) adds a
 the owner-path check, set P and the CLI; M2-43.1 (3c) adds set O, base and head and the table. Python standard library only.
 
 Part 3c (M2-43.1) adds the sets P (online) and O (airplane mode), base and head alternating run by run on one emulator, and the markdown
-table. M2-43.4 adds P-RTT (a fixed delay on the suite traffic) and phone mode; M2-43.2 the netem fallback.
+table. Part 3c-2 (M2-43.4) adds set P-RTT: a fixed delay on the suite traffic by `adb emu network delay`, checked each time that it reached
+the traffic (delay_took_effect). If it did not, P-RTT is dropped with the reason (`dropped` in the JSON, a line under the table), never
+kept. M2-43.5 adds the delaying proxy as the second way, M2-43.6 phone mode, M2-43.2 the netem fallback.
 
-Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O] [--out figures.json] [--table table.md] [--runs 10]
+Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--out figures.json] [--table table.md] [--runs 10]
 """
 
 import argparse
@@ -34,7 +36,9 @@ SIGN_IN_TAG = "email_signin_button"
 FULLY_DRAWN_WAIT_S = 30
 MARKER_WAIT_S = 30
 SCREEN_WAIT_S = 30
-SETS = ("P", "O")
+PRTT = "P-RTT"
+SETS = ("P", "O", PRTT)
+DEFAULT_DELAY_MS = 100
 
 
 class MeasureError(Exception):
@@ -43,6 +47,10 @@ class MeasureError(Exception):
 
 class SetFailed(MeasureError):
     """The set did not take the owner path, so its figures would be plausible but wrong (R1-01, R2-01 of PR 714)."""
+
+
+class DelayUnavailable(MeasureError):
+    """A way of delaying the suite traffic that cannot be set up: the next way is tried."""
 
 
 class Seed:
@@ -362,9 +370,74 @@ def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offlin
     return {"set": name, "apks": {label: _entry(apks[label], results[label]) for label in labels}}
 
 
-def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock):
-    """The sets in order: P (online) and O (offline). P-RTT and phone mode are M2-43.4's."""
-    return {"sets": [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets]}
+@contextlib.contextmanager
+def emu_delay(adb, delay_ms):
+    """`adb emu network delay <ms>` for the body, reset to none after it, also when the body fails or the command did not take."""
+    try:
+        rc, out = adb.run("emu", "network", "delay", str(delay_ms))
+        if rc != 0 or "KO" in out:  # the emulator console answers KO with exit code 0
+            raise DelayUnavailable("adb emu network delay refused: " + out.strip()[:200])
+        yield
+    finally:
+        adb.run("emu", "network", "delay", "none")
+
+
+class Delay:
+    """What P-RTT needs: the delay (ms) and the sequential reads it must show in Fully drawn (a lower bound on the growth)."""
+
+    def __init__(self, ms, reads=1):
+        self.ms = ms
+        self.reads = reads
+
+
+def delay_took_effect(online, delayed, delay_ms, reads):
+    """(ok, why): every APK's Fully drawn median in the delayed set grew over the online set's by at least the delay times the
+    sequential reads. A set without figures is no proof."""
+    if not online["apks"]:
+        return False, "no APK in the set"
+    need = delay_ms * reads
+    problems = []
+    for label in online["apks"]:
+        entry = delayed["apks"].get(label)
+        before = online["apks"][label]["summary"]["fully_drawn_ms"]
+        after = entry["summary"]["fully_drawn_ms"] if entry else None
+        if before is None or after is None:
+            problems.append(f"{label}: no figures to compare")
+        elif after["median"] - before["median"] < need:
+            problems.append(f"{label}: Fully drawn grew {after['median'] - before['median']} ms, at least {need} ms needed")
+    return not problems, "; ".join(problems)
+
+
+def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online):
+    """P-RTT with `adb emu network delay`: (entry, None), or (None, the reason it did not delay the traffic). A set that fails
+    (SetFailed) is not a delay that failed: it propagates, after the delay is put back. M2-43.5 adds the delaying proxy as a second way."""
+    try:
+        with emu_delay(adb, delay.ms):
+            entry = measure_pair(adb, emulators, apks, package, PRTT, runs, sleep, clock)
+    except DelayUnavailable as error:
+        return None, f"emu: {error}"
+    ok, why = delay_took_effect(online, entry, delay.ms, delay.reads)
+    if ok:
+        return dict(entry, delay_method="emu", delay_ms=delay.ms), None
+    return None, f"emu: the delay did not reach the traffic ({why})"
+
+
+def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock, delay=None):
+    """The sets in order: P (online) and O (offline); P-RTT last, whatever its place in the list, as it is checked against P."""
+    if PRTT in sets and "P" not in sets:
+        raise MeasureError("P-RTT needs set P in the same run: its delay check compares with P")
+    if PRTT in sets and delay is None:
+        raise MeasureError("P-RTT needs a delay")
+    entries = [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets if name != PRTT]
+    dropped = []
+    if PRTT in sets:
+        online = next(entry for entry in entries if entry["set"] == "P")
+        entry, reason = measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online)
+        if entry:
+            entries.append(entry)
+        else:
+            dropped.append({"set": PRTT, "reason": reason})
+    return {"sets": entries, "dropped": dropped}
 
 
 def _cells(stats):
@@ -378,18 +451,22 @@ def markdown_table(result):
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for entry in result["sets"]:
+        name = entry["set"] + (f" ({entry['delay_method']} delay {entry['delay_ms']} ms)" if "delay_method" in entry else "")
         for label, apk in entry["apks"].items():
             summary = apk["summary"]
             cells = _cells(summary["fully_drawn_ms"]) + _cells(summary["total_time_ms"])
-            lines.append("| " + " | ".join([entry['set'], label, *cells, str(summary["failed_runs"])]) + " |")
-    return "\n".join(lines) + "\n"
+            lines.append("| " + " | ".join([name, label, *cells, str(summary["failed_runs"])]) + " |")
+    dropped = [f"{d['set']} dropped: {d['reason']}" for d in result.get("dropped", [])]
+    return "\n".join(lines + (["", *dropped] if dropped else [])) + "\n"
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--apk", required=True, help="the head benchmark APK (M2-42)")
     parser.add_argument("--base-apk", default=None, help="the merge base's APK: base and head runs then alternate")
-    parser.add_argument("--sets", default="P", help="comma list of P (online) and O (offline)")
+    parser.add_argument("--sets", default="P", help="comma list of P (online), O (offline) and P-RTT (online with a delay; needs P)")
+    parser.add_argument("--delay-ms", type=int, default=DEFAULT_DELAY_MS, help="P-RTT's delay on the suite traffic, positive")
+    parser.add_argument("--sequential-reads", type=int, default=1, help="P-RTT: the round trips the delay must show in Fully drawn, positive")
     parser.add_argument("--package", default=PACKAGE)
     parser.add_argument("--runs", type=int, default=10, help="runs per set, the first discarded (at least 2)")
     parser.add_argument("--project", default="demo-tally")
@@ -405,6 +482,10 @@ def parse_args(argv):
         parser.error("--runs must be at least 2 (the first run is discarded)")
     if not args.sets or any(name not in SETS for name in args.sets) or len(set(args.sets)) != len(args.sets):
         parser.error("--sets takes a comma list of " + ", ".join(SETS) + ", each at most once")
+    if args.delay_ms < 1 or args.sequential_reads < 1:
+        parser.error("--delay-ms and --sequential-reads must be positive")
+    if PRTT in args.sets and "P" not in args.sets:
+        parser.error("P-RTT needs P in --sets: its delay check compares with P")
     return args
 
 
@@ -414,10 +495,13 @@ def main(argv=None):
     try:
         emulators = Emulators(args.auth_url, args.firestore_url, args.project)
         apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
-        result = run_sets(adb, emulators, apks, args.package, args.sets, args.runs, time.sleep, time.monotonic)
+        delay = Delay(args.delay_ms, args.sequential_reads)
+        result = run_sets(adb, emulators, apks, args.package, args.sets, args.runs, time.sleep, time.monotonic, delay=delay)
     except MeasureError as error:
         print("startup_measure: " + str(error), file=sys.stderr)
         return 1
+    for dropped in result["dropped"]:
+        print(f"startup_measure: {dropped['set']} dropped: {dropped['reason']}", file=sys.stderr)
     for path, text in ((args.table, markdown_table(result)),):
         if path:
             with open(path, "w") as handle:
