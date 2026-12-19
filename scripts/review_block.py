@@ -81,8 +81,10 @@ def size_problems(data: dict[str, Any], verdict: Any, text: str = "") -> list[st
     if isinstance(n, bool) or not isinstance(n, int) or n < 0:
         return out + [f"`counted_lines` is {n!r}, not a whole number from 0"]
     if n > SIZE_LIMIT and verdict == "ready_nits_only" and big is not True:
-        out.append(f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval "
-                   "(`big_pr: true` only for a PR with the `big-pr` label and its record)")
+        out.append(
+            f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval "
+            "(`big_pr: true` only for a PR with the `big-pr` label and its record)"
+        )
     return out
 
 
