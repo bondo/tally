@@ -1375,6 +1375,17 @@ class PrNextSectionTests(unittest.TestCase):
         self.assertTrue(self.one([capped, bold]).startswith("fix round"))
         self.assertTrue(self.one([capped, summary]).startswith("split:"))
 
+    def test_a_dispute_the_escalation_reviewer_ruled_on_is_a_fix_round_not_a_full_reviewer(self):  # R2-01
+        capped = findings_text(rnd=4, findings=[finding("R4-01", "major")])
+        esc = result_text(role="escalation-reviewer", session="session_esc")
+        dispute = "disputed R4-01: the guard is intended"
+        fixed = esc.replace("Done.", "ruling: fix\nR4-01: fix, the guard is wrong")
+        self.assertTrue(self.one([capped, dispute, fixed]).startswith("fix round"))  # (A) the author disputed, then the ruling
+        own_line = esc.replace("Done.", "ruling: owner\n- R4-01 (disputed by the author): fix, the guard is wrong")
+        self.assertTrue(self.one([capped, own_line]).startswith("fix round"))  # (B) the ruling's own words are no author dispute
+        self.assertTrue(self.one([capped, fixed, dispute]).startswith("fix round"))  # (C) the ruling is final: a dispute after it does not reopen it
+        self.assertIn("disputed by the author", self.one([capped, dispute]))  # no ruling yet: the dispute still goes to a fresh reviewer
+
     def test_the_dispute_lines_implementers_really_write_are_read(self):  # R1-02
         text = findings_text(findings=[finding("R1-01", "major"), finding("R1-02", "minor")])
         for line in ("- R1-01 and R1-02 disputed for this PR, not fixed: the guard is intended", "disputed `R1-01`, `R1-02`: see line 40"):
