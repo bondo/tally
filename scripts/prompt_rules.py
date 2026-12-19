@@ -552,6 +552,67 @@ _DECISIONS_7368_APPROVER = tuple(re.escape(t) for t in (
     "the batch runs as Sonnet / medium only when every PR in it has `docs/tasks.toml` as its only owner-only path, otherwise as "
     "Opus / high (owner decision 7254118509 item 4)",
 ))
+# M1-40.3 (issue #565): an implementer hands off at about 30% and a fix round may go to a fresh implementer; the hook is the backstop for every session.
+# test_prompt_rules.FuProcessText403Tests lists the phrases.
+_FU403_CLAUDE = (
+    re.escape("implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or 80% of its "
+              "window (`docs/orchestration.md` §5)."),
+    re.escape("a hook is the backstop for every session: it reminds once at the step boundary"),
+    re.escape("one implementer holds the branch across review rounds; a fresh implementer takes a fix round from `handoff/<branch>.md` "
+              "when the running one is above 30% (`docs/orchestration.md` §7.2); a fresh reviewer session per round."),
+)
+_FU403_CLAUDE_STALE = (
+    re.escape("- one implementer session per pr, kept across its review rounds"),
+    re.escape("a hook reminds you once at the step boundary"),
+)
+
+_FU403_REVIEW = (
+    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+)
+_FU403_REVIEW_STALE = (
+    re.escape("the author (the same implementer session in every round)"),
+)
+
+_FU403_PLAN = (
+    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+    re.escape("* **one implementer session holds a pr across its review rounds (a fresh implementer takes a fix round from "
+              "`handoff/<branch>.md` when the running one is above 30%, `docs/orchestration.md` §7.2); a fresh reviewer session per "
+              "round.**"),
+    re.escape("an implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); the "
+              "orchestrator at 400k tokens or 80% of its window (`docs/orchestration.md` §5, `docs/decisions.md` ho1)."),
+    re.escape("at the hook's **step boundary** (60% of a 1m window, 40% of a 200k one; hard stage 70% / 60%), the backstop for every "
+              "session,"),
+    re.escape("the orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits"),
+    re.escape("fresh session per pr, across its review rounds until it hands off at about 30% (§9.3)"),
+)
+_FU403_PLAN_STALE = (
+    re.escape("the author (the same implementer session in every round)"),
+    re.escape("* **one implementer session per pr, kept across its review rounds; a fresh reviewer session per round.**"),
+    re.escape("the orchestrator follows the same rule, but it never commits"),
+    re.escape("fresh session per pr, kept across its review rounds"),
+)
+
+_FU403_IMPLEMENTER = (
+    re.escape("fresh session, one pr; it holds the branch across review rounds until it hands off at about 30% context, then a fix "
+              "round goes to a fresh implementer from your handoff file."),
+    re.escape("you stay on your pr through its review rounds while you are at or below 30% context; above it a fresh implementer takes "
+              "the fix round from your handoff file (`docs/orchestration.md` §7.2); reviewers are fresh each round."),
+)
+_FU403_IMPLEMENTER_STALE = (
+    re.escape("fresh session, one pr, kept across its review rounds."),
+    re.escape("you stay on your pr through every review round"),
+)
+
+_FU403_ROLES = (
+    re.escape("session: fresh, one per pr, kept across review rounds until it hands off at about 30% (a fix round then goes to a fresh "
+              "implementer from handoff/<branch>.md)"),
+)
+_FU403_ROLES_STALE = (
+    r"session: fresh, one per pr, kept across review rounds(?! until)",
+)
+
 _DECISIONS_7368_ROLES = tuple(re.escape(t) for t in (
     "use_when: - every PR in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision "
     "7254118509 item 4); every batch with a PR whose owner-only paths go beyond docs/tasks.toml (owner decision 7368963250 item 2)",
@@ -2096,71 +2157,6 @@ RULES = (
                    r"this pr's scaling", r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k",
                    r"i\.e\. the orchestrator's first check-in of the utc day"),
     ),
-)
-
-
-# M1-40.3 (issue #565): an implementer hands off at about 30% and a fix round may go to a fresh implementer; the hook is the backstop for every session.
-# test_prompt_rules.FuProcessText403Tests lists the phrases.
-_FU403_CLAUDE = (
-    re.escape("implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or 80% of its "
-              "window (`docs/orchestration.md` §5)."),
-    re.escape("a hook is the backstop for every session: it reminds once at the step boundary"),
-    re.escape("one implementer holds the branch across review rounds; a fresh implementer takes a fix round from `handoff/<branch>.md` "
-              "when the running one is above 30% (`docs/orchestration.md` §7.2); a fresh reviewer session per round."),
-)
-_FU403_CLAUDE_STALE = (
-    re.escape("- one implementer session per pr, kept across its review rounds"),
-    re.escape("a hook reminds you once at the step boundary"),
-)
-
-_FU403_REVIEW = (
-    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
-              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
-)
-_FU403_REVIEW_STALE = (
-    re.escape("the author (the same implementer session in every round)"),
-)
-
-_FU403_PLAN = (
-    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
-              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
-    re.escape("* **one implementer session holds a pr across its review rounds (a fresh implementer takes a fix round from "
-              "`handoff/<branch>.md` when the running one is above 30%, `docs/orchestration.md` §7.2); a fresh reviewer session per "
-              "round.**"),
-    re.escape("an implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); the "
-              "orchestrator at 400k tokens or 80% of its window (`docs/orchestration.md` §5, `docs/decisions.md` ho1)."),
-    re.escape("at the hook's **step boundary** (60% of a 1m window, 40% of a 200k one; hard stage 70% / 60%), the backstop for every "
-              "session,"),
-    re.escape("the orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits"),
-    re.escape("fresh session per pr, across its review rounds until it hands off at about 30% (§9.3)"),
-)
-_FU403_PLAN_STALE = (
-    re.escape("the author (the same implementer session in every round)"),
-    re.escape("* **one implementer session per pr, kept across its review rounds; a fresh reviewer session per round.**"),
-    re.escape("the orchestrator follows the same rule, but it never commits"),
-    re.escape("fresh session per pr, kept across its review rounds"),
-)
-
-_FU403_IMPLEMENTER = (
-    re.escape("fresh session, one pr; it holds the branch across review rounds until it hands off at about 30% context, then a fix "
-              "round goes to a fresh implementer from your handoff file."),
-    re.escape("you stay on your pr through its review rounds while you are at or below 30% context; above it a fresh implementer takes "
-              "the fix round from your handoff file (`docs/orchestration.md` §7.2); reviewers are fresh each round."),
-)
-_FU403_IMPLEMENTER_STALE = (
-    re.escape("fresh session, one pr, kept across its review rounds."),
-    re.escape("you stay on your pr through every review round"),
-)
-
-_FU403_ROLES = (
-    re.escape("session: fresh, one per pr, kept across review rounds until it hands off at about 30% (a fix round then goes to a fresh "
-              "implementer from handoff/<branch>.md)"),
-)
-_FU403_ROLES_STALE = (
-    r"session: fresh, one per pr, kept across review rounds(?! until)",
-)
-
-RULES += (
     Rule("fu-40-3-implementer", ("implementer",), _FU403_IMPLEMENTER,
          "the implementer prompt: it hands off at about 30% and a fix round may go to a fresh implementer (#565; M1-40.3)",
          forbidden=_FU403_IMPLEMENTER_STALE),
