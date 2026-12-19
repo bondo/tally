@@ -8,12 +8,12 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 329/337 (97%) | 8 |
+| M1 | Accounts and households | 330/337 (97%) | 7 |
 | M2 | Inventory lists | 160/187 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 23/30 (76%) | 7 |
+| M6 | Release | 24/31 (77%) | 7 |
 | MO | Owner backlog | 17/29 (58%) | 12 |
 
 ## M0 Foundation and process
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 329/337 done (97%), 8 open.
+**Progress:** 330/337 done (97%), 7 open.
 
 ### Tasks
 
@@ -272,7 +272,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-35.2 | M1-FU batch&#58; rules&#58; household name on join, tombstone leftovers, invite name copies (#200, #242… | done | M1-35.1 | implementer |  |
 | M1-35.2.1 | Household data&#58; a plain member's self-heal under a tombstone deletes their own invites before t… | done | M1-35.2 | implementer |  |
 | M1-36 | Product docs&#58; start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 … | done | M1-O7 | planner |  |
-| M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | in progress | M1-35.2, M1-40.2 | implementer | [#1116](https://github.com/bondo/tally/issues/1116) |
+| M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | done | M1-35.2, M1-40.2 | implementer |  |
 | M1-37 | JVM modules&#58; check Java API use against minSdk 26 with api-versions.xml (issue 228) | done | M1-01 | implementer | [#288](https://github.com/bondo/tally/issues/288) |
 | M1-38 | Run the licensee and warnings gate self-tests only when their inputs change; licensee version as … | done | M1-01 | implementer |  |
 | M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | done | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
@@ -463,20 +463,18 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (in progress)"]:::progress
-    n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n3["M1-262 Tooling: session_sweep.py plan and pos… (in progress)"]:::progress
-    n4["M1-263.1 Tooling: orch_wake.py prints a #96;#35;#35; PR … (in progress)"]:::progress
-    n5["M1-263.2 Tooling: pr_next.py refusal handler for… (blocked)"]:::blocked
-    n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n7["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
-    n0 --> n1
-    n3 --> n1
-    n4 --> n1
-    n5 --> n1
-    n7 --> n1
-    n4 --> n5
+    n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n2["M1-262 Tooling: session_sweep.py plan and pos… (in progress)"]:::progress
+    n3["M1-263.1 Tooling: orch_wake.py prints a #96;#35;#35; PR … (in progress)"]:::progress
+    n4["M1-263.2 Tooling: pr_next.py refusal handler for… (blocked)"]:::blocked
+    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n6["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n2 --> n0
+    n3 --> n0
+    n4 --> n0
+    n6 --> n0
+    n3 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -822,7 +820,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 23/30 done (76%), 7 open.
+**Progress:** 24/31 done (77%), 7 open.
 
 ### Tasks
 
@@ -842,7 +840,8 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | ruff format, chunk 7&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | ready | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | ready | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | in progress | M6-05.1.1 | implementer | [#1131](https://github.com/bondo/tally/issues/1131) |
-| M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | in progress | M6-05.1.1 | implementer | [#1121](https://github.com/bondo/tally/issues/1121) |
+| M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
+| M6-05.1.1.4.1 | ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines) | ready | M6-05.1.1.4 | implementer |  |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
@@ -857,7 +856,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -868,7 +867,7 @@ flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1 ruff format, chunk 7: the smallest st… (ready)"]:::ready
     n1["M6-05.1.1.1.1.1.1.1.1.1 Run scripts/test_ruff_format_chunk6.py… (ready)"]:::ready
     n2["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (in progress)"]:::progress
-    n3["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (in progress)"]:::progress
+    n3["M6-05.1.1.4.1 ruff format scripts/test_repo_slug.py … (ready)"]:::ready
     n4["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n5["M6-05.1.2.2.1.1.1.1.1 mypy --strict, step 2g: the next six … (in progress)"]:::progress
     n6["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -973,9 +972,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 4 | 7 |
+| Class A | 5 | 7 |
 | Class B | 2 | 5 |
-| Class C | 2 | 22 |
+| Class C | 2 | 23 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -1007,7 +1006,6 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1103](https://github.com/bondo/tally/issues/1103): M1-253.1&#58; orchestration script paging and approval facts (#858, #917, #948, #949)
-- **PR to merge** [#1121](https://github.com/bondo/tally/issues/1121): M6-05.1.1.4&#58; ruff format scripts/repo_slug.py with its REPO_SLUG_SHA256 pin (issue 40)
 - **PR to merge** [#1128](https://github.com/bondo/tally/issues/1128): M6-05.1.2.2.1.1.1.1.1&#58; mypy --strict, step 2g (six modules)
-- **task** M1-FU: waits on M1-36.1, M1-262, M1-263.1 +2
+- **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2 +1
 - **task** M1-263.2: waits on M1-263.1

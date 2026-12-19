@@ -1,8 +1,8 @@
 {
-  "blockers": 13,
+  "blockers": 12,
   "current_milestone": "M1",
   "followups": 134,
-  "generated_at": "2026-12-19T21:46:50Z",
+  "generated_at": "2026-12-19T21:48:45Z",
   "milestones": [
     {
       "done": 28,
@@ -17,7 +17,7 @@
       "total": 35
     },
     {
-      "done": 329,
+      "done": 330,
       "id": "M1",
       "title": "Accounts and households",
       "total": 337
@@ -47,10 +47,10 @@
       "total": 0
     },
     {
-      "done": 23,
+      "done": 24,
       "id": "M6",
       "title": "Release",
-      "total": 30
+      "total": 31
     },
     {
       "done": 17,
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 14
+  "owner_queue": 12
 }
