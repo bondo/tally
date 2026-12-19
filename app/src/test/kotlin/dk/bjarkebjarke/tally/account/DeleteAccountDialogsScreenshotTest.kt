@@ -51,6 +51,11 @@ class DeleteAccountDialogsScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun confirmEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountConfirm_en_dark_font200.png", dark = true, CONFIRM, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun transferEnglishLight() = capture("DeleteAccountTransfer_en_light.png", dark = false, TRANSFER)
 
     @Test
@@ -69,6 +74,11 @@ class DeleteAccountDialogsScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun transferDanishLightAt200PercentFontScale() =
         capture("DeleteAccountTransfer_da_light_font200.png", dark = false, TRANSFER, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun transferEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountTransfer_en_dark_font200.png", dark = true, TRANSFER, FONT_SCALE_200)
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -93,6 +103,11 @@ class DeleteAccountDialogsScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun wrongPasswordEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountPasswordWrong_en_dark_font200.png", dark = true, WRONG_PASSWORD, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun failedEnglishLight() = capture("DeleteAccountFailed_en_light.png", dark = false, FAILED)
 
     @Test
@@ -111,6 +126,11 @@ class DeleteAccountDialogsScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun failedDanishLightAt200PercentFontScale() =
         capture("DeleteAccountFailed_da_light_font200.png", dark = false, FAILED, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun failedEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountFailed_en_dark_font200.png", dark = true, FAILED, FONT_SCALE_200)
 
     private fun capture(
         fileName: String,

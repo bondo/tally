@@ -62,7 +62,7 @@ class JoinScreenScreenshotTest(
                 "Unusable" to JoinUiState.Unusable,
             )
 
-        // Name, state, locale, dark, font scale: light and dark in en and da, and da light at 200 %.
+        // Name, state, locale, dark, font scale: light and dark in en and da, da light and en dark at 200 % (M2-75).
         @JvmStatic
         @Parameters(name = "{0} {2} dark={3} font={4}")
         fun parameters(): List<Array<Any>> =
@@ -73,6 +73,7 @@ class JoinScreenScreenshotTest(
                     arrayOf(name, state, "da", false, 1f),
                     arrayOf(name, state, "da", true, 1f),
                     arrayOf(name, state, "da", false, 2f),
+                    arrayOf(name, state, "en", true, 2f),
                 )
             }
     }
