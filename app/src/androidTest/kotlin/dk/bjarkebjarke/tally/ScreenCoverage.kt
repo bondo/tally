@@ -13,8 +13,8 @@ data class ScreenCoverage(
 /**
  * M2-59 (owner decision 7576375018 item 1, F12): every screen and dialog root of the app, by its composable name.
  * ScreenCoverageTest in app/src/test reads this file and the app's sources: a root without an entry, an entry naming a
- * missing test, and an entry for a tag no screen uses each fail the build. A new screen adds its entry here, with the
- * emulator test that opens it.
+ * missing test, and an entry whose tag is not a test tag in the screen's own file each fail the build. A new screen
+ * adds its entry here, with the emulator test that opens it.
  */
 val SCREEN_COVERAGE =
     listOf(

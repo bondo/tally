@@ -55,6 +55,12 @@ class ScreenCoverageTest {
             fun notATest() {}
         }
 
+        class AnnotatedTest {
+            @Test(timeout = 1000L)
+            @LargeTest
+            fun opensIt() {}
+        }
+
         class OtherTest {
             @Test
             fun inAnotherClass() {}
@@ -108,6 +114,11 @@ class ScreenCoverageTest {
     fun aTagDeclaredInAnotherFileCountsWhenTheScreensFileUsesIt() {
         val user = "@Composable\nfun UserScreen() { Modifier.testTag(HOME_TAG) }"
         ScreenCoverageCheck.tags(main + user)["UserScreen"] shouldBe setOf("home")
+    }
+
+    @Test
+    fun aTestWithArgumentsOrOtherAnnotationsIsFound() {
+        withHome { it.copy(test = "AnnotatedTest#opensIt") }.shouldBeEmpty()
     }
 
     @Test

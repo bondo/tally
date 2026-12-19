@@ -10,8 +10,8 @@ data class CoverageEntry(
 /**
  * M2-59 (owner decision 7576375018, F12): every screen and dialog root has an emulator test that opens it. It reads
  * sources, as the emulator tests are not on the JVM's classpath. A root is a composable that is not private and whose
- * name ends in Screen, Dialog, Dialogs or Sheet (private ones are parts of a root); a tag is a constant that a
- * `testTag(...)` of the app's sources uses.
+ * name ends in Screen, Dialog, Dialogs or Sheet (private ones are parts of a root); an entry's tag must be a constant
+ * that a `testTag(...)` in the screen's own file uses.
  */
 object ScreenCoverageCheck {
     private const val ANNOTATIONS = """(?:@\w+(?:\([^)]*\))?\s+)*"""
