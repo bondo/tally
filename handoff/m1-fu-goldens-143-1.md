@@ -6,6 +6,7 @@ Delete this file in the PR's final commit.
 Goldens for the create-account (#461) and household (#551) screens, PR #1104.
 
 ## Done
+- Round 1 fixes (R1-01, R1-02) pushed at ed69c9b2; held local commits 17b96ebb (goldens, tasks.toml), 27f740b0 (handoff), 3f0127da (re-recorded household goldens). Wait for the orchestrator before pushing them.
 - Tests commit pushed (failing: no goldens). Goldens commit (40 PNGs, tasks.toml done) is local only: the pre-push golden guard refuses until PR #1104 has the `golden-update` label.
 - `scripts/verify.sh --fast` and `scripts/screenshots.sh verify` pass locally.
 
