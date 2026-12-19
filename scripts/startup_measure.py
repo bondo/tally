@@ -513,22 +513,18 @@ class Delay:
 @contextlib.contextmanager
 def passthrough_proxies(delay):
     """The proxies for the whole run, at 0 ms (a pass-through), so an APK built with the proxy ports reaches the suite in every set.
-    Yields (proxies, why): why is the reason they could not listen, with no proxy left open."""
+    That APK reaches the suite only through them, so a proxy that cannot listen fails the run at once with its reason (MeasureError)."""
     with contextlib.ExitStack() as stack:
         try:
             proxies = [stack.enter_context(delay.proxy_factory(listen_port, host, port, 0)) for listen_port, host, port in delay.proxies]
         except OSError as error:
-            stack.close()
-            yield [], f"a proxy could not listen: {error}"
-            return
-        yield proxies, ""
+            raise MeasureError(f"the proxies could not listen (the APK built with the proxy ports cannot reach the suite): {error}") from error
+        yield proxies  # outside the try: an OSError of the body is not a proxy that could not listen
 
 
 @contextlib.contextmanager
-def proxy_delay(proxies, why, delay_ms):
+def proxy_delay(proxies, delay_ms):
     """The proxy way: the running proxies delay by delay_ms for the body and are put back to a pass-through after, also on failure."""
-    if not proxies:
-        raise DelayUnavailable(why or "no proxy ports given")
     try:
         for proxy in proxies:
             proxy.delay_ms = delay_ms
@@ -556,13 +552,13 @@ def delay_took_effect(online, delayed, delay_ms, reads):
     return not problems, "; ".join(problems)
 
 
-def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies=(), proxies_why=""):
+def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies=()):
     """P-RTT by the first way that reaches the traffic: (entry, None), or (None, the reason every way failed). A set that fails
     (SetFailed) is not a way that failed: it propagates, after the delay is put back. `proxies` are the running pass-through proxies
-    (run_sets starts them for the whole run), `proxies_why` the reason there are none."""
+    (run_sets starts them for the whole run)."""
     ways = [("emu", lambda: emu_delay(adb, delay.ms))]
     if delay.proxies:
-        ways.append(("proxy", lambda: proxy_delay(proxies, proxies_why, delay.ms)))
+        ways.append(("proxy", lambda: proxy_delay(proxies, delay.ms)))
     reasons = []
     for method, make in ways:
         try:
@@ -587,11 +583,11 @@ def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock, delay=None
     if PRTT in sets and delay is None:
         raise MeasureError("P-RTT needs a delay")
     dropped = []
-    with passthrough_proxies(delay) if delay else contextlib.nullcontext(([], "")) as (proxies, proxies_why):
+    with passthrough_proxies(delay) if delay else contextlib.nullcontext([]) as proxies:
         entries = [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets if name != PRTT]
         if PRTT in sets:
             online = next(entry for entry in entries if entry["set"] == "P")
-            entry, reason = measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies, proxies_why)
+            entry, reason = measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies)
             if entry:
                 entries.append(entry)
             else:
