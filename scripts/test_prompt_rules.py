@@ -5346,8 +5346,13 @@ class FuProcessText402Tests(unittest.TestCase):
         (ORCH, "* **concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly "
             "usage is below 90 %; docs/decisions.md pc1), not a fixed 10: it paces spend to the weekly limit, besides "
             "serving pipeline flow."),
-        (ORCH, "reviewers, approvers, merges and the orchestrator hold no slot, and fix rounds start without a free slot "
-            "(pc3, pc4; owner decision 7402140288)."),
+        (ORCH, "reviewers, approvers and the orchestrator hold no slot (pc3)."),
+        (ORCH, "§7.7.4 resumes only while `usage:` is `paused until …`; when it is not paused, the reminder is the §7.7.1 "
+            "post-reset wake: run the normal wake steps instead"),
+        (CARD, "(the §7.7.2 reminder when paused, an ordinary wake when not;"),
+        (ORCHP, "§7.7.4 resumes only while `usage:` is `paused until …`; when not paused the reminder is the §7.7.1 "
+            "post-reset wake: run the normal wake steps instead."),
+        (PLAN, "every path in `protected` of `scripts/hooks/pretooluse_guard.py` (listed in `docs/orchestration.md` §7.1)"),
         (ORCH, "the daily pacing run is recreated by a successor at handover (§5.2 step 3)."),
         (ORCH, "* **concurrency:** the worker cap is a spend control: the orchestrator sets it from the daily pacing run "
             "(§7.1, docs/decisions.md pc1), not the owner; below the cap, flow and file overlap limit the work "
@@ -5370,15 +5375,15 @@ class FuProcessText402Tests(unittest.TestCase):
             "whole list: "),
         (CARD, "on a near-limit or limit-reached reading keep exactly one `send_later` into your own session at "
             "`resetsat` + 5 minutes, recorded in `triggers` and recreated at handover"),
-        (CARD, "worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers, "
-            "approvers and merges hold no slot); throttle only near a limit (§7.7.6)."),
+        (CARD, "worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers "
+            "and approvers hold no slot); throttle only near a limit (§7.7.6)."),
         (CARD, "a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, "
             "listed in §7.1) gets the tooling environment"),
         (ORCHP, "on a near-limit or limit-reached reading keep exactly one `send_later` into your own session for "
             "the reset time plus 5 minutes, recorded in `triggers` (while paused it is the single resume reminder; owner "
             "decision 7402172642, §7.7.1); a successor recreates it at handover."),
         (ORCHP, "the worker cap is the pacing cap of §7.1 (`docs/decisions.md` pc1, pc3, pc4), recomputed by the daily "
-            "pacing run, not a fixed 10; reviewers, approvers and merges hold no slot."),
+            "pacing run, not a fixed 10; reviewers and approvers hold no slot."),
         (ORCHP, "a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, "
             "listed in §7.1) gets the tooling environment"),
         (CLAUDE, "process files are read-only for you: every path in `protected` of `scripts/hooks/pretooluse_guard.py` "
@@ -5417,6 +5422,11 @@ class FuProcessText402Tests(unittest.TestCase):
         (STATE, "\"purpose\": \"check-in (§1.1 cadence)\""),
     )
     STALE = (
+        (ORCH, "and fix rounds start without a free slot"),
+        (ORCH, "approvers, merges and the orchestrator hold no slot"),
+        (CARD, "reviewers, approvers and merges hold no slot"),
+        (ORCHP, "reviewers, approvers and merges hold no slot"),
+        (PLAN, "`.githooks/`, `scripts/guards.sh`, `scripts/hooks/` and `.github/`, unless the session"),
         (ORCH, "for pipeline flow, not cost (owner decision of 2026-11-18, #15): up to 10 worker and reviewer sessions "
             "at once, more when independent work exists"),
         (ORCH, "a pipeline-flow rule (§7.1), never a cost control"),
