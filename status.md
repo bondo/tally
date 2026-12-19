@@ -1007,5 +1007,6 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1103](https://github.com/bondo/tally/issues/1103): M1-253.1&#58; orchestration script paging and approval facts (#858, #917, #948, #949)
 - **PR to merge** [#1128](https://github.com/bondo/tally/issues/1128): M6-05.1.2.2.1.1.1.1.1&#58; mypy --strict, step 2g (six modules)
+- **PR to merge** [#1132](https://github.com/bondo/tally/issues/1132): M1-267&#58; Decisions RA6, test-first exceptions by the orchestrator or its delegate
 - **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2 +1
 - **task** M1-263.2: waits on M1-263.1
