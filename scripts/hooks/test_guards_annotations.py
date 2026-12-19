@@ -57,6 +57,10 @@ class AnnotationOnlyPasses(Case):
         self.rewrite("scripts/tool.py", "async def run(threshold):\n    pass\n", "async def run(threshold: int) -> None:\n    pass\n")
         self.rewrite("scripts/tool2.py", "def run(threshold: int) -> None:\n    pass\n", "def run(threshold):\n    pass\n")
 
+    def test_a_lambda_default_beside_an_annotation_passes(self):
+        old = "def run(x, gate=lambda a, b: a >= 80):\n    pass\n"
+        self.rewrite("scripts/tool.py", old, "def run(x: int, gate=lambda a, b: a >= 80) -> None:\n    pass\n")
+
     def test_an_annotation_on_a_line_of_an_already_exploded_signature_passes(self):
         old = "def run(\n    self,\n    threshold,\n    task=None,\n):\n    pass\n"
         new = "def run(\n    self,\n    threshold: int,\n    task: str | None = None,\n) -> None:\n    pass\n"
@@ -104,6 +108,27 @@ class OtherChangesStillFail(Case):
         old = 'def run(threshold):\n    """\n    threshold: the gate\n    """\n'
         new = 'def run(threshold: int):\n    """\n    the gate\n    """\n'
         self.rewrite("scripts/tool.py", old, new, REMOVED)
+
+    def test_a_changed_lambda_default_body_fails(self):
+        # R1-01 of PR 1096: the comma between a lambda's parameters in a default is no parameter separator of the def.
+        for old, new in (
+            ("def run(x, gate=lambda pct, threshold: pct >= 80):\n", "def run(x, gate=lambda pct, threshold: True):\n"),
+            ("def run(x, gate=lambda a, *rest: a >= 80):\n", "def run(x, gate=lambda a, *rest: a >= 70):\n"),
+            ("def run(x, gate=lambda a, b=lambda c, d: 1: a >= 80):\n", "def run(x, gate=lambda a, b=lambda c, d: 1: a >= 70):\n"),
+            ("def run(x, gate=lambda a, b: a >= 80, y=1):\n", "def run(x, gate=lambda a, b: a >= 70, y=1):\n"),
+        ):
+            with self.subTest(new=new):
+                self.rewrite("scripts/tool.py", old + "    pass\n", new + "    pass\n", REMOVED)
+
+    def test_a_changed_or_dropped_comment_inside_an_annotation_span_fails(self):
+        # R1-02 of PR 1096: a comment is never an annotation; the last parameter of an exploded signature has no trailing comma here.
+        old = "def run(\n    x,\n    threshold: int  # threshold 80: the gate\n):\n    pass\n"
+        for new in (
+            "def run(\n    x,\n    threshold: int  # threshold 80: a gate\n):\n    pass\n",
+            "def run(\n    x,\n    threshold: int\n):\n    pass\n",
+        ):
+            with self.subTest(new=new):
+                self.rewrite("scripts/tool.py", old, new, REMOVED)
 
     def test_only_python_files_get_the_exemption(self):
         for rel in ("scripts/gate.sh", "agents/notes.md", "app/build.gradle.kts"):
