@@ -25,7 +25,7 @@ def _items(page: Any, key: str | None) -> list[Any]:
             return [page]  # a bare object (a one-object slurp)
         raise PageError(f"a page is {'an API error body' if isinstance(page, dict) else type(page).__name__}, not data")
     if isinstance(page, dict) and isinstance(page.get(key), list):
-        return page[key]
+        return list(page[key])
     raise PageError(f"a page has no list {key!r} (an API error body or another shape)")
 
 

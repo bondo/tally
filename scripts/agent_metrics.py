@@ -355,7 +355,7 @@ def render(rows):
 DEFAULT_WORKER_RATE = "4"  # r, dollars per worker-hour, when none is given (owner decision 7246353514)
 
 
-PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 1.1 and 7.7.5; owner decisions 7140524328 and 7159312200;
+PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 7.1 (Cap and slots); owner decisions 7140524328 and 7159312200;
 docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly budget at the next reset, the cap rounded up).
 
 With no file it reads the state-issue chain itself (gh api): from --state-issue (default the pointer of ORCHESTRATION 3.4) back

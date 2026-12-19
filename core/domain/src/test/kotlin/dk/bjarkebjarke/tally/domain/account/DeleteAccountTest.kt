@@ -116,6 +116,11 @@ private class Server(
         householdId: String,
     ) = write("deleteOwnMember", deleted) { members -= uid }
 
+    override suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ) = write("deleteInvites", deleted && owner != uid)
+
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
@@ -216,7 +221,7 @@ private val scenarios: Map<String, Pair<() -> Server, List<String>>> =
         "the own tombstone" to
             ({ Server(owner = ME, deleted = true) } to listOf("cleanUp", "unshare", "clearHouseholdId")),
         "another's tombstone" to
-            ({ Server(deleted = true) } to listOf("unshare", "deleteOwnMember", "clearHouseholdId")),
+            ({ Server(deleted = true) } to listOf("unshare", "deleteInvites", "deleteOwnMember", "clearHouseholdId")),
     )
 
 /** One phone over [server]; its fakes and the server share the server's steps. A restart keeps the [marker]. */

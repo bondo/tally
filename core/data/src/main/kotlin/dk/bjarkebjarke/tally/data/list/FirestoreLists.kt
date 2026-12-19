@@ -22,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -114,7 +115,7 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        document.set(ListPayloads.list(kind.name, name, uid, SCHEMA_VERSION).toFirestore())
+        document.set(ListPayloads.list(kind.name, name, uid, ListSchema.KNOWN_VERSION).toFirestore())
         return ListCreation.Created(document.id)
     }
 
@@ -207,7 +208,6 @@ class FirestoreLists internal constructor(
         const val LISTS = "lists"
         const val CREATED_BY = "createdBy"
         const val SHARED_WITH = "sharedWith"
-        const val SCHEMA_VERSION = 1
         const val OWN = "overview.own"
         const val SHARED = "overview.shared"
     }
