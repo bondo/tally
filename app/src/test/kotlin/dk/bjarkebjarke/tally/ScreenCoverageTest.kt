@@ -1,0 +1,164 @@
+package dk.bjarkebjarke.tally
+
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Test
+import java.io.File
+
+/**
+ * M2-59 (owner decision 7576375018 item 1, F12): the coverage list in :app androidTest names, for every screen and
+ * dialog root of the app, its root test tag and the emulator test that opens it, so a screen added later cannot go
+ * without one. The check runs on the sources, as the emulator tests are not on this JVM's classpath. Its negative cases
+ * run on small sources here; the last test runs it on the app.
+ */
+class ScreenCoverageTest {
+    private val main =
+        """
+        @Composable
+        fun HomeScreen(x: Int) {}
+
+        @Composable
+        internal fun RenameListDialog() {}
+
+        @Composable
+        private fun InnerDialog() {}
+
+        @Composable
+        fun HomeScreenPreview() {}
+
+        fun NotComposableScreen() {}
+
+        const val HOME_TAG = "home"
+        const val RENAME_TAG = "rename"
+        const val UNUSED_TAG = "unused"
+        fun body() = Modifier.testTag(HOME_TAG).testTag(Tags.RENAME_TAG).testTag(PREFIX + id)
+        """.trimIndent()
+
+    private val tests =
+        """
+        class HomeTest {
+            @Test
+            fun opensHome() {}
+
+            fun notATest() {}
+        }
+        """.trimIndent()
+
+    private val list =
+        """
+        val SCREEN_COVERAGE = listOf(
+            ScreenCoverage("HomeScreen", "home", "HomeTest#opensHome"),
+            ScreenCoverage(
+                "RenameListDialog",
+                "rename",
+                "HomeTest#opensHome",
+            ),
+        )
+        """.trimIndent()
+
+    private fun problems(
+        entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
+        extraMain: String = "",
+    ): List<String> {
+        val sources = listOf(main, extraMain)
+        return ScreenCoverageCheck.problems(
+            ScreenCoverageCheck.screens(sources),
+            ScreenCoverageCheck.tags(sources),
+            entries,
+            listOf(tests),
+        )
+    }
+
+    @Test
+    fun screensAreTheNonPrivateComposablesNamedScreenDialogDialogsOrSheet() {
+        ScreenCoverageCheck
+            .screens(listOf(main, "@Composable\nfun ItemSheet() {}\n@Composable\ninternal fun XDialogs() {}"))
+            .shouldContainExactly(setOf("HomeScreen", "RenameListDialog", "ItemSheet", "XDialogs"))
+    }
+
+    @Test
+    fun tagsAreTheConstantsUsedAsATestTag() {
+        ScreenCoverageCheck.tags(listOf(main)).shouldContainExactly(setOf("home", "rename"))
+    }
+
+    @Test
+    fun theEntriesAreReadFromTheListSourceOnOneLineOrSeveral() {
+        ScreenCoverageCheck.entries(list).shouldContainExactly(
+            CoverageEntry("HomeScreen", "home", "HomeTest#opensHome"),
+            CoverageEntry("RenameListDialog", "rename", "HomeTest#opensHome"),
+        )
+    }
+
+    @Test
+    fun aCompleteListHasNoProblems() {
+        problems().shouldBeEmpty()
+    }
+
+    @Test
+    fun aScreenWithNoEntryFails() {
+        val missing = problems(ScreenCoverageCheck.entries(list).drop(1))
+        missing.single() shouldContain "RenameListDialog"
+        missing.single() shouldContain "no entry"
+    }
+
+    /** The list with the home screen's entry changed by [change]. */
+    private fun withHome(change: (CoverageEntry) -> CoverageEntry): List<String> =
+        problems(ScreenCoverageCheck.entries(list).map { if (it.screen == "HomeScreen") change(it) else it })
+
+    @Test
+    fun anEntryNamingAMissingTestFails() {
+        withHome { it.copy(test = "HomeTest#gone") }.single() shouldContain "HomeTest#gone"
+        withHome { it.copy(test = "GoneTest#opensHome") }.single() shouldContain "GoneTest#opensHome"
+        withHome { it.copy(test = "HomeTest#notATest") }.single() shouldContain "HomeTest#notATest"
+    }
+
+    @Test
+    fun anEntryForATagNoScreenUsesFails() {
+        withHome { it.copy(tag = "unused") }.single() shouldContain "unused"
+        withHome { it.copy(tag = "nowhere") }.single() shouldContain "nowhere"
+    }
+
+    @Test
+    fun anEntryForAScreenThatDoesNotExistFails() {
+        val entries = ScreenCoverageCheck.entries(list) + CoverageEntry("GoneScreen", "home", "HomeTest#opensHome")
+        problems(entries).single() shouldContain "GoneScreen"
+    }
+
+    @Test
+    fun aScreenWithTwoEntriesFails() {
+        val entries = ScreenCoverageCheck.entries(list)
+        problems(entries + entries.first()).single() shouldContain "twice"
+    }
+
+    @Test
+    fun aNewScreenInTheSourcesNeedsAnEntry() {
+        problems(extraMain = "@Composable\nfun NewScreen() {}").single() shouldContain "NewScreen"
+    }
+
+    @Test
+    fun everyScreenAndDialogRootOfTheAppHasAnEntryNamingAnExistingEmulatorTest() {
+        val mainSources = kotlinSources(File("src/main/kotlin"))
+        val testSources = kotlinSources(File("src/androidTest/kotlin")) + kotlinSources(File("../processdeath/src"))
+        val list = File("src/androidTest/kotlin/dk/bjarkebjarke/tally/ScreenCoverage.kt").readText()
+        val entries = ScreenCoverageCheck.entries(list)
+        entries.shouldNotBeEmpty()
+        ScreenCoverageCheck.screens(mainSources).size shouldBe entries.size
+        ScreenCoverageCheck
+            .problems(
+                ScreenCoverageCheck.screens(mainSources),
+                ScreenCoverageCheck.tags(mainSources),
+                entries,
+                testSources,
+            ).shouldBeEmpty()
+    }
+
+    private fun kotlinSources(root: File): List<String> =
+        root
+            .walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .map { it.readText() }
+            .toList()
+}
