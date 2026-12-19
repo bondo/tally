@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 316/327 (96%) | 11 |
+| M1 | Accounts and households | 318/327 (97%) | 9 |
 | M2 | Inventory lists | 149/180 (82%) | 31 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 316/327 done (96%), 11 open.
+**Progress:** 318/327 done (97%), 9 open.
 
 ### Tasks
 
@@ -270,7 +270,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-35 | PLAN amendments from the follow-up triage (P1-P9 rules and users name, quota risk, PIT 80, ui … | done | M1-01 | planner | [#265](https://github.com/bondo/tally/issues/265) |
 | M1-35.1 | M1-FU batch&#58; rules&#58; field allowlists, quotas, member doc id (#203, #204, #206, #210) | done | none | implementer |  |
 | M1-35.2 | M1-FU batch&#58; rules&#58; household name on join, tombstone leftovers, invite name copies (#200, #242… | done | M1-35.1 | implementer |  |
-| M1-35.2.1 | Household data&#58; a plain member's self-heal under a tombstone deletes their own invites before t… | in progress | M1-35.2 | implementer | [#1050](https://github.com/bondo/tally/issues/1050) |
+| M1-35.2.1 | Household data&#58; a plain member's self-heal under a tombstone deletes their own invites before t… | done | M1-35.2 | implementer |  |
 | M1-36 | Product docs&#58; start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 … | done | M1-O7 | planner |  |
 | M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | blocked | M1-35.2, M1-40.2 | implementer |  |
 | M1-37 | JVM modules&#58; check Java API use against minSdk 26 with api-versions.xml (issue 228) | done | M1-01 | implementer | [#288](https://github.com/bondo/tally/issues/288) |
@@ -347,7 +347,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-O18 | Owner&#58; remove LISTICLES_TASK from the Tally tooling environment; drop the listicles2 path in th… | done | M1-94 | owner |  |
 | M1-96 | Tooling&#58; Nix dev shell with the pinned firebase-tools for the rules deploy (M1-O6) | done | none | implementer | [#394](https://github.com/bondo/tally/issues/394) |
 | M1-122 | Crashlytics opt-in (split from M1-25)&#58; Send crash reports switch, manifest flag off, no Analyti… | done | M1-25, M1-125 | implementer |  |
-| M1-122.1 | M1-FU batch&#58; Crashlytics mapping upload or build id (#540) | in progress | none | implementer | [#1049](https://github.com/bondo/tally/issues/1049) |
+| M1-122.1 | M1-FU batch&#58; Crashlytics mapping upload or build id (#540) | done | none | implementer |  |
 | M1-123 | Account navigation (part B of M1-25)&#58; home top-bar avatar opens Account over the home, wiring i… | done | M1-25, M1-125 | implementer |  |
 | M1-125 | Account screen UI (part of M1-25)&#58; AccountScreen with the sign-out question (wireframes 18, 39,… | done | M1-25 | implementer |  |
 | M1-O19 | Owner&#58; set up the keyless rules deploy (service account, Workload Identity Federation, firebase-p… | done | M1-O1 | owner |  |
@@ -455,24 +455,20 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (in progress)"]:::progress
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (ready)"]:::ready
-    n2["M1-35.2.1 Household data: a plain member's self… (in progress)"]:::progress
-    n3["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
-    n4["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
-    n5["M1-40.2 M1-FU batch: process text: pacing, wa… (in progress)"]:::progress
-    n6["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n7["M1-122.1 M1-FU batch: Crashlytics mapping uplo… (in progress)"]:::progress
-    n8["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n9["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n10["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
-    n5 --> n3
-    n0 --> n6
-    n1 --> n6
-    n2 --> n6
-    n3 --> n6
-    n4 --> n6
-    n5 --> n6
-    n7 --> n6
-    n10 --> n6
+    n2["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
+    n3["M1-39.5 M1-FU batch: profile rename race and … (ready)"]:::ready
+    n4["M1-40.2 M1-FU batch: process text: pacing, wa… (in progress)"]:::progress
+    n5["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n6["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n7["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n8["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n4 --> n2
+    n0 --> n5
+    n1 --> n5
+    n2 --> n5
+    n3 --> n5
+    n4 --> n5
+    n8 --> n5
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -623,7 +619,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-77 | Compat 2&#58; every supported write-shape fixture runs against the current rules; a supported floor i… | blocked | M2-76 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | blocked | M2-77 | implementer |  |
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
-| M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | in progress | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer | [#1069](https://github.com/bondo/tally/issues/1069) |
+| M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | ready | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
@@ -699,7 +695,7 @@ flowchart LR
     n18["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
     n19["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
     n20["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n21["M2-80 Read-only lists: a list whose schemaV… (in progress)"]:::progress
+    n21["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
     n22["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n23["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
     n24["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
@@ -972,7 +968,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 0 | 1 |
+| Class A | 0 | 3 |
 | Class B | 1 | 4 |
 | Class C | 1 | 7 |
 
@@ -1005,6 +1001,7 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1066](https://github.com/bondo/tally/issues/1066): M2-58&#58; export lists to JSON and CSV on the emulator
 - **PR to merge** [#1091](https://github.com/bondo/tally/issues/1091): M1-40.2&#58; process text&#58; pacing cap, post-reset wake, handoff points, protected-path lists, check-i…
 - **task** M1-36.1: waits on M1-40.2
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-35.2.1 +5
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-36.1 +3
