@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -49,10 +50,21 @@ class ListsScreenScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun danishLightAt200PercentFontScale() = capture("ListsScreen_da_light_font200.png", dark = false, fontScale = 2f)
 
+    // M2-75: the offline bar over the lists (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScaleOffline() =
+        capture("ListsScreen_en_dark_font200_offline.png", dark = true, fontScale = 2f, banner = BannerState.Offline)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun danishLightOffline() = capture("ListsScreen_da_light_offline.png", dark = false, banner = BannerState.Offline)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
         fontScale: Float? = null,
+        banner: BannerState = BannerState.None,
     ) {
         compose.setContent {
             CompositionLocalProvider(
@@ -64,7 +76,13 @@ class ListsScreenScreenshotTest {
             ) {
                 TallyTheme(
                     dark,
-                ) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS), avatarInitial = "S", onAccount = {}) }
+                ) {
+                    HomeScreenNoOps(
+                        state = ListsUiState.Loaded(ROWS, banner = banner),
+                        avatarInitial = "S",
+                        onAccount = {},
+                    )
+                }
             }
         }
         compose.onRoot().captureGolden(fileName)

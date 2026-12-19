@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -91,16 +92,50 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun emptyDanishLight200() = capture("OpenListEmpty_da_light_font200.png", emptyCollection(), false, FONT_200)
 
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun collectionEnglishDark200Offline() =
+        capture("OpenListCollection_en_dark_font200_offline.png", collection(), true, FONT_200, BannerState.Offline)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun collectionDanishLightOffline() =
+        capture("OpenListCollection_da_light_offline.png", collection(), false, banner = BannerState.Offline)
+
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun plainEnglishDark200Offline() =
+        capture("OpenListPlain_en_dark_font200_offline.png", plain(), true, FONT_200, BannerState.Offline)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun plainDanishLightOffline() =
+        capture("OpenListPlain_da_light_offline.png", plain(), false, banner = BannerState.Offline)
+
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun emptyEnglishDark200Offline() =
+        capture("OpenListEmpty_en_dark_font200_offline.png", emptyCollection(), true, FONT_200, BannerState.Offline)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun emptyDanishLightOffline() =
+        capture("OpenListEmpty_da_light_offline.png", emptyCollection(), false, banner = BannerState.Offline)
+
     private fun capture(
         fileName: String,
         state: OpenListUiState,
         dark: Boolean,
         fontScale: Float = 1f,
+        banner: BannerState = BannerState.None,
     ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                TallyTheme(dark) { OpenListScreenNoOps(state) }
+                TallyTheme(dark) { OpenListScreenNoOps(state, banner = banner) }
             }
         }
         compose.onRoot().captureGolden(fileName)
