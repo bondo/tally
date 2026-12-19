@@ -7,6 +7,8 @@ import copy
 import json
 import os
 import unittest
+from collections.abc import Callable
+from typing import Any
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 import pretooluse_guard
@@ -16,14 +18,15 @@ MAX_TIMEOUT = 120
 GUARD_MIN_TIMEOUT = 60  # the guard may run a 15 s git call per path it resolves, and a 30 s child for the merge_ready pin
 
 
-def load():
+def load() -> dict[str, Any]:
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as f:
-        return json.load(f)
+        settings: dict[str, Any] = json.load(f)
+    return settings
 
 
-def problems(settings):
+def problems(settings: dict[str, Any]) -> list[str]:
     """What is wrong with the hook wiring of a settings dict (empty list: nothing)."""
-    out = []
+    out: list[str] = []
     hooks = settings.get("hooks") or {}
     pre = hooks.get("PreToolUse") or []
     if len(pre) != 1:
@@ -51,42 +54,42 @@ def problems(settings):
 
 
 class SettingsHooks(unittest.TestCase):
-    def test_the_repository_settings_are_wired_as_pinned(self):
+    def test_the_repository_settings_are_wired_as_pinned(self) -> None:
         self.assertEqual(problems(load()), [])
 
-    def test_the_guard_judges_exactly_the_tools_the_matcher_names(self):
+    def test_the_guard_judges_exactly_the_tools_the_matcher_names(self) -> None:
         self.assertEqual(set(pretooluse_guard.GUARDED_TOOLS), {"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit"})
 
-    def broken(self, edit):
+    def broken(self, edit: Callable[[dict[str, Any]], None]) -> list[str]:
         s = copy.deepcopy(load())
         edit(s)
         return problems(s)
 
-    def test_a_matcher_that_drops_a_tool_or_adds_one_is_a_problem(self):
+    def test_a_matcher_that_drops_a_tool_or_adds_one_is_a_problem(self) -> None:
         for matcher in ("Bash|Edit|Write|MultiEdit", "Bash|Edit|Write|NotebookEdit", "Edit|Write|MultiEdit|NotebookEdit", "Bash", "",
                         "Bash|Edit|Write|MultiEdit|NotebookEdit|Read", "Bash|Bash|Edit|Write|MultiEdit", "*", None):
             with self.subTest(matcher=matcher):
-                def edit(s, m=matcher):
+                def edit(s: dict[str, Any], m: str | None = matcher) -> None:
                     s["hooks"]["PreToolUse"][0]["matcher"] = m
                 self.assertTrue(self.broken(edit))
 
-    def test_a_missing_or_second_pretooluse_entry_is_a_problem(self):
-        def drop(s):
+    def test_a_missing_or_second_pretooluse_entry_is_a_problem(self) -> None:
+        def drop(s: dict[str, Any]) -> None:
             del s["hooks"]["PreToolUse"]
 
-        def twice(s):
+        def twice(s: dict[str, Any]) -> None:
             s["hooks"]["PreToolUse"].append(copy.deepcopy(s["hooks"]["PreToolUse"][0]))
 
-        def other(s):
+        def other(s: dict[str, Any]) -> None:
             s["hooks"]["PreToolUse"][0]["hooks"][0]["command"] = "true"
         for edit in (drop, twice, other):
             with self.subTest(edit=edit.__name__):
                 self.assertTrue(self.broken(edit))
 
-    def test_a_missing_or_odd_timeout_is_a_problem(self):
+    def test_a_missing_or_odd_timeout_is_a_problem(self) -> None:
         for t in (None, 0, -1, 1.5, "60", True, MAX_TIMEOUT + 1, GUARD_MIN_TIMEOUT - 1):
             with self.subTest(timeout=t):
-                def edit(s, v=t):
+                def edit(s: dict[str, Any], v: object = t) -> None:
                     h = s["hooks"]["PreToolUse"][0]["hooks"][0]
                     if v is None:
                         h.pop("timeout", None)
@@ -94,10 +97,10 @@ class SettingsHooks(unittest.TestCase):
                         h["timeout"] = v
                 self.assertTrue(self.broken(edit))
 
-    def test_a_guard_that_can_time_out_without_blocking_is_a_problem(self):
+    def test_a_guard_that_can_time_out_without_blocking_is_a_problem(self) -> None:
         for v in (None, "continue", "", "Block", True):
             with self.subTest(onFailure=v):
-                def edit(s, x=v):
+                def edit(s: dict[str, Any], x: object = v) -> None:
                     h = s["hooks"]["PreToolUse"][0]["hooks"][0]
                     if x is None:
                         h.pop("onFailure", None)
@@ -105,10 +108,10 @@ class SettingsHooks(unittest.TestCase):
                         h["onFailure"] = x
                 self.assertTrue(self.broken(edit))
 
-    def test_every_event_needs_its_timeout(self):
+    def test_every_event_needs_its_timeout(self) -> None:
         for event in load()["hooks"]:
             with self.subTest(event=event):
-                def edit(s, ev=event):
+                def edit(s: dict[str, Any], ev: str = event) -> None:
                     s["hooks"][ev][-1]["hooks"][-1].pop("timeout", None)
                 self.assertTrue(self.broken(edit))
 
