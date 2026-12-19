@@ -98,8 +98,10 @@ class RunnerCase(unittest.TestCase):
 
     def run_script(self, body, slow_skip=" "):
         """Runs `body` after the runner is sourced; returns (stdout, seconds). `fail` is echoed last as `fail=N`."""
-        script = (f'set -uo pipefail\nLOG_DIR={self.tmp}/logs\nmkdir -p "$LOG_DIR"\nslow_skip="{slow_skip}"\nfail=0\n. {self.tmp}/runner.sh\n'
-                  f"{body}\necho fail=$fail\n")
+        script = (
+            f'set -uo pipefail\nLOG_DIR={self.tmp}/logs\nmkdir -p "$LOG_DIR"\nslow_skip="{slow_skip}"\nfail=0\n. {self.tmp}/runner.sh\n'
+            f"{body}\necho fail=$fail\n"
+        )
         start = time.monotonic()
         p = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=clean_env(), timeout=120)
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -146,8 +148,7 @@ class StepRunner(RunnerCase):
         self.assertRegex(out, r"ok    wait +[23]s\nok    a +[01]s\n")
 
     def test_a_failing_launched_step_fails_the_run_at_its_join_and_keeps_its_log(self):
-        out, _ = self.run_script("step_launch bad bash -c 'echo \"FAILED: nope\"; exit 1'\nstep_launch good true\nstep fg true\n"
-                                 "step_join bad\nstep_join good")
+        out, _ = self.run_script("step_launch bad bash -c 'echo \"FAILED: nope\"; exit 1'\nstep_launch good true\nstep fg true\nstep_join bad\nstep_join good")
         self.assertRegex(out, r"^ok    fg +\d+s\nFAIL  bad +\d+s\n")  # the foreground step is not held up; the failure prints at the join
         self.assertIn("FAILED: nope", out)
         self.assertRegex(out, r"\nok    good +\d+s\nfail=1\n$")
@@ -156,20 +157,22 @@ class StepRunner(RunnerCase):
     def test_the_verdict_is_the_steps_own_status_not_whatever_wait_returns_for_its_pid(self):
         """R1-01: a pid that bash has handed to a later child makes `wait <pid>` return that child's status; here the pid of a step that
         passed stands in for it, and the failing step must still print FAIL (from its own recorded status), the passing one ok."""
-        out, _ = self.run_script("step_launch bad bash -c 'echo \"Error: nope\"; exit 3'\nstep_launch good true\nsleep 0.5\n"
-                                 "step_pid_bad=$step_pid_good\nstep_join bad\nstep_join good")
+        out, _ = self.run_script(
+            "step_launch bad bash -c 'echo \"Error: nope\"; exit 3'\nstep_launch good true\nsleep 0.5\n"
+            "step_pid_bad=$step_pid_good\nstep_join bad\nstep_join good"
+        )
         self.assertRegex(out, r"^FAIL  bad +\d+s\n(?s:.*)\nok    good +\d+s\nfail=1\n$")
         self.assertIn("Error: nope", out)
 
     def test_a_step_with_no_recorded_status_fails(self):
         """The status file is how the verdict is read, so a step that left none (killed before it wrote it) is a failure, not a pass."""
-        out, _ = self.run_script("step_launch gone true\nsleep 0.5\nrm -f \"$LOG_DIR/gone.log.time\"\nstep_join gone")
+        out, _ = self.run_script('step_launch gone true\nsleep 0.5\nrm -f "$LOG_DIR/gone.log.time"\nstep_join gone')
         self.assertRegex(out, r"^FAIL  gone +\d+s\n")
         self.assertTrue(out.endswith("fail=1\n"))
 
     def test_a_step_that_fails_before_its_join_does_not_fail_the_run_early(self):
         """`fail` changes where the result prints, so a reader of the output sees the failure and the verdict together."""
-        out, _ = self.run_script("step_launch bad false\nsleep 0.3\necho \"before: $fail\"\nstep_join bad\necho \"after: $fail\"")
+        out, _ = self.run_script('step_launch bad false\nsleep 0.3\necho "before: $fail"\nstep_join bad\necho "after: $fail"')
         self.assertRegex(out, r"^before: 0\nFAIL  bad +\d+s\n +full log: .*\nafter: 1\n")
 
 
@@ -183,17 +186,38 @@ def order_problems(text):
         hits = [i for i, ln in enumerate(lines) if ln.startswith(prefix)]
         return hits[0] if len(hits) == 1 else None
 
-    marks = {k: at(v) for k, v in {
-        "guards": "step guards ", "hook": "step_launch hook-tests ", "prompt": "step_launch prompt-rules-tests ",
-        "rules": "step_launch firebase-rules ", "install": "step firebase-install ", "fbts": "step firebase-ts-tests ",
-        "nix": "step nix-shell-live ", "build": "step build ", "join-hook": "step_join hook-tests", "join-prompt": "step_join prompt-rules-tests",
-        "join-rules": "step_join firebase-rules", "summary": 'summary="verify'}.items()}
+    marks = {
+        k: at(v)
+        for k, v in {
+            "guards": "step guards ",
+            "hook": "step_launch hook-tests ",
+            "prompt": "step_launch prompt-rules-tests ",
+            "rules": "step_launch firebase-rules ",
+            "install": "step firebase-install ",
+            "fbts": "step firebase-ts-tests ",
+            "nix": "step nix-shell-live ",
+            "build": "step build ",
+            "join-hook": "step_join hook-tests",
+            "join-prompt": "step_join prompt-rules-tests",
+            "join-rules": "step_join firebase-rules",
+            "summary": 'summary="verify',
+        }.items()
+    }
     missing = [k for k, v in marks.items() if v is None]
     if missing:
         return [f"not exactly one line for: {', '.join(missing)}"]
     problems = []
-    for first, then in (("guards", "hook"), ("guards", "prompt"), ("install", "rules"), ("fbts", "rules"), ("nix", "rules"), ("build", "join-hook"),
-                        ("join-hook", "join-prompt"), ("join-prompt", "join-rules"), ("join-rules", "summary")):
+    for first, then in (
+        ("guards", "hook"),
+        ("guards", "prompt"),
+        ("install", "rules"),
+        ("fbts", "rules"),
+        ("nix", "rules"),
+        ("build", "join-hook"),
+        ("join-hook", "join-prompt"),
+        ("join-prompt", "join-rules"),
+        ("join-rules", "summary"),
+    ):
         if not marks[first] < marks[then]:
             problems.append(f"{first} must come before {then}")
     return problems
@@ -213,8 +237,9 @@ class StepOrder(unittest.TestCase):
             "rules before the firebase steps": text.replace("  " + launch, "").replace("step firebase-install ", "  " + launch + "step firebase-install ", 1),
             "hook-tests launched before guards": text.replace(hook, "", 1).replace("step guards ", hook + "step guards ", 1),
             "a join before the last Gradle step": text.replace("step_join hook-tests\n", "", 1).replace("step build ", "step_join hook-tests\nstep build ", 1),
-            "joins out of launch order": text.replace("step_join hook-tests\nstep_join prompt-rules-tests\n",
-                                                      "step_join prompt-rules-tests\nstep_join hook-tests\n", 1),
+            "joins out of launch order": text.replace(
+                "step_join hook-tests\nstep_join prompt-rules-tests\n", "step_join prompt-rules-tests\nstep_join hook-tests\n", 1
+            ),
             "a join missing": text.replace("step_join firebase-rules\n", "", 1),
         }.items():
             with self.subTest(what):
@@ -235,15 +260,16 @@ class RealVerify(unittest.TestCase):
             os.makedirs(os.path.join(self.repo, d))
         shutil.copy(VERIFY, os.path.join(self.repo, "scripts", "verify.sh"))
         self.write("scripts/guards.sh", "#!/usr/bin/env bash\nexit 0\n", 0o755)
-        stub = ("import os, sys, time\nlog = os.environ['STUB_LOG']\n"
-                "def note(what):\n    with open(log, 'a') as f:\n        f.write(f'{NAME} {what} {os.getpid()} {time.time()}\\n')\n"
-                "note('start')\ntime.sleep(float(os.environ.get('STUB_SLEEP', '1.5')))\nnote('end')\n"
-                "if os.environ.get('STUB_FAIL') == NAME:\n    print('Error: stub failed')\n    sys.exit(1)\n")
+        stub = (
+            "import os, sys, time\nlog = os.environ['STUB_LOG']\n"
+            "def note(what):\n    with open(log, 'a') as f:\n        f.write(f'{NAME} {what} {os.getpid()} {time.time()}\\n')\n"
+            "note('start')\ntime.sleep(float(os.environ.get('STUB_SLEEP', '1.5')))\nnote('end')\n"
+            "if os.environ.get('STUB_FAIL') == NAME:\n    print('Error: stub failed')\n    sys.exit(1)\n"
+        )
         self.write("scripts/hooks/run_hook_tests.py", "NAME = 'hook-tests'\n" + stub)
         self.write("scripts/test_prompt_rules.py", "NAME = 'prompt-rules-tests'\n" + stub)
         # `npm test` is the firebase-rules step; every other npm call (ci, run typecheck, ...) succeeds at once.
-        self.write("bin/npm", "#!/usr/bin/env bash\n[ \"$1\" = test ] || exit 0\n"
-                   f"exec python3 -I {self.repo}/scripts/npm_test_stub.py\n", 0o755)
+        self.write("bin/npm", f'#!/usr/bin/env bash\n[ "$1" = test ] || exit 0\nexec python3 -I {self.repo}/scripts/npm_test_stub.py\n', 0o755)
         self.write("scripts/npm_test_stub.py", "NAME = 'firebase-rules'\n" + stub)
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True, env=clean_env())
 
@@ -255,8 +281,14 @@ class RealVerify(unittest.TestCase):
 
     def start(self, **extra):
         env = clean_env({"PATH": f"{self.bin}:{os.environ['PATH']}", "TMPDIR": self.repo, "STUB_LOG": self.log, **extra})
-        return subprocess.Popen(["bash", os.path.join(self.repo, "scripts", "verify.sh"), "--fast"], cwd=self.repo, env=env,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        return subprocess.Popen(
+            ["bash", os.path.join(self.repo, "scripts", "verify.sh"), "--fast"],
+            cwd=self.repo,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
 
     def stub_events(self):
         if not os.path.exists(self.log):
