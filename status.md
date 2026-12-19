@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 331/338 (97%) | 7 |
-| M2 | Inventory lists | 162/190 (85%) | 28 |
+| M2 | Inventory lists | 163/190 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -488,7 +488,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 162/190 done (85%), 28 open.
+**Progress:** 163/190 done (85%), 27 open.
 
 ### Tasks
 
@@ -631,8 +631,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-79.2 | App&#58; the open list tells of dropped changes in one plural message and the update gate reads config… | in progress | M2-79.1 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
-| M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | in progress | M2-80.1 | implementer | [#1130](https://github.com/bondo/tally/issues/1130) |
-| M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | blocked | M2-80.2 | implementer |  |
+| M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | done | M2-80.1 | implementer |  |
+| M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | ready | M2-80.2 | implementer |  |
 | M2-80.4 | Read-only lists, step 5&#58; emulator test for the item writes, and closing M2-80 | blocked | M2-80.3 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
@@ -707,18 +707,17 @@ flowchart LR
     n13["M2-79 Queued offline writes rejected after a… (ready)"]:::ready
     n14["M2-79.2 App: the open list tells of dropped cha… (in progress)"]:::progress
     n15["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n16["M2-80.2 Read-only lists, step 3: item write r… (in progress)"]:::progress
-    n17["M2-80.3 Read-only lists, step 4: open-list and … (blocked)"]:::blocked
-    n18["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
-    n19["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n20["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n21["M2-49.4.2 TOTP turn-off view model (wireframe… (ready)"]:::ready
-    n22["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n23["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n24["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n25["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n26["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n27["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n16["M2-80.3 Read-only lists, step 4: open-list and … (ready)"]:::ready
+    n17["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
+    n18["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n19["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n20["M2-49.4.2 TOTP turn-off view model (wireframe… (ready)"]:::ready
+    n21["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n22["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n23["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n24["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n25["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n6 --> n1
     n6 --> n2
     n6 --> n4
@@ -737,54 +736,51 @@ flowchart LR
     n11 --> n12
     n16 --> n15
     n17 --> n15
-    n18 --> n15
     n16 --> n17
-    n17 --> n18
+    n19 --> n18
+    n21 --> n18
+    n22 --> n18
     n20 --> n19
-    n22 --> n19
-    n23 --> n19
-    n21 --> n20
-    n20 --> n22
-    n22 --> n23
-    n19 --> n24
+    n19 --> n21
+    n21 --> n22
+    n18 --> n23
+    n2 --> n24
+    n23 --> n24
+    n6 --> n24
+    n7 --> n24
+    n8 --> n24
+    n9 --> n24
+    n10 --> n24
+    n18 --> n24
+    n4 --> n24
+    n5 --> n24
+    n11 --> n24
+    n12 --> n24
+    n13 --> n24
+    n15 --> n24
     n2 --> n25
-    n24 --> n25
+    n3 --> n25
+    n4 --> n25
+    n5 --> n25
     n6 --> n25
     n7 --> n25
     n8 --> n25
     n9 --> n25
     n10 --> n25
-    n19 --> n25
-    n4 --> n25
-    n5 --> n25
     n11 --> n25
     n12 --> n25
     n13 --> n25
+    n14 --> n25
     n15 --> n25
-    n2 --> n26
-    n3 --> n26
-    n4 --> n26
-    n5 --> n26
-    n6 --> n26
-    n7 --> n26
-    n8 --> n26
-    n9 --> n26
-    n10 --> n26
-    n11 --> n26
-    n12 --> n26
-    n13 --> n26
-    n14 --> n26
-    n15 --> n26
-    n16 --> n26
-    n17 --> n26
-    n18 --> n26
-    n19 --> n26
-    n20 --> n26
-    n21 --> n26
-    n22 --> n26
-    n24 --> n26
-    n25 --> n26
-    n27 --> n26
+    n16 --> n25
+    n17 --> n25
+    n18 --> n25
+    n19 --> n25
+    n20 --> n25
+    n21 --> n25
+    n23 --> n25
+    n24 --> n25
+    n26 --> n25
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -978,7 +974,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 6 | 7 |
+| Class A | 6 | 8 |
 | Class B | 2 | 5 |
 | Class C | 2 | 24 |
 
@@ -1015,6 +1011,5 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **PR to merge** [#1127](https://github.com/bondo/tally/issues/1127): M2-44&#58; startup measurement 4, the CI workflow that measures the cold start on a runner emula…
 - **PR to merge** [#1128](https://github.com/bondo/tally/issues/1128): M6-05.1.2.2.1.1.1.1.1&#58; mypy --strict, step 2g (six modules)
 - **PR to merge** [#1129](https://github.com/bondo/tally/issues/1129): M1-263.1&#58; orch_wake.py prints a ## PR next section (pr_next.py NEXT line per open PR)
-- **PR to merge** [#1130](https://github.com/bondo/tally/issues/1130): M2-80.2&#58; item writes refuse a list with a newer schemaVersion
 - **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2 +1
 - **task** M1-263.2: waits on M1-263.1
