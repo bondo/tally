@@ -71,9 +71,16 @@ class FakeItems(
         val years = years(open, fields, currentYear)
         return when {
             name != null -> ItemAdd.InvalidName(name)
+
             open == null -> ItemAdd.Failed
+
+            !open.list.editable -> ItemAdd.ReadOnly
+
+            // M2-80: nothing written
             years != null -> ItemAdd.InvalidYears(years)
+
             CountedWrites.isFull(open.list.itemCount) -> ItemAdd.ListFull
+
             else -> ItemAdd.Added(added(open, fields, have))
         }
     }
@@ -111,9 +118,16 @@ class FakeItems(
         val item = open?.items?.firstOrNull { it.id == opened.id }
         return when {
             name != null -> ItemSave.InvalidName(name)
+
             open == null -> ItemSave.Failed
+
+            !open.list.editable -> ItemSave.ReadOnly
+
+            // M2-80: nothing written
             years != null -> ItemSave.InvalidYears(years)
+
             item == null -> ItemSave.Removed
+
             else -> ItemSave.Saved.also { saved(open, item, ItemSavePlan.of(opened, fields, have), fields) }
         }
     }
@@ -125,13 +139,20 @@ class FakeItems(
     ): ItemTick {
         val open = visible(listId)
         val item = open?.items?.firstOrNull { it.id == itemId }
-        if (open != null && item != null && item.have != have) { // no write for a have the copy holds
+        // no write for a have the copy holds
+        val writable = open?.takeIf { it.list.editable }
+        if (writable != null && item != null && item.have != have) {
             val now = next()
-            stored.write(counted(open, itemId, item.copy(have = have, updatedAt = now, updatedBy = uid), now))
+            stored.write(counted(writable, itemId, item.copy(have = have, updatedAt = now, updatedBy = uid), now))
         }
         return when {
             open == null -> ItemTick.Failed
+
+            !open.list.editable -> ItemTick.ReadOnly
+
+            // M2-80: nothing written
             item == null -> ItemTick.Removed
+
             else -> ItemTick.Queued
         }
     }
@@ -142,8 +163,16 @@ class FakeItems(
     ): ItemDelete {
         val open = visible(listId)
         val item = open?.items?.firstOrNull { it.id == itemId }
-        if (item != null) stored.write(counted(open, itemId, null, next()))
-        return if (open == null) ItemDelete.Failed else item?.let(ItemDelete::Deleted) ?: ItemDelete.Removed
+        val editable = open?.list?.editable == true
+        if (editable && item != null) stored.write(counted(open, itemId, null, next()))
+        return when {
+            open == null -> ItemDelete.Failed
+
+            !editable -> ItemDelete.ReadOnly
+
+            // M2-80: nothing written
+            else -> item?.let(ItemDelete::Deleted) ?: ItemDelete.Removed
+        }
     }
 
     override suspend fun undo(
@@ -153,16 +182,22 @@ class FakeItems(
         val open = visible(listId)?.takeIf { deleted.id.isNotBlank() }
         val back = open?.items?.any { it.id == deleted.id } == true // nothing to send when the copy holds it again
         val full = open != null && CountedWrites.isFull(open.list.itemCount)
-        if (open != null && !back && !full) {
+        val writable = open?.takeIf { it.list.editable }
+        if (writable != null && !back && !full) {
             val now = next()
-            val adder = UndoAdder.of(deleted.createdBy, uid, open.list)
+            val adder = UndoAdder.of(deleted.createdBy, uid, writable.list)
             stored.write(
-                counted(open, deleted.id, deleted.copy(createdBy = adder, updatedAt = now, updatedBy = uid), now),
+                counted(writable, deleted.id, deleted.copy(createdBy = adder, updatedAt = now, updatedBy = uid), now),
             )
         }
         return when {
             open == null -> ItemUndo.Failed
+
+            !open.list.editable -> ItemUndo.ReadOnly
+
+            // M2-80: nothing written
             full && !back -> ItemUndo.ListFull
+
             else -> ItemUndo.Queued
         }
     }
