@@ -229,6 +229,16 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(findings.deferral_links(pr, comments), {"R1-01": "52", "R2-01": "60"})
         self.assertEqual(findings.deferral_links({**pr, "author_association": "COLLABORATOR"}, []), {})
 
+    def test_a_deferrals_of_header_scopes_the_lines_below_it_to_that_pr(self):  # #917, R1-03 of #1103: the header defer.py prints
+        text = "decision: deferrals of #7\ndecision: defer R1-01 -> #51, owner-ok label: no\n\ndecision: deferrals of #8\ndefer R1-01 -> #60\n"
+        for number, expected in ((7, {"R1-01": "51"}), (8, {"R1-01": "60"}), (9, {}), (70, {}), (None, {"R1-01": "60"})):
+            self.assertEqual(findings.deferral_links({}, [text_comment(1, text)], number=number), expected, number)
+
+    def test_text_before_the_first_header_and_text_without_one_is_every_prs(self):
+        self.assertEqual(findings.deferral_links({}, [text_comment(1, "defer R1-01 -> #51\ndecision: deferrals of #8\ndefer R1-02 -> #60")], number=7),
+                         {"R1-01": "51"})
+        self.assertEqual(findings.deferral_links({}, [text_comment(1, "decision: defer R1-01 -> #51")], number=7), {"R1-01": "51"})
+
     def test_is_deferred_counts_a_link_unless_the_finding_is_closed(self):
         links = {"R1-01": "52"}
         for status, expected in (("deferred", True), ("open", True), ("fixed", False), ("withdrawn", False), ("disputed", False)):
