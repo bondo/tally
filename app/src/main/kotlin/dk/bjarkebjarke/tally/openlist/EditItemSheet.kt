@@ -2,7 +2,8 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -46,6 +47,7 @@ internal data class EditItemSheetActions(
  * Wireframe 08 (ITEM-02, ITEM-03, ITEM-04.4): stateless, over plain parameters. The name has focus on open,
  * the last field's keyboard action is Save, and a drag down on the handle is Cancel.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EditItemSheet(
     state: EditItemSheetState,
@@ -76,10 +78,12 @@ internal fun EditItemSheet(
                 focus,
             )
             HaveBox(state.have, actions.onHave)
-            Row(
+            // FlowRow: at 200 % the actions wrap to a second line instead of squeezing Save (M2-75, R2-02)
+            FlowRow(
                 Modifier.fillMaxWidth(),
                 Arrangement.spacedBy(Spacing.s, Alignment.End),
-                Alignment.CenterVertically,
+                Arrangement.spacedBy(Spacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(actions.onRemove) {
                     Text(stringResource(R.string.item_sheet_remove), color = MaterialTheme.colorScheme.error)
