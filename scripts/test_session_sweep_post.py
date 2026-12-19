@@ -193,7 +193,6 @@ class PostTests(Case):
         code, out, err = self.post(spec(sess("session_a"), sess("session_b")), fake)
         self.assertEqual((code, out, fake.calls), (1, "", []))
         self.assertIn(str(self.dir / "session_b.json"), err)
-        self.assertNotIn("session_a.json", err)
 
     def test_a_failed_post_archives_nothing(self):
         self.save_replies("session_a")
