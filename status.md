@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 318/327 (97%) | 9 |
+| M1 | Accounts and households | 319/327 (97%) | 8 |
 | M2 | Inventory lists | 151/180 (83%) | 29 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 318/327 done (97%), 9 open.
+**Progress:** 319/327 done (97%), 8 open.
 
 ### Tasks
 
@@ -272,7 +272,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-35.2 | M1-FU batch&#58; rules&#58; household name on join, tombstone leftovers, invite name copies (#200, #242… | done | M1-35.1 | implementer |  |
 | M1-35.2.1 | Household data&#58; a plain member's self-heal under a tombstone deletes their own invites before t… | done | M1-35.2 | implementer |  |
 | M1-36 | Product docs&#58; start-up gates, M1 home, AUTH-06 wording, design status (owner answers Q1 A, Q2 … | done | M1-O7 | planner |  |
-| M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | blocked | M1-35.2, M1-40.2 | implementer |  |
+| M1-36.1 | M1-FU batch&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598) | ready | M1-35.2, M1-40.2 | implementer |  |
 | M1-37 | JVM modules&#58; check Java API use against minSdk 26 with api-versions.xml (issue 228) | done | M1-01 | implementer | [#288](https://github.com/bondo/tally/issues/288) |
 | M1-38 | Run the licensee and warnings gate self-tests only when their inputs change; licensee version as … | done | M1-01 | implementer |  |
 | M1-39 | Your name (AUTH-12)&#58; users/{uid}.name, name step at first Google sign-in and at start, edit in A… | done | M1-08, M1-10, M1-18, M1-17, M1-25, M1-125, M1-123, M1-62, M1-39.1, M1-39.2, M1-39.3, M1-39.4 | implementer |  |
@@ -284,7 +284,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-195 | Home avatar letter from the saved name (AUTH-12) instead of the sign-in's displayName | done | M1-39.4, M1-123 | implementer |  |
 | M1-40 | Process docs wording&#58; owner-merge exceptions next to the merge-agent rule (issue 147), dispatch… | done | M1-01 | implementer | [#293](https://github.com/bondo/tally/issues/293) |
 | M1-40.1 | M1-FU batch&#58; owner-merge and approval wording in process docs (#563, #564, #567, #568) | done | none | implementer |  |
-| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, handoff, protected-path lists, check-in (#442, #561… | in progress | M1-40.1 | implementer | [#1091](https://github.com/bondo/tally/issues/1091) |
+| M1-40.2 | M1-FU batch&#58; process text&#58; pacing, wake rule, protected-path lists, check-in (#442, #561, #562, #… | done | M1-40.1 | implementer |  |
 | M1-41 | check_gradle_repos.py&#58; dotted repositories.google(), raw strings and nested templates (issues 226… | done | M1-01 | implementer |  |
 | M1-41.1 | Follow-up batch&#58; check_gradle_repos.py gaps (#226, #227, #271, #272) | done | none | implementer | [#633](https://github.com/bondo/tally/issues/633) |
 | M1-42 | guards check 2c&#58; actionlint flags and ruff --fix/--target-version, deferred nits (issues 164, 174) | done | M1-01 | implementer | [#321](https://github.com/bondo/tally/issues/321) |
@@ -455,20 +455,17 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (in progress)"]:::progress
     n1["M1-22.6 M1-FU batch: change-password nits (#35;5… (in progress)"]:::progress
-    n2["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (blocked)"]:::blocked
+    n2["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (ready)"]:::ready
     n3["M1-39.5 M1-FU batch: profile rename race and … (in progress)"]:::progress
-    n4["M1-40.2 M1-FU batch: process text: pacing, wa… (in progress)"]:::progress
-    n5["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n6["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n7["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n8["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
-    n4 --> n2
-    n0 --> n5
-    n1 --> n5
-    n2 --> n5
-    n3 --> n5
-    n4 --> n5
-    n8 --> n5
+    n4["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n5["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n7["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n0 --> n4
+    n1 --> n4
+    n2 --> n4
+    n3 --> n4
+    n7 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -963,7 +960,7 @@ flowchart LR
 |---|---|---|
 | Class A | 0 | 3 |
 | Class B | 1 | 5 |
-| Class C | 2 | 7 |
+| Class C | 2 | 8 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -995,9 +992,6 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1056](https://github.com/bondo/tally/issues/1056): M2-79.1&#58; a queued write the live rules reject is resent once, dropped and told of
-- **PR to merge** [#1091](https://github.com/bondo/tally/issues/1091): M1-40.2&#58; process text&#58; pacing cap, post-reset wake, handoff points, protected-path lists, check-i…
-- **PR to merge** [#1093](https://github.com/bondo/tally/issues/1093): M2-76.5&#58; member removal, transfer, delete and cleanup write shapes
 - **PR to merge** [#1098](https://github.com/bondo/tally/issues/1098): M1-40.3&#58; process text&#58; implementer handoff at 30 percent and the fix-round implementer (#565)
 - **PR to merge** [#1112](https://github.com/bondo/tally/issues/1112): M1-266&#58; state body rotation limit 15000 -&gt; 25000 bytes
-- **task** M1-36.1: waits on M1-40.2
-- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-36.1 +3
+- **task** M1-FU: waits on M1-143.1, M1-22.6, M1-36.1 +2
