@@ -4362,7 +4362,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-80"]
+depends_on = ["M2-30.2", "M2-30.3", "M2-31", "M2-32", "M2-33", "M2-34"]
 notes = "Split from M2-80 by the 500-line rule. ListRename, ListSharing and ListDeletion get ReadOnly; FakeLists and FirestoreLists refuse a list whose schemaVersion is newer before anything is queued; ListDocs reads schemaVersion (a non-integer reads as none). Contract test on FakeLists"
 
 [[task]]
