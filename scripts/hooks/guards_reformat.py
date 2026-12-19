@@ -23,7 +23,9 @@ import keyword
 import subprocess
 import sys
 import tokenize
+from typing import Any
 
+Tok = tuple[int, Any]  # (token type, text; the value of a plain string after value())
 SKIP = {tokenize.NL, tokenize.ENDMARKER}
 FSTART = getattr(tokenize, "FSTRING_START", None)  # Python 3.12 and later split an f-string into tokens
 FEND = getattr(tokenize, "FSTRING_END", None)
@@ -33,7 +35,7 @@ KEYWORDS = set(keyword.kwlist) | set(keyword.softkwlist)
 HARD = set(keyword.kwlist)  # a soft keyword (`match`, `case`, `_`, `type`) is a name too: `match[x]` is a subscript
 
 
-def fstring(rows, first, last):
+def fstring(rows: list[str], first: tokenize.TokenInfo, last: tokenize.TokenInfo) -> str:
     """The source of an f-string from its FSTRING_START to its FSTRING_END as written, only its quote characters made `"`."""
     (r1, c1), (r2, c2) = first.start, last.end
     src = rows[r1 - 1][c1:c2] if r1 == r2 else "\n".join([rows[r1 - 1][c1:], *rows[r1 : r2 - 1], rows[r2 - 1][:c2]])
@@ -43,17 +45,19 @@ def fstring(rows, first, last):
     return first.string[: -len(quote)] + '"' * len(quote) + src[len(first.string) : -len(quote)] + '"' * len(quote)
 
 
-def tokens(text):
+def tokens(text: str) -> list[Tok] | None:
     """The (type, text) tokens of a Python source, or None when it does not tokenize."""
-    out, rows, depth, first = [], text.split("\n"), 0, None
+    out: list[Tok] = []
+    rows, depth, first = text.split("\n"), 0, None
     try:
         for t in tokenize.generate_tokens(io.StringIO(text).readline):
             if t.type == FSTART:
-                first = first if depth else t
+                first = first if depth and first else t
                 depth += 1
             elif t.type == FEND:
                 depth -= 1
                 if depth == 0:
+                    assert first is not None
                     out.append((FSTR, fstring(rows, first, t)))
             if depth or t.type in SKIP or t.type == FEND:
                 continue
@@ -72,7 +76,7 @@ RAW = -1  # a string token that is no plain literal: compared as written, never 
 STRINGS = (tokenize.STRING, RAW, FSTR)  # a `[` after any of these is a subscript
 
 
-def value(typ, s):
+def value(typ: int, s: str) -> Tok:
     """The token as the code sees it: a plain string by its value, anything else (an f-string too) as written."""
     if typ == tokenize.STRING:
         try:
@@ -82,9 +86,9 @@ def value(typ, s):
     return typ, s
 
 
-def join_strings(toks):
+def join_strings(toks: list[Tok]) -> list[Tok]:
     """Adjacent string literals are one string to Python (`"a " "b"` is `"a b"`), and ruff format joins them when they fit."""
-    out = []
+    out: list[Tok] = []
     for t in toks:
         if out and t[0] == tokenize.STRING and out[-1][0] == tokenize.STRING and type(t[1]) is type(out[-1][1]):
             out[-1] = (tokenize.STRING, out[-1][1] + t[1])
@@ -93,15 +97,16 @@ def join_strings(toks):
     return out
 
 
-def call_like(prev, words=KEYWORDS):
+def call_like(prev: Tok | None, words: set[str] = KEYWORDS) -> bool:
     """What follows is the arguments of a call or a subscript: a name that is no keyword (in `words`), or a closing bracket."""
     return prev is not None and ((prev[0] == tokenize.NAME and prev[1] not in words) or (prev[0] == tokenize.OP and prev[1] in (")", "]", "}")))
 
 
-def canon(toks):
+def canon(toks: list[Tok]) -> list[Tok]:
     """The tokens with the trailing commas and the parentheses around lone string literals dropped."""
     toks = join_strings([value(*t) for t in toks])
-    out, stack = [], []  # stack: (opener, a trailing comma may go)
+    out: list[Tok] = []
+    stack: list[tuple[str, bool]] = []  # (opener, a trailing comma may go)
     for i, t in enumerate(toks):
         prev = toks[i - 1] if i else None
         nxt = toks[i + 1] if i + 1 < len(toks) else None
@@ -131,12 +136,12 @@ def canon(toks):
     return out
 
 
-def show(rev, path):
+def show(rev: str, path: str) -> str | None:
     r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, check=False)
     return r.stdout.decode("utf-8") if r.returncode == 0 else None
 
 
-def same_file(base, head, old, new):
+def same_file(base: str, head: str, old: str, new: str) -> bool:
     a, b = show(base, old), show(head, new)
     if a is None or b is None:
         return False
@@ -144,8 +149,8 @@ def same_file(base, head, old, new):
     return ta is not None and tb is not None and canon(ta) == canon(tb)
 
 
-def reformat_hunks(diff, base, head):
-    files = []  # (old path, new path, hunk numbers) of every file of the diff
+def reformat_hunks(diff: str, base: str, head: str) -> list[int]:
+    files: list[list[Any]] = []  # [old path, new path, hunk numbers] of every file of the diff
     n, todo = 0, 0
     for line in diff.split("\n"):
         if todo > 0 and line[:1] in ("-", "+"):
@@ -174,7 +179,7 @@ def reformat_hunks(diff, base, head):
     return out
 
 
-def main():
+def main() -> None:
     args = sys.argv[1:]
     if len(args) != 2:
         print(",")

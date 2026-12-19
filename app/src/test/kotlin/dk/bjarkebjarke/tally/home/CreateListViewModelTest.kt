@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.testing.FakeLists
@@ -26,7 +27,7 @@ class CreateListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model() = CreateListViewModel(lists)
+    private fun model() = CreateListViewModel(lists, SavedStateHandle())
 
     private suspend fun stored() = lists.overview().first()
 
@@ -133,5 +134,44 @@ class CreateListViewModelTest {
         runTest {
             model().create()
             stored() shouldBe emptyList()
+        }
+
+    /** The saved values a new process starts from. */
+    private fun SavedStateHandle.afterDeath() = SavedStateHandle(keys().associateWith { get<Any>(it) })
+
+    @Test
+    fun anOpenDraftComesBackAfterProcessDeathWithItsNameAndType() {
+        val saved = SavedStateHandle()
+        CreateListViewModel(lists, saved).apply {
+            open()
+            nameChanged("Films")
+            kindChosen(ListKind.COLLECTION)
+        }
+        CreateListViewModel(lists, saved.afterDeath()).uiState.value shouldBe
+            CreateListDraft("Films", ListKind.COLLECTION, null)
+    }
+
+    @Test
+    fun aClosedDialogStaysClosedAfterProcessDeath() {
+        val saved = SavedStateHandle()
+        CreateListViewModel(lists, saved).apply {
+            open()
+            nameChanged("Films")
+            cancel()
+        }
+        CreateListViewModel(lists, saved.afterDeath()).uiState.value shouldBe null
+    }
+
+    @Test
+    fun aCreatedListLeavesNoDraftToComeBack() =
+        runTest {
+            val saved = SavedStateHandle()
+            CreateListViewModel(lists, saved).apply {
+                open()
+                nameChanged("Films")
+                create()
+            }
+            CreateListViewModel(lists, saved.afterDeath()).uiState.value shouldBe null
+            stored().size shouldBe 1
         }
 }

@@ -3860,7 +3860,7 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-57.1"
 title = "Find why a second item added to one list hangs on the add sheet's Done in the ui job (found by M2-57, #1062 R1-01)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -3945,7 +3945,7 @@ notes = "Owner decision 7576375018 item 4 (M2.md section 7, F13). Tooling env (T
 id = "M2-65"
 title = "Process death and rotation 2: create list and the item edit sheet survive rotation and process death"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -4024,14 +4024,35 @@ notes = "#713, part 4 of 5 of the startup measurement (docs/milestones/M2.md sec
 
 [[task]]
 id = "M2-43.4"
-title = "Startup measurement 3c-2: set P-RTT (emulator delay, then a delaying proxy, a delay check) and phone mode"
+title = "Startup measurement 3c-2: set P-RTT with the emulator delay, and the delay check"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-43.1"]
+notes = "Split from M2-43.1 for size (798 counted lines at its first push; M2-43.1 keeps sets P and O, base and head alternating, the table), then again at its own first push (916 counted lines: the full version is on the branch m2/startup-prtt-43-4-full): this row is the emulator delay, the delay check, the dropped reporting and the CLI; M2-43.5 adds the delaying proxy, M2-43.6 phone mode. On top of measure_pair, run_sets and markdown_table: set P-RTT: `adb emu network delay <ms>` (reset to none afterwards, also when the set fails); delay_took_effect: every APK's Fully drawn median in P-RTT grows over P's by at least the delay times its sequential reads (--sequential-reads, default 1), a set without figures is no proof; if the command fails or the delay did not reach the traffic, P-RTT is dropped with the reason in the JSON (`dropped`) and under the table, never kept (M2-43.5 puts the proxy before the drop), and the M2-44 run that finds it records that on #713 for M2-O3. P-RTT runs after the other sets, needs P in --sets and a positive --delay-ms. The table names the delay method. Tooling env (tests in ci.yml), owner merge. About 420 changed lines with tests"
+
+[[task]]
+id = "M2-43.5"
+title = "Startup measurement 3c-3: the delaying proxy as the second way for set P-RTT"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-43.1"]
-notes = "Split from M2-43.1 for size (798 counted lines at its first push; M2-43.1 keeps sets P and O, base and head alternating, the table). On top of measure_pair, run_sets and markdown_table: set P-RTT: first `adb emu network delay <ms>` (reset to none afterwards, also when the set fails); delay_took_effect: every APK's Fully drawn median in P-RTT grows over P's by at least the delay times its sequential reads, a set without figures is no proof; if the command fails or the delay did not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at), closed afterwards and closing the client when the upstream is unreachable; if neither delays the traffic P-RTT is dropped, with the reason in the JSON (`dropped`) and under the table, never kept, and the M2-44 run that finds it records that on #713 for M2-O3. The table names the delay method. Phone mode (--phone): the owner's phone over adb, no seeding, install or sign-in (signed in by hand), P and O only, label `phone`. CLI: P-RTT needs P in --sets, is refused with --phone, --delay-ms positive, proxy ports as a pair. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.1's fakes, negative cases. About 350 changed lines"
+depends_on = ["M2-43.4"]
+notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: DelayProxy, delaying_proxies, the CLI ports and their tests). When `adb emu network delay` fails or does not reach the traffic, a standard-library delaying TCP proxy on loopback (each direction waits half the delay, chunks held until their arrival plus half, not one sleep after another) in front of the suite ports (--proxy-auth-port, --proxy-firestore-port, which M2-42's port properties point the APK at; both or neither, valid, distinct and not the suite's own ports), closed afterwards, also when the set fails, and closing the client when the upstream is unreachable; P-RTT is dropped only when neither way delays the traffic, the reason naming both. The proxy runs for P-RTT only, so M2-44 builds the P-RTT APK with the proxy ports. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.4's fakes and real loopback sockets for the proxy, negative cases. About 320 changed lines"
+
+[[task]]
+id = "M2-43.6"
+title = "Startup measurement 3c-4: phone mode for scripts/startup_measure.py"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-43.4"]
+notes = "Split from M2-43.4 for size (its full version is on the branch m2/startup-prtt-43-4-full: measure_phone, --phone and their tests). Phone mode (--phone): the owner's phone over adb, no seeding, install or sign-in (signed in by hand), P and O only (O with airplane mode, put back also on failure), label `phone` in the JSON and the table; refused with P-RTT, --apk and --base-apk. Known limit to state in the PR: no home-tag check, since the phone may run a build without test tags. Tooling env (tests in ci.yml), owner merge. Test first with M2-43.1's fakes, negative cases. About 200 changed lines"
 
 [[task]]
 id = "M2-43.2"
@@ -4041,8 +4062,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-43.4"]
-notes = "Split from M2-43.1 for size (its notes allow it): M2-43.4 delays the suite traffic with `adb emu network delay`, then a delaying TCP proxy (--proxy-auth-port, --proxy-firestore-port), and drops P-RTT with the reason when neither reaches the traffic (delay_took_effect). This row adds the third try in scripts/startup_measure.py: `tc qdisc add dev lo root netem delay` limited to the suite ports on the runner's loopback (the ports the benchmark APK is pointed at through M2-42's properties), removed afterwards even when the set fails. Tooling env (tests in ci.yml), owner merge. Test first with a fake tc runner, negative cases: tc missing or refused (falls through to dropping P-RTT with the reason), qdisc removed after a failed set, the delay not reaching the traffic (dropped, never kept). About 150 changed lines"
+depends_on = ["M2-43.5"]
+notes = "Split from M2-43.1 for size (its notes allow it): M2-43.4 delays the suite traffic with `adb emu network delay`, M2-43.5 adds a delaying TCP proxy (--proxy-auth-port, --proxy-firestore-port), and P-RTT is dropped with the reason when neither reaches the traffic (delay_took_effect). This row adds the third try in scripts/startup_measure.py: `tc qdisc add dev lo root netem delay` limited to the suite ports on the runner's loopback (the ports the benchmark APK is pointed at through M2-42's properties), removed afterwards even when the set fails. Tooling env (tests in ci.yml), owner merge. Test first with a fake tc runner, negative cases: tc missing or refused (falls through to dropping P-RTT with the reason), qdisc removed after a failed set, the delay not reaching the traffic (dropped, never kept). About 150 changed lines"
 
 [[task]]
 id = "M2-44"
@@ -4052,7 +4073,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-43.1", "M2-43.4", "M2-43.2"]
+depends_on = ["M2-43.1", "M2-43.4", "M2-43.5", "M2-43.6", "M2-43.2"]
 notes = "#713, part 5 of 5 of the startup measurement (owner decision 7517172417 on #663: measure on a GitHub runner first; docs/milestones/M2.md section 6). A workflow change is a process file (.github/): tooling env (TALLY_TASK=tooling) and owner-only merge. Emulator choice (M2.md S2): reactivecircus/android-emulator-runner, pinned as in ci.yml's ui job, same image (API 34 google_apis x86_64, Play services as on a phone), same KVM step and the same `firebase emulators:exec --only auth,firestore --project demo-tally` wrapper; not a Gradle managed device. A new .github/workflows/startup.yml (not ci.yml, so ci.yml's frozen jobs and required checks stay as they are; not a required check), triggers: workflow_dispatch, push to main when app/, core/ or gradle/ change, and pull_request labelled measure:startup (the orchestrator creates the label). It builds :app:assembleBenchmark for the head and, on a pull request, for the merge base with main, and runs M2-43's script (with M2-43.1) on both in one emulator (runs alternate), so a fix PR gets before and after from one run. permissions: contents: read; no secrets. Figures: the job summary table and an uploaded artifact (startup-figures: JSON, the table, traces; 30 days); no PR comment (that needs a write token). Test first: a check script in the style of scripts/check_ui_emulators.py (job shape, pinned actions, image, permissions, triggers) with negative cases, in verify.sh and CI. Its own merge touches no app/, core/ or gradle/ path, so it starts no run: after the owner merges, the orchestrator runs workflow_dispatch on main and posts the job summary table and the run link on #713 as the before figures, then sets this row done (no startup fix starts before that, 7517172417). About 250 changed lines"
 
 [[task]]
@@ -4164,7 +4185,7 @@ notes = "Owner decision 7576740539 (docs/TESTING.md section 3, T11). Risk class 
 id = "M2-72"
 title = "Process: REVIEW.md test-strategy item, a CLAUDE.md line and the role prompts (risk class, technique, trace tag)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -4175,12 +4196,23 @@ notes = "Owner decision 7576740539 item 3 (docs/TESTING.md sections 3 to 5). Ris
 id = "M2-73"
 title = "Coverage model: story, risk-class and system-level coverage computed from repository data"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-67", "M2-70"]
 notes = "Owner decision 7576740539 item 4 (docs/TESTING.md sections 3, 6 and 8, T6). Risk class B. Normal env. New scripts/coverage_model.py (standard library, python3 -I, no network): a pure function of the repository tree, reading trace_check.py's lines and tags (M2-67), docs/tasks.toml through tasks.py (risk_class, status, assignee) and docs/product/flow.md section 9 (stories with a flow), returning a dict (`--json` prints it) with: (a) per milestone with acceptance lines: traced, charter-only and untraced counts; (b) per class, done implementer rows covered at the required level (any tag naming the row's task id counts, with or without line ids; the row's kind comes from where its tagged tests live, TESTING.md section 3: class A app-code rows (a tag under core/ or app/) need component and integration, class A rules rows (tags only in firebase/test) integration, class A tooling rows (tags only under scripts/) component; B and C any level), not covered, and two groups shown apart and never in a slice: done rows without a class, and docs-only rows (title ending in `(docs)`, TESTING.md section 3) with no tag; (c) per story area (START, AUTH, HH, LIST, ITEM, VIS, SYNC, LANG): covered at system level or not, and per story: traced at system level, traced only below it, untraced. Test first on fixture trees with known counts, one per slice, each failing before the code. Negative and edge cases: a class A app-code row with only component tests is not covered, with component and integration it is; a class A rules row with integration tags only is covered; a class A tooling row with component tags only is covered; a row covered through task-only tags counts like one with line ids; a class B row with no tag is not covered; a class A `(docs)` row with no tag is docs-only, the same row with a component tag only is not covered; a tag outside the test trees counts nothing; an empty milestone or class gives zeros, not a division error; the output is the same for the same tree (sorted). About 350 changed lines"
+
+[[task]]
+id = "M2-73.1"
+title = "CI steps for the coverage model tests and script"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-73"]
+notes = "Follow-up of M2-73. Tooling env (TALLY_TASK=tooling: the CI workflow file is a protected path, owner-only merge). Add two steps after the trace steps, as in scripts/verify.sh: `python3 -I scripts/test_coverage_model.py` and `python3 -I scripts/coverage_model.py`. If a workflow test reads the CI file, it changes first with a negative case. About 10 changed lines"
 
 [[task]]
 id = "M2-74"
@@ -4673,12 +4705,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1"
 title = "mypy --strict, step 2c: the next six modules, one per-module section each (issue 40; about 130 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2: hooks/test_guard_linter_dir (20), issue_forms (20), check_pages_deploy (21), check_ui_emulators (23), hooks/guards_reformat (23) and test_google_services_release_gate (25); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`, and drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (mypy's warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1 (tasks.py next-id M6-05.1.2.2.1), sized at about 400 changed lines or less; the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1"
+title = "mypy --strict, step 2d: the next six modules, one per-module section each (issue 40; about 45 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1: gh_pages (1), shard_tests (2), check_action_pins (8), trace_check (8), review_block (11) and hooks/test_guard_hardening6 (15); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and, as long as the change stays about 400 lines or less, add the next smallest modules (pr_size 15, testdata/fake_gh 17) to the step. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -5623,12 +5666,12 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 id = "M2-103"
 title = "Fix the flaky AccountFlowTest Firestore internal-error crash (#1074)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Issue #1074; owner decisions 7797500111 and 7797993108 (flaky tests first, outside the caps). The cause is NOT found: scripts/failing_tests.py cut the panic after 5 lines, so the ui log never showed the Caused by, and the connected-test-reports artifact (run 50297231648, job 155141943783; kept 14 days) cannot be downloaded from the implementer session (blob host 403). Done in PR 1076 (Refs #1074): failing_tests.py now also prints up to 4 Caused by lines (tested), and AccountFlowTest.savedNames() reads over the emulator REST as hygiene (one fewer SDK user in the test; not shown to be the cause). Left: read the Caused by in the next red ui log or that artifact, then fix it, failing test first where a JVM test can show it, and close #1074 from that PR. Normal env, tooling and test code"
+notes = "Issue #1074; owner decisions 7797500111 and 7797993108. Cause (artifact connected-test-reports of run 50297231648): the panic is Caused by SQLiteReadOnlyDatabaseException SQLITE_READONLY_DBMOVED in SQLiteMutationQueue.start of a NEW FirestoreClient. A test's @After signs out, SignedOutCleanup terminates the instance and clearPersistence deletes its SQLite files (NonCancellable, outliving the test's application scope), and the next test's FlowHarnessRule asked the registry for an instance (a new one on the same files) while the delete ran. Fix: FlowHarnessRule ends each test by signing out, clearing and waiting for the clear before it stops the watcher and before the next test starts. FlowHarnessClearTest (a device test, red before the harness change) shows it: when a flow test ends the Firestore files are gone; the ui job runs it. PR 1076 added the Caused by lines to failing_tests.py. Normal env, test code only"
 
 [[task]]
 id = "M2-93"
@@ -5826,6 +5869,17 @@ depends_on = []
 notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-253, the M1-253.1 pattern). Issues #1015 (orch_wake prints a `## State comments` section: comments since the body's Updated and the latest handover, one line each, metrics blocks counted only) and #1025 (state-issue rotation limit 250 to 500, owner decision 7800520301 on #1012). Owner decision 7800560853 on #1012 made this batch first in the next burn-down slot. Files: scripts/orch_wake.py, scripts/state_body.py, their tests, ORCHESTRATION §3.5, the orchestrator prompts and DECISIONS HO3. Environment: tooling. Tests first"
 
 # slot 4
+
+[[task]]
+id = "M2-104"
+title = "Fix main ui: HouseholdManagementTest, a removed member stays in members (#1077)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = ["M2-101"]
+notes = "Issue #1077: main ui fails at HouseholdManagementTest.kt:150 since #1062/#1063. The members listener answers the batch's local write at once, so the row is gone before the commit reaches the server and the test's admin read races it; the test now waits for the server's member docs. Not reproduced locally (no emulator in the container); the ui job on the PR is the evidence"
+
 [[task]]
 id = "M1-234"
 title = "Tooling: orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdict and open counts, round in progress, head moved)"

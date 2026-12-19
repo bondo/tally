@@ -226,6 +226,8 @@ step docs-check-tests python3 -I scripts/test_docs_check.py
 step docs-check python3 -I scripts/docs_check.py
 step trace-tests python3 -I scripts/test_trace_check.py
 step trace python3 -I scripts/trace_check.py check
+step coverage-model-tests python3 -I scripts/test_coverage_model.py
+step coverage-model python3 -I scripts/coverage_model.py
 step design-tokens-tests python3 -I scripts/test_design_tokens.py
 step design-tokens python3 -I scripts/design_tokens.py
 step wireframes-safety-tests python3 -I scripts/test_wireframes_safety.py
@@ -241,6 +243,7 @@ step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
 step startup-measure-sets-tests python3 -I scripts/test_startup_measure_sets.py
+step startup-measure-prtt-tests python3 -I scripts/test_startup_measure_prtt.py
 step release-launch-tests python3 -I scripts/test_release_launch.py
 step release-smoke-tests python3 -I scripts/test_check_release_smoke.py
 step release-smoke python3 -I scripts/check_release_smoke.py

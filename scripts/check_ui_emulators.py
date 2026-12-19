@@ -99,27 +99,27 @@ JUNIT_PROBLEM = (
 CLASSPATH_PROBLEM = 'Conventions.kt must add :core:testing to every module\'s testImplementation (TEST_SUPPORT = ":core:testing"; #217 item 3)'
 
 
-def _active_lines(text):
+def _active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def _job(ci, job):
+def _job(ci: str, job: str) -> str:
     """One job of ci.yml: its text, or an empty string."""
     m = re.search(rf"^  {job}:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", ci, re.S | re.M)
     return m.group(1) if m else ""
 
 
-def _steps(job_text):
+def _steps(job_text: str) -> list[str]:
     return re.split(r"(?m)^      - ", job_text)[1:]
 
 
-def _constant(text, name):
+def _constant(text: str, name: str) -> str | None:
     m = re.search(rf"const val {name} = (\"[^\"]*\"|\d+)", text)
     return m.group(1).strip('"') if m else None
 
 
-def firebase_problems(root):
-    problems = []
+def firebase_problems(root: Path) -> list[str]:
+    problems: list[str] = []
     config = json.loads((root / "firebase/firebase.json").read_text()).get("emulators", {})
     helper = (root / HELPER).read_text()
     for emulator, constant in (("auth", "AUTH_PORT"), ("firestore", "FIRESTORE_PORT")):
@@ -135,12 +135,12 @@ def firebase_problems(root):
     return problems
 
 
-def ui_problems(root):
+def ui_problems(root: Path) -> list[str]:
     jobs = (yaml.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}).get("jobs") or {}
     return [] if jobs.get("ui") == EXPECTED_UI else [UI_PROBLEM]
 
 
-def wiring_problems(root):
+def wiring_problems(root: Path) -> list[str]:
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     problems = [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
     if not any(ln.startswith("step build ") and DATA_COMPILE in ln.split() for ln in verify):
@@ -154,8 +154,8 @@ def wiring_problems(root):
     return problems
 
 
-def data_module_problems(root):
-    problems = []
+def data_module_problems(root: Path) -> list[str]:
+    problems: list[str] = []
     build = (root / "core/data/build.gradle.kts").read_text()
     plugin = (root / PLUGIN).read_text()
     if not re.search(r"(?m)^\s*alias\(libs\.plugins\.tally\.android\.library\)\s*$", build):
@@ -171,8 +171,8 @@ def data_module_problems(root):
     return problems
 
 
-def process_death_module_problems(root):
-    problems = []
+def process_death_module_problems(root: Path) -> list[str]:
+    problems: list[str] = []
     if ":processdeath" not in re.findall(r'"(:[^"]+)"', (root / "settings.gradle.kts").read_text()):
         problems.append(MODULE_INCLUDE_PROBLEM)
     build = _active_lines((root / PD_BUILD).read_text())
@@ -190,12 +190,12 @@ def process_death_module_problems(root):
     return problems
 
 
-def problems(root=ROOT):
+def problems(root: str | Path = ROOT) -> list[str]:
     root = Path(root)
     return firebase_problems(root) + ui_problems(root) + wiring_problems(root) + data_module_problems(root) + process_death_module_problems(root)
 
 
-def main(root=ROOT):
+def main(root: str | Path = ROOT) -> int:
     found = problems(root)
     for p in found:
         print(f"check_ui_emulators: {p}")
