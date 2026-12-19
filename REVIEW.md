@@ -92,8 +92,10 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
 - `verified`: required for every `blocker` and `major`, left out for minor and nit. `confirmed` or `not reproduced`, taken from the answer of a verifier
   subagent (`agents/prompts/verifier.md`) that gets the finding and the code, never the reviewer's reasoning. A `not reproduced` finding is reported as such,
   never as `confirmed`, and does not block: the verdict, the cap and the loop count only findings that are confirmed (minor and nit need no verification).
-- `counted_lines` (required in round 1, optional later; M1-260, owner decision 7861818371 item 2 on #1088): the counted PR size, the number `python3 -I scripts/pr_size.py --head <head sha>` prints
-  (the CI guard's pathspec, the one `scripts/approve_facts.py` item 3 uses). Above 500 the verdict is `changes_requested` with a `process` finding to split the PR; `ready_nits_only` is refused by `scripts/review_block.py check`.
+- `counted_lines` (the primary reviewer's round 1 requires it, later rounds and other reviewers may restate it; M1-260, owner decision 7861818371 item 2 on #1088): the counted PR size, the number
+  `python3 -I scripts/pr_size.py --head <head sha>` prints (the CI guard's pathspec, the one `scripts/approve_facts.py` item 3 uses). Above 500 the verdict is `changes_requested` with a `process` finding to split the PR,
+  unless the PR carries the `big-pr` label with its record (ORCHESTRATION §1.1; approve_facts item 3 passes it too): then the block says `"big_pr": true` and may be `ready_nits_only`.
+  `scripts/review_block.py check` refuses `ready_nits_only` above 500 without `big_pr: true`, and a `big_pr` that is not true or false.
 - `scores` (UI PRs, item 12; design reviews too): a list of `{screen, criterion, score, reason}`, left out when no screen changed.
 - `goldens` (a PR that changes screenshot goldens, item 12; left out otherwise): `{verdict, files}`, with `verdict` `intended` or `not_intended` and `files` the golden file names
   you judged (no spaces, commas or brackets). Any `not_intended` of the round wins. A malformed `goldens` is read as unparsed, never as intended. The orchestrator

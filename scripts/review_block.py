@@ -56,18 +56,34 @@ def finding_problems(f: dict[str, Any]) -> list[str]:
     return out
 
 
-def size_problems(data: dict[str, Any], verdict: Any) -> list[str]:
-    """M1-260: round 1 reports `counted_lines` (scripts/pr_size.py); later rounds may restate it. Above 500 the verdict cannot be ready: split first."""
-    n = data.get("counted_lines")
+def is_primary(data: dict[str, Any], text: str) -> bool:
+    """The primary reviewer's block: finding ids with an S or D prefix mean no; else its WORKER-RESULT role when it has one; else yes."""
+    listed = data.get("findings")
+    ids = [f["id"] for f in (listed if isinstance(listed, list) else []) if isinstance(f, dict) and isinstance(f.get("id"), str)]
+    if any(i[:1] in ("S", "D") for i in ids):
+        return False
+    role = findings.result_fields(text).get("role")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
+    return not role or role in findings.PRIMARY_ROLES
+
+
+def size_problems(data: dict[str, Any], verdict: Any, text: str = "") -> list[str]:
+    """M1-260: the primary reviewer's round 1 reports `counted_lines` (scripts/pr_size.py); other blocks may restate it. Above 500 the verdict
+    cannot be ready unless `big_pr` is true (the `big-pr` label with its record, as approve_facts.py item 3 allows)."""
+    out = []
+    big = data.get("big_pr")
+    if "big_pr" in data and not isinstance(big, bool):
+        out.append(f"`big_pr` is {big!r}, not true or false")
     if "counted_lines" not in data:
-        if data.get("round") != 1:
-            return []
-        return ["round 1 must report `counted_lines`: the number `python3 -I scripts/pr_size.py --head <head sha>` prints (M1-260)"]
+        if data.get("round") == 1 and is_primary(data, text):
+            out.append("round 1 must report `counted_lines`: the number `python3 -I scripts/pr_size.py --head <head sha>` prints (M1-260)")
+        return out
+    n = data["counted_lines"]
     if isinstance(n, bool) or not isinstance(n, int) or n < 0:
-        return [f"`counted_lines` is {n!r}, not a whole number from 0"]
-    if n > SIZE_LIMIT and verdict == "ready_nits_only":
-        return [f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval"]
-    return []
+        return out + [f"`counted_lines` is {n!r}, not a whole number from 0"]
+    if n > SIZE_LIMIT and verdict == "ready_nits_only" and big is not True:
+        out.append(f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval "
+                   "(`big_pr: true` only for a PR with the `big-pr` label and its record)")
+    return out
 
 
 def raw_block(text: str) -> dict[str, Any] | None:
@@ -99,7 +115,7 @@ def check_text(text: str) -> list[str]:
     verdict = data.get("verdict")
     if verdict not in VERDICTS:
         out.append(f"verdict {verdict!r} is not one of {', '.join(VERDICTS)}")
-    out += size_problems(data, verdict)
+    out += size_problems(data, verdict, text)
     seen = set()
     listed = data.get("findings")
     for f in listed if isinstance(listed, list) else []:
