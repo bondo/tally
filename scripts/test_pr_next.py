@@ -26,7 +26,7 @@ LOW_RISK_ONLY = {"filename": "core/testing/src/main/kotlin/dk/bjarkebjarke/tally
 def facts(**kw):
     base = {"number": 7, "head": HEAD, "draft": False, "labels": [], "ci": "green", "round": 1, "verdicts": ["R:ready_nits_only"], "above_nit": 0,
             "progress": False, "unparsed": False, "reviewed": HEAD, "goldens": None, "holder": "session_W", "needs_owner": [], "files": [DOC],
-            "delta": None, "approvals": []}
+            "delta": None, "approvals": [], "batch_round": None, "escalation": None, "accepted": None}
     return {**base, **kw}
 
 
@@ -101,6 +101,31 @@ class FixRoundTests(unittest.TestCase):
         self.assertTrue(out.startswith("escalation reviewer"), out)
         self.assertTrue(pr_next.next_step(facts(round=pr_next.MAX_ROUNDS - 1, verdicts=["R:changes_requested"], above_nit=1)).startswith("fix round"))
 
+    def test_the_cap_counts_rounds_of_the_batch(self):
+        open_ = {"verdicts": ["R:changes_requested"], "above_nit": 1}
+        self.assertTrue(pr_next.next_step(facts(round=5, batch_round=1, **open_)).startswith("fix round"))
+        self.assertTrue(pr_next.next_step(facts(round=5, batch_round=pr_next.MAX_ROUNDS, **open_)).startswith("escalation reviewer"))
+
+    def test_after_an_escalation_ruling_there_is_no_second_escalation(self):
+        open_ = {"verdicts": ["R:changes_requested"], "above_nit": 1}
+        fix = {"ruling": "fix", "round": pr_next.MAX_ROUNDS}
+        self.assertTrue(pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, escalation=fix, **open_)).startswith("fix round"))
+        for r in (pr_next.MAX_ROUNDS + 1, pr_next.MAX_ROUNDS + 2):
+            out = pr_next.next_step(facts(round=r, escalation=fix, **open_))
+            self.assertTrue(out.startswith("owner"), out)
+        owner = {"ruling": "owner", "round": pr_next.MAX_ROUNDS}
+        self.assertTrue(pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, escalation=owner, **open_)).startswith("fix round"))
+
+    def test_a_split_ruling_moves_the_work_to_a_new_pr(self):
+        split = {"ruling": "split", "round": pr_next.MAX_ROUNDS}
+        out = pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, verdicts=["R:changes_requested"], above_nit=1, escalation=split))
+        self.assertTrue(out.startswith("split"), out)
+
+    def test_an_unreadable_ruling_goes_to_the_owner(self):
+        bad = {"ruling": "?", "round": 4}
+        self.assertTrue(pr_next.next_step(facts(round=4, verdicts=["R:changes_requested"], above_nit=1, escalation=bad)).startswith("owner"))
+
+
     def test_goldens_not_intended_is_a_fix_round(self):
         out = pr_next.next_step(facts(goldens="not_intended"))
         self.assertTrue(out.startswith("fix round"), out)
@@ -109,6 +134,33 @@ class FixRoundTests(unittest.TestCase):
     def test_cap_matches_roles_yaml(self):
         text = (HERE.parent / "agents" / "roles.yaml").read_text(encoding="utf-8")
         self.assertEqual(int(re.search(r"^\s*max_rounds:\s*(\d+)", text, re.M).group(1)), pr_next.MAX_ROUNDS)
+
+
+class DeferralTests(unittest.TestCase):
+    """REVIEW.md Loop and cap items 3 and 4: findings above nit that were all deferred end in the decider's acceptance, then READY."""
+    deferred = {"verdicts": ["R:changes_requested"], "above_nit": 0}
+
+    def test_an_acceptance_for_the_reviewed_head_goes_on_to_ready(self):
+        self.assertTrue(pr_next.next_step(facts(draft=True, accepted=HEAD, **self.deferred)).startswith("mark ready"))
+
+    def test_deferred_findings_do_not_count_at_the_cap(self):
+        out = pr_next.next_step(facts(draft=True, round=pr_next.MAX_ROUNDS, accepted=HEAD, **self.deferred))
+        self.assertTrue(out.startswith("mark ready"), out)
+
+    def test_no_acceptance_yet_is_the_deciders_step(self):
+        out = pr_next.next_step(facts(draft=True, **self.deferred))
+        self.assertTrue(out.startswith("accept"), out)
+        self.assertIn("accepted:", out)
+
+    def test_an_acceptance_for_an_older_head_does_not_count(self):
+        self.assertTrue(pr_next.next_step(facts(draft=True, accepted=OLD, **self.deferred)).startswith("accept"))
+
+    def test_one_finding_not_deferred_is_still_a_fix_round(self):
+        out = pr_next.next_step(facts(accepted=HEAD, verdicts=["R:changes_requested"], above_nit=1))
+        self.assertTrue(out.startswith("fix round"), out)
+
+    def test_a_ready_deferred_verdict_is_known(self):
+        self.assertTrue(pr_next.next_step(facts(draft=True, verdicts=["R:ready_deferred"])).startswith("mark ready"))
 
 
 class DeltaReviewTests(unittest.TestCase):
@@ -130,7 +182,7 @@ class DeltaReviewTests(unittest.TestCase):
         self.assertTrue(self.step(100, ["docs/PLAN.md", "scripts/foo.py"]).startswith("reviewer (full"))
 
     def test_process_markdown_is_code_not_docs(self):
-        for name in ("CLAUDE.md", "REVIEW.md", "agents/prompts/implementer.md"):
+        for name in ("CLAUDE.md", "REVIEW.md", "agents/prompts/implementer.md", "docs/ORCHESTRATION.md", "app/CLAUDE.md", "docs/FOLLOW-UPS.md"):
             self.assertTrue(self.step(100, [name]).startswith("reviewer (full"), name)
 
     def test_a_merge_commit_in_the_range_is_full(self):
@@ -168,6 +220,13 @@ class ReadyTests(unittest.TestCase):
 
     def test_retained_path_goes_to_the_owner(self):
         self.assertTrue(pr_next.next_step(facts(files=[DOC, RETAINED])).startswith("owner"))
+
+    def test_a_retained_path_with_a_record_for_the_head_is_merged_not_asked_again(self):
+        out = pr_next.next_step(facts(files=[DOC, RETAINED], approvals=[{"id": 5, "head": HEAD[:7]}]))
+        self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch")
+
+    def test_a_retained_path_with_a_record_for_an_older_head_still_asks_the_owner(self):
+        self.assertTrue(pr_next.next_step(facts(files=[RETAINED], approvals=[{"id": 5, "head": OLD[:7]}])).startswith("owner"))
 
     def test_low_risk_paths_get_the_orchestrators_record(self):
         out = pr_next.next_step(facts(files=[LOW_RISK_ONLY]))
