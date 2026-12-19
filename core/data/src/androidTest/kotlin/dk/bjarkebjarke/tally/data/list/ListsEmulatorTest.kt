@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.cancelAndJoin
@@ -54,6 +55,7 @@ class ListsEmulatorTest {
     private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
         withTimeout(WAIT_MS) { lists.overview().first(until) }
 
+    // trace: M2-76
     @Test
     fun aListIsCreatedPrivateWithCountsZeroAndRenamedByUpdatingOnlyItsNameAndUpdatedAt() =
         fixture {
@@ -72,7 +74,7 @@ class ListsEmulatorTest {
                 ),
             )
             val before = on.read("lists/$id")
-            assertEquals(1L, before.getLong("schemaVersion"))
+            assertEquals(ListSchema.KNOWN_VERSION.toLong(), before.getLong("schemaVersion"))
 
             assertEquals(ListRename.Renamed, lists.rename(id, " Movies "))
             overview { it.single().name == "Movies" }
@@ -194,6 +196,7 @@ class ListsEmulatorTest {
             assertEquals("Ann's", on.read("lists/$annsList").getString("name"))
         }
 
+    // trace: M2-76
     @Test
     fun theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndAMembersStopIsRefusedBeforeAnyWrite() =
         fixture {

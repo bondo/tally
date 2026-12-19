@@ -13,9 +13,14 @@ delaying proxy as the second way: a TCP proxy on loopback in front of the suite 
 M2-42's port properties point the APK at). With those ports the proxies run for the whole run as a pass-through (0 ms), so the one
 APK, built with the proxy ports, reaches the suite in every set, and delays only in P-RTT's proxy way. Each way is checked that it
 reached the traffic (delay_took_effect); if neither did, P-RTT is dropped with both reasons (`dropped` in the JSON, a line under the
-table), never kept. M2-43.6 adds phone mode, M2-43.2 the netem fallback.
+table), never kept. M2-43.2 adds the netem fallback.
+
+Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
+on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
+phone may run a build without test tags, so a start on the wrong screen still counts when its Fully drawn line shows.
 
 Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--out figures.json] [--table table.md] [--runs 10]
+       scripts/startup_measure.py --phone [--sets P,O] [--out figures.json] [--table table.md] [--runs 10]
 """
 
 import argparse
@@ -46,6 +51,8 @@ SCREEN_WAIT_S = 30
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
+PHONE_SETS = ("P", "O")
+PHONE_LABEL = "phone"
 
 
 class MeasureError(Exception):
@@ -595,6 +602,20 @@ def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock, delay=None
     return {"sets": entries, "dropped": dropped}
 
 
+def measure_phone(adb, package, sets, runs, sleep, clock):
+    """The owner's phone: no seeding, install or sign-in (signed in by hand), the app on it as it is. P and O only, no owner-path check."""
+    if any(name not in PHONE_SETS for name in sets):
+        raise MeasureError("phone mode takes the sets " + ", ".join(PHONE_SETS) + " only")
+    entries = []
+    for name in PHONE_SETS:  # O last whatever the order given: after airplane mode goes off the phone needs seconds to be online again
+        if name not in sets:
+            continue
+        with airplane_mode(adb) if name == "O" else contextlib.nullcontext():
+            results = [run_once(adb, package, sleep, clock) for _ in range(runs)]
+        entries.append({"set": name, "apks": {PHONE_LABEL: _entry(None, results)}})
+    return {"sets": entries, "dropped": []}
+
+
 def _cells(stats):
     return [str(stats[k]) if stats else "n/a" for k in ("median", "min", "max")]
 
@@ -628,9 +649,10 @@ def _suite_port(parser, flag, url):
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--apk", required=True, help="the head benchmark APK (M2-42)")
+    parser.add_argument("--apk", default=None, help="the head benchmark APK (M2-42); not with --phone")
     parser.add_argument("--base-apk", default=None, help="the merge base's APK: base and head runs then alternate")
     parser.add_argument("--sets", default="P", help="comma list of P (online), O (offline) and P-RTT (online with a delay; needs P)")
+    parser.add_argument("--phone", action="store_true", help="the owner's phone over adb: no seeding, install or sign-in; P and O only")
     parser.add_argument("--delay-ms", type=int, default=DEFAULT_DELAY_MS, help="P-RTT's delay on the suite traffic, positive")
     parser.add_argument("--sequential-reads", type=int, default=1, help="P-RTT: the round trips the delay must show in Fully drawn, positive")
     parser.add_argument("--proxy-auth-port", type=int, default=None, help="P-RTT's delaying proxy listens here for the Auth emulator")
@@ -655,6 +677,15 @@ def parse_args(argv):
     if PRTT in args.sets and "P" not in args.sets:
         parser.error("P-RTT needs P in --sets: its delay check compares with P")
     ports = (args.proxy_auth_port, args.proxy_firestore_port)
+    if args.phone:
+        if args.apk or args.base_apk:
+            parser.error("--phone measures the app on the phone: no --apk or --base-apk")
+        if PRTT in args.sets:
+            parser.error("P-RTT is refused with --phone (the phone's traffic does not go through the suite)")
+        if any(port is not None for port in ports):
+            parser.error("the proxy ports are refused with --phone (the phone's traffic does not go through the suite)")
+    elif not args.apk:
+        parser.error("--apk is required (except with --phone)")
     args.proxies = []
     if (ports[0] is None) != (ports[1] is None):
         parser.error("--proxy-auth-port and --proxy-firestore-port go together")
@@ -670,10 +701,13 @@ def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
     adb = Adb(subprocess_runner(args.adb, args.serial))
     try:
-        emulators = Emulators(args.auth_url, args.firestore_url, args.project)
-        apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
-        delay = Delay(args.delay_ms, args.sequential_reads, args.proxies)
-        result = run_sets(adb, emulators, apks, args.package, args.sets, args.runs, time.sleep, time.monotonic, delay=delay)
+        if args.phone:
+            result = measure_phone(adb, args.package, args.sets, args.runs, time.sleep, time.monotonic)
+        else:
+            emulators = Emulators(args.auth_url, args.firestore_url, args.project)
+            apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
+            delay = Delay(args.delay_ms, args.sequential_reads, args.proxies)
+            result = run_sets(adb, emulators, apks, args.package, args.sets, args.runs, time.sleep, time.monotonic, delay=delay)
     except MeasureError as error:
         print("startup_measure: " + str(error), file=sys.stderr)
         return 1

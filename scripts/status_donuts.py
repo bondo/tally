@@ -12,6 +12,7 @@ prefers-color-scheme, as status.svg. Deterministic: the same model gives the sam
 import math
 import sys
 from pathlib import Path
+from typing import Any
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -35,7 +36,15 @@ CSS = (
 )
 
 
-def slice_degrees(counts):
+Slice = tuple[str, int, str]  # name, count, css class
+Donut = tuple[str, str, list[Slice]]  # id, title, slices
+
+
+def _label(text: str, n: int) -> str:
+    return str(status_visual.label(text, n))  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
+
+
+def slice_degrees(counts: list[int]) -> list[int]:
     """Whole degrees per slice: the cut points are 360 * running total // total, so they sum to 360 and 2 of 3 is 240."""
     total = sum(counts)
     if not total:
@@ -47,17 +56,17 @@ def slice_degrees(counts):
     return [b - a for a, b in zip(cuts, cuts[1:], strict=False)]
 
 
-def _point(cx, cy, deg):
+def _point(cx: int, cy: int, deg: int) -> str:
     rad = math.radians(deg - 90)  # 0 degrees is twelve o'clock
     return f"{cx + RADIUS * math.cos(rad):.2f} {cy + RADIUS * math.sin(rad):.2f}"
 
 
-def _donut(did, title, slices, x, y):
+def _donut(did: str, title: str, slices: list[Slice], x: int, y: int) -> tuple[list[str], int]:
     """One donut in a cell whose top-left is (x, y); returns (svg lines, height used). slices: [(name, count, class)]."""
     cx, cy = x + CELL // 2, y + 22 + RADIUS + RING // 2
     counts = [n for _, n, _ in slices]
     total = sum(counts)
-    out = [f'<g data-donut="{escape(did)}">', f'<text x="{cx}" y="{y + 14}" class="fg h" text-anchor="middle">{status_visual.label(title, 24)}</text>']
+    out = [f'<g data-donut="{escape(did)}">', f'<text x="{cx}" y="{y + 14}" class="fg h" text-anchor="middle">{_label(title, 24)}</text>']
     if not total:
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{RADIUS}" class="empty"/>')
         out.append(f'<text x="{cx}" y="{cy + 4}" class="muted" text-anchor="middle">no data</text>')
@@ -82,7 +91,7 @@ def _donut(did, title, slices, x, y):
     return out, ly - y
 
 
-def _group(heading, donuts, y):
+def _group(heading: str, donuts: list[Donut], y: int) -> tuple[list[str], int]:
     out = [
         f'<text x="{PAD}" y="{y + 20}" class="fg h">{escape(heading)}</text>',
         f'<line x1="{PAD}" y1="{y + 28}" x2="{WIDTH - PAD}" y2="{y + 28}" class="rule"/>',
@@ -99,7 +108,7 @@ def _group(heading, donuts, y):
     return out, y
 
 
-def groups(cov, model):
+def groups(cov: dict[str, Any], model: dict[str, Any]) -> list[tuple[str, list[Donut]]]:
     """The three donut groups as (heading, [(id, title, [(name, count, class)])]); shared with the page table."""
     titles = {m["id"]: m["title"] for m in model["milestones"]}
     ms = [(f"milestone-{k}", f"{k} {titles.get(k, '')}".strip(), [(n, v[key], c) for key, n, c in MILESTONE_SLICES]) for k, v in cov["milestones"].items()]
@@ -111,7 +120,7 @@ def groups(cov, model):
     return [("Acceptance lines by milestone", ms), ("Done rows by risk class", cl), ("System level", [areas, stories])]
 
 
-def render_tests_svg(cov, model):
+def render_tests_svg(cov: dict[str, Any], model: dict[str, Any]) -> str:
     out, y = [f'<text x="{PAD}" y="36" class="fg t">{TITLE}</text>'], 36
     for heading, donuts in groups(cov, model):
         lines, y = _group(heading, donuts, y + 8)
@@ -119,6 +128,6 @@ def render_tests_svg(cov, model):
     height = y + 8
     summary = "; ".join(f"{did}: " + ", ".join(f"{n} {name}" for name, n, _ in sl) for _, ds in groups(cov, model) for did, _, sl in ds)
     head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" role="img" '
-            f'aria-labelledby="ti de"><title id="ti">{TITLE}</title><desc id="de">{status_visual.label(summary, 1500)}</desc><style>{CSS}</style>'
+            f'aria-labelledby="ti de"><title id="ti">{TITLE}</title><desc id="de">{_label(summary, 1500)}</desc><style>{CSS}</style>'
             f'<rect width="{WIDTH}" height="{height}" class="bg"/>')
     return head + "\n" + "\n".join(out) + "\n</svg>\n"

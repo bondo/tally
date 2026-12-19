@@ -51,6 +51,11 @@ class NameStepScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun googleEnglishDarkAt200PercentFontScale() =
+        capture("NameStepGoogle_en_dark_font200.png", GOOGLE, dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun emptyEnglishLight() = capture("NameStepEmpty_en_light.png", EMPTY, dark = false)
 
     @Test
@@ -69,6 +74,11 @@ class NameStepScreenScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun emptyDanishLightAt200PercentFontScale() =
         capture("NameStepEmpty_da_light_font200.png", EMPTY, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun emptyEnglishDarkAt200PercentFontScale() =
+        capture("NameStepEmpty_en_dark_font200.png", EMPTY, dark = true, fontScale = FONT_SCALE_200)
 
     private fun capture(
         fileName: String,

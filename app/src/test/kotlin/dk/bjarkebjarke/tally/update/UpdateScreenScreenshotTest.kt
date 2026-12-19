@@ -56,6 +56,17 @@ class UpdateScreenScreenshotTest {
             }
         }
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("UpdateScreen_en_dark_font200.png") {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
+            ) {
+                TallyAppNoOps(UPDATE, darkTheme = true)
+            }
+        }
+
     private fun capture(
         fileName: String,
         content: @Composable () -> Unit,

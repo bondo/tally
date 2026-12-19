@@ -46,6 +46,11 @@ class ShareListDialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun shareEnglishDarkAt200PercentFontScale() =
+        capture("ShareList_en_dark_font200.png", ShareKind.Share, dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun stopEnglishLight() = capture("StopSharing_en_light.png", ShareKind.Stop, dark = false)
 
     @Test
@@ -64,6 +69,11 @@ class ShareListDialogScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun stopDanishLightAt200PercentFontScale() =
         capture("StopSharing_da_light_font200.png", ShareKind.Stop, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun stopEnglishDarkAt200PercentFontScale() =
+        capture("StopSharing_en_dark_font200.png", ShareKind.Stop, dark = true, fontScale = FONT_SCALE_200)
 
     private fun capture(
         fileName: String,
