@@ -54,7 +54,7 @@ END = "<!-- /state:summary -->"
 FENCE_OPEN, FENCE_CLOSE = "```json", "```"
 SCHEMA = 1
 OWNER = "bondo"  # the default repository must be this owner's (as merge_ready.py); --repo names another one explicitly
-COMMENT_LIMIT, BODY_LIMIT = 500, 15000  # rotate at about 500 comments (7800520301) or a body of about 15 KB (UTF-8 bytes)
+COMMENT_LIMIT, BODY_LIMIT = 500, 25000  # rotate at about 500 comments (7800520301) or a body of about 25 KB (UTF-8 bytes; 7862088239)
 
 Check = Callable[[Any, str, list[str]], None]
 

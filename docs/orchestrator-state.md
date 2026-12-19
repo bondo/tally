@@ -30,13 +30,13 @@ gh api -X PATCH repos/{owner}/{repo}/issues/<state issue> -F body=@new.md
 ```
 
 `validate` exits 1 with every problem on stderr (do not write a body that fails). A valid body prints `ok: ...` and, when the body is
-15000 bytes or more or the issue has 500 or more comments, one `rotate:` line (ORCHESTRATION.md §3.5): rotate at the next handover boundary.
+25000 bytes or more or the issue has 500 or more comments, one `rotate:` line (ORCHESTRATION.md §3.5): rotate at the next handover boundary.
 Keep the whole body under that limit: history goes into comments or onto the PR concerned, not into the body.
 
 Field notes (the schema in `scripts/state_body.py` wins):
 * Times are UTC, `2026-11-23T05:33Z`. `usage.state` is one of the §3.1 states. `tasks_ref` is the one ref that carries `docs/tasks.toml`
   (the ready query reads it from here, §4.3).
-* Optional row fields (M1-120, owner decision 7140391316 item 3: the body keeps its 15000-byte limit and gets leaner): session `tags`
+* Optional row fields (M1-120, owner decision 7140391316 item 3: the body kept its 15000-byte limit then and gets leaner; the limit is 25000 since M1-266): session `tags`
   (`[]`), `branch`, `pr` (null), `tasks` (`[]`), `note`; branch `holder`, `pr`, `reviewed_through`, `unreviewed_since` (null), `in_review`
   (`[]`). Leaving a field out means its empty value; `render` writes the canonical lean form (it drops empty fields, so a body that still
   spells them out shrinks on the next render). An **omitted `holder`** is the one `implementer` session whose `branch` is this branch (none:
