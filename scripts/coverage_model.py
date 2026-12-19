@@ -25,6 +25,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trace_check as trace  # noqa: E402  # justified: must follow the sys.path insert above
@@ -36,7 +37,7 @@ STORY_ID = re.compile(r"\b([A-Z]+-\d{2})\b")
 DOCS = re.compile(r"\(docs\)\s*$")
 
 
-def natural(tid: str) -> list:
+def natural(tid: str) -> list[int | str]:
     return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", tid)]
 
 
@@ -55,7 +56,7 @@ def flow_stories(root: Path) -> list[str]:
     return sorted(found)
 
 
-def rows_of(root: Path) -> list[dict]:
+def rows_of(root: Path) -> list[dict[str, Any]]:
     path = root / trace.TASKS
     raw = tomllib.loads(path.read_text(encoding="utf-8")).get("task", []) if path.is_file() else []
     return [t for t in raw if isinstance(t.get("id"), str)]
@@ -70,7 +71,7 @@ def kind_needs(prefixes: set[str]) -> set[str]:
     return {"component", "integration"}
 
 
-def model(root: Path) -> dict:
+def model(root: Path) -> dict[str, Any]:
     data = trace.load(root)
     rep = trace.report(root)
     rows = rows_of(root)
@@ -82,7 +83,7 @@ def model(root: Path) -> dict:
         if task:
             levels.setdefault(task, set()).add(level)
             prefixes.setdefault(task, set()).add(rel.split("/", 1)[0])
-    classes: dict[str, dict] = {c: {"covered": 0, "not_covered": 0, "not_covered_ids": []} for c in CLASSES}
+    classes: dict[str, dict[str, Any]] = {c: {"covered": 0, "not_covered": 0, "not_covered_ids": []} for c in CLASSES}
     unclassed: list[str] = []
     docs_only: list[str] = []
     for r in sorted(rows, key=lambda t: natural(t["id"])):
@@ -123,7 +124,7 @@ def model(root: Path) -> dict:
     }
 
 
-def format_model(m: dict) -> str:
+def format_model(m: dict[str, Any]) -> str:
     out = [f"{ms}: {c['traced']} traced, {c['charter_only']} charter-only, {c['untraced']} untraced" for ms, c in m["milestones"].items()]
     out += [f"Class {c}: {v['covered']} covered, {v['not_covered']} not covered" for c, v in m["classes"].items()]
     out.append(f"Apart: {len(m['unclassed'])} done rows without a class, {len(m['docs_only'])} docs-only rows")

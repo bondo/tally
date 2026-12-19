@@ -88,7 +88,8 @@ class PasswordAccount(
      * "Change password" (AUTH-11): an empty current password is wrong and a new one under 12 code points too short
      * (OQ-26), both exactly as typed, then the connection; then the user signs in again with the current password, the
      * recent sign-in Firebase wants, and only after that is the new one set (M1.md), so a refused sign-in changes
-     * nothing. A wrong current password is one answer, however Firebase refused it.
+     * nothing. A wrong current password is one answer, however Firebase refused it; an account that
+     * is disabled or gone is [ChangePasswordResult.Failed] (#599).
      */
     suspend fun changePassword(
         currentPassword: String,
@@ -196,11 +197,25 @@ private fun signedIn(answer: PasswordAnswer): PasswordSignInResult =
 
 private fun resetSent(answer: PasswordAnswer): PasswordResetResult =
     when (answer) {
-        PasswordAnswer.Done, PasswordAnswer.Refused -> PasswordResetResult.SentIfAccountExists
-        PasswordAnswer.InvalidEmail -> PasswordResetResult.InvalidEmail
-        PasswordAnswer.TooManyAttempts -> PasswordResetResult.TooManyAttempts
-        PasswordAnswer.NoConnection -> PasswordResetResult.NeedsConnection
-        else -> PasswordResetResult.Failed
+        PasswordAnswer.Done, PasswordAnswer.Refused, PasswordAnswer.AccountUnavailable -> {
+            PasswordResetResult.SentIfAccountExists
+        }
+
+        PasswordAnswer.InvalidEmail -> {
+            PasswordResetResult.InvalidEmail
+        }
+
+        PasswordAnswer.TooManyAttempts -> {
+            PasswordResetResult.TooManyAttempts
+        }
+
+        PasswordAnswer.NoConnection -> {
+            PasswordResetResult.NeedsConnection
+        }
+
+        else -> {
+            PasswordResetResult.Failed
+        }
     }
 
 private fun verificationSent(answer: PasswordAnswer): VerificationResult =
@@ -275,10 +290,10 @@ enum class VerificationResult { Verified, NotVerifiedYet, Sent, TryAgainLater, N
 
 /**
  * How "Change password" ended (AUTH-11). [Changed]: the new password works and the old one no longer does.
- * [WrongPassword]: the current password was refused, so nothing changed. [PasswordTooShort]: the new one is under 12
- * code points (OQ-26) or the project's password policy refused it. [SecondFactorNeeded]: the current password was right
- * and the account has two-step verification, so the code step follows (AUTH-04.4, AUTH-09.3; M2-49.3.3); nothing
- * changed yet. [Failed]: anything else; the user can try again.
+ * [WrongPassword]: the current password was refused, so nothing changed (a disabled or deleted account is [Failed],
+ * #599). [PasswordTooShort]: the new one is under 12 code points (OQ-26) or the project's password policy refused
+ * it. [SecondFactorNeeded]: the current password was right and the account has two-step verification, so the code
+ * step follows (AUTH-04.4, AUTH-09.3; M2-49.3.3); nothing changed yet. [Failed]: anything else; the user can try again.
  */
 enum class ChangePasswordResult {
     Changed,
