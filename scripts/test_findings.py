@@ -252,8 +252,9 @@ class ParserTest(unittest.TestCase):
             self.assertEqual(findings.deferral_links({}, [text_comment(1, text)], number=number), expected, number)
 
     def test_text_before_the_first_header_and_text_without_one_is_every_prs(self):
-        self.assertEqual(findings.deferral_links({}, [text_comment(1, "defer R1-01 -> #51\ndecision: deferrals of #8\ndefer R1-02 -> #60")], number=7),
-                         {"R1-01": "51"})
+        self.assertEqual(
+            findings.deferral_links({}, [text_comment(1, "defer R1-01 -> #51\ndecision: deferrals of #8\ndefer R1-02 -> #60")], number=7), {"R1-01": "51"}
+        )
         self.assertEqual(findings.deferral_links({}, [text_comment(1, "decision: defer R1-01 -> #51")], number=7), {"R1-01": "51"})
 
     def test_is_deferred_counts_a_link_unless_the_finding_is_closed(self):

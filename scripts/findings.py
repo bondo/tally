@@ -219,8 +219,9 @@ def pr_scoped(text, pr):
     heads = list(DECISION_PR_RE.finditer(text))
     if pr is None or not heads:
         return [text]
-    return [text[:heads[0].start()]] + [text[h.start():(heads[i + 1].start() if i + 1 < len(heads) else len(text))]
-                                        for i, h in enumerate(heads) if int(h.group(1)) == pr]
+    return [text[: heads[0].start()]] + [
+        text[h.start() : (heads[i + 1].start() if i + 1 < len(heads) else len(text))] for i, h in enumerate(heads) if int(h.group(1)) == pr
+    ]
 
 
 def deferral_links(pr, comments, keep=None, number=None):
