@@ -5685,6 +5685,39 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 # slot 3
 
 [[task]]
+id = "M1-263"
+title = "Tooling: scripts/pr_next.py: the NEXT step of an open PR from its facts (reviewer, recheck-reviewer, fix round, mark ready, low-risk record, approver, owner, merge)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861921972 on #1088, item M1-263 (over the cap, PC4; tooling env). Split into three PRs before review (the whole was above 500 counted lines): this row is the pure core, scripts/pr_next.py `next_step` and `pr_next.py next FACTS.json`, test-first with negative cases in scripts/test_pr_next.py (wired into verify.sh and CI): needs_owner, round in progress, unparsed or missing round and unknown verdict, CI and file-list unknown (all a full reviewer), fix round or the escalation reviewer at the round cap, the delta of reviewed..head (30 code lines or 150 test and doc lines for a recheck-reviewer, a merge commit or no compare a full reviewer), second reviewer, golden-update label and note, mark ready, owner-retained path, low-risk record, approver, merge. M1-263.1 builds the facts from the wake digest's files and prints the `## PR next` section; M1-263.2 is the merge_ready.py refusal handler"
+
+[[task]]
+id = "M1-263.1"
+title = "Tooling: orch_wake.py prints a `## PR next` section, one NEXT line per open PR from pr_next.py (M1-263)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263"]
+notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. orch_wake.py `results_line` is split so a structured facts dict comes with the line (round, verdicts R:/S:, above_nit, ROUND IN PROGRESS, UNPARSED, the reviewed head from the round's reviewed_range or the branch row's reviewed_through, goldens, needs_owner of each WORKER-RESULT); ci from pr-checks.json (green, red or pending, null when there are no check runs), holder and approvals from the state body and the `batch approval:` comments of state-comments.json; files and the reviewed..head compare come from the `follow` api of the digest (null offline, so a moved head is a full reviewer). A PR with no comment since the cursor still gets a line (a full reviewer, round 1, unless the branch row carries reviewed_through). Tests first in scripts/test_orch_wake.py (already in verify.sh and CI) with negative cases: a PR whose inputs are unusable prints a full reviewer, never nothing. The orchestrator card step 5 and 8 name the section (process files, tooling env). Aim at 400 counted lines"
+
+[[task]]
+id = "M1-263.2"
+title = "Tooling: pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, head move, approval, golden re-note) (M1-263)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263"]
+notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. A finished, tested first version is on branch m1/pr-next-263-refusal (commits 2 and 3, never a PR; handoff/m1-pr-next-263.md): `refusal_steps(stderr, facts)` and `pr_next.py refusal FACTS.json STDERR|-` map the reasons of a refused merge_ready.py call to NEXT lines: behind or the main-merge race (scripts/update-branch.sh when no writer holds the branch, else the holder merges main, MG4), conflicts (the holder, never update-branch), pending or missing checks (repeat with --wait), a red check (ci-red-check, MG6), an earlier PR of the batch, a batch-approval problem (a fresh approver), an owner-only path (the normal next step), a moved head (rerun orch_wake.py; the approval stands only for update-branch merges of main, else a fresh approver; re-note golden-update after the re-check, MG7); an unknown reason or one of another PR is `NEXT: read the refusal`. Rebase that work onto main with its tests first, add the orchestrator card step 11 line and a facts option reading the wake digest's directory (`--digest DIR --pr N`, M1-263.1), and keep it under 500 counted lines. Depends on M1-263 only; the digest option needs M1-263.1, so add that part after it merges"
+
+[[task]]
 id = "M2-103"
 title = "Fix the flaky AccountFlowTest Firestore internal-error crash (#1074)"
 milestone = "M2"
@@ -6648,36 +6681,3 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner request in orchestrator #160's session (2026-12-18), PC4 over the cap; owner decision 7831394474 on #1012 (longest-chain tie-break). `scripts/tasks.py ready` prints `chain=N` after the risk column: the length of the longest path of not-done tasks that transitively depend on the task (0 when none; milestone and burn-down dependencies included; a cycle is an error naming the ids). `--json` ready rows get a `chain` key. The ready order is unchanged (the tie-break stays the orchestrator's judgement). Tests first in scripts/test_tasks.py (already in verify.sh and CI)"
-
-[[task]]
-id = "M1-263"
-title = "Tooling: scripts/pr_next.py: the NEXT step of an open PR from its facts (reviewer, recheck-reviewer, fix round, mark ready, low-risk record, approver, owner, merge)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Owner decision 7861921972 on #1088, item M1-263 (over the cap, PC4; tooling env). Split into three PRs before review (the whole was above 500 counted lines): this row is the pure core, scripts/pr_next.py `next_step` and `pr_next.py next FACTS.json`, test-first with negative cases in scripts/test_pr_next.py (wired into verify.sh and CI): needs_owner, round in progress, unparsed or missing round and unknown verdict, CI and file-list unknown (all a full reviewer), fix round or the escalation reviewer at the round cap, the delta of reviewed..head (30 code lines or 150 test and doc lines for a recheck-reviewer, a merge commit or no compare a full reviewer), second reviewer, golden-update label and note, mark ready, owner-retained path, low-risk record, approver, merge. M1-263.1 builds the facts from the wake digest's files and prints the `## PR next` section; M1-263.2 is the merge_ready.py refusal handler"
-
-[[task]]
-id = "M1-263.1"
-title = "Tooling: orch_wake.py prints a `## PR next` section, one NEXT line per open PR from pr_next.py (M1-263)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M1-263"]
-notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. orch_wake.py `results_line` is split so a structured facts dict comes with the line (round, verdicts R:/S:, above_nit, ROUND IN PROGRESS, UNPARSED, the reviewed head from the round's reviewed_range or the branch row's reviewed_through, goldens, needs_owner of each WORKER-RESULT); ci from pr-checks.json (green, red or pending, null when there are no check runs), holder and approvals from the state body and the `batch approval:` comments of state-comments.json; files and the reviewed..head compare come from the `follow` api of the digest (null offline, so a moved head is a full reviewer). A PR with no comment since the cursor still gets a line (a full reviewer, round 1, unless the branch row carries reviewed_through). Tests first in scripts/test_orch_wake.py (already in verify.sh and CI) with negative cases: a PR whose inputs are unusable prints a full reviewer, never nothing. The orchestrator card step 5 and 8 name the section (process files, tooling env). Aim at 400 counted lines"
-
-[[task]]
-id = "M1-263.2"
-title = "Tooling: pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, head move, approval, golden re-note) (M1-263)"
-milestone = "M1"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M1-263"]
-notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. A finished, tested first version is on branch m1/pr-next-263-refusal (commits 2 and 3, never a PR; handoff/m1-pr-next-263.md): `refusal_steps(stderr, facts)` and `pr_next.py refusal FACTS.json STDERR|-` map the reasons of a refused merge_ready.py call to NEXT lines: behind or the main-merge race (scripts/update-branch.sh when no writer holds the branch, else the holder merges main, MG4), conflicts (the holder, never update-branch), pending or missing checks (repeat with --wait), a red check (ci-red-check, MG6), an earlier PR of the batch, a batch-approval problem (a fresh approver), an owner-only path (the normal next step), a moved head (rerun orch_wake.py; the approval stands only for update-branch merges of main, else a fresh approver; re-note golden-update after the re-check, MG7); an unknown reason or one of another PR is `NEXT: read the refusal`. Rebase that work onto main with its tests first, add the orchestrator card step 11 line and a facts option reading the wake digest's directory (`--digest DIR --pr N`, M1-263.1), and keep it under 500 counted lines. Depends on M1-263 only; the digest option needs M1-263.1, so add that part after it merges"
