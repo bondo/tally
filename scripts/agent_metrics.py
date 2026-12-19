@@ -421,10 +421,11 @@ def _money(x):
 WRAPPER_OPEN = re.compile(r'<other-session\s+nonce="([^"\s]+)"[^>]*>')
 
 
-def reply_json_text(text):
+def reply_json_text(text, allow_after=False):
     """The JSON text of one saved MCP reply (#906): bare JSON as it is, or one <other-session nonce="N" ...> block around a
     prose preamble and one JSON value, closed by </other-session nonce="N">, unwrapped. Raises ValueError for any other shape
-    (no matching closing nonce, text after the closing tag, no JSON or more than one value inside)."""
+    (no matching closing nonce, text after the closing tag, no JSON or more than one value inside). allow_after (a list_sessions page,
+    M1-261) drops one trailing note such as "More rows exist..." and still refuses a second <other-session block after the tag."""
     body = text.strip()
     opening = WRAPPER_OPEN.match(body)
     if not opening:
@@ -433,7 +434,7 @@ def reply_json_text(text):
     inner, found, after = body[opening.end():].partition(closing)
     if not found:
         raise ValueError(f"the <other-session> wrapper has no closing {closing}")
-    if after.strip():
+    if after.strip() and not (allow_after and "<other-session" not in after):
         raise ValueError("text after the closing </other-session> tag")
     starts = [m.start(1) for m in re.finditer(r"^[ \t]*([{\[])", inner, re.M)]
     if not starts:
@@ -448,9 +449,9 @@ def reply_json_text(text):
     return rest[:end]
 
 
-def load_reply(path):
+def load_reply(path, allow_after=False):
     """json.loads of one saved reply file (floats as Decimal), unwrapped by reply_json_text; raises OSError or ValueError."""
-    return json.loads(reply_json_text(Path(path).read_text(encoding="utf-8")), parse_float=Decimal)
+    return json.loads(reply_json_text(Path(path).read_text(encoding="utf-8"), allow_after), parse_float=Decimal)
 
 
 def _load_comments(path):

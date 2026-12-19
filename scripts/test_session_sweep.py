@@ -149,6 +149,14 @@ class ReviewRound1Tests(unittest.TestCase):
         self.assertRegex(text, r"still saved unchanged.{0,80}because `session_sweep.py` and `agent_metrics.py session-row` unwrap")
         self.assertIn("never strip", text)
 
+    def test_261_the_list_note_is_saved_and_the_archive_check_runs_before_the_post(self):
+        text = " ".join(read(SWEEP).split())
+        self.assertIn("`More rows exist...`", text)
+        step4 = text.partition("4. Put the printed")[2].partition("5. Only after")[0]
+        self.assertIn("session_sweep.py check-archive <file> --sessions N --rounds M", step4)
+        self.assertRegex(step4, r"exits 1, post nothing, archive nothing")
+        self.assertLess(step4.index("check-archive"), step4.index("gh api"))
+
     def test_r1_07_the_bucket_prefix_to_strip_is_the_real_one(self):
         self.assertIn("`SESSION_STATUS_BUCKET_`", read(SWEEP))
 

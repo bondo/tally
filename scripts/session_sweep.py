@@ -6,6 +6,10 @@ The MCP session tools cannot be called from a script, so the sweep subagent make
   session_sweep.py lines REPLY_JSON...  the sweep lines from the saved get_session replies (completed ones are kept), sorted by
                                         bucket, then the count line
 A file is bare JSON or one <other-session nonce="N"> block around it (#906; the preamble and the closing tag are dropped).
+  session_sweep.py check-archive FILE --sessions N --rounds M
+                                        the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
+                                        exit 1 naming the counts otherwise (M1-261)
+A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
 A file that is not valid JSON or has not the expected shape is an error naming it: exit 1, nothing printed.
 """
 
@@ -25,9 +29,9 @@ class SweepError(Exception):
     pass
 
 
-def load(path):
+def load(path, allow_after=False):
     try:
-        return agent_metrics.load_reply(path)
+        return agent_metrics.load_reply(path, allow_after)
     except OSError as e:
         raise SweepError(f"{path}: cannot read ({e.strerror})") from e
     except ValueError as e:
@@ -39,7 +43,7 @@ def unwrap(data):
 
 
 def rows_of(path):
-    data = unwrap(load(path))
+    data = unwrap(load(path, allow_after=True))  # a list_sessions page may end with a 'More rows exist' line
     if isinstance(data, dict):
         data = next((data[k] for k in ("data", "sessions", "items") if k in data), None)
         data = unwrap(data) if isinstance(data, dict) else data
@@ -130,8 +134,34 @@ def lines_main(paths):
     return "".join(f"{line}\n" for _, line in kept) + f"{len(kept)} sessions, {working} working, {bad} blocked or failed\n"
 
 
+def check_archive_main(args):
+    """check-archive FILE --sessions N --rounds M: the archive comment holds exactly N session blocks and M round blocks."""
+    if not args or args[0].startswith("--"):
+        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
+    path, flags = args[0], args[1:]
+    want = {}
+    for name, value in zip(flags[::2], flags[1::2]):
+        if name not in ("--sessions", "--rounds") or not value.isdigit() or name in want:
+            raise SweepError(f"check-archive: bad argument {name} {value}")
+        want[name] = int(value)
+    if len(flags) % 2 or set(want) != {"--sessions", "--rounds"}:
+        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        raise SweepError(f"{path}: cannot read ({e.strerror})") from e
+    problems = []
+    for kind, flag in (("session", "--sessions"), ("round", "--rounds")):
+        have = text.count(f"# metrics:{kind}")
+        if have != want[flag]:
+            problems.append(f"{path}: {have} of {want[flag]} requested {kind} blocks; do not post it, rerun the missing step and report which")
+    if problems:
+        raise SweepError("\n".join(problems))
+    return ""
+
+
 def main(argv):
-    commands = {"ids": ids_main, "lines": lines_main}
+    commands = {"ids": ids_main, "lines": lines_main, "check-archive": check_archive_main}
     if not argv or argv[0] not in commands:
         print(__doc__, file=sys.stderr)
         return 2
