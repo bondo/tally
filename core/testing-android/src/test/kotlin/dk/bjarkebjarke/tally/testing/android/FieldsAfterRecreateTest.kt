@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.testing.android
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
+// trace: M2-105
+
 /**
  * #1101: right after a rotation the screen can show no text field at all while the dialog is rebuilt, so one read
  * gave `[]`. The fields are read again until the screen shows some, on a clock the test controls.
