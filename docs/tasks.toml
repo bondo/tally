@@ -2384,7 +2384,7 @@ notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-35, where
 id = "M1-35.2.1"
 title = "Household data: a plain member's self-heal under a tombstone deletes their own invites before the member-doc delete (#281) (emulator)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -3871,7 +3871,7 @@ notes = "On the ui job (run 50247365605, head 5b687dd6) ListScreensTest timed ou
 id = "M2-58"
 title = "Device coverage 4: export lists to JSON and CSV on the emulator"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -4245,7 +4245,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-20.4.1"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.4 (orchestrator decision on #159, 2026-12-18): the parts add up to about 1900 lines. This row is done when M2-76.4 merges."
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10, V2). Risk class A (impact high: a wrong field is denied by the strict rules and the change is lost; likelihood medium: every write payload moves into new builders in a shared module), so risk high; no protected area. Normal env. Every write the data layer sends (path template, method, the actor it runs as, each field's name and type, the sentinels: server timestamp, increment, delete, and which batch it belongs to) for lists, items, households, members, invites, users. Where a payload is built inline in a Firestore call, it moves into a pure builder first (no behaviour change). A fixture compat-1 under firebase/test (JSON, generated from the builders by a JVM test in :core:data, the file checked in) and the JVM test that fails when the builders' shapes differ from the newest fixture. Test first, each failing before the code: the current shapes equal compat-1; negative cases: a renamed field, a dropped field, a new field and a changed type each fail with the write and the field named; a new fixture compat-2 with the change makes it pass again while compat-1 stays as it was. A fixture holds no real uid or email (placeholders the rules test fills in). Integration level: the existing emulator tests in core/data/src/androidTest that send each moved builder's write get a task-only tag `trace: M2-76`; the PR lists one per builder and adds an emulator test for any builder none sends. Waits for M2-20.4.1 (M2-20 to M2-20.4.1) so the item writes are final. About 350 changed lines. Split into M2-76.1 to M2-76.6 (orchestrator decision on #159, 2026-12-18; M2-76.4 split again on #1090): the parts add up to about 1900 lines. This row is done when M2-76.6 merges."
 
 [[task]]
 id = "M2-76.1"
@@ -4279,14 +4279,36 @@ notes = "Split of M2-76 (#159). The shape model (WriteShape, Method), the fixtur
 
 [[task]]
 id = "M2-76.4"
-title = "Compat 1, part 2b: the real write-shape catalog, compat-1 and the scan of every call site"
+title = "Compat 1, part 2b: the write-shape catalog and compat-1 for users and households"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-76.3"]
+notes = "Split of M2-76 (#159); split again on #1090 (orchestrator, 946 counted lines). This part is the WriteShapes catalog, compat-1 and the builders-equal-fixture test for the users, household create, join, leave and invite writes, with the emulator trace tags of those builders and the TESTING.md note. The member removal, ownership transfer, delete and cleanup writes are M2-76.5; lists, items and the call-site scan are M2-76.6. About 440 changed lines"
+
+[[task]]
+id = "M2-76.5"
+title = "Compat 1, part 2c: member removal, ownership transfer, household delete and cleanup write shapes"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-76.3"]
-notes = "Split of M2-76 (#159). WriteShapes catalog, firebase/test/compat/compat-1.json (generated, about 490 lines; big-pr by the orchestrator), the test that the builders equal the newest fixture, the scan that no payload is built at a call site, the trace: M2-76 tags on the emulator tests, the TESTING.md note. Sets M2-76 done. About 930 changed lines"
+depends_on = ["M2-76.4"]
+notes = "Split of M2-76.4 (#1090). The member.remove, household.transfer, household.delete and household.cleanup writes in WriteShapes and compat-1, and the trace: M2-76 tags on the RemoveMember, TransferOwnership and DeleteHousehold emulator tests. About 170 changed lines"
+
+[[task]]
+id = "M2-76.6"
+title = "Compat 1, part 2d: list and item write shapes in compat-1 and the scan of every call site"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-76.5"]
+notes = "Split of M2-76.4 (#1090). The list and item writes in WriteShapes and compat-1, the test that no payload is built at a call site (one inline payload in FirestoreFormerMembers moves into its builder call), the trace: M2-76 tags on the list, item and anonymise emulator tests. Sets M2-76 done. About 470 changed lines"
 
 [[task]]
 id = "M2-77"
@@ -4727,12 +4749,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1"
 title = "mypy --strict, step 2d: the next six modules, one per-module section each (issue 40; about 45 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1: gh_pages (1), shard_tests (2), check_action_pins (8), trace_check (8), review_block (11) and hooks/test_guard_hardening6 (15); re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and, as long as the change stays about 400 lines or less, add the next smallest modules (pr_size 15, testdata/fake_gh 17) to the step. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1"
+title = "mypy --strict, step 2e: the next six modules, one per-module section each (issue 40; about 132 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1 (which also made pr_size and testdata/fake_gh strict): re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (coverage_model 5, hooks/test_guard_runners 22, round_rows 25, test_jdk_release_gate 26, check_play_internal 27, coverage_impact 27); as long as the change stays about 400 lines or less add more. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -4977,7 +5010,7 @@ notes = "Split from M1-25. The owner accepted the Google Android SDK terms of co
 id = "M1-122.1"
 title = "M1-FU batch: Crashlytics mapping upload or build id (#540)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
