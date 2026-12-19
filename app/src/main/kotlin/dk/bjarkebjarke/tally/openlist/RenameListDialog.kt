@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -21,6 +22,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.NameError
+
+/** Root test tag of the rename-list dialog (M2-59). */
+const val RENAME_LIST_DIALOG_TAG = "rename_list_dialog"
 
 /** The dialog while [model] holds a draft for the list [id] (LIST-03); a draft for another list shows nothing. */
 @Composable
@@ -46,6 +50,7 @@ internal fun RenameListDialog(
     }
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(RENAME_LIST_DIALOG_TAG),
         title = { Text(stringResource(R.string.open_list_rename), Modifier.semantics { heading() }) },
         text = {
             OutlinedTextField(

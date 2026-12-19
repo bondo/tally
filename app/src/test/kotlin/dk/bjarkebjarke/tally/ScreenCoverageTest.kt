@@ -99,7 +99,7 @@ class ScreenCoverageTest {
 
     @Test
     fun aScreenWithNoEntryFails() {
-        val missing = problems(ScreenCoverageCheck.entries(list).drop(1))
+        val missing = problems(ScreenCoverageCheck.entries(list).dropLast(1))
         missing.single() shouldContain "RenameListDialog"
         missing.single() shouldContain "no entry"
     }

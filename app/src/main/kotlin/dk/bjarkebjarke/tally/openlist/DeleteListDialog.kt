@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -14,6 +15,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
+
+/** Root test tag of the delete-list dialog (M2-59). */
+const val DELETE_LIST_DIALOG_TAG = "delete_list_dialog"
 
 /**
  * The confirmation while [model] holds an ask for the list [id] (LIST-04); one for another list shows nothing.
@@ -46,6 +50,7 @@ internal fun DeleteListDialog(
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
+        modifier = Modifier.testTag(DELETE_LIST_DIALOG_TAG),
         icon = { Icon(painterResource(R.drawable.ic_delete), null) },
         title = { Text(stringResource(R.string.delete_list_title), Modifier.semantics { heading() }) },
         text = { Text(pluralStringResource(R.plurals.delete_list_body, ask.itemCount, ask.name, ask.itemCount)) },

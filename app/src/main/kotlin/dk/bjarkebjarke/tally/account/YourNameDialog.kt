@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -27,6 +28,9 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
+
+/** Root test tag of the edit-your-name dialog (M2-59). */
+const val YOUR_NAME_DIALOG_TAG = "your_name_dialog"
 
 /**
  * Account's "Your name" row (wireframe 18): the saved name under the title; touching it opens wireframe 43. Until the
@@ -67,6 +71,7 @@ internal fun YourNameDialog(
     val save = { if (!edit.saving) actions.onSave() }
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(YOUR_NAME_DIALOG_TAG),
         title = { Text(stringResource(R.string.edit_name_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
