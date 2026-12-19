@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -239,9 +240,22 @@ class JourneySteps(
 
     fun text(res: Int): SemanticsNodeInteraction = compose.onNodeWithText(context.getString(res))
 
-    fun has(res: Int) = compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
+    fun has(res: Int) = anyNode(hasText(context.getString(res)))
 
-    fun hasTag(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    fun hasTag(tag: String) = anyNode(hasTestTag(tag))
+
+    /**
+     * M2-106 (#1135): a poll that finds no Compose hierarchy (the window is not attached yet or gone, as when
+     * an invite link restarts MainActivity) is "not there yet"; thrown inside
+     * `waitUntil` it would end the wait at once.
+     */
+    fun anyNode(matcher: SemanticsMatcher): Boolean =
+        try {
+            compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains(NO_HIERARCHY) != true) throw e
+            false
+        }
 
     fun type(
         label: Int,
@@ -262,6 +276,7 @@ class JourneySteps(
 
     companion object {
         const val TIMEOUT_MS = 20_000L
+        private const val NO_HIERARCHY = "No compose hierarchies found"
         private const val PRINT_DEPTH = 40
         const val VERIFY_EMAIL = "VERIFY_EMAIL"
         private val LINK = Regex("https://\\S+")
