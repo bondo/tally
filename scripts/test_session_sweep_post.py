@@ -136,6 +136,10 @@ class PlanTests(Case):
 
 
 class PostTests(Case):
+    def test_bad_usage_exits_nonzero(self):
+        with redirect_stderr(io.StringIO()):
+            self.assertTrue(all(ss.main(argv, run=Fake()) for argv in (["plan"], ["post"], ["post", "x.json"])))
+
     def test_one_comment_holds_every_block_and_the_report_lists_what_to_archive(self):
         code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2))
         self.assertEqual((code, err), (0, ""))
@@ -223,12 +227,6 @@ class PostTests(Case):
                                    missing=("session_real",))
         self.assertEqual((code, err), (0, ""))
         self.assertIn("2026-12-19,M1-1,,,implementer,session_real,claude-sonnet-5-5,medium,,done,1.5,10,20,0,0", fake.body)
-
-
-class CommandLineTests(unittest.TestCase):
-    def test_bad_usage_exits_nonzero(self):
-        with redirect_stderr(io.StringIO()):
-            self.assertTrue(all(ss.main(argv, run=Fake()) for argv in (["plan"], ["post"], ["post", "x.json"])))
 
 
 if __name__ == "__main__":
