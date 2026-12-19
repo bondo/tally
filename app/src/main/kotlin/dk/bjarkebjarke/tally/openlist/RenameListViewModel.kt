@@ -69,7 +69,7 @@ class RenameListViewModel
                 when (val result = lists.rename(id, name)) {
                     ListRename.Renamed -> state.value = null
                     is ListRename.InvalidName -> state.update { it?.copy(error = result.error) }
-                    ListRename.Failed -> Unit
+                    ListRename.Failed, ListRename.ReadOnly -> Unit
                 }
             }
         }

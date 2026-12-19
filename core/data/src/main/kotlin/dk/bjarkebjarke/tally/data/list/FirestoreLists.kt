@@ -124,10 +124,15 @@ class FirestoreLists internal constructor(
         name: String,
     ): ListRename {
         val invalid = ListValidation.listName(name)
-        val document = if (invalid == null) auth.currentUser?.let { visible(listId) } else null
+        val snapshot = if (invalid == null) auth.currentUser?.let { visible(listId) } else null
+        val document = snapshot?.reference
         return when {
             invalid != null -> {
                 ListRename.InvalidName(invalid)
+            }
+
+            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+                ListRename.ReadOnly // M2-80: nothing queued
             }
 
             document == null -> {
@@ -157,15 +162,10 @@ class FirestoreLists internal constructor(
         return try {
             val read = started { session.list(listId).get(Source.SERVER) }.await()
             val list = ListDocs.toList(read)
-            val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
-            val to = if (share) membership.current().first()?.householdId else null
-            if (own == null || (to == null && share)) {
-                own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+            if (list != null && ListWrites.readOnly(list, uid)) {
+                ListSharing.ReadOnly
             } else {
-                started {
-                    read.reference.update(ListPayloads.sharedWith(to).toFirestore())
-                }.await()
-                ListSharing.Done
+                ListWrites.shared(membership, read, list, uid, share)
             }
         } catch (expected: FirebaseFirestoreException) {
             ListSharing.Failed // offline, denied, or the instance a sign-out terminated
@@ -173,33 +173,25 @@ class FirestoreLists internal constructor(
     }
 
     override suspend fun delete(listId: String): ListDeletion {
-        val document = auth.currentUser?.let { visible(listId) }
-        val flag = document?.let(::flag)
-        if (document == null || flag == null) return ListDeletion.Failed
-        afterStep(PassStep.FLAG)
-        return ListDeletePass(document, afterStep).run { flag.await() }
+        val snapshot = auth.currentUser?.let { visible(listId) }
+        return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
+            ListDeletion.ReadOnly // M2-80: nothing queued
+        } else {
+            ListWrites.flagged(snapshot?.reference, afterStep)
+        }
     }
 
     override suspend fun finishDeletes(): Map<String, ListDeletion> =
         ListDeleteResume(session, auth, membership, afterStep).run()
 
-    /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
-    private fun flag(document: DocumentReference): Task<*>? =
-        try {
-            // not a suspend function, so the IllegalStateException is never a CancellationException
-            document.update(ListPayloads.deleting().toFirestore())
-        } catch (expected: IllegalStateException) {
-            null
-        }
-
     /**
-     * [listId] when the phone's copy holds it and it is not being deleted (the overview's listeners put every visible
-     * list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
+     * [listId]'s doc when the phone's copy holds it and it is not being deleted (the overview's listeners put every
+     * visible list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
      */
-    private suspend fun visible(listId: String): DocumentReference? =
+    private suspend fun visible(listId: String): DocumentSnapshot? =
         try {
             val doc = started { session.list(listId).get(Source.CACHE) }.await()
-            doc.reference.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
+            doc.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
         } catch (expected: FirebaseFirestoreException) {
             null // not in the copy, or the instance was terminated
         }
@@ -232,6 +224,7 @@ internal object ListDocs {
                 itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
                 haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
                 deleting = doc.getBoolean("deleting") ?: false,
+                schemaVersion = runCatching { doc.getLong("schemaVersion") }.getOrNull(), // a non-integer reads as none
             )
         }
     }

@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from collections.abc import Mapping
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 # M1-213.1 (check-speed item 1): one warm daemon for every build of this test; a cold --no-daemon build is 11 to 22 s, a warm one 1.4 s.
@@ -149,7 +150,7 @@ LAMBDA_WEAK = LAMBDA_TEST % (
 )
 
 
-def gradle(*args, init=None, env=None, quiet=True):
+def gradle(*args: str, init: str | None = None, env: Mapping[str, str] | None = None, quiet: bool = True) -> tuple[int, str]:
     cmd = [os.path.join(ROOT, "gradlew"), *(["-q"] if quiet else []), "--console=plain", *DAEMON, *(["-I", init] if init else []), *args]
     # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
     for attempt in range(5):
@@ -159,16 +160,17 @@ def gradle(*args, init=None, env=None, quiet=True):
             time.sleep(10 * (attempt + 1))
             continue
         return r.returncode, out
+    raise AssertionError("unreachable: the last attempt returns")
 
 
-def write(path, text):
+def write(path: str, text: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 
 
 class PitTaskTest(unittest.TestCase):
-    def run_fixture(self, test_source, threshold, task=":fakes:pitest"):
+    def run_fixture(self, test_source: str, threshold: int, task: str = ":fakes:pitest") -> tuple[int, str, list[str], str]:
         with tempfile.TemporaryDirectory() as d:
             write(os.path.join(d, "build.gradle.kts"), BUILD % threshold)
             write(os.path.join(d, "src", "main", "kotlin", "fixture", "Main.kt"), MAIN)
@@ -188,7 +190,7 @@ class PitTaskTest(unittest.TestCase):
                     xml_text = f.read()
             return rc, out, names, xml_text
 
-    def test_tests_that_kill_every_mutant_pass_and_write_xml_and_html_reports(self):
+    def test_tests_that_kill_every_mutant_pass_and_write_xml_and_html_reports(self) -> None:
         rc, out, names, xml = self.run_fixture(STRONG_TEST, 80)
         self.assertEqual(rc, 0, out)
         self.assertIn("mutations.xml", names)
@@ -199,20 +201,20 @@ class PitTaskTest(unittest.TestCase):
         self.assertIn("<mutatedClass>fixture.MainKt</mutatedClass>", xml)
         self.assertNotIn("<mutatedClass>fixture.FixtureTest", xml)
 
-    def test_a_surviving_mutant_below_the_threshold_fails_the_task(self):
+    def test_a_surviving_mutant_below_the_threshold_fails_the_task(self) -> None:
         rc, out, _, xml = self.run_fixture(WEAK_TEST, 80)
         self.assertNotEqual(rc, 0, out)
         self.assertIn("status='SURVIVED'", xml, "the task failed before PIT ran, not on the threshold:\n" + out)
         self.assertIn("threshold", out.lower())
         self.assertIn("80", out)
 
-    def test_the_threshold_decides(self):
+    def test_the_threshold_decides(self) -> None:
         # The same weak tests pass when the threshold is 0, so the failure above is the threshold and nothing else.
         rc, out, _, xml = self.run_fixture(WEAK_TEST, 0)
         self.assertEqual(rc, 0, out)
         self.assertIn("status='SURVIVED'", xml)
 
-    def test_a_test_that_fails_fails_the_task(self):
+    def test_a_test_that_fails_fails_the_task(self) -> None:
         failing = STRONG_TEST.replace("assertEquals(6, twice(3))", "assertEquals(7, twice(3))")
         rc, out, _, _ = self.run_fixture(failing, 0)
         self.assertNotEqual(rc, 0, out)
@@ -222,7 +224,7 @@ HISTORY = os.path.join("build", "pit-history", "history.bin")
 REDUCED = re.compile(r"Incremental analysis reduced number of mutations by (\d+)")
 
 
-def ci_env(event):
+def ci_env(event: str | None) -> dict[str, str]:
     """The process environment of a CI run of the given GitHub event (None: a local run, no GITHUB_EVENT_NAME at all)."""
     env = {k: v for k, v in os.environ.items() if k != "GITHUB_EVENT_NAME"}
     if event:
@@ -233,7 +235,7 @@ def ci_env(event):
 class Fixture:
     """One throwaway :fakes module that several PIT runs share, so a later run can find the history an earlier one wrote."""
 
-    def __init__(self, test_source):
+    def __init__(self, test_source: str) -> None:
         self.dir = tempfile.mkdtemp()
         self.write_tests(test_source)
         write(os.path.join(self.dir, "build.gradle.kts"), BUILD % 80 + SHAPES_TASK)
@@ -242,22 +244,22 @@ class Fixture:
             init.write(SETTINGS_INIT % (ROOT, self.dir))
         self.init = init.name
 
-    def write_tests(self, test_source):
+    def write_tests(self, test_source: str) -> None:
         write(os.path.join(self.dir, "src", "test", "kotlin", "fixture", "FixtureTest.kt"), test_source)
 
-    def history(self):
+    def history(self) -> str:
         return os.path.join(self.dir, HISTORY)
 
-    def trust(self):
+    def trust(self) -> str:
         return os.path.join(self.dir, "build", "pit-history", "history.tests.sha256")
 
-    def run(self, event):
+    def run(self, event: str | None) -> tuple[int, str, int]:
         # Not quiet: PIT's own log line says how many mutations the history removed. --rerun: Gradle would skip an unchanged task.
         rc, out = gradle(":fakes:pitest", "--rerun", init=self.init, env=ci_env(event), quiet=False)
         reduced = sum(int(n) for n in REDUCED.findall(out))
         return rc, out, reduced
 
-    def close(self):
+    def close(self) -> None:
         os.unlink(self.init)
         shutil.rmtree(self.dir, ignore_errors=True)
 
@@ -266,7 +268,7 @@ class PitHistoryTest(unittest.TestCase):
     """M1-213.4 (check-speed item 4): a pull request reuses the mutation results of its unchanged classes and tests from the history
     that main saved; main always runs every mutant. The history is PIT's own (pitest 1.22.1 is the last version that has one)."""
 
-    def test_history_is_reused_by_pull_requests_only_and_only_while_the_tests_are_unchanged(self):
+    def test_history_is_reused_by_pull_requests_only_and_only_while_the_tests_are_unchanged(self) -> None:
         f = Fixture(LAMBDA_STRONG)
         self.addCleanup(f.close)
         rc, out, reduced = f.run("pull_request")  # no history yet: a full run that writes it
@@ -299,7 +301,7 @@ class PitHistoryTest(unittest.TestCase):
         self.assertEqual(reduced, 0, "results were reused although the test classes changed:\n" + out)
         self.assertFalse(os.path.isfile(f.trust()), "a failed run left the history trusted")
 
-    def history_shapes(self, f):
+    def history_shapes(self, f: Fixture) -> None:
         """R1-03: which files the plugin passes to PIT as history. PIT 1.22.1 crashes on the ones that are refused here."""
         with open(f.history(), encoding="utf-8") as h:
             lines = h.read().splitlines()
@@ -307,7 +309,10 @@ class PitHistoryTest(unittest.TestCase):
         classes, results = lines[1 : 1 + count], lines[1 + count :]
         self.assertGreaterEqual(count, 2)
         self.assertGreater(len(results), 0)
-        join = lambda *parts: "\n".join(parts) + "\n"  # noqa: E731  # justified: a one-line helper for the table below
+
+        def join(*parts: str) -> str:
+            return "\n".join(parts) + "\n"
+
         no_magic = base64.b64encode(b"hello world").decode()
         shapes = {
             "ok-whole": (True, join(*lines)),
@@ -334,7 +339,7 @@ class PitHistoryTest(unittest.TestCase):
 
 
 class DomainWiring(unittest.TestCase):
-    def test_koverVerify_still_depends_on_domain_pitest(self):
+    def test_koverVerify_still_depends_on_domain_pitest(self) -> None:
         rc, out = gradle("koverVerify", "--dry-run")
         self.assertEqual(rc, 0, out)
         self.assertIn(":core:domain:pitest", out)

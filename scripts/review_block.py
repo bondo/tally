@@ -25,6 +25,7 @@ import findings  # noqa: E402  # justified: must follow the sys.path insert abov
 AREAS = ("security-rules", "sync-merge", "release", "process", "general")
 VERDICTS = ("changes_requested", "ready_nits_only")  # ready_deferred and cap_reached belong to the decider (REVIEW.md)
 TEXT_FIELDS = ("file", "title", "detail", "recommendation")
+SIZE_LIMIT = 500  # counted lines; a PR above it is split before approval (M1-260, scripts/pr_size.py WARN_ABOVE)
 RESULT_SESSION = re.compile(r"session_[A-Za-z0-9]+")
 
 
@@ -52,6 +53,36 @@ def finding_problems(f: dict[str, Any]) -> list[str]:
             out.append(f"{fid}: `recommend_reason` is required for defer")
     if f.get("severity") in ("blocker", "major") and f.get("verified") not in ("confirmed", "not reproduced"):
         out.append(f"{fid}: `verified` is {f.get('verified')!r}, not confirmed or not reproduced (required for a blocker or major)")
+    return out
+
+
+def is_primary(data: dict[str, Any], text: str) -> bool:
+    """The primary reviewer's block: finding ids with an S or D prefix mean no; else its WORKER-RESULT role when it has one; else yes."""
+    listed = data.get("findings")
+    ids = [f["id"] for f in (listed if isinstance(listed, list) else []) if isinstance(f, dict) and isinstance(f.get("id"), str)]
+    if any(i[:1] in ("S", "D") for i in ids):
+        return False
+    role = findings.result_fields(text).get("role")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
+    return not role or role in findings.PRIMARY_ROLES
+
+
+def size_problems(data: dict[str, Any], verdict: Any, text: str = "") -> list[str]:
+    """M1-260: the primary reviewer's round 1 reports `counted_lines` (scripts/pr_size.py); other blocks may restate it. Above 500 the verdict
+    cannot be ready unless `big_pr` is true (the `big-pr` label with its record, as approve_facts.py item 3 allows)."""
+    out = []
+    big = data.get("big_pr")
+    if "big_pr" in data and not isinstance(big, bool):
+        out.append(f"`big_pr` is {big!r}, not true or false")
+    if "counted_lines" not in data:
+        if data.get("round") == 1 and is_primary(data, text):
+            out.append("round 1 must report `counted_lines`: the number `python3 -I scripts/pr_size.py --head <head sha>` prints (M1-260)")
+        return out
+    n = data["counted_lines"]
+    if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+        return out + [f"`counted_lines` is {n!r}, not a whole number from 0"]
+    if n > SIZE_LIMIT and verdict == "ready_nits_only" and big is not True:
+        out.append(f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval "
+                   "(`big_pr: true` only for a PR with the `big-pr` label and its record)")
     return out
 
 
@@ -84,6 +115,7 @@ def check_text(text: str) -> list[str]:
     verdict = data.get("verdict")
     if verdict not in VERDICTS:
         out.append(f"verdict {verdict!r} is not one of {', '.join(VERDICTS)}")
+    out += size_problems(data, verdict, text)
     seen = set()
     listed = data.get("findings")
     for f in listed if isinstance(listed, list) else []:
