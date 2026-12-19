@@ -16,7 +16,7 @@ reached the traffic (delay_took_effect); if neither did, P-RTT is dropped with b
 table), never kept. M2-43.2 adds the netem fallback.
 
 Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
-on the phone, P and O only (O in airplane mode, put back also on failure), labelled `phone`. Known limit: no home-tag check, since the
+on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
 phone may run a build without test tags, so a start on the wrong screen still counts when its Fully drawn line shows.
 
 Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--out figures.json] [--table table.md] [--runs 10]
@@ -607,7 +607,9 @@ def measure_phone(adb, package, sets, runs, sleep, clock):
     if any(name not in PHONE_SETS for name in sets):
         raise MeasureError("phone mode takes the sets " + ", ".join(PHONE_SETS) + " only")
     entries = []
-    for name in sets:
+    for name in PHONE_SETS:  # O last whatever the order given: after airplane mode goes off the phone needs seconds to be online again
+        if name not in sets:
+            continue
         with airplane_mode(adb) if name == "O" else contextlib.nullcontext():
             results = [run_once(adb, package, sleep, clock) for _ in range(runs)]
         entries.append({"set": name, "apks": {PHONE_LABEL: _entry(None, results)}})
