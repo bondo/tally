@@ -97,6 +97,12 @@ class AccountSteps(
         steps.awaitText(R.string.account_title)
     }
 
+    /** Back from Account to Lists. */
+    fun closeAccount() {
+        compose.onNodeWithContentDescription(context.getString(R.string.account_back)).performClick()
+        steps.awaitTag(HOME_TAG)
+    }
+
     /** Back from Change password to Account. */
     fun closeAccountFromChangePassword() {
         compose.onNodeWithContentDescription(context.getString(R.string.account_back)).performClick()
