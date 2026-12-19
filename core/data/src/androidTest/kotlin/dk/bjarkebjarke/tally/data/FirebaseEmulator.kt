@@ -116,8 +116,25 @@ object FirebaseEmulator {
     fun loadWritesDeniedRules() = EmulatorRest.putRules(WRITES_DENIED_RULES)
 
     /** Puts back the project's own rules (`firebase/firestore.rules`, synced into the test APK's assets). */
-    fun restoreProjectRules() {
+    fun restoreProjectRules() = EmulatorRest.putRules(projectRules())
+
+    /**
+     * M2-79: the project's rules made stricter, as a rules change deployed while a phone's writes were queued offline
+     * would: an item name of at most [SHORT_ITEM_NAME] code points, not 200 (L1). Fails when the rules no longer hold
+     * the item name limit it changes.
+     */
+    fun loadShortItemNameRules() {
+        val rules = projectRules()
+        check(ITEM_NAME_LIMIT in rules) { "firestore.rules has no item name limit $ITEM_NAME_LIMIT" }
+        EmulatorRest.putRules(rules.replace(ITEM_NAME_LIMIT, "'(?s).{1,$SHORT_ITEM_NAME}'"))
+    }
+
+    /** The longest item name [loadShortItemNameRules] lets through. */
+    const val SHORT_ITEM_NAME = 20
+    private const val ITEM_NAME_LIMIT = "'(?s).{1,200}'"
+
+    private fun projectRules(): String {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        EmulatorRest.putRules(assets.open(RULES_FILE).bufferedReader().use { it.readText() })
+        return assets.open(RULES_FILE).bufferedReader().use { it.readText() }
     }
 }
