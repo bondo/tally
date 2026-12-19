@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-49.4.1 AUTH-09.1 AUTH-09.2
+// trace: M2-49.4.1 AUTH-09.2
 
 /**
  * M2-49.4.1: the answers the enrol view model's screens rely on, against the Auth emulator: with nobody signed in
