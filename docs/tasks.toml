@@ -4753,12 +4753,23 @@ notes = "Found in M6-05.1.1.1: scripts/check_rules_deploy.py pins the sha256 of 
 id = "M6-05.1.1.4"
 title = "ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lines)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M6-05.1.1"]
 notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TASK=tooling: scripts/repo_slug.py is in PROTECTED and its pin is in scripts/hooks/pretooluse_guard.py, a process path), owner merge. merge_ready.py imports scripts/repo_slug.py, which is pinned as REPO_SLUG_SHA256 (checked by merge_ready_is_pinned and by test_content_pins in scripts/hooks/test_guard_merge_ready.py). ruff format changes the file (+22/-8), the old pin then no longer matches, and the merge path (`python3 -I scripts/merge_ready.py`) is denied. Format the file and update REPO_SLUG_SHA256 in the same PR (ORCHESTRATION: an edit of the file updates its pin in the same tooling PR). Risk high: merge-path guard. Do not work around it with a suppression"
+
+[[task]]
+id = "M6-05.1.1.4.1"
+title = "ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.4"]
+notes = "Found in M6-05.1.1.4: scripts/test_repo_slug.py is in PROTECTED (scripts/hooks/pretooluse_guard.py), so it needs the tooling env (TALLY_TASK=tooling) and an owner merge; it has no content pin. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/test_repo_slug.py alone (56 insertions, 19 deletions at the current main, measured with `git diff --no-index --numstat` on a formatted copy). Check first that the figure is still about that and `python3 -I scripts/test_repo_slug.py` passes. The final chunk of the issue 40 formatting adds the row that wires `ruff format --check` over the whole tree."
 
 [[task]]
 id = "M6-05.1.1.5"
