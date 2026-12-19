@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="808" viewBox="0 0 880 808" role="img" aria-labelledby="ti de"><title id="ti">Test coverage</title><desc id="de">milestone-M1: 73 traced, 6 charter-only, 0 untraced; milestone-M2: 55 traced, 1 charter-only, 15 untraced; class-A: 0 covered, 0 not covered; class-B: 1 covered, 4 not covered; class-C: 1 covered, 5 not covered; areas: 0 with a system test, 8 without; stories: 0 system level, 36 only below, 1 untraced</desc><style>.bg{fill:#fff}.fg{fill:#1f2328}.muted{fill:#59636e}.rule{stroke:#d1d9e0}.empty{fill:none;stroke:#d1d9e0;stroke-width:20}.s0{fill:none;stroke:#1a7f37;stroke-width:20}.s1{fill:none;stroke:#0969da;stroke-width:20}.s2{fill:none;stroke:#cf222e;stroke-width:20}.k0{fill:#1a7f37}.k1{fill:#0969da}.k2{fill:#cf222e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.c{font-size:16px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.fg{fill:#e6edf3}.muted{fill:#9198a1}.rule{stroke:#30363d}.empty{stroke:#30363d}.s0{stroke:#3fb950}.s1{stroke:#4493f8}.s2{stroke:#f85149}.k0{fill:#3fb950}.k1{fill:#4493f8}.k2{fill:#f85149}}</style><rect width="880" height="808" class="bg"/>
+<text x="24" y="36" class="fg t">Test coverage</text>
+<text x="24" y="64" class="fg h">Acceptance lines by milestone</text>
+<line x1="24" y1="72" x2="856" y2="72" class="rule"/>
+<g data-donut="milestone-M1">
+<text x="128" y="98" class="fg h" text-anchor="middle">M1 Accounts and househ…</text>
+<path d="M 128.00 116.00 A 44 44 0 1 1 107.34 121.15" class="s0"/>
+<path d="M 107.34 121.15 A 44 44 0 0 1 128.00 116.00" class="s1"/>
+<text x="128" y="166" class="fg c" text-anchor="middle">79</text>
+<rect x="52" y="223" width="10" height="10" class="k0"/>
+<text x="68" y="232" class="fg">73 traced</text>
+<rect x="52" y="239" width="10" height="10" class="k1"/>
+<text x="68" y="248" class="fg">6 charter-only</text>
+<rect x="52" y="255" width="10" height="10" class="k2"/>
+<text x="68" y="264" class="fg">0 untraced</text>
+</g>
+<g data-donut="milestone-M2">
+<text x="336" y="98" class="fg h" text-anchor="middle">M2 Inventory lists</text>
+<path d="M 336.00 116.00 A 44 44 0 1 1 292.43 153.88" class="s0"/>
+<path d="M 292.43 153.88 A 44 44 0 0 1 293.13 150.10" class="s1"/>
+<path d="M 293.13 150.10 A 44 44 0 0 1 336.00 116.00" class="s2"/>
+<text x="336" y="166" class="fg c" text-anchor="middle">71</text>
+<rect x="260" y="223" width="10" height="10" class="k0"/>
+<text x="276" y="232" class="fg">55 traced</text>
+<rect x="260" y="239" width="10" height="10" class="k1"/>
+<text x="276" y="248" class="fg">1 charter-only</text>
+<rect x="260" y="255" width="10" height="10" class="k2"/>
+<text x="276" y="264" class="fg">15 untraced</text>
+</g>
+<text x="24" y="324" class="fg h">Done rows by risk class</text>
+<line x1="24" y1="332" x2="856" y2="332" class="rule"/>
+<g data-donut="class-A">
+<text x="128" y="358" class="fg h" text-anchor="middle">Class A</text>
+<circle cx="128" cy="420" r="44" class="empty"/>
+<text x="128" y="424" class="muted" text-anchor="middle">no data</text>
+<rect x="52" y="483" width="10" height="10" class="k0"/>
+<text x="68" y="492" class="fg">0 covered</text>
+<rect x="52" y="499" width="10" height="10" class="k2"/>
+<text x="68" y="508" class="fg">0 not covered</text>
+</g>
+<g data-donut="class-B">
+<text x="336" y="358" class="fg h" text-anchor="middle">Class B</text>
+<path d="M 336.00 376.00 A 44 44 0 0 1 377.85 406.40" class="s0"/>
+<path d="M 377.85 406.40 A 44 44 0 1 1 336.00 376.00" class="s2"/>
+<text x="336" y="426" class="fg c" text-anchor="middle">5</text>
+<rect x="260" y="483" width="10" height="10" class="k0"/>
+<text x="276" y="492" class="fg">1 covered</text>
+<rect x="260" y="499" width="10" height="10" class="k2"/>
+<text x="276" y="508" class="fg">4 not covered</text>
+</g>
+<g data-donut="class-C">
+<text x="544" y="358" class="fg h" text-anchor="middle">Class C</text>
+<path d="M 544.00 376.00 A 44 44 0 0 1 582.11 398.00" class="s0"/>
+<path d="M 582.11 398.00 A 44 44 0 1 1 544.00 376.00" class="s2"/>
+<text x="544" y="426" class="fg c" text-anchor="middle">6</text>
+<rect x="468" y="483" width="10" height="10" class="k0"/>
+<text x="484" y="492" class="fg">1 covered</text>
+<rect x="468" y="499" width="10" height="10" class="k2"/>
+<text x="484" y="508" class="fg">5 not covered</text>
+</g>
+<text x="24" y="568" class="fg h">System level</text>
+<line x1="24" y1="576" x2="856" y2="576" class="rule"/>
+<g data-donut="areas">
+<text x="128" y="602" class="fg h" text-anchor="middle">Story areas</text>
+<circle cx="128" cy="664" r="44" class="s2"/>
+<text x="128" y="670" class="fg c" text-anchor="middle">8</text>
+<rect x="52" y="727" width="10" height="10" class="k0"/>
+<text x="68" y="736" class="fg">0 with a system test</text>
+<rect x="52" y="743" width="10" height="10" class="k2"/>
+<text x="68" y="752" class="fg">8 without</text>
+</g>
+<g data-donut="stories">
+<text x="336" y="602" class="fg h" text-anchor="middle">Stories</text>
+<path d="M 336.00 620.00 A 44 44 0 1 1 328.36 620.67" class="s1"/>
+<path d="M 328.36 620.67 A 44 44 0 0 1 336.00 620.00" class="s2"/>
+<text x="336" y="670" class="fg c" text-anchor="middle">37</text>
+<rect x="260" y="727" width="10" height="10" class="k0"/>
+<text x="276" y="736" class="fg">0 system level</text>
+<rect x="260" y="743" width="10" height="10" class="k1"/>
+<text x="276" y="752" class="fg">36 only below</text>
+<rect x="260" y="759" width="10" height="10" class="k2"/>
+<text x="276" y="768" class="fg">1 untraced</text>
+</g>
+</svg>
