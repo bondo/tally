@@ -95,13 +95,17 @@ def _owner_step(f):
 def _open_step(f):
     """Findings above nit are open on the reviewed head: the fix round, the one escalation per PR, or the owner (REVIEW.md Loop and cap item 4)."""
     esc, rnd = f["escalation"], f["batch_round"] or f["round"]
-    if esc is None:
+    owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
+    if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < f["round"] - rnd + 1:  # a ruling of an earlier batch: fresh 4 (6.2)
+        if rnd >= MAX_ROUNDS:
+            return owner
+    elif esc is None:
         if rnd >= MAX_ROUNDS:  # the cap is per batch (6.2)
             return f"escalation reviewer: round {rnd} of the batch still has findings above nit (7.2.2)"
     elif esc.get("ruling") == "split":
         return "split: the escalation reviewer ruled split, the work moves to a new PR from main with merge commits (7.2.2)"
     elif esc.get("ruling") not in ("fix", "owner") or not isinstance(esc.get("round"), int) or f["round"] > esc["round"]:  # both PR rounds
-        return "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
+        return owner
     if f["disputed"] >= f["above_nit"] > 0:
         return _full(f"every open finding above nit is disputed by the author ({f['disputed']}); a fresh reviewer withdraws or restates it (item 5)")
     who = f["holder"] or "no session holds the branch: spawn a fix-round implementer from handoff/<branch>.md"
