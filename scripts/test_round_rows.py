@@ -530,7 +530,13 @@ class PropertyTest(Base):
             for r in parsed:
                 n = int(r["round"])
                 self.assertEqual(sum(int(r[k]) for k in severities), len(own.get(n, [])), (case, n))
-                self.assertLessEqual(int(r["disputed"]) + int(r["withdrawn"]) + int(r["deferred"]), len(own.get(n, [])), (case, n))
+                counts = (r["disputed"], r["withdrawn"], r["deferred"])
+                if n < rounds:
+                    self.assertNotIn("", counts, (case, n))  # only the last round can be undecided (#858)
+                elif "" in counts:
+                    self.assertEqual(counts, ("", "", ""), (case, n))  # all three empty, never one of them
+                    continue
+                self.assertLessEqual(sum(int(c) for c in counts), len(own.get(n, [])), (case, n))
             code, table, _ = self.run_cli(comments, "--table")
             self.assertEqual(len(table.splitlines()), 2 + rounds, case)
             self.assertTrue(all(line.startswith("|") and line.endswith("|") for line in table.splitlines()), case)
