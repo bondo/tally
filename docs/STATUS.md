@@ -17,7 +17,7 @@ renders it and pushes it to the `status` branch (task M0.5-27). The README embed
    ("Outside questions: N"), never with a title, and never feed task states. The workflow's own
    `publish` check run is ignored when judging CI, and an unknown merge state is retried once and then never shown as
    ready to merge.
-2. `scripts/status_visual.py render` turns that JSON plus `docs/tasks.toml` into `status.svg`, a tiny `status.json`, the detail page `status.md` and the graph `status-graph.svg`.
+2. `scripts/status_visual.py render` turns that JSON plus `docs/tasks.toml` into `status.svg`, a tiny `status.json`, the detail page `status.md`, the graph `status-graph.svg` and the coverage donuts `status-tests.svg`.
    It is offline and deterministic. Every title is stripped of control characters, clipped and XML-escaped.
 3. `scripts/status_publish.py` pushes the files to the `status` branch with a plain push (creates the orphan branch
    if missing, never force-pushes). It makes no commit when the SVG is unchanged apart from the "updated" stamp and the page and the graph are unchanged, so the
@@ -30,6 +30,14 @@ trigger (it would put a status check on every PR and give fork PRs a read-only t
 Dark mode: the SVG follows the viewer's operating-system or browser colour scheme (`prefers-color-scheme` inside an
 `<img>` cannot see GitHub's own theme setting). It has an opaque background in both schemes, so it stays readable on
 a light or a dark GitHub page, but it may not match the page's theme.
+
+## Test coverage donuts (`status-tests.svg`)
+Donut graphs of `scripts/coverage_model.py`'s numbers (task M2-74, `docs/TESTING.md` section 8), drawn by `scripts/status_donuts.py`:
+acceptance lines per milestone (traced, charter-only, untraced), done rows per risk class (covered, not covered), and the system level
+(story areas with and without a system test; stories at system level, only below it, untraced). Written next to the SVG by `render`
+(`--tests` overrides the path) and published by `status_publish.py` like the graph, so the workflow needs no change. Every slice has
+its count and name as text, an empty donut is a grey ring saying "no data", and light and dark follow `prefers-color-scheme`.
+`status.md` has a "Test coverage" section with the image and the same numbers as tables.
 
 ## Dependency graph (`status-graph.svg`)
 A directed graph of every task that is not done, from the same model as `status.svg` (`scripts/status_graph.py`, task M1-70).

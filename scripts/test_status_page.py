@@ -305,7 +305,7 @@ class TestCoverage(unittest.TestCase):
 
     def test_the_section_has_the_image_and_a_table_matching_the_model(self):
         text = status_page.render_page(fx.model(), None, fx.COV)
-        sec = milestone_section(text, "Test coverage") if "## Test coverage" in text else ""
+        sec = text.split("## Test coverage")[1].split("\n## ")[0] if "## Test coverage" in text else ""
         self.assertIn("![", sec)
         self.assertIn("status-tests.svg", sec)
         rows = [[c.strip() for c in r.strip("|").split("|")] for r in sec.splitlines() if r.startswith("| ")]
