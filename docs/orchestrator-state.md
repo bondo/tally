@@ -51,7 +51,7 @@ Field notes (the schema in `scripts/state_body.py` wins):
   awaiting review or merge. A task id appears in at most one session row.
 * `owner_queue[].kind` is `todo`, `question` or `approval`; `then` is the orchestrator's follow-up action.
 * `follow_ups` is the count line of `tasks.py followups`; `open` is the sum of the four severities.
-* `next` has 1 to 3 concrete actions a cold successor can take. Re-schedule the 45-minute check-in on every wake (§1.1).
+* `next` has 1 to 3 concrete actions a cold successor can take. Re-schedule the check-in on every wake (§1.1 cadence: 3 h idle, 45 min in flight).
 * `decisions` lists only the one-off owner decisions still in flight (comment id and a few words); the standing rules are in `docs/DECISIONS.md`. A new issue after a rotation carries over only the in-flight ones.
 
 ---
@@ -79,7 +79,7 @@ unless you are the orchestrator named in the block; comment instead.
     {"name": "claude/example", "pr": 319, "in_review": ["M1-09"], "reviewed_through": "abc1234", "disposition": "next round"}
   ],
   "triggers": [
-    {"id": "trig_EXAMPLE", "fires_into": "session_EXAMPLE", "purpose": "45-minute check-in", "next_run": "2026-11-23T06:15Z"}
+    {"id": "trig_EXAMPLE", "fires_into": "session_EXAMPLE", "purpose": "check-in (§1.1 cadence)", "next_run": "2026-11-23T06:15Z"}
   ],
   "subscriptions": [319],
   "owner_queue": [

@@ -25,7 +25,7 @@ you do not remember.
    say so in the `PAUSED` comment and ask the owner whether to wait. With no 5-hour warning and no pause, compare projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %. While paused, a wake that is not the
    reminder does one `rate_limit_info` read: if it still shows a limit or a 5-hour warning, record the event
    and end the turn (owner messages are still answered); if the read no longer shows a limit or a 5-hour
-   warning, run §7.7.4 at once.
+   warning, run §7.7.4 at once. On a near-limit or limit-reached reading keep exactly one `send_later` into your own session at `resetsAt` + 5 minutes, recorded in `triggers` and recreated at handover (the §7.7.2 reminder when paused, an ordinary wake when not; 7402172642, §7.7.1).
 2. Lock check (§5.3): `python3 -I scripts/orch_wake.py --me <your session id>` prints it first, then `CHECK-IN: 45 min` or `3 h`. If the body's `Orchestrator:`
    line does not name you and a winning claim names another session (`LOCK: lost to`, exit 4), post `lock-lost`, delete the triggers you created
    and stop. An ack for your own handover is not a loss: do §5.1 steps 7 and 8. On `LOCK: claimed` wait for `handover-released` (§5.2), on
@@ -53,7 +53,7 @@ you do not remember.
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
-    the spawn message (`scripts/spawn_msg.py` writes §8.2 to §8.5 and §8.7: `oneoff` and `design` too; `--profile` prints the model, effort, environment and tags to pick; §8.1 by hand). Up to 10 sessions at once, more when independent work exists; throttle
+    the spawn message (`scripts/spawn_msg.py` writes §8.2 to §8.5 and §8.7: `oneoff` and `design` too; `--profile` prints the model, effort, environment and tags to pick; §8.1 by hand). Worker sessions are limited by the pacing cap (§7.1, `docs/DECISIONS.md` PC1 to PC4; reviewers and approvers hold no slot); throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
@@ -126,8 +126,7 @@ you do not remember.
 - Usage (§7.7): the goal is to use 100 % of the weekly allowance at `resetsAt` (7812833302); at each check-in start ready work when it projects under 100 %. Stage 1 never lowers the number of workers. A 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
   counts as ok and is said on the line. Pause steps in order: reminder first, interrupt sessions, delete the
   check-in and every extra or post-spawn check (keep the reminder), one `PAUSED` comment, end the turn (§7.7.2).
-- Environment (§7.1): a task that touches `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`,
-  `.github/`, `.githooks/`, `scripts/guards.sh` or `scripts/hooks/` gets the tooling environment,
+- Environment (§7.1): a task that touches a path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the process files, listed in §7.1) gets the tooling environment,
   every other task the normal one.
 - One writer per branch; set the branch holder in the body before you spawn (§7.1). Reviewers hold no
   lock and never push.

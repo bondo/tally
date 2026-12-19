@@ -2531,14 +2531,14 @@ notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-40, where
 
 [[task]]
 id = "M1-40.2"
-title = "M1-FU batch: process text: pacing, wake rule, handoff, protected-path lists, check-in (#442, #561, #562, #565, #566)"
+title = "M1-FU batch: process text: pacing, wake rule, protected-path lists, check-in (#442, #561, #562, #566)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-40.1"]
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-40, where most of its issues came from, the M1-89.1 pattern). Issues #442, #561, #562, #565, #566. Files: docs/ORCHESTRATION.md 7.1 and 7.7, agents/prompts/orchestrator-card.md, orchestrator.md, CLAUDE.md, REVIEW.md, docs/orchestrator-state.md, docs/reviews/README.md, PLAN 9.3. Environment: tooling. Size: about 350 changed lines. Tooling env (process files). Depends on M1-40.1 (same ORCHESTRATION sections). #442: the 45-minute check-in is still named at docs/orchestrator-state.md:49, :77 and docs/reviews/README.md:22. #561: worker cap and daily pacing. #562: post-reset wake rule 7402172642. #565: one implementer per PR against the 30 percent handoff. #566: CLAUDE.md process-file list and environment pick omit guard-protected paths"
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo; derived from M1-40, where most of its issues came from, the M1-89.1 pattern). Issues #442, #561, #562, #566. Files: docs/ORCHESTRATION.md 7.1 and 7.7, agents/prompts/orchestrator-card.md, orchestrator.md, CLAUDE.md, docs/orchestrator-state.md, docs/reviews/README.md, PLAN 6. Environment: tooling. Size: about 400 changed lines; #565 was split off to M1-40.3 (PR above 500 counted lines, 7860448505). Tooling env (process files). Depends on M1-40.1 (same ORCHESTRATION sections). #442: the 45-minute check-in is still named at docs/orchestrator-state.md:49, :77 and docs/reviews/README.md:22. #561: worker cap and daily pacing. #562: post-reset wake rule 7402172642. #566: CLAUDE.md process-file list and environment pick omit guard-protected paths"
 
 [[task]]
 id = "M1-41"
@@ -4229,7 +4229,7 @@ notes = "Owner decision 7576740539 item 4 (docs/TESTING.md section 8, T7). Risk 
 id = "M2-75"
 title = "Pairwise golden set: English dark at 200 % on every screen, Danish light offline on screens with an offline state"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -4292,7 +4292,7 @@ notes = "Split of M2-76 (#159); split again on #1090 (orchestrator, 946 counted 
 id = "M2-76.5"
 title = "Compat 1, part 2c: member removal, ownership transfer, household delete and cleanup write shapes"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6221,6 +6221,17 @@ risk = "normal"
 depends_on = []
 pr = 991
 notes = "Owner decision 7778294128 item 1 on #910 (TO1, over the cap): before any change of the orchestrator's model it delegates more of its read-heavy work. Three fresh read-only subagents, each returning one `PROPOSAL:` line (agents/prompts/ci-red-check.md, rules-check.md, section-lookup.md, in the style of session-sweep.md), profiles in agents/roles.yaml (Sonnet or Haiku, medium), the orchestrator prompt and card, and ORCHESTRATION 1, 7.3a and 7.4. (a) red CI, ours or not the PR's; (b) a worker's split proposal or a findings comment checked against the rules; (c) which ORCHESTRATION section governs a situation. The orchestrator still decides: merges, approval records, low-risk records and accident answers stay with it and the scripts. scripts/test_orch_delegation.py (verify.sh, CI) pins the prompts, roles and wiring, each pin with a negative case. Measure: the next orchestrators' handover-metrics and cost per hour against #152 and the 02:14Z pacing. Environment: tooling. Size: about 400 changed lines. Profile implementer-sonnet (tooling: high effort)"
+
+[[task]]
+id = "M2-105"
+title = "Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Issue #1101: run 50444420423 job 155648044776, expected:<[Survival list]> but was:<[]> after rotateAndBack on a PR with no app code. Cause: fieldTexts() reads the screen once with no wait, and right after a rotation the recreated dialog can show no EditText yet (waitForIdle does not wait for the dialog). Fix: the test reads the fields through fieldsAfterRecreate (core/testing-android, JVM-tested, polls until a field shows, no sleep or retry of the assertion). Compare M2-102. Normal env (processdeath and core/testing-android only)"
 
 # slot 6
 [[task]]
