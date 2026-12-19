@@ -2,10 +2,12 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -69,6 +71,7 @@ class NameStepTest {
         steps.verifyEmail(email)
         steps.awaitText(R.string.gate_name_title)
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).assertIsEnabled()
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
 
         steps.type(R.string.create_account_name, NAME)
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
