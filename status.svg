@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2594" viewBox="0 0 880 2594" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 329/337; M2 Inventory lists 160/187; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 22/28; MO Owner backlog 17/29), 11 PRs waiting, 12 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2594" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2638" viewBox="0 0 880 2638" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 329/337; M2 Inventory lists 160/187; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 22/28; MO Owner backlog 17/29), 13 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2638" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-19 18:02 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-19 18:43 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 132. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -99,8 +99,8 @@
 <text x="180" y="878" class="fg h">M2-63</text>
 <text x="262" y="878" class="fg">2,000 items 2: frame-time budget for scrolling the 2,000-item list, measur…</text>
 <text x="262" y="892" class="muted s">waits on M2-44</text>
-<circle cx="44" cy="908" r="4.5" class="ok mk-ready"/>
-<text x="60" y="912" class="ok">ready</text>
+<polygon points="39,912 49,912 44,903" class="info mk-progress"/>
+<text x="60" y="912" class="info">in progress #1127</text>
 <text x="180" y="912" class="fg h">M2-44</text>
 <text x="262" y="912" class="fg">Startup measurement 4: CI workflow that measures the cold start on a GitHu…</text>
 <rect x="40" y="924" width="8" height="8" class="warn mk-blocked"/>
@@ -264,9 +264,9 @@
 <text x="24" y="2236" class="fg h">#935</text>
 <text x="80" y="2236" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
 <text x="856" y="2236" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2258" class="muted">+3 more</text>
+<text x="24" y="2258" class="muted">+5 more</text>
 <text x="24" y="2292" class="fg h">BLOCKERS</text>
-<text x="856" y="2292" class="muted s" text-anchor="end">12 open</text>
+<text x="856" y="2292" class="muted s" text-anchor="end">14 open</text>
 <line x1="24" y1="2300" x2="856" y2="2300" class="rule"/>
 <text x="24" y="2324" class="bad">owner to-do</text>
 <text x="120" y="2324" class="fg h">#688</text>
@@ -301,15 +301,21 @@
 <text x="190" y="2478" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
 <text x="856" y="2478" class="muted" text-anchor="end">6d</text>
 <text x="24" y="2500" class="info">PR to merge</text>
-<text x="120" y="2500" class="fg h">#1116</text>
-<text x="190" y="2500" class="fg">M1-36.1: docs consistency nits (#198, #254, #258, #260, #5…</text>
+<text x="120" y="2500" class="fg h">#1100</text>
+<text x="190" y="2500" class="fg">M6-05.1.1.1.1.1.1.1: ruff format, chunk 6 (issue 40)</text>
 <text x="24" y="2522" class="info">PR to merge</text>
-<text x="120" y="2522" class="fg h">#1121</text>
-<text x="190" y="2522" class="fg">M6-05.1.1.4: ruff format scripts/repo_slug.py with its R…</text>
-<text x="24" y="2544" class="warn">task</text>
-<text x="120" y="2544" class="fg h">M1-FU</text>
-<text x="190" y="2544" class="fg">waits on M1-36.1, M1-262, M1-263.1 +2</text>
-<text x="24" y="2566" class="warn">task</text>
-<text x="120" y="2566" class="fg h">M1-263.2</text>
-<text x="190" y="2566" class="fg">waits on M1-263.1</text>
+<text x="120" y="2522" class="fg h">#1103</text>
+<text x="190" y="2522" class="fg">M1-253.1: orchestration script paging and approval facts (…</text>
+<text x="24" y="2544" class="info">PR to merge</text>
+<text x="120" y="2544" class="fg h">#1116</text>
+<text x="190" y="2544" class="fg">M1-36.1: docs consistency nits (#198, #254, #258, #260, #5…</text>
+<text x="24" y="2566" class="info">PR to merge</text>
+<text x="120" y="2566" class="fg h">#1121</text>
+<text x="190" y="2566" class="fg">M6-05.1.1.4: ruff format scripts/repo_slug.py with its R…</text>
+<text x="24" y="2588" class="warn">task</text>
+<text x="120" y="2588" class="fg h">M1-FU</text>
+<text x="190" y="2588" class="fg">waits on M1-36.1, M1-262, M1-263.1 +2</text>
+<text x="24" y="2610" class="warn">task</text>
+<text x="120" y="2610" class="fg h">M1-263.2</text>
+<text x="190" y="2610" class="fg">waits on M1-263.1</text>
 </svg>

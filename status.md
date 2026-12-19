@@ -601,7 +601,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | done | M2-43.4 | implementer |  |
 | M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | done | M2-43.4 | implementer |  |
 | M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | done | M2-43.5 | implementer |  |
-| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | ready | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
+| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | in progress | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer | [#1127](https://github.com/bondo/tally/issues/1127) |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
@@ -642,7 +642,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.3.2 | Second factor at sign-in&#58; Firebase resolver and PasswordSignInResult.SecondFactorNeeded | done | M2-49.3.1 | implementer |  |
 | M2-49.3.3 | Second factor at re-auth and the code screen's view model (wireframe 31) | done | M2-49.3.2, M1-32.1 | implementer |  |
 | M2-49.3.4 | Go on with the change of password and the deletion after the code | done | M2-49.3.3 | implementer |  |
-| M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | ready | M2-49.2, M2-49.3 | implementer |  |
+| M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | in progress | M2-49.2, M2-49.3 | implementer | [#1126](https://github.com/bondo/tally/issues/1126) |
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
@@ -695,7 +695,7 @@ flowchart LR
     n3["M2-59 Device coverage 5: a JVM check that ev… (in progress)"]:::progress
     n4["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n5["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n6["M2-44 Startup measurement 4: CI workflow … (ready)"]:::ready
+    n6["M2-44 Startup measurement 4: CI workflow … (in progress)"]:::progress
     n7["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
     n8["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n9["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
@@ -709,7 +709,7 @@ flowchart LR
     n17["M2-80.3 Read-only lists, step 4: open-list and … (blocked)"]:::blocked
     n18["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
     n19["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n20["M2-49.4 TOTP enrol and turn-off view models (… (ready)"]:::ready
+    n20["M2-49.4 TOTP enrol and turn-off view models (… (in progress)"]:::progress
     n21["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
     n22["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n23["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
@@ -1002,6 +1002,8 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1100](https://github.com/bondo/tally/issues/1100): M6-05.1.1.1.1.1.1.1&#58; ruff format, chunk 6 (issue 40)
+- **PR to merge** [#1103](https://github.com/bondo/tally/issues/1103): M1-253.1&#58; orchestration script paging and approval facts (#858, #917, #948, #949)
 - **PR to merge** [#1116](https://github.com/bondo/tally/issues/1116): M1-36.1&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598)
 - **PR to merge** [#1121](https://github.com/bondo/tally/issues/1121): M6-05.1.1.4&#58; ruff format scripts/repo_slug.py with its REPO_SLUG_SHA256 pin (issue 40)
 - **task** M1-FU: waits on M1-36.1, M1-262, M1-263.1 +2
