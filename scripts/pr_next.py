@@ -14,7 +14,10 @@ FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|nu
 window), verdicts (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
-approvals (`batch approval:` records naming the PR: [{id, head}]).
+approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
+cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round}: one per PR, 7.2.2), accepted
+(null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3).
+`above_nit` counts only findings that are not deferred.
 """
 
 from __future__ import annotations
@@ -31,15 +34,14 @@ MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
 KEYS = ("number", "head", "draft", "labels", "ci", "round", "verdicts", "above_nit", "progress", "unparsed", "reviewed", "goldens", "holder",
-        "needs_owner", "files", "delta", "approvals")
+        "needs_owner", "files", "delta", "approvals", "batch_round", "escalation", "accepted")
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
-PROCESS_MD = re.compile(r"^(CLAUDE|REVIEW)\.md$|^(agents|\.claude|\.github)/")
 
 
 def _kind(name):
     if TEST_RE.search(name):
         return "tests"
-    return "docs" if name.endswith(".md") and not PROCESS_MD.match(name) else "code"
+    return "docs" if name.endswith(".md") and not merge_ready.owner_only(name) else "code"  # owner-only markdown is process text
 
 
 def _full(why):
@@ -70,16 +72,32 @@ def _approved(f):
 def _owner_step(f):
     """The step of a clean, ready PR whose paths are not all `general` ones, or None when `general` may merge it."""
     names = [x for fl in f["files"] for x in (fl["filename"], fl.get("previous_filename")) if x]
-    if any(n.startswith(".claude/") for n in names):
+    record = _approved(f)
+    if any(n.startswith(".claude/") for n in names) and record is None:
         return "owner: the PR touches .claude/ (owner-retained, 1.1): ask the owner for the batch approval"
     if all(merge_ready.allowed("general", n) for n in names):
         return None
-    if (record := _approved(f)) is not None:
+    if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
     if not merge_ready.low_risk_scope(f["files"], f["labels"]):
         return (f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "
                 "post its line on the state issue only when every fact passes, else the approver")
     return "approver: owner-only paths beyond the low-risk scope (7680868799), or a risk:high or area label"
+
+
+def _open_step(f):
+    """Findings above nit are open on the reviewed head: the fix round, the one escalation per PR, or the owner (REVIEW.md Loop and cap item 4)."""
+    esc, rnd = f["escalation"], f["batch_round"] or f["round"]
+    if esc is None:
+        if rnd >= MAX_ROUNDS:
+            return f"escalation reviewer: round {rnd} of the batch still has findings above nit (7.2.2)"
+    elif esc.get("ruling") == "split":
+        return "split: the escalation reviewer ruled split, the work moves to a new PR from main with merge commits (7.2.2)"
+    elif esc.get("ruling") not in ("fix", "owner") or not isinstance(esc.get("round"), int) or rnd > esc["round"]:
+        return "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
+    who = f["holder"] or "no session holds the branch: spawn a fix-round implementer from handoff/<branch>.md"
+    why = "the goldens are not intended" if f["goldens"] == "not_intended" else f"{f['above_nit']} finding(s) above nit open"
+    return f"fix round ({why}): {who}"
 
 
 def next_step(f):
@@ -93,19 +111,19 @@ def next_step(f):
     if f["round"] is None or not f["verdicts"]:
         return _full("round 1, no round comment found" if not f["reviewed"] else "no round comment in the window, so the verdict is unknown")
     kinds = {v.split(":", 1)[-1] for v in f["verdicts"]}
-    if not kinds <= {"changes_requested", "ready_nits_only"}:
+    if not kinds <= {"changes_requested", "ready_nits_only", "ready_deferred"}:
         return _full(f"unknown verdict {sorted(kinds)}")
     if not f["reviewed"]:
         return _full("the reviewed head is unknown")
     if not _same(f["head"], f["reviewed"]):
         return _delta_step(f)
-    open_ = f["above_nit"] > 0 or "changes_requested" in kinds or f["goldens"] == "not_intended"
-    if open_ and f["round"] >= MAX_ROUNDS:
-        return f"escalation reviewer: round {f['round']} still has findings above nit (7.2.2)"
+    open_ = f["above_nit"] > 0 or f["goldens"] == "not_intended"
     if open_:
-        who = f["holder"] or "no session holds the branch: spawn a fix-round implementer from handoff/<branch>.md"
-        why = "the goldens are not intended" if f["goldens"] == "not_intended" else f"{f['above_nit']} finding(s) above nit open"
-        return f"fix round ({why}): {who}"
+        return _open_step(f)
+    accepted = f["accepted"] and _same(f["reviewed"], f["accepted"])
+    if "changes_requested" in kinds and not accepted:  # nothing open: every finding above nit was deferred, the decider accepts (7.2.1)
+        return (f"accept: every finding above nit of round {f['round']} is deferred; post `accepted: all findings above nit deferred (#a, #b)` "
+                "for the reviewed head, then mark ready")
     if f["labels"] and SENSITIVE & set(f["labels"]) and not any(v.startswith("S:") for v in f["verdicts"]):
         return "second-reviewer: a security-rules, sync-merge or release PR needs the second pass before ready (7.2.2)"
     if f["goldens"] == "intended" and "golden-update" not in f["labels"]:
