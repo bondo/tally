@@ -6064,6 +6064,17 @@ risk = "normal"
 depends_on = ["M2-94.3"]
 notes = "docs/proposals/animation-testing.md sections 1 and 3 (bug #956, the open list re-ordering its own items, the reported symptom). Split from M2-94.3 (review R1-01 on #961) to keep each under about 400 lines. OpenListRoute turns isTransitioning() changes into MotionStarted and MotionSettled and renders OrderHold's shown order of the items, so the cache snapshot's order holds until the transition settles and then the server's applies. HeldWhileRunning and its test are deleted (OpenListRoute is its last user); isTransitioning() stays, it is the Compose-to-event translation. The same behaviour change as M2-94.3 (only the order is held: an item's have or name shows at once, an added item shows last, a removed item leaves at once), in the PR text. Test-first on the M2-94.1 helper: a fake list store emits the cache order, then the server order, while the transition is stepped frame by frame; the items' order never changes until it settles, then it is the server's; an item added by the server snapshot shows last mid-transition. With OrderHold bypassed the test fails. M2-92's OpenListTransitionOrderTest moves onto the helper with its assertions kept. Normal env. About 250 changed lines"
 
+[[task]]
+id = "M1-264"
+title = "Tooling: scripts/state_body.py intent verbs (claim, spawned, archived, merged, trigger add/drop) that build and pre-check the edit before apply"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Tooling env. Owner decision 7861921972 item M1-264 on #1088. Each verb builds the edit from the fetched body and refuses up front: a double claim (names the holder), an unknown session id (lists the ids), a session row left without expects and without a branch row, archived without --sweep-comment naming the session, a trigger still firing into an archived session; merged --pr N drops the branch row and its in_review. Every verb goes through apply (dry-run first). M1-262 calls archived for the sweep"
+
 # slot 5
 [[task]]
 id = "M2-95"

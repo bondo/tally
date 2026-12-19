@@ -69,9 +69,9 @@ you do not remember.
 12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
-13. Write the state (§3, §3.3): edit the JSON block (`sessions` with their task ids, `branches`, `triggers`,
-    `next`, `updated`), `render`, `validate --comments N`, then one write. Comment on the state issue only for
-    what §3.3 lists; progress goes to the body or the PR.
+13. Write the state (§3, §3.3): one intent verb per change, `--dry-run` first: `scripts/state_body.py claim|spawned|archived|merged|trigger add|trigger drop --issue N` (`archived` needs `--sweep-comment ID`, the comment with
+    the session's `metrics:session` row; `merged --pr N` drops the branch row); each refuses a double claim, an unknown session or a row left without `expects`, then renders, validates and writes once. `apply` stays for `next`,
+    `updated` and the rest. Comment on the state issue only for what §3.3 lists; progress goes to the body or the PR.
 14. Re-schedule the one check-in with `send_later` (§1.1 cadence: 3 hours with nothing in flight, 45 minutes
     with work in flight; §7.1).
 15. Handover test (§5, §5.1): at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602, `docs/DECISIONS.md` HO1), at the next batch boundary

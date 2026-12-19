@@ -27,6 +27,18 @@ Usage:
       A claim is {"sessions": [{"id": ID, "tasks": ["M1-9"]}]}, a task in review {"branches": [{"name": B, "in_review": ["M1-9"]}]}.
       The one gap left is the instant between the second read and the PATCH: GitHub has no conditional write for an issue body.
 
+  scripts/state_body.py claim|spawned|archived|merged|trigger add|trigger drop --issue N [--repo O/N] [--dry-run] ...   intent verbs (M1-264):
+      each builds the EDIT for one state change from the fetched body, refuses a bad one up front naming the cause, and then goes through
+      `apply` (so --dry-run, the validate and the one PATCH are the same). Use `apply` for the rest (next, updated, usage).
+        claim --session ID --task T...        add tasks to the session's claim (refused: unknown session, a task another session holds)
+        spawned --session ID --role R [--expects TEXT] [--tag TAG]... [--branch B] [--pr N] [--task T]... [--at TIME]
+                                              add a running session row (refused: id known, task held, neither expects nor a branch row)
+        archived --session ID --sweep-comment ID   drop the row once the sweep comment (gh api issues/comments/ID) names the session
+                                              (refused: unknown session, no such comment, a trigger still fires into it)
+        merged --pr N                         drop the branch row of PR N, and with it its in_review (refused: no such row, or a session
+                                              left with neither expects nor a branch row: archive it first)
+        trigger add --id ID --fires-into SESSION --purpose TEXT [--next-run TIME] | trigger drop --id ID
+
 Read the body with: gh api repos/{owner}/{repo}/issues/<current state issue> --jq .body > state.md   (#15 until the first rotation, ORCHESTRATION.md 3.4)
 scripts/tasks.py --state state.md reads the claimed and in-review task ids from the same block.
 """
@@ -41,7 +53,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -127,8 +139,9 @@ def is_time(v: Any) -> bool:
 
 
 TIME = kind(is_time, "a UTC time like 2026-11-23T05:33Z")
+TASK_RX = r"M\d+(\.\d+)?-(\d{2,3}(\.[1-9]\d*)*|O\d+|FU)"  # M1-184.1: derived (tasks.py, M1-184)
 SESSION = pattern(r"session_[A-Za-z0-9]+", "a session id")
-TASK = pattern(r"M\d+(\.\d+)?-(\d{2,3}(\.[1-9]\d*)*|O\d+|FU)", "a task id")  # M1-184.1: derived (tasks.py, M1-184)
+TASK = pattern(TASK_RX, "a task id")
 SHA = pattern(r"[0-9a-f]{7,40}", "a commit SHA")
 ROLE = pattern(r"[a-z][a-z-]*", "a role (lower case, e.g. implementer)")
 USAGE_RX = r"ok|near limit \((5-hour(, forecast|, rateLimitType unknown)?|7-day|overage)\)|paused until (?P<hhmm>\d\d:\d\d) UTC"
@@ -528,7 +541,7 @@ def apply(gh: Gh, repo: str, issue: int, edit: Any, dry_run: bool) -> list[str]:
     """Fetch, edit, render, validate, write (one PATCH, only when the body is unchanged since the fetch). Returns the lines to print."""
     path = f"repos/{repo}/issues/{issue}"
     old, comments = fetch(gh, path)
-    new = render(with_block(old, edit))
+    new = render(with_block(old, edit(old) if callable(edit) else edit))  # a verb builds its edit from this very fetch
     out = report(new, comments)
     if new == old:
         return [*out, "no change: the body already is the edited one; nothing written"]
@@ -540,6 +553,102 @@ def apply(gh: Gh, repo: str, issue: int, edit: Any, dry_run: bool) -> list[str]:
         raise StateError([f"issue {issue}: the body changed since the fetch; nothing written (read it again and redo the edit)"])
     gh(["api", "-X", "PATCH", path, "--input", "-"], json.dumps({"body": new}))
     return [*out, f"written: issue {issue}"]
+
+
+Verb = Callable[[dict[str, Any], argparse.Namespace, Callable[[int], str]], dict[str, Any]]
+
+
+def sessions_of(d: dict[str, Any]) -> str:
+    return ", ".join(s["id"] for s in d["sessions"]) or "none"
+
+
+def session_row(d: dict[str, Any], sid: str) -> dict[str, Any]:
+    row: dict[str, Any] | None = next((s for s in d["sessions"] if s["id"] == sid), None)
+    if row is None:
+        raise StateError([f"no session {sid}; the sessions are: {sessions_of(d)}"])
+    return row
+
+
+def claimable(d: dict[str, Any], tasks: list[str], me: str) -> None:
+    errs = [f"{t}: not a task id" for t in tasks if not re.fullmatch(TASK_RX, t, re.ASCII)]
+    for t in tasks:
+        holder = next((s["id"] for s in d["sessions"] if t in s["tasks"] and s["id"] != me), None)
+        errs += [f"{t} is already claimed by {holder}"] if holder else []
+    if errs:
+        raise StateError(errs)
+
+
+def claim(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -> dict[str, Any]:
+    row = session_row(d, a.session)
+    claimable(d, a.task, a.session)
+    return {"sessions": [{"id": a.session, "tasks": [*row["tasks"], *(t for t in dict.fromkeys(a.task) if t not in row["tasks"])]}]}
+
+
+def spawned(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -> dict[str, Any]:
+    if any(s["id"] == a.session for s in d["sessions"]):
+        raise StateError([f"session {a.session} is already in the state (sessions: {sessions_of(d)})"])
+    claimable(d, a.task, a.session)
+    row: dict[str, Any] = {"id": a.session, "role": a.role, "spawned": a.at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+                           "status": "running"}
+    row.update({k: v for k, v in (("tags", a.tag), ("branch", a.branch), ("pr", a.pr), ("tasks", a.task), ("expects", a.expects)) if v})
+    if "expects" not in row and not covered(d, row):
+        raise StateError([f"{a.session}: needs --expects, or a branch row for its --branch or --pr (the row's disposition carries it)"])
+    return {"sessions": [row]}
+
+
+def archived(d: dict[str, Any], a: argparse.Namespace, comment: Callable[[int], str]) -> dict[str, Any]:
+    session_row(d, a.session)
+    firing = [t["id"] for t in d["triggers"] if t["fires_into"] == a.session]
+    if firing:
+        raise StateError([f"{', '.join(firing)} still fires into {a.session}; run `trigger drop` first"])
+    if a.session not in comment(a.sweep_comment):
+        raise StateError([f"sweep comment {a.sweep_comment} does not name {a.session}; post the metrics:session row first (session sweep)"])
+    held = [{"name": b["name"], "holder": None} for b in d["branches"] if b["holder"] == a.session]
+    return {"sessions": [{"id": a.session, "remove": True}], **({"branches": held} if held else {})}
+
+
+def merged(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -> dict[str, Any]:
+    gone = [b for b in d["branches"] if b["pr"] == a.pr]
+    if not gone:
+        raise StateError([f"no branch row has PR #{a.pr}; PRs with a branch row: " + (", ".join(f"#{b['pr']}" for b in d["branches"] if b["pr"]) or "none")])
+    rest = {**d, "branches": [b for b in d["branches"] if b not in gone]}
+    bare = [s["id"] for s in d["sessions"] if "expects" not in s and covered(d, s) and not covered(rest, s)]
+    if bare:
+        raise StateError([f"{', '.join(bare)} would have neither 'expects' nor a branch row once PR #{a.pr}'s row is gone; "
+                          "archive it first (`archived`) or give it expects (`apply`)"])
+    return {"branches": [{"name": b["name"], "remove": True} for b in gone]}
+
+
+def trigger_add(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -> dict[str, Any]:
+    if any(t["id"] == a.id for t in d["triggers"]):
+        raise StateError([f"trigger {a.id} is already in the state"])
+    known = [d["orchestrator"]["session"], *(s["id"] for s in d["sessions"])]
+    if a.fires_into not in known:
+        raise StateError([f"no session {a.fires_into} to fire into; the sessions are: {', '.join(known)}"])
+    return {"triggers": [*d["triggers"], {"id": a.id, "fires_into": a.fires_into, "purpose": a.purpose, "next_run": a.next_run}]}
+
+
+def trigger_drop(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -> dict[str, Any]:
+    if not any(t["id"] == a.id for t in d["triggers"]):
+        raise StateError([f"no trigger {a.id}; the triggers are: " + (", ".join(t["id"] for t in d["triggers"]) or "none")])
+    return {"triggers": [t for t in d["triggers"] if t["id"] != a.id]}
+
+
+VERBS: dict[str, Verb] = {"claim": claim, "spawned": spawned, "archived": archived, "merged": merged,
+                          "trigger add": trigger_add, "trigger drop": trigger_drop}
+
+
+def sweep_comment(gh: Gh, repo: str) -> Callable[[int], str]:
+    """The body of an issue comment of `repo`; a missing one is an error, never an empty body."""
+    def get(cid: int) -> str:
+        try:
+            body = json.loads(gh(["api", f"repos/{repo}/issues/comments/{cid}"]))["body"]
+        except StateError as e:
+            raise StateError([f"sweep comment {cid} not found in {repo} ({e.errors[0][:100]})"]) from None
+        except (ValueError, KeyError, TypeError):
+            raise StateError([f"sweep comment {cid}: not a comment reply (body expected)"]) from None
+        return body if isinstance(body, str) else ""
+    return get
 
 
 def count(v: str) -> int:
@@ -569,19 +678,49 @@ def main(argv: list[str] | None = None, gh: Gh = run_gh) -> int:
         if name == "validate":
             cmd.add_argument("--comments", type=count, help="the state issue's comment count, to report the rotation limit")
         cmd.add_argument("body", help="the state issue body (a file, or - for stdin)")
-    cmd = sub.add_parser("apply", help="fetch the state issue body, apply an edit to the block, render, validate, write once")
-    cmd.add_argument("--issue", type=number, required=True, help="the current state issue (ORCHESTRATION.md 3.4)")
-    cmd.add_argument("--repo", type=slug, help="OWNER/NAME (default: this checkout's, scripts/repo_slug.py)")
-    cmd.add_argument("--dry-run", action="store_true", help="print the diff and the validate result; write nothing")
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--issue", type=number, required=True, help="the current state issue (ORCHESTRATION.md 3.4)")
+    common.add_argument("--repo", type=slug, help="OWNER/NAME (default: this checkout's, scripts/repo_slug.py)")
+    common.add_argument("--dry-run", action="store_true", help="print the diff and the validate result; write nothing")
+    cmd = sub.add_parser("apply", parents=[common], help="fetch the state issue body, apply an edit to the block, render, validate, write once")
     cmd.add_argument("edit", help="the edit, a JSON object (a file, or - for stdin); see the module help")
+    cmd = sub.add_parser("claim", parents=[common], help="add tasks to a session's claim")
+    cmd.add_argument("--session", required=True)
+    cmd.add_argument("--task", action="append", required=True)
+    cmd = sub.add_parser("spawned", parents=[common], help="add a running session row")
+    cmd.add_argument("--session", required=True)
+    cmd.add_argument("--role", required=True)
+    cmd.add_argument("--expects")
+    cmd.add_argument("--tag", action="append", default=[])
+    cmd.add_argument("--task", action="append", default=[])
+    cmd.add_argument("--branch")
+    cmd.add_argument("--pr", type=number)
+    cmd.add_argument("--at", help="the spawn time, UTC like 2026-11-23T05:33Z (default: now)")
+    cmd = sub.add_parser("archived", parents=[common], help="drop a session row once its sweep comment exists")
+    cmd.add_argument("--session", required=True)
+    cmd.add_argument("--sweep-comment", type=number, required=True, help="id of the comment that holds the session's metrics:session row")
+    cmd = sub.add_parser("merged", parents=[common], help="drop the branch row of a merged PR (and its in_review)")
+    cmd.add_argument("--pr", type=number, required=True)
+    trig = sub.add_parser("trigger", help="add or drop a scheduled-task row").add_subparsers(dest="trigger_command", required=True)
+    cmd = trig.add_parser("add", parents=[common])
+    cmd.add_argument("--id", required=True)
+    cmd.add_argument("--fires-into", required=True)
+    cmd.add_argument("--purpose", required=True)
+    cmd.add_argument("--next-run")
+    trig.add_parser("drop", parents=[common]).add_argument("--id", required=True)
     a = ap.parse_args(argv)
+    name = f"trigger {a.trigger_command}" if a.command == "trigger" else a.command
     try:
-        if a.command == "apply":
-            try:
-                edit = json.loads(read(a.edit), object_pairs_hook=no_duplicate_keys)
-            except ValueError as e:
-                raise StateError([f"the edit is not valid JSON: {e}"]) from None
+        if a.command == "apply" or name in VERBS:
+            edit: Any
+            if a.command == "apply":
+                try:
+                    edit = json.loads(read(a.edit), object_pairs_hook=no_duplicate_keys)
+                except ValueError as e:
+                    raise StateError([f"the edit is not valid JSON: {e}"]) from None
             repo = a.repo or repo_slug.resolve(owner=OWNER)
+            if a.command != "apply":
+                edit = lambda text: VERBS[name](load(text), a, sweep_comment(gh, repo))  # noqa: E731  # justified: one-line closure over the verb
             for line in apply(gh, repo, a.issue, edit, a.dry_run):
                 print(line)
             return 0

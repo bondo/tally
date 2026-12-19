@@ -1083,7 +1083,8 @@ def verb(gh, *args):
     """Run an intent verb on issue 7 of o/r; (code, stdout, stderr)."""
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        code = state_body.main([args[0], "--repo", "o/r", "--issue", "7", *args[1:]], gh=gh)
+        n = 2 if args[0] == "trigger" else 1  # the options follow the sub-command
+        code = state_body.main([*args[:n], "--repo", "o/r", "--issue", "7", *args[n:]], gh=gh)
     return code, out.getvalue(), err.getvalue()
 
 
@@ -1114,7 +1115,7 @@ class Verbs(unittest.TestCase):  # M1-264: intent verbs build the edit and refus
         self.assertIn("written: issue 7", out)
 
     def test_claim_dry_run_writes_nothing_and_a_repeat_changes_nothing(self):
-        gh = FakeGh(body())
+        gh = FakeGh(state_body.render(body()))
         code, out, _ = verb(gh, "claim", "--session", S2, "--task", "M1-99", "--dry-run")
         self.assertEqual((code, gh.patches), (0, []))
         self.assertIn("+", out)
