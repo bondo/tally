@@ -56,7 +56,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
-// trace: M2-79 SYNC-02.6
+// trace: M2-79.2 SYNC-02.6
 // trace: M2-32 ITEM-01.1 ITEM-01.3 ITEM-01.8 ITEM-01.9 ITEM-02.1
 // trace: M2-31 ITEM-04.1 ITEM-05.1 ITEM-05.5 LIST-02.1
 

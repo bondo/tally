@@ -1,27 +1,26 @@
-# Handoff: M2-79 (branch m2/queued-writes-rules-79, PR #1053)
+# Handoff: M2-79.2 (branch m2/queued-writes-rules-79, PR #1053)
 
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
 ## Goal
-M2-79 (docs/tasks.toml row; docs/TESTING.md section 10, V4): queued writes the live rules reject are told of, and the gate reads again.
+M2-79.2, the app part of M2-79 (V4 of docs/TESTING.md section 10): one plural message for dropped changes, gate re-read.
 
 ## Done
-- Data/domain: failing tests 504f6dc, fix dfd7c0e (Rejected after its resend: Show; QueuedWritesRulesEmulatorTest).
-- App: failing tests 85ae181, fix 56b3057 (UpdateRechecks, ChangesDropped snackbar en/da plurals), coverage tests after it.
-- Size above 500 counted lines: split proposed to the orchestrator (data/domain half vs app half); no review round yet.
-- 4 goldens `OpenListDropped_{en,da}_{light,dark}.png` recorded locally, NOT pushed (guard: no `golden-update` label).
+- Part 1 (M2-79.1) merged as #1056; origin/main merged in at 91d2836, so the diff is the app part only.
+- App: UpdateRechecks (core/domain), GateModule recheck, ChangesDropped snackbar (en/da plurals), SYNC-02.6 line.
+- 4 goldens `OpenListDropped_{en,da}_{light,dark}.png` are not pushed (guard: no `golden-update` label).
 
 ## Next (in order)
-1. The orchestrator's split decision; then the full `scripts/verify.sh` before ready (only `--fast` + targeted tests ran).
-2. After `golden-update`: `scripts/screenshots.sh record` (or the `OpenListScreenshotTest.dropped*` tests), commit the 4 PNGs, push.
+1. Review round 1 (with the second reviewer, area sync-merge); fix findings.
+2. After `golden-update`: run `OpenListScreenshotTest.dropped*` with `:app:recordRoborazziDebug`, commit the 4 PNGs, push.
 3. Verifier nits not done: drop the default `rechecks` in OpenListViewModel's primary constructor; keep ListGone over ChangesDropped.
+4. Delete this file in the final commit.
 
 ## Decisions made
-- One `ItemDenial(Rejected)` per dropped change (Items.denials contract: one per denied batch); the screen merges them into one message with the count (implementer reading of "one rejected-change event").
-- The "list deleted" negative case uses `deleting: true` (Delete list started, L4), which the read-back treats as Unreadable like a gone list.
+- One ItemDenial(Rejected) per dropped change (Items.denials contract); the screen merges them into one message.
 
 ## Facts that save time
-- `scripts/verify.sh --fast` took 35m43s here; pre-push runs the unit tests, so a failing-test commit is pushed with its fix.
+- Full `scripts/verify.sh` takes about 25 to 35 minutes here; pre-push runs the unit tests.
 
 ## Waiting on the owner
-- SYNC-02.6 wording in docs/product/stories.md (marked in the PR body).
+- none (the approver judges the SYNC-02.6 wording at merge)

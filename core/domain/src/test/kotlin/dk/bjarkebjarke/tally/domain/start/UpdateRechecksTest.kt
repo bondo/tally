@@ -19,7 +19,7 @@ import kotlinx.coroutines.test.runTest
 
 private const val INSTALLED = 27L
 
-// trace: M2-79
+// trace: M2-79.2
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateRechecksTest :
     FunSpec({
