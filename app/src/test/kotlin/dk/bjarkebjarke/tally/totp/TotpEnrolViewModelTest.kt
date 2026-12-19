@@ -2,10 +2,14 @@ package dk.bjarkebjarke.tally.totp
 
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
+import dk.bjarkebjarke.tally.domain.session.TotpCode
+import dk.bjarkebjarke.tally.domain.session.TotpMultiFactor
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
+import dk.bjarkebjarke.tally.domain.session.TotpStart
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,8 +33,36 @@ class TotpEnrolViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel(hasPassword: Boolean = true) =
-        TotpEnrolViewModel(factor) { AccountProfile("Ann", "ann@example.com", hasPassword) }
+    /** [inner] whose start and finish wait for their gate, so a call can be seen while it runs. */
+    private class Gated(
+        private val inner: TotpMultiFactor,
+        private val startGate: CompletableDeferred<Unit>,
+        private val finishGate: CompletableDeferred<Unit>,
+    ) : TotpMultiFactor by inner {
+        override suspend fun startEnrollment(): TotpStart = startGate.await().let { inner.startEnrollment() }
+
+        override suspend fun finishEnrollment(code: TotpCode): TotpAnswer =
+            finishGate.await().let { inner.finishEnrollment(code) }
+    }
+
+    private val startGate = CompletableDeferred<Unit>()
+    private val finishGate = CompletableDeferred<Unit>()
+
+    private fun viewModel(
+        hasPassword: Boolean = true,
+        gated: Boolean = false,
+    ) = TotpEnrolViewModel(if (gated) Gated(factor, startGate, finishGate) else factor) {
+        AccountProfile("Ann", "ann@example.com", hasPassword)
+    }
+
+    /** On the setup step with the code typed; the next finish waits for [finishGate]. */
+    private fun onSetupWithCode(): TotpEnrolViewModel {
+        startGate.complete(Unit)
+        val viewModel = viewModel(gated = true)
+        viewModel.continueFromWarning()
+        viewModel.codeChanged(CODE)
+        return viewModel
+    }
 
     private fun TotpEnrolViewModel.state() = uiState.value
 
@@ -170,6 +202,48 @@ class TotpEnrolViewModelTest {
         viewModel.codeChanged(CODE)
         viewModel.closed()
         viewModel.state() shouldBe TotpEnrolUiState()
+    }
+
+    @Test
+    fun whileTheKeyIsAskedForTheScreenIsBusyAndASecondTapAsksNothing() {
+        val viewModel = viewModel(gated = true)
+        viewModel.continueFromWarning()
+        viewModel.state() shouldBe TotpEnrolUiState(busy = true)
+        viewModel.continueFromWarning()
+        startGate.complete(Unit)
+        factor.steps shouldBe listOf("startEnrollment")
+        viewModel.state().busy shouldBe false
+    }
+
+    @Test
+    fun whileTheCodeIsSentTheScreenIsBusyAndASecondTapAsksNothing() {
+        val viewModel = onSetupWithCode()
+        viewModel.turnOn()
+        viewModel.state() shouldBe setupState(code = CODE).copy(busy = true)
+        viewModel.turnOn()
+        finishGate.complete(Unit)
+        factor.steps.count { it == "finishEnrollment" } shouldBe 1
+        viewModel.state() shouldBe TotpEnrolUiState(done = true)
+    }
+
+    @Test
+    fun leavingTheScreenWhileACallRunsKeepsTheState() {
+        val viewModel = onSetupWithCode()
+        viewModel.turnOn()
+        viewModel.closed()
+        viewModel.state() shouldBe setupState(code = CODE).copy(busy = true)
+        finishGate.complete(Unit)
+        viewModel.state() shouldBe TotpEnrolUiState(done = true)
+    }
+
+    @Test
+    fun editingTheCodeWhileItIsRefusedLeavesTheFieldWithoutAnError() {
+        factor.finishAnswer = TotpAnswer.WrongCode
+        val viewModel = onSetupWithCode()
+        viewModel.turnOn()
+        viewModel.codeChanged("654321")
+        finishGate.complete(Unit)
+        viewModel.state() shouldBe setupState(code = "654321")
     }
 
     private fun setupState(
