@@ -52,7 +52,7 @@ def _heads(text):
     for line in text.splitlines():
         sha, _, ref = line.partition("\t")
         if ref.startswith("refs/heads/"):
-            out[ref[len("refs/heads/"):]] = sha.strip()
+            out[ref[len("refs/heads/") :]] = sha.strip()
     return out
 
 
@@ -82,7 +82,7 @@ def _round_rows(body):
     rows, lines = [], body.splitlines()
     for i, raw in enumerate(lines):
         if raw.strip() == "# metrics:round":
-            for data in lines[i + 2:]:
+            for data in lines[i + 2 :]:
                 if not data.strip() or data.lstrip().startswith(("```", "#")):
                     break
                 rows.append(data.strip())
@@ -199,17 +199,24 @@ def main(argv=None):
     code = 0
     try:
         if args.cmd == "incoming":
-            remote = _read(args.ls_remote) if args.ls_remote else subprocess.run(
-                ["git", "ls-remote", "origin"], capture_output=True, text=True, check=True, timeout=120).stdout
-            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [],
-                             _read(args.log) if args.log else "")
+            remote = (
+                _read(args.ls_remote)
+                if args.ls_remote
+                else subprocess.run(["git", "ls-remote", "origin"], capture_output=True, text=True, check=True, timeout=120).stdout
+            )
+            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [], _read(args.log) if args.log else "")
             text = "\n".join(found) + "\n" if found else "no mismatches\n"
             if args.digest_dir:
                 digest, code = orch_wake.digest(args.digest_dir)
                 text += "\n" + digest
         else:
-            text = outgoing(args.since, _json(args.comments, ("id", "body", "created_at")), _json(args.merged, ("number", "title")),
-                            _read(args.state), args.handover_metrics)
+            text = outgoing(
+                args.since,
+                _json(args.comments, ("id", "body", "created_at")),
+                _json(args.merged, ("number", "title")),
+                _read(args.state),
+                args.handover_metrics,
+            )
     except (HandoverError, subprocess.SubprocessError) as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 1

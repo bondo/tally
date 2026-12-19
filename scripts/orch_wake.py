@@ -480,8 +480,7 @@ def results_line(pr, comments):
     parts = []
     for r in results.values():
         branch = r.get("branch", "?").replace(" @ ", "@").replace(" ", "")
-        parts.append(f"status={r['status']} role={r.get('role', '?')} session={r.get('session', '?')} branch={branch} "
-                     f"needs_owner={r.get('needs_owner', '?')}")
+        parts.append(f"status={r['status']} role={r.get('role', '?')} session={r.get('session', '?')} branch={branch} needs_owner={r.get('needs_owner', '?')}")
     if rounds:
         top = max(r.round for r in rounds)
         cur = [r for r in rounds if r.round == top]
@@ -578,8 +577,11 @@ def lock_section(me, data, comments, now):
     handover = max((r[0] for r in rows if r[1] == "handover"), default=0)
     released = max((r[0] for r in rows if r[1] == "handover-released" and r[0] > handover), default=0)
     owner_decisions = {r[0] for r in rows if r[1] == "decision" and r[3] == "OWNER" and OWNER_DECISION_RE.match(r[2])}
-    updated = datetime.fromisoformat(data["updated"]["at"].replace("Z", "+00:00")) if data["updated"]["at"].count(":") == 2 else \
-        datetime.strptime(data["updated"]["at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
+    updated = (
+        datetime.fromisoformat(data["updated"]["at"].replace("Z", "+00:00"))
+        if data["updated"]["at"].count(":") == 2
+        else datetime.strptime(data["updated"]["at"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
+    )
     in_flight = any(s["status"] == "running" for s in data["sessions"])
     limit = 90 if in_flight else 240
     holder = data["orchestrator"]["session"]

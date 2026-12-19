@@ -49,8 +49,10 @@ class StrictTest(unittest.TestCase):
 
     def test_a_good_round_keeps_every_field(self):
         got = findings.rounds([comment(3, 1, f"{R0}..{R1}", [finding("R1-01")])], strict=True)
-        self.assertEqual([(r.round, r.cid, r.base, r.head, r.session, r.created_at, r.verdict) for r in got],
-                         [(1, 3, R0, R1, "session_r1", "2026-12-01", "changes_requested")])
+        self.assertEqual(
+            [(r.round, r.cid, r.base, r.head, r.session, r.created_at, r.verdict) for r in got],
+            [(1, 3, R0, R1, "session_r1", "2026-12-01", "changes_requested")],
+        )
 
     def test_malformed_findings_blocks_are_refused_naming_the_comment_and_the_field(self):
         def block(**over):
@@ -59,10 +61,18 @@ class StrictTest(unittest.TestCase):
 
         cases = [("round", block(round=v)) for v in ("1", 1.5, True, None, 0, -1, ...)]
         cases += [("findings", block(findings=v)) for v in ({}, "none", None, ...)]
-        cases += [("finding", block(findings=[v])) for v in (
-            {"severity": "minor", "status": "open"}, {"id": "X1-01", "severity": "minor", "status": "open"},
-            {"id": "R1-01", "severity": "critical", "status": "open"}, {"id": "R1-01", "status": "open"},
-            {"id": "R1-01", "severity": "minor", "status": "done"}, {"id": "R1-01", "severity": "minor"}, "R1-01")]
+        cases += [
+            ("finding", block(findings=[v]))
+            for v in (
+                {"severity": "minor", "status": "open"},
+                {"id": "X1-01", "severity": "minor", "status": "open"},
+                {"id": "R1-01", "severity": "critical", "status": "open"},
+                {"id": "R1-01", "status": "open"},
+                {"id": "R1-01", "severity": "minor", "status": "done"},
+                {"id": "R1-01", "severity": "minor"},
+                "R1-01",
+            )
+        ]
         cases += [("reviewed_range", block(reviewed_range=v)) for v in ("", R0, f"{R0}...{R1}", f"..{R1}", f"{R0}..", "xyz..abc", f"{R0}..{R1[:5]}", 12, ...)]
         cases += [("verdict", block(verdict=v)) for v in ("  ", None, ...)]
         for field, bad in cases:
@@ -170,6 +180,7 @@ class PrimaryTest(unittest.TestCase):
     def test_is_primary_is_decided_by_ids_then_role_and_lives_in_findings(self):  # R1-03 of #943
         def entry(ids, role):
             return findings.rounds([comment(1, 1, f"{R0}..{R1}", [finding(i) for i in ids], role=role)], strict=True)[0]
+
         self.assertTrue(findings.is_primary(entry(["R1-01"], "second-reviewer"), 1))
         self.assertTrue(findings.is_primary(entry([], "recheck-reviewer"), 1))
         self.assertFalse(findings.is_primary(entry(["S1-01"], "reviewer"), 1))
@@ -195,6 +206,7 @@ class ResultParserTest(unittest.TestCase):
     def test_one_parser_and_one_session_regex(self):
         import orch_wake
         import review_block
+
         self.assertIs(spawn_msg.SESSION_RE, findings.SESSION_RE)
         self.assertNotIn("RESULT_FIELDS", inspect.getsource(orch_wake))
         self.assertNotIn("WORKER_RESULT_RE", inspect.getsource(orch_wake))
@@ -214,13 +226,18 @@ class ParserTest(unittest.TestCase):
         self.assertEqual((got[0].head, got[0].session, [f["id"] for f in got[0].findings]), (None, "", ["R1-01"]))
 
     def test_rounds_are_sorted_and_keep_comment_order_within_a_round(self):
-        got = findings.rounds([comment(2, 2, f"{R1}..{R2}", []), comment(3, 1, f"{R0}..{R1}", [finding("R1-01")]),
-                               comment(4, 2, f"{R1}..{R2}", [finding("S2-01")], session="session_s")], strict=True)
+        got = findings.rounds(
+            [
+                comment(2, 2, f"{R1}..{R2}", []),
+                comment(3, 1, f"{R0}..{R1}", [finding("R1-01")]),
+                comment(4, 2, f"{R1}..{R2}", [finding("S2-01")], session="session_s"),
+            ],
+            strict=True,
+        )
         self.assertEqual([(r.round, r.cid) for r in got], [(1, 3), (2, 2), (2, 4)])
 
     def test_latest_findings_lets_a_later_round_override(self):
-        got = findings.rounds([comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]),
-                               comment(2, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed")])], strict=True)
+        got = findings.rounds([comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]), comment(2, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed")])], strict=True)
         self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], "fixed")
 
     def test_deferral_links_come_from_owner_decision_comments_and_the_pr_body_section(self):
@@ -270,9 +287,16 @@ class OpenAboveNitTest(unittest.TestCase):
         return findings.open_above_nit({f["id"]: f for f in found}, links or {})
 
     def test_open_and_disputed_above_nit_are_in_and_everything_else_is_out(self):
-        found = [finding("R1-01", "blocker"), finding("R1-02", "major", "disputed"), finding("R1-03", "minor"), finding("R1-04", "nit"),
-                 finding("R1-05", "nit", "disputed"), finding("R1-06", "major", "fixed"), finding("R1-07", "major", "withdrawn"),
-                 finding("R1-08", "major", "deferred")]
+        found = [
+            finding("R1-01", "blocker"),
+            finding("R1-02", "major", "disputed"),
+            finding("R1-03", "minor"),
+            finding("R1-04", "nit"),
+            finding("R1-05", "nit", "disputed"),
+            finding("R1-06", "major", "fixed"),
+            finding("R1-07", "major", "withdrawn"),
+            finding("R1-08", "major", "deferred"),
+        ]
         self.assertEqual(sorted(self.got(found)), ["R1-01", "R1-02", "R1-03"])
 
     def test_a_link_defers_an_open_finding_but_never_a_disputed_one(self):

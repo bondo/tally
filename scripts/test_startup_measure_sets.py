@@ -225,7 +225,6 @@ class Table(unittest.TestCase):
                 {"set": "P", "apks": {"base": {"apk": "b", "runs": [], "summary": good}, "head": {"apk": "h", "runs": [], "summary": bad}}},
                 {"set": "O", "apks": {"head": {"apk": "h", "runs": [], "summary": none}}},
             ],
-
         }
 
     def test_one_row_per_set_and_apk_with_median_min_max_and_failures(self):

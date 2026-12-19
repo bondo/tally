@@ -93,20 +93,22 @@ def collect(pr: dict[str, Any], comments: list[Any]) -> list[dict[str, Any]]:
         verdicts = [e.verdict for e in entries]
         # undecided (6.2: leave empty, never guess): the last round with a finding above nit still open and no decision on it
         undecided = n == last and any(fid in open_now for fid in own)
-        out.append({
-            "round": n,
-            "date": entries[0].created_at,
-            "session": first.session,
-            "base": first.base,
-            "head": first.head,
-            "verdict": "ready_deferred" if n in accepted else next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
-            "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
-            "disputed": None if undecided else sum(s == "disputed" for s in status.values()),
-            "withdrawn": None if undecided else sum(s == "withdrawn" for s in status.values()),
-            "fixed": sum(s == "fixed" for s in status.values()),
-            "deferred": None if undecided else [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
-            "links": links,
-        })
+        out.append(
+            {
+                "round": n,
+                "date": entries[0].created_at,
+                "session": first.session,
+                "base": first.base,
+                "head": first.head,
+                "verdict": "ready_deferred" if n in accepted else next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
+                "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
+                "disputed": None if undecided else sum(s == "disputed" for s in status.values()),
+                "withdrawn": None if undecided else sum(s == "withdrawn" for s in status.values()),
+                "fixed": sum(s == "fixed" for s in status.values()),
+                "deferred": None if undecided else [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+                "links": links,
+            }
+        )
     return out
 
 
@@ -117,9 +119,20 @@ def rows_text(rounds: list[dict[str, Any]], number: int, batch: str) -> str:
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
         writer.writerow(HEADER)
-        writer.writerow([r["date"], batch, number, r["round"], r["session"], r["base"], r["head"], *r["counts"].values(),
-                         *("" if v is None else v for v in (r["disputed"], r["withdrawn"], None if r["deferred"] is None else len(r["deferred"]))),
-                         r["verdict"]])
+        writer.writerow(
+            [
+                r["date"],
+                batch,
+                number,
+                r["round"],
+                r["session"],
+                r["base"],
+                r["head"],
+                *r["counts"].values(),
+                *("" if v is None else v for v in (r["disputed"], r["withdrawn"], None if r["deferred"] is None else len(r["deferred"]))),
+                r["verdict"],
+            ]
+        )
         blocks.append("# metrics:round\n" + buf.getvalue())
     text = "\n".join(blocks)
     _, problems = agent_metrics.build([text], ["rows"])  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
@@ -133,8 +146,10 @@ def table_text(rounds: list[dict[str, Any]]) -> str:
     for r in rounds:
         deferred = ", ".join(f"{fid} -> #{r['links'][fid]}" if fid in r["links"] else fid for fid in r["deferred"] or ()) or "none"
         c = r["counts"]
-        lines.append(f"| {r['round']} | {r['base']}..{r['head']} | {c['blocker']} | {c['major']} | {c['minor']} | {c['nit']} | "
-                     f"{r['fixed']} | {deferred} | {r['verdict']} |")
+        lines.append(
+            f"| {r['round']} | {r['base']}..{r['head']} | {c['blocker']} | {c['major']} | {c['minor']} | {c['nit']} | "
+            f"{r['fixed']} | {deferred} | {r['verdict']} |"
+        )
     return "\n".join(lines) + "\n"
 
 

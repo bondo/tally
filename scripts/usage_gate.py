@@ -32,7 +32,6 @@ SECOND_LOOK = timedelta(minutes=10)
 FIVE = "near limit (5-hour"  # also "near limit (5-hour, rateLimitType unknown)"; the forecast one is no sighting
 
 
-
 def parse_now(text: str) -> datetime:
     if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", text, re.ASCII):
         raise ValueError(f"--now is not a UTC time like 2026-12-16T10:00:00Z: {text!r}")
@@ -93,13 +92,13 @@ def decide(info: dict[str, Any], now: datetime, prev: tuple[str, datetime | None
         return {"usage": prev_state, "stage": "-", "action": "stay paused", "edit": {}}  # 7.7.2 step 6
     if was_paused and not (limited or warned):
         out["action"] = "resume (ORCHESTRATION 7.7.4)"
-    elif limited or (was_paused and warned) or (warned and seen(prev_state)
-                                                and prev_at is not None and now - prev_at >= SECOND_LOOK):
+    elif limited or (was_paused and warned) or (warned and seen(prev_state) and prev_at is not None and now - prev_at >= SECOND_LOOK):
         reset = resets_at(info, now)
         remind = reset + timedelta(minutes=5) if reset else now + timedelta(minutes=60)
         state = f"paused until {(reset or remind):%H:%M} UTC"
-        out["action"] = ("re-pause (ORCHESTRATION 7.7.4 step 1)" if was_paused else
-                         "pause, ask the owner whether to wait" if limited and typ == "seven_day" else "pause")
+        out["action"] = (
+            "re-pause (ORCHESTRATION 7.7.4 step 1)" if was_paused else "pause, ask the owner whether to wait" if limited and typ == "seven_day" else "pause"
+        )
         out["reminder"] = stamp(remind)
     elif warned:
         out["action"] = "hold"
