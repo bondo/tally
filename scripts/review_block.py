@@ -95,8 +95,10 @@ def check_text(text):
     if text.lstrip().startswith("ROUND IN PROGRESS"):
         out.append("the comment starts ROUND IN PROGRESS, so the approver skips it: drop that line when the round is finished")
     elif history == []:
-        out.append(f"WORKER-RESULT role {findings.result_fields(text).get('role') or '(none)'!r} is not one of {', '.join(findings.ROUND_ROLES)}, "
-                   "so the approver does not count this round (a `role:` line at the line start, ORCHESTRATION 7.3)")
+        out.append(
+            f"WORKER-RESULT role {findings.result_fields(text).get('role') or '(none)'!r} is not one of {', '.join(findings.ROUND_ROLES)}, "
+            "so the approver does not count this round (a `role:` line at the line start, ORCHESTRATION 7.3)"
+        )
     session = findings.result_lines(text).get("session")
     if session is None:
         out.append("no WORKER-RESULT block with a `session:` line (append it to the findings comment, ORCHESTRATION 7.3)")

@@ -71,20 +71,22 @@ def collect(pr, comments):
         status = {fid: latest[fid]["status"] for fid in own}
         first = next((e for e in entries if findings.is_primary(e, n)), entries[0])
         verdicts = [e.verdict for e in entries]
-        out.append({
-            "round": n,
-            "date": entries[0].created_at,
-            "session": first.session,
-            "base": first.base,
-            "head": first.head,
-            "verdict": next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
-            "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
-            "disputed": sum(s == "disputed" for s in status.values()),
-            "withdrawn": sum(s == "withdrawn" for s in status.values()),
-            "fixed": sum(s == "fixed" for s in status.values()),
-            "deferred": [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],
-            "links": links,
-        })
+        out.append(
+            {
+                "round": n,
+                "date": entries[0].created_at,
+                "session": first.session,
+                "base": first.base,
+                "head": first.head,
+                "verdict": next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
+                "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
+                "disputed": sum(s == "disputed" for s in status.values()),
+                "withdrawn": sum(s == "withdrawn" for s in status.values()),
+                "fixed": sum(s == "fixed" for s in status.values()),
+                "deferred": [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],
+                "links": links,
+            }
+        )
     return out
 
 
@@ -95,8 +97,22 @@ def rows_text(rounds, number, batch):
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
         writer.writerow(HEADER)
-        writer.writerow([r["date"], batch, number, r["round"], r["session"], r["base"], r["head"], *r["counts"].values(),
-                         r["disputed"], r["withdrawn"], len(r["deferred"]), r["verdict"]])
+        writer.writerow(
+            [
+                r["date"],
+                batch,
+                number,
+                r["round"],
+                r["session"],
+                r["base"],
+                r["head"],
+                *r["counts"].values(),
+                r["disputed"],
+                r["withdrawn"],
+                len(r["deferred"]),
+                r["verdict"],
+            ]
+        )
         blocks.append("# metrics:round\n" + buf.getvalue())
     text = "\n".join(blocks)
     _, problems = agent_metrics.build([text], ["rows"])
@@ -110,8 +126,10 @@ def table_text(rounds):
     for r in rounds:
         deferred = ", ".join(f"{fid} -> #{r['links'][fid]}" if fid in r["links"] else fid for fid in r["deferred"]) or "none"
         c = r["counts"]
-        lines.append(f"| {r['round']} | {r['base']}..{r['head']} | {c['blocker']} | {c['major']} | {c['minor']} | {c['nit']} | "
-                     f"{r['fixed']} | {deferred} | {r['verdict']} |")
+        lines.append(
+            f"| {r['round']} | {r['base']}..{r['head']} | {c['blocker']} | {c['major']} | {c['minor']} | {c['nit']} | "
+            f"{r['fixed']} | {deferred} | {r['verdict']} |"
+        )
     return "\n".join(lines) + "\n"
 
 

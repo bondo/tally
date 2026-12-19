@@ -127,9 +127,7 @@ def firebase_problems(root: Path) -> list[str]:
         if not isinstance(entry, dict) or not entry.get("host") or not isinstance(entry.get("port"), int):
             problems.append(f"firebase.json has no emulators.{emulator} entry with a host and a port")
         elif str(entry["port"]) != _constant(helper, constant):
-            problems.append(
-                f"firebase.json emulators.{emulator} port {entry['port']} differs from {constant} {_constant(helper, constant)} in EmulatorRest.kt"
-            )
+            problems.append(f"firebase.json emulators.{emulator} port {entry['port']} differs from {constant} {_constant(helper, constant)} in EmulatorRest.kt")
     if not (_constant(helper, "PROJECT_ID") or "").startswith("demo-tally"):
         problems.append("EmulatorRest.kt PROJECT_ID must be demo-tally (a demo- project never reaches the real Firebase)")
     return problems

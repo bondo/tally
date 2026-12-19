@@ -41,7 +41,7 @@ def parse(argv):
 def page_of(items, query, fields, paginate):
     per = int(fields.get("per_page") or query.get("per_page", ["30"])[0])
     page = int(fields.get("page") or query.get("page", ["1"])[0])
-    return [items] if paginate else items[(page - 1) * per: page * per]
+    return [items] if paginate else items[(page - 1) * per : page * per]
 
 
 def serve(w, method, fields, path, paginate, payload):
@@ -92,8 +92,14 @@ def serve(w, method, fields, path, paginate, payload):
         num = w["next_issue"]
         w["next_issue"] = num + 1
         keep = [x for x in data["labels"] if x not in w.get("labels_dropped", [])]
-        w["issues"][str(num)] = {"number": num, "title": data["title"], "body": data["body"], "state": "open", "author_association": "OWNER",
-                                 "labels": [{"name": x} for x in keep]}
+        w["issues"][str(num)] = {
+            "number": num,
+            "title": data["title"],
+            "body": data["body"],
+            "state": "open",
+            "author_association": "OWNER",
+            "labels": [{"name": x} for x in keep],
+        }
         return {"number": num}
     if method == "PATCH" and rest[0] == "issues":
         w["issues"][rest[1]].update(state=fields.get("state", "open"), state_reason=fields.get("state_reason"))

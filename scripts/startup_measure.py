@@ -191,7 +191,7 @@ def find_node(adb, tag):
 
 
 def find_in(xml, tag):
-    for match in re.finditer(r'<node\b[^>]*>', xml):
+    for match in re.finditer(r"<node\b[^>]*>", xml):
         attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
         rid = attrs.get("resource-id", "")
         bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", attrs.get("bounds", ""))
