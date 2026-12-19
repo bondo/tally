@@ -28,7 +28,7 @@ Open means status `open` (not `fixed`, `withdrawn`, `disputed` with the reviewer
 
 | Finding | Deferral |
 |---|---|
-| `nit` | Allowed once no `blocker` or `major` finding is open on the PR. Usually just left as a nit (optional); defer only if the owner wants it tracked. |
+| `nit` | Allowed once no `blocker` or `major` finding is open on the PR. Usually just accepted as a nit with no issue (ORCHESTRATION §7.2.3 item 1); the decider defers it only when it judges it worth tracking. |
 | `minor` | Allowed once no `blocker` or `major` finding is open on the PR, and the conditions below hold. |
 | `major` | Allowed when the conditions below hold, with no owner OK (owner decision 7325527346); the issue carries the `owner-ok` label. |
 | `blocker` | Never. |
@@ -46,7 +46,7 @@ Deferral never changes severity. A deferred finding keeps its ID and severity.
 review, whatever its body looks like (older issues have no `Source:` line). Only issues that a repo-wide (programme) review filed, such as the
 `Repo review (...)` issues under #65, do not count. At M1 planning the planner sorts every
 `target:M1` issue into: before the first M1 code, during M1, move to M2 or later, or close. `tasks.py followups` counts every follow-up issue today, so
-subtract the repo-wide review issues by hand until a label tells them apart (proposed in PR #262).
+subtract the repo-wide review issues by hand (no label tells them apart).
 
 ## 3. Target milestone
 
