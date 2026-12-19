@@ -61,8 +61,8 @@ def _donut(did, title, slices, x, y):
     if not total:
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{RADIUS}" class="empty"/>')
         out.append(f'<text x="{cx}" y="{cy + 4}" class="muted" text-anchor="middle">no data</text>')
-    elif sum(1 for n in counts if n) == 1:
-        cls = next(c for _, n, c in slices if n)
+    elif 360 in slice_degrees(counts):  # one slice fills the ring, also when another is too small to reach a whole degree
+        cls = next(c for (_, _, c), deg in zip(slices, slice_degrees(counts), strict=True) if deg == 360)
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{RADIUS}" class="{cls}"/>')
     else:
         start = 0

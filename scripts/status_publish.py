@@ -10,7 +10,8 @@ open-task graph status-graph.svg the same way (--graph, or a file of that name n
 status-tests.svg the same way (--tests). Neither has a stamp, so they are compared byte for byte.
 
 Creates the orphan branch when the remote has none; builds a new commit on the remote tip otherwise; makes no
-commit when the SVG is unchanged apart from its generated stamp and the page and the graph are unchanged. Never force-pushes: a rejected push is retried once
+commit when the SVG is unchanged apart from its generated stamp and the page, the graph and the donuts are unchanged.
+Never force-pushes: a rejected push is retried once
 on the fresh tip, then fails. Prints created, updated or unchanged. Exit 2 on any error.
 """
 
@@ -61,7 +62,7 @@ def _attempt(repo, svg, js, remote, branch, md=None, graph=None, tests=None):
         ):
             return "unchanged"
         outcome = "updated"
-    if parent:  # no page or graph this time: keep the one already on the branch rather than delete it
+    if parent:  # no page, graph or donuts this time: keep the one already on the branch rather than delete it
         md = md if md is not None else _old(repo, parent, "status.md")
         graph = graph if graph is not None else _old(repo, parent, "status-graph.svg")
         tests = tests if tests is not None else _old(repo, parent, "status-tests.svg")

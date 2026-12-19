@@ -20,7 +20,7 @@ renders it and pushes it to the `status` branch (task M0.5-27). The README embed
 2. `scripts/status_visual.py render` turns that JSON plus `docs/tasks.toml` into `status.svg`, a tiny `status.json`, the detail page `status.md`, the graph `status-graph.svg` and the coverage donuts `status-tests.svg`.
    It is offline and deterministic. Every title is stripped of control characters, clipped and XML-escaped.
 3. `scripts/status_publish.py` pushes the files to the `status` branch with a plain push (creates the orphan branch
-   if missing, never force-pushes). It makes no commit when the SVG is unchanged apart from the "updated" stamp and the page and the graph are unchanged, so the
+   if missing, never force-pushes). It makes no commit when the SVG is unchanged apart from the "updated" stamp and the page, the graph and the donuts are unchanged, so the
    stamp shows the time of the last change, not of the last check.
 
 Runs: every 30 minutes, on `workflow_dispatch`, on `issues` events and on push to `main`. There is no `pull_request`
