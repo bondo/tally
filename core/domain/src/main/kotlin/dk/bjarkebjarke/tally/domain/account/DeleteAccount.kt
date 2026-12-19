@@ -236,15 +236,18 @@ class DeleteAccount(
 
         /**
          * A tombstone's or a removal's writes as the self-heal's: the owner's cleanup, the unshare of the own lists,
-         * P6's delete, then the clear; none when the reads disagree (a removal between).
+         * the delete of the own invites (#281), P6's delete, then the clear; none when the reads disagree (a removal
+         * between).
          */
         private suspend fun settled(step: SelfHealStep): Boolean {
             val own = step.deleteOwnMemberIn
             val tombstone = step.cleanUpIn
             val shared = step.unshareIn
+            val invites = step.deleteInvitesIn
             if (!step.clear) return true
             return (tombstone == null || write { start.cleanUpDeleted(uid, tombstone) }) &&
                 (shared == null || write { start.unshareOwnLists(uid, shared) }) &&
+                (invites == null || write { start.deleteOwnInvites(uid, invites) }) &&
                 (own == null || write { start.deleteOwnMember(uid, own) }) &&
                 write { start.clear(uid) }
         }

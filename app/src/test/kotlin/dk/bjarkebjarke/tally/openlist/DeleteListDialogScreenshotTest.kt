@@ -44,6 +44,11 @@ class DeleteListDialogScreenshotTest {
     fun danishLightAt200PercentFontScale() =
         capture("DeleteList_da_light_font200.png", dark = false, fontScale = FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("DeleteList_en_dark_font200.png", dark = true, fontScale = FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
