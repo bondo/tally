@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.start
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
@@ -20,7 +21,14 @@ class UpdateRechecks {
     }
 
     /** [gate], read at first and again at each [ask]; a read still running when asked again is replaced. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun rechecked(gate: UpdateGate): UpdateGate =
-        UpdateGate { asks.onStart { emit(Unit) }.flatMapLatest { gate.updateRequired() } }
+    fun rechecked(gate: UpdateGate): UpdateGate = Rechecked(gate)
+
+    /** [gate] read again at each [ask]; kept as a field, so the app's graph test can reach the gate it wraps. */
+    private inner class Rechecked(
+        private val gate: UpdateGate,
+    ) : UpdateGate {
+        @OptIn(ExperimentalCoroutinesApi::class)
+        override fun updateRequired(): Flow<Boolean> =
+            asks.onStart { emit(Unit) }.flatMapLatest { gate.updateRequired() }
+    }
 }
