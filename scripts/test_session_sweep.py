@@ -136,7 +136,7 @@ class ReviewRound1Tests(unittest.TestCase):
 
     def test_r1_04_the_model_note_of_session_row_reaches_the_orchestrator(self):
         archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
-        self.assertRegex(archive, r"`model note: \.\.\.`")
+        self.assertRegex(archive, r"`\| model note: \.\.\.`.{0,120}session-row|model note: \.\.\.` when `session-row` printed one")
         doc = read("docs/ORCHESTRATION.md")
         for start, end in (("### 6.1 ", "### 6.2"), ("### 7.4 ", "### 7.5")):
             with self.subTest(section=start):

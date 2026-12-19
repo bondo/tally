@@ -276,7 +276,7 @@ class StateTests(Case):
         return self.go(["state", "--dir", str(self.dir), "--archived", *ids], fake)
 
     def test_each_archived_session_has_its_row_dropped_through_state_body_and_is_reported(self):
-        self.posted_dir("session_a", "session_b", notes={"session_b": ["served by opus"]})
+        self.posted_dir("session_a", "session_b", notes={"session_b": "served by opus"})
         fake = Fake()
         code, out, err = self.state(fake, "session_a", "session_b")
         self.assertEqual((code, err), (0, ""))
