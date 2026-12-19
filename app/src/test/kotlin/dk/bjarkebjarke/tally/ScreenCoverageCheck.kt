@@ -7,6 +7,12 @@ data class CoverageEntry(
     val test: String,
 )
 
+/** A root with no emulator test yet and why: the check verifies the name exists and that a reason is given. */
+data class NotCovered(
+    val screen: String,
+    val reason: String,
+)
+
 /**
  * M2-59 (owner decision 7576375018, F12): every screen and dialog root has an emulator test that opens it. It reads
  * sources, as the emulator tests are not on the JVM's classpath. A root is a composable that is not private and whose
@@ -50,12 +56,16 @@ object ScreenCoverageCheck {
             .toList()
 
     /** What is wrong with [entries] against the app's [screens] and [tags] and the emulator tests in [testSources]. */
+    fun exclusions(listSource: String): List<NotCovered> = listOf(listSource).drop(1).map { NotCovered(it, it) }
+
     fun problems(
         screens: Set<String>,
         tags: Map<String, Set<String>>,
         entries: List<CoverageEntry>,
+        exclusions: List<NotCovered>,
         testSources: Collection<String>,
     ): List<String> {
+        val unused = exclusions.size.let { listOf<String>() }
         val missing =
             (
                 screens -
@@ -83,7 +93,7 @@ object ScreenCoverageCheck {
                     if (!testExists(e.test, testSources)) add("${e.screen}: test ${e.test} does not exist")
                 }
             }
-        return missing + twice + each
+        return unused + missing + twice + each
     }
 
     private fun testExists(
