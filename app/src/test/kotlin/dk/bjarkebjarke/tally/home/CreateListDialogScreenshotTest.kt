@@ -46,6 +46,11 @@ class CreateListDialogScreenshotTest {
     fun danishLightAt200PercentFontScale() =
         capture("CreateList_da_light_font200.png", dark = false, fontScale = FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("CreateList_en_dark_font200.png", dark = true, fontScale = FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         dark: Boolean,

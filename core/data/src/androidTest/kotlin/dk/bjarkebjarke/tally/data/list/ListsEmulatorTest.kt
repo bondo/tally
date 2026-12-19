@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.cancelAndJoin
@@ -72,7 +73,7 @@ class ListsEmulatorTest {
                 ),
             )
             val before = on.read("lists/$id")
-            assertEquals(1L, before.getLong("schemaVersion"))
+            assertEquals(ListSchema.KNOWN_VERSION.toLong(), before.getLong("schemaVersion"))
 
             assertEquals(ListRename.Renamed, lists.rename(id, " Movies "))
             overview { it.single().name == "Movies" }
