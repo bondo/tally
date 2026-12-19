@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 21/27 (77%) | 6 |
+| M6 | Release | 22/28 (78%) | 6 |
 | MO | Owner backlog | 17/29 (58%) | 12 |
 
 ## M0 Foundation and process
@@ -822,7 +822,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 21/27 done (77%), 6 open.
+**Progress:** 22/28 done (78%), 6 open.
 
 ### Tasks
 
@@ -849,12 +849,13 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.1 | mypy --strict, step 2c&#58; the next six modules, one per-module section each (issue 40; about 130 e… | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.1.1 | mypy --strict, step 2d&#58; the next six modules, one per-module section each (issue 40; about 45 er… | done | M6-05.1.2.2.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2e&#58; the next six modules, one per-module section each (issue 40; about 132 e… | done | M6-05.1.2.2.1.1 | implementer |  |
-| M6-05.1.2.2.1.… | mypy --strict, step 2f&#58; the next six modules, one per-module section each (issue 40; about 167 e… | in progress | M6-05.1.2.2.1.1.1 | implementer | [#1119](https://github.com/bondo/tally/issues/1119) |
+| M6-05.1.2.2.1.… | mypy --strict, step 2f&#58; the next six modules, one per-module section each (issue 40; about 167 e… | done | M6-05.1.2.2.1.1.1 | implementer |  |
+| M6-05.1.2.2.1.… | mypy --strict, step 2g&#58; the next six modules, one per-module section each (issue 40; about 204 e… | ready | M6-05.1.2.2.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -866,7 +867,7 @@ flowchart LR
     n1["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (ready)"]:::ready
     n2["M6-05.1.1.4 ruff format scripts/repo_slug.py toget… (in progress)"]:::progress
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n4["M6-05.1.2.2.1.1.1.1 mypy --strict, step 2f: the next six … (in progress)"]:::progress
+    n4["M6-05.1.2.2.1.1.1.1.1 mypy --strict, step 2g: the next six … (ready)"]:::ready
     n5["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n5
     n1 --> n5
@@ -970,7 +971,7 @@ flowchart LR
 |---|---|---|
 | Class A | 4 | 7 |
 | Class B | 2 | 5 |
-| Class C | 2 | 20 |
+| Class C | 2 | 21 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -1001,5 +1002,7 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1116](https://github.com/bondo/tally/issues/1116): M1-36.1&#58; docs consistency nits (#198, #254, #258, #260, #569, #570, #598)
+- **PR to merge** [#1121](https://github.com/bondo/tally/issues/1121): M6-05.1.1.4&#58; ruff format scripts/repo_slug.py with its REPO_SLUG_SHA256 pin (issue 40)
 - **task** M1-FU: waits on M1-36.1, M1-262, M1-263.1 +2
 - **task** M1-263.2: waits on M1-263.1
