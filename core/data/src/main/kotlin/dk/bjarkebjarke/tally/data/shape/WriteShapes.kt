@@ -124,6 +124,13 @@ internal object WriteShapes {
             WriteShape("member.remove.member", Method.Delete, TARGET, "owner", "member.remove"),
             WriteShape("member.remove.invite", Method.Delete, INVITE, "owner", "member.remove"),
             WriteShape(
+                "member.remove.markerDelete",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                null,
+            ),
+            WriteShape(
                 "household.transfer.household",
                 Method.Update,
                 HOUSEHOLD,
@@ -157,5 +164,13 @@ internal object WriteShapes {
                 "household.cleanup.removed",
             ),
             WriteShape("household.cleanup.member", Method.Delete, TARGET, "owner", "household.cleanup.members"),
+            WriteShape(
+                "household.selfHeal.marker",
+                Method.Delete,
+                "$HOUSEHOLD/removed/{targetUid}",
+                "owner",
+                "household.selfHeal.markers",
+            ),
+            WriteShape("household.selfHeal.member", Method.Delete, MEMBER, "member", null),
         )
 }
