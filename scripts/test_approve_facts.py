@@ -291,6 +291,48 @@ class Rounds(unittest.TestCase):
         good[f"repos/{REPO}/issues/7/comments"] = d[f"repos/{REPO}/issues/7/comments"]
         self.assertIn("open above nit: none", fact(facts(good), "4", "round")[1])
 
+    def state_decision(self, header, d=None):
+        """deferral_world with no PR-side link, and the deferral only in a decision comment on the current state issue (#917)."""
+        d = d or deferral_world(link=False, decision=False)
+        d[f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments"] = [
+            {"id": 9, "author_association": "OWNER", "body": f"{header}\ndefer R1-01 -> #52\n"}]
+        return d
+
+    def test_a_state_issue_decision_for_another_pr_is_not_this_prs_deferral(self):  # #917: #894's `defer R1-01 -> #897` matched #913's R1-01
+        d = self.state_decision("decision: deferrals of #894 in the parsed FOLLOW-UPS section 2 form (restating 7687102660):")
+        d[f"repos/{REPO}/issues/52"] = dict(d[f"repos/{REPO}/issues/52"], body="")  # a follow-up with no Source line: only the header says whose it is
+        fs = facts(d)
+        self.assertFalse([f for f in fs if f[1] == "deferral R1-01"], fs)
+        found = [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}]
+        d[f"repos/{REPO}/issues/7/comments"] = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", found, "changes_requested")]
+        self.assertIn("open above nit: R1-01", fact(facts(d), "4", "round")[1])
+
+    def test_a_state_issue_decision_for_another_pr_with_an_unreadable_follow_up_gives_no_fail(self):
+        d = self.state_decision("decision: deferrals of #894:")
+        del d[f"repos/{REPO}/issues/52"]
+        fs = facts(d)
+        self.assertFalse([f for f in fs if f[1] == "deferral R1-01"], fs)
+
+    def test_a_state_issue_decision_for_this_pr_is_its_deferral(self):
+        for header in ("decision: deferrals of #7:", "decision: deferrals of #7 in the parsed form (restating 7687102660):", "Decision: Deferrals of #7"):
+            with self.subTest(header):
+                d = self.state_decision(header)
+                d[f"repos/{REPO}/issues/52"] = dict(d[f"repos/{REPO}/issues/52"], body="**Source:** PR #7, review round 1")
+                self.assertEqual(fact(facts(d), "4", "deferral R1-01")[0], "PASS")
+
+    def test_a_header_for_a_longer_pr_number_is_not_this_pr(self):
+        d = self.state_decision("decision: deferrals of #70:")
+        self.assertFalse([f for f in facts(d) if f[1] == "deferral R1-01"])
+
+    def test_one_comment_with_two_headers_scopes_each_group(self):
+        d = deferral_world(link=False, decision=False)
+        d[f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments"] = [
+            {"id": 9, "author_association": "OWNER",
+             "body": "decision: deferrals of #894:\ndefer R1-01 -> #897\n\ndecision: deferrals of #7:\ndefer R1-01 -> #52\n"}]
+        fs = facts(d)
+        self.assertEqual(fact(fs, "4", "deferral R1-01")[0], "PASS")
+        self.assertIn("-> #52", fact(fs, "4", "deferral R1-01")[1])
+
     def test_deferral_without_decision_comment_issue_link_or_label(self):
         self.assertEqual(fact(facts(deferral_world(decision=False)), "4", "deferral R1-01"), ("FAIL", "no `decision` comment names it"))
         self.assertEqual(next(f[2] for f in facts(deferral_world(link=False, decision=False)) if f[1] == "deferral R1-01"), "FAIL")
