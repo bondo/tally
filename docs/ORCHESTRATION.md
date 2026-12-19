@@ -156,7 +156,7 @@ The body is the **current** state and is rewritten in place. It has three parts,
 `json` block** that holds the state. The block is the source: edit it, then run `scripts/state_body.py render` (regenerates the summary,
 canonical block) and `scripts/state_body.py validate` (every problem, exit 1) before writing the body (owner decision 7076085601 item 2).
 `scripts/state_body.py apply --issue N EDIT` does fetch, edit, render, validate and one PATCH in a single command (it refuses an invalid result, an empty fetch and a body that changed since the fetch; `--dry-run` shows the diff; M1-158).
-Never edit the summary by hand. History goes to comments or onto the PR concerned, not into the body. Keep the body well under 15000 bytes (§3.5).
+Never edit the summary by hand. History goes to comments or onto the PR concerned, not into the body. Keep the body well under 25000 bytes (§3.5).
 
 ### 3.1 Required fields
 
@@ -212,7 +212,7 @@ Only `merge_ready.py --approval` follows the pointer: until the pointer PR (§3.
 
 ### 3.5 Rotation (owner decision 7076313976, amending item 3 of 7076085601)
 
-Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 15000 bytes or more, or the issue has 500 or
+Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 25000 bytes or more (7862088239), or the issue has 500 or
 more comments; N comes from `gh api repos/{owner}/{repo}/issues/<current state issue> --jq .comments`), or at the end of a milestone. The
 orchestrator runs `validate --comments N` on every wake that writes the body. Rotation happens **only at a handover boundary** (§5.4): the
 outgoing orchestrator does not open the new issue, its successor does, after the release.
@@ -509,7 +509,7 @@ and stops. A session that finds a lower-id claim than its own does the same.
 ### 5.4 Rotating the state issue (owner decision 7076313976)
 
 A rotation is a handover (§5.1, §5.2) with extra steps, so that approvals, vetoes and the lock stay readable throughout. It is due when
-`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 15000 bytes or more, or 500 or more comments) or at milestone end (§3.5).
+`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 25000 bytes or more, or 500 or more comments) or at milestone end (§3.5).
 Never rotate mid-batch or without a handover.
 
 1. **Outgoing** (during §5.1): run `validate --comments N` on the final body and name the rotation in the `handover` comment (the old issue number, why).

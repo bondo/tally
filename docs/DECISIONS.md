@@ -63,7 +63,7 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   the owner-started successor acks. (7258587099 item 2, 7388825967 item 4, 7488582104 item 2, 7829945878 item 4, 7292827906.)
 * **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued, and its pointer PR goes
   over the cap (PC4) and through the approver. (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.) The comment limit is 500, raised from 250
-  (7800520301 on #1012).
+  (7800520301 on #1012). The body limit is 25000 UTF-8 bytes, raised from 15000 (7862088239 on #1088): the body is mostly live session and branch rows, which a rotation carries over.
 * **HO4 No compaction.** Orchestrators hand over instead of compacting and do not rely on autocompaction, until the
   platform lets us set the compaction point. (7403086226, 7403034555.)
 

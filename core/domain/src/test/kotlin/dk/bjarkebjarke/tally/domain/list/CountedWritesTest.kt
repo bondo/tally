@@ -26,13 +26,24 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
 // trace: M2-06
+// trace: M2-79.1
 
 private val anyChange: Arb<ItemChange> =
     Arb.choice(
         Arb.boolean().map { SetHave("i", it) },
         Arb.constant(Edit("i")),
+        Arb.constant(Edit("i", setOf(ItemField.Name))),
         Arb.constant(Delete("i")),
         Arb.boolean().map { Create("i", it) },
+    )
+
+/** This client's [changes] after a change, as [ChangeRecord.after] gives them. */
+private fun laterOf(changes: List<ItemChange>) =
+    LaterChanges(
+        changes.lastOrNull(),
+        changes.any { it is SetHave },
+        changes.filterIsInstance<Edit>().flatMap { it.fields }.toSet(),
+        changes.any { it is Delete },
     )
 
 class CountedWritesTest :
@@ -72,8 +83,9 @@ class CountedWritesTest :
                 anyChange.orNull(),
             ) { change, delta, have, count, later ->
                 val batch = ItemBatch(change, ItemWrite.Update, 0, delta)
-                CountedWrites.classify(batch, ServerView.Unreadable, later) shouldBe AccessLost
-                CountedWrites.classify(batch, ServerView.Readable(count, have), later) shouldNotBe AccessLost
+                CountedWrites.classify(batch, ServerView.Unreadable, LaterChanges.of(later)) shouldBe AccessLost
+                CountedWrites.classify(batch, ServerView.Readable(count, have), LaterChanges.of(later)) shouldNotBe
+                    AccessLost
             }
         }
 
@@ -81,8 +93,10 @@ class CountedWritesTest :
         // planned before another phone's tick or untick. Rejected: the counts do not explain it (resent once, then
         // dropped). Superseded: this phone changed the item again since, so only ListFull is still shown; a create only
         // by a later delete, as a later tick or edit needs it (a refused Undo, L5, stays Rejected and is resent).
+        // M2-79.1: a Rejected tick only by a later tick or delete, a Rejected edit only by a later delete or edits of
+        // all its fields; else it is resent and, denied again, told of (V4).
         test("a denial on a readable list, by the batch's view and the server's item and count") {
-            checkAll(Arb.boolean(), anyChange.orNull()) { h, later ->
+            checkAll(Arb.boolean(), Arb.list(anyChange, 0..3)) { h, laters ->
                 val cases =
                     listOf(
                         Triple(SetHave("i", h) to !h, ServerView.Readable(5, h), Benign),
@@ -100,13 +114,47 @@ class CountedWritesTest :
                     )
                 for ((planned, view, kind) in cases) {
                     val batch = CountedWrites.batch(planned.first, planned.second)!!
-                    val superseded = later != null && (planned.first !is Create || later is Delete)
-                    withClue("$batch on $view, later: $later") {
-                        CountedWrites.classify(batch, view, later) shouldBe
+                    val change = planned.first
+                    val restated =
+                        laters.any { it is Delete } ||
+                            when (change) {
+                                is SetHave -> {
+                                    laters.any { it is SetHave }
+                                }
+
+                                is Edit -> {
+                                    laters.filterIsInstance<Edit>().flatMap { it.fields }.containsAll(
+                                        change.fields,
+                                    )
+                                }
+
+                                else -> {
+                                    true
+                                }
+                            }
+                    val superseded =
+                        when {
+                            laters.isEmpty() -> false
+                            change is Create -> laters.last() is Delete
+                            else -> kind != Rejected || restated
+                        }
+                    withClue("$batch on $view, later: $laters") {
+                        CountedWrites.classify(batch, view, laterOf(laters)) shouldBe
                             if (superseded && kind != ListFull) Superseded else kind
                     }
                 }
             }
+        }
+
+        // M2-79.1: a Rejected edit is resent less the fields this client edited again since; anything else as it is.
+        test("a Rejected change is resent less what was changed again since") {
+            checkAll(anyChange, Arb.list(anyChange, 0..3)) { change, laters ->
+                val later = laterOf(laters)
+                CountedWrites.unrestated(change, later) shouldBe
+                    if (change is Edit) change.copy(fields = change.fields - later.fields) else change
+            }
+            CountedWrites.unrestated(Edit("i"), laterOf(listOf(Edit("i", setOf(ItemField.Name))))) shouldBe
+                Edit("i", setOf(ItemField.ReleaseYear, ItemField.ReReleaseYear))
         }
 
         // trace: M2-20.4
