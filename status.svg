@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2578" viewBox="0 0 880 2578" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 319/327; M2 Inventory lists 152/180; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 19/26; MO Owner backlog 17/29), 12 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2578" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2644" viewBox="0 0 880 2644" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 319/327; M2 Inventory lists 153/181; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 19/26; MO Owner backlog 17/29), 15 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2644" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-19 09:08 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-19 10:00 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 132. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -64,12 +64,12 @@
 <text x="262" y="592" class="fg">M1-FU batch: orchestration script paging and approval facts (#858, #917, #948,…</text>
 <rect x="24" y="616" width="832" height="470" rx="6" class="card"/>
 <text x="40" y="640" class="fg h">M2 Inventory lists</text>
-<text x="840" y="640" class="fg" text-anchor="end">84%  152/180</text>
+<text x="840" y="640" class="fg" text-anchor="end">84%  153/181</text>
 <text x="40" y="658" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="670" width="640" height="8" rx="3" class="track"/>
 <rect x="40" y="670" width="540" height="8" rx="3" class="bar"/>
 <polyline points="40,698 43,701 48,694" class="tick mk-done"/>
-<text x="60" y="702" class="ok">152 done</text>
+<text x="60" y="702" class="ok">153 done</text>
 <polygon points="39,718 44,713 49,718 44,723" class="bad mk-owner"/>
 <text x="60" y="722" class="bad">owner to-do</text>
 <text x="180" y="722" class="fg h">M2-O2</text>
@@ -267,9 +267,9 @@
 <text x="24" y="2242" class="fg h">#935</text>
 <text x="80" y="2242" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
 <text x="856" y="2242" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2264" class="muted">+4 more</text>
+<text x="24" y="2264" class="muted">+7 more</text>
 <text x="24" y="2298" class="fg h">BLOCKERS</text>
-<text x="856" y="2298" class="muted s" text-anchor="end">11 open</text>
+<text x="856" y="2298" class="muted s" text-anchor="end">14 open</text>
 <line x1="24" y1="2306" x2="856" y2="2306" class="rule"/>
 <text x="24" y="2330" class="bad">owner to-do</text>
 <text x="120" y="2330" class="fg h">#688</text>
@@ -304,12 +304,21 @@
 <text x="190" y="2484" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
 <text x="856" y="2484" class="muted" text-anchor="end">6d</text>
 <text x="24" y="2506" class="info">PR to merge</text>
-<text x="120" y="2506" class="fg h">#1098</text>
-<text x="190" y="2506" class="fg">M1-40.3: process text: implementer handoff at 30 percent…</text>
+<text x="120" y="2506" class="fg h">#1056</text>
+<text x="190" y="2506" class="fg">M2-79.1: a queued write the live rules reject is resent o…</text>
 <text x="24" y="2528" class="info">PR to merge</text>
-<text x="120" y="2528" class="fg h">#1112</text>
-<text x="190" y="2528" class="fg">M1-266: state body rotation limit 15000 -&gt; 25000 bytes</text>
-<text x="24" y="2550" class="warn">task</text>
-<text x="120" y="2550" class="fg h">M1-FU</text>
-<text x="190" y="2550" class="fg">waits on M1-143.1, M1-22.6, M1-36.1 +2</text>
+<text x="120" y="2528" class="fg h">#1098</text>
+<text x="190" y="2528" class="fg">M1-40.3: process text: implementer handoff at 30 percent…</text>
+<text x="24" y="2550" class="info">PR to merge</text>
+<text x="120" y="2550" class="fg h">#1108</text>
+<text x="190" y="2550" class="fg">M1-264: state_body intent verbs (claim, spawned, archive…</text>
+<text x="24" y="2572" class="info">PR to merge</text>
+<text x="120" y="2572" class="fg h">#1112</text>
+<text x="190" y="2572" class="fg">M1-266: state body rotation limit 15000 -&gt; 25000 bytes</text>
+<text x="24" y="2594" class="info">PR to merge</text>
+<text x="120" y="2594" class="fg h">#1114</text>
+<text x="190" y="2594" class="fg">M6-05.1.2.2.1.1.1: mypy --strict, step 2e (six modules),…</text>
+<text x="24" y="2616" class="warn">task</text>
+<text x="120" y="2616" class="fg h">M1-FU</text>
+<text x="190" y="2616" class="fg">waits on M1-143.1, M1-22.6, M1-36.1 +2</text>
 </svg>
