@@ -8,8 +8,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 326/333 (97%) | 7 |
-| M2 | Inventory lists | 158/183 (86%) | 25 |
+| M1 | Accounts and households | 327/333 (98%) | 6 |
+| M2 | Inventory lists | 159/187 (85%) | 28 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 326/333 done (97%), 7 open.
+**Progress:** 327/333 done (98%), 6 open.
 
 ### Tasks
 
@@ -161,7 +161,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-142 | Email UI part 2b&#58; reset-password screen 28 UI and flow wiring | done | M1-135 | implementer |  |
 | M1-136 | Email UI part 3a&#58; create-account view model (AUTH-05) and the ProfileRepository interface | done | M1-134, M1-139 | implementer | [#452](https://github.com/bondo/tally/issues/452) |
 | M1-143 | Email UI part 3b&#58; create-account screen 26 (UI, strings, wiring) | done | M1-136 | implementer | [#459](https://github.com/bondo/tally/issues/459) |
-| M1-143.1 | M1-FU batch&#58; screenshot goldens&#58; create-account and household screens (#461, #551) | in progress | none | implementer | [#1104](https://github.com/bondo/tally/issues/1104) |
+| M1-143.1 | M1-FU batch&#58; screenshot goldens&#58; create-account and household screens (#461, #551) | done | none | implementer |  |
 | M1-17 | Email UI part 4 (AUTH-05..08, AUTH-10)&#58; check your email (screen 27) replacing the VerifyEmail p… | done | M1-15, M1-121, M1-16, M1-62, M1-134, M1-139, M1-135, M1-142, M1-136, M1-143 | implementer |  |
 | M1-24 | LocaleConfig&#58; generateLocaleConfig and resources.properties (LANG-02) | done | M1-29 | implementer | [#287](https://github.com/bondo/tally/issues/287) |
 | M1-18 | Household data 1&#58; create household, create invite (emulator) | done | M1-54, M1-88, M1-60, M1-62, M1-02, M1-83 | implementer | [#395](https://github.com/bondo/tally/issues/395) |
@@ -459,17 +459,15 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-143.1 M1-FU batch: screenshot goldens: creat… (in progress)"]:::progress
-    n1["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (in progress)"]:::progress
-    n2["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
-    n3["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n4["M1-262 Tooling: session_sweep.py plan and pos… (in progress)"]:::progress
-    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n6["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
-    n0 --> n2
-    n1 --> n2
-    n4 --> n2
-    n6 --> n2
+    n0["M1-36.1 M1-FU batch: docs consistency nits (#35;1… (in progress)"]:::progress
+    n1["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
+    n2["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n3["M1-262 Tooling: session_sweep.py plan and pos… (in progress)"]:::progress
+    n4["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n5["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
+    n0 --> n1
+    n3 --> n1
+    n5 --> n1
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -482,7 +480,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 158/183 done (86%), 25 open.
+**Progress:** 159/187 done (85%), 28 open.
 
 ### Tasks
 
@@ -622,7 +620,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | in progress | M2-20.2, M2-33 | implementer | [#1053](https://github.com/bondo/tally/issues/1053) |
 | M2-79.1 | Data&#58; a queued write the live rules reject is resent once, dropped and told of; the emulator test… | done | M2-20.2, M2-33 | implementer |  |
 | M2-79.2 | App&#58; the open list tells of dropped changes in one plural message and the update gate reads config… | ready | M2-79.1 | implementer |  |
-| M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | ready | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
+| M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
+| M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
+| M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | ready | M2-80.1 | implementer |  |
+| M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | blocked | M2-80.2 | implementer |  |
+| M2-80.4 | Read-only lists, step 5&#58; emulator test for the item writes, and closing M2-80 | blocked | M2-80.3 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
@@ -636,7 +638,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-78, M2-79, M2-79.1, M2-79.2, M2-80, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.5, M2-38, M2-39, M2-100, M2-90, M2-101, M2-91, M2-81, M2-102, M2-92, M2-82, M2-103, M2-93, M2-93.1, M2-83, M2-104, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-105, M2-86, M2-96, M2-96.2, M2-97, M2-87, M2-88, M2-98, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-78, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.5, M2-38, M2-39, M2-100, M2-90, M2-101, M2-91, M2-81, M2-102, M2-92, M2-82, M2-103, M2-93, M2-93.1, M2-83, M2-104, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-105, M2-86, M2-96, M2-96.2, M2-97, M2-87, M2-88, M2-98, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
 | M2-100 | Fix the flaky CreateAccountSurvivalTest StaleObjectException in returnThroughRecents (#1052) | done | M2-64 | implementer |  |
 | M2-90 | LIST-01.5 in the stories&#58; a tap on a list opens it, and Back returns to the Lists screen (bug #945)… | done | none | implementer |  |
 | M2-101 | Bug #1051&#58; a second household invite shows invite failed although the invite was written | done | M2-15, M2-56 | implementer |  |
@@ -694,15 +696,18 @@ flowchart LR
     n13["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
     n14["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
     n15["M2-79.2 App: the open list tells of dropped cha… (ready)"]:::ready
-    n16["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
-    n17["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n18["M2-49.4 TOTP enrol and turn-off view models (… (ready)"]:::ready
-    n19["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n20["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n21["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n22["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n23["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n16["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
+    n17["M2-80.2 Read-only lists, step 3: item write r… (ready)"]:::ready
+    n18["M2-80.3 Read-only lists, step 4: open-list and … (blocked)"]:::blocked
+    n19["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
+    n20["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n21["M2-49.4 TOTP enrol and turn-off view models (… (ready)"]:::ready
+    n22["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n23["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n24["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n25["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n26["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n27["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n7 --> n1
     n7 --> n2
     n7 --> n4
@@ -720,49 +725,57 @@ flowchart LR
     n7 --> n11
     n1 --> n11
     n12 --> n13
-    n18 --> n17
-    n19 --> n17
-    n20 --> n17
+    n17 --> n16
+    n18 --> n16
+    n19 --> n16
+    n17 --> n18
     n18 --> n19
-    n19 --> n20
-    n17 --> n21
-    n2 --> n22
+    n21 --> n20
+    n22 --> n20
+    n23 --> n20
     n21 --> n22
-    n6 --> n22
-    n7 --> n22
-    n8 --> n22
-    n9 --> n22
-    n10 --> n22
-    n11 --> n22
-    n17 --> n22
-    n3 --> n22
-    n4 --> n22
-    n5 --> n22
-    n12 --> n22
-    n13 --> n22
-    n14 --> n22
-    n16 --> n22
-    n2 --> n23
-    n3 --> n23
-    n4 --> n23
-    n5 --> n23
-    n6 --> n23
-    n7 --> n23
-    n8 --> n23
-    n9 --> n23
-    n10 --> n23
-    n11 --> n23
-    n12 --> n23
-    n13 --> n23
-    n14 --> n23
-    n15 --> n23
-    n16 --> n23
-    n17 --> n23
-    n18 --> n23
-    n19 --> n23
-    n21 --> n23
     n22 --> n23
-    n24 --> n23
+    n20 --> n24
+    n2 --> n25
+    n24 --> n25
+    n6 --> n25
+    n7 --> n25
+    n8 --> n25
+    n9 --> n25
+    n10 --> n25
+    n11 --> n25
+    n20 --> n25
+    n3 --> n25
+    n4 --> n25
+    n5 --> n25
+    n12 --> n25
+    n13 --> n25
+    n14 --> n25
+    n16 --> n25
+    n2 --> n26
+    n3 --> n26
+    n4 --> n26
+    n5 --> n26
+    n6 --> n26
+    n7 --> n26
+    n8 --> n26
+    n9 --> n26
+    n10 --> n26
+    n11 --> n26
+    n12 --> n26
+    n13 --> n26
+    n14 --> n26
+    n15 --> n26
+    n16 --> n26
+    n17 --> n26
+    n18 --> n26
+    n19 --> n26
+    n20 --> n26
+    n21 --> n26
+    n22 --> n26
+    n24 --> n26
+    n25 --> n26
+    n27 --> n26
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -946,15 +959,15 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 55 | 1 | 15 | Inventory lists |
+| M2 | 56 | 1 | 15 | Inventory lists |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 3 | 7 |
+| Class A | 4 | 7 |
 | Class B | 2 | 5 |
-| Class C | 2 | 15 |
+| Class C | 2 | 16 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -986,9 +999,7 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1102](https://github.com/bondo/tally/issues/1102): M1-263&#58; pr_next.py, the NEXT step of an open PR
-- **PR to merge** [#1104](https://github.com/bondo/tally/issues/1104): M1-143.1&#58; screenshot goldens for create-account and household screens
 - **PR to merge** [#1110](https://github.com/bondo/tally/issues/1110): M1-265&#58; spawn_msg recheck and fixround messages and a reviewer --profile
-- **PR to merge** [#1115](https://github.com/bondo/tally/issues/1115): M2-80.1&#58; lists refuse writes when the schemaVersion is newer
 - **PR to merge** [#1122](https://github.com/bondo/tally/issues/1122): M2-43.2&#58; netem on the runner's loopback as the third P-RTT delay
 - **PR to merge** [#1123](https://github.com/bondo/tally/issues/1123): M6-05.1.2.2.3&#58; mypy --strict for test_pit_task.py
-- **task** M1-FU: waits on M1-143.1, M1-36.1, M1-262 +1
+- **task** M1-FU: waits on M1-36.1, M1-262, M1-253.1
