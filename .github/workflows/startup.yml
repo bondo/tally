@@ -1,10 +1,8 @@
 name: Startup measurement
 
-# M2-44 (#713, docs/milestones/M2.md section 6). Measures the cold start of the benchmark build (M2-42) on a GitHub runner emulator with
-# scripts/startup_measure.py (M2-43 and parts) and uploads the figures. Not a required check and not part of ci.yml, so ci.yml's frozen
-# jobs stay as they are. On a pull request the merge base and the head are built and measured alternately on one emulator, so a fix gets
-# its before and after from one run. No secrets, a read-only token, no PR comment: the figures are the job summary and the artifact.
-# scripts/check_startup_workflow.py freezes this file.
+# M2-44 (#713, docs/milestones/M2.md section 6): the cold start of the benchmark build (M2-42) on a runner emulator, measured by
+# scripts/startup_measure.py. On a pull request the merge base and the head alternate on one emulator. Not a required check; no secrets,
+# a read-only token and no PR comment: the figures are the job summary and the artifact. scripts/check_startup_workflow.py freezes this file.
 on:
   workflow_dispatch:
   push:

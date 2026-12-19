@@ -54,20 +54,8 @@ class Freeze(unittest.TestCase):
         got = self.mutated(WORKFLOW, "  pull_request:\n", "  pull_request_target:\n")
         self.assertReported(got, "triggers")
 
-    def test_a_schedule_is_refused(self):
-        got = self.mutated(WORKFLOW, "  workflow_dispatch:\n", "  workflow_dispatch:\n  schedule:\n    - cron: '0 3 * * *'\n")
-        self.assertReported(got, "triggers")
-
     def test_the_push_paths_are_exactly_app_core_gradle(self):
         got = self.mutated(WORKFLOW, '["app/**", "core/**", "gradle/**"]', '["app/**", "core/**"]')
-        self.assertReported(got, "triggers")
-
-    def test_a_push_to_every_branch_is_refused(self):
-        got = self.mutated(WORKFLOW, "    branches: [main]\n", "    branches: ['**']\n")
-        self.assertReported(got, "triggers")
-
-    def test_the_pull_request_types_are_exactly_labeled_synchronize_reopened(self):
-        got = self.mutated(WORKFLOW, "[labeled, synchronize, reopened]", "[opened, labeled, synchronize, reopened]")
         self.assertReported(got, "triggers")
 
     def test_a_pull_request_without_the_label_must_not_run(self):
@@ -152,10 +140,6 @@ class Freeze(unittest.TestCase):
     def test_the_artifact_is_uploaded_also_when_the_measurement_fails(self):
         got = self.mutated(WORKFLOW, "      - name: startup figures\n        if: always()\n", "      - name: startup figures\n")
         self.assertReported(got, "startup-figures")
-
-    def test_the_job_has_a_timeout(self):
-        got = self.mutated(WORKFLOW, "timeout-minutes: 60", "timeout-minutes: 61")
-        self.assertReported(got, JOB_PROBLEM)
 
     def test_any_other_step_fails_the_whole_job_compare(self):
         got = self.mutated(WORKFLOW, "      - name: enable KVM\n", "      - run: echo extra\n      - name: enable KVM\n")

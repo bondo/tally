@@ -1,15 +1,11 @@
 """M2-44 (#713, docs/milestones/M2.md section 6): freezes .github/workflows/startup.yml, the cold-start measurement on a runner emulator.
 
-Fails closed. The workflow is not a required check and holds no secret: `contents: read` at the workflow and no override on the job, no
-`secrets` or token anywhere, one job. It runs on workflow_dispatch, on a push to main that touches app/, core/ or gradle/ and on a pull
-request only while it carries the label measure:startup (a pull request without it, or another label added to a labelled one, starts
-no run). The emulator, the pinned actions, the KVM step and the `firebase emulators:exec --only auth,firestore --project demo-tally`
-wrapper are the `ui` job's in ci.yml (M2.md S2): the frozen job takes those steps from ci.yml, so a Dependabot bump moves both. The
-head and, on a pull request, the merge base are built with M2-42's port properties set to the proxy ports the script listens on
-(M2-43.5), both ports the suite's own are never; the script measures sets P, O and P-RTT with `--tc 'sudo -n tc'` (netem needs root);
-the figures go to the job summary and to the artifact startup-figures (kept 30 days, uploaded also when the measurement fails).
-The whole parsed job is compared with the frozen mapping, so any other key, step, flag or `if` fails.
-verify.sh and the CI `tasks` job run this check and its tests.
+Fails closed: `contents: read` and no override, no secret or token, one job, not a required check. Triggers: workflow_dispatch, a push to
+main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator, the pinned actions,
+the KVM step and the emulators:exec wrapper are the ui job's in ci.yml (M2.md S2; the frozen job takes them from ci.yml, so a bump moves
+both). The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and
+P-RTT with `--tc 'sudo -n tc'`; the figures go to the job summary and the artifact startup-figures (30 days, also when the run fails).
+The whole parsed job is compared with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
 Run: python3 -I scripts/check_startup_workflow.py  (exit 1 and one line per problem).
 """
 
