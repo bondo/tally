@@ -1221,7 +1221,7 @@ class FakeApi:
     """The `follow` api: pages(path) -> the files of a PR, get(path) -> a compare; a value that is an Exception is raised."""
 
     def __init__(self, files=(DOCS,), compare=None):
-        self.files, self.compare = list(files), compare
+        self.files, self.compare = (files if isinstance(files, Exception) else list(files)), compare
 
     def pages(self, path, key=None):
         if isinstance(self.files, Exception):
@@ -1358,7 +1358,8 @@ class PrNextSectionTests(unittest.TestCase):
         text = findings_text(findings=[finding("R1-01", "minor", "deferred")])
         self.assertTrue(self.one([text], api=FakeApi()).startswith("accept:"))
         row = f"2026-11-23,M1-1,12,1,session_rev,aaaaaaa,{HEAD12[:7]},0,0,1,0,0,0,1,ready_deferred"
-        accepted = f"accepted: all findings above nit deferred (#52)\n\n```\n# metrics:round\ndate,batch,pr,round,reviewer_session,base_sha,head_sha\n{row}\n```\n"
+        header = "date,batch,pr,round,reviewer_session,base_sha,head_sha"
+        accepted = f"accepted: all findings above nit deferred (#52)\n\n```\n# metrics:round\n{header}\n{row}\n```\n"
         self.assertEqual(self.one([text, accepted], api=FakeApi()), f"merge: python3 -I scripts/merge_ready.py --wait 12 {HEAD12} general")
         self.assertTrue(self.one([text, accepted.replace(HEAD12[:7], "2222222")], api=FakeApi()).startswith("accept:"))
 

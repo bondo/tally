@@ -5842,7 +5842,7 @@ notes = "Owner decision 7861921972 on #1088, item M1-263 (over the cap, PC4; too
 id = "M1-263.1"
 title = "Tooling: orch_wake.py prints a `## PR next` section, one NEXT line per open PR from pr_next.py (M1-263)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -5859,6 +5859,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M1-263", "M1-263.1"]
 notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. A finished, tested first version is on branch m1/pr-next-263-refusal (never a PR; its commits 8d09407 and f0e0967 are the first two of PR #1102, so start from the code of M1-263 on main and take only the refusal parts: `REASON_RE`, `REASONS`, `refusal_steps` and the `refusal` mode of `main`, with RefusalTests): `refusal_steps(stderr, facts)` and `pr_next.py refusal FACTS.json STDERR|-` map the reasons of a refused merge_ready.py call to NEXT lines: behind or the main-merge race (scripts/update-branch.sh when no writer holds the branch, else the holder merges main, MG4), conflicts (the holder, never update-branch), pending or missing checks (repeat with --wait), a red check (ci-red-check, MG6), an earlier PR of the batch, a batch-approval problem (a fresh approver), an owner-only path (the normal next step), a moved head (rerun orch_wake.py; the approval stands only for update-branch merges of main, else a fresh approver; re-note golden-update after the re-check, MG7); an unknown reason or one of another PR is `NEXT: read the refusal`. Rebase that work onto main with its tests first, add the orchestrator card step 11 line and a facts option reading the wake digest's directory (`--digest DIR --pr N`, M1-263.1), and keep it under 500 counted lines. It depends on M1-263.1 for the digest option"
+
+[[task]]
+id = "M1-263.3"
+title = "Tooling: orch_wake.py `## PR next` reads the batch round of a multi-batch PR (batch_round, M1-263.1)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263.1"]
+notes = "Follow-up found in M1-263.1: no PR comment names the start of a new batch, so batch_round stays null and pr_next.py caps a multi-batch PR per PR (an early escalation reviewer, never a missed one). Pick a marker with the owner (an `accepted:` comment, a `batch:` line in the round comment or the branch row), then fill batch_round from it. Tooling env; tests first"
 
 [[task]]
 id = "M2-103"

@@ -4,7 +4,9 @@
 Prints one digest of what ORCHESTRATION.md 4.3 (ready query), 7.6 item 1 (inbox) and 7.6 item 2 (accident check) read: the state
 body check (state_body.py validate), the ready, review and drift lists (tasks.py), the collaborator inbox with `Next since:`
 (collab_inbox.py), per open PR its draft or ready state, head SHA, check-run conclusions and mergeable state, and the light
-accident check (a) to (e) (accident_check.py). It calls those scripts and copies none of their logic. It only reports: no
+accident check (a) to (e) (accident_check.py), and a `## PR next` section: one `#N NEXT: <step>` line per open PR from pr_next.py
+(M1-263.1; files and the reviewed..head compare come from the `follow` api: unknown offline, so a ready PR is
+then a full reviewer). It calls those scripts and copies none of their logic. It only reports: no
 revert, no label or branch change. An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
 
 Usage:
@@ -57,6 +59,7 @@ import accident_check  # noqa: E402  # justified: must follow the sys.path inser
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -391,8 +394,23 @@ def _issue_number(c):
     return int(tail) if tail.isdigit() else None
 
 
+ESCALATION_RULING_RE = re.compile(r"^[ \t]*`?(?:ruling|decision)`?[ \t]*:[ \t]*`?(fix|split|owner)\b", re.I | re.M)
+DISPUTE_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?`?dispute[ds]?[ \t]+`?([RSD][1-9][0-9]*-[0-9]+)`?[ \t]*[:\u2014\u2013-][ \t]*\S", re.I | re.M)
+ACCEPTED_ROW_RE = re.compile(r"^(?:[^,\n]*,){6}([0-9a-f]{7,40}),", re.M)  # the head_sha column of a `# metrics:round` row
+
+
 def results_line(pr, comments):
-    """The M1-234 line of one open PR from its owner comments since the cursor (oldest first), or None when none says anything.
+    return results_parts(pr, comments)[0]
+
+
+def results_parts(pr, comments):
+    """(line, facts) of one open PR: the M1-234 line of its owner comments since the cursor (oldest first), None when none says anything,
+    and the comment-side facts pr_next.py reads (M1-263.1: round, verdicts, above_nit without deferred findings, progress, unparsed, reviewed,
+    goldens, needs_owner, escalation, accepted, disputed; batch_round stays null, so the cap counts per PR). The three that have no
+    findings JSON: `escalation` is the comment of a WORKER-RESULT `role: escalation-reviewer` (its `ruling: fix|split|owner` line, `?` when
+    none; round = the highest findings round before it), `disputed` the open findings above nit named by an author line
+    `disputed R2-01: <reason>` in a comment after the reviewed round, `accepted` the head_sha of the `# metrics:round` row of an `accepted:`
+    comment.
     Every WORKER-RESULT (the newest per session), every finished findings comment of the highest round (counts summed, ids above nit
     from all, each verdict: a primary and a second reviewer post their own comment for one round, R1-01), a ROUND IN PROGRESS flag
     while any comment still starts with it (it is edited in place when finished), whether the head moved past any reviewed range, and
@@ -400,13 +418,19 @@ def results_line(pr, comments):
     import findings  # noqa: PLC0415  # justified: findings.py imports this module, so the import cannot be at the top
 
     results, rounds, kinds, progress, unparsed = {}, [], {}, [], []
+    esc, accepted = None, None  # (comment id, ruling), the head an `accepted:` comment names
     for c in comments:
         body, cid = c["body"], c.get("id", "?")
+        marker = body.partition("# metrics:round")[2] if re.match(r"\s*`?accepted:", body) else ""
+        accepted = (ACCEPTED_ROW_RE.findall(marker) or [accepted])[-1]
         if body.lstrip().startswith("ROUND IN PROGRESS"):
             progress.append(cid)
             continue
         if findings.RESULT_HEADER_RE.search(body):
             fields = findings.result_fields(body)
+            if fields.get("role") == "escalation-reviewer":
+                ruling = ESCALATION_RULING_RE.search(body)
+                esc = (cid, ruling.group(1).lower() if ruling else "?")
             if fields.get("status"):
                 results[(fields.get("role", "?"), fields.get("session", "?"))] = fields  # a later one of the same session replaces it
             else:
@@ -422,8 +446,11 @@ def results_line(pr, comments):
                 ids = [f["id"][0] for f in r.findings]
                 role = findings.result_fields(body).get("role", "")
                 kinds[r.cid] = ids[0] if ids else "S" if "second" in role else "R" if "reviewer" in role else "?"
+    owners = [r["needs_owner"] for r in results.values() if r.get("needs_owner", "none").lower() not in ("none", "")]  # the line shows a missing one as `?`
+    facts = {"round": None, "verdicts": [], "above_nit": 0, "progress": bool(progress), "unparsed": bool(unparsed), "reviewed": None, "goldens": None,
+             "needs_owner": owners, "batch_round": None, "escalation": None, "accepted": accepted, "disputed": 0}
     if not (results or rounds or progress or unparsed):
-        return None
+        return None, facts
     parts = []
     for r in results.values():
         branch = r.get("branch", "?").replace(" @ ", "@").replace(" ", "")
@@ -438,12 +465,23 @@ def results_line(pr, comments):
                 latest[f["id"]] = f
         open_ = [f for f in latest.values() if f.get("status") in findings.OPEN_STATUSES]  # disputed is still open (#937 M1)
         counts = " ".join(f"{sev}={sum(f.get('severity') == sev for f in open_)}" for sev in findings.SEVERITIES)
-        above = ",".join(sorted(findings.open_above_nit(latest))) or "none"
-        verdicts = ",".join(sorted({f"{kinds.get(r.cid, '?')}:{r.verdict}" for r in cur}))
+        blocking = findings.open_above_nit(latest, findings.deferral_links(pr, comments))  # a deferral link removes a finding
+        above = ",".join(sorted(blocking)) or "none"
+        kinded = sorted({f"{kinds.get(r.cid, '?')}:{r.verdict}" for r in cur})
+        verdicts = ",".join(kinded)
         parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
+        heads = {r.head for r in cur if r.head}  # two reviewers at two heads: no one reviewed head
+        last = max((r.cid for r in cur if isinstance(r.cid, int)), default=0)
+        disputes = {m.upper() for c in comments if isinstance(c.get("id"), int) and c["id"] > last
+                    and findings.result_fields(c["body"]).get("role", "") not in findings.ROUND_ROLES for m in DISPUTE_RE.findall(c["body"])}
+        facts.update(round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None,
+                     disputed=len(disputes & set(blocking)))
+        if esc and isinstance(esc[0], int):
+            facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}
         marks = [r.goldens for r in cur if r.goldens]  # M1-256: the reviewer's goldens verdict; any not_intended of the round wins
         if marks:
             verdict = "not_intended" if any(m[0] == "not_intended" for m in marks) else "intended"
+            facts["goldens"] = verdict
             parts.append(f"goldens={verdict}({','.join(sorted({f for m in marks for f in m[1]}))})")
         head = str((pr.get("head") or {}).get("sha", ""))
         moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
@@ -452,32 +490,105 @@ def results_line(pr, comments):
     if progress:
         parts.append("ROUND IN PROGRESS")
     parts += [f"UNPARSED {cid}" for cid in unparsed]
-    return f"#{pr['number']} results: " + " | ".join(parts)
+    return f"#{pr['number']} results: " + " | ".join(parts), facts
+
+
+def _pr_inputs(texts):
+    """(the open PRs, the OWNER comments since the cursor, oldest first) when both inputs are usable, else None (never read as no items, R1-02)."""
+    if "inbox-comments.json" not in texts or "open-prs.json" not in texts:
+        return None
+    try:
+        prs = json.loads(texts["open-prs.json"])
+        comments = _flat(json.loads(texts["inbox-comments.json"]))
+    except (json.JSONDecodeError, FetchError):
+        return None
+    if not isinstance(prs, list):
+        return None
+    mine = [c for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
+    mine.sort(key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
+    return [p for p in prs if isinstance(p, dict) and isinstance(p.get("number"), int)], mine
 
 
 def results_section(texts):
     """The `## PR results` lines of the usable inbox comments and open PRs in `texts`; None when there is nothing to say, a `not read`
     section when an input is unusable (never shown as no items, R1-02)."""
-    unread = "## PR results\nnot read (an input is unusable, see the problems above)"
-    if "inbox-comments.json" not in texts or "open-prs.json" not in texts:
-        return unread
+    got = _pr_inputs(texts)
+    if got is None:
+        return "## PR results\nnot read (an input is unusable, see the problems above)"
+    prs, mine = got
+    lines = [ln for pr in prs if (ln := results_line(pr, [c for c in mine if _issue_number(c) == pr["number"]]))]
+    return "## PR results\n" + "\n".join(lines) if lines else None
+
+
+CI_OK = ("success", "neutral", "skipped")
+
+
+def _ci(runs):
+    """green, red (a finished run that is not ok) or pending; None when the PR has no check runs (CI unknown)."""
+    if not isinstance(runs, list) or not runs:
+        return None
+    done = [r for r in runs if isinstance(r, dict) and r.get("status") == "completed"]
+    return "red" if any(r.get("conclusion") not in CI_OK for r in done) else "pending" if len(done) < len(runs) else "green"
+
+
+def _delta(api, repo, reviewed, head):
+    """{lines, files, merge} of reviewed..head from the compare; None when it is not a plain run of commits ahead of the reviewed head."""
+    c = api.get(f"repos/{repo}/compare/{reviewed}...{head}")
+    commits, files = c["commits"], c["files"]
+    if c["status"] not in ("ahead", "identical") or c["total_commits"] != len(commits) or len(files) >= 300:  # 300 files: the list is cut
+        return None
+    return {"lines": sum(f["additions"] + f["deletions"] for f in files), "files": [f["filename"] for f in files],
+            "merge": any(len(m.get("parents", [])) > 1 for m in commits)}
+
+
+def _try(fn):
     try:
-        prs = json.loads(texts["open-prs.json"])
-        comments = _flat(json.loads(texts["inbox-comments.json"]))
+        return fn()
+    except (merge_ready.ApiError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def pr_facts(pr, comments, checks, state, state_comments, follow):
+    """The FACTS of pr_next.py for one open PR (M1-263.1): the comment-side ones from results_parts; ci from `checks` (pr-checks.json),
+    the holder (a running session of the branch row) and the row's reviewed_through from the state body `state`, the `batch approval:`
+    records of the state comments, and from the `follow` api (null offline, so a full reviewer) the PR's files and the reviewed..head compare."""
+    _, facts = results_parts(pr, comments)
+    n, ref, head = pr["number"], (pr.get("head") or {}).get("ref"), str((pr.get("head") or {}).get("sha", ""))
+    row = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
+    running = {s.get("id") for s in state.get("sessions", []) if s.get("status") == "running"}
+    reviewed = facts["reviewed"] or (None if facts["round"] else row.get("reviewed_through"))
+    approvals = [{"id": c["id"], "head": sha} for c in state_comments if isinstance(c, dict) and c.get("author_association") == "OWNER"
+                 and isinstance(c.get("id"), int) and isinstance(c.get("body"), str) for num, sha in merge_ready.approval_entries(c["body"]) if num == n]
+    api, repo = (follow or {}).get("api"), (follow or {}).get("repo")
+    files = _try(lambda: api.pages(f"repos/{repo}/pulls/{n}/files")) if api else None
+    delta = _try(lambda: _delta(api, repo, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
+    labels = [x["name"] for x in pr.get("labels") or [] if isinstance(x, dict) and isinstance(x.get("name"), str)]
+    return {**facts, "number": n, "head": head, "draft": bool(pr.get("draft")), "ci": _ci(checks.get(str(n))), "reviewed": reviewed,
+            "files": files if isinstance(files, list) else None, "labels": labels, "delta": delta,
+            "holder": row.get("holder") if row.get("holder") in running else None, "approvals": approvals}
+
+
+def next_section(texts, state, follow):
+    """The `## PR next` section: one `#N NEXT: <step>` line per open PR (pr_next.next_step of pr_facts). A PR whose facts it cannot read is a
+    full reviewer, never a missing line; an unusable input is `not read` (never no items)."""
+    unread = "## PR next\nnot read (an input is unusable, see the problems above)"
+    got = _pr_inputs(texts)
+    try:
+        checks = json.loads(texts["pr-checks.json"]) if "pr-checks.json" in texts else None
+        state_comments = _flat(json.loads(texts["state-comments.json"])) if "state-comments.json" in texts else None
     except (json.JSONDecodeError, FetchError):
         return unread
-    if not isinstance(prs, list):
+    if got is None or state is None or not isinstance(checks, dict) or state_comments is None:
         return unread
-    mine = [c for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
-    mine.sort(key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
+    prs, mine = got
     lines = []
-    for pr in prs:
-        if not isinstance(pr, dict) or not isinstance(pr.get("number"), int):
-            continue
-        line = results_line(pr, [c for c in mine if _issue_number(c) == pr["number"]])
-        if line:
-            lines.append(line)
-    return "## PR results\n" + "\n".join(lines) if lines else None
+    for pr in sorted(prs, key=lambda p: p["number"]):
+        try:
+            step = pr_next.next_step(pr_facts(pr, [c for c in mine if _issue_number(c) == pr["number"]], checks, state, state_comments, follow))
+        except (KeyError, TypeError, AttributeError, ValueError, IndexError) as e:
+            step = f"reviewer (full): the facts could not be read ({type(e).__name__})"
+        lines.append(f"#{pr['number']} NEXT: {step}")
+    return "## PR next\n" + ("\n".join(lines) or "none")
 
 
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
@@ -713,6 +824,7 @@ def digest(dest, fetch_notes=(), follow=None, me=None):
     results = results_section(texts)
     if results:
         sections.append(results)
+    sections.append(next_section(texts, data, follow))
 
     ref = (data or {}).get("tasks_ref", "?")
     lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]
