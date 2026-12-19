@@ -187,6 +187,111 @@ class StatusTest(Base):
         self.assertEqual(rows[1]["reviewer_session"], "")
 
 
+class UndecidedTest(Base):
+    """#858 R1-02: a last round whose findings above nit are still open and undecided leaves disputed, withdrawn and deferred empty (6.2)."""
+
+    def row(self, comments, rnd=1):
+        code, out, err = self.run_cli(comments, "--batch", "B")
+        self.assertEqual((code, err), (0, ""))
+        parsed, errors = agent_metrics.build([out], ["rows"])
+        self.assertEqual(errors, [])
+        return {int(r["round"]): r for r in parsed}[rnd]
+
+    def counts(self, row):
+        return (row["disputed"], row["withdrawn"], row["deferred"])
+
+    def test_an_open_major_in_the_last_round_leaves_the_three_counts_empty(self):
+        r = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")])])
+        self.assertEqual(self.counts(r), ("", "", ""))
+        self.assertEqual((r["major"], r["verdict"]), ("1", "changes_requested"))
+
+    def test_a_withdrawn_finding_beside_an_open_one_is_still_not_counted_until_the_decision(self):
+        r = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major", "withdrawn"), finding("R1-02")])])
+        self.assertEqual(self.counts(r), ("", "", ""))
+
+    def test_a_disputed_finding_above_nit_is_undecided_too(self):
+        r = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor", "disputed")])])
+        self.assertEqual(self.counts(r), ("", "", ""))
+
+    def test_only_an_open_nit_is_no_undecided_finding(self):
+        r = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "nit")], verdict="ready_nits_only")])
+        self.assertEqual(self.counts(r), ("0", "0", "0"))
+
+    def test_a_later_round_decides_the_earlier_one(self):
+        first = comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")])
+        later = comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")], day="2026-12-02", verdict="ready_nits_only")
+        rows = {1: self.row([first, later], 1), 2: self.row([first, later], 2)}
+        self.assertEqual(self.counts(rows[1]), ("0", "0", "0"))
+        self.assertEqual(self.counts(rows[2]), ("0", "0", "0"))
+
+    def test_a_deferral_decision_decides_the_round(self):
+        r = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")]), text_comment(12, "decision: defer R1-01 -> #52")])
+        self.assertEqual(self.counts(r), ("0", "0", "1"))
+
+    def test_a_last_round_with_every_finding_fixed_or_withdrawn_is_decided(self):
+        r = self.row([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major", "fixed"), finding("R1-02", "minor", "withdrawn")])])
+        self.assertEqual(self.counts(r), ("0", "1", "0"))
+
+    def test_only_the_last_round_is_undecided_by_its_own_open_findings(self):
+        first = comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")])
+        later = comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major"), finding("R2-01", "minor")], day="2026-12-02")
+        self.assertEqual(self.counts(self.row([first, later], 2)), ("", "", ""))
+        self.assertEqual(self.counts(self.row([first, later], 1)), ("0", "0", "0"))
+
+    def test_the_table_still_prints_the_round(self):
+        code, out, err = self.run_cli([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major")])], "--table")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(f"| 1 | {R0}..{R1} | 0 | 1 | 0 | 0 | 0 | none | changes_requested |", out)
+
+
+class AcceptedTest(Base):
+    """#858 R1-03: the owner's `accepted: all findings above nit deferred` comment sets the verdict of the round it follows to ready_deferred."""
+
+    ACCEPTED = "accepted: all findings above nit deferred (#52)"
+
+    def verdicts(self, comments):
+        code, out, err = self.run_cli(comments, "--batch", "B")
+        self.assertEqual((code, err), (0, ""))
+        parsed, errors = agent_metrics.build([out], ["rows"])
+        self.assertEqual(errors, [])
+        return {int(r["round"]): r["verdict"] for r in parsed}
+
+    def deferred_round(self):
+        return [comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")]), text_comment(12, "decision: defer R1-01 -> #52")]
+
+    def test_the_accepted_comment_sets_ready_deferred(self):
+        self.assertEqual(self.verdicts(self.deferred_round() + [text_comment(13, self.ACCEPTED)]), {1: "ready_deferred"})
+
+    def test_without_the_accepted_comment_the_verdict_is_the_reviewers(self):
+        self.assertEqual(self.verdicts(self.deferred_round()), {1: "changes_requested"})
+
+    def test_the_accepted_comment_names_the_latest_round_before_it_only(self):
+        second = comment(14, 2, f"{R1}..{R2}", [finding("R1-01", "minor")], day="2026-12-02")
+        comments = [self.deferred_round()[0], text_comment(12, "decision: defer R1-01 -> #52"), second, text_comment(15, self.ACCEPTED)]
+        self.assertEqual(self.verdicts(comments), {1: "changes_requested", 2: "ready_deferred"})
+
+    def test_an_accepted_comment_before_the_round_is_no_decision_on_it(self):
+        comments = [text_comment(10, self.ACCEPTED), comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "minor")])]
+        self.assertEqual(self.verdicts(comments), {1: "changes_requested"})
+
+    def test_a_comment_of_a_non_owner_is_ignored(self):
+        comments = self.deferred_round() + [text_comment(13, self.ACCEPTED, assoc="NONE")]
+        self.assertEqual(self.verdicts(comments), {1: "changes_requested"})
+
+    def test_another_accepted_text_is_not_ready_deferred(self):
+        comments = self.deferred_round() + [text_comment(13, "accepted: nits recorded in the table")]
+        self.assertEqual(self.verdicts(comments), {1: "changes_requested"})
+
+    def test_the_accepted_line_may_open_a_comment_with_a_round_row_inside(self):
+        comments = self.deferred_round() + [text_comment(13, self.ACCEPTED + f"\n\n# metrics:round\n{HEADER}\n")]
+        self.assertEqual(self.verdicts(comments), {1: "ready_deferred"})
+
+    def test_the_table_shows_ready_deferred(self):
+        code, out, err = self.run_cli(self.deferred_round() + [text_comment(13, self.ACCEPTED)], "--table")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("| 1 | " + f"{R0}..{R1}" + " | 0 | 0 | 1 | 0 | 0 | R1-01 -> #52 | ready_deferred |", out)
+
+
 class PrimaryReviewerTest(Base):
     """M1-246: the row names the primary reviewer's comment (R ids, or role reviewer / recheck-reviewer), not the first-posted one."""
 
