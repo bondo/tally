@@ -93,10 +93,29 @@ class DeleteAccount(
                 uid == null -> Failed
                 else -> reauthentication.signIn(signIn)
             }
-        if (before != null || uid == null) return ended(uid, before ?: Failed, wrote = false)
+        return if (before != null || uid == null) ended(uid, before ?: Failed, wrote = false) else markedRun(uid)
+    }
+
+    /** Saves the marker (kept if it is [uid]'s already), then runs; a failed save writes nothing. */
+    private suspend fun markedRun(uid: String): DeleteAccountRun {
         val marked = marker.uid() == uid
         val saved = marked || marker.save(uid)
         return if (saved) run(uid, marked) else ended(uid, Failed, wrote = false)
+    }
+
+    /**
+     * The deletion once the code step accepted the code (AUTH-04.4, AUTH-09.3): the recent sign-in is done, so none is
+     * asked for again; the marker is saved and the run goes on as after [invoke]'s sign-in.
+     */
+    suspend fun afterCode(): DeleteAccountRun {
+        val uid = start.signedInUid()
+        val before =
+            when {
+                !connectivity.isOnline() -> DeleteAccountResult.NeedsConnection
+                uid == null -> Failed
+                else -> null
+            }
+        return if (before != null || uid == null) ended(uid, before ?: Failed, wrote = false) else markedRun(uid)
     }
 
     /**

@@ -5,22 +5,30 @@ import android.app.Instrumentation.ActivityResult
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.household.CREATE_HOUSEHOLD_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.INVITE_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_BUTTON_TAG
+import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 
@@ -96,9 +104,11 @@ class JourneySteps(
      */
     fun inviteSomeone(): String {
         Intents.intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(ActivityResult(Activity.RESULT_OK, null))
+        // Intents holds every share since Intents.init(): wait for one more than before the click, read the newest.
+        val before = shares().size
         compose.onNodeWithTag(INVITE_BUTTON_TAG).performClick()
-        compose.waitUntil(TIMEOUT_MS) { sharedText() != null }
-        return LINK.find(sharedText()!!)!!.value
+        compose.waitUntil(TIMEOUT_MS) { shares().size > before }
+        return LINK.find(shares().last())!!.value
     }
 
     /** Back to Lists from the household screen. */
@@ -114,6 +124,107 @@ class JourneySteps(
         compose.onNodeWithText(context.getString(R.string.account_sign_out)).performClick()
         awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
     }
+
+    /** Sign-in of an existing, verified account through the email screen (AUTH-06); lands on Lists. */
+    fun signIn(
+        email: String,
+        password: String,
+    ) {
+        awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        compose.onNodeWithTag(SIGN_IN_EMAIL_BUTTON_TAG).performClick()
+        awaitTag(SIGN_IN_BUTTON_TAG)
+        type(R.string.auth_email, email)
+        type(R.string.auth_password, password)
+        compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
+        awaitTag(HOME_TAG)
+    }
+
+    /** LIST-02: Create list with a name and a type; the new list opens. */
+    fun createList(
+        name: String,
+        collection: Boolean,
+    ) {
+        compose.onNodeWithText(context.getString(R.string.lists_create)).performClick()
+        awaitText(R.string.new_list_title)
+        type(R.string.new_list_name, name)
+        if (collection) compose.onNodeWithText(context.getString(R.string.new_list_collection)).performClick()
+        compose.onNodeWithText(context.getString(R.string.new_list_create)).performClick()
+        awaitText(R.string.open_list_add_item)
+    }
+
+    /** ITEM-01: the add sheet on the open list with a name and, when given, a release year; Add, then Done. */
+    fun addItem(
+        name: String,
+        releaseYear: Int? = null,
+    ) {
+        compose.onNodeWithText(context.getString(R.string.open_list_add_item)).performClick()
+        awaitText(R.string.item_sheet_add)
+        type(R.string.item_sheet_name, name)
+        if (releaseYear != null) type(R.string.item_sheet_release_year, releaseYear.toString())
+        compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
+        // The item on the list, not the sheet's own field, which holds the typed name until the add is answered.
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasText(name) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
+        try {
+            compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
+        } catch (e: ComposeTimeoutException) {
+            // M2-57.1: a hang here names what the screen held, not only that it timed out.
+            throw AssertionError("the add sheet's Done stayed after adding \"$name\"; screen:\n${semanticsTree()}", e)
+        }
+    }
+
+    /** Every Compose root's semantics tree (the sheet is a dialog, so a second root), unmerged, as text. */
+    fun semanticsTree(): String =
+        compose
+            .onAllNodes(isRoot(), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .indices
+            .joinToString("\n--- next root ---\n") {
+                compose.onAllNodes(isRoot(), useUnmergedTree = true)[it].printToString(PRINT_DEPTH)
+            }
+
+    /** ITEM-04: ticks the item's I have it box on the open list. */
+    fun tickHave(name: String) {
+        haveBox(name).assertIsOff().performClick()
+        // The checked state comes back through the Firestore listener, which Compose does not idle for (R1-01).
+        val label = context.getString(R.string.open_list_have_it, name)
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasContentDescription(label) and isOn()).fetchSemanticsNodes().isNotEmpty()
+        }
+        haveBox(name).assertIsOn()
+    }
+
+    /** VIS-02: Share with household from the list menu, confirmed. */
+    fun shareList() {
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
+        compose.onNodeWithText(context.getString(R.string.open_list_share)).performClick()
+        awaitText(R.string.share_list_confirm)
+        compose.onNodeWithText(context.getString(R.string.share_list_confirm)).performClick()
+        compose.waitUntil(TIMEOUT_MS) { !has(R.string.share_list_confirm) }
+    }
+
+    /** Back to Lists from an open list. */
+    fun backToListsFromList() {
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_back)).performClick()
+        awaitTag(HOME_TAG)
+    }
+
+    /** Opens a list from the Lists screen by its name. */
+    fun openList(name: String) {
+        awaitName(name)
+        compose.onNodeWithText(name).performClick()
+        awaitText(R.string.open_list_add_item)
+    }
+
+    fun awaitName(name: String) = compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
+
+    fun hasExactText(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+
+    /** The I have it box of an item on the open list. */
+    fun haveBox(name: String): SemanticsNodeInteraction =
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_have_it, name))
 
     /** A tapped invite link: an `ACTION_VIEW` on MainActivity (PendingInvite). */
     fun openInviteLink(link: String) = openLink(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
@@ -137,15 +248,21 @@ class JourneySteps(
         text: String,
     ) = compose.onNode(hasText(context.getString(label)) and hasSetTextAction()).performTextInput(text)
 
-    private fun sharedText(): String? =
+    private fun shares(): List<String> =
         Intents
             .getIntents()
-            .firstOrNull { it.action == Intent.ACTION_CHOOSER }
-            ?.let { it.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) }
-            ?.getStringExtra(Intent.EXTRA_TEXT)
+            .filter { it.action == Intent.ACTION_CHOOSER }
+            .mapNotNull {
+                it
+                    .getParcelableExtra(
+                        Intent.EXTRA_INTENT,
+                        Intent::class.java,
+                    )?.getStringExtra(Intent.EXTRA_TEXT)
+            }
 
     companion object {
         const val TIMEOUT_MS = 20_000L
+        private const val PRINT_DEPTH = 40
         const val VERIFY_EMAIL = "VERIFY_EMAIL"
         private val LINK = Regex("https://\\S+")
     }

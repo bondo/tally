@@ -42,6 +42,7 @@ internal object TestSupportModules {
 internal fun Project.configureKotlinModule(
     compilerOptions: KotlinJvmCompilerOptions,
     jdkRelease: Boolean = false,
+    unitTests: Boolean = true,
 ) {
     pluginManager.apply(DependencyFloorsPlugin::class)
     // On the extension, as before: these are the conventions of every compile task of the module.
@@ -61,11 +62,15 @@ internal fun Project.configureKotlinModule(
     }
     // #217 item 3: the flags above name classes of :core:testing, so every test classpath gets it, here and only here
     // (check_build_guards.py check 4 flags a module that adds it again; check_ui_emulators.py reads this line).
-    if (path != TEST_SUPPORT) {
-        dependencies.add("testImplementation", dependencies.project(mapOf("path" to TEST_SUPPORT)))
+    // M2-64: a com.android.test module (tally.android.test) has no unit-test source set,
+    // so neither the test-support dependency nor the test-settings check applies to it.
+    if (unitTests) {
+        if (path != TEST_SUPPORT) {
+            dependencies.add("testImplementation", dependencies.project(mapOf("path" to TEST_SUPPORT)))
+        }
+        registerTestSettingsCheck()
     }
-    registerTestSettingsCheck()
-    registerModuleChecks(jdkRelease, TestSupportModules.paths)
+    registerModuleChecks(jdkRelease, TestSupportModules.paths, unitTests)
 }
 
 /**
@@ -140,6 +145,9 @@ internal fun Project.configureAndroidModule(pluginId: String) {
     }
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
     dependencies.add("detektPlugins", libs.findLibrary("compose-rules-detekt").get())
-    configureKotlinModule(extensions.getByType<KotlinAndroidProjectExtension>().compilerOptions)
+    configureKotlinModule(
+        extensions.getByType<KotlinAndroidProjectExtension>().compilerOptions,
+        unitTests = pluginId != "com.android.test",
+    )
     if (pluginId == "com.android.application") registerJavaApiLevelInputs()
 }
