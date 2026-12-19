@@ -999,5 +999,6 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1047](https://github.com/bondo/tally/issues/1047): M2-75&#58; pairwise golden set (en dark 200 % everywhere, da light offline)
 - **PR to merge** [#1056](https://github.com/bondo/tally/issues/1056): M2-79.1&#58; a queued write the live rules reject is resent once, dropped and told of
+- **PR to merge** [#1091](https://github.com/bondo/tally/issues/1091): M1-40.2&#58; process text&#58; pacing cap, post-reset wake, handoff points, protected-path lists, check-i…
 - **task** M1-36.1: waits on M1-40.2
 - **task** M1-FU: waits on M1-143.1, M1-22.6, M1-36.1 +3
