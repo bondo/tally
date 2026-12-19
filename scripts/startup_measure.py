@@ -10,8 +10,10 @@ the owner-path check, set P and the CLI; M2-43.1 (3c) adds set O, base and head 
 Part 3c (M2-43.1) adds the sets P (online) and O (airplane mode), base and head alternating run by run on one emulator, and the markdown
 table. Part 3c-2 (M2-43.4) adds set P-RTT: a fixed delay on the suite traffic by `adb emu network delay`. Part 3c-3 (M2-43.5) adds the
 delaying proxy as the second way: a TCP proxy on loopback in front of the suite ports (--proxy-auth-port and --proxy-firestore-port, which
-M2-42's port properties point the APK at). Each way is checked that it reached the traffic (delay_took_effect); if neither did, P-RTT is
-dropped with both reasons (`dropped` in the JSON, a line under the table), never kept. M2-43.6 adds phone mode, M2-43.2 the netem fallback.
+M2-42's port properties point the APK at). With those ports the proxies run for the whole run as a pass-through (0 ms), so the one
+APK, built with the proxy ports, reaches the suite in every set, and delays only in P-RTT's proxy way. Each way is checked that it
+reached the traffic (delay_took_effect); if neither did, P-RTT is dropped with both reasons (`dropped` in the JSON, a line under the
+table), never kept. M2-43.6 adds phone mode, M2-43.2 the netem fallback.
 
 Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--out figures.json] [--table table.md] [--runs 10]
 """
@@ -395,7 +397,7 @@ class DelayProxy:
     def __init__(self, listen_port, host, port, delay_ms):
         self.port = listen_port
         self.upstream = (host, port)
-        self.half_s = delay_ms / 2000
+        self.delay_ms = delay_ms  # may be changed while the proxy runs: each chunk takes the value current when it is written
         self.server = None
         self.conns = []
         self.closed = False
@@ -403,9 +405,13 @@ class DelayProxy:
 
     def start(self):
         self.server = socket.socket()
-        self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.server.bind(("127.0.0.1", self.port))
-        self.server.listen()
+        try:
+            self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self.server.bind(("127.0.0.1", self.port))
+            self.server.listen()
+        except OSError:
+            self.server.close()
+            raise
         self.port = self.server.getsockname()[1]
         threading.Thread(target=self._accept, daemon=True).start()
         return self
@@ -475,7 +481,7 @@ class DelayProxy:
         def write():
             while True:
                 arrived, data = chunks.get()
-                wait = arrived + self.half_s - time.monotonic()
+                wait = arrived + self.delay_ms / 2000 - time.monotonic()
                 if wait > 0:
                     time.sleep(wait)
                 try:
@@ -505,14 +511,31 @@ class Delay:
 
 
 @contextlib.contextmanager
-def delaying_proxies(delay):
+def passthrough_proxies(delay):
+    """The proxies for the whole run, at 0 ms (a pass-through), so an APK built with the proxy ports reaches the suite in every set.
+    Yields (proxies, why): why is the reason they could not listen, with no proxy left open."""
     with contextlib.ExitStack() as stack:
         try:
-            for listen_port, host, port in delay.proxies:
-                stack.enter_context(delay.proxy_factory(listen_port, host, port, delay.ms))
+            proxies = [stack.enter_context(delay.proxy_factory(listen_port, host, port, 0)) for listen_port, host, port in delay.proxies]
         except OSError as error:
-            raise DelayUnavailable(f"a proxy could not listen: {error}") from error
+            stack.close()
+            yield [], f"a proxy could not listen: {error}"
+            return
+        yield proxies, ""
+
+
+@contextlib.contextmanager
+def proxy_delay(proxies, why, delay_ms):
+    """The proxy way: the running proxies delay by delay_ms for the body and are put back to a pass-through after, also on failure."""
+    if not proxies:
+        raise DelayUnavailable(why or "no proxy ports given")
+    try:
+        for proxy in proxies:
+            proxy.delay_ms = delay_ms
         yield
+    finally:
+        for proxy in proxies:
+            proxy.delay_ms = 0
 
 
 def delay_took_effect(online, delayed, delay_ms, reads):
@@ -533,12 +556,13 @@ def delay_took_effect(online, delayed, delay_ms, reads):
     return not problems, "; ".join(problems)
 
 
-def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online):
+def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies=(), proxies_why=""):
     """P-RTT by the first way that reaches the traffic: (entry, None), or (None, the reason every way failed). A set that fails
-    (SetFailed) is not a way that failed: it propagates, after the delay is put back."""
+    (SetFailed) is not a way that failed: it propagates, after the delay is put back. `proxies` are the running pass-through proxies
+    (run_sets starts them for the whole run), `proxies_why` the reason there are none."""
     ways = [("emu", lambda: emu_delay(adb, delay.ms))]
     if delay.proxies:
-        ways.append(("proxy", lambda: delaying_proxies(delay)))
+        ways.append(("proxy", lambda: proxy_delay(proxies, proxies_why, delay.ms)))
     reasons = []
     for method, make in ways:
         try:
@@ -562,15 +586,16 @@ def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock, delay=None
         raise MeasureError("P-RTT needs set P in the same run: its delay check compares with P")
     if PRTT in sets and delay is None:
         raise MeasureError("P-RTT needs a delay")
-    entries = [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets if name != PRTT]
     dropped = []
-    if PRTT in sets:
-        online = next(entry for entry in entries if entry["set"] == "P")
-        entry, reason = measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online)
-        if entry:
-            entries.append(entry)
-        else:
-            dropped.append({"set": PRTT, "reason": reason})
+    with passthrough_proxies(delay) if delay else contextlib.nullcontext(([], "")) as (proxies, proxies_why):
+        entries = [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets if name != PRTT]
+        if PRTT in sets:
+            online = next(entry for entry in entries if entry["set"] == "P")
+            entry, reason = measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies, proxies_why)
+            if entry:
+                entries.append(entry)
+            else:
+                dropped.append({"set": PRTT, "reason": reason})
     return {"sets": entries, "dropped": dropped}
 
 
@@ -595,10 +620,14 @@ def markdown_table(result):
 
 
 def _suite_port(parser, flag, url):
-    parts = urllib.parse.urlsplit(url)
-    if not parts.hostname or not parts.port:
-        parser.error(f"{flag} needs a URL with a host and a port, got {url!r}")
-    return parts.hostname, parts.port
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host, port = parts.hostname, parts.port
+    except ValueError:  # a port out of range
+        host = port = None
+    if not host or not port:
+        parser.error(f"{flag} needs a URL with a host and a valid port, got {url!r}")
+    return host, port
 
 
 def parse_args(argv):

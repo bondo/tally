@@ -76,7 +76,18 @@ class FakeProxy:
 class PrttDevice(AltDevice):
     """`emu`: works (the delay reaches the traffic), refused (non-zero exit), ko (exit 0, `KO:` text) or ignored (accepted, no effect)."""
 
-    def __init__(self, suite=None, emu="works", proxies=(), reads=2, silent_when_delayed=False, broken_when_delayed=False, via_proxy=False, bypasses_proxy=False, **kwargs):
+    def __init__(
+        self,
+        suite=None,
+        emu="works",
+        proxies=(),
+        reads=2,
+        silent_when_delayed=False,
+        broken_when_delayed=False,
+        via_proxy=False,
+        bypasses_proxy=False,
+        **kwargs,
+    ):
         super().__init__(suite, **kwargs)
         self.via_proxy = via_proxy  # the APK is built with the proxy ports: it reaches the suite only through a listening proxy
         self.bypasses_proxy = bypasses_proxy  # the APK is built with the suite's own ports: a proxy never sees its traffic
@@ -331,7 +342,7 @@ class PRtt(Env):
         self.assertEqual(rtt["delay_ms"], 100)
         self.assertEqual(rtt["apks"]["head"]["summary"]["fully_drawn_ms"]["median"], 600 + 200)
         self.assertEqual(result["dropped"], [])
-        self.assertEqual(self.proxies, [])  # no proxy needed
+        self.assertEqual([p.delays for p in self.proxies], [[0]])  # the proxy ran as a pass-through, never delaying
         json.dumps(result)
 
     def test_the_delay_is_reset_after_the_set(self):
