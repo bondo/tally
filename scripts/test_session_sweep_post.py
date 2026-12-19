@@ -119,14 +119,13 @@ class PlanTests(Case):
         self.refused(spec(sess("session_a", role="reviewer", pr="5", round=0)), "round")
         self.assertEqual(self.plan(spec(sess("session_a", role="recheck-reviewer", pr="5", round=2)))[0], 0)
 
-    def test_the_top_level_is_checked(self):
+    def test_the_top_level_and_the_file_are_checked(self):
         self.refused(spec(), "sessions")
         self.refused({"sessions": [sess("session_a")]}, "issue")
         self.refused(spec(sess("session_a"), repo="not a slug"), "repo")
+        self.assertIn("spec.json", self.plan(raw="{nope")[2])  # not JSON
+        self.assertIn("/nonexistent/spec.json", self.go(["plan", "/nonexistent/spec.json"])[2])  # missing
 
-    def test_a_file_that_is_not_json_or_is_missing_is_an_error_naming_it(self):
-        self.assertIn("spec.json", self.plan(raw="{nope")[2])
-        self.assertIn("/nonexistent/spec.json", self.go(["plan", "/nonexistent/spec.json"])[2])
 
 
 class PostTests(Case):

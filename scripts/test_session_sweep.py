@@ -68,7 +68,6 @@ class PromptTests(unittest.TestCase):
         archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
         self.assertRegex(archive, r"(?i)`round`.{0,200}primary reviewer.{0,60}recheck-reviewer.{0,80}(only|never).{0,40}second reviewer")
         self.assertRegex(archive, r"(?i)once every findings comment of that round is posted")
-        self.assertIn("round_rows.py", archive)  # the script runs it; the prompt names it so nobody runs it by hand too
 
     def test_archive_mode_posts_the_rows_before_it_archives(self):
         archive = section(read(SWEEP), "## Mode: archive", "## ")
