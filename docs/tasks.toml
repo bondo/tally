@@ -4389,7 +4389,7 @@ notes = "Open list of a read-only list hides or disables add, edit, remove, chec
 
 [[task]]
 id = "M2-80.4"
-title = "Read-only lists, step 5: emulator test and the LIST-01.8 acceptance line"
+title = "Read-only lists, step 5: emulator test"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
