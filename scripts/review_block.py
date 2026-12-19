@@ -25,6 +25,7 @@ import findings  # noqa: E402  # justified: must follow the sys.path insert abov
 AREAS = ("security-rules", "sync-merge", "release", "process", "general")
 VERDICTS = ("changes_requested", "ready_nits_only")  # ready_deferred and cap_reached belong to the decider (REVIEW.md)
 TEXT_FIELDS = ("file", "title", "detail", "recommendation")
+SIZE_LIMIT = 500  # counted lines; a PR above it is split before approval (M1-260, scripts/pr_size.py WARN_ABOVE)
 RESULT_SESSION = re.compile(r"session_[A-Za-z0-9]+")
 
 
@@ -53,6 +54,20 @@ def finding_problems(f: dict[str, Any]) -> list[str]:
     if f.get("severity") in ("blocker", "major") and f.get("verified") not in ("confirmed", "not reproduced"):
         out.append(f"{fid}: `verified` is {f.get('verified')!r}, not confirmed or not reproduced (required for a blocker or major)")
     return out
+
+
+def size_problems(data: dict[str, Any], verdict: Any) -> list[str]:
+    """M1-260: round 1 reports `counted_lines` (scripts/pr_size.py); later rounds may restate it. Above 500 the verdict cannot be ready: split first."""
+    n = data.get("counted_lines")
+    if "counted_lines" not in data:
+        if data.get("round") != 1:
+            return []
+        return ["round 1 must report `counted_lines`: the number `python3 -I scripts/pr_size.py --head <head sha>` prints (M1-260)"]
+    if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+        return [f"`counted_lines` is {n!r}, not a whole number from 0"]
+    if n > SIZE_LIMIT and verdict == "ready_nits_only":
+        return [f"`counted_lines` is {n}, above {SIZE_LIMIT}: the verdict is changes_requested and the PR is split before approval"]
+    return []
 
 
 def raw_block(text: str) -> dict[str, Any] | None:
@@ -84,6 +99,7 @@ def check_text(text: str) -> list[str]:
     verdict = data.get("verdict")
     if verdict not in VERDICTS:
         out.append(f"verdict {verdict!r} is not one of {', '.join(VERDICTS)}")
+    out += size_problems(data, verdict)
     seen = set()
     listed = data.get("findings")
     for f in listed if isinstance(listed, list) else []:
