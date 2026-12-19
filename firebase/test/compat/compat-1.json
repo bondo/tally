@@ -213,6 +213,14 @@
       "fields": {}
     },
     {
+      "id": "member.remove.markerDelete",
+      "method": "delete",
+      "path": "households/{householdId}/removed/{targetUid}",
+      "actor": "owner",
+      "batch": null,
+      "fields": {}
+    },
+    {
       "id": "household.transfer.household",
       "method": "update",
       "path": "households/{householdId}",
@@ -266,6 +274,22 @@
       "path": "households/{householdId}/members/{targetUid}",
       "actor": "owner",
       "batch": "household.cleanup.members",
+      "fields": {}
+    },
+    {
+      "id": "household.selfHeal.marker",
+      "method": "delete",
+      "path": "households/{householdId}/removed/{targetUid}",
+      "actor": "owner",
+      "batch": "household.selfHeal.markers",
+      "fields": {}
+    },
+    {
+      "id": "household.selfHeal.member",
+      "method": "delete",
+      "path": "households/{householdId}/members/{uid}",
+      "actor": "member",
+      "batch": null,
       "fields": {}
     },
     {
