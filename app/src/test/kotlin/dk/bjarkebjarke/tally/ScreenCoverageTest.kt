@@ -79,39 +79,30 @@ class ScreenCoverageTest {
         )
         """.trimIndent()
 
-    private val notCovered = """ScreenNotCovered("InnerDialog", "needs a flow nobody has written yet")"""
-
     private fun problems(
         entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
         extraMain: String = "",
-        excluded: String = notCovered,
     ): List<String> {
         val sources = main + extraMain
         return ScreenCoverageCheck.problems(
             ScreenCoverageCheck.screens(sources),
             ScreenCoverageCheck.tags(sources),
             entries,
-            ScreenCoverageCheck.exclusions(excluded),
             listOf(tests),
         )
     }
 
     @Test
-    fun screensAreTheComposablesNamedScreenDialogDialogsOrSheetPrivateOnesToo() {
+    fun screensAreTheNonPrivateComposablesNamedScreenDialogDialogsOrSheet() {
         ScreenCoverageCheck
             .screens(main + "@Composable\nfun ItemSheet() {}\n@Composable\ninternal fun XDialogs() {}")
-            .shouldContainExactly(setOf("HomeScreen", "InnerDialog", "RenameListDialog", "ItemSheet", "XDialogs"))
+            .shouldContainExactly(setOf("HomeScreen", "RenameListDialog", "ItemSheet", "XDialogs"))
     }
 
     @Test
     fun aScreensTagsAreTheConstantsItsOwnFileUsesAsATestTag() {
         ScreenCoverageCheck.tags(main) shouldBe
-            mapOf(
-                "HomeScreen" to setOf("home"),
-                "InnerDialog" to setOf("home"),
-                "RenameListDialog" to setOf("rename"),
-            )
-        mapOf("HomeScreen" to setOf("home"), "RenameListDialog" to setOf("rename"))
+            mapOf("HomeScreen" to setOf("home"), "RenameListDialog" to setOf("rename"))
     }
 
     @Test
@@ -185,28 +176,6 @@ class ScreenCoverageTest {
     }
 
     @Test
-    fun aPrivateDialogWithNeitherAnEntryNorAnExclusionFails() {
-        problems(excluded = "").single() shouldContain "InnerDialog"
-    }
-
-    @Test
-    fun anExclusionNamingNoScreenFails() {
-        problems(excluded = "$notCovered\nScreenNotCovered(\"GoneDialog\", \"left over after a rename\")")
-            .single() shouldContain "GoneDialog"
-    }
-
-    @Test
-    fun aScreenBothExcludedAndListedFails() {
-        val both = "$notCovered\nScreenNotCovered(\"HomeScreen\", \"needs a flow nobody wrote\")"
-        problems(excluded = both).single() shouldContain "HomeScreen"
-    }
-
-    @Test
-    fun anExclusionNeedsAReasonOfThreeWords() {
-        problems(excluded = """ScreenNotCovered("InnerDialog", "later")""").single() shouldContain "reason"
-    }
-
-    @Test
     fun aNewScreenInTheSourcesNeedsAnEntry() {
         problems(extraMain = "@Composable\nfun NewScreen() {}").single() shouldContain "NewScreen"
         val annotated = "@Composable\n@OptIn(ExperimentalMaterial3Api::class)\ninternal fun SecondScreen() {}"
@@ -220,14 +189,12 @@ class ScreenCoverageTest {
         val list = File("src/androidTest/kotlin/dk/bjarkebjarke/tally/ScreenCoverage.kt").readText()
         val entries = ScreenCoverageCheck.entries(list)
         entries.shouldNotBeEmpty()
-        val excluded = ScreenCoverageCheck.exclusions(list)
-        ScreenCoverageCheck.screens(mainSources).size shouldBe entries.size + excluded.size
+        ScreenCoverageCheck.screens(mainSources).size shouldBe entries.size
         ScreenCoverageCheck
             .problems(
                 ScreenCoverageCheck.screens(mainSources),
                 ScreenCoverageCheck.tags(mainSources),
                 entries,
-                excluded,
                 testSources,
             ).shouldBeEmpty()
     }

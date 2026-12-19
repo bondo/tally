@@ -3900,6 +3900,18 @@ risk_class = "C"
 depends_on = ["M2-36", "M2-51", "M2-52", "M2-55", "M2-56", "M2-57", "M2-58", "M2-64", "M2-65"]
 notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12), so the coverage stays true for screens added later. Normal env. A coverage list in :app androidTest (screen, its root test tag, the test that opens it) and a JVM test in app/src/test that reads it and the app's sources: every screen and dialog root (each *Screen and *Dialog composable reached from TallyApp's navigation, by its root test tag) has an entry, and each entry's test method exists in app/src/androidTest or the process-death module (M2-64). Test first with negative cases: a screen with no entry, an entry naming a missing test, and an entry for a tag no screen uses each fail. About 150 changed lines"
 
+
+[[task]]
+id = "M2-59.1"
+title = "Device coverage 6: the name step and the private dialog roots of the screen coverage list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-59"]
+notes = "Split from M2-59 (PR #1118, round 3 findings R1-01 and R1-02; the PR was over 500 counted lines). Two parts, test first. (1) NameStepTest in :app androidTest reaches the name step every time: an Auth emulator account made by the app's own Firebase client (no saved name), its verification link opened, then the name step, Continue, Lists; with tryPerformAccessibilityChecks. ScreenCoverage.kt then maps NameStepScreen to it, replacing the JourneyTest mapping, which only reaches the step if the app asks for a name. (2) ScreenCoverageCheck counts private *Dialog composables as roots too (TransferFirstDialog, ErrorDialog, PasswordDialog, SignOutQuestionDialog, the private ConfirmDialog); each gets an entry with an emulator test or a ScreenNotCovered(screen, reason) in ScreenCoverage.kt that the check verifies (the screen exists, it is not also listed, the reason has at least three words), with negative cases: an unlisted private dialog, an exclusion for no screen, both excluded and listed, a short reason. Flows for the excluded dialogs (an owner with other members; a failed delete check; a recent sign-in refusal; a sign-out with unsynced writes) are further rows if wanted. About 200 changed lines"
+
 [[task]]
 id = "M2-60"
 title = "Old data 1: older Firestore document shapes are read by today's app and accept today's first write (emulator)"

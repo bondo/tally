@@ -10,12 +10,6 @@ data class ScreenCoverage(
     val test: String,
 )
 
-/** A root no emulator test opens yet, and why; ScreenCoverageTest checks the root exists and has a reason. */
-data class ScreenNotCovered(
-    val screen: String,
-    val reason: String,
-)
-
 /**
  * M2-59 (owner decision 7576375018 item 1, F12): every screen and dialog root of the app, by its composable name.
  * ScreenCoverageTest in app/src/test reads this file and the app's sources: a root without an entry, an entry naming a
@@ -54,11 +48,7 @@ val SCREEN_COVERAGE =
             "reset_password_send_button",
             "AccountFlowTest#resetPasswordSendsTheEmailToAnAccountAndTheSameMessageToAnUnknownEmail",
         ),
-        ScreenCoverage(
-            "NameStepScreen",
-            "name_step_continue",
-            "NameStepTest#anAccountWithNoSavedNameIsAskedForItBeforeLists",
-        ),
+        ScreenCoverage("NameStepScreen", "name_step_continue", "JourneyTest#theSecondUserJoinsTheFirstUsersHousehold"),
         ScreenCoverage(
             "HouseholdScreen",
             "create_household_button",
@@ -129,13 +119,4 @@ val SCREEN_COVERAGE =
             "delete_list_dialog",
             "ListScreensTest#aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes",
         ),
-    )
-
-/** Private dialog roots no emulator test opens yet (R1-02): each needs a flow that does not exist. */
-val SCREEN_NOT_COVERED =
-    listOf(
-        ScreenNotCovered("TransferFirstDialog", "needs an owner with other members; no flow yet"),
-        ScreenNotCovered("ErrorDialog", "needs a failed delete check; no flow yet"),
-        ScreenNotCovered("PasswordDialog", "needs a recent sign in refusal; no flow yet"),
-        ScreenNotCovered("SignOutQuestionDialog", "needs a sign out with unsynced writes; no flow yet"),
     )

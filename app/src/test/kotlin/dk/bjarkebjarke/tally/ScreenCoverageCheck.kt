@@ -7,24 +7,17 @@ data class CoverageEntry(
     val test: String,
 )
 
-/** A root with no emulator test yet and why: the check verifies the name exists and that a reason is given. */
-data class NotCovered(
-    val screen: String,
-    val reason: String,
-)
-
 /**
  * M2-59 (owner decision 7576375018, F12): every screen and dialog root has an emulator test that opens it. It reads
- * sources, as the emulator tests are not on the JVM's classpath. A root is a composable (private ones too) whose
- * name ends in Screen, Dialog, Dialogs or Sheet; an entry's tag must be a constant
+ * sources, as the emulator tests are not on the JVM's classpath. A root is a composable that is not private and whose
+ * name ends in Screen, Dialog, Dialogs or Sheet (private ones are parts of a root); an entry's tag must be a constant
  * that a `testTag(...)` in the screen's own file uses.
  */
 object ScreenCoverageCheck {
-    private const val MIN_REASON_WORDS = 3
     private const val ANNOTATIONS = """(?:@\w+(?:\([^)]*\))?\s+)*"""
     private val screen =
         Regex(
-            """@Composable\s+$ANNOTATIONS(?:\w+\s+)?fun\s+(\w+(?:Screen|Dialog|Dialogs|Sheet))\s*\(""",
+            """@Composable\s+$ANNOTATIONS(?:(?:internal|public)\s+)?fun\s+(\w+(?:Screen|Dialog|Dialogs|Sheet))\s*\(""",
         )
     private val constant = Regex("""const\s+val\s+(\w+)\s*=\s*"([^"]*)"""")
     private val testTag = Regex("""testTag\(([^)]*)\)""")
@@ -46,8 +39,7 @@ object ScreenCoverageCheck {
                         .mapNotNull { values[it] }
                         .toSet()
                 screens(listOf(s)).map { it to used }
-            }.groupBy({ it.first }, { it.second })
-            .mapValues { (_, tags) -> tags.flatten().toSet() }
+            }.toMap()
     }
 
     fun entries(listSource: String): List<CoverageEntry> =
@@ -58,31 +50,20 @@ object ScreenCoverageCheck {
             .toList()
 
     /** What is wrong with [entries] against the app's [screens] and [tags] and the emulator tests in [testSources]. */
-    private val excluded = Regex("""ScreenNotCovered\(\s*"([^"]+)",\s*"([^"]+)",?\s*\)""")
-
-    fun exclusions(listSource: String): List<NotCovered> =
-        excluded.findAll(listSource).map { NotCovered(it.groupValues[1], it.groupValues[2]) }.toList()
-
     fun problems(
         screens: Set<String>,
         tags: Map<String, Set<String>>,
         entries: List<CoverageEntry>,
-        exclusions: List<NotCovered>,
         testSources: Collection<String>,
     ): List<String> {
-        val listed = entries.map { it.screen }.toSet()
-        val excludedProblems =
-            exclusions.flatMap { x ->
-                buildList {
-                    if (x.screen !in screens) add("${x.screen}: excluded, but no such screen or dialog root in the app")
-                    if (x.screen in listed) add("${x.screen}: both excluded and listed")
-                    if (x.reason.split(' ').count { it.any(Char::isLetter) } < MIN_REASON_WORDS) {
-                        add("${x.screen}: an exclusion needs a reason of at least $MIN_REASON_WORDS words")
-                    }
-                }
-            }
-        val covered = listed + exclusions.map { it.screen }
-        val missing = (screens - covered).sorted().map { "$it: no entry in the coverage list" }
+        val missing =
+            (
+                screens -
+                    entries
+                        .map {
+                            it.screen
+                        }.toSet()
+            ).sorted().map { "$it: no entry in the coverage list" }
         val twice =
             entries
                 .groupBy { it.screen }
@@ -102,7 +83,7 @@ object ScreenCoverageCheck {
                     if (!testExists(e.test, testSources)) add("${e.screen}: test ${e.test} does not exist")
                 }
             }
-        return excludedProblems + missing + twice + each
+        return missing + twice + each
     }
 
     private fun testExists(
