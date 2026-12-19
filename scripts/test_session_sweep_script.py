@@ -435,8 +435,13 @@ class ReArchiveCheckTests(unittest.TestCase):
         code, out, err = self.check(session_block("session_x", "0.33"), old)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("session_x", err)
-        self.assertIn("5", err)
+        self.assertIn("comment 5", err)
         self.assertIn("do not post", err)
+
+    def test_a_row_without_a_session_id_is_never_reported(self):
+        blank = session_block("", "0.33")
+        old = self.posted((5, "2026-12-19T12:00:00Z", blank))
+        self.assertEqual(self.check(blank, old), (0, "", ""))
 
     def test_a_lower_token_count_is_an_error(self):
         old = self.posted((5, "2026-12-19T12:00:00Z", session_block("session_x", "0.33")))

@@ -2290,8 +2290,14 @@ class RearchiveBuildTests(unittest.TestCase):
                 self.assertTrue(any("duplicate session_id 's'" in e for e in errors), errors)
 
     def test_a_higher_token_count_alone_replaces_an_equal_cost(self):
-        rows, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.33")), block("session", SESSION_HDR, resess("s", "0.33", "10,20,30,41")))
-        self.assertEqual((rows, errors), ({"s": "0.33"}, []))
+        rows, errors = run(block("session", SESSION_HDR, resess("s", "0.33")), block("session", SESSION_HDR, resess("s", "0.33", "10,20,30,41")))
+        self.assertEqual(([r["cache_write_tokens"] for r in rows], errors), (["41"], []))
+
+    def test_both_comments_in_one_milestone_file_are_a_re_archive_but_two_rows_of_one_block_are_not(self):
+        text = "Archived.\n" + block("session", SESSION_HDR, resess("s", "0.33")) + "\nArchived again.\n" + block("session", SESSION_HDR, resess("s", "0.58"))
+        self.assertEqual(self.rows(text), ({"s": "0.58"}, []))
+        low = text.replace("0.58", "0.20")
+        self.assertTrue(any("duplicate session_id 's'" in e for e in self.rows(low)[1]))
 
     def test_two_rows_of_one_comment_stay_an_error_even_when_the_second_is_higher(self):
         _, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.33"), resess("s", "0.58")))
@@ -2451,6 +2457,14 @@ class RearchiveLedgerTests(unittest.TestCase):
         code, _, err = self.add(self.second(), self.first())
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(self.costs(), ["0.33", "0.58"])
+
+    def test_an_older_comment_arriving_after_the_later_row_is_skipped_as_superseded(self):
+        self.add(self.second())
+        before = self.ledger.read_bytes()
+        code, out, err = self.add(self.first())
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("0 added", out)
+        self.assertEqual(self.ledger.read_bytes(), before)
 
     def test_running_it_again_over_both_comments_adds_nothing(self):
         self.add(self.first(), self.second())
