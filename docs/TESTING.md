@@ -206,7 +206,7 @@ section is the write side.
 **Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
 are checked-in fixtures. From M2-77.2, every fixture at or above the floor runs against the current rules as the right actor (allow) and
 as the wrong actors (deny: a non-member, and an unverified token). The floor is
-`firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null until the owner records the first Play build that wrote the shape set). A floor lower than main's, or a raise of the
+`firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null until the owner records the first Play build that wrote the shape set, row MO-O21). A floor lower than main's, or a raise of the
 shape set that keeps main's version code, is refused by a test that reads main's file (locally; in CI from M2-77.1). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
 The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` and listed in
 `WriteShapes`, which so far covers the users, household create, join and leave, and invite writes (the rest follow in M2-76.5 and M2-76.6, which also adds the scan that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
