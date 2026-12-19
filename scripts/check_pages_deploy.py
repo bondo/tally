@@ -103,7 +103,7 @@ def workflow_problems(w: object) -> list[str]:
         out.append(f"pages.yml: jobs must be exactly {sorted(STEPS)}, not {sorted(jobs)}")
     for name in STEPS:
         out += job_problems(name, jobs.get(name))
-    if any(re.search(r"\bsecrets\b|(?<![\w-])token(?![\w-])", s, re.IGNORECASE) for s in _strings(w)):  # type: ignore[no-untyped-call]  # justified: check_rules_deploy is not typed yet
+    if any(re.search(r"\bsecrets\b|(?<![\w-])token(?![\w-])", s, re.IGNORECASE) for s in _strings(w)):
         out.append("pages.yml: names a secret or a token; the deploy needs none (the job's id-token is the whole credential)")
     return out
 
@@ -127,7 +127,7 @@ def other_problem(text: str) -> str | None:
         w = yaml.safe_load(text)
     except yaml.YAMLError:
         return "unreadable"
-    if any(PAGES_ACTIONS.search(s) for s in _strings(w)):  # type: ignore[no-untyped-call]  # justified: check_rules_deploy is not typed yet
+    if any(PAGES_ACTIONS.search(s) for s in _strings(w)):
         return "uses a Pages action (on a line YAML joins)"
     w = w if isinstance(w, dict) else {}
     jobs = w.get("jobs")
