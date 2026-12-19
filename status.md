@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 321/328 (97%) | 7 |
-| M2 | Inventory lists | 153/181 (84%) | 28 |
+| M2 | Inventory lists | 154/181 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -477,7 +477,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 153/181 done (84%), 28 open.
+**Progress:** 154/181 done (85%), 27 open.
 
 ### Tasks
 
@@ -587,7 +587,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.1 | Startup measurement 3c&#58; scripts/startup_measure.py part 2, the offline set, base and head altern… | done | M2-43, M2-43.3 | implementer |  |
 | M2-43.4 | Startup measurement 3c-2&#58; set P-RTT with the emulator delay, and the delay check | done | M2-43.1 | implementer |  |
 | M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | done | M2-43.4 | implementer |  |
-| M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | in progress | M2-43.4 | implementer | [#1107](https://github.com/bondo/tally/issues/1107) |
+| M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | done | M2-43.4 | implementer |  |
 | M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | ready | M2-43.5 | implementer |  |
 | M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | blocked | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
@@ -677,96 +677,93 @@ flowchart LR
     n3["M2-59 Device coverage 5: a JVM check that ev… (ready)"]:::ready
     n4["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n5["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n6["M2-43.6 Startup measurement 3c-4: phone mode… (in progress)"]:::progress
-    n7["M2-43.2 Startup measurement 3d: netem on the… (ready)"]:::ready
-    n8["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
-    n9["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n10["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n11["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n12["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n13["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
-    n14["M2-76.6 Compat 1, part 2d: list and item wri… (in progress)"]:::progress
-    n15["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
-    n16["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
-    n17["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
-    n18["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
-    n19["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n20["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
-    n21["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n22["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n23["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n24["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n25["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n26["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n27["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n8 --> n1
-    n8 --> n2
-    n8 --> n4
-    n8 --> n5
-    n6 --> n8
+    n6["M2-43.2 Startup measurement 3d: netem on the… (ready)"]:::ready
+    n7["M2-44 Startup measurement 4: CI workflow … (blocked)"]:::blocked
+    n8["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n9["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n10["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n11["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n12["M2-76 Compat 1: the app's Firestore write s… (ready)"]:::ready
+    n13["M2-76.6 Compat 1, part 2d: list and item wri… (in progress)"]:::progress
+    n14["M2-77 Compat 2: every supported write-shape… (blocked)"]:::blocked
+    n15["M2-78 Compat 3: the rules deploy refuses wh… (blocked)"]:::blocked
+    n16["M2-79 Queued offline writes rejected after a… (in progress)"]:::progress
+    n17["M2-80 Read-only lists: a list whose schemaV… (ready)"]:::ready
+    n18["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n19["M2-49.3 Second factor at sign-in and at re-auth… (ready)"]:::ready
+    n20["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
+    n21["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n22["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n23["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n24["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n25["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n7 --> n1
+    n7 --> n2
+    n7 --> n4
+    n7 --> n5
+    n6 --> n7
     n7 --> n8
-    n8 --> n9
+    n1 --> n8
+    n7 --> n9
     n1 --> n9
-    n8 --> n10
+    n8 --> n9
+    n2 --> n9
+    n7 --> n10
     n1 --> n10
     n9 --> n10
-    n2 --> n10
-    n8 --> n11
+    n7 --> n11
     n1 --> n11
-    n10 --> n11
-    n8 --> n12
-    n1 --> n12
-    n13 --> n15
-    n15 --> n16
-    n20 --> n19
-    n21 --> n19
-    n22 --> n19
-    n23 --> n19
+    n12 --> n14
+    n14 --> n15
+    n19 --> n18
+    n20 --> n18
+    n21 --> n18
+    n22 --> n18
+    n19 --> n20
     n20 --> n21
     n21 --> n22
-    n22 --> n23
-    n19 --> n24
+    n18 --> n23
+    n2 --> n24
+    n23 --> n24
+    n6 --> n24
+    n7 --> n24
+    n8 --> n24
+    n9 --> n24
+    n10 --> n24
+    n11 --> n24
+    n18 --> n24
+    n3 --> n24
+    n4 --> n24
+    n5 --> n24
+    n12 --> n24
+    n14 --> n24
+    n15 --> n24
+    n16 --> n24
+    n17 --> n24
     n2 --> n25
-    n24 --> n25
+    n3 --> n25
+    n4 --> n25
+    n5 --> n25
+    n6 --> n25
     n7 --> n25
     n8 --> n25
     n9 --> n25
     n10 --> n25
     n11 --> n25
     n12 --> n25
-    n19 --> n25
-    n3 --> n25
-    n4 --> n25
-    n5 --> n25
     n13 --> n25
+    n14 --> n25
     n15 --> n25
     n16 --> n25
     n17 --> n25
     n18 --> n25
-    n2 --> n26
-    n3 --> n26
-    n4 --> n26
-    n5 --> n26
-    n6 --> n26
-    n7 --> n26
-    n8 --> n26
-    n9 --> n26
-    n10 --> n26
-    n11 --> n26
-    n12 --> n26
-    n13 --> n26
-    n14 --> n26
-    n15 --> n26
-    n16 --> n26
-    n17 --> n26
-    n18 --> n26
-    n19 --> n26
-    n20 --> n26
-    n21 --> n26
-    n22 --> n26
-    n24 --> n26
-    n25 --> n26
-    n27 --> n26
+    n19 --> n25
+    n20 --> n25
+    n21 --> n25
+    n23 --> n25
+    n24 --> n25
+    n26 --> n25
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -957,7 +954,7 @@ flowchart LR
 |---|---|---|
 | Class A | 0 | 5 |
 | Class B | 2 | 5 |
-| Class C | 2 | 9 |
+| Class C | 2 | 10 |
 
 Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 
@@ -988,10 +985,9 @@ Apart, in no slice: 472 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#844](https://github.com/bondo/tally/issues/844): &#91;owner&#93; MO-O15&#58; approve section 10 of the privacy text (users aged 13 to 17)
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
+- **PR to merge** [#1056](https://github.com/bondo/tally/issues/1056): M2-79.1&#58; a queued write the live rules reject is resent once, dropped and told of
 - **PR to merge** [#1094](https://github.com/bondo/tally/issues/1094): M2-76.6&#58; list and item write shapes and the scan of every call site
 - **PR to merge** [#1105](https://github.com/bondo/tally/issues/1105): M1-261&#58; sweep pages with a trailing note; archive check for missing blocks
-- **PR to merge** [#1107](https://github.com/bondo/tally/issues/1107): M2-43.6&#58; Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py
 - **PR to merge** [#1108](https://github.com/bondo/tally/issues/1108): M1-264&#58; state_body intent verbs (claim, spawned, archived, merged, trigger)
-- **PR to merge** [#1112](https://github.com/bondo/tally/issues/1112): M1-266&#58; state body rotation limit 15000 -&gt; 25000 bytes
 - **PR to merge** [#1114](https://github.com/bondo/tally/issues/1114): M6-05.1.2.2.1.1.1&#58; mypy --strict, step 2e (six modules), test-first order
 - **task** M1-FU: waits on M1-143.1, M1-36.1, M1-39.5 +1
