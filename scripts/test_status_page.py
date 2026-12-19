@@ -319,9 +319,12 @@ class TestCoverage(unittest.TestCase):
         self.assertEqual(headings[-2:], ["Test coverage", "Blockers"])
 
     def test_milestone_titles_in_the_table_are_escaped(self):
-        bad = fx.model(tasks=with_title("A-02", "x").replace("Alpha name", "A|<b>"))
-        text = status_page.render_page(bad, None, fx.COV)
-        self.assertNotIn("<b>", text)
+        cov = {**fx.COV, "milestones": {"A": fx.COV["milestones"]["M1"]}}
+        text = status_page.render_page(fx.model(tasks=fx.TASKS.replace("Alpha name", "A|<b>")), None, cov)
+        sec = text.split("## Test coverage")[1].split("\n## ")[0]
+        row = next(r for r in sec.splitlines() if r.startswith("| A |"))
+        self.assertNotIn("<b>", row)
+        self.assertIn("&#124;&lt;b&gt;", row)
 
 
 if __name__ == "__main__":

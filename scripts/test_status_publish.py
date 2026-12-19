@@ -125,6 +125,14 @@ class Publish(unittest.TestCase):
         self.assertEqual(git(self.origin, "show", "refs/heads/status:status-tests.svg"), "<svg>t</svg>")
         self.assertEqual(git(self.origin, "ls-tree", "--name-only", "refs/heads/status").split(), ["status-tests.svg", "status.json", "status.svg"])
 
+    def test_an_explicit_tests_path_is_published_under_its_fixed_name(self):
+        self.svg.write_text(svg())
+        self.json.write_text("{}\n")
+        other = self.svg.parent / "elsewhere.svg"
+        other.write_text("<svg>x</svg>\n")
+        self.assertEqual(status_publish.publish(str(self.work), str(self.svg), str(self.json), tests_path=str(other)), "created")
+        self.assertEqual(git(self.origin, "show", "refs/heads/status:status-tests.svg"), "<svg>x</svg>")
+
     def test_leaves_the_donuts_out_when_absent_and_keeps_the_old_ones(self):
         self.assertNotIn("status-tests.svg", git(self.origin, "ls-tree", "--name-only", "refs/heads/status") if self.publish() else "")
         self.publish(tests="<svg>t</svg>\n")

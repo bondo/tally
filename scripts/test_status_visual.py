@@ -932,6 +932,14 @@ class Donuts(unittest.TestCase):
         self.assertEqual(len(full.findall(SVG_NS + "circle")), 1)  # the ring itself
         self.assertEqual(full.findall(SVG_NS + "path"), [])
 
+    def test_two_slices_where_the_first_rounds_to_zero_degrees_still_draw_a_ring(self):
+        # 1 of 401 is 0 whole degrees: both arcs would have identical end points and vanish
+        cov = {**COV, "classes": {**COV["classes"], "A": {"covered": 1, "not_covered": 400, "not_covered_ids": []}}}
+        root = ET.fromstring(self.svg(cov))
+        g = [g for g in root.iter(SVG_NS + "g") if g.get("data-donut") == "class-A"][0]
+        self.assertEqual(len(g.findall(SVG_NS + "circle")), 1)
+        self.assertEqual(g.findall(SVG_NS + "path"), [])
+
     def test_a_zero_total_draws_the_empty_ring_with_no_data(self):
         root = ET.fromstring(self.svg())
         empty = [g for g in root.iter(SVG_NS + "g") if g.get("data-donut") == "class-B"][0]
@@ -974,6 +982,27 @@ class Donuts(unittest.TestCase):
 
     def test_unknown_milestone_titles_do_not_break_it(self):
         self.assertIn("M9", status_donuts.render_tests_svg({**COV, "milestones": {"M9": COV["milestones"]["M1"]}}, donut_model()))
+
+    def render_args(self, d, *extra):
+        inp = Path(d) / "in.json"
+        inp.write_text(json.dumps({"prs": [], "issues": []}))
+        tasks = Path(d) / "t.toml"
+        tasks.write_text(TASKS)
+        return ["render", "--tasks", str(tasks), "--input", str(inp), "--now", NOW, "--svg", f"{d}/status.svg", "--json", f"{d}/s.json", *extra]
+
+    def test_tests_option_moves_the_donuts_and_leaves_none_next_to_the_svg(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(status_visual.main(self.render_args(d, "--tests", f"{d}/elsewhere.svg")), 0)
+            self.assertTrue((Path(d) / "elsewhere.svg").is_file())
+            self.assertFalse((Path(d) / "status-tests.svg").exists())
+
+    def test_root_option_is_what_the_coverage_model_reads(self):
+        import coverage_model  # noqa: PLC0415  # justified: patched here, loaded only for this test
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(coverage_model, "model", return_value=COV) as m:
+            self.assertEqual(status_visual.main(self.render_args(d, "--root", f"{d}/tree")), 0)
+            m.assert_called_once_with(Path(d) / "tree")
+            self.assertIn("1 untraced", (Path(d) / "status-tests.svg").read_text())
 
     def test_render_writes_status_tests_svg_next_to_the_svg(self):
         with tempfile.TemporaryDirectory() as d:
