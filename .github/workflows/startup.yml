@@ -1,0 +1,93 @@
+name: Startup measurement
+
+# M2-44 (#713, docs/milestones/M2.md section 6). Measures the cold start of the benchmark build (M2-42) on a GitHub runner emulator with
+# scripts/startup_measure.py (M2-43 and parts) and uploads the figures. Not a required check and not part of ci.yml, so ci.yml's frozen
+# jobs stay as they are. On a pull request the merge base and the head are built and measured alternately on one emulator, so a fix gets
+# its before and after from one run. No secrets, a read-only token, no PR comment: the figures are the job summary and the artifact.
+# scripts/check_startup_workflow.py freezes this file.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["app/**", "core/**", "gradle/**"]
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: startup-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+jobs:
+  startup:
+    name: startup
+    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'measure:startup') && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      - name: install the Firebase CLI (the Auth and Firestore emulators the benchmark build talks to)
+        working-directory: firebase
+        run: npm ci --ignore-scripts --silent
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: build the benchmark APKs on the proxy ports (the head, and on a pull request its merge base with main)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/startup"
+          ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080
+          cp app/build/outputs/apk/benchmark/app-benchmark.apk "$RUNNER_TEMP/startup/head.apk"
+          if [ "$EVENT_NAME" = pull_request ]; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$(git merge-base origin/main HEAD)"
+            (cd "$RUNNER_TEMP/base" && ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080)
+            cp "$RUNNER_TEMP/base/app/build/outputs/apk/benchmark/app-benchmark.apk" "$RUNNER_TEMP/startup/base.apk"
+          fi
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          BASE_APK_ARGS: ${{ github.event_name == 'pull_request' && format('--base-apk {0}/startup/base.apk', runner.temp) || '' }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"
+      - name: job summary (the figures table, or the reason there is none)
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/startup/table.md" ]; then
+            cat "$RUNNER_TEMP/startup/table.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No figures: the measurement failed before it wrote its table (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: startup figures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: startup-figures
+          path: |
+            ${{ runner.temp }}/startup/startup.json
+            ${{ runner.temp }}/startup/table.md
+          if-no-files-found: warn
+          retention-days: 30

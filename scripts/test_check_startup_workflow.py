@@ -109,7 +109,8 @@ class Freeze(unittest.TestCase):
         self.assertReported(got, "api-level, arch and target")
 
     def test_a_moved_emulator_runner_pin_is_reported(self):
-        got = self.mutated(WORKFLOW, "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d", "reactivecircus/android-emulator-runner@v2")
+        pinned = "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
+        got = self.mutated(WORKFLOW, pinned, "reactivecircus/android-emulator-runner@v2")
         self.assertReported(got, "reactivecircus/android-emulator-runner")
 
     def test_the_script_runs_inside_the_ui_jobs_emulators_wrapper(self):
