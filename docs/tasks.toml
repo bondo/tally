@@ -4848,12 +4848,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1"
 title = "mypy --strict, step 2f: the next six modules, one per-module section each (issue 40; about 167 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_jdk_release_gate 26, hooks/test_settings_hooks 27, play_upload 27, hooks/test_update_branch 28, hooks/test_session_end_metrics 29, check_release_smoke 30); as long as the change stays about 400 lines or less add more. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1"
+title = "mypy --strict, step 2g: the next six modules, one per-module section each (issue 40; about 204 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (handover_check 32, build_site 33, check_screenshots 34, release_launch 34, test_gh_pages 35, check_rules_deploy 36); as long as the change stays about 400 lines or less add more. play_upload (27) was skipped in step 2f because M6-05.1.1.3 reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -5828,6 +5839,39 @@ notes = "Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-arch
 # slot 3
 
 [[task]]
+id = "M1-263"
+title = "Tooling: scripts/pr_next.py: the NEXT step of an open PR from its facts (reviewer, recheck-reviewer, fix round, mark ready, low-risk record, approver, owner, merge)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861921972 on #1088, item M1-263 (over the cap, PC4; tooling env). Split into three PRs before review (the whole was above 500 counted lines): this row is the pure core, scripts/pr_next.py `next_step` and `pr_next.py next FACTS.json`, test-first with negative cases in scripts/test_pr_next.py (wired into verify.sh and CI): needs_owner, round in progress, unparsed or missing round and unknown verdict, CI and file-list unknown (all a full reviewer), fix round, the escalation reviewer at the round cap of the batch (one per PR; after its ruling the escalated batch's next still-open round goes to the owner, a later batch gets its fresh rounds and reaches the owner at its cap, `split` says so), a reviewer round for findings the author disputed, the decider's `accept` step when every finding above nit was deferred, the `.claude/` record merge, the delta of reviewed..head (30 code lines or 150 test and doc lines for a recheck-reviewer, a merge commit or no compare a full reviewer), second reviewer, golden-update label and note, mark ready, owner-retained path, low-risk record, approver, merge. M1-263.1 builds the facts from the wake digest's files and prints the `## PR next` section; M1-263.2 is the merge_ready.py refusal handler"
+
+[[task]]
+id = "M1-263.1"
+title = "Tooling: orch_wake.py prints a `## PR next` section, one NEXT line per open PR from pr_next.py (M1-263)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263"]
+notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. orch_wake.py `results_line` is split so a structured facts dict comes with the line (round, verdicts R:/S:, above_nit, ROUND IN PROGRESS, UNPARSED, the reviewed head from the round's reviewed_range or the branch row's reviewed_through, goldens, needs_owner of each WORKER-RESULT); ci from pr-checks.json (green, red or pending, null when there are no check runs), holder and approvals from the state body and the `batch approval:` comments of state-comments.json; `batch_round` (the round within its batch, ORCHESTRATION 6.2), `escalation` ({ruling, round} of the escalation reviewer's comment, one per PR; `round` is the PR round, never batch-relative), `disputed` (how many open findings above nit the author disputed with a reason after the reviewed round) and `accepted` (the head an `accepted:` comment of the decider names) from the PR comments (round 1 review of #1102: R1-01, R1-02), `above_nit` counting only findings that are not deferred; files and the reviewed..head compare come from the `follow` api of the digest (null offline, so a moved head is a full reviewer). A PR with no comment since the cursor still gets a line (a full reviewer, round 1, unless the branch row carries reviewed_through). Tests first in scripts/test_orch_wake.py (already in verify.sh and CI) with negative cases: a PR whose inputs are unusable prints a full reviewer, never nothing. The orchestrator card step 5 and 8 name the section (process files, tooling env). Aim at 400 counted lines"
+
+[[task]]
+id = "M1-263.2"
+title = "Tooling: pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, head move, approval, golden re-note) (M1-263)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263", "M1-263.1"]
+notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. A finished, tested first version is on branch m1/pr-next-263-refusal (never a PR; its commits 8d09407 and f0e0967 are the first two of PR #1102, so start from the code of M1-263 on main and take only the refusal parts: `REASON_RE`, `REASONS`, `refusal_steps` and the `refusal` mode of `main`, with RefusalTests): `refusal_steps(stderr, facts)` and `pr_next.py refusal FACTS.json STDERR|-` map the reasons of a refused merge_ready.py call to NEXT lines: behind or the main-merge race (scripts/update-branch.sh when no writer holds the branch, else the holder merges main, MG4), conflicts (the holder, never update-branch), pending or missing checks (repeat with --wait), a red check (ci-red-check, MG6), an earlier PR of the batch, a batch-approval problem (a fresh approver), an owner-only path (the normal next step), a moved head (rerun orch_wake.py; the approval stands only for update-branch merges of main, else a fresh approver; re-note golden-update after the re-check, MG7); an unknown reason or one of another PR is `NEXT: read the refusal`. Rebase that work onto main with its tests first, add the orchestrator card step 11 line and a facts option reading the wake digest's directory (`--digest DIR --pr N`, M1-263.1), and keep it under 500 counted lines. It depends on M1-263.1 for the digest option"
+
+[[task]]
 id = "M2-103"
 title = "Fix the flaky AccountFlowTest Firestore internal-error crash (#1074)"
 milestone = "M2"
@@ -6342,6 +6386,17 @@ risk = "normal"
 depends_on = []
 pr = 991
 notes = "Owner decision 7778294128 item 1 on #910 (TO1, over the cap): before any change of the orchestrator's model it delegates more of its read-heavy work. Three fresh read-only subagents, each returning one `PROPOSAL:` line (agents/prompts/ci-red-check.md, rules-check.md, section-lookup.md, in the style of session-sweep.md), profiles in agents/roles.yaml (Sonnet or Haiku, medium), the orchestrator prompt and card, and ORCHESTRATION 1, 7.3a and 7.4. (a) red CI, ours or not the PR's; (b) a worker's split proposal or a findings comment checked against the rules; (c) which ORCHESTRATION section governs a situation. The orchestrator still decides: merges, approval records, low-risk records and accident answers stay with it and the scripts. scripts/test_orch_delegation.py (verify.sh, CI) pins the prompts, roles and wiring, each pin with a negative case. Measure: the next orchestrators' handover-metrics and cost per hour against #152 and the 02:14Z pacing. Environment: tooling. Size: about 400 changed lines. Profile implementer-sonnet (tooling: high effort)"
+
+[[task]]
+id = "M1-265"
+title = "Tooling: scripts/spawn_msg.py recheck and fixround messages and a reviewer --profile (model and effort from labels and round)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7861921972 item M1-265 on #1088, tooling env. `spawn_msg.py recheck --pr N` is the §8.3 block with the recheck-reviewer role line, focus since reviewed_through and the open findings; `fixround --pr N` lists the open ids above nit (deferred ids excluded) and the fix-commit rules (failing test first, verify, push, WORKER-RESULT with the commit range, handoff above 30 %). `--profile` for the reviewer and recheck: opus/high, max for the first reviewer of area:security-rules or area:sync-merge, sonnet/medium for recheck-reviewer, environment tooling when the PR changes a process path. Template blocks in docs/ORCHESTRATION.md §8. Tests first in scripts/test_spawn_msg.py (already in verify.sh and CI)"
 
 [[task]]
 id = "M2-105"
