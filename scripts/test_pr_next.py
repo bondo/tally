@@ -26,7 +26,7 @@ LOW_RISK_ONLY = {"filename": "core/testing/src/main/kotlin/dk/bjarkebjarke/tally
 def facts(**kw):
     base = {"number": 7, "head": HEAD, "draft": False, "labels": [], "ci": "green", "round": 1, "verdicts": ["R:ready_nits_only"], "above_nit": 0,
             "progress": False, "unparsed": False, "reviewed": HEAD, "goldens": None, "holder": "session_W", "needs_owner": [], "files": [DOC],
-            "delta": None, "approvals": [], "batch_round": None, "escalation": None, "accepted": None}
+            "delta": None, "approvals": [], "batch_round": None, "escalation": None, "accepted": None, "disputed": 0}
     return {**base, **kw}
 
 
@@ -116,6 +116,14 @@ class FixRoundTests(unittest.TestCase):
         owner = {"ruling": "owner", "round": pr_next.MAX_ROUNDS}
         self.assertTrue(pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, escalation=owner, **open_)).startswith("fix round"))
 
+    def test_the_ruling_round_is_a_pr_round_not_a_batch_round(self):
+        fix = {"ruling": "fix", "round": pr_next.MAX_ROUNDS}
+        open_ = {"verdicts": ["R:changes_requested"], "above_nit": 1}
+        for rnd, batch in ((8, pr_next.MAX_ROUNDS), (8, 1), (pr_next.MAX_ROUNDS + 1, 1)):  # batch 2 hit its cap, or any round after the ruling
+            out = pr_next.next_step(facts(round=rnd, batch_round=batch, escalation=fix, **open_))
+            self.assertTrue(out.startswith("owner"), (rnd, batch, out))
+        self.assertTrue(pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, batch_round=pr_next.MAX_ROUNDS, escalation=fix, **open_)).startswith("fix round"))
+
     def test_a_split_ruling_moves_the_work_to_a_new_pr(self):
         split = {"ruling": "split", "round": pr_next.MAX_ROUNDS}
         out = pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, verdicts=["R:changes_requested"], above_nit=1, escalation=split))
@@ -134,6 +142,30 @@ class FixRoundTests(unittest.TestCase):
     def test_cap_matches_roles_yaml(self):
         text = (HERE.parent / "agents" / "roles.yaml").read_text(encoding="utf-8")
         self.assertEqual(int(re.search(r"^\s*max_rounds:\s*(\d+)", text, re.M).group(1)), pr_next.MAX_ROUNDS)
+
+
+class DisputeTests(unittest.TestCase):
+    """REVIEW.md Loop and cap item 5: a finding the author disputed (no new commit) goes to the next reviewer round, which withdraws or restates it."""
+
+    def test_every_open_finding_disputed_is_a_reviewer_round(self):
+        out = pr_next.next_step(facts(round=2, verdicts=["R:changes_requested"], above_nit=2, disputed=2))
+        self.assertTrue(out.startswith("reviewer (full"), out)
+        self.assertIn("disputed", out)
+
+    def test_one_finding_still_open_is_a_fix_round(self):
+        self.assertTrue(pr_next.next_step(facts(verdicts=["R:changes_requested"], above_nit=2, disputed=1)).startswith("fix round"))
+
+    def test_a_dispute_at_the_cap_reaches_the_escalation_reviewer(self):
+        out = pr_next.next_step(facts(round=pr_next.MAX_ROUNDS, verdicts=["R:changes_requested"], above_nit=1, disputed=1))
+        self.assertTrue(out.startswith("escalation reviewer"), out)
+
+    def test_a_dispute_after_the_ruling_goes_to_the_owner(self):
+        fix = {"ruling": "fix", "round": pr_next.MAX_ROUNDS}
+        out = pr_next.next_step(facts(round=pr_next.MAX_ROUNDS + 1, verdicts=["R:changes_requested"], above_nit=1, disputed=1, escalation=fix))
+        self.assertTrue(out.startswith("owner"), out)
+
+    def test_nothing_disputed_is_unchanged(self):
+        self.assertTrue(pr_next.next_step(facts(verdicts=["R:changes_requested"], above_nit=1, disputed=0)).startswith("fix round"))
 
 
 class DeferralTests(unittest.TestCase):
@@ -184,6 +216,11 @@ class DeltaReviewTests(unittest.TestCase):
     def test_process_markdown_is_code_not_docs(self):
         for name in ("CLAUDE.md", "REVIEW.md", "agents/prompts/implementer.md", "docs/ORCHESTRATION.md", "app/CLAUDE.md", "docs/FOLLOW-UPS.md"):
             self.assertTrue(self.step(100, [name]).startswith("reviewer (full"), name)
+
+    def test_handoff_and_readme_markdown_are_docs(self):
+        self.assertTrue(self.step(40, ["handoff/m1-x.md"]).startswith("recheck-reviewer"))
+        self.assertTrue(self.step(150, ["handoff/m1-x.md", "docs/PLAN.md", "scripts/test_foo.py"]).startswith("recheck-reviewer"))
+        self.assertTrue(self.step(40, ["handoff/m1-x.md", "scripts/foo.py"]).startswith("reviewer (full"))
 
     def test_a_merge_commit_in_the_range_is_full(self):
         self.assertTrue(self.step(2, ["docs/PLAN.md"], merge=True).startswith("reviewer (full"))
