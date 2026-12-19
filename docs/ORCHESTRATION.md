@@ -340,7 +340,8 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
   **as completed** and **none** of its linked issues is open, or when its `pr` is merged (merge tasks such as M0-O7).
   An issue closed without completion (not planned, duplicate, …) does not finish it: `drift` reports it and the
   owner decides (drop the task or reopen). `drift` also reports linked issues that disagree. Agent tasks finish **only** through `status = "done"` in the file.
-* Search returns at most 1000 items; `--paginate` fetches them all up to that. Past 1000 issues or merged PRs, switch to
+* Search returns at most 1000 items; `--paginate` fetches them all up to that. `orch_wake.py` reads the merged PRs past 1000 in `merged:A..B` date
+  windows of at most 1000 each, every one counted against its `total_count` (#948; one day over the cap is a fetch error). By hand, past 1000 issues or merged PRs, switch to
   `gh api -X GET repos/bondo/tally/issues --paginate --slurp -f state=all` (it returns PRs too: drop items that have a
   `pull_request` key from the issues file) and the `pulls` endpoint for merged PRs.
 * The search API can lag by a minute or so. If a result contradicts something you just did, run the query again.

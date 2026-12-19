@@ -588,7 +588,11 @@ class FakeGh:
         keys = sorted((k for k in self.answers if k in line), key=len, reverse=True)
         if not keys:
             return subprocess.CompletedProcess(argv, 1, "", f"unexpected call: {line}")
-        return subprocess.CompletedProcess(argv, 0, self.answers[keys[0]], "")
+        answer = self.answers[keys[0]]
+        if keys[0] == "search/issues" and "--paginate" not in line and answer.strip():  # a probe (one page, no slurp): the last page, an object
+            pages = json.loads(answer)
+            answer = json.dumps(pages[-1] if isinstance(pages, list) and pages else pages)
+        return subprocess.CompletedProcess(argv, 0, answer, "")
 
 
 class SearchGh(FakeGh):
@@ -676,7 +680,7 @@ class OnlineFetchTests(unittest.TestCase):
                 line = " ".join(argv)
                 if f"repos/{SLUG}/issues/comments?" in line:
                     self.calls.append(list(argv))
-                    page = int(re.search(r"page=(\d+)", line).group(1))
+                    page = int(re.search(r"[?&]page=(\d+)", line).group(1))
                     items = [api_comment(n, "carol", 7, "COLLABORATOR", f"c{n}") for n in range((page - 1) * 100 + 1, min(page * 100, 103) + 1)]
                     return subprocess.CompletedProcess(argv, 0, json.dumps(items), "")
                 return super().__call__(argv)
@@ -841,10 +845,10 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertFalse([c for c in self.lines(gh) if "branches/claude/a" in c])
 
     def test_closed_owner_issues_since_the_cursor_are_fetched_whole(self):
-        listed = [[{"number": 5, "title": "[owner] Decide", "state": "closed", "closed_at": AFTER},
-                   {"number": 6, "title": "Typo", "state": "closed", "closed_at": AFTER},
-                   {"number": 7, "title": "[owner] Old", "state": "closed", "closed_at": "2026-11-01T00:00:00Z"},
-                   {"number": 8, "title": "[owner] Open", "state": "open", "closed_at": None}]]
+        listed = [{"number": 5, "title": "[owner] Decide", "state": "closed", "closed_at": AFTER},
+                  {"number": 6, "title": "Typo", "state": "closed", "closed_at": AFTER},
+                  {"number": 7, "title": "[owner] Old", "state": "closed", "closed_at": "2026-11-01T00:00:00Z"},
+                  {"number": 8, "title": "[owner] Open", "state": "open", "closed_at": None}]
         whole = acc.issue(5, "[owner] Decide", "carol")
         gh = self.fetch(FakeGh({f"repos/{SLUG}/issues": json.dumps(listed), f"repos/{SLUG}/issues/5": json.dumps(whole)}))
         self.assertEqual(json.loads((self.dir / "closed-issues.json").read_text()), [whole])
@@ -877,7 +881,7 @@ class OnlineFetchTests(unittest.TestCase):
             return gh, *run_main()
 
     def test_a_label_recorded_on_the_previous_state_issue_is_no_accident_after_a_rotation(self):
-        previous = {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #319, one concern, round 1")]])}
+        previous = {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([acc.note("big-pr on #319, one concern, round 1")])}
         _, code, out, _ = self.labelled_wake(previous)
         self.assertEqual(code, 0, out)
         self.assertNotIn("ACCIDENT", out)
