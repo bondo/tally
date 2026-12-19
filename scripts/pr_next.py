@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""The NEXT line of an open PR and the merge_ready.py refusal handler (M1-263, owner decision 7861921972 on #1088).
+"""The NEXT line of an open PR (M1-263, owner decision 7861921972 on #1088; the refusal handler is M1-263.2).
 
 Encodes orchestrator-card.md steps 8 to 11, ORCHESTRATION 7.2.3 and 7.5, agents/roles.yaml (reviewer or recheck-reviewer) and
 docs/DECISIONS.md MG4 and MG7, so the orchestrator reads one line instead of re-deriving them. It only reports: no spawn, label or merge.
 It fails closed: whatever it cannot decide (no round, an unparsed comment, an unknown verdict, an unreadable compare, a merge commit in the
-range, unknown CI or files) is a full reviewer, and a refusal it does not know is `NEXT: read the refusal`.
+range, unknown CI or files) is a full reviewer.
 
 Usage:
-  python3 -I scripts/pr_next.py next FACTS.json                 prints `NEXT: <step>` (orch_wake.py prints these in its `## PR next` section)
-  python3 -I scripts/pr_next.py refusal FACTS.json STDERR|-     prints one `NEXT:` line per action for the stderr of a refused merge_ready.py call
+  python3 -I scripts/pr_next.py next FACTS.json                 prints `NEXT: <step>` (M1-263.1: orch_wake.py prints these in its `## PR next` section)
 Exit status: 0, 2 for unreadable facts or bad usage.
 
 FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|null), round (null when no round comment is in the
@@ -124,65 +123,6 @@ def next_step(f):
     return _owner_step(f) or f"merge: python3 -I scripts/merge_ready.py --wait {f['number']} {f['head']} general"
 
 
-REASON_RE = re.compile(r"^merge_ready: refused PR (\d+): (.*)$", re.M)
-REASONS = (  # (pattern of one reason, tag)
-    (r"head is [0-9a-f]+, not [0-9a-f]+", "moved"),
-    (r"mergeable_state is behind\b|.*merge main into the PR and let CI run", "behind"),
-    (r"mergeable_state is dirty\b", "dirty"),
-    (r"required check .*: (pending|missing)", "wait"),
-    (r"required check .*: ", "red"),
-    (r"mergeable_state is (blocked|unknown|unstable),", "blocked"),
-    (r"PR \d+ comes earlier in the batch", "earlier"),
-    (r"approval comment|the batch approval|approved sha|PR \d+ is not in the batch approval", "approval"),
-    (r"head [0-9a-f]+ does not descend|commit [0-9a-f]+ after the approved", "approval"),
-    (r"path outside kind", "owner"),
-)
-
-
-def refusal_steps(text, f):
-    """`NEXT:` lines for the stderr of a refused merge_ready.py call on this PR (7.5 refusal rules, MG4, MG7)."""
-    n = f["number"]
-    reasons = [r for num, r in REASON_RE.findall(text) if int(num) == n]
-    tags = {}
-    for r in reasons:
-        tag = next((t for p, t in REASONS if re.match(p, r)), None)
-        if tag is None:
-            return ["NEXT: read the refusal"]
-        tags.setdefault(tag, r)
-    if not tags:
-        return ["NEXT: read the refusal"]
-    if "moved" in tags:  # every other reason is about a head that is gone
-        actual, asked = re.match(r"head is ([0-9a-f]+), not ([0-9a-f]+)", tags["moved"]).groups()
-        parts = [f"head moved to {actual}: rerun orch_wake.py and follow its NEXT line for #{n}"]
-        record = next((a["id"] for a in f["approvals"] if len(a["head"]) >= 7 and asked.startswith(a["head"][:7])), None)
-        if record is not None:
-            parts.append(f"approval {record} names {asked}: it stands only if the new head is that commit plus update-branch merges of main "
-                         "(merge_ready.py checks it), else a fresh approver")
-        if "golden-update" in f["labels"]:
-            parts.append("re-note golden-update at the new head after the re-check round (MG7)")
-        return ["NEXT: " + "; ".join(parts)]
-    if "blocked" in tags and not ({"wait", "red"} & tags.keys()):
-        return ["NEXT: read the refusal"]
-    out = []
-    if "behind" in tags:
-        out.append(f"NEXT: ask {f['holder']} (writer of the branch) to merge main into #{n} and push, then merge_ready.py --wait (MG4)" if f["holder"]
-                   else f"NEXT: scripts/update-branch.sh {n} {f['head']}, then merge_ready.py --wait (MG4)")
-    if "dirty" in tags:
-        out.append(f"NEXT: conflicts: {f['holder'] or 'a fix-round implementer'} merges main and resolves them (a server-side merge cannot)")
-    if "red" in tags:
-        out.append("NEXT: ci-red-check (7.3a) on the failed check; MG6: one re-run per head for a flake, else the implementer")
-    elif "wait" in tags:
-        out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
-    if "earlier" in tags:
-        out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
-    if "approval" in tags:
-        out.append(f"NEXT: approver: a fresh `batch approval:` record for #{n}@{f['head']}")
-    if "owner" in tags:
-        step = f["files"] is not None and _owner_step(f)
-        out.append(f"NEXT: {step}" if step else "NEXT: read the refusal")
-    return out
-
-
 def load_facts(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -196,19 +136,15 @@ def load_facts(path):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) not in (2, 3) or argv[0] not in ("next", "refusal") or (argv[0] == "refusal") != (len(argv) == 3):
-        print("usage: pr_next.py next FACTS.json | pr_next.py refusal FACTS.json STDERR|-", file=sys.stderr)
+    if len(argv) != 2 or argv[0] != "next":
+        print("usage: pr_next.py next FACTS.json", file=sys.stderr)
         return 2
     try:
         f = load_facts(argv[1])
     except ValueError as e:
         print(f"pr_next: {e}", file=sys.stderr)
         return 2
-    if argv[0] == "next":
-        print("NEXT: " + next_step(f))
-        return 0
-    text = sys.stdin.read() if argv[2] == "-" else Path(argv[2]).read_text(encoding="utf-8", errors="replace")
-    print("\n".join(refusal_steps(text, f)))
+    print("NEXT: " + next_step(f))
     return 0
 
 

@@ -1,4 +1,4 @@
-"""Tests for scripts/pr_next.py (M1-263): the NEXT line per open PR and the merge_ready.py refusal handler.
+"""Tests for scripts/pr_next.py (M1-263): the NEXT line per open PR.
 Run: python3 -I scripts/test_pr_next.py"""
 
 import io
@@ -187,81 +187,6 @@ class ReadyTests(unittest.TestCase):
         self.assertTrue(out.startswith("approver"), out)
 
 
-def refusal(*reasons, n=7):
-    return "".join(f"merge_ready: refused PR {n}: {r}\n" for r in reasons)
-
-
-class RefusalTests(unittest.TestCase):
-    def steps(self, *reasons, **kw):
-        return pr_next.refusal_steps(refusal(*reasons), facts(**kw))
-
-    def test_behind_with_no_writer_updates_the_branch(self):
-        want = [f"NEXT: scripts/update-branch.sh 7 {HEAD}, then merge_ready.py --wait (MG4)"]
-        self.assertEqual(self.steps("mergeable_state is behind, not clean (x)", holder=None), want)
-
-    def test_behind_with_a_writer_goes_to_the_writer(self):
-        out = self.steps("mergeable_state is behind, not clean (x)", holder="session_W")
-        self.assertEqual(len(out), 1)
-        self.assertIn("session_W", out[0])
-        self.assertNotIn("update-branch.sh", out[0])
-
-    def test_the_race_check_is_an_update_too(self):
-        out = self.steps("main changed docs/a.md since the merge base; merge main into the PR and let CI run", holder=None)
-        self.assertIn("update-branch.sh", out[0])
-
-    def test_conflicts_never_use_update_branch(self):
-        out = self.steps("mergeable_state is dirty, not clean (x)", holder=None)
-        self.assertNotIn("update-branch.sh", out[0])
-        self.assertIn("conflict", out[0])
-
-    def test_pending_checks_wait(self):
-        out = self.steps("required check build: pending (queued)", "mergeable_state is blocked, not clean (x)")
-        self.assertEqual(len(out), 1)
-        self.assertIn("--wait", out[0])
-
-    def test_a_red_check_goes_to_ci_triage(self):
-        self.assertIn("ci-red-check", self.steps("required check build: failure")[0])
-
-    def test_an_earlier_pr_in_the_batch_is_merged_first(self):
-        self.assertIn("#5", self.steps("PR 5 comes earlier in the batch and is not merged yet (the batch is merged in order)")[0])
-
-    def test_head_moved_names_the_new_head_and_the_rerun(self):
-        out = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: the PR changed since it was reviewed")
-        self.assertEqual(len(out), 1)
-        self.assertIn(OLD[:7], out[0])
-        self.assertIn("orch_wake.py", out[0])
-
-    def test_head_moved_says_what_happens_to_the_approval_and_the_golden_note(self):
-        out = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: x", approvals=[{"id": 4, "head": HEAD[:7]}], labels=["golden-update"])[0]
-        self.assertIn("approval", out)
-        self.assertIn("fresh approver", out)
-        self.assertIn("golden-update", out)
-        plain = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: x")[0]
-        self.assertNotIn("approval", plain)
-        self.assertNotIn("golden-update", plain)
-
-    def test_a_batch_approval_problem_needs_a_fresh_record(self):
-        self.assertIn("approver", self.steps("approved sha abc is not exactly one of the commits of PR 7")[0])
-
-    def test_an_owner_only_path_follows_the_normal_next_step(self):
-        out = self.steps("path outside kind general: scripts/foo.py", files=[TOOLING])
-        self.assertTrue(out[0].startswith("NEXT: approver"), out)
-
-    def test_unknown_refusal_reads_the_refusal(self):
-        self.assertEqual(self.steps("something new broke"), ["NEXT: read the refusal"])
-
-    def test_one_unknown_reason_among_known_ones_reads_the_refusal(self):
-        out = self.steps("mergeable_state is behind, not clean (x)", "something new broke")
-        self.assertEqual(out, ["NEXT: read the refusal"])
-
-    def test_no_refused_line_reads_the_refusal(self):
-        self.assertEqual(pr_next.refusal_steps("Traceback ...\n", facts()), ["NEXT: read the refusal"])
-        self.assertEqual(pr_next.refusal_steps("", facts()), ["NEXT: read the refusal"])
-
-    def test_a_refusal_of_another_pr_is_not_read_as_this_one(self):
-        self.assertEqual(pr_next.refusal_steps(refusal("mergeable_state is behind, not clean (x)", n=8), facts()), ["NEXT: read the refusal"])
-
-
 class CliTests(unittest.TestCase):
     def run_cli(self, argv, stdin=""):
         out, err = io.StringIO(), io.StringIO()
@@ -282,11 +207,6 @@ class CliTests(unittest.TestCase):
     def test_next_prints_one_line(self):
         code, out, _ = self.run_cli(["next", self.write(facts(draft=True))])
         self.assertEqual((code, out), (0, "NEXT: mark ready: scripts/mark-ready.sh 7\n"))
-
-    def test_refusal_reads_stderr_from_stdin(self):
-        code, out, _ = self.run_cli(["refusal", self.write(facts(holder=None)), "-"], refusal("mergeable_state is behind, not clean (x)"))
-        self.assertEqual(code, 0)
-        self.assertIn("update-branch.sh", out)
 
     def test_unreadable_facts_are_a_usage_error(self):
         code, out, err = self.run_cli(["next", "/nonexistent/facts.json"])
