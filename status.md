@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 339/343 (98%) | 4 |
-| M2 | Inventory lists | 175/202 (86%) | 27 |
+| M2 | Inventory lists | 176/202 (87%) | 26 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -486,7 +486,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 175/202 done (86%), 27 open.
+**Progress:** 176/202 done (87%), 26 open.
 
 ### Tasks
 
@@ -685,7 +685,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-96 | Lists order choice, part 1&#58; domain ordering, device preference and view model (no UI) | done | M2-29 | implementer |  |
 | M2-96.2 | Lists screen&#58; the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests… | done | M2-96 | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
-| M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | in progress | M2-107 | implementer | [#1155](https://github.com/bondo/tally/issues/1155) |
+| M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | done | M2-107 | implementer |  |
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
@@ -726,8 +726,7 @@ flowchart LR
     n22["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n23["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n24["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n25["M2-107.1 Fix the cause of the flaky StopSharingT… (in progress)"]:::progress
-    n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n25["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n1 --> n6
     n1 --> n7
     n6 --> n7
@@ -778,7 +777,6 @@ flowchart LR
     n22 --> n24
     n23 --> n24
     n25 --> n24
-    n26 --> n24
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -974,7 +972,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 11 | 12 |
-| Class B | 4 | 5 |
+| Class B | 5 | 5 |
 | Class C | 3 | 34 |
 
 Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
@@ -1007,5 +1005,4 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
-- **PR to merge** [#1155](https://github.com/bondo/tally/issues/1155): M2-107.1&#58; register the users doc listener again until it answers (#1141)
 - **task** M1-FU: waits on M1-268.1
