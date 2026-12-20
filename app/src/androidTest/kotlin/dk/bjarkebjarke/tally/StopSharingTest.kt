@@ -145,7 +145,7 @@ class StopSharingTest {
         assertEquals(0, compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().size)
 
     private fun awaitNo(matcher: SemanticsMatcher) =
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { !steps.anyNode(matcher) }
 
     private companion object {
         const val PASSWORD = "correct-horse-battery"

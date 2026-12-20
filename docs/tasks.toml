@@ -6489,6 +6489,17 @@ notes = "Issue #1101: run 50444420423 job 155648044776, expected:<[Survival list
 
 # slot 6
 [[task]]
+id = "M2-106"
+title = "Fix the flaky ui failure 'No compose hierarchies found in the app' (#1135)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Flaky test #1135 (MG8, fix first, outside the caps). Cause read from the code, not reproduced (no emulator): the steps' lookups run inside waitUntil, and fetchSemanticsNodes throws IllegalStateException while the activity has no Compose hierarchy (window not attached yet, or gone while an invite link restarts MainActivity); a throw ends waitUntil at once. Fix: JourneySteps.anyNode treats that one message as not found, and the polling lookups of the steps and of HouseholdManagementTest and StopSharingTest use it. JourneyStepsHierarchyTest (ui job) forces the state by destroying the activity. If the flake returns, the failure is not this one"
+
+[[task]]
 id = "M1-246"
 title = "Tooling: round_rows.py credits the primary reviewer, not the first-posted comment"
 milestone = "M1"
