@@ -11,7 +11,11 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         exit 1 naming the counts otherwise (M1-261)
   session_sweep.py plan SPEC_JSON       Mode: archive (M1-262): the ids to fetch with get_session, from the orchestrator's JSON spec
   session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json, the check, one comment on the state issue;
-                                        prints skipped lines, `comment ID`, `archive ID` per row, `ID | model note: ...` lines
+                                        prints skipped lines, `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
+                                        saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
+  session_sweep.py state --dir DIR --archived [ID...]   after archive_session: drops each archived id's state row (M1-262.1)
+                                        with `state_body.py archived`; prints `ID | row posted | archived` (or `| not archived` for a
+                                        posted id missing from --archived, or `| refused: MESSAGE`), then the model notes; exit 1 on a refusal
 A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
 A file that is not valid JSON or has not the expected shape is an error naming it: exit 1, nothing printed.
 """
@@ -310,12 +314,79 @@ def post_main(args, run):
         cid = None
     if not isinstance(cid, int):
         raise SweepError(f"the comment was not posted ({message(err or out)}); archive nothing")
+    saved = {"comment": cid, "issue": spec["issue"], "repo": repo, "ids": [sid for sid, _ in rows], "notes": notes}
+    (out_dir / "posted.json").write_text(json.dumps(saved), encoding="utf-8")
     archive = "".join(f"archive {sid}\n" for sid, _ in rows)
     return f"{report}comment {cid}\n{archive}" + "".join(f"{sid} | model note: {n}\n" for sid, found in notes.items() for n in found)
 
 
+STATE_USAGE = "state: usage: state --dir DIR --archived ID..."
+
+
+def load_posted(path):
+    """DIR/posted.json as `post` saved it, checked field by field: a hand-made or damaged one is refused, never guessed at."""
+    saved = load(path)
+    ok = (
+        isinstance(saved, dict)
+        and all(isinstance(saved.get(k), int) and not isinstance(saved.get(k), bool) and saved[k] >= 1 for k in ("comment", "issue"))
+        and isinstance(saved.get("repo"), str)
+        and repo_slug.valid(saved["repo"])
+        and isinstance(saved.get("ids"), list)
+        and all(isinstance(i, str) and ID_RE.fullmatch(i) for i in saved["ids"])
+        and isinstance(saved.get("notes", {}), dict)
+    )
+    if not ok:
+        raise SweepError(f"{path}: not what `post` saves (comment, issue, repo, ids); run post again")
+    return saved
+
+
+def state_main(args, run):
+    if len(args) < 3 or args[0] != "--dir" or args[2] != "--archived" or args[1].startswith("--"):
+        raise SweepError(STATE_USAGE)
+    out_dir, archived = Path(args[1]), args[3:]
+    saved = load_posted(out_dir / "posted.json")
+    unposted = [i for i in archived if i not in saved["ids"]]
+    if unposted:
+        raise SweepError("; ".join(f"{i}: no posted row in {out_dir / 'posted.json'}, so no state edit" for i in unposted))
+    lines, failed = [], False
+    for sid in saved["ids"]:
+        if sid not in archived:
+            lines.append(f"{sid} | row posted | not archived")
+            continue
+        argv = [
+            *PY,
+            str(HERE / "state_body.py"),
+            "archived",
+            "--session",
+            sid,
+            "--sweep-comment",
+            str(saved["comment"]),
+            "--issue",
+            str(saved["issue"]),
+            "--repo",
+            saved["repo"],
+        ]
+        code, _, err = run(argv)
+        failed = failed or code != 0
+        lines.append(f"{sid} | row posted | " + ("archived" if code == 0 else f"refused: {message(err)}"))
+    notes = saved.get("notes", {})
+    lines += [f"{sid} | model note: {n}" for sid in saved["ids"] for n in notes.get(sid, [])]
+    out = "".join(f"{line}\n" for line in lines)
+    if failed:
+        sys.stdout.write(out)
+        raise SweepError("state: a state row was not dropped; the lines above name it")
+    return out
+
+
 def main(argv, run=run_cmd):
-    commands = {"ids": ids_main, "lines": lines_main, "check-archive": check_archive_main, "plan": plan_main, "post": lambda a: post_main(a, run)}
+    commands = {
+        "ids": ids_main,
+        "lines": lines_main,
+        "check-archive": check_archive_main,
+        "plan": plan_main,
+        "post": lambda a: post_main(a, run),
+        "state": lambda a: state_main(a, run),
+    }
     if not argv or argv[0] not in commands:
         print(__doc__, file=sys.stderr)
         return 2
