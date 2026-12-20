@@ -42,7 +42,7 @@ def parse(argv: list[str]) -> tuple[str, dict[str, str], str | None, bool, str |
 def page_of(items: list[Any], query: dict[str, list[str]], fields: dict[str, str], paginate: bool) -> list[Any]:
     per = int(fields.get("per_page") or query.get("per_page", ["30"])[0])
     page = int(fields.get("page") or query.get("page", ["1"])[0])
-    return [items] if paginate else items[(page - 1) * per: page * per]
+    return [items] if paginate else items[(page - 1) * per : page * per]
 
 
 def serve(w: dict[str, Any], method: str, fields: dict[str, str], path: str, paginate: bool, payload: str | None) -> Any:
@@ -95,8 +95,14 @@ def serve(w: dict[str, Any], method: str, fields: dict[str, str], path: str, pag
         num = w["next_issue"]
         w["next_issue"] = num + 1
         keep = [x for x in data["labels"] if x not in w.get("labels_dropped", [])]
-        w["issues"][str(num)] = {"number": num, "title": data["title"], "body": data["body"], "state": "open", "author_association": "OWNER",
-                                 "labels": [{"name": x} for x in keep]}
+        w["issues"][str(num)] = {
+            "number": num,
+            "title": data["title"],
+            "body": data["body"],
+            "state": "open",
+            "author_association": "OWNER",
+            "labels": [{"name": x} for x in keep],
+        }
         return {"number": num}
     if method == "PATCH" and rest[0] == "issues":
         w["issues"][rest[1]].update(state=fields.get("state", "open"), state_reason=fields.get("state_reason"))

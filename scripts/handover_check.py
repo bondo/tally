@@ -27,6 +27,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -43,21 +44,21 @@ class HandoverError(Exception):
     pass
 
 
-def _sha_match(recorded, remote):
+def _sha_match(recorded: str, remote: str) -> bool:
     return remote.startswith(recorded) or recorded.startswith(remote)
 
 
-def _heads(text):
-    out = {}
+def _heads(text: str) -> dict[str, str]:
+    out: dict[str, str] = {}
     for line in text.splitlines():
         sha, _, ref = line.partition("\t")
         if ref.startswith("refs/heads/"):
-            out[ref[len("refs/heads/"):]] = sha.strip()
+            out[ref[len("refs/heads/") :]] = sha.strip()
     return out
 
 
-def _sweep(text):
-    rows = {}
+def _sweep(text: str) -> dict[str, dict[str, str]]:
+    rows: dict[str, dict[str, str]] = {}
     for n, raw in enumerate(text.splitlines(), 1):
         if not raw.strip() or re.match(r"^\d+ sessions?,", raw):
             continue
@@ -68,30 +69,31 @@ def _sweep(text):
     return rows
 
 
-def _state(text):
+def _state(text: str) -> dict[str, Any]:
     try:
         return state_body.load(text)
     except state_body.StateError as e:
         raise HandoverError("the state body is invalid: " + "; ".join(e.errors)) from e
 
 
-def _round_rows(body):
+def _round_rows(body: str) -> list[str]:
     """The data lines of the `# metrics:round` blocks of a comment that opens with `accepted:`."""
     if not re.match(r"\s*`?accepted:", body):
         return []
-    rows, lines = [], body.splitlines()
+    rows: list[str] = []
+    lines = body.splitlines()
     for i, raw in enumerate(lines):
         if raw.strip() == "# metrics:round":
-            for data in lines[i + 2:]:
+            for data in lines[i + 2 :]:
                 if not data.strip() or data.lstrip().startswith(("```", "#")):
                     break
                 rows.append(data.strip())
     return rows
 
 
-def incoming(state_text, sweep_text, ls_remote, prs, log):
+def incoming(state_text: str, sweep_text: str, ls_remote: str, prs: list[dict[str, Any]], log: str) -> list[str]:
     data, swept, heads = _state(state_text), _sweep(sweep_text), _heads(ls_remote)
-    out = []
+    out: list[str] = []
     for b in data["branches"]:
         recorded = b.get("reviewed_through")
         if not recorded:
@@ -128,14 +130,14 @@ def incoming(state_text, sweep_text, ls_remote, prs, log):
     return out
 
 
-def _kind(body):
-    k = orch_wake._kind(body)  # noqa: SLF001  # justified: the one reading of a comment's first word
+def _kind(body: str) -> str:
+    k: str = orch_wake._kind(body)  # type: ignore[no-untyped-call]  # noqa: SLF001  # justified: orch_wake is not typed yet, and the one reading of a comment's first word
     return {"metrics": "metrics:pacing" if re.match(r"\s*`?metrics:pacing", body) else "metrics", "batch": "batch approval"}.get(k, k)
 
 
-def outgoing(since, comments, merged, state_text, metrics):
+def outgoing(since: int, comments: list[dict[str, Any]], merged: list[dict[str, Any]], state_text: str, metrics: str) -> str:
     figures, error = agent_metrics.handover_figures("handover-metrics: " + metrics.strip())
-    if error:
+    if error or figures is None:
         raise HandoverError(error)
     for col, value in figures.items():
         ok = agent_metrics.PERCENT.match(value) if col in agent_metrics.PERCENT_FIELDS else agent_metrics.INT.match(value)
@@ -146,7 +148,7 @@ def outgoing(since, comments, merged, state_text, metrics):
         raise HandoverError(f"comment {since} is not in the comments file")
     data = _state(state_text)
     after = [c for c in comments if str(c.get("created_at", "")) >= str(mine.get("created_at", "")) and c.get("id", 0) > since]
-    lines = []
+    lines: list[str] = []
     done = [p for p in merged if p.get("merged_at")]  # a closed PR that was never merged has merged_at null
     prs = [f"#{p['number']} {p['title']}" for p in sorted(done, key=lambda p: p["merged_at"]) if p["merged_at"] > str(mine.get("created_at", ""))]
     lines.append("merged PRs: " + ("; ".join(prs) if prs else "none"))
@@ -161,14 +163,14 @@ def outgoing(since, comments, merged, state_text, metrics):
     return "\n".join(lines) + "\n"
 
 
-def _read(path):
+def _read(path: str) -> str:
     try:
         return Path(path).read_text(encoding="utf-8")
     except OSError as e:
         raise HandoverError(f"{path}: cannot read ({e.strerror})") from e
 
 
-def _json(path, keys=()):
+def _json(path: str, keys: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     """A JSON list of objects that each carry `keys`."""
     try:
         data = json.loads(_read(path))
@@ -182,7 +184,7 @@ def _json(path, keys=()):
     return data
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("incoming")
@@ -199,17 +201,24 @@ def main(argv=None):
     code = 0
     try:
         if args.cmd == "incoming":
-            remote = _read(args.ls_remote) if args.ls_remote else subprocess.run(
-                ["git", "ls-remote", "origin"], capture_output=True, text=True, check=True, timeout=120).stdout
-            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [],
-                             _read(args.log) if args.log else "")
+            remote = (
+                _read(args.ls_remote)
+                if args.ls_remote
+                else subprocess.run(["git", "ls-remote", "origin"], capture_output=True, text=True, check=True, timeout=120).stdout
+            )
+            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [], _read(args.log) if args.log else "")
             text = "\n".join(found) + "\n" if found else "no mismatches\n"
             if args.digest_dir:
-                digest, code = orch_wake.digest(args.digest_dir)
+                digest, code = orch_wake.digest(args.digest_dir)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
                 text += "\n" + digest
         else:
-            text = outgoing(args.since, _json(args.comments, ("id", "body", "created_at")), _json(args.merged, ("number", "title")),
-                            _read(args.state), args.handover_metrics)
+            text = outgoing(
+                args.since,
+                _json(args.comments, ("id", "body", "created_at")),
+                _json(args.merged, ("number", "title")),
+                _read(args.state),
+                args.handover_metrics,
+            )
     except (HandoverError, subprocess.SubprocessError) as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 1

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -39,6 +40,8 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
+
+const val CREATE_LIST_DIALOG_TAG = "create_list_dialog"
 
 /** The dialog while [model] holds a draft; [openCreated] gets the id of the list it created (LIST-02). */
 @Composable
@@ -78,6 +81,7 @@ internal fun CreateListDialog(
     }
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(CREATE_LIST_DIALOG_TAG),
         title = { Text(stringResource(R.string.new_list_title), Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(Spacing.s)) {

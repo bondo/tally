@@ -377,4 +377,34 @@ class ItemsTest :
                 got shouldBe burst.takeLast(16)
             }
         }
+
+        // trace: M2-80.2 LIST-01.8
+        test("a list with a newer schemaVersion refuses add, save, tick, delete and undo, one each, unchanged") {
+            runTest {
+                val newer = list(itemCount = 1).copy(schemaVersion = ListSchema.KNOWN_VERSION + 1L)
+                val items = FakeItems("me")
+                items.seed(newer, listOf(item()))
+                items.add("l1", ItemFields("Blade Runner")) shouldBe ItemAdd.ReadOnly
+                items.save("l1", item(), ItemFields("Other"), true) shouldBe ItemSave.ReadOnly
+                items.setHave("l1", "i1", true) shouldBe ItemTick.ReadOnly
+                items.delete("l1", "i1") shouldBe ItemDelete.ReadOnly
+                items.undo("l1", item(id = "gone")) shouldBe ItemUndo.ReadOnly
+                items.opened() shouldBe OpenList.Open(newer, listOf(item()))
+            }
+        }
+
+        // trace: M2-80.2 LIST-01.8
+        test("a list at the known, an older or no schemaVersion keeps every item write, none is refused") {
+            for (version in listOf(ListSchema.KNOWN_VERSION.toLong(), ListSchema.KNOWN_VERSION - 1L, null)) {
+                runTest {
+                    val items = FakeItems("me")
+                    items.seed(list(itemCount = 1).copy(schemaVersion = version), listOf(item()))
+                    items.add("l1", ItemFields("Blade Runner")) shouldBe ItemAdd.Added("item1")
+                    items.save("l1", item(), ItemFields("Other"), false) shouldBe ItemSave.Saved
+                    items.setHave("l1", "i1", true) shouldBe ItemTick.Queued
+                    (items.delete("l1", "i1") is ItemDelete.Deleted) shouldBe true
+                    items.undo("l1", item()) shouldBe ItemUndo.Queued
+                }
+            }
+        }
     })

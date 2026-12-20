@@ -284,12 +284,30 @@ def _parse_block(kind, lines, start, name, errors):
     return rows, i
 
 
+TOKEN_COLUMNS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
+
+
+def session_figures(row):
+    """(cost as a Fraction, the four token counts) of a metrics:session row; an empty figure reads as 0."""
+    return (Fraction(row["cost_usd"] or 0), *(int(row[c] or 0) for c in TOKEN_COLUMNS))
+
+
+def rearchive(earlier, row):
+    """How one more row of a session_id relates to the rows of it read so far (M1-268; `earlier`: their session_figures, latest last).
+    "same": it repeats a row already read, so it counts once. "later": its cost and every token count are at least the latest
+    row's, a cumulative re-archive that replaces it. "lower": a figure fell, which is an error."""
+    figures = session_figures(row)
+    if figures in earlier:
+        return "same"
+    return "later" if all(new >= old for new, old in zip(figures, earlier[-1], strict=True)) else "lower"
+
+
 def build(texts, names=None, only=None):
     """Parse comment bodies. Returns (sorted rows as dicts keyed by COLUMNS, error strings). only: a tuple of kinds whose rows
     are kept and duplicate-checked (blocks of other kinds are still parsed for errors but their rows are dropped)."""
     names = names or [f"input{n + 1}" for n in range(len(texts))]
     errors, out = [], []
-    sessions, rounds, reviews, bugs, readings = {}, {}, {}, {}, {}
+    sessions, rounds, reviews, bugs, readings = {}, {}, {}, {}, {}  # sessions: id -> [first at, block, figures, index in out]
     for text, name in zip(texts, names, strict=True):
         lines = text.splitlines()
         i = 0
@@ -303,16 +321,28 @@ def build(texts, names=None, only=None):
                 errors.append(f"{name}:{i + 1}: unknown metrics kind {kind!r}")
                 i += 1
                 continue
+            block_at = (name, i + 1)  # a milestone file holds several comments: a block, not an input, is the unit
             rows, i = _parse_block(kind, lines, i + 1, name, errors)
             for lineno, row in rows:
                 if only is not None and kind not in only:
                     continue
+                replaces = None
                 if kind == "session" and row["session_id"]:
-                    prev = sessions.setdefault(row["session_id"], f"{name}:{lineno}")
-                    if prev != f"{name}:{lineno}":
-                        errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} "
-                                      f"(first at {prev})")
+                    prev = sessions.get(row["session_id"])
+                    if prev is None:
+                        sessions[row["session_id"]] = [f"{name}:{lineno}", block_at, [session_figures(row)], len(out)]
+                    elif prev[1] == block_at:  # two rows of one block: never a re-archive
+                        errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} (first at {prev[0]})")
                         continue
+                    else:
+                        verdict = rearchive(prev[2], row)
+                        if verdict == "lower":  # a re-archive is cumulative: a figure that fell is a mistake
+                            errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} with a lower cost or token "
+                                          f"count than the earlier row (first at {prev[0]})")
+                        if verdict != "later":
+                            continue
+                        replaces = prev[3]
+                        sessions[row["session_id"]] = [f"{name}:{lineno}", block_at, [*prev[2], session_figures(row)], prev[3]]
                 if kind == "round":
                     key = (row["pr"], row["round"])
                     prev = rounds.setdefault(key, f"{name}:{lineno}")
@@ -338,7 +368,11 @@ def build(texts, names=None, only=None):
                         errors.append(f"{name}:{lineno}: duplicate usage reading at {row['read_at']} (first at {prev})")
                         continue
                 renamed = {RENAME.get(kind, {}).get(k, k): v for k, v in row.items()}
-                out.append({**{c: "" for c in COLUMNS}, "row_type": kind, **renamed})
+                entry = {**{c: "" for c in COLUMNS}, "row_type": kind, **renamed}
+                if replaces is None:
+                    out.append(entry)
+                else:
+                    out[replaces] = entry  # the later cumulative row of a re-archived session
     out.sort(key=lambda r: (TYPE_ORDER[r["row_type"]], r["date"] == "", r["date"],
                             int(r["pr"] or 0), int(r["round"] or 0), tuple(r[c] for c in COLUMNS)))
     return out, errors
@@ -360,7 +394,10 @@ docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly bud
 
 With no file it reads the state-issue chain itself (gh api): from --state-issue (default the pointer of ORCHESTRATION 3.4) back
 through each body's 'replaces #N' line until an issue whose comments are all older than min(week start, now - 24 h); an
-unreadable issue or a dangling or looping chain is an error naming the issue. A session_id twice with the same cost counts once.
+unreadable issue or a dangling or looping chain is an error naming the issue. A session_id twice with the same figures counts once.
+A re-archived session (M1-268: archived, unarchived for more work, archived again) has several rows: the row of the latest comment
+wins and only it counts when its cost_usd and every token count are each at least the earlier row's (the later row is cumulative);
+a later row with a lower figure is an error naming both comments.
 The cost ledger (docs/ledger/cost-ledger.txt, `ledger-add`) is read first, so the chain only matters for rows not yet in it; in
 that mode (no saved file) it is always read, with saved files only when --ledger FILE is given. A missing or invalid ledger is an error.
 
@@ -375,7 +412,7 @@ sessions; role "orchestrator" against every other role) gives O when --orchestra
 --orchestrator-rate (a lump of live cost has no role, so it cannot be part of the derived O).
 The 24 h window is its own: rows posted in the last 24 h count in O and the burn even when they precede the week start.
 Comments with no metrics block are ignored; a malformed block, a row with no
-usable cost_usd or a session_id seen twice with different costs is an error (exit 1, nothing printed), never a silent zero.
+usable cost_usd or a session_id seen again with a lower cost or token count is an error (exit 1, nothing printed), never a silent zero.
 
   S = spent so far (comments + --live-usd); B = the calibrated weekly budget; the target is 100 % of B at the next reset, so R = B - S;
   H = hours to the reset; O = orchestrator $/h and r = worker $/worker-hour (last 24 h; given by you, else O is derived and r is $4);
@@ -566,7 +603,8 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     """(exact figures as a dict, error strings) for the daily pacing rule. orch_rate None: O is the last 24 h of
     orchestrator cost (posted rows and live sessions) per hour. Live sessions that already have a posted row count once.
     chain: extra (name, comments) sources, the state-issue chain. ledger: the cost ledger's (name, comments) sources, read before
-    the chain. A session_id twice with the same cost counts once."""
+    the chain. A session_id twice with the same figures counts once; a later comment's row replaces the earlier row of a session
+    when its cost and token counts are each at least the earlier row's (M1-268), a lower one is an error."""
     week_start = resets_at - datetime.timedelta(days=7)
     day_start = now - datetime.timedelta(hours=24)
     delta = resets_at - now
@@ -585,6 +623,7 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
         except ValueError as e:
             errors.append(str(e))
     sources += list(chain)
+    rows_read = []  # (created, source order, comment name, row): folded oldest comment first (M1-268)
     for path, comments in sources:
         for c in comments:
             body = c.get("body") or ""
@@ -598,20 +637,23 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
                 continue
             rows, row_errors = build([body], [name], only=("session",))
             errors += row_errors
-            for row in rows:
-                if row["row_type"] != "session":
-                    continue
-                if not row["cost_usd"]:
-                    errors.append(f"{name}: session {row['session_id'] or '?'} has no cost_usd (never estimated, never zero)")
-                elif row["session_id"] in seen and seen[row["session_id"]][1] == row["cost_usd"]:
-                    first = seen[row["session_id"]]  # an identical row posted twice counts once, at its earliest posting
-                    first[2] = min(first[2], created)
-                elif row["session_id"] in seen:
-                    errors.append(f"{name}: duplicate session_id {row['session_id']!r} with a different cost "
-                                  f"(first in {seen[row['session_id']][0]})")
-                else:
-                    seen[row["session_id"]] = [name, row["cost_usd"], created, row["role"]]
-    for _, cost, created, role in seen.values():
+            rows_read += [(created, len(rows_read), name, row) for row in rows if row["row_type"] == "session"]
+    for created, _, name, row in sorted(rows_read, key=lambda r: r[:2]):
+        if not row["cost_usd"]:
+            errors.append(f"{name}: session {row['session_id'] or '?'} has no cost_usd (never estimated, never zero)")
+            continue
+        entry = seen.get(row["session_id"])
+        verdict = "new" if entry is None else rearchive(entry[4], row)
+        if verdict == "later" and not row["session_id"]:
+            verdict = "lower"  # rows with no session_id are not one session: only an identical one counts once, as before
+        if verdict == "same":
+            entry[2] = min(entry[2], created)  # an identical row posted twice counts once, at its earliest posting
+        elif verdict == "lower":
+            errors.append(f"{name}: duplicate session_id {row['session_id']!r} with a lower cost or token count than the "
+                          f"earlier row (first in {entry[0]}); a re-archived session's row is cumulative")
+        else:  # a new session, or the later cumulative row of a re-archive: it replaces the earlier one
+            seen[row["session_id"]] = [name, row["cost_usd"], created, row["role"], (entry[4] if entry else []) + [session_figures(row)]]
+    for _, cost, created, role, _ in seen.values():
         if week_start <= created <= now:
             posted += Fraction(cost)
             counted += 1
@@ -625,6 +667,9 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
             live += cost
             live_count += 1
             day["orchestrator" if role == "orchestrator" else "worker"] += cost
+        elif cost > Fraction(seen[sid][1]):  # a re-archived session running again: its live cost is cumulative (M1-268)
+            live += cost - Fraction(seen[sid][1])
+            day["orchestrator" if role == "orchestrator" else "worker"] += cost - Fraction(seen[sid][1])
     spent = posted + live
     remaining = budget - spent
     per_hour = remaining / hours
@@ -685,9 +730,9 @@ def pacing_line(v, worker_arg, worker_given):
 LEDGER_FILE = ROOT / "docs/ledger/cost-ledger.txt"  # outside docs/metrics/*.txt: the CSV generator never reads it
 LEDGER_PREAMBLE = """Cost ledger (ORCHESTRATION section 6.1, M1-226): every metrics:session row, once, never rotated.
 Append only, through `python3 -I scripts/agent_metrics.py ledger-add COMMENTS_JSON...`; do not edit it by hand.
-Each group below is the session rows of one state-issue comment: its group line carries the time the comment was created,
-which `pacing` counts the rows at. A row already here (same session_id and cost) is skipped; the same session_id with
-another cost is an error. docs/agent-metrics.csv is not built from this file.
+Each group below is the session rows of one state-issue comment: its group line carries the time the comment was created, which `pacing` counts it at.
+A row already here (same session_id, cost and token counts) is skipped; a re-archived session (M1-268) whose cost and token counts are each at least its
+latest row's is appended after it (both rows stay, the latest counts); a lower figure is an error. docs/agent-metrics.csv is not built from this file.
 
 """
 GROUP = re.compile(r"^#[ \t]*ledger-group:(.*)$")
@@ -739,9 +784,11 @@ LEDGER_ADD_HELP = """Append the metrics:session rows of saved state-issue commen
 COMMENTS_JSON are saved `gh api` comment lists (as for `pacing`; a `--paginate --slurp` list of pages is fine). Each comment
 with a metrics:session block adds one group to the end of the ledger (default docs/ledger/cost-ledger.txt) with the comment's
 created_at, the rows in the full 6.1 column order. The ledger is only ever appended to, never rewritten or rotated; commit the
-result in a docs-only ledger PR. A session_id already in the ledger with the same cost_usd is skipped (an identical row counts
-once, as for `pacing`); the same session_id with another cost, a malformed row (reported as file#comment:line), a row with no
-cost_usd, a comment with no usable created_at, an invalid ledger or a missing ledger file is an error: exit 1 and nothing is written."""
+result in a docs-only ledger PR. A session_id already in the ledger with the same figures is skipped (an identical row counts
+once, as for `pacing`). A re-archived session (M1-268) whose cost_usd and token counts are each at least its latest ledger row's is
+appended after it and both rows stay (the ledger is append-only; readers use the latest). The same session_id with a lower figure,
+a malformed row (reported as file#comment:line), a row with no cost_usd, a comment with no usable created_at, an invalid ledger
+or a missing ledger file is an error: exit 1 and nothing is written."""
 
 
 def _csv_text(columns, rows):
@@ -767,11 +814,23 @@ def ledger_add_main(argv):
     except UnicodeDecodeError:
         print(f"{args.ledger}: not UTF-8 text", file=sys.stderr)
         return 1
-    _, errors = parse_ledger(text, args.ledger)
-    held, build_errors = build([text], [args.ledger], only=("session",))
-    errors += build_errors
-    known = {r["session_id"]: (r["cost_usd"], args.ledger) for r in held}
-    errors += [f"{args.ledger}: session {r['session_id']!r} has no cost_usd" for r in held if not r["cost_usd"]]
+    groups, errors = parse_ledger(text, args.ledger)
+    known = {}  # session_id -> [figures of its rows so far, latest last; where the latest is; its cost; when it was posted]
+    for first, stamp, body in groups:  # one group per comment, so a re-archive's two rows are not one comment's duplicate
+        held, build_errors = build([body], [f"{args.ledger}@{first}"], only=("session",))
+        errors += build_errors
+        at = _instant(stamp.replace("Z", "+00:00"), "created_at")
+        for r in held:
+            where, sid = f"{args.ledger}:{first}", r["session_id"]
+            if not r["cost_usd"]:
+                errors.append(f"{where}: session {sid!r} has no cost_usd")
+            elif sid not in known:
+                known[sid] = [[session_figures(r)], where, r["cost_usd"], at]
+            elif (verdict := rearchive(known[sid][0], r)) == "later":
+                known[sid] = [[*known[sid][0], session_figures(r)], where, r["cost_usd"], at]
+            elif verdict == "lower":
+                errors.append(f"{where}: duplicate session_id {sid!r} with a lower cost or token count than the earlier row "
+                              f"(latest in {known[sid][1]}: {known[sid][2]})")
     found = []
     for path in args.comments:
         try:
@@ -803,12 +862,16 @@ def ledger_add_main(argv):
             if not sid or not cost:
                 errors.append(f"{name}: session {sid or '?'} has no {'session_id' if not sid else 'cost_usd'} "
                               f"(never estimated, never zero)")
-            elif sid in known and known[sid][0] == cost:
-                skipped += 1
-            elif sid in known:
-                errors.append(f"{name}: duplicate session_id {sid!r} with a different cost {cost} (first in {known[sid][1]}: {known[sid][0]})")
-            else:
-                known[sid] = (cost, name)
+            elif sid not in known:
+                known[sid] = [[session_figures(row)], name, cost, created]
+                new.append(row)
+            elif (verdict := rearchive(known[sid][0], row)) == "same" or (verdict == "lower" and created < known[sid][3]):
+                skipped += 1  # a row already in the ledger, or an older comment that a later row already supersedes
+            elif verdict == "lower":
+                errors.append(f"{name}: duplicate session_id {sid!r} with a lower cost or token count: cost {cost} "
+                              f"(the latest row, in {known[sid][1]}: {known[sid][2]})")
+            else:  # a cumulative re-archive: appended after the earlier row, which stays
+                known[sid] = [[*known[sid][0], session_figures(row)], name, cost, created]
                 new.append(row)
         if new:
             cid = re.sub(r"[^A-Za-z0-9_.-]", "", str(c.get("id", "")))
@@ -913,7 +976,7 @@ HANDOVER_KEYS = (("first_checkin_pct", "context_pct_first_checkin"), ("handover_
                  ("checkin_turns", "checkin_turns"))
 
 
-def handover_figures(text):
+def handover_figures(text: str) -> tuple[dict[str, str] | None, str | None]:
     """({column: value}, error) from the one `handover-metrics:` line of a handover comment (outside code fences):
     `handover-metrics: first_checkin_pct=16 handover_pct=47.5 checkin_turns=8`, each value a figure or `unknown`
     (an empty column). Checked later by the row parser."""

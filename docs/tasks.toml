@@ -1879,7 +1879,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-17", "M1-25", "M1-125", "M1-123", "M1-22.1", "M1-22.2", "M1-22.4", "M1-22.5", "M1-22.3"]
-notes = "Split (size: about 700 counted lines in one PR, then M1-22.2 and M1-22.4 by size again): closes when M1-22.1, M1-22.2, M1-22.4, M1-22.5 and M1-22.3 are all done"
+notes = "Split (size: too large for one PR, then M1-22.2 and M1-22.4 by size again; each part carries its own estimate, so no total is kept here, #598): closes when M1-22.1, M1-22.2, M1-22.4, M1-22.5 and M1-22.3 are all done"
 
 [[task]]
 id = "M1-22.1"
@@ -2405,7 +2405,7 @@ notes = "Owner merge (signed-off docs). Issues #194, #195, #196, #198 items 1 an
 id = "M1-36.1"
 title = "M1-FU batch: docs consistency nits (#198, #254, #258, #260, #569, #570, #598)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -3893,12 +3893,24 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-59"
 title = "Device coverage 5: a JVM check that every screen of the app is opened by at least one emulator test"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-36", "M2-51", "M2-52", "M2-55", "M2-56", "M2-57", "M2-58", "M2-64", "M2-65"]
 notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12), so the coverage stays true for screens added later. Normal env. A coverage list in :app androidTest (screen, its root test tag, the test that opens it) and a JVM test in app/src/test that reads it and the app's sources: every screen and dialog root (each *Screen and *Dialog composable reached from TallyApp's navigation, by its root test tag) has an entry, and each entry's test method exists in app/src/androidTest or the process-death module (M2-64). Test first with negative cases: a screen with no entry, an entry naming a missing test, and an entry for a tag no screen uses each fail. About 150 changed lines"
+
+
+[[task]]
+id = "M2-59.1"
+title = "Device coverage 6: the name step and the private dialog roots of the screen coverage list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-59"]
+notes = "Split from M2-59 (PR #1118, round 3 findings R1-01 and R1-02; the PR was over 500 counted lines). Two parts, test first. (1) NameStepTest in :app androidTest reaches the name step every time: an Auth emulator account made by the app's own Firebase client (no saved name), its verification link opened, then the name step, Continue, Lists; with tryPerformAccessibilityChecks. ScreenCoverage.kt then maps NameStepScreen to it, replacing the JourneyTest mapping, which only reaches the step if the app asks for a name. (2) ScreenCoverageCheck counts private *Dialog composables as roots too (TransferFirstDialog, ErrorDialog, PasswordDialog, SignOutQuestionDialog, the private ConfirmDialog); each gets an entry with an emulator test or a ScreenNotCovered(screen, reason) in ScreenCoverage.kt that the check verifies (the screen exists, it is not also listed, the reason has at least three words), with negative cases: an unlisted private dialog, an exclusion for no screen, both excluded and listed, a short reason. Roots that share a name in two files (the private ConfirmDialog of DeleteAccountDialogs.kt and the listed one of HouseholdManage.kt) are told apart: key entries and exclusions by file and name, or fail on a shared name and rename the private one (for example DeleteAccountConfirmDialog); negative case: two same-named roots in different files with one entry fail. AccountFlowTest#cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn opens the private ConfirmDialog and, for a password account, PasswordDialog: both get entries naming it (PasswordDialog with a root tag of its own), not exclusions. Flows for the excluded dialogs (an owner with other members; a failed delete check; a sign-out with unsynced writes) are further rows if wanted. About 200 changed lines"
 
 [[task]]
 id = "M2-60"
@@ -4323,14 +4335,47 @@ notes = "Split of M2-76.4 (#1090). The list and item writes in WriteShapes and c
 
 [[task]]
 id = "M2-77"
-title = "Compat 2: every supported write-shape fixture runs against the current rules; a supported floor in the repository"
+title = "Compat 2a: a supported floor in the repository, and the refusal to lower it"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-76"]
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). A floor file beside the fixtures names the oldest supported shape set and the version code that first shipped it (null until the owner records it in row MO-O21, through a PR). The floor file, its parser, the choice of the shape sets from the floor up and the test that reads main's floor are this row (test first, negative cases: a floor naming a missing shape set fails, lowering the floor below main's value is refused, as the guards compare floors). Split in review rounds 1 and 3: the parser, world and scenarios are M2-77.2, the runner is M2-77.3. About 200 changed lines"
+
+[[task]]
+id = "M2-77.2"
+title = "Compat 2b: the write parser, the seeded world and the scenarios of every write-shape fixture"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-76"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). A floor file beside the fixtures names the oldest supported shape set and the version code that first shipped it (none before the first Play build; then the owner fills it in through a PR). A Jest suite seeds a world per write (the household, lists and items it needs, rules disabled) and runs every fixture from the floor up against firebase/firestore.rules: allowed as its actor, denied as a non-member and as an unverified token (the deny cases keep the matrix honest). Test first, each failing before the code: compat-1 passes on today's rules. Negative cases, on a copy of the rules made in the test: a rule that drops a field compat-1 writes fails the suite and names fixture and write; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a floor naming a missing shape set fails. Lowering the floor below main's value is refused by a test that reads main's file (as the guards compare floors). The suite runs in the firebase job and the verify.sh firebase-rules step with the other rules tests. About 350 changed lines"
+depends_on = ["M2-77"]
+notes = "Second part of M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10), split in review rounds 1 and 3 so each part stays near 400 counted lines. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). The code is on branch m2/compat-runner-77.2 (= 24b7370 of m2/compat-floor-77): firebase/test/compat.ts lines 18-25 (Write), 48-81 (METHODS, ACTORS, toWrite and loadShapeSets mapping the writes through it) and lines 124-245 (the world, SCENARIOS, uncovered) and 327-353 (groups, sentWrites) without ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE, and with no crypto or firebase import: only M2-77.3's code reads them. Open it from main after M2-77 merges, not stacked. Test first, offline (no emulator), each failing before the code: every write of every set from the floor up has a scenario (uncovered); every write is sent in some scenario, alternatives included, with a hand-made set of two alternatives (sentWrites). Negative cases for the parser, each naming the write: an unknown method, an unknown actor and a field type that is not a string fail loading. About 240 changed lines"
+
+[[task]]
+id = "M2-77.3"
+title = "Compat 2c: every supported write-shape fixture runs against the current rules"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77.2"]
+notes = "Third part of M2-77 (see M2-77.2). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). runCompat and connectAs of branch m2/compat-runner-77.2 (24b7370), with what only they read (lines 247-325: OVERRIDES, YEARS, valueOf, idsOf, resolve; ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE; the crypto, firebase, rules-unit-testing and harness imports) and the emulator suite: every fixture from the floor up runs as its actor (allowed), as a non-member (on the actor's documents and on its own uid) and as an unverified token (denied). Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test, each naming fixture and write: a dropped field, a dropped membership check (followsList), a dropped null adder and a signedIn() without the email_verified check each fail their row; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a rule opened to everyone fails the deny rows. Runs in the firebase job and the verify.sh firebase-rules step. About 300 changed lines"
+
+[[task]]
+id = "M2-77.1"
+title = "The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77"]
+notes = "Found in M2-77. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). The compat suite refuses a lowered floor by reading firebase/test/compat/floor.json on $GUARD_BASE (default origin/main), as guards.sh does; the firebase job checks out one commit, so there the read finds no main and the test passes without comparing. Tooling env (TALLY_TASK=tooling, the ci.yml workflow): fetch the base ref in the firebase job, and with CI=true make a missing base fail the test instead of passing it. About 30 changed lines"
 
 [[task]]
 id = "M2-78"
@@ -4341,13 +4386,13 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-77"]
-notes = "Owner decision 7577984652 items 1 and 2 (docs/TESTING.md section 10, step 5 of the recipe). Risk class A, area release (second reviewer). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge. Before `firebase deploy`, the deploy job runs a new scripts/min_version_check.py (standard library): it reads config/app from the real project over the Firestore REST API (the document is world-readable; no token needed) and the floor file, and exits 1 when the live minVersionCode is below the floor's version code, the document is missing, the field is not an integer, or the read fails; exit 0 and one line otherwise. A floor without a version code (before the first Play build) passes with a line that says so. A tooling row (TESTING.md section 3): its tests carry the task-only tag `trace: M2-78`, and its integration is the deploy job's run on main, checked by the reviewer. Test first in scripts/test_min_version_check.py with a fake HTTP opener (no network), wired into verify.sh and the ci.yml tasks job, each failing before the code: equal and above pass; negative cases: below, missing document, missing field, a string or float value, an HTTP 403 and a timeout each exit 1 and print no response body. scripts/check_rules_deploy.py's expected job and its tests change test-first in the same PR. About 250 changed lines"
+notes = "Owner decision 7577984652 items 1 and 2 (docs/TESTING.md section 10, step 5 of the recipe). Risk class A, area release (second reviewer). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge. Before `firebase deploy`, the deploy job runs a new scripts/min_version_check.py (standard library): it reads config/app from the real project over the Firestore REST API (the document is world-readable; no token needed) and the floor file, and exits 1 when the live minVersionCode is below the floor's version code, the document is missing, the field is not an integer, or the read fails; exit 0 and one line otherwise. A floor without a version code (until MO-O21 records it) passes with a line that says so. A tooling row (TESTING.md section 3): its tests carry the task-only tag `trace: M2-78`, and its integration is the deploy job's run on main, checked by the reviewer. Test first in scripts/test_min_version_check.py with a fake HTTP opener (no network), wired into verify.sh and the ci.yml tasks job, each failing before the code: equal and above pass; negative cases: below, missing document, missing field, a string or float value, an HTTP 403 and a timeout each exit 1 and print no response body. scripts/check_rules_deploy.py's expected job and its tests change test-first in the same PR. About 250 changed lines"
 
 [[task]]
 id = "M2-79"
 title = "Queued offline writes rejected after a rules change: an emulator test and what the user sees"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4369,7 +4414,7 @@ notes = "Split from M2-79 before review (section 7.1; orchestrator #159). area:s
 id = "M2-79.2"
 title = "App: the open list tells of dropped changes in one plural message and the update gate reads config/app again (part 2 of M2-79)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4402,7 +4447,7 @@ notes = "Split from M2-80 by the 500-line rule. ListRename, ListSharing and List
 id = "M2-80.2"
 title = "Read-only lists, step 3: item write refusals (add, edit, remove, check, undo)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4517,12 +4562,34 @@ notes = "Found in M2-49.3.3: its change-password and delete-account results answ
 id = "M2-49.4"
 title = "TOTP enrol and turn-off view models (wireframes 29 and 30)"
 milestone = "M2"
-status = "todo"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.2", "M2-49.3", "M2-49.4.1", "M2-49.4.2"]
+notes = "Split from M2-49 (size), then split again (572 counted lines in one PR, review round 1 of #1126): closes when M2-49.4.1 and M2-49.4.2 are both done. View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+
+[[task]]
+id = "M2-49.4.1"
+title = "TOTP enrol view model (wireframes 29 and 30)"
+milestone = "M2"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-49.2", "M2-49.3"]
-notes = "Split from M2-49 (size). View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+notes = "Split from M2-49.4 (size). TotpEnrolViewModel for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), not offered for a Google account (AUTH-09.5), the enrollment refusal as a clear error state; TotpModule. Component tests over the fake; an Auth-emulator test of the paths it relies on. About 360 counted lines"
+
+[[task]]
+id = "M2-49.4.2"
+title = "TOTP turn-off view model (wireframe 29)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.4.1"]
+notes = "Split from M2-49.4 (size). TotpTurnOffViewModel: the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5). Start from 877a02e on m2/totp-viewmodels-49-4 (TotpTurnOffViewModel.kt and its test), add busy-state tests (a second tap asks nothing; the fake suspends on a CompletableDeferred) and an Auth-emulator test tagged M2-49.4.2. About 210 counted lines"
 
 [[task]]
 id = "M2-49.5"
@@ -4731,12 +4798,34 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 id = "M6-05.1.1.1.1.1.1.1"
 title = "ruff format, chunk 6: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1"]
 notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 2 and 4 files already have), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and take the smallest files up to about 400 changed lines in total (many files of 1 to about 30 lines each at chunk 5). Check the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1.1.1 (tasks.py next-id), with the same re-ranking note; the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1"
+title = "ruff format, chunk 7: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1"]
+notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 6 added scripts/test_ruff_format_chunk6.py to verify.sh; its CI wiring is M6-05.1.1.1.1.1.1.1.1.1), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts). Leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and every process file, which a PreToolUse hook blocks for a non-tooling session: scripts/hooks/*.py (so scripts/hooks/test_prepush_hook.py, test_guard_hardening6.py and test_settings_hooks.py, which drifted, wait for a tooling-env chunk that must land before the whole-tree check row) and scripts/test_repo_slug.py (PROTECTED, with or after M6-05.1.1.4). Take the smallest remaining files up to about 320 changed lines, so the PR stays near 400 counted lines with the check: do not add a test file per chunk, extend the file list of scripts/test_ruff_format_chunk6.py and keep its file name, because the CI row M6-05.1.1.1.1.1.1.1.1.1 wires that name and can land first. Commit the extended check first, failing, then the format commit. Check the tests still pass. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.1"
+title = "Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1"]
+notes = "Found in review round 1 of M6-05.1.1.1.1.1.1.1 (R1-02): the format check is wired into scripts/verify.sh but not into CI, so CI does not catch a later PR that un-formats one of the chunk-6 files. Tooling env (TALLY_TASK=tooling, owner merge, .github/ is a process path): add `python3 -I scripts/test_ruff_format_chunk6.py` to .github/workflows/ci.yml next to the other script tests, after the lint-lock install so ruff is on PATH, with a test that asserts the wiring."
 
 [[task]]
 id = "M6-05.1.1.3"
@@ -4753,12 +4842,23 @@ notes = "Found in M6-05.1.1.1: scripts/check_rules_deploy.py pins the sha256 of 
 id = "M6-05.1.1.4"
 title = "ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lines)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M6-05.1.1"]
 notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TASK=tooling: scripts/repo_slug.py is in PROTECTED and its pin is in scripts/hooks/pretooluse_guard.py, a process path), owner merge. merge_ready.py imports scripts/repo_slug.py, which is pinned as REPO_SLUG_SHA256 (checked by merge_ready_is_pinned and by test_content_pins in scripts/hooks/test_guard_merge_ready.py). ruff format changes the file (+22/-8), the old pin then no longer matches, and the merge path (`python3 -I scripts/merge_ready.py`) is denied. Format the file and update REPO_SLUG_SHA256 in the same PR (ORCHESTRATION: an edit of the file updates its pin in the same tooling PR). Risk high: merge-path guard. Do not work around it with a suppression"
+
+[[task]]
+id = "M6-05.1.1.4.1"
+title = "ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.4"]
+notes = "Found in M6-05.1.1.4: scripts/test_repo_slug.py is in PROTECTED (scripts/hooks/pretooluse_guard.py), so it needs the tooling env (TALLY_TASK=tooling) and an owner merge; it has no content pin. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/test_repo_slug.py alone (56 insertions, 19 deletions at the current main, measured with `git diff --no-index --numstat` on a formatted copy). Check first that the figure is still about that and `python3 -I scripts/test_repo_slug.py` passes. The final chunk of the issue 40 formatting adds the row that wires `ruff format --check` over the whole tree."
 
 [[task]]
 id = "M6-05.1.1.5"
@@ -4859,12 +4959,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1"
 title = "mypy --strict, step 2g: the next six modules, one per-module section each (issue 40; about 204 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (handover_check 32, build_site 33, check_screenshots 34, release_launch 34, test_gh_pages 35, check_rules_deploy 36); as long as the change stays about 400 lines or less add more. play_upload (27) was skipped in step 2f because M6-05.1.1.3 reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1.1"
+title = "mypy --strict, step 2h: the next six modules, one per-module section each (issue 40; about 224 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (pr_next 34, test_design_tokens 36, session_sweep 37, hooks/test_guard_hardening5 38, ci_scope 39, check_nix_shell 40); as long as the change stays about 400 lines or less add more. play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -5622,6 +5733,16 @@ depends_on = ["M1-245"]
 notes = "Owner decision 7861818371 item 2 on #1088 (cases: #1091 refused at 505 by 7860448505, #1095 at 595 by 7861057312, both after clean rounds). Round 1's findings block carries `counted_lines` (the number scripts/pr_size.py prints); scripts/review_block.py check requires it in the primary reviewer's round 1 (second and design reviewers are exempt), refuses a non-whole number, and refuses ready_nits_only above 500 unless the block says big_pr: true (the big-pr label with its record, as approve_facts item 3 allows). REVIEW.md and agents/prompts/reviewer.md say so. Test-first in scripts/test_review_block.py (already in verify.sh and CI). Tooling env, process files"
 
 # slot 1
+
+[[task]]
+id = "MO-O21"
+title = "Record in floor.json the version code of the first Play build that writes compat-1"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-77"]
+notes = "From review round 2 of #1124 (R2-04) and orchestrator #170. Play builds already ship and compat-1 is on main, so the floor's versionCode (firebase/test/compat/floor.json, null until this row) is due: the version code of the first Play build that writes the compat-1 shapes (docs/TESTING.md section 10, V2), recorded through a PR. Once it is set, M2-78 refuses rules deploys while the live minVersionCode in config/app is below it, so set the console value first. Until then M2-78's check passes every deploy with its no-version-code line"
 [[task]]
 id = "M2-101"
 title = "Bug #1051: a second household invite shows invite failed although the invite was written"
@@ -5827,14 +5948,36 @@ notes = "Owner decision 7724857399 on #937 (M5, proposal 5). pretooluse_guard.py
 
 [[task]]
 id = "M1-262"
-title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags, comment and state edit in code; the agent keeps only the MCP calls and saves"
+title = "Tooling: session_sweep.py plan and post: the sweep's archive list, flags and comment in code (the state edit is M1-262.1); the agent keeps only the MCP calls and saves"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-261", "M1-262.1", "M1-262.2"]
+notes = "Split for size (about 625 counted lines): PR 1125 is plan and post from an orchestrator-given JSON spec (interim); the state edit is M1-262.1 and `plan --state BODY` is M1-262.2; this row depends on both and closes when they are done (the PR of the one that lands second sets it done; validate refuses it earlier). Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-archive step is the first piece). The archive list, the session-row and round-row flags, the comment and the state-issue edit move into scripts/session_sweep.py; agents/prompts/session-sweep.md keeps only the MCP calls and saving their replies. Over the cap (PC4, owner asked). Tooling env; tests first"
+
+[[task]]
+id = "M1-262.1"
+title = "Tooling: session_sweep.py state drops the archived sessions' state rows (calls state_body.py archived)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-264"]
+notes = "Split from M1-262 (PR size); if it lands after M1-262.2 its PR also sets M1-262 done. After archive_session the sweep runs `session_sweep.py state --dir DIR --archived ID...`: for each archived id it runs `state_body.py archived --session ID --sweep-comment CID --issue N --repo R` (post also saves DIR/posted.json with the comment id, issue and repo; it does not yet), prints `id | row posted | archived` with the model notes, and `id | row posted | not archived` for a posted id archive_session failed on (no state edit for it); an id with no posted row is refused before any edit; a state_body refusal is shown on its line and the exit is 1. Prompt step 5 and ORCHESTRATION 6.1 and 7.4 say the sweep drops the rows. Tooling env; tests first"
+
+[[task]]
+id = "M1-262.2"
+title = "Tooling: session_sweep.py plan --state BODY works out the ids, role, env and round itself"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-261"]
-notes = "Owner decision 7861872451 on #1088, follow-up of M1-261 (its check-archive step is the first piece). The archive list, the session-row and round-row flags, the comment and the state-issue edit move into scripts/session_sweep.py; agents/prompts/session-sweep.md keeps only the MCP calls and saving their replies. Over the cap (PC4, owner asked). Tooling env; tests first"
+notes = "Owner decision 7861872451 on #1088, the part PR 1125 left out: `plan --state BODY` takes the ids from the rows whose `expects` says archive, role and env from the session tags and the round from the PR's findings comments (primary reviewers only), and prints the session-row and round_rows flags; it replaces the orchestrator-given JSON spec of PR 1125. Also from 7861872451: `post` fails closed per planned session id, not only by block count (today a reply saved under the wrong id posts another session's row and prints `archive` for the id: compare the reply's id with the spec id). If it lands after M1-262.1 its PR also sets M1-262 done. Tooling env; tests first"
 
 # slot 3
 
@@ -5853,12 +5996,23 @@ notes = "Owner decision 7861921972 on #1088, item M1-263 (over the cap, PC4; too
 id = "M1-263.1"
 title = "Tooling: orch_wake.py prints a `## PR next` section, one NEXT line per open PR from pr_next.py (M1-263)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-263"]
 notes = "Derived from M1-263 (owner decision 7861921972 on #1088). Environment: tooling. orch_wake.py `results_line` is split so a structured facts dict comes with the line (round, verdicts R:/S:, above_nit, ROUND IN PROGRESS, UNPARSED, the reviewed head from the round's reviewed_range or the branch row's reviewed_through, goldens, needs_owner of each WORKER-RESULT); ci from pr-checks.json (green, red or pending, null when there are no check runs), holder and approvals from the state body and the `batch approval:` comments of state-comments.json; `batch_round` (the round within its batch, ORCHESTRATION 6.2), `escalation` ({ruling, round} of the escalation reviewer's comment, one per PR; `round` is the PR round, never batch-relative), `disputed` (how many open findings above nit the author disputed with a reason after the reviewed round) and `accepted` (the head an `accepted:` comment of the decider names) from the PR comments (round 1 review of #1102: R1-01, R1-02), `above_nit` counting only findings that are not deferred; files and the reviewed..head compare come from the `follow` api of the digest (null offline, so a moved head is a full reviewer). A PR with no comment since the cursor still gets a line (a full reviewer, round 1, unless the branch row carries reviewed_through). Tests first in scripts/test_orch_wake.py (already in verify.sh and CI) with negative cases: a PR whose inputs are unusable prints a full reviewer, never nothing. The orchestrator card step 5 and 8 name the section (process files, tooling env). Aim at 400 counted lines"
+
+[[task]]
+id = "M1-263.1.1"
+title = "Tooling: orch_wake.py `## PR next` reads the batch round of a multi-batch PR (batch_round, M1-263.1)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-263.1"]
+notes = "Follow-up found in M1-263.1: no PR comment names the start of a new batch, so batch_round stays null and pr_next.py caps a multi-batch PR per PR (an early escalation reviewer, never a missed one). Pick a marker with the owner (an `accepted:` comment, a `batch:` line in the round comment or the branch row), then fill batch_round from it. Tooling env; tests first"
 
 [[task]]
 id = "M1-263.2"
@@ -6060,7 +6214,7 @@ notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of O
 id = "M1-253.1"
 title = "M1-FU batch: orchestration script paging and approval facts (#858, #917, #948, #949)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6411,6 +6565,17 @@ notes = "Issue #1101: run 50444420423 job 155648044776, expected:<[Survival list
 
 # slot 6
 [[task]]
+id = "M2-106"
+title = "Fix the flaky ui failure 'No compose hierarchies found in the app' (#1135)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Flaky test #1135 (MG8, fix first, outside the caps). Cause read from the code, not reproduced (no emulator): the steps' lookups run inside waitUntil, and fetchSemanticsNodes throws IllegalStateException while the activity has no Compose hierarchy (window not attached yet, or gone while an invite link restarts MainActivity); a throw ends waitUntil at once. Fix: JourneySteps.anyNode treats that one message as not found, and the polling lookups of the steps and of HouseholdManagementTest and StopSharingTest use it. JourneyStepsHierarchyTest (ui job) forces the state by destroying the activity. If the flake returns, the failure is not this one"
+
+[[task]]
 id = "M1-246"
 title = "Tooling: round_rows.py credits the primary reviewer, not the first-posted comment"
 milestone = "M1"
@@ -6555,6 +6720,38 @@ depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
 
 # slot 7
+[[task]]
+id = "M2-107"
+title = "Diagnostics: a timed-out step wait names the wait and the screen it saw (#1141)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Flaky test #1141 (MG8, fix first, outside the caps): StopSharingTest.theMemberNoLongerSeesAListItsCreatorStoppedSharing timed out at B's second sign-in awaiting the home. The log has no screen dump and the report artifact was unreachable, so the cause is not known. Hypothesis, unconfirmed: StartViewModel.laterGates turns a failing email, name or notice gate flow into its fallback and the flow ends, leaving the start on the verify or name step. JourneySteps.await names the wait and prints the unmerged semantics tree of every root, guarded for the no-hierarchy case of M2-106; no timeout raised. JourneyStepsTimeoutTest (ui job) forces a timeout. Logcat capture into the report left out (not cheap). The cause is M2-107.1"
+
+[[task]]
+id = "M2-107.1"
+title = "Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's screen dump"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-107"]
+notes = "Flaky test #1141 (MG8). Read the screen dump of the next failure (the AssertionError of JourneySteps.await), find the cause, test first. Check the StartViewModel.laterGates fallback hypothesis of M2-107 first"
+
+[[task]]
+id = "M1-267"
+title = "Decisions: the orchestrator or its delegate may make exceptions to the test-first rule (owner decision 7873642338)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7873642338 on #1088 (first use 7873629332). Decisions-only PR: one rule RA6 in docs/DECISIONS.md. The agent instructions file also states the test-first rule; it is protected, so the PR description says whether it should mention the exception"
+
 [[task]]
 id = "M1-257"
 title = "Process: the instructions say the goal is to hit the weekly usage limit at the reset"
@@ -6756,6 +6953,28 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Owner OK in orchestrator #160's session (2026-12-18), over the cap (PC4). Docs only: DECISIONS RA5 (7804682580), MG5 (7730767085 item 2), MG6 and MG7 (7759872691 items 2-3), MG8 (7797500111, 7797993108), TO4 (7831394474), HO2 wording (7388825967 item 4), PC4 cross-reference; the rest of the pending comments (7688187519, 7695898772, 7714596259, 7795928328, 7829945878 item 4) are already in scripts or docs and are listed in the pointer list. Follow-up: approve_facts.py still prints FAIL for the RA5 shape"
+
+[[task]]
+id = "M1-268"
+title = "Tooling: a re-archived session's later cumulative metrics:session row replaces the earlier one (#1136, reading rule)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-224", "M1-226"]
+notes = "Owner request in orchestrator #170's session (2026-12-19), issue #1136, over the cap (PC4). A session archived, unarchived for more work and archived again has a second row whose cost_usd and tokens are cumulative; `pacing`, the CSV build and `--check`, and `ledger-add` now read the row of the latest comment as the session's row when its cost_usd and every token count are each at least the earlier row's, a lower figure stays an error naming both comments, an identical row counts once; one block, not one input, is the unit (a milestone file holds several comments); `ledger-add` skips an older comment that arrives after a later row. `calibrate` reads usage rows only and is unchanged. The cost ledger stays append-only and keeps both rows. Tests first in scripts/test_agent_metrics.py (already in verify.sh and CI). Split before review (the whole of #1136 was 583 counted lines): the archive side is M1-268.1"
+
+[[task]]
+id = "M1-268.1"
+title = "Tooling: the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md step 4) (#1136)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-268", "M1-261"]
+notes = "Part 2 of #1136 (split from M1-268 by its implementer, size 583 over 500). The work exists, tested and green, in commit e87f98d41aa91e92cd1bd43f21ab5caa3910a3da of branch m1/rearchive-rows-268 (kept in the PR head history; after the squash merge fetch it with `git fetch origin pull/1138/head`): `git diff <M1-268 merge>..e87f98d -- scripts/session_sweep.py scripts/test_session_sweep.py scripts/test_session_sweep_script.py agents/prompts/session-sweep.md` plus `posted_sessions` in scripts/agent_metrics.py (a helper over the M1-268 `rearchive`/`session_figures`). `session_sweep.py check-archive --posted COMMENTS_JSON` prints `re-archive: <id> supersedes <comment id>` (`identical to` for the same figures) for a session that already has a posted row, refuses a lower row, skips an empty session id; session-sweep.md step 4 saves the state issue's comments (and the previous one's) to /tmp/sweep-posted*.json, passes them and copies the line into the report; old comments are never edited. scripts/session_sweep.py is in the ruff-format set (scripts/test_ruff_format_chunk6.py): run ruff format on it. Environment: tooling (a process file, agents/prompts/session-sweep.md). About 150 changed lines"
 
 # slot 9
 [[task]]

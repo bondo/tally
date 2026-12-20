@@ -20,7 +20,8 @@ ROLES = {  # role -> (prompt, models the role may use)
 # What every one of the three prompts says (regexes over whitespace-collapsed text).
 COMMON_PINS = {
     "starts as a subagent of the orchestrator": (
-        r"^You are the [A-Z ]+ for Tally: a cheap subagent \(`agents/roles\.yaml`, role `[a-z-]+`\) the orchestrator starts with its Agent tool"),
+        r"^You are the [A-Z ]+ for Tally: a cheap subagent \(`agents/roles\.yaml`, role `[a-z-]+`\) the orchestrator starts with its Agent tool"
+    ),
     "decides nothing": r"you decide nothing",
     "one PROPOSAL line": r"ONE line.{0,80}`PROPOSAL:",
     "no power to act": r"Never send_message, interrupt_session, merge, push, edit a file, change a label or post",

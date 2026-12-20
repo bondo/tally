@@ -21,6 +21,7 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.update.PreferencesMinVersionStore
 import dk.bjarkebjarke.tally.update.minVersionDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -57,12 +58,13 @@ object GateModule {
         @ApplicationContext context: Context,
         remote: MinVersionRemote,
         store: MinVersionStore,
+        rechecks: UpdateRechecks,
     ): UpdateGate {
         val installed =
             PackageInfoCompat.getLongVersionCode(
                 context.packageManager.getPackageInfo(context.packageName, 0),
             )
-        return MinVersionGate(remote, store, installed)
+        return rechecks.rechecked(MinVersionGate(remote, store, installed))
     }
 
     /** M1-39.2: whether `users/{uid}.name` is saved, over Firestore, in place of the stand-in that said always. */
@@ -76,4 +78,16 @@ object GateModule {
     /** M1-186: the start-up self-heal (HouseholdModule), in place of the stand-in that raised no notice. */
     @Provides
     fun householdNotices(notices: SelfHealNotices): HouseholdNotices = notices
+}
+
+/**
+ * M2-79: the one [UpdateRechecks] of the app: the open list asks it, [GateModule]'s update gate reads again. Its own
+ * module, so tests that replace the gates keep it.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object UpdateRecheckModule {
+    @Provides
+    @Singleton
+    fun updateRechecks(): UpdateRechecks = UpdateRechecks()
 }

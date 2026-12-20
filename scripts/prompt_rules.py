@@ -1614,6 +1614,7 @@ RULES = (
             r"labels and the state issue's follow-up count stay",
             r"if everything above nit was deferred and no commit followed the reviewed range, "
             r"post `accepted: all findings above nit deferred \(#a, #b\)` \(verdict `ready_deferred`\)",
+            r"post it on the pr \(copy it to the state issue when wanted\): `round_rows\.py` reads the pr's comments only\.",
         ),
         "the orchestrator decides deferral by FOLLOW-UPS 2 and 4: small minors (30 lines) are fixed, never blockers, "
         "majors or protected areas decided with no owner OK (7325527346), no limit per milestone (7325454068)",

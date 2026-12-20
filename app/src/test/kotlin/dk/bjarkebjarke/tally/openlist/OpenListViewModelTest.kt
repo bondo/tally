@@ -58,7 +58,7 @@ class OpenListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel(now: () -> Long = { 5_000L }) = OpenListViewModel(items, opened, me, details, now)
+    private fun viewModel(now: () -> Long = { 5_000L }) = OpenListViewModel(items, opened, me, details, now = now)
 
     private fun TestScope.states(model: OpenListViewModel): List<OpenListUiState> {
         val seen = mutableListOf<OpenListUiState>()

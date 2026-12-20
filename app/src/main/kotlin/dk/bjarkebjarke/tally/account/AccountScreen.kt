@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,6 +54,8 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+
+const val ACCOUNT_TAG = "account"
 
 /** The Account screen: [viewModel]'s state on the stateless [AccountScreen]. */
 @Composable
@@ -148,7 +151,7 @@ fun AccountScreen(
     val uriHandler = LocalUriHandler.current
     val privacyUrl = stringResource(R.string.account_privacy_url)
     Scaffold(
-        modifier,
+        modifier.testTag(ACCOUNT_TAG),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.account_title), Modifier.semantics { heading() }) },

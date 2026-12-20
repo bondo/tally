@@ -311,10 +311,23 @@ class Rules(unittest.TestCase):
 
     def test_any_gradlew_command_needs_setup_python_not_only_a_fixed_task_list(self):
         """Issue #336: `./gradlew test`, `koverVerify`, `:app:check` and `-m` dry runs were not flagged (the build files run python3 Execs behind them)."""
-        for command in ("./gradlew test", "./gradlew -m test", "./gradlew -m koverVerify", "./gradlew :app:check", "./gradlew build",
-                        "./gradlew --console=plain someNewAggregateTask", "bash -c './gradlew tasks'", "sh ./gradlew help",
-                        "gradle build", "gradle --console=plain test", "cd app && gradle check",
-                        '"$GITHUB_WORKSPACE/gradlew" testDebugUnitTest', "$PWD/gradlew test", "../gradlew detekt", "${{ github.workspace }}/gradlew test"):
+        for command in (
+            "./gradlew test",
+            "./gradlew -m test",
+            "./gradlew -m koverVerify",
+            "./gradlew :app:check",
+            "./gradlew build",
+            "./gradlew --console=plain someNewAggregateTask",
+            "bash -c './gradlew tasks'",
+            "sh ./gradlew help",
+            "gradle build",
+            "gradle --console=plain test",
+            "cd app && gradle check",
+            '"$GITHUB_WORKSPACE/gradlew" testDebugUnitTest',
+            "$PWD/gradlew test",
+            "../gradlew detekt",
+            "${{ github.workspace }}/gradlew test",
+        ):
             with self.subTest(command):
                 self.setUp()
 
@@ -329,8 +342,14 @@ class Rules(unittest.TestCase):
 
         self.assertEqual([p for p in self.edit_yaml(CI, add) if "pinned" not in p and "unreadable" not in p], [])
         self.setUp()
-        self.assertEqual([p for p in self.edit_yaml(CI, lambda w: w["jobs"]["wrapper"]["steps"].append({"run": "echo gradlewish my-gradlew-notes"}))
-                          if "pinned" not in p and "unreadable" not in p], [])
+        self.assertEqual(
+            [
+                p
+                for p in self.edit_yaml(CI, lambda w: w["jobs"]["wrapper"]["steps"].append({"run": "echo gradlewish my-gradlew-notes"}))
+                if "pinned" not in p and "unreadable" not in p
+            ],
+            [],
+        )
 
     def test_a_job_that_calls_a_shell_script_that_runs_gradle_needs_setup_python(self):
         (self.root / "scripts/run_gradle_thing.sh").write_text("#!/usr/bin/env bash\n./gradlew test\n")
