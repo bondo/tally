@@ -212,6 +212,7 @@
     <string name="lists_no_items">Ingen ting endnu</string>
     <string name="lists_private">Privat</string>
     <string name="lists_shared">Delt</string>
+    <string name="lists_read_only">Skrivebeskyttet</string>
     <string name="lists_shared_by">Delt af %1$s</string>
     <string name="new_list_title">Ny liste</string>
     <string name="new_list_name">Listens navn</string>
@@ -225,6 +226,7 @@
     <string name="new_list_type_fixed">Typen kan ikke ændres senere.</string>
     <string name="new_list_cancel">Annuller</string>
     <string name="new_list_create">Opret</string>
+    <string name="open_list_read_only">Opdater appen for at redigere denne liste</string>
     <string name="open_list_back">Tilbage</string>
     <string name="open_list_have_it">Jeg har den: %1$s</string>
     <string name="open_list_add_item">Tilføj ting</string>
@@ -285,4 +287,18 @@
         <item quantity="other">%d ændringer kunne ikke gemmes</item>
     </plurals>
     <string name="item_sheet_save">Gem</string>
+    <string name="totp_warning_title">Slå totrinsbekræftelse til?</string>
+    <string name="totp_warning_text">Hver gang du logger ind med din adgangskode, skal du også skrive en kode fra en godkendelsesapp. Hvis du mister din godkendelsesapp, kan du miste adgangen til din konto.</string>
+    <string name="totp_cancel">Annuller</string>
+    <string name="totp_continue">Fortsæt</string>
+    <string name="totp_title">Totrinsbekræftelse</string>
+    <string name="totp_setup_note">Scan QR-koden med din godkendelsesapp, eller skriv nøglen. Skriv derefter den 6-cifrede kode, som appen viser.</string>
+    <string name="totp_qr_description">QR-kode til din godkendelsesapp</string>
+    <string name="totp_key_label">Nøgle</string>
+    <string name="totp_code_label">Kode</string>
+    <string name="totp_code_wrong">Koden er ikke rigtig</string>
+    <string name="totp_turn_on">Slå til</string>
+    <string name="totp_recent_login_required">Log ind igen, og prøv så en gang til</string>
+    <string name="totp_enrollment_refused">Totrinsbekræftelse kan ikke slås til for denne konto</string>
+    <string name="totp_failed">Kunne ikke slå totrinsbekræftelse til. Prøv igen.</string>
 </resources>

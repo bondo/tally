@@ -62,6 +62,8 @@ sealed interface OpenListUiState {
         val mine: Boolean = false,
         /** The user's household name; null while in none (OQ-20), blank until it is read. */
         val household: String? = null,
+        /** The list has a newer schemaVersion than this app knows: no edit control, an update prompt (M2-80.3). */
+        val readOnly: Boolean = false,
     ) : OpenListUiState
 }
 
@@ -313,6 +315,7 @@ class OpenListViewModel(
                     onlyMissing = only,
                     empty = read.items.isEmpty(),
                     items = read.items,
+                    readOnly = !read.list.editable,
                 )
             }
         }

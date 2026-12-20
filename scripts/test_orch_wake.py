@@ -1369,6 +1369,122 @@ def compare(files=(DOCS,), merge=False, status="ahead", total=None):
     return {"status": status, "files": list(files), "commits": commits, "total_commits": total or len(commits)}
 
 
+class DigestFactsTests(unittest.TestCase):
+    """digest_facts(dir, n) (M1-263.2): the FACTS of one open PR from a saved digest directory, for `pr_next.py --digest DIR --pr N`."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def write(self, **override):
+        files = {"open-prs.json": json.dumps([acc.pr(12, draft=False), acc.pr(13, draft=False)]),
+                 "pr-checks.json": json.dumps({"12": [{"status": "completed", "conclusion": "failure"}]})}
+        write_dir(self.dir, **{**files, **override})
+
+    def test_it_carries_exactly_the_keys_pr_next_reads_for_the_asked_pr(self):
+        import pr_next
+        self.write()
+        got = orch_wake.digest_facts(self.dir, 12)
+        self.assertEqual((set(got), got["number"], got["head"], got["ci"]), (set(pr_next.KEYS), 12, HEAD12, "red"))
+
+    def test_it_is_offline_so_files_and_delta_are_unknown(self):
+        self.write()
+        got = orch_wake.digest_facts(self.dir, 12)
+        self.assertEqual((got["files"], got["delta"]), (None, None))
+
+    def test_it_gives_the_step_of_the_digests_own_next_section(self):
+        import pr_next
+        self.write()
+        text, _ = orch_wake.digest(self.dir)
+        line = next(ln for ln in text.splitlines() if ln.startswith("#12 NEXT: "))
+        self.assertEqual("#12 NEXT: " + pr_next.next_step(orch_wake.digest_facts(self.dir, 12)), line)
+
+    def test_a_pr_that_is_not_open_is_an_error_not_a_guess(self):
+        self.write()
+        with self.assertRaisesRegex(ValueError, "99"):
+            orch_wake.digest_facts(self.dir, 99)
+
+    def test_an_unusable_or_missing_input_is_an_error(self):
+        for name in ("open-prs.json", "pr-checks.json", "state-comments.json", "inbox-comments.json", "state.md"):
+            self.write(**{name: None})
+            Path(self.dir, name).unlink(missing_ok=True)
+            with self.assertRaises(ValueError, msg=name):
+                orch_wake.digest_facts(self.dir, 12)
+            self.write(**{name: "{not json"})
+            with self.assertRaises(ValueError, msg=name):
+                orch_wake.digest_facts(self.dir, 12)
+
+    def test_a_directory_that_does_not_exist_is_an_error(self):
+        with self.assertRaises(ValueError):
+            orch_wake.digest_facts(self.dir / "nope", 12)
+
+
+class BatchRoundTests(unittest.TestCase):
+    """M1-263.1.1: the `batch: N` line a reviewer writes in a findings comment is the round's number within its batch (6.2)."""
+
+    def batch_round(self, *texts):
+        comments = [{"id": i, "body": t, "author_association": "OWNER", "created_at": AFTER} for i, t in enumerate(texts, start=10)]
+        return orch_wake.results_parts(acc.pr(12), comments)[1]["batch_round"]
+
+    def open_round(self, rnd, prefix="", suffix=""):
+        return findings_text(rnd=rnd, findings=[finding(f"R{rnd}-01", "major")], prefix=prefix) + suffix
+
+    def test_the_line_in_the_findings_comment_of_the_top_round_is_read(self):
+        self.assertEqual(self.batch_round(self.open_round(6, prefix="batch: 2\n\n")), 2)
+        self.assertEqual(self.batch_round(self.open_round(6, suffix="\nbatch: 2\n")), 2)
+        self.assertEqual(self.batch_round(self.open_round(6, prefix="  `batch: 2`  \n")), 2)
+
+    def test_no_line_is_none(self):
+        self.assertIsNone(self.batch_round(self.open_round(6)))
+        self.assertIsNone(self.batch_round())
+
+    def test_a_line_of_an_older_round_is_not_the_top_rounds(self):
+        self.assertIsNone(self.batch_round(self.open_round(5, prefix="batch: 1\n"), self.open_round(6)))
+
+    def test_a_number_that_cannot_be_a_round_of_the_batch_is_ignored(self):
+        for bad in ("batch: 0", "batch: x", "batch: -1", "batch: 7", "batch: 2.5", "batch: 1 2", "batch:", "the batch: 2 rounds", "batch: 2 done"):
+            with self.subTest(bad=bad):
+                self.assertIsNone(self.batch_round(self.open_round(6, prefix=bad + "\n")))
+
+    def test_two_comments_of_one_round_take_the_higher_batch_round(self):
+        first, second = self.open_round(6, prefix="batch: 2\n"), findings_text(rnd=6, findings=[], prefix="batch: 3\n", role="second-reviewer")
+        self.assertEqual(self.batch_round(first, second), 3)
+        self.assertEqual(self.batch_round(first, findings_text(rnd=6, findings=[], role="second-reviewer")), 2)
+
+    def test_a_comment_that_is_not_findings_is_not_read(self):
+        self.assertIsNone(self.batch_round(self.open_round(6), "batch: 1"))
+
+    def test_a_later_batch_whose_earlier_batch_may_have_escalated_never_escalates_again(self):  # R1-02: the ruling is older than the inbox window
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        step = lambda rnd, prefix="": run.one([self.open_round(rnd, prefix=prefix)])  # noqa: E731  # justified: a one-line test helper
+        self.assertTrue(step(9, "batch: 4\n").startswith("owner:"))  # batch 2's cap, batch 1 reached its own
+        self.assertTrue(step(8, "batch: 4\n").startswith("owner:"))
+        self.assertTrue(step(9, "batch: 1\n").startswith("fix round"))  # a fresh batch is a fix round
+        self.assertTrue(step(7, "batch: 3\n").startswith("fix round"))
+        self.assertTrue(step(7, "batch: 4\n").startswith("escalation reviewer"))  # round 3 of the PR is no earlier batch's cap: the first escalation
+        self.assertTrue(step(8, "batch: 5\n").startswith("owner:"))  # past the cap with no ruling in sight
+
+    def test_the_reviewer_prompt_and_the_cap_section_name_the_line(self):
+        root = Path(__file__).resolve().parent.parent
+        for name in ("agents/prompts/reviewer.md", "docs/ORCHESTRATION.md"):
+            with self.subTest(name=name):
+                text = (root / name).read_text(encoding="utf-8")
+                self.assertRegex(text, r"`batch: N`", name)
+
+    def test_the_pr_cap_counts_from_the_batch_round(self):
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        step = lambda rnd, prefix="": run.one([self.open_round(rnd, prefix=prefix)])  # noqa: E731  # justified: a one-line test helper
+        self.assertTrue(step(5, "batch: 1\n").startswith("fix round"))  # round 5 of the PR is round 1 of a new batch: no escalation, no owner
+        self.assertTrue(step(7, "batch: 4\n").startswith("escalation reviewer"))  # round 4 of the batch
+        self.assertTrue(step(8).startswith("owner:"))  # no marker: the old per-PR count
+        self.assertTrue(step(4).startswith("escalation reviewer"))
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -1829,6 +1945,12 @@ class CardLockStepTests(unittest.TestCase):  # R2-03: the card says what to do o
         for phrase in ("LOCK: lost to", "LOCK: claimed", "handover-released", "not named", "go to §5.3", "only `LOCK: held` renews your lease"):
             self.assertIn(phrase, step)
         self.assertLessEqual(len(card.splitlines()), 160)
+
+    def test_card_step_11_names_the_refusal_handler(self):  # M1-263.2
+        card = (Path(__file__).resolve().parent.parent / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
+        step = " ".join(card.split("11. Ready and merge")[1].split("12. Archive")[0].split())
+        self.assertIn("pr_next.py refusal --digest", step)
+        self.assertIn("merge_ready.py", step)
 
 
 class LockVerdictCliTests(unittest.TestCase):

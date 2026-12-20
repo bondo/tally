@@ -461,12 +461,13 @@ def results_line(pr, comments):
 def results_parts(pr, comments):
     """(line, facts) of one open PR: the M1-234 line of its owner comments since the cursor (oldest first), None when none says anything,
     and the comment-side facts pr_next.py reads (M1-263.1: round, verdicts, above_nit without deferred findings, progress, unparsed, reviewed,
-    goldens, needs_owner, escalation, accepted, disputed; batch_round stays null, so the cap counts per PR). The three that have no
+    goldens, needs_owner, escalation, accepted, disputed, batch_round). The three that have no
     findings JSON: `escalation` is the comment of a WORKER-RESULT `role: escalation-reviewer` (its `ruling: fix|split|owner` line, `?` when
     none; round = the highest findings round before it), `disputed` the open findings above nit named by an author line
     `disputed R2-01: <reason>` (every id on a line with a dispute word before its colon and a reason after it, as in `- R1-01 and R1-02
     disputed for this PR, not fixed: <reason>`) in a comment after the reviewed round, `accepted` the head_sha of the `# metrics:round` row of an `accepted:`
-    comment.
+    comment. `batch_round` is the highest `batch: N` line (M1-263.1.1: a line of its own, N the round's number within its batch, written by
+    the reviewer, at most the PR round) of the findings comments of the highest round; null when none has one, so the cap counts per PR.
     Every WORKER-RESULT (the newest per session), every finished findings comment of the highest round (counts summed, ids above nit
     from all, each verdict: a primary and a second reviewer post their own comment for one round, R1-01), a ROUND IN PROGRESS flag
     while any comment still starts with it (it is edited in place when finished), whether the head moved past any reviewed range, and
@@ -474,7 +475,7 @@ def results_parts(pr, comments):
     import findings  # noqa: PLC0415  # justified: findings.py imports this module, so the import cannot be at the top
 
     results, rounds, kinds, progress, unparsed = {}, [], {}, [], []
-    esc, accepted = None, None  # (comment id, ruling), the head an `accepted:` comment names
+    esc, accepted, bodies = None, None, {}  # (comment id, ruling), the head an `accepted:` comment names
     for c in comments:
         body, cid = c["body"], c.get("id", "?")
         marker = body.partition("# metrics:round")[2] if re.match(r"\s*`?accepted:", body) else ""
@@ -498,6 +499,7 @@ def results_parts(pr, comments):
                 unparsed.append(cid)
                 continue
             rounds += got
+            bodies.update({r.cid: body for r in got})
             for r in got:  # R2-01: whose verdict it is: the kind of its finding ids, else of the comment's WORKER-RESULT role
                 ids = [f["id"][0] for f in r.findings]
                 role = findings.result_fields(body).get("role", "")
@@ -549,7 +551,13 @@ def results_parts(pr, comments):
         facts.update(
             round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None, disputed=len(disputes & set(blocking))
         )
-        if esc is None and top > pr_next.MAX_ROUNDS:  # a ruling older than the inbox window is not seen: never a second escalation (R1-01)
+        marks = [n for r in cur for n in findings.batch_marks(bodies.get(r.cid, ""), top)]
+        facts["batch_round"] = brd = max(marks, default=None)
+        # a ruling older than the inbox window is not seen: never a second escalation (R1-01). In a later batch it is the earlier batch's
+        # (top - brd rounds before this one, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
+        if esc is None and brd and top - brd >= pr_next.MAX_ROUNDS:
+            facts["escalation"] = {"ruling": "?", "round": top - brd}
+        elif esc is None and (brd or top) > pr_next.MAX_ROUNDS:
             facts["escalation"] = {"ruling": "?", "round": None}
         if esc and isinstance(esc[0], int):
             facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}
@@ -661,6 +669,34 @@ def pr_facts(pr, comments, checks, state, state_comments, follow):
         "holder": row.get("holder") if row.get("holder") in running else None,
         "approvals": approvals,
     }
+
+
+def digest_facts(dest, number, follow=None):
+    """The FACTS of pr_next.py for open PR `number` from the saved digest in dest (M1-263.2: `pr_next.py refusal --digest DIR --pr N`), the facts
+    `next_section` reads; offline unless `follow` is given, so files and delta are unknown. ValueError for a PR that is not open or an input that is
+    missing, unreadable or invalid (never a guess)."""
+    texts, problems = read_inputs(Path(dest))
+    needed = ("open-prs.json", "inbox-comments.json", "pr-checks.json", "state-comments.json", "state.md")
+    bad = [x for x in needed if x not in texts]
+    if bad:
+        raise ValueError(f"digest {dest}: {', '.join(bad)} unusable ({'; '.join(problems)[:200] or 'not read'})")
+    try:
+        state = state_body.load(texts["state.md"])
+        checks = json.loads(texts["pr-checks.json"])
+        state_comments = _flat(json.loads(texts["state-comments.json"]))
+        got = _pr_inputs(texts)
+    except (json.JSONDecodeError, FetchError, state_body.StateError, ValueError, KeyError, TypeError) as e:
+        raise ValueError(f"digest {dest}: an input cannot be read ({type(e).__name__})") from None
+    if got is None or not isinstance(checks, dict) or not isinstance(state, dict):
+        raise ValueError(f"digest {dest}: an input cannot be read")
+    prs, mine = got
+    pr = next((p for p in prs if p["number"] == number), None)
+    if pr is None:
+        raise ValueError(f"digest {dest}: PR {number} is not open in open-prs.json")
+    try:
+        return pr_facts(pr, [c for c in mine if _issue_number(c) == number], checks, state, state_comments, follow)
+    except (KeyError, TypeError, AttributeError, IndexError) as e:
+        raise ValueError(f"digest {dest}: the facts of PR {number} cannot be read ({type(e).__name__})") from None
 
 
 def next_section(texts, state, follow):

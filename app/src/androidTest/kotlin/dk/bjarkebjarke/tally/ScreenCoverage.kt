@@ -67,6 +67,11 @@ val SCREEN_COVERAGE =
             "AccountFlowTest#aChangedPasswordSignsInAgainAndTheOldOneNoLonger",
         ),
         ScreenCoverage(
+            "TotpEnrolScreen",
+            "totp_warning",
+            "TotpEnrolScreenTest#theWarningThenTheSetupStepWithTheQrCodeOpen",
+        ),
+        ScreenCoverage(
             "YourNameDialog",
             "your_name_dialog",
             "AccountFlowTest#aNewNameShowsInAccountAndOnTheOwnMemberDoc",

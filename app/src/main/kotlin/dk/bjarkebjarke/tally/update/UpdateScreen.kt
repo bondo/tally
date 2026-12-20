@@ -88,7 +88,7 @@ fun UpdateScreen(modifier: Modifier = Modifier) {
  * Opens the store app on Tally's listing; with no store app the handler throws, so the https Play page is tried next.
  * If nothing can open either link the screen stays as it is: it has no other action.
  */
-private fun openPlayListing(uriHandler: UriHandler) {
+internal fun openPlayListing(uriHandler: UriHandler) {
     try {
         uriHandler.openUri(MARKET_URL)
     } catch (_: IllegalArgumentException) {

@@ -35,6 +35,8 @@ RESULT_FIELDS = ("status", "role", "session", "branch", "needs_owner")
 ROLE_RE = re.compile(r"([A-Za-z-]+)(?![^ \t;,])")  # `role: recheck-reviewer; task: M1-244` still reads the role
 PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
 ROUND_ROLES = PRIMARY_ROLES + ("second-reviewer", "design-reviewer")  # the only WORKER-RESULT roles whose comment's round block counts (#937 M2, M1-251)
+# M1-263.1.1: a reviewer's `batch: N` line, N the round's number within its batch
+BATCH_LINE_RE = re.compile(r"^[ \t]*`?batch:[ \t]+([1-9][0-9]*)`?[ \t]*$", re.M)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
@@ -70,6 +72,18 @@ def is_primary(e, n):
     """The comment is round n's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
     kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
     return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
+
+
+def batch_marks(body, rnd):
+    """The numbers of the `batch: N` lines of one findings comment of round `rnd`; one above the round cannot be its number in a batch."""
+    return [n for n in map(int, BATCH_LINE_RE.findall(body)) if n <= rnd]
+
+
+def batch_round(comments, history):
+    """The highest `batch: N` of the comments of the last round of `history` (a Round list); None when there is none (a one-batch PR)."""
+    top = history[-1].round if history else 0
+    cids = {r.cid for r in history if r.round == top}
+    return max((n for c in comments if isinstance(c, dict) and c.get("id") in cids for n in batch_marks(str(c.get("body", "")), top)), default=None)
 
 
 def one_line(text):
