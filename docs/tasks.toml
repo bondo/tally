@@ -4599,8 +4599,52 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4"]
+notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.4 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
+
+[[task]]
+id = "M2-49.5.1"
+title = "QR code: ZXing core dependency, QrMatrix, QrCodeImage"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-49.4"]
-notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
+notes = "Split from M2-49.5 (size). com.google.zxing:core 3.5.3 (Apache-2.0, owner decision on #733) as a main dependency with its verification-metadata entries; QrMatrix (the squares of the otpauth URI, medium error correction, round-trip decode test); QrCodeImage (black on white in both themes, quiet zone, content description, Sizes.qrCode token 200 dp, pixel test against the matrix). Nothing hosts it yet (M2-49.5.2)"
+
+[[task]]
+id = "M2-49.5.2"
+title = "TOTP enrol: screens (wireframes 29 and 30), route, Account entry, emulator test"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.1"]
+notes = "Split from M2-49.5 (size). ScreenCoverageTest (M2-59) fails a screen root that no emulator test opens, so the enrol screen cannot land before something hosts it: TotpEnrolRoute and TotpEnrolScreen over TotpEnrolViewModel (stateless screen, route tests at the integration level tagged M2-49.5.2, class A), strings en and da, the navigation route, the Account entry that turns it on (only for a password account, AUTH-09.5), the ScreenCoverage entry with an androidTest that opens it (the Account entry tests are where to start), goldens in one local commit until the PR carries golden-update. A missing recent sign-in (TotpEnrolError.RecentLoginRequired) shows its error line; answering it with the sign-in step is M2-49.5.3. If this is above 500 counted lines, hold back only the Account entry (and its navigation test): keep a ScreenCoverage entry and an androidTest that opens the screen or its route directly with setContent, because the screen cannot land without them, and let the held-back task add the test through Account. A first sketch of the two commits (route tests, screens; 5 route-test classes pass) was local only and is described in handoff/m2-totp-screens-49-5.md"
+
+[[task]]
+id = "M2-49.5.3"
+title = "TOTP turn-off and the sign-in-again answer (wireframe 29 hosts)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.2"]
+notes = "Split from M2-49.5 (size). TotpTurnOffViewModel on its screen or dialog, the Account entry that turns it off (the entry reads Turn on or Turn off by whether the factor is on), the message on Account after each, and the sign-in-again answer for a missing recent sign-in, for both enrol and turn-off, with its ScreenCoverage entry and emulator test if it adds a screen"
+
+[[task]]
+id = "M2-49.5.4"
+title = "TOTP code screen (wireframe 31) and its hosts"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.1"]
+notes = "Split from M2-49.5 (size). The code screen over SecondFactorViewModel (AUTH-09.3, AUTH-04.4: wrong code a field error, too many attempts, strings en and da), its ScreenCoverage entry with an androidTest that opens it (sign-in is the natural host; split after the sign-in host if the four hosts make it too big) and its hosting by sign-in (secondFactorShown), change password, Delete account and the start's finish of a deletion (these three also call secondFactorDone and secondFactorExpired)"
 
 [[task]]
 id = "M2-O4"
