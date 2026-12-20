@@ -288,4 +288,18 @@
         <item quantity="other">%d changes could not be saved</item>
     </plurals>
     <string name="item_sheet_save">Save</string>
+    <string name="totp_warning_title">Turn on two-step verification?</string>
+    <string name="totp_warning_text">Each time you sign in with your password, you also enter a code from an authenticator app. If you lose your authenticator app, you may lose access to your account.</string>
+    <string name="totp_cancel">Cancel</string>
+    <string name="totp_continue">Continue</string>
+    <string name="totp_title">Two-step verification</string>
+    <string name="totp_setup_note">Scan the QR code with your authenticator app, or enter the key. Then enter the 6-digit code it shows.</string>
+    <string name="totp_qr_description">QR code for your authenticator app</string>
+    <string name="totp_key_label">Key</string>
+    <string name="totp_code_label">Code</string>
+    <string name="totp_code_wrong">That code is not right</string>
+    <string name="totp_turn_on">Turn on</string>
+    <string name="totp_recent_login_required">Sign in again, then try once more</string>
+    <string name="totp_enrollment_refused">Two-step verification cannot be turned on for this account</string>
+    <string name="totp_failed">Two-step verification could not be turned on. Try again.</string>
 </resources>

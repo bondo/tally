@@ -4599,8 +4599,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4"]
-notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.4 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
+depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5"]
+notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.5 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
 
 [[task]]
 id = "M2-49.5.1"
@@ -4615,14 +4615,25 @@ notes = "Split from M2-49.5 (size). com.google.zxing:core 3.5.3 (Apache-2.0, own
 
 [[task]]
 id = "M2-49.5.2"
-title = "TOTP enrol: screens (wireframes 29 and 30), route, Account entry, emulator test"
+title = "TOTP enrol: route and screens (wireframes 29 and 30), ScreenCoverage and device test"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.1"]
+notes = "Split from M2-49.5 (size). ScreenCoverageTest (M2-59) fails a screen root that no emulator test opens, so the screen lands with its ScreenCoverage entry and a device test that opens it directly (TotpEnrolScreenTest): TotpEnrolRoute and TotpEnrolScreen over TotpEnrolViewModel (stateless screen, route tests at the integration level tagged M2-49.5.2, class A, a configuration change keeps the key), strings en and da. A missing recent sign-in (TotpEnrolError.RecentLoginRequired) shows its error line; answering it with the sign-in step is M2-49.5.3. Account entry, navigation route and goldens held back as M2-49.5.5 (size)"
+
+[[task]]
+id = "M2-49.5.5"
+title = "TOTP enrol: Account entry, navigation route, screenshot goldens"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.5.1"]
-notes = "Split from M2-49.5 (size). ScreenCoverageTest (M2-59) fails a screen root that no emulator test opens, so the enrol screen cannot land before something hosts it: TotpEnrolRoute and TotpEnrolScreen over TotpEnrolViewModel (stateless screen, route tests at the integration level tagged M2-49.5.2, class A), strings en and da, the navigation route, the Account entry that turns it on (only for a password account, AUTH-09.5), the ScreenCoverage entry with an androidTest that opens it (the Account entry tests are where to start), goldens in one local commit until the PR carries golden-update. A missing recent sign-in (TotpEnrolError.RecentLoginRequired) shows its error line; answering it with the sign-in step is M2-49.5.3. If this is above 500 counted lines, hold back only the Account entry (and its navigation test): keep a ScreenCoverage entry and an androidTest that opens the screen or its route directly with setContent, because the screen cannot land without them, and let the held-back task add the test through Account. A first sketch of the two commits (route tests, screens; 5 route-test classes pass) was local only and is described in handoff/m2-totp-screens-49-5.md"
+depends_on = ["M2-49.5.2"]
+notes = "Held back from M2-49.5.2 (size, 653 counted lines before the split). The Account entry that turns two-step verification on (password accounts only, AUTH-09.5: AccountViewModel and AccountScreen next to the Change password row), the navigation route in TallyApp and MainActivity (TotpEnrolRoute(viewModel, onBack, onDone, onStartAgain); onDone says so on Account, onStartAgain goes back to the start) with its navigation and Account tests, and the screenshot test TotpEnrolScreenScreenshotTest (wireframes 29 and 30, en and da, light and dark, like ChangePasswordScreenScreenshotTest; the warning is a dialog: capture onAllNodes(isRoot())[1]) with its goldens, recorded with ./gradlew :app:recordRoborazziDebug --tests '*TotpEnrolScreenScreenshotTest*' and committed once the PR carries golden-update; M2-49.5.2 left no Preview, add one. Extend the ScreenCoverage entry's test (TotpEnrolScreenTest) to open the screen through Account"
 
 [[task]]
 id = "M2-49.5.3"
@@ -4632,7 +4643,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.5.2"]
+depends_on = ["M2-49.5.2", "M2-49.5.5"]
 notes = "Split from M2-49.5 (size). TotpTurnOffViewModel on its screen or dialog, the Account entry that turns it off (the entry reads Turn on or Turn off by whether the factor is on), the message on Account after each, and the sign-in-again answer for a missing recent sign-in, for both enrol and turn-off, with its ScreenCoverage entry and emulator test if it adds a screen"
 
 [[task]]
