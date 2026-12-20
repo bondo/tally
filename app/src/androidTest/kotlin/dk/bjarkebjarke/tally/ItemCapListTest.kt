@@ -113,7 +113,7 @@ class ItemCapListTest {
             ),
         )
         items.chunked(BATCH).forEach { batch ->
-            EmulatorRest.commitAsAdmin(*batch.map { write(it, user, now) }.toTypedArray())
+            EmulatorRest.commitAsAdmin(*batch.map { write(it, user, now) }.toTypedArray(), idempotent = true)
         }
     }
 
