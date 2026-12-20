@@ -164,9 +164,7 @@ class JourneySteps(
         if (releaseYear != null) type(R.string.item_sheet_release_year, releaseYear.toString())
         compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
         // The item on the list, not the sheet's own field, which holds the typed name until the add is answered.
-        compose.waitUntil(TIMEOUT_MS) {
-            compose.onAllNodes(hasText(name) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitUntil(TIMEOUT_MS) { anyNode(hasText(name) and !hasSetTextAction()) }
         compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
         try {
             compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
@@ -191,9 +189,7 @@ class JourneySteps(
         haveBox(name).assertIsOff().performClick()
         // The checked state comes back through the Firestore listener, which Compose does not idle for (R1-01).
         val label = context.getString(R.string.open_list_have_it, name)
-        compose.waitUntil(TIMEOUT_MS) {
-            compose.onAllNodes(hasContentDescription(label) and isOn()).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitUntil(TIMEOUT_MS) { anyNode(hasContentDescription(label) and isOn()) }
         haveBox(name).assertIsOn()
     }
 
@@ -221,7 +217,7 @@ class JourneySteps(
 
     fun awaitName(name: String) = compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
 
-    fun hasExactText(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun hasExactText(text: String) = anyNode(hasText(text))
 
     /** The I have it box of an item on the open list. */
     fun haveBox(name: String): SemanticsNodeInteraction =
