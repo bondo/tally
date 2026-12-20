@@ -27,6 +27,7 @@ object EmulatorRest {
     private const val CONNECT_TIMEOUT_MS = 2_000
     private const val READ_TIMEOUT_MS = 20_000
     internal const val ADMIN = "Bearer owner"
+    internal const val CLIENT_CLOSED_ATTEMPTS = 3
     private const val RULES_FILE = "firestore.rules"
     internal const val DOCUMENTS = "projects/$PROJECT_ID/databases/(default)/documents"
 
@@ -144,6 +145,7 @@ object EmulatorRest {
         val authorization: String? = null,
         val notFoundIsEmpty: Boolean = false,
         val readTimeoutMs: Int = READ_TIMEOUT_MS,
+        val retryClientClosed: Boolean = false,
     )
 
     /** Answers the response body. A refused connection fails naming [service], as [requireReachable]. */

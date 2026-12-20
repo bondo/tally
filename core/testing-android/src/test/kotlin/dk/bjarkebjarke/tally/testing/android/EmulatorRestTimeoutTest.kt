@@ -10,6 +10,9 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLConnection
 import java.net.URLStreamHandler
+import java.util.concurrent.atomic.AtomicInteger
+
+// trace: M2-108
 
 /**
  * #1009 R1-01: a REST call to a stalled emulator fails with an error naming the call and the service, and the
@@ -79,5 +82,63 @@ class EmulatorRestTimeoutTest {
 
         val error = assertThrows(IllegalStateException::class.java) { call { HttpURLConnection.HTTP_INTERNAL_ERROR } }
         assertTrue(error.message.orEmpty().contains("500"), error.message)
+    }
+
+    // #1147: the emulator now and then answers 499 (it closed the request) to a seed write that nothing was wrong with.
+    @Test
+    fun aSeedWriteAnsweredWith499IsRetriedAndSucceedsOnTheNextAnswer() {
+        val calls = AtomicInteger()
+        val body =
+            call(EmulatorRest.Caller("Firestore", retryClientClosed = true)) {
+                if (calls.incrementAndGet() < 3) CLIENT_CLOSED else HttpURLConnection.HTTP_OK
+            }
+
+        assertEquals("{}", body)
+        assertEquals(3, calls.get())
+    }
+
+    @Test
+    fun a499IsRetriedAtMostAFewTimesThenFailsByItsCode() {
+        val calls = AtomicInteger()
+        val error =
+            assertThrows(IllegalStateException::class.java) {
+                call(EmulatorRest.Caller("Firestore", retryClientClosed = true)) {
+                    calls.incrementAndGet()
+                    CLIENT_CLOSED
+                }
+            }
+
+        assertTrue(error.message.orEmpty().contains("499"), error.message)
+        assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, calls.get())
+    }
+
+    @Test
+    fun a499IsNotRetriedForACallThatDidNotAskForIt() {
+        val calls = AtomicInteger()
+        assertThrows(IllegalStateException::class.java) {
+            call {
+                calls.incrementAndGet()
+                CLIENT_CLOSED
+            }
+        }
+
+        assertEquals(1, calls.get())
+    }
+
+    @Test
+    fun otherErrorsAreNotRetriedEvenForARetryingCall() {
+        val calls = AtomicInteger()
+        assertThrows(IllegalStateException::class.java) {
+            call(EmulatorRest.Caller("Firestore", retryClientClosed = true)) {
+                calls.incrementAndGet()
+                HttpURLConnection.HTTP_INTERNAL_ERROR
+            }
+        }
+
+        assertEquals(1, calls.get())
+    }
+
+    private companion object {
+        const val CLIENT_CLOSED = 499
     }
 }
