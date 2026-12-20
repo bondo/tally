@@ -655,7 +655,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.4.2 | TOTP turn-off view model (wireframe 29) | done | M2-49.4.1 | implementer |  |
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4 | implementer |  |
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
-| M2-49.5.2 | TOTP enrol&#58; screens (wireframes 29 and 30), route, Account entry, emulator test | ready | M2-49.5.1 | implementer |  |
+| M2-49.5.2 | TOTP enrol&#58; screens (wireframes 29 and 30), route, Account entry, emulator test | in progress | M2-49.5.1 | implementer | [#1154](https://github.com/bondo/tally/issues/1154) |
 | M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | blocked | M2-49.5.2 | implementer |  |
 | M2-49.5.4 | TOTP code screen (wireframe 31) and its hosts | ready | M2-49.5.1 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
@@ -690,7 +690,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-96 | Lists order choice, part 1&#58; domain ordering, device preference and view model (no UI) | done | M2-29 | implementer |  |
 | M2-96.2 | Lists screen&#58; the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests… | done | M2-96 | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
-| M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | ready | M2-107 | implementer |  |
+| M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | in progress | M2-107 | implementer | [#1155](https://github.com/bondo/tally/issues/1155) |
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
@@ -724,14 +724,14 @@ flowchart LR
     n15["M2-80.4 Read-only lists, step 5: emulator test… (ready)"]:::ready
     n16["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n17["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n18["M2-49.5.2 TOTP enrol: screens (wireframes 29 an… (ready)"]:::ready
+    n18["M2-49.5.2 TOTP enrol: screens (wireframes 29 an… (in progress)"]:::progress
     n19["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (blocked)"]:::blocked
     n20["M2-49.5.4 TOTP code screen (wireframe 31) and i… (ready)"]:::ready
     n21["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n22["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n23["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n24["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n25["M2-107.1 Fix the cause of the flaky StopSharingT… (ready)"]:::ready
+    n25["M2-107.1 Fix the cause of the flaky StopSharingT… (in progress)"]:::progress
     n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n1 --> n6
     n1 --> n7
@@ -1012,6 +1012,7 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
+- **PR to merge** [#1151](https://github.com/bondo/tally/issues/1151): M1-262.2&#58; session_sweep.py plan --state works out the ids, role, env and round
 - **PR to merge** [#1152](https://github.com/bondo/tally/issues/1152): M1-263.1.1&#58; orch_wake.py reads batch_round from the reviewer's batch&#58; N line
 - **task** M1-FU: waits on M1-262, M1-262.2, M1-263.1.1 +1
 - **task** M1-262: waits on M1-262.2
