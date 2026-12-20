@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
-import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.ReturnStep
 import dk.bjarkebjarke.tally.testing.android.actOnFresh
 import dk.bjarkebjarke.tally.testing.android.recentsFailureMessage
@@ -74,10 +73,7 @@ fun AppDriver.returnThroughRecents() {
     }
 }
 
-private fun AppDriver.onHomeScreen(): Boolean =
-    showsHomeScreen(
-        device.findObjects(By.pkg(device.currentPackageName)).map { NodeLabel(it.contentDescription, it.text) },
-    )
+private fun AppDriver.onHomeScreen(): Boolean = showsHomeScreen(device.screenLabels())
 
 private fun AppDriver.appCameBack(): Boolean =
     device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)

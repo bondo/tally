@@ -5,12 +5,14 @@ import android.content.Intent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
 import dk.bjarkebjarke.tally.testing.android.pollUntil
+import dk.bjarkebjarke.tally.testing.android.readFresh
 import dk.bjarkebjarke.tally.testing.android.summarizeLabels
 import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
 
@@ -103,10 +105,13 @@ internal fun UiDevice.windowSummary(): String =
  */
 internal fun UiDevice.screenSummary(): String =
     "$currentPackageName: " +
-        summarizeLabels(
-            findObjects(By.pkg(currentPackageName)).map { NodeLabel(it.contentDescription, it.text) },
-            SUMMARY_MAX,
-        )
+        summarizeLabels(screenLabels(), SUMMARY_MAX)
+
+/** The labels of the foreground package; read again when a node goes stale while the screen redraws (M2-102.1). */
+internal fun UiDevice.screenLabels(): List<NodeLabel> =
+    readFresh({ it is StaleObjectException }) {
+        findObjects(By.pkg(currentPackageName)).map { NodeLabel(it.contentDescription, it.text) }
+    }
 
 // failing_tests.py keeps 5 lines of a message, 300 characters each. The screen labels have a line of their own
 // (Lifecycle.kt) that starts with about 60 characters (its name, the foreground package); 170 leaves a margin.
