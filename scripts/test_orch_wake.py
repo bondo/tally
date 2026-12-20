@@ -1424,7 +1424,7 @@ class BatchRoundTests(unittest.TestCase):
     """M1-263.1.1: the `batch: N` line a reviewer writes in a findings comment is the round's number within its batch (6.2)."""
 
     def batch_round(self, *texts):
-        comments = [{"id": i, "body": t} for i, t in enumerate(texts, start=10)]
+        comments = [{"id": i, "body": t, "author_association": "OWNER", "created_at": AFTER} for i, t in enumerate(texts, start=10)]
         return orch_wake.results_parts(acc.pr(12), comments)[1]["batch_round"]
 
     def open_round(self, rnd, prefix="", suffix=""):
@@ -1454,6 +1454,13 @@ class BatchRoundTests(unittest.TestCase):
 
     def test_a_comment_that_is_not_findings_is_not_read(self):
         self.assertIsNone(self.batch_round(self.open_round(6), "batch: 1"))
+
+    def test_the_reviewer_prompt_and_the_cap_section_name_the_line(self):
+        root = Path(__file__).resolve().parent.parent
+        for name in ("agents/prompts/reviewer.md", "docs/ORCHESTRATION.md"):
+            with self.subTest(name=name):
+                text = (root / name).read_text(encoding="utf-8")
+                self.assertRegex(text, r"`batch: N`", name)
 
     def test_the_pr_cap_counts_from_the_batch_round(self):
         run = PrNextSectionTests()
