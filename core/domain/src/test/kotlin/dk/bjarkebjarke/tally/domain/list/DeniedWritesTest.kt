@@ -14,13 +14,14 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
 // trace: M2-20.2
+// trace: M2-79.1
 
 private val anyNoted: Arb<Pair<String, ItemChange>> =
     Arb.bind(Arb.element("l1", "l2"), Arb.element("a", "b", "c"), Arb.int(0..3), Arb.boolean()) { list, id, kind, b ->
         list to
             when (kind) {
                 0 -> ItemChange.SetHave(id, b)
-                1 -> ItemChange.Edit(id)
+                1 -> ItemChange.Edit(id, if (b) ItemField.entries.toSet() else setOf(ItemField.Name))
                 2 -> ItemChange.Delete(id)
                 else -> ItemChange.Create(id, b)
             }
@@ -33,7 +34,9 @@ private fun expectedAfter(
 ): AfterDenial {
     val resend =
         (kind == DeniedWrite.Stale && sends < CountedWrites.MAX_SENDS) || (kind == DeniedWrite.Rejected && sends == 1)
-    val show = kind in setOf(DeniedWrite.ItemRemoved, DeniedWrite.ListFull, DeniedWrite.AccessLost)
+    val show =
+        kind in setOf(DeniedWrite.ItemRemoved, DeniedWrite.ListFull, DeniedWrite.AccessLost) ||
+            (kind == DeniedWrite.Rejected && sends > 1)
     return when {
         resend -> AfterDenial.Resend
         show -> AfterDenial.Show
@@ -60,8 +63,30 @@ class DeniedWritesTest :
             }
         }
 
+        // M2-79.1, property: after a noted change, whether its item was ticked, which fields were edited and whether it
+        // was deleted by the changes noted after it, with the last of them.
+        test("the changes after a noted change are those of its item noted after it") {
+            checkAll(Arb.list(anyNoted, 1..20)) { noted ->
+                val record = ChangeRecord()
+                val numbers = noted.map { (list, change) -> record.note(list, change) }
+                noted.forEachIndexed { i, (list, change) ->
+                    val after = noted.drop(i + 1).filter { it.first == list && it.second.itemId == change.itemId }
+                    val changes = after.map { it.second }
+                    val expected =
+                        LaterChanges(
+                            changes.lastOrNull(),
+                            changes.any { it is ItemChange.SetHave },
+                            changes.filterIsInstance<ItemChange.Edit>().flatMap { it.fields }.toSet(),
+                            changes.any { it is ItemChange.Delete },
+                        )
+                    withClue("$i of $noted") { record.after(list, change.itemId, numbers[i]) shouldBe expected }
+                }
+            }
+        }
+
         // Property: what follows each kind (M2.md L2): Benign and Superseded nothing; ItemRemoved, ListFull and
-        // AccessLost a message; Stale a resend while sends < MAX_SENDS; Rejected one resend, on its first send only.
+        // AccessLost a message; Stale a resend while sends < MAX_SENDS; Rejected one resend, on its first send only,
+        // and a message once that resend (or a later send) is denied again: the change is dropped (V4, M2-79).
         test("each kind is dropped, shown or resent, and a resend is bounded") {
             CountedWrites.MAX_SENDS shouldBe 3 // a Stale batch is resent twice at most
             checkAll(Arb.enum<DeniedWrite>(), Arb.int(1..6)) { kind, sends ->

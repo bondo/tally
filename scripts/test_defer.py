@@ -33,6 +33,7 @@ title = "Nine"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
+risk_class = "B"
 risk = "normal"
 depends_on = []
 
@@ -42,6 +43,7 @@ title = "Eight"
 milestone = "M1"
 status = "todo"
 assignee = "implementer"
+risk_class = "A"
 risk = "high"
 depends_on = []
 """
@@ -188,6 +190,14 @@ class DeferTest(unittest.TestCase):
         self.assertEqual((code, gh.writes()), (0, []))
         self.assertIn("dry run", out)
         self.assertIn("defer R1-02", out)
+
+    def test_the_decision_opens_with_the_deferrals_of_header_that_scopes_it_to_its_pr(self):  # R1-03 of #1103
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
+        code, out, _, _ = self.run_defer(comments, extra=["--dry-run"])
+        self.assertEqual(code, 0)
+        lines = out.splitlines()
+        at = lines.index(next(x for x in lines if x.startswith("decision: defer R1-02 -> #")))
+        self.assertEqual(lines[at - 1], "decision: deferrals of #7")  # the PR of pr_json
 
     def test_dry_run_still_refuses_a_refused_deferral(self):
         comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-02")])]

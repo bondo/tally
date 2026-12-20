@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.map
  * The name gate's source (AUTH-12, P9) over Firestore (M1-39.1): whether `users/{uid}` of the user Firebase Auth has
  * signed in holds a name, on [session]'s instance, followed live, so a name saveName queued counts at once, offline
  * too. No doc, signed out or a failed listener: no name (the gate's safe side, StartViewModel). With nothing cached
- * for the doc it waits for the server: offline it emits nothing until a connection.
+ * for the doc it waits briefly for the server, then goes on with no name (M1-39.5).
  */
 class FirestoreNameState(
     private val session: FirestoreSession,

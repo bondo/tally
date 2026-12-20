@@ -44,6 +44,7 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
     check by hand that dispatchers are injected and no `Dispatchers.IO`, `Dispatchers.Default` or `Dispatchers.Main` is hard-coded in a class
     (`docs/ANDROID-BEST-PRACTICES.md` §5); a hard-coded dispatcher is a `minor` finding. When detekt 2.0 is on, this line is removed.
 15. **Performance (owner decision 7517126875, `docs/DECISIONS.md` MT1)**: a change made for performance, or one that visibly changes it, states its metric and carries before and after figures from the same setup, or says why none could be taken; a missing statement or figure is a `minor` finding.
+16. **Test strategy (owner decision 7576740539, `docs/TESTING.md` sections 3 to 5)**: per finding area. The row's risk class follows `docs/TESTING.md` section 3 (a wrong class is a `minor` finding; a class A row without a test at a required level is a `major` finding). The technique for the area was applied: security-rules: decision table and elementary comparison, an allow and a deny per changed rule, with item 13; sync-merge: state transitions and the property or simulation tests; release: the system level of `release-smoke`; general UI: partitions and boundary values on inputs, goldens on the pairwise set once M2-75 is in; process: item 10's negative cases. Every new or changed test that asserts an acceptance line carries a trace tag naming a real line and its row, and a tag on a test that does not assert its line is a `minor` finding. The findings JSON does not change.
 
 ## Severity
 | Severity | Meaning | Author must |
@@ -63,6 +64,7 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
 {
   "round": 1,
   "reviewed_range": "<base>..<head>",
+  "counted_lines": 412,
   "findings": [
     {
       "id": "R1-01",
@@ -90,6 +92,10 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
 - `verified`: required for every `blocker` and `major`, left out for minor and nit. `confirmed` or `not reproduced`, taken from the answer of a verifier
   subagent (`agents/prompts/verifier.md`) that gets the finding and the code, never the reviewer's reasoning. A `not reproduced` finding is reported as such,
   never as `confirmed`, and does not block: the verdict, the cap and the loop count only findings that are confirmed (minor and nit need no verification).
+- `counted_lines` (the primary reviewer's round 1 requires it, later rounds and other reviewers may restate it; M1-260, owner decision 7861818371 item 2 on #1088): the counted PR size, the number
+  `python3 -I scripts/pr_size.py --head <head sha>` prints (the CI guard's pathspec, the one `scripts/approve_facts.py` item 3 uses). Above 500 the verdict is `changes_requested` with a `process` finding to split the PR,
+  unless the PR carries the `big-pr` label with its record (ORCHESTRATION §1.1; approve_facts item 3 passes it too): then the block says `"big_pr": true` and may be `ready_nits_only`.
+  `scripts/review_block.py check` refuses `ready_nits_only` above 500 without `big_pr: true`, and a `big_pr` that is not true or false.
 - `scores` (UI PRs, item 12; design reviews too): a list of `{screen, criterion, score, reason}`, left out when no screen changed.
 - `goldens` (a PR that changes screenshot goldens, item 12; left out otherwise): `{verdict, files}`, with `verdict` `intended` or `not_intended` and `files` the golden file names
   you judged (no spaces, commas or brackets). Any `not_intended` of the round wins. A malformed `goldens` is read as unparsed, never as intended. The orchestrator
@@ -104,11 +110,11 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
   `ready_deferred` and `cap_reached` are set by the decider, never by the reviewer.
 
 ## Loop and cap
-1. The author (the same implementer session in every round) fixes everything above `nit` and every `minor` whose fix is small
+1. The author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context, `docs/ORCHESTRATION.md` §7.2) fixes everything above `nit` and every `minor` whose fix is small
    (about 30 changed lines or fewer), or disputes with a reason, and pushes every turn.
 2. A new reviewer session runs the next round, with the whole PR diff.
 3. When only nits or deferred findings remain the reviewer posts `ready_nits_only`; the orchestrator then marks the PR READY and the orchestrator squash-merges it (an owner-only PR waits for the approver's `batch approval:` record (the owner's own only for the owner-retained list, `docs/ORCHESTRATION.md` §1.1); `docs/ORCHESTRATION.md` §7.5).
-   Deferral: once no blocker or major is open, a `minor` whose fix is larger than about 30 changed lines or outside the PR's scope, and any `nit`, may be deferred
+   Deferral: once no blocker or major is open, a `minor` whose fix is larger than about 30 changed lines or outside the PR's scope, and a `nit` the decider judges worth tracking, may be deferred
    to follow-up issues instead of another round, by the rules and issue template of `docs/FOLLOW-UPS.md` (one issue per deferred finding: title, file:line, scenario; linked in the PR and its review table).
    Blockers are never deferred; majors and protected areas are decided by §2's other conditions, with no owner OK (owner decision 7325527346). If every finding above `nit` was deferred and no commit
    followed the reviewed range, the decider accepts the PR without another round (`ready_deferred`, `accepted:` comment): the signal to mark the PR READY.

@@ -12,8 +12,8 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 ## Rules enforced by tools (do not try to get around them)
 - No `--no-verify`, no force-push, no push to `main`, no `git reset --hard`/`stash`/`checkout .` with
   uncommitted changes (commit a WIP commit first). The PreToolUse hook blocks these.
-- Process files are read-only for you: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`,
-  `scripts/guards.sh`, `scripts/hooks/`. Only sessions started with `TALLY_TASK=tooling` may edit them.
+- Process files are read-only for you: every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the whole list: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/install-hooks.sh`, `scripts/merge_ready.py`, `scripts/test_merge_ready.py`, `scripts/repo_slug.py`, `scripts/test_repo_slug.py`, `scripts/mark-ready.sh`, `scripts/update-branch.sh`, `scripts/hooks/`, .tools/, `scripts/install_linters.sh`, `scripts/linters.pins`).
+  Only sessions started with `TALLY_TASK=tooling` may edit them.
   If you think one needs a change, say so in the PR description.
 - Never disable or skip a test, add a baseline, lower a threshold, or add a suppression. If a check is wrong, ask.
   A suppression needs `// justified: <specific reason>` on the same line, at least 3 words of letters (the guard checks that); reviewers check the content.
@@ -27,6 +27,7 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 - Strings only in resources, always English and Danish (`values/` and `values-da/`). Plurals use `<plurals>`.
 - Domain code (`core/domain`) is pure Kotlin, whole-number arithmetic only, no floating point.
 - Firestore rules changes need allow and deny tests in `firebase/test`.
+- Tests name their acceptance lines in trace tags and follow the row's risk class (`docs/TESTING.md`).
 - Match existing style; spotless and detekt run in the pre-commit hook.
 
 ## Reading and reporting
@@ -34,10 +35,11 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 - Broad "where is X" searches may go to the `explorer` subagent; for your own task, read directly. Report results; do not narrate.
 
 ## Context and handoff
-- The status line shows context %. A hook reminds you once at the step boundary (60% of a 1M window, 40% of a 200k one:
+- The status line shows context %. Implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or 80% of its window (`docs/ORCHESTRATION.md` §5).
+  A hook is the backstop for every session: it reminds once at the step boundary (60% of a 1M window, 40% of a 200k one:
   hand off at the next step boundary) and once at the hard stage (70% / 60%: finish the current step only), and again after a
   compaction. To hand off, write `handoff/<branch>.md` from `handoff/TEMPLATE.md`, commit, and end the session.
-- One implementer session per PR, kept across its review rounds; a fresh reviewer session per round. An idle container can be
+- One implementer holds the branch across review rounds; a fresh implementer takes a fix round from `handoff/<branch>.md` when the running one is above 30% (`docs/ORCHESTRATION.md` §7.2); a fresh reviewer session per round. An idle container can be
   reclaimed, so end every turn with all work committed and pushed and the handoff file current. On the next message check your
   branch head against `git ls-remote`, rerun `scripts/install-hooks.sh`, and treat anything not on the remote as lost.
 

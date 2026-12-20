@@ -250,16 +250,47 @@ class Goldens(unittest.TestCase):
         self.assertEqual(c.golden_problems(ROOT), [])
 
     def test_the_expected_set_is_light_and_dark_in_both_languages_plus_one_font_scale_golden(self):
-        want = [f"TallyApp_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")] + ["TallyApp_da_light_font200.png"]
+        want = [f"TallyApp_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")] + [
+            "TallyApp_da_light_font200.png",
+            "TallyApp_en_dark_font200.png",  # M2-75
+        ]
         self.assertEqual(sorted(c.GOLDENS), sorted(want))
+
+    def test_an_offline_screen_takes_english_dark_200_offline_and_adds_danish_light_offline(self):
+        online = set(c.screen_goldens("Other"))
+        offline = set(c.screen_goldens("ListsScreen"))
+        self.assertEqual(len(online), 6)
+        self.assertEqual(len(offline), 7)
+        renamed = {n.replace("Other", "ListsScreen") for n in online}
+        self.assertEqual(offline - renamed, {"ListsScreen_en_dark_font200_offline.png", "ListsScreen_da_light_offline.png"})
+        self.assertEqual({n.replace("Other", "ListsScreen") for n in online} - offline, {"ListsScreen_en_dark_font200.png"})
+
+    def test_the_offline_screens_are_the_lists_and_the_open_list_screens(self):
+        self.assertEqual(sorted(c.OFFLINE_SCREENS), ["ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain"])
+
+    def test_an_offline_screen_with_the_online_english_dark_200_golden_is_reported(self):
+        for name in c.screen_goldens("ListsScreen"):
+            (self.dir / name).write_bytes(PNG + name.encode())
+        (self.dir / "ListsScreen_en_dark_font200_offline.png").unlink()
+        (self.dir / "ListsScreen_en_dark_font200.png").write_bytes(PNG + b"online")
+        self.assertEqual(
+            c.golden_problems(self.root),
+            [f"missing golden {c.GOLDEN_DIR}/ListsScreen_en_dark_font200_offline.png", f"unexpected file {c.GOLDEN_DIR}/ListsScreen_en_dark_font200.png"],
+        )
+
+    def test_an_online_screen_with_an_offline_golden_is_reported(self):
+        for name in c.screen_goldens("Other"):
+            (self.dir / name).write_bytes(PNG + name.encode())
+        (self.dir / "Other_da_light_offline.png").write_bytes(PNG + b"x")
+        self.assertEqual(c.golden_problems(self.root), [f"unexpected file {c.GOLDEN_DIR}/Other_da_light_offline.png"])
 
     def test_a_complete_synthetic_set_has_no_problems(self):
         self.assertEqual(c.golden_problems(self.root), [])
 
-    def test_every_screen_needs_the_four_light_dark_en_da_goldens_and_the_200_percent_danish_one(self):
-        for name in c.screen_goldens("Lists")[:-1]:  # all but the font200 golden
+    def test_every_screen_needs_the_four_light_dark_en_da_goldens_and_the_two_200_percent_ones(self):
+        for name in c.screen_goldens("Lists")[:-1]:  # all but the English dark font200 golden
             (self.dir / name).write_bytes(PNG + name.encode())
-        self.assertEqual(c.golden_problems(self.root), [f"missing golden {c.GOLDEN_DIR}/Lists_da_light_font200.png"])
+        self.assertEqual(c.golden_problems(self.root), [f"missing golden {c.GOLDEN_DIR}/Lists_en_dark_font200.png"])
 
     def test_a_second_screen_with_its_full_set_has_no_problems(self):
         for name in c.screen_goldens("Lists"):
@@ -540,7 +571,7 @@ class CaptureReceiver(unittest.TestCase):
             "fun SemanticsNodeInteraction.shot() = captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
             # R1-01: the window's last frame (captureToImage) turned into a Bitmap is still the stale frame
             "onRoot().captureToImage().asAndroidBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
-            "composeRule.onNodeWithTag(\"list\")\n    .captureToImage()\n    .asAndroidBitmap()\n    .captureRoboImage(path)",
+            'composeRule.onNodeWithTag("list")\n    .captureToImage()\n    .asAndroidBitmap()\n    .captureRoboImage(path)',
             "node.captureToImage().toBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
         )
         for call in calls:

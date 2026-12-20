@@ -636,11 +636,11 @@ class M015Tests(unittest.TestCase):
 
     def test_environment_pick_weakened(self):
         for old, new in (
-            ("a task that touches a process file", "a task that touches a docs file"),
+            ("a task that touches a path in `protected`", "a task that touches a docs file"),
             ("gets the tooling environment (`tally_task=tooling`)", "gets the normal environment"),
             ("(`tally_task=tooling`)", "(`listicles_task=tooling`)"),
             ("every other task gets the normal one", "every other task gets the tooling one"),
-            ("`.githooks/`", "`.github-hooks/`"), ("`scripts/hooks/`", "`scripts/hook/`"), ("`scripts/guards.sh`", "`scripts/`"),
+            ("`scripts/hooks/pretooluse_guard.py`", "`scripts/hooks/guard.py`"), ("(the process files, listed in §7.1)", "(the process files)"),
             ("before every `create_session`", "after every `create_session`"),
             ("a wrong pick blocks the worker", "a wrong pick is harmless"),
         ):
@@ -1300,7 +1300,7 @@ class Pr3RuleTests(unittest.TestCase):
     def test_plan_and_template_follow_the_new_rules(self):  # R1-02, R1-03 of #129
         plan = prompt_rules.normalize(self.doc("docs/PLAN.md")).lower()
         for needle in ("agents/roles.yaml", "**second reviewer**", "**escalation reviewer**", "`caused by: #n`",
-                       "one implementer session per pr, kept across its review rounds"):
+                       "one implementer session holds a pr across its review rounds"):
             self.assertIn(needle, plan)
         for stale in ("sonnet / low", "haiku", "token budget", "search narrowly", "label `escaped`", "once 50% is crossed",
                       "starting budgets", "tokens/pr", "tokens per round"):  # R2-01 of #129: the budgets in section 9.4
@@ -4845,7 +4845,7 @@ class OrchestratorCardRestatementTests(unittest.TestCase):
         "delete the check-in and every extra or post-spawn check",  # §7.7.2 step 3
         "(b), an `[owner]` issue closed by a non-owner",  # §7.6 item 2
         "one-line `decision` comment",
-        "up to 10 sessions at once, more when independent work exists",  # §7.1
+        "worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers and approvers hold no slot)",  # §7.1
         "close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",  # §1.1
         "on collaborator input: tier 0 and tier 1 need no ask; tier 2 (code, tooling, `docs/tasks.toml`, settings, new workers, merges, `risk:high`, "
         "closing owner issues) needs the owner",
@@ -5164,7 +5164,7 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
         (ORCH, 'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run '
                '(`scripts/agent_metrics.py pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, '
                'clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h'),
-        (ORCH, 'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner'),
+        (ORCH, 'the orchestrator sets it from the daily pacing run (§7.1, docs/decisions.md pc1), not the owner'),
         (ORCH, 'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date '
                'before merging" stays off for good'),
         (ORCH, '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason'),
@@ -5237,6 +5237,159 @@ class DecisionsDocAlignmentTests(unittest.TestCase):
         for key, old in self.STALE:
             with self.subTest(key=key, old=old[:60]):
                 self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+
+class FuProcessText403Tests(unittest.TestCase):
+    """M1-40.3 (issue #565): an implementer hands off at about 30%, a fix round may go to a fresh implementer from `handoff/<branch>.md`, and the hook is
+    the backstop for every session. Each phrase must be in the real file and pinned by a `fu-40-3` rule (deleting it fails the checker); the replaced
+    wording must be rejected."""
+
+    CLAUDE, REVIEW, PLAN, ROLES, IMPL = "CLAUDE.md", "REVIEW.md", "docs/PLAN.md", "agents/roles.yaml", "implementer"
+    PINNED = (
+        (CLAUDE, "implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or "
+            "80% of its window (`docs/orchestration.md` §5)."),
+        (CLAUDE, "a hook is the backstop for every session: it reminds once at the step boundary"),
+        (CLAUDE, "one implementer holds the branch across review rounds; a fresh implementer takes a fix round from "
+            "`handoff/<branch>.md` when the running one is above 30% (`docs/orchestration.md` §7.2); a fresh reviewer "
+            "session per round."),
+        (REVIEW, "the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+            "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+        (PLAN, "the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+            "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+        (PLAN, "* **one implementer session holds a pr across its review rounds (a fresh implementer takes a fix round "
+            "from `handoff/<branch>.md` when the running one is above 30%, `docs/orchestration.md` §7.2); a fresh "
+            "reviewer session per round.**"),
+        (PLAN, "an implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); "
+            "the orchestrator at 400k tokens or 80% of its window (`docs/orchestration.md` §5, `docs/decisions.md` "
+            "ho1)."),
+        (PLAN, "at the hook's **step boundary** (60% of a 1m window, 40% of a 200k one; hard stage 70% / 60%), the "
+            "backstop for every session,"),
+        (PLAN, "the orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits"),
+        (PLAN, "fresh session per pr, across its review rounds until it hands off at about 30% (§9.3)"),
+        (IMPL, "fresh session, one pr; it holds the branch across review rounds until it hands off at about 30% context, "
+            "then a fix round goes to a fresh implementer from your handoff file."),
+        (IMPL, "you stay on your pr through its review rounds while you are at or below 30% context; above it a fresh "
+            "implementer takes the fix round from your handoff file (`docs/orchestration.md` §7.2); reviewers are "
+            "fresh each round."),
+        (ROLES, "session: fresh, one per pr, kept across review rounds until it hands off at about 30% (a fix round then "
+            "goes to a fresh implementer from handoff/<branch>.md)"),
+    )
+    STALE = (
+        (CLAUDE, "- One implementer session per PR, kept across its review rounds"),
+        (CLAUDE, "A hook reminds you once at the step boundary"),
+        (REVIEW, "The author (the same implementer session in every round)"),
+        (PLAN, "The author (the same implementer session in every round)"),
+        (PLAN, "* **One implementer session per PR, kept across its review rounds; a fresh reviewer session per round.**"),
+        (PLAN, "The orchestrator follows the same rule, but it never commits"),
+        (PLAN, "Fresh session per PR, kept across its review rounds"),
+        (IMPL, "Fresh session, one PR, kept across its review rounds."),
+        (IMPL, "You stay on your PR through every review round"),
+        (ROLES, "session: fresh, one per PR, kept across review rounds"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key or key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key or key.endswith(".md") else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("fu-40-3")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower().replace("# ", ""))
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key)).replace("# ", "")
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+
+class TestStrategyProcessTests(unittest.TestCase):
+    """M2-72 (owner decision 7576740539 item 3, docs/TESTING.md sections 3 to 5): REVIEW.md item 16 checks the row's risk class, the technique per finding
+    area and the trace tags; CLAUDE.md names the trace tags and the risk class; the planner, implementer and reviewer prompts point at docs/TESTING.md. Each
+    phrase must be in the real file and pinned by a `test-strategy` rule (deleting it fails the checker); a weaker severity or a dropped area must fail."""
+
+    REVIEW, CLAUDE = "REVIEW.md", "CLAUDE.md"
+    PINNED = (
+        (REVIEW, "16. **test strategy (owner decision 7576740539, `docs/testing.md` sections 3 to 5)**"),
+        (REVIEW, "the row's risk class follows `docs/testing.md` section 3 (a wrong class is a `minor` finding; "
+                 "a class a row without a test at a required level is a `major` finding)"),
+        (REVIEW, "security-rules: decision table and elementary comparison, an allow and a deny per changed rule, with item 13"),
+        (REVIEW, "sync-merge: state transitions and the property or simulation tests"),
+        (REVIEW, "release: the system level of `release-smoke`"),
+        (REVIEW, "general ui: partitions and boundary values on inputs, goldens on the pairwise set once m2-75 is in"),
+        (REVIEW, "process: item 10's negative cases"),
+        (REVIEW, "every new or changed test that asserts an acceptance line carries a trace tag naming a real line and its row, "
+                 "and a tag on a test that does not assert its line is a `minor` finding"),
+        (REVIEW, "the findings json does not change"),
+        (CLAUDE, "tests name their acceptance lines in trace tags and follow the row's risk class (`docs/testing.md`)"),
+        ("planner", "rows carry `risk_class` and name the acceptance line ids they cover (`docs/testing.md` sections 3 and 5)"),
+        ("implementer", "tests follow the row's risk class (`docs/testing.md` sections 3 and 4) and carry trace tags (section 5)"),
+        ("reviewer", "check the row's risk class, the technique for the finding area and the trace tags as `review.md` item 16 says "
+                     "(`docs/testing.md` sections 3 to 5)"),
+    )
+    WEAKER = (
+        (REVIEW, "a wrong class is a `minor` finding", "a wrong class is a `nit`"),
+        (REVIEW, "without a test at a required level is a `major` finding", "without a test at a required level is a `minor` finding"),
+        (REVIEW, "a tag on a test that does not assert its line is a `minor` finding", "a tag on a test that does not assert its line is fine"),
+        (REVIEW, "release: the system level of `release-smoke`", "release: any level"),
+        (REVIEW, "security-rules: decision table and elementary comparison", "security-rules: any test"),
+        (REVIEW, "the findings json does not change", "the findings json gets a risk_class key"),
+    )
+
+    def text(self, key):
+        path = ROOT / key if key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if key.endswith(".md") else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("test-strategy")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower())
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_a_weaker_wording_fails_a_rule(self):
+        for key, old, new in self.WEAKER:
+            with self.subTest(key=key, old=old[:60]):
+                norm = prompt_rules.normalize(self.text(key))
+                weak = re.sub(re.escape(old), new, norm, count=1, flags=re.I)
+                self.assertNotEqual(weak, norm)
+                self.assertTrue(self.problems(key, weak))
+
+    def test_other_roles_do_not_carry_the_rules(self):
+        for role in ("orchestrator", "verifier"):
+            with self.subTest(role=role):
+                self.assertEqual(self.problems(role, real(role)), [])
 
 
 class Decisions7506807547Tests(unittest.TestCase):
@@ -5331,6 +5484,153 @@ class HitTheWeeklyLimitTests(unittest.TestCase):
     def test_the_seven_day_warning_is_not_called_a_hard_brake(self):
         text = self.read("docs/DECISIONS.md") + "\nthe platform's `seven_day` warning stays the hard brake (PC5).\n"
         self.assertIn("hit-limit-dec", ids(prompt_rules.check_doc_text("docs/DECISIONS.md", text)))
+
+
+class FuProcessText402Tests(unittest.TestCase):
+    """M1-40.2 (issues #442, #561, #562, #566): the check-in is named by its §1.1 cadence, the worker cap is the pacing cap, the post-reset wake of
+    owner decision 7402172642 is in §7.7.1, and the environment pick names the guard's `PROTECTED` list. Each phrase must be in the real file and
+    pinned by a `fu-40-2` rule (deleting it fails the checker); the replaced wording must be rejected; the documented process-file list must equal
+    `PROTECTED` of the guard."""
+
+    ORCH, CARD, ORCHP, PLAN = "docs/ORCHESTRATION.md", "agents/prompts/orchestrator-card.md", "orchestrator", "docs/PLAN.md"
+    CLAUDE, README, STATE = "CLAUDE.md", "docs/reviews/README.md", "docs/orchestrator-state.md"
+    PINNED = (
+        (ORCH, "* **concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly "
+            "usage is below 90 %; docs/decisions.md pc1), not a fixed 10: it paces spend to the weekly limit, besides "
+            "serving pipeline flow."),
+        (ORCH, "reviewers, approvers and the orchestrator hold no slot (pc3)."),
+        (ORCH, "when `usage:` is not `paused until …`, the reminder is the §7.7.1 post-reset wake: run the normal wake steps "
+            "instead of §7.7.4. while paused, §7.7.4 does nothing if the newest `paused` comment already has a `resumed` after it"),
+        (CARD, "(the §7.7.2 reminder when paused, an ordinary wake when not;"),
+        (ORCHP, "when `usage:` is not `paused until …` the reminder is the §7.7.1 post-reset wake: run the normal wake steps "
+            "instead. while paused it does nothing if the newest `paused` comment already has a `resumed` after it"),
+        (PLAN, "every path in `protected` of `scripts/hooks/pretooluse_guard.py` (listed in `docs/orchestration.md` §7.1)"),
+        (ORCH, "the daily pacing run is recreated by a successor at handover (§5.2 step 3)."),
+        (ORCH, "* **concurrency:** the worker cap is a spend control: the orchestrator sets it from the daily pacing run "
+            "(§7.1, docs/decisions.md pc1), not the owner; below the cap, flow and file overlap limit the work "
+            "(§7.1)."),
+        (ORCH, "the worker cap already paces spend to the weekly limit (§7.1), so beyond it throttle only near a rate "
+            "limit."),
+        (ORCH, "a stage lifts, and the limit returns to the §7.1 pacing cap, at the first check-in where its trigger no "
+            "longer applies"),
+        (ORCH, "**post-reset wake (owner decision 7402172642).** whenever usage is near a limit (a `seven_day` or 5-hour "
+            "`allowed_warning`) or a limit is reached, keep exactly one `send_later` into your own session at "
+            "`resetsat` + 5 minutes (60 minutes from now if `resetsat` is missing or already past), with the message "
+            "of §7.7.2 step 1, and record its id in the body's `triggers`"),
+        (ORCH, "it is the same trigger as the §7.7.2 step 1 resume reminder: one trigger, never two."),
+        (ORCH, "a successor recreates it at handover (§5.2 step 3)."),
+        (ORCH, "if the post-reset wake of §7.7.1 already exists for this `resetsat`, it is this reminder: make no "
+            "second."),
+        (ORCH, "recreate the reminders listed in the handover comment, bound to yourself (the post-reset wake of §7.7.1 "
+            "included while usage is near a limit)"),
+        (ORCH, "tasks that touch a process file, any path in `protected` of `scripts/hooks/pretooluse_guard.py` (the "
+            "whole list: "),
+        (CARD, "on a near-limit or limit-reached reading keep exactly one `send_later` into your own session at "
+            "`resetsat` + 5 minutes, recorded in `triggers` and recreated at handover"),
+        (CARD, "worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers "
+            "and approvers hold no slot); throttle only near a limit (§7.7.6)."),
+        (CARD, "a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, "
+            "listed in §7.1) gets the tooling environment"),
+        (ORCHP, "on a near-limit or limit-reached reading keep exactly one `send_later` into your own session for "
+            "the reset time plus 5 minutes, recorded in `triggers` (while paused it is the single resume reminder; owner "
+            "decision 7402172642, §7.7.1); a successor recreates it at handover."),
+        (ORCHP, "the worker cap is the pacing cap of §7.1 (`docs/decisions.md` pc1, pc3, pc4), recomputed by the daily "
+            "pacing run, not a fixed 10; reviewers and approvers hold no slot."),
+        (ORCHP, "a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, "
+            "listed in §7.1) gets the tooling environment"),
+        (CLAUDE, "process files are read-only for you: every path in `protected` of `scripts/hooks/pretooluse_guard.py` "
+            "(the whole list: "),
+        (README, "every orchestrator wake (the check-in, §1.1 cadence: 3 h idle, 45 min in flight)"),
+        (README, "protected files (every path in `protected` of `scripts/hooks/pretooluse_guard.py`, listed in "
+            "`docs/orchestration.md` §7.1) change only in the **tooling** environment."),
+        (STATE, "re-schedule the check-in on every wake (§1.1 cadence: 3 h idle, 45 min in flight)."),
+        (STATE, "\"purpose\": \"check-in (§1.1 cadence)\""),
+    )
+    STALE = (
+        (ORCH, "(an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn. §7.7.4 resumes only while"),
+        (ORCHP, "a successor recreates it at handover. §7.7.4 resumes only while"),
+        (ORCH, "and fix rounds start without a free slot"),
+        (ORCH, "approvers, merges and the orchestrator hold no slot"),
+        (CARD, "reviewers, approvers and merges hold no slot"),
+        (ORCHP, "reviewers, approvers and merges hold no slot"),
+        (PLAN, "`.githooks/`, `scripts/guards.sh`, `scripts/hooks/` and `.github/`, unless the session"),
+        (ORCH, "for pipeline flow, not cost (owner decision of 2026-11-18, #15): up to 10 worker and reviewer sessions "
+            "at once, more when independent work exists"),
+        (ORCH, "a pipeline-flow rule (§7.1), never a cost control"),
+        (ORCH, "Concurrency is limited for flow, not cost (§7.1), so throttle only near a rate limit."),
+        (ORCH, "and the limit returns to the §7.1 default"),
+        (ORCH, "`scripts/guards.sh`, `scripts/hooks/`) need the tooling environment"),
+        (CARD, "Up to 10 sessions at once, more when independent work exists; throttle only near a limit (§7.7.6)"),
+        (CARD, "`scripts/guards.sh` or `scripts/hooks/` gets the tooling environment"),
+        (ORCHP, "up to 10 worker and reviewer sessions at once, more when independent work exists"),
+        (ORCHP, "`scripts/guards.sh`, `scripts/hooks/`) gets the tooling environment"),
+        (CLAUDE, "`scripts/guards.sh`, `scripts/hooks/`. Only sessions started with `TALLY_TASK=tooling`"),
+        (README, "Protected files (`agents/`, `REVIEW.md`, `.github/`, `CLAUDE.md`) change only"),
+        (README, "every orchestrator wake (45 min)"),
+        (STATE, "Re-schedule the 45-minute check-in on every wake (§1.1)"),
+        (STATE, "\"purpose\": \"45-minute check-in\""),
+    )
+
+    def text(self, key):
+        path = ROOT / key if "/" in key or key.endswith(".md") else PROMPTS / f"{key}.md"
+        return path.read_text(encoding="utf-8")
+
+    def problems(self, key, text):
+        found = prompt_rules.check_doc_text(key, text) if "/" in key or key.endswith(".md") else prompt_rules.check_text(key, text)
+        return [p for p in found if p.startswith("fu-40-2")]
+
+    def test_the_real_files_carry_every_phrase(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                self.assertIn(phrase, prompt_rules.normalize(self.text(key)).lower().replace("# ", ""))
+
+    def test_the_real_files_pass_the_rules(self):
+        for key in sorted({k for k, _ in self.PINNED}):
+            with self.subTest(key=key):
+                self.assertEqual(self.problems(key, self.text(key)), [])
+
+    def test_deleting_any_phrase_fails_a_rule(self):
+        for key, phrase in self.PINNED:
+            with self.subTest(key=key, phrase=phrase[:60]):
+                norm = prompt_rules.normalize(self.text(key)).replace("# ", "")
+                cut = re.sub(re.escape(phrase), " ", norm, flags=re.I)
+                self.assertNotEqual(cut, norm)
+                self.assertTrue(self.problems(key, cut))
+
+    def test_the_replaced_wording_is_rejected(self):
+        for key, old in self.STALE:
+            with self.subTest(key=key, old=old[:60]):
+                self.assertTrue(self.problems(key, self.text(key) + "\n\n" + old + "\n"))
+
+    @staticmethod
+    def documented_list(text):
+        """The paths of the sentence `(the whole list: `a`, `b`, .tools/, ...)` of a process file or doc, or None when it has none. An entry is
+        in backticks, except `.tools/`: docs_check reads that as a path that is not in the tree (the directory is git-ignored)."""
+        m = re.search(r"the whole list: ([^)]*)\)", text)
+        return None if m is None else [x.strip().strip("`") for x in m.group(1).split(", ")]
+
+    def test_the_documented_process_file_list_is_the_guards_protected_list(self):  # #566
+        sys.path.insert(0, str(ROOT / "scripts" / "hooks"))
+        import pretooluse_guard
+        for key in (self.CLAUDE, self.ORCH):
+            with self.subTest(key=key):
+                self.assertEqual(self.documented_list(self.text(key)), list(pretooluse_guard.PROTECTED))
+
+    def test_a_documented_list_that_differs_from_protected_is_found(self):  # #566, negative cases
+        sys.path.insert(0, str(ROOT / "scripts" / "hooks"))
+        import pretooluse_guard
+        listed = ", ".join(f"`{p}`" for p in pretooluse_guard.PROTECTED)
+        good = f"read-only (the whole list: {listed}). Only"
+        self.assertEqual(self.documented_list(good), list(pretooluse_guard.PROTECTED))
+        self.assertNotEqual(self.documented_list(good.replace("`scripts/merge_ready.py`, ", "")), list(pretooluse_guard.PROTECTED))
+        self.assertNotEqual(self.documented_list(good.replace("`agents/`", "`agents/`, `extra/`")), list(pretooluse_guard.PROTECTED))
+        self.assertIsNone(self.documented_list("a list with no marker: `CLAUDE.md`"))
+
+    def test_the_pacing_help_names_the_section_that_holds_the_cap(self):  # #561
+        import agent_metrics
+        self.assertIn("ORCHESTRATION section 7.1 (Cap and slots)", agent_metrics.PACING_HELP)
+        self.assertNotIn("7.7.5", agent_metrics.PACING_HELP)
+        self.assertIn("**Cap and slots", self.text(self.ORCH))
 
 
 if __name__ == "__main__":

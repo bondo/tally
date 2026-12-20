@@ -8,6 +8,7 @@ timeouts 1 to 60 minutes, no overlap; verify.sh and CI run COMMANDS. Run: python
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -40,13 +41,13 @@ SITE_FILES = ("site/index.html", "site/.nojekyll")
 PAGES_ACTIONS = re.compile(r"actions/(?:deploy-pages|upload-pages-artifact|configure-pages)\b")
 
 
-def _kind(s):
+def _kind(s: dict[str, Any]) -> Any:
     uses = s.get("uses") or ""
     prefix = next((k for k in WITH if uses.startswith(k)), None)
     return prefix if prefix and re.fullmatch(r"[0-9a-f]{40}", uses[len(prefix) :]) else uses or s.get("run")
 
 
-def job_problems(name, job):
+def job_problems(name: str, job: object) -> list[str]:
     where = f"pages.yml job {name}"
     if not isinstance(job, dict):
         return [f"{where}: not a mapping"]
@@ -66,8 +67,8 @@ def job_problems(name, job):
             out.append(f"{where}: environment must be exactly {ENVIRONMENT}, not {job.get('environment')!r}")
         if job.get("needs") not in ("build", ["build"]):
             out.append(f"{where}: needs must be build (the artifact exists first)")
-    steps = job.get("steps") if isinstance(job.get("steps"), list) else []
-    steps = [s if isinstance(s, dict) else {} for s in steps]
+    raw_steps = job.get("steps")
+    steps: list[dict[str, Any]] = [s if isinstance(s, dict) else {} for s in raw_steps] if isinstance(raw_steps, list) else []
     kinds = [_kind(s) for s in steps]
     if kinds != STEPS[name]:
         out.append(f"{where}: steps must be exactly {STEPS[name]} (pinned uses, exact run lines), not {kinds}")
@@ -83,7 +84,7 @@ def job_problems(name, job):
     return out
 
 
-def workflow_problems(w):
+def workflow_problems(w: object) -> list[str]:
     if not isinstance(w, dict):
         return ["pages.yml: not a mapping"]
     out = []
@@ -95,7 +96,9 @@ def workflow_problems(w):
         out.append("pages.yml: workflow-level permissions must be {}")
     if w.get("concurrency") != CONCURRENCY:
         out.append(f"pages.yml: concurrency must be {CONCURRENCY} (deploys queue, never overlap or cancel)")
-    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    jobs = w.get("jobs")
+    if not isinstance(jobs, dict):
+        jobs = {}
     if set(jobs) != set(STEPS):
         out.append(f"pages.yml: jobs must be exactly {sorted(STEPS)}, not {sorted(jobs)}")
     for name in STEPS:
@@ -105,18 +108,18 @@ def workflow_problems(w):
     return out
 
 
-def _runs(text, command):
+def _runs(text: str, command: str) -> bool:
     return any(re.fullmatch(rf"step\s+[\w-]+\s+{re.escape(command)}", ln.strip()) for ln in text.splitlines())
 
 
-def wiring_problems(verify, ci):
+def wiring_problems(verify: str, ci: str) -> list[str]:
     tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
     runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
     out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
     return out + [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]
 
 
-def other_problem(text):
+def other_problem(text: str) -> str | None:
     """Why another workflow could publish the site (it uses a Pages action or holds a `pages` permission), or None."""
     if PAGES_ACTIONS.search(text):
         return "uses a Pages action"
@@ -127,12 +130,14 @@ def other_problem(text):
     if any(PAGES_ACTIONS.search(s) for s in _strings(w)):
         return "uses a Pages action (on a line YAML joins)"
     w = w if isinstance(w, dict) else {}
-    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    jobs = w.get("jobs")
+    if not isinstance(jobs, dict):
+        jobs = {}
     scopes = [w.get("permissions")] + [j.get("permissions") for j in jobs.values() if isinstance(j, dict)]
     return "holds a pages permission" if any(isinstance(p, dict) and "pages" in p for p in scopes) else None
 
 
-def problems(root=ROOT):
+def problems(root: str | Path = ROOT) -> list[str]:
     root = Path(root)
     try:
         out = workflow_problems(yaml.safe_load((root / WORKFLOW).read_text()))

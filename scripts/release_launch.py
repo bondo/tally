@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 PACKAGE = "dk.bjarkebjarke.tally"
@@ -28,6 +29,9 @@ SETTLE_S = 5  # after the sign-in tag first shows, the process and logcat are wa
 LOG_LINES = 30  # the most of a crash report the failure message carries (no full logs)
 
 
+Runner = Callable[[list[str]], tuple[int, str]]
+
+
 class LaunchError(Exception):
     """The launch failed: the message names the cause."""
 
@@ -35,20 +39,20 @@ class LaunchError(Exception):
 class Adb:
     """adb over a runner: runner(args) -> (returncode, output), args without the leading `adb`."""
 
-    def __init__(self, runner):
+    def __init__(self, runner: Runner) -> None:
         self.runner = runner
 
-    def run(self, *args):
+    def run(self, *args: str) -> tuple[int, str]:
         return self.runner(list(args))
 
-    def shell(self, *args):
+    def shell(self, *args: str) -> tuple[int, str]:
         return self.run("shell", *args)
 
 
-def subprocess_runner(adb="adb", serial=None):
+def subprocess_runner(adb: str = "adb", serial: str | None = None) -> Runner:
     prefix = [adb] + (["-s", serial] if serial else [])
 
-    def run(args):
+    def run(args: list[str]) -> tuple[int, str]:
         try:
             done = subprocess.run(prefix + args, capture_output=True, text=True, timeout=120, check=False)
         except (OSError, subprocess.TimeoutExpired) as error:
@@ -58,9 +62,9 @@ def subprocess_runner(adb="adb", serial=None):
     return run
 
 
-def tags_in(xml):
+def tags_in(xml: str) -> list[str]:
     """Every resource id of the hierarchy once, in order, without the package prefix (`pkg:id/tag` is `tag`)."""
-    seen = []
+    seen: list[str] = []
     for match in re.finditer(r"<node\b[^>]*>", xml):
         rid = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0))).get("resource-id", "")
         tag = rid.rsplit("/", 1)[-1]
@@ -69,7 +73,7 @@ def tags_in(xml):
     return seen
 
 
-def dump_screen(adb):
+def dump_screen(adb: Adb) -> str | None:
     """The uiautomator hierarchy, or None when the dump failed (a transition can fail it): a failed dump says nothing about the screen."""
     rc, xml = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
     return xml if rc == 0 and "<hierarchy" in xml else None
@@ -78,16 +82,16 @@ def dump_screen(adb):
 COMM_LEN = 15  # the main thread's name is cut to the last 15 characters of the package name (TASK_COMM_LEN 16 with the NUL)
 
 
-def _process_names(package):
+def _process_names(package: str) -> set[str]:
     """The names a native crash line can carry: bionic writes the main thread's name, which is the package's last 15 characters (R1-01)."""
     return {package, package[-COMM_LEN:]}
 
 
-def crash_lines(log, package):
+def crash_lines(log: str, package: str) -> list[str]:
     """The lines of a crash of `package` in `log`: a Java FATAL EXCEPTION whose Process line names it, or a native Fatal signal
     whose `pid N (name)` names it, in full or cut to its last 15 characters as bionic writes it (R1-01)."""
     lines = log.splitlines()
-    found = []
+    found: list[str] = []
     for i, line in enumerate(lines):
         if "FATAL EXCEPTION" in line and any(re.search(rf"Process: {re.escape(package)},", nxt) for nxt in lines[i + 1 : i + 6]):
             found.extend(lines[i : i + 12])
@@ -96,23 +100,30 @@ def crash_lines(log, package):
     return found
 
 
-def _failure(what, log=""):
+def _failure(what: str, log: str = "") -> LaunchError:
     return LaunchError(what + ("\n" + "\n".join(log.splitlines()[:LOG_LINES]) if log else ""))
 
 
-def _check_crash(adb, package):
+def _check_crash(adb: Adb, package: str) -> None:
     _, log = adb.shell("logcat", "-d")
     crashed = crash_lines(log, package)
     if crashed:
         raise _failure(f"{package} crashed at launch (FATAL EXCEPTION or Fatal signal in logcat):", "\n".join(crashed))
 
 
-def _alive(adb, package):
+def _alive(adb: Adb, package: str) -> bool:
     rc, out = adb.shell("pidof", package)
     return rc == 0 and out.strip() != ""
 
 
-def launch(adb_runner, apk, package=PACKAGE, sleep=time.sleep, clock=time.monotonic, wait=WAIT_S):
+def launch(
+    adb_runner: Runner | Adb,
+    apk: str,
+    package: str = PACKAGE,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+    wait: int = WAIT_S,
+) -> None:
     if wait < 1:
         raise ValueError("wait must be at least one second")
     adb = adb_runner if isinstance(adb_runner, Adb) else Adb(adb_runner)
@@ -125,7 +136,9 @@ def launch(adb_runner, apk, package=PACKAGE, sleep=time.sleep, clock=time.monoto
     if rc != 0 or "Error" in out or "Status: ok" not in out:
         raise _failure(f"am start of {package}/{ACTIVITY} failed: {out.strip()[:300]}")
     deadline = clock() + wait
-    seen, readable, shown_at = [], False, None
+    seen: list[str] = []
+    readable = False
+    shown_at: float | None = None
     while shown_at is not None or clock() < deadline:
         if not _alive(adb, package):
             _check_crash(adb, package)  # a crash line is the better cause when there is one
@@ -157,7 +170,12 @@ def launch(adb_runner, apk, package=PACKAGE, sleep=time.sleep, clock=time.monoto
     )
 
 
-def main(argv=None, runner=None, sleep=time.sleep, clock=time.monotonic):
+def main(
+    argv: list[str] | None = None,
+    runner: Runner | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--apk", required=True)
     parser.add_argument("--wait", type=int, default=WAIT_S, help="seconds to wait for the sign-in screen")

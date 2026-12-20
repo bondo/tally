@@ -147,6 +147,7 @@ class HouseholdManagementTest {
         ask(uidB, R.string.household_menu_remove)
         confirm()
         awaitNo(hasText(NAME_B))
+        awaitServerRoles(mapOf(uidOf(emailA) to OWNER))
         assertEquals(setOf(uidOf(emailA)), roles().keys)
         steps.backToLists()
         steps.signOutFromAccount()
@@ -215,6 +216,7 @@ class HouseholdManagementTest {
         confirm()
         // A is now a member: "(you)" beside Member, no menu on B, no Delete.
         awaitNo(hasTestTag(MEMBER_MENU_TAG_PREFIX + uidB))
+        awaitServerRoles(mapOf(uidOf(emailA) to MEMBER, uidB to OWNER))
         assertEquals(mapOf(uidOf(emailA) to MEMBER, uidB to OWNER), roles())
         assertYouAre(NAME_A, R.string.household_role_member)
         compose.onAllNodes(hasTestTag(DELETE_HOUSEHOLD_BUTTON_TAG)).assertCountEquals(0)
@@ -266,7 +268,7 @@ class HouseholdManagementTest {
         ).assertExists()
 
     private fun awaitNo(matcher: SemanticsMatcher) =
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { !steps.anyNode(matcher) }
 
     /**
      * Invite someone once the button is enabled; a share that never starts fails with the screen's tree, since the
@@ -277,7 +279,7 @@ class HouseholdManagementTest {
         steps.awaitText(R.string.household_role_owner)
         steps.awaitTag(INVITE_BUTTON_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
-            compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            steps.anyNode(hasTestTag(INVITE_BUTTON_TAG) and isEnabled())
         }
         try {
             return steps.inviteSomeone()
@@ -336,12 +338,7 @@ class HouseholdManagementTest {
         compose.onNodeWithTag(PASSWORD_FIELD_TAG).performTextInput(PASSWORD)
         compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
-            compose.onAllNodes(hasTestTag(HOME_TAG)).fetchSemanticsNodes().isNotEmpty() ||
-                compose
-                    .onAllNodes(
-                        hasText(context.getString(R.string.gate_notice_ok)),
-                    ).fetchSemanticsNodes()
-                    .isNotEmpty()
+            steps.anyNode(hasTestTag(HOME_TAG)) || steps.anyNode(hasText(context.getString(R.string.gate_notice_ok)))
         }
     }
 
@@ -371,6 +368,19 @@ class HouseholdManagementTest {
     }
 
     private fun uidOf(email: String): String = AuthEmulator.accounts(email).getJSONObject(0).getString("localId")
+
+    /**
+     * Waits until the server's member docs are [want]. The listeners answer a local write at once, so the screen
+     * shows a removal or a transfer before the batch's commit has reached the server (#1077). A timeout falls through
+     * to the caller's assert, which prints what the server held.
+     */
+    private fun awaitServerRoles(want: Map<String, String>) {
+        try {
+            compose.waitUntil(JourneySteps.TIMEOUT_MS) { roles() == want }
+        } catch (expected: ComposeTimeoutException) {
+            // the caller's assertEquals reports the server's roles
+        }
+    }
 
     /** The server's member docs of the household as uid to role, read as an administrator. */
     private fun roles(): Map<String, String> {

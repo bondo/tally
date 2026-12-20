@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -23,7 +24,7 @@ import java.time.Instant
 /**
  * M2-31.3 goldens of the open list: the collection list (wireframe 05), the plain list (22) and the empty
  * collection (13), in light and dark in English and Danish and in Danish light at 200 % font scale
- * (owner decision Q3 A).
+ * (owner decision Q3 A). M2-79.2: the plain list with the message of dropped changes, in the pairwise set.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -91,18 +92,93 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun emptyDanishLight200() = capture("OpenListEmpty_da_light_font200.png", emptyCollection(), false, FONT_200)
 
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun collectionEnglishDark200Offline() =
+        capture("OpenListCollection_en_dark_font200_offline.png", collection(), true, FONT_200, BannerState.Offline)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun collectionDanishLightOffline() =
+        capture("OpenListCollection_da_light_offline.png", collection(), false, banner = BannerState.Offline)
+
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun plainEnglishDark200Offline() =
+        capture("OpenListPlain_en_dark_font200_offline.png", plain(), true, FONT_200, BannerState.Offline)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun plainDanishLightOffline() =
+        capture("OpenListPlain_da_light_offline.png", plain(), false, banner = BannerState.Offline)
+
+    // M2-75: offline, the bar above the summary (SYNC-01): English dark at 200 % and Danish light at 100 %.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun emptyEnglishDark200Offline() =
+        capture("OpenListEmpty_en_dark_font200_offline.png", emptyCollection(), true, FONT_200, BannerState.Offline)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun emptyDanishLightOffline() =
+        capture("OpenListEmpty_da_light_offline.png", emptyCollection(), false, banner = BannerState.Offline)
+
+    // M2-79.2: the message of changes dropped after their resend, in the plural.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun droppedEnglishLight() = captureDropped("OpenListDropped_en_light.png", false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun droppedEnglishDark() = captureDropped("OpenListDropped_en_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun droppedDanishLight() = captureDropped("OpenListDropped_da_light.png", false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun droppedDanishDark() = captureDropped("OpenListDropped_da_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun droppedDanishLight200() = captureDropped("OpenListDropped_da_light_font200.png", false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun droppedEnglishDark200() = captureDropped("OpenListDropped_en_dark_font200.png", true, FONT_200)
+
     private fun capture(
         fileName: String,
         state: OpenListUiState,
+        dark: Boolean,
+        fontScale: Float = 1f,
+        banner: BannerState = BannerState.None,
+    ) {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                TallyTheme(dark) { OpenListScreenNoOps(state, banner = banner) }
+            }
+        }
+        compose.onRoot().captureGolden(fileName)
+    }
+
+    /** M2-79.2: the plain list with the message of [DROPPED] changes, once its snackbar shows. */
+    private fun captureDropped(
+        fileName: String,
         dark: Boolean,
         fontScale: Float = 1f,
     ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                TallyTheme(dark) { OpenListScreenNoOps(state) }
+                TallyTheme(dark) { OpenListScreenNoOps(plain(), notice = DROPPED) }
             }
         }
+        compose.waitForIdle() // the snackbar shows once its effect ran
         compose.onRoot().captureGolden(fileName)
     }
 
@@ -153,6 +229,7 @@ class OpenListScreenshotTest {
         )
 
     private companion object {
+        val DROPPED = OpenListNotice.ChangesDropped(2)
         const val DEVICE = "w360dp-h640dp-xhdpi"
         const val FONT_200 = 2f
     }

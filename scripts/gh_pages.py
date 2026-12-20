@@ -25,7 +25,7 @@ def _items(page: Any, key: str | None) -> list[Any]:
             return [page]  # a bare object (a one-object slurp)
         raise PageError(f"a page is {'an API error body' if isinstance(page, dict) else type(page).__name__}, not data")
     if isinstance(page, dict) and isinstance(page.get(key), list):
-        return page[key]
+        return list(page[key])
     raise PageError(f"a page has no list {key!r} (an API error body or another shape)")
 
 
@@ -64,8 +64,9 @@ def from_slurp(text: str, key: str | None = None, expected: int | None = None) -
     return check_count(flatten(pages, key), expected, key or "list")
 
 
-def fetch(run: Callable[[list[str]], str], path: str, key: str | None = None, expected: int | None = None,
-          per_page: int = PER_PAGE, max_pages: int = MAX_PAGES) -> list[Any]:
+def fetch(
+    run: Callable[[list[str]], str], path: str, key: str | None = None, expected: int | None = None, per_page: int = PER_PAGE, max_pages: int = MAX_PAGES
+) -> list[Any]:
     """Every item of a list endpoint, page by page until a short page. `expected` defaults to the pages' total_count when `key` is given."""
     items: list[Any] = []
     for n in range(1, max_pages + 1):

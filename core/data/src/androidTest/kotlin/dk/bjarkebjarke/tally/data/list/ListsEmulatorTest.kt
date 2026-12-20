@@ -8,8 +8,10 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.cancelAndJoin
@@ -31,6 +33,7 @@ import org.junit.runner.RunWith
 
 // trace: M2-18.1 LIST-01.1 LIST-03.1 SYNC-01.2
 // trace: M2-21 VIS-02.1 VIS-02.3 VIS-04.1
+// trace: M2-80.1 LIST-01.8
 
 /**
  * M2-18 and M2-21 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreLists]
@@ -54,6 +57,7 @@ class ListsEmulatorTest {
     private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
         withTimeout(WAIT_MS) { lists.overview().first(until) }
 
+    // trace: M2-76
     @Test
     fun aListIsCreatedPrivateWithCountsZeroAndRenamedByUpdatingOnlyItsNameAndUpdatedAt() =
         fixture {
@@ -72,13 +76,53 @@ class ListsEmulatorTest {
                 ),
             )
             val before = on.read("lists/$id")
-            assertEquals(1L, before.getLong("schemaVersion"))
+            assertEquals(ListSchema.KNOWN_VERSION.toLong(), before.getLong("schemaVersion"))
 
             assertEquals(ListRename.Renamed, lists.rename(id, " Movies "))
             overview { it.single().name == "Movies" }
             val after = on.read("lists/$id")
             assertEquals(before.getTimestamp("createdAt"), after.getTimestamp("createdAt"))
             assertEquals(listOf("Films", "Movies"), listOf(before.getString("name"), after.getString("name")))
+        }
+
+    @Test
+    fun aListWithANewerSchemaVersionRefusesRenameShareStopSharingAndDeleteAndAnEqualOneDoesNot() =
+        fixture {
+            on.signIn("Ann")
+            val newer = (lists.create(ListKind.PLAIN, "Newer") as ListCreation.Created).id
+            val equal = (lists.create(ListKind.PLAIN, "Equal") as ListCreation.Created).id
+            overview { it.size == 2 }
+            FirebaseEmulator.loadAllowAllRules() // a newer app's write: seed it past the rules
+            try {
+                on.session
+                    .firestore()
+                    .document("lists/$newer")
+                    .update("schemaVersion", ListSchema.KNOWN_VERSION + 1L)
+                    .await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            val seen = overview { list -> list.any { it.id == newer && !it.editable } }
+            assertEquals(listOf(false, true), listOf(newer, equal).map { id -> seen.single { it.id == id }.editable })
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await()
+            val before = on.read("lists/$newer")
+
+            assertEquals(ListRename.ReadOnly, lists.rename(newer, "Changed"))
+            assertEquals(ListSharing.ReadOnly, lists.share(newer))
+            assertEquals(ListSharing.ReadOnly, lists.stopSharing(newer))
+            assertEquals(ListDeletion.ReadOnly, lists.delete(newer))
+
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await() // a queued write would reach the server now
+            val after = on.read("lists/$newer")
+            assertEquals(before.data, after.data)
+            assertEquals(ListRename.Renamed, lists.rename(equal, "Equal 2")) // an equal version keeps its writes
+            assertEquals(ListSharing.NoHousehold, lists.share(equal))
         }
 
     @Test
@@ -194,6 +238,7 @@ class ListsEmulatorTest {
             assertEquals("Ann's", on.read("lists/$annsList").getString("name"))
         }
 
+    // trace: M2-76
     @Test
     fun theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndAMembersStopIsRefusedBeforeAnyWrite() =
         fixture {

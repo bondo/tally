@@ -330,8 +330,7 @@ def ci_surface_problems(root):
     for name, job in jobs.items():
         if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
             problems.append(
-                "ci.yml: artifact upload outside the unit test reports, the screenshots diffs and the ui job's connected test reports "
-                "(once each; never an APK)"
+                "ci.yml: artifact upload outside the unit test reports, the screenshots diffs and the ui job's connected test reports (once each; never an APK)"
             )
     if steps.count(EXPECTED_REPORTS) != 1:
         problems.append("ci.yml jobs.unit must have exactly one test report upload, equal to EXPECTED_REPORTS in check_ci_hardening.py")

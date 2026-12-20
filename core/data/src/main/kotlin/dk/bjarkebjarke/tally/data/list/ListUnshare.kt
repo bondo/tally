@@ -30,8 +30,12 @@ internal suspend fun unshareListsOf(
                 .whereEqualTo("sharedWith", householdId)
                 .get(Source.SERVER)
         }.await()
-    val unshare = ListPayloads.sharedWith(null).toFirestore()
     for (page in listed.documents.chunked(UNSHARE_PAGE)) {
-        started { db.batch().apply { page.forEach { update(it.reference, unshare) } }.commit() }.await()
+        started {
+            db
+                .batch()
+                .apply { page.forEach { update(it.reference, ListPayloads.sharedWith(null).toFirestore()) } }
+                .commit()
+        }.await()
     }
 }

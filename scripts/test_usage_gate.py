@@ -123,8 +123,15 @@ class TestTable(unittest.TestCase):
         self.assertEqual(run(info(None))["action"], "continue")
 
     def test_every_edit_validates_in_state_body(self):
-        for d in (info(), info("allowed_warning"), info("allowed_warning", "seven_day"), info(overage=True),
-                  info("rejected"), info("rejected", None, resets=None), info("allowed_warning", None)):
+        for d in (
+            info(),
+            info("allowed_warning"),
+            info("allowed_warning", "seven_day"),
+            info(overage=True),
+            info("rejected"),
+            info("rejected", None, resets=None),
+            info("allowed_warning", None),
+        ):
             edit = run(d)["edit"]
             merged = state_body.apply_edit(json.loads(json.dumps(test_state_body.STATE)), edit)
             self.assertEqual(state_body.normalize(merged), [], d)
@@ -226,8 +233,7 @@ def isolated(text, *extra):
     with tempfile.TemporaryDirectory() as t:
         p = Path(t, "rl.json")
         p.write_text(text)
-        return subprocess.run([sys.executable, "-I", str(SCRIPT), str(p), "--now", NOW, *extra],
-                              capture_output=True, text=True, check=False, cwd=t)
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), str(p), "--now", NOW, *extra], capture_output=True, text=True, check=False, cwd=t)
 
 
 class TestAsDocumented(unittest.TestCase):

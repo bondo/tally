@@ -57,7 +57,7 @@ class Structure(unittest.TestCase):
         )
         extra += (
             '\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
-            'risk = "normal"\ndepends_on = ' + json.dumps(ids) + "\n"
+            'risk = "normal"\nrisk_class = "B"\ndepends_on = ' + json.dumps(ids) + "\n"
         )
         row = next(r for r in page(tasks=fx.TASKS + extra).splitlines() if r.startswith("| A-FU "))
         deps = row.split("|")[4]
@@ -180,8 +180,8 @@ class DependencyGraph(unittest.TestCase):
 
     def test_a_milestone_with_nothing_open_has_no_graph(self):
         text = fx.TASKS.replace(
-            'status = "todo"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = ["milestone:A"]',
-            'status = "done"\nassignee = "implementer"\nrisk = "normal"\ndepends_on = []',
+            'status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["milestone:A"]',
+            'status = "done"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []',
         )
         sec = milestone_section(page(tasks=text), "B")
         self.assertEqual(mermaid(sec), [])
@@ -225,7 +225,7 @@ class DependencyGraph(unittest.TestCase):
 class CrossMilestone(unittest.TestCase):
     EXTRA = (
         '\n[[task]]\nid = "B-02"\ntitle = "Needs an alpha task"\nmilestone = "B"\nstatus = "todo"\nassignee = "implementer"\n'
-        'risk = "normal"\ndepends_on = ["A-O1"]\n'
+        'risk = "normal"\nrisk_class = "B"\ndepends_on = ["A-O1"]\n'
     )
 
     def node_lines(self, mid):
@@ -296,6 +296,35 @@ class Escaping(unittest.TestCase):
         for bad in ("nope", "a/b/c", "a b/c", "../x", "o/r)](http://evil.example"):
             with self.subTest(bad), self.assertRaises(status_page.PageError):
                 status_page.render_page(fx.model(), bad)
+
+
+class TestCoverage(unittest.TestCase):
+    # trace: M2-74
+    def test_no_coverage_means_no_section(self):
+        self.assertNotIn("## Test coverage", page())
+
+    def test_the_section_has_the_image_and_a_table_matching_the_model(self):
+        text = status_page.render_page(fx.model(), None, fx.COV)
+        sec = text.split("## Test coverage")[1].split("\n## ")[0] if "## Test coverage" in text else ""
+        self.assertIn("![", sec)
+        self.assertIn("status-tests.svg", sec)
+        rows = [[c.strip() for c in r.strip("|").split("|")] for r in sec.splitlines() if r.startswith("| ")]
+        self.assertIn(["M1", "2", "0", "1"], [r[:4] for r in rows])
+        self.assertIn(["Class C", "3", "1"], [r[:3] for r in rows])
+        self.assertIn(["START", "yes", "1"], [r[:3] for r in rows])
+        self.assertIn(["Stories", "1", "2", "0"], [r[:4] for r in rows])
+
+    def test_the_section_sits_before_blockers(self):
+        headings = re.findall(r"(?m)^## (.*)$", status_page.render_page(fx.model(), None, fx.COV))
+        self.assertEqual(headings[-2:], ["Test coverage", "Blockers"])
+
+    def test_milestone_titles_in_the_table_are_escaped(self):
+        cov = {**fx.COV, "milestones": {"A": fx.COV["milestones"]["M1"]}}
+        text = status_page.render_page(fx.model(tasks=fx.TASKS.replace("Alpha name", "A|<b>")), None, cov)
+        sec = text.split("## Test coverage")[1].split("\n## ")[0]
+        row = next(r for r in sec.splitlines() if r.startswith("| A |"))
+        self.assertNotIn("<b>", row)
+        self.assertIn("&#124;&lt;b&gt;", row)
 
 
 if __name__ == "__main__":

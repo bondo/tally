@@ -541,8 +541,8 @@ enforce the rules rather than goodwill.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
    * PreToolUse denies `git commit --no-verify`, `git push --force`, `git reset --hard`
      on shared branches, and pushes to `main`.
-   * PreToolUse denies agent edits to the process files: `CLAUDE.md`, `REVIEW.md`,
-     `agents/`, `.claude/`, `.githooks/`, `scripts/guards.sh`, `scripts/hooks/` and `.github/`, unless the session
+   * PreToolUse denies agent edits to the process files: every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py`
+     (listed in `docs/ORCHESTRATION.md` §7.1), unless the session
      was started for a `tooling` task (an environment flag set at spawn).
    * A context-% warning (section 9.3).
 4. **CI (GitHub Actions)**, required checks on `main`:
@@ -631,7 +631,7 @@ enforce the rules rather than goodwill.
    numbered per PR and never reset per batch), a severity (`blocker | major | minor | nit`), a file and line,
    and a status (`open | fixed | disputed | withdrawn | deferred`). This makes the round-over-round
    metrics in section 9.4 possible.
-4. The author (the same implementer session in every round) fixes everything above nit and every minor whose fix is about 30 changed lines or fewer,
+4. The author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from `handoff/<branch>.md` when the running one is above 30% context, `docs/ORCHESTRATION.md` §7.2) fixes everything above nit and every minor whose fix is about 30 changed lines or fewer,
    or marks it `disputed` with a reason, and pushes. Once no blocker or major is open, a larger or out-of-scope minor, and any nit,
    may be `deferred` to follow-up issues instead of another round.
 5. Each later round runs in a **new** reviewer session that gets the whole PR diff, the findings JSON of earlier rounds and `REVIEW.md`,
@@ -699,6 +699,8 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 * Approve the privacy text (OQ-30) before anyone else installs the app.
 * Done (#260 item 4): the repository is public (M0-O3), the CODEOWNERS handle is confirmed (M0-O4), branch protection
   is on (M0-O6), and the collaborator setup with labels, 2FA and the live test is finished (M0.5-O3..O5).
+* Done or dropped (#258): the secret scanning options need GitHub Advanced Security and were dropped (M1-O8, 7106703649); CodeQL default
+  setup is off since the advanced workflow of M1-73 merged (M1-O9); the repo rename was asked again before M1-O1 and is done (M1-O10).
 * Deferred decisions (2026-11-17): the web account-deletion page (before the first external tester) and the Play
   account type and the 12-tester closed test (when Play release is planned). The account type was decided on
   2026-12-05: a standard account now, with the internal track (7436548042); the closed test stays deferred. The palette (T1) was decided later the
@@ -713,7 +715,7 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 |---|---|---|---|---|
 | **Orchestrator** | Opus / medium | One long-lived session | `PLAN.md`, `docs/ORCHESTRATION.md`, the state issue, `WORKER-RESULT` blocks | Spawns sessions, updates the state issue, asks the owner for decisions and, for the owner-retained list only, for batch approvals of owner-only merges (autonomy rules: `docs/ORCHESTRATION.md` §1.1); never commits |
 | **Planner** | Opus / high | Fresh session, once per milestone | `PLAN.md`, the milestone, the relevant code | `docs/milestones/Mx.md`: PR breakdown, acceptance tests per PR; the PR-sized tasks with dependencies in `docs/tasks.toml` |
-| **Implementer (Opus)** | Opus / high | Fresh session per PR, kept across its review rounds | Its PR's section of `Mx.md`, `CLAUDE.md` | Branch + PR; tests written first; `verify.sh` green. For the cases in the split below |
+| **Implementer (Opus)** | Opus / high | Fresh session per PR, across its review rounds until it hands off at about 30% (§9.3) | Its PR's section of `Mx.md`, `CLAUDE.md` | Branch + PR; tests written first; `verify.sh` green. For the cases in the split below |
 | **Implementer (Sonnet)** | Sonnet / medium (high for tooling) | Same | Same | Same. For every other task |
 | **Reviewer** | Opus / high (max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`) | Fresh session per review round | Diff, PR description, `REVIEW.md`, previous findings | Findings labeled `blocker / major / minor / nit`, with the file and line; never edits or pushes to the PR branch (`docs/ORCHESTRATION.md` §7.2) |
 | **Re-check reviewer** | Sonnet / medium | Fresh session for the re-check of a small fix-only or docs-only commit (the delta review) | The inputs of any delta review (whole PR diff, description, previous findings, `REVIEW.md`) | The same findings block, focused on the fixed findings (`docs/ORCHESTRATION.md` §7.2.3) |
@@ -760,16 +762,17 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 
 ### 9.3 Context limits and handoff
 
-* **One implementer session per PR, kept across its review rounds; a fresh reviewer session per round.**
+* **One implementer session holds a PR across its review rounds (a fresh implementer takes a fix round from `handoff/<branch>.md` when the running one is above 30%, `docs/ORCHESTRATION.md` §7.2); a fresh reviewer session per round.**
 * A status line shows the context % in every session.
-* At the **step boundary** (60% of a 1M window, 40% of a 200k one; hard stage 70% / 60%), the session finishes its current step, writes
+* An implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); the orchestrator at 400k tokens or 80% of its window (`docs/ORCHESTRATION.md` §5, `docs/DECISIONS.md` HO1).
+  At the hook's **step boundary** (60% of a 1M window, 40% of a 200k one; hard stage 70% / 60%), the backstop for every session, the session finishes its current step, writes
   `handoff/<branch>.md` from a template, commits it, and ends.
   The template covers: goal, what's done, what's next, decisions made, open
   findings, and commands to resume. The orchestrator starts a fresh session with
   that file as input. `/compact` is only a fallback, e.g. in the middle of a step
   that can't be split.
 * Handoff files are deleted in the PR's final commit. Because merges are squash-only, they never reach `main`'s history.
-* The orchestrator follows the same rule, but it never commits: its state lives in the state issue
+* The orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits: its state lives in the state issue
   and it hands over with the checklist in `docs/ORCHESTRATION.md` §5.
 * The threshold warning comes from tooling, not memory: a status-line script plus a
   hook that injects a reminder once at each threshold, and again once a compaction re-arms it (`scripts/hooks/context_guard.py`).

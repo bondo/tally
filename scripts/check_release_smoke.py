@@ -18,6 +18,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -91,31 +92,31 @@ JOB_PROBLEM = "ci.yml jobs.release-smoke (parsed) is not equal to EXPECTED_JOB i
 MINIFY_PROBLEM = "app/build.gradle.kts: the release build type must set isMinifyEnabled = true, or the smoke build does not run R8"
 
 
-def flag_problem(where):
+def flag_problem(where: str) -> str:
     return f"-Ptally.{FLAG}=true (the CI smoke build's opt-in, M1-33) appears outside the release-smoke job: {where}"
 
 
-def _active_lines(text):
+def _active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def _has_flag(text):
+def _has_flag(text: str) -> bool:
     return any(FLAG in ln for ln in _active_lines(text))
 
 
-def _ci(root):
+def _ci(root: Path) -> dict[str, Any]:
     return yaml.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}
 
 
-def _jobs(root):
+def _jobs(root: Path) -> dict[str, Any]:
     return _ci(root).get("jobs") or {}
 
 
-def job_problems(root):
+def job_problems(root: Path) -> list[str]:
     return [] if _jobs(root).get(JOB) == EXPECTED_JOB else [JOB_PROBLEM]
 
 
-def flag_problems(root):
+def flag_problems(root: Path) -> list[str]:
     """Every place that could pass the stand-in opt-in to a release build other than the frozen job."""
     found = [f"ci.yml job {name}" for name, job in _jobs(root).items() if name != JOB and FLAG in json.dumps(job)]
     if FLAG in json.dumps({key: value for key, value in _ci(root).items() if key != "jobs"}):
@@ -133,20 +134,20 @@ def flag_problems(root):
     return [flag_problem(where) for where in found]
 
 
-def minify_problems(root):
+def minify_problems(root: Path) -> list[str]:
     build = (root / "app/build.gradle.kts").read_text()
     m = re.search(r"(?m)^        release \{\n(.*?)^        \}\n", build, re.S)
     ok = m is not None and re.search(r"(?m)^\s*isMinifyEnabled = true\s*$", m.group(1)) is not None
     return [] if ok else [MINIFY_PROBLEM]
 
 
-def _tasks_steps(root):
+def _tasks_steps(root: Path) -> list[str]:
     text = (root / ".github/workflows/ci.yml").read_text()
     m = re.search(r"^  tasks:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", text, re.S | re.M)
     return re.split(r"(?m)^      - ", m.group(1))[1:] if m else []
 
 
-def wiring_problems(root):
+def wiring_problems(root: Path) -> list[str]:
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     problems = [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
     tasks = _tasks_steps(root)
@@ -156,12 +157,12 @@ def wiring_problems(root):
     return problems
 
 
-def problems(root=ROOT):
+def problems(root: Path | str = ROOT) -> list[str]:
     root = Path(root)
     return job_problems(root) + flag_problems(root) + minify_problems(root) + wiring_problems(root)
 
 
-def main(root=ROOT):
+def main(root: Path | str = ROOT) -> int:
     found = problems(root)
     for p in found:
         print(f"check_release_smoke: {p}")

@@ -194,9 +194,11 @@ step gh-pages-tests python3 -I scripts/test_gh_pages.py
 step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
 step pr-size-tests python3 -I scripts/test_pr_size.py
+step pr-next-tests python3 -I scripts/test_pr_next.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py
+step session-sweep-post-tests python3 -I scripts/test_session_sweep_post.py
 step orch-delegation-tests python3 -I scripts/test_orch_delegation.py
 step orchestrator-skill-tests python3 -I scripts/test_orchestrator_skill.py
 step orchestrator-skill python3 -I scripts/orchestrator_skill.py
@@ -226,6 +228,8 @@ step docs-check-tests python3 -I scripts/test_docs_check.py
 step docs-check python3 -I scripts/docs_check.py
 step trace-tests python3 -I scripts/test_trace_check.py
 step trace python3 -I scripts/trace_check.py check
+step coverage-model-tests python3 -I scripts/test_coverage_model.py
+step coverage-model python3 -I scripts/coverage_model.py
 step design-tokens-tests python3 -I scripts/test_design_tokens.py
 step design-tokens python3 -I scripts/design_tokens.py
 step wireframes-safety-tests python3 -I scripts/test_wireframes_safety.py
@@ -241,6 +245,10 @@ step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
 step startup-measure-sets-tests python3 -I scripts/test_startup_measure_sets.py
+step startup-measure-prtt-tests python3 -I scripts/test_startup_measure_prtt.py
+step startup-measure-phone-tests python3 -I scripts/test_startup_measure_phone.py
+step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py
+step startup-workflow python3 -I scripts/check_startup_workflow.py
 step release-launch-tests python3 -I scripts/test_release_launch.py
 step release-smoke-tests python3 -I scripts/test_check_release_smoke.py
 step release-smoke python3 -I scripts/check_release_smoke.py
@@ -256,6 +264,7 @@ step nix-shell python3 -I scripts/check_nix_shell.py
 step build-guards-tests python3 -I scripts/test_check_build_guards.py
 step build-guards python3 -I scripts/check_build_guards.py
 step python-lint-tests python3 -I scripts/test_lint_python.py
+step ruff-format-chunk6-tests python3 -I scripts/test_ruff_format_chunk6.py
 step python-lint ./scripts/lint_python.sh
 step workflow-lint-tests python3 -I scripts/test_lint_workflows.py
 # the online pin check, scripts/check_action_pins.py (needs the network), runs in CI only

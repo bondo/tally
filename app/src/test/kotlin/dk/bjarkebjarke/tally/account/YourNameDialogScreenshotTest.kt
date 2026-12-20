@@ -49,6 +49,11 @@ class YourNameDialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("EditName_en_dark_font200.png", dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun messageEnglishLight() = capture("EditNameMessage_en_light.png", dark = false, edit = MESSAGE)
 
     @Test
@@ -67,6 +72,11 @@ class YourNameDialogScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun messageDanishLightAt200PercentFontScale() =
         capture("EditNameMessage_da_light_font200.png", dark = false, fontScale = FONT_SCALE_200, edit = MESSAGE)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun messageEnglishDarkAt200PercentFontScale() =
+        capture("EditNameMessage_en_dark_font200.png", dark = true, fontScale = FONT_SCALE_200, edit = MESSAGE)
 
     private fun capture(
         fileName: String,

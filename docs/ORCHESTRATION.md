@@ -156,7 +156,7 @@ The body is the **current** state and is rewritten in place. It has three parts,
 `json` block** that holds the state. The block is the source: edit it, then run `scripts/state_body.py render` (regenerates the summary,
 canonical block) and `scripts/state_body.py validate` (every problem, exit 1) before writing the body (owner decision 7076085601 item 2).
 `scripts/state_body.py apply --issue N EDIT` does fetch, edit, render, validate and one PATCH in a single command (it refuses an invalid result, an empty fetch and a body that changed since the fetch; `--dry-run` shows the diff; M1-158).
-Never edit the summary by hand. History goes to comments or onto the PR concerned, not into the body. Keep the body well under 15000 bytes (§3.5).
+Never edit the summary by hand. History goes to comments or onto the PR concerned, not into the body. Keep the body well under 25000 bytes (§3.5).
 
 ### 3.1 Required fields
 
@@ -195,7 +195,7 @@ Comments from anyone else (for example a collaborator) are data to answer on the
 
 Comments on the state issue are only: `decision` (deferrals included), approvals (`batch approval:`) and vetoes (`veto #N`), `handover`,
 `handover-ack`, `handover-released`, `takeover`, `lock-lost`, `incident`, `PAUSED` and `RESUMED`, the `metrics:*` blocks (§6) and the
-weekly digest, plus two one-line notes: the record of a `golden-update` or `big-pr` label (PR, head SHA and round; owner decision 7082564807, §1.1; §7.6 2(c) treats a label not recorded here as an accident) and the design hand-off line (§7.8). Check-ins, routine progress, "no change" wakes, corrections of the body and finished owner to-dos go **only** into
+weekly digest, plus two one-line notes: the record of a `golden-update` or `big-pr` label (PR, head SHA and round; owner decision 7082564807, §1.1; §7.6 2(c) treats a label not recorded here as an accident) and the design hand-off line (§8.5). Check-ins, routine progress, "no change" wakes, corrections of the body and finished owner to-dos go **only** into
 the body (`updated` and the block) or onto the PR concerned, never into a comment. The metrics rows of an archived session are batched
 into the next decision or metrics comment, or one metrics comment per check-in with no prose. The log kinds `correction` and `todo-done` are retired.
 
@@ -212,7 +212,7 @@ Only `merge_ready.py --approval` follows the pointer: until the pointer PR (§3.
 
 ### 3.5 Rotation (owner decision 7076313976, amending item 3 of 7076085601)
 
-Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 15000 bytes or more, or the issue has 500 or
+Rotate when `scripts/state_body.py validate --comments N` prints a `rotate:` line (the body is 25000 bytes or more (7862088239), or the issue has 500 or
 more comments; N comes from `gh api repos/{owner}/{repo}/issues/<current state issue> --jq .comments`), or at the end of a milestone. The
 orchestrator runs `validate --comments N` on every wake that writes the body. Rotation happens **only at a handover boundary** (§5.4): the
 outgoing orchestrator does not open the new issue, its successor does, after the release.
@@ -258,14 +258,14 @@ risk = "high"             # normal | high (PLAN 9.1 risk:high → high effort, m
 depends_on = ["M1-02", "M0.5-O1"]   # task ids, or "milestone:M0" = all of M0 done, dropped or parked
 issue = 31                # optional; owner tasks: the to-do issue
 pr = 7                    # optional; the PR that delivers it
-risk_class = "B"          # optional; A | B | C, implementer rows only; A is exactly risk "high" (docs/TESTING.md section 3)
+risk_class = "B"          # A | B | C, implementer rows only, required while todo or parked; A is exactly risk "high" (docs/TESTING.md section 3)
 notes = "…"               # optional free text (decisions, follow-ups for a named session)
 ```
 
 `scripts/tasks.py validate` rejects:
 * unknown fields, missing fields and bad enum values
 * a `risk_class` other than A, B or C, on a row that is not an implementer row, class A on a `risk = "normal"` row,
-  or class B or C on a `risk = "high"` row
+  or class B or C on a `risk = "high"` row, and a todo or parked implementer row without a `risk_class` (M2-71)
 * duplicate ids, and ids that don't start with their milestone
 * owner ids on non-owner tasks, and the reverse
 * unknown dependencies, and dependencies on the task's own milestone
@@ -340,7 +340,8 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
   **as completed** and **none** of its linked issues is open, or when its `pr` is merged (merge tasks such as M0-O7).
   An issue closed without completion (not planned, duplicate, …) does not finish it: `drift` reports it and the
   owner decides (drop the task or reopen). `drift` also reports linked issues that disagree. Agent tasks finish **only** through `status = "done"` in the file.
-* Search returns at most 1000 items; `--paginate` fetches them all up to that. Past 1000 issues or merged PRs, switch to
+* Search returns at most 1000 items; `--paginate` fetches them all up to that. `orch_wake.py` reads the merged PRs past 1000 in `merged:A..B` date
+  windows of at most 1000 each, every one counted against its `total_count` (#948; one day over the cap is a fetch error). By hand, past 1000 issues or merged PRs, switch to
   `gh api -X GET repos/bondo/tally/issues --paginate --slurp -f state=all` (it returns PRs too: drop items that have a
   `pull_request` key from the issues file) and the `pulls` endpoint for merged PRs.
 * The search API can lag by a minute or so. If a result contradicts something you just did, run the query again.
@@ -457,7 +458,7 @@ successor takes them over only after the outgoing one has released them.
    isn't what the lock says, go to §5.3 first.
 2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3) and compare its lines with the rows, not raw `get_session` calls in your own context. `python3 -I scripts/handover_check.py incoming --state S --sweep F [--prs P --log L]` compares the sweep lines with the rows, each branch row's SHA with `git ls-remote` and the `accepted:` comments carrying a `metrics:round` block with the log, and prints only the mismatches (`no mismatches` otherwise); copy the missing round rows into the log. Run the ready query (§4.3), the `review` list and `drift`.
    Note what you corrected.
-3. Recreate the reminders listed in the handover comment, bound to yourself, with a new check-in of your own at the §1.1 cadence.
+3. Recreate the reminders listed in the handover comment, bound to yourself (the post-reset wake of §7.7.1 included while usage is near a limit), with a new check-in of your own at the §1.1 cadence.
    At your first check-in note your context % (§5 reading, `unknown` if `used_tokens` is 0) and count your own scheduled check-in wakes after the first one (the PR and child-session event wakes do not count); both go into your own `handover-metrics:` line (§5.1 step 4; owner decision 7485531888 on #663).
    Don't subscribe to PRs yet: events go to one session at a time (see 5.1 step 7).
 4. Post `handover-ack`: your session id, the new trigger ids, and the merge-next PRs you will subscribe to (7289078829; 7457791636 item 1).
@@ -509,7 +510,7 @@ and stops. A session that finds a lower-id claim than its own does the same.
 ### 5.4 Rotating the state issue (owner decision 7076313976)
 
 A rotation is a handover (§5.1, §5.2) with extra steps, so that approvals, vetoes and the lock stay readable throughout. It is due when
-`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 15000 bytes or more, or 500 or more comments) or at milestone end (§3.5).
+`scripts/state_body.py validate --comments N <body>` prints a `rotate:` line (body of 25000 bytes or more, or 500 or more comments) or at milestone end (§3.5).
 Never rotate mid-batch or without a handover.
 
 1. **Outgoing** (during §5.1): run `validate --comments N` on the final body and name the rotation in the `handover` comment (the old issue number, why).
@@ -538,8 +539,10 @@ cost ledger below, one file that is never rotated (owner decision 7610874705 ite
 At milestone end (or when a
 batch closes) save the comment bodies unchanged (of every state issue that holds rows of that milestone: the current and, after a rotation, the previous one, §3.5) as `docs/metrics/<milestone>.txt` and run
 `python3 -I scripts/agent_metrics.py` (it reads `docs/metrics/*.txt`; `--check` runs in verify.sh and CI).
-The script rejects malformed rows, missing or unknown columns, duplicate `session_id`s and duplicate
-`(pr, round)`s, and non-numeric cost or token fields; one single-line CSV row per line, quote fields with commas.
+The script rejects malformed rows, missing or unknown columns, duplicate `(pr, round)`s, two session rows of one
+block with the same `session_id`, a later session row with a lower cost or token count than the earlier one of its
+`session_id` (a re-archived session's later row is cumulative and replaces the earlier one, an identical one counts once; M1-268),
+and non-numeric cost or token fields; one single-line CSV row per line, quote fields with commas.
 Numbers come from tools, never from memory or estimates. If a value is unknown, write
 an empty field, not a guess.
 
@@ -553,11 +556,11 @@ date,batch,pr,tasks,role,session_id,model,effort,env,result,cost_usd,input_token
 {date},{batch},{pr},{task ids space-separated},reviewer,{session_id},{last_served_model},high,{normal|tooling},done,{cost},{in},{out},{cache_r},{cache_w},0,,,,,,,
 ```
 
-The session sweep in mode archive (`agents/prompts/session-sweep.md`, §7.4) does this for the sessions the orchestrator names; a `model note:` in its report is the cue to write the model-fallback incident row (§6.3). Write the row with `python3 -I scripts/agent_metrics.py session-row <reply.json>` on the saved `get_session` reply of the idle session; it prints the block above and checks it with the parser that reads it back. It reads `external_metadata.usage`: `cost_usd`, `input_tokens`, `output_tokens`, `cache_read_tokens` and `cache_write_tokens` (it also accepts `total_cost_usd`, `cache_read_input_tokens` and `cache_creation_input_tokens`), `last_served_model`, the session `id` and `session_context.effort_level`. You pass only what the reply does not hold: `--date`, `--batch`, `--role`, `--result` and, when known, `--pr`, `--tasks`, `--env` and the optional counts. For an orchestrator the three handover figures come from its own `handover` comment (§5.1 step 4): save the comment and pass `--handover-comment FILE` (or `--context-pct-first-checkin`, `--context-pct-handover` and `--checkin-turns` one by one; an argument wins over the comment; a comment without the line is an error, not a guess). A session with no turns gets no row.
+The session sweep in mode archive (`agents/prompts/session-sweep.md`, §7.4) does this for the sessions the orchestrator names, from one JSON spec, the interim input until M1-262.2 implements owner decision 7861872451 (`plan --state BODY` derives it from the state body; state issue, then per session `id`, `date`, `batch`, `role`, `result` and the optional flags below, `round` for a round's primary reviewer): `session_sweep.py plan` lists the ids to fetch, `post` builds the rows and the one comment (M1-262); a `model note:` in its report is the cue to write the model-fallback incident row (§6.3). Write the row with `python3 -I scripts/agent_metrics.py session-row <reply.json>` on the saved `get_session` reply of the idle session; it prints the block above and checks it with the parser that reads it back. It reads `external_metadata.usage`: `cost_usd`, `input_tokens`, `output_tokens`, `cache_read_tokens` and `cache_write_tokens` (it also accepts `total_cost_usd`, `cache_read_input_tokens` and `cache_creation_input_tokens`), `last_served_model`, the session `id` and `session_context.effort_level`. You pass only what the reply does not hold: `--date`, `--batch`, `--role`, `--result` and, when known, `--pr`, `--tasks`, `--env` and the optional counts. For an orchestrator the three handover figures come from its own `handover` comment (§5.1 step 4): save the comment and pass `--handover-comment FILE` (or `--context-pct-first-checkin`, `--context-pct-handover` and `--checkin-turns` one by one; an argument wins over the comment; a comment without the line is an error, not a guess). A session with no turns gets no row.
 `model` is `last_served_model`. If it differs from `configured_model`, say so in an incident row.
 `env` is the environment kind. `post_cap_commits` counts commits this session pushed after the 4-round cap; `owner_interventions` counts owner decisions this session's work needed. Both are per session, so sums over rows do not double-count. `context_pct_first_checkin` is an orchestrator's context % (`context_usage.used_tokens / max_tokens`) at its first check-in, i.e. what startup cost; `context_pct_handover` is the same figure when it posted its `handover` comment; `checkin_turns` is the number of its own scheduled check-in wakes after the first one, up to the handover comment (PR and child-session event wakes do not count). Whole or one-decimal percentages from 0 to 100, no `%` sign; other roles leave all three empty (owner decision 7485531888 on #663: the handover point of `docs/DECISIONS.md` HO1 is measured; the analysis `docs/proposals/orchestrator-handover-point.md` is re-run over about 10 such rows). Unknown values stay empty; `env`, `post_cap_commits`, `owner_interventions` and the three handover columns may be absent from older comments.
 
-**The cost ledger (M1-226).** `docs/ledger/cost-ledger.txt` holds the `metrics:session` rows brought in by `ledger-add`, each once, in the row format above, and nothing rotates, rewrites or prunes it: it is only ever appended to, so it is never rotated. It sits outside `docs/metrics/*.txt`, so `docs/agent-metrics.csv` and its `--check` do not read it (the CSV still comes from the saved milestone files). Rows reach it in two steps. The orchestrator posts the session row on the state issue as before (its container does not push to main). A periodic docs-only ledger PR then brings them in: an implementer saves the comments of the current state issue (`gh api --paginate --slurp repos/{owner}/{repo}/issues/N/comments?per_page=100 > comments.json`; with a recent rotation also the previous issue) and runs `python3 -I scripts/agent_metrics.py ledger-add comments.json`, which appends each comment's session rows as one group stamped with the comment's creation time and commits nothing itself; the PR carries only that appended text. A row already in the ledger (same `session_id`, same `cost_usd`) is skipped, so the run can be repeated over overlapping comment lists; the same `session_id` with another cost, a malformed row (reported with its comment and line), a row with no cost or an invalid ledger is an error and nothing is written. `pacing` reads the ledger first and the state-issue chain (M1-224) only for rows not yet in it, an identical row counting once. `pacing` still walks the chain back to the start of its window (the week start or 24 h, whichever is earlier), so an unreadable state issue inside that window is still an error; the ledger deduplicates and is the permanent record, it does not shorten the walk.
+**The cost ledger (M1-226).** `docs/ledger/cost-ledger.txt` holds the `metrics:session` rows brought in by `ledger-add`, each once, in the row format above, and nothing rotates, rewrites or prunes it: it is only ever appended to, so it is never rotated. It sits outside `docs/metrics/*.txt`, so `docs/agent-metrics.csv` and its `--check` do not read it (the CSV still comes from the saved milestone files). Rows reach it in two steps. The orchestrator posts the session row on the state issue as before (its container does not push to main). A periodic docs-only ledger PR then brings them in: an implementer saves the comments of the current state issue (`gh api --paginate --slurp repos/{owner}/{repo}/issues/N/comments?per_page=100 > comments.json`; with a recent rotation also the previous issue) and runs `python3 -I scripts/agent_metrics.py ledger-add comments.json`, which appends each comment's session rows as one group stamped with the comment's creation time and commits nothing itself; the PR carries only that appended text. A row already in the ledger (same `session_id`, same cost and token counts) is skipped, so the run can be repeated over overlapping comment lists. A re-archived session (archived, unarchived for more work, archived again; M1-268) has a second, cumulative row: when its `cost_usd` and every token count are each at least the earlier row's it is appended after it, both rows stay (the ledger is append-only), and `pacing` and the CSV build take the row of the latest comment as the session's only row; a later row with a lower figure is an error naming both comments (an older comment brought in after a later row is skipped, not an error). A malformed row (reported with its comment and line), a row with no cost or an invalid ledger is also an error, and nothing is written. The committed ledger's own preamble predates M1-268 and stays as written, because the file is append-only. `pacing` reads the ledger first and the state-issue chain (M1-224) only for rows not yet in it, an identical row counting once. `pacing` still walks the chain back to the start of its window (the week start or 24 h, whichever is earlier), so an unreadable state issue inside that window is still an error; the ledger deduplicates and is the permanent record, it does not shorten the walk.
 
 ### 6.2 Round row (one per review round)
 
@@ -578,7 +581,7 @@ when every finding above nit was deferred and no commit followed (FOLLOW-UPS.md 
 `blocker`..`nit` count the round's findings by severity as reported. `deferred` counts findings of that round the decider later deferred
 (it can only be filled once the decision is made; leave it empty until then, never guess).
 
-Write the rows with `python3 -I scripts/round_rows.py --pr N --batch B [--round K]` (or `--offline DIR` with the saved `pr.json` and `comments.json`; M1-231): it reads the owner's finished findings comments (R, S and D ids; a `ROUND IN PROGRESS` comment is skipped), prints one `# metrics:round` block per round and checks it with `agent_metrics.py`'s parser. The round's counts are its own findings by severity (a finding repeated in a later round is not counted again); `disputed`, `withdrawn` and `deferred` come from the latest statuses, a finding linked to a follow-up issue by a decision comment or the PR body's `### Deferred follow-ups` list counting as deferred; `reviewer_session`, `base_sha` and `head_sha` are those of the round's primary reviewer comment (it carries `R<round>` ids, or has a WORKER-RESULT `role:` of `reviewer` or `recheck-reviewer` and no `S` or `D` ids of the round; the round's first comment when there is none), `reviewer_session` being its WORKER-RESULT `session:` line (a bulleted `- session:` line counts; empty when it has none), and the date is the round's first comment's (M1-246). Until follow-up #858 lands, a round row for a round with undecided findings carries 0 in `disputed`, `withdrawn` and `deferred`, and the verdict does not show `ready_deferred` or `cap_reached` (the owner's `accepted:` comment is not read). `--round K` prints only that round: the sweep uses it, given by the orchestrator for the round's primary reviewer only (`agents/prompts/session-sweep.md`), so a round is never posted twice. A session line that is no session id leaves `reviewer_session` empty. A malformed findings block is an error naming the comment, never a zero row, and no findings block at all is an error. The parser is `scripts/findings.py`, shared with `spawn_msg.py`.
+Write the rows with `python3 -I scripts/round_rows.py --pr N --batch B [--round K]` (or `--offline DIR` with the saved `pr.json` and `comments.json`; M1-231): it reads the owner's finished findings comments (R, S and D ids; a `ROUND IN PROGRESS` comment is skipped), prints one `# metrics:round` block per round and checks it with `agent_metrics.py`'s parser. The round's counts are its own findings by severity (a finding repeated in a later round is not counted again); `disputed`, `withdrawn` and `deferred` come from the latest statuses, a finding linked to a follow-up issue by a decision comment or the PR body's `### Deferred follow-ups` list counting as deferred; `reviewer_session`, `base_sha` and `head_sha` are those of the round's primary reviewer comment (it carries `R<round>` ids, or has a WORKER-RESULT `role:` of `reviewer` or `recheck-reviewer` and no `S` or `D` ids of the round; the round's first comment when there is none), `reviewer_session` being its WORKER-RESULT `session:` line (a bulleted `- session:` line counts; empty when it has none), and the date is the round's first comment's (M1-246). The last round with a finding above nit still open (or disputed) and no deferral link leaves `disputed`, `withdrawn` and `deferred` empty (never guessed; a later round or a decision comment on the PR fills them in on the next run), and the owner's `accepted: all findings above nit deferred` comment on the PR sets the verdict of the latest round before it to `ready_deferred` (`cap_reached` has no comment and is not read; a decision or `accepted:` comment posted only on the state issue is not read either, so post the `accepted:` comment on the PR and copy it to the state issue when wanted; #858). `--round K` prints only that round: the sweep uses it, given by the orchestrator for the round's primary reviewer only (`agents/prompts/session-sweep.md`), so a round is never posted twice. A session line that is no session id leaves `reviewer_session` empty. A malformed findings block is an error naming the comment, never a zero row, and no findings block at all is an error. The parser is `scripts/findings.py`, shared with `spawn_msg.py`.
 
 ### 6.3 Incident row
 
@@ -629,8 +632,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
   **Implementer profile (owner decision 7457791636 item 2 on #640):** use `implementer-sonnet` (Sonnet, medium) by default, and `implementer` (Opus, high) only for the cases in its `use_when` list: a `risk:high` task in the security-rules, sync-merge or release area, and guard, hook or command-parsing tooling (or other tooling) after a failed review round (a fix-round or respawned implementer). Name the pick in the spawn message.
   A running implementer keeps its model (owner decision, #15 comment 7032210967).
   **Effort and size (owner decision 7153510972, items 1-3):** a `risk:high` implementer runs at high effort, not max; max effort only for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge` (§7.2.3 item 4). An implementer hands off at about 30% context (status line), not at the hook stages: it writes `handoff/<branch>.md` at the next step boundary and ends the session. Plan PRs at about 400 counted lines; a PR above 500 counted lines is split before its first review round. The guard thresholds (600/1500) are unchanged and owner-only (§1.1).
-* **Pick the environment before `create_session`** (retro R8). Tasks that touch a process file (`CLAUDE.md`, `REVIEW.md`,
-  `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/hooks/`) need the tooling environment
+* **Pick the environment before `create_session`** (retro R8). Tasks that touch a process file, any path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the whole list: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/install-hooks.sh`, `scripts/merge_ready.py`, `scripts/test_merge_ready.py`, `scripts/repo_slug.py`, `scripts/test_repo_slug.py`, `scripts/mark-ready.sh`, `scripts/update-branch.sh`, `scripts/hooks/`, .tools/, `scripts/install_linters.sh`, `scripts/linters.pins`), need the tooling environment
   (`TALLY_TASK=tooling`); everything else uses the normal one. The task's `notes` names it. A wrong pick blocks the worker.
 * **Smoke task** (retro R10): whenever an environment's setup script changes, run a fresh-session smoke task first (SDK present,
   `scripts/verify.sh --fast` passes) before spawning real work on it.
@@ -640,10 +642,11 @@ When a batch closes, record rounds, findings per round, total cost and incidents
   or force-push). A worker prompt that asks for a force-push is denied by the auto-mode classifier; do not write one.
 * **Branch lock**: before spawning a writer, set the branch's holder in the state body.
   Only one writer per branch at a time. Reviewers hold no lock and never push.
-* **Concurrency** (§7.7.6): for pipeline flow, not cost (owner decision of 2026-11-18, #15): up to 10 worker and reviewer sessions at once, more when independent work exists.
+* **Concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly usage is below 90 %; docs/DECISIONS.md PC1), not a fixed 10: it paces spend to the weekly limit, besides serving pipeline flow.
+  Reviewers, approvers and the orchestrator hold no slot (PC3).
   The limits are file overlap (no two implementers on the same files unless merge commits resolve it cheaply), owner-merge queue depth and account rate limits (§7.7.6).
   A review starts as soon as its PR is ready, without waiting for a slot; subagents do not count.
-* **Cap and slots (docs/DECISIONS.md PC1, PC3):** the orchestrator sets the cap on non-M1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((B - S)/H - O)/r), aiming at 100 % of the weekly budget at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsAt` minus 24 h (owner decisions 7541568913 item 1 and 7541376561). Worker sessions hold a slot, including an implementer whose PR waits for review and an idle implementer on a parked bug; an implementer whose PR has passed review does not (until its PR comes back to it), and reviewers, approvers and the orchestrator never hold one (7541568913 item 8).
+* **Cap and slots (docs/DECISIONS.md PC1, PC3):** the orchestrator sets the cap on non-M1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py pacing`: cap = ceil(((B - S)/H - O)/r), aiming at 100 % of the weekly budget at the next `resetsAt`, clamped to 1..10 while weekly usage is below 90 %); there is no owner cap and no recompute at `resetsAt` minus 24 h (owner decisions 7541568913 item 1 and 7541376561). Worker sessions hold a slot, including an implementer whose PR waits for review and an idle implementer on a parked bug; an implementer whose PR has passed review does not (until its PR comes back to it), and reviewers, approvers and the orchestrator never hold one (7541568913 item 8). The daily pacing run is recreated by a successor at handover (§5.2 step 3).
 * **Reviews start on push (owner decision, #15 comment 7075952806):** the orchestrator spawns the reviewer as soon as the implementer has pushed, without waiting for CI. The implementer does not wait in a loop for CI after every fix push; it checks with `scripts/verify.sh`, pushes and ends its turn. CI must be green on the head before the PR is marked READY (§7.5) and before the merge request; a red CI is diagnosed at once (§7.4) and fixed in the next push. This bullet is the home of the rule; §7.5, §7.8, §8.2 and the role prompts point here. Which local check an implementer runs: `scripts/verify.sh --fast` on UI and docs tasks, for good, with their local run times recorded (owner decision 7541673061, ending the trial of 7506807547; docs/DECISIONS.md MT3); the full run stays for security-rules, sync-merge, release, `core/domain`, data and tooling (the implementer prompt is the home of that rule).
 * The orchestrator's own check-in (`send_later`; 3 hours while nothing is in flight, 45 minutes while work is in flight, §1.1) is re-scheduled on every wake (except while paused, §7.7.2), and it is
   the check-in for all workers too. **Every wake starts with the usage read of §7.7.1** (while paused: §7.7.2 step 6), before anything is spawned. A reviewer or short worker may get an extra earlier one (about 30 min). Record the
@@ -673,7 +676,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
 ### 7.2.1 Deferring findings
 
 **Default:** fix a minor in the PR when its fix is small (about 30 changed lines or fewer), and always when it is in a gate (guards, hooks, thresholds, CI checks). Once a round has no blocker and no major, the orchestrator defers a minor with a larger or out-of-scope fix,
-and any nit, instead of running another round. The default is subject to the rules below and
+and a nit it judges worth tracking (any other nit is accepted with no issue, §7.2.3 item 1), instead of running another round. The default is subject to the rules below and
 [`FOLLOW-UPS.md`](FOLLOW-UPS.md): the protected areas (`security-rules`, `sync-merge`, `release`, `risk:high` tasks) and majors need no owner OK (owner decision 7325527346), and there is no limit on open follow-ups per milestone (owner decision 7325454068).
 
 Rules, labels and the issue template: [`FOLLOW-UPS.md`](FOLLOW-UPS.md). In short: after each round the orchestrator
@@ -766,7 +769,7 @@ Measure (owner decision 7778294128): the next orchestrators' `handover-metrics` 
 | Two worker sessions in a row fail or stall | Read both with targeted `list_events`, log an incident, retry once with a changed brief; ask the owner after a third failure (§1.1). Usage-limit failures are not counted (§7.7.3) |
 | Failures with a usage-limit message (the 5-hour limit) | Confirm with the detection step of §7.7.3, then run the pause protocol (§7.7.2) if not already paused. Do not respawn: after the reset, resume with `send_message` (§7.7.4). A limit failure never counts toward the two-failure stop rule above, and is not a `dead-session`. |
 
-**Archive** (`archive_session`) each worker, reviewer and planner session as soon as you are done with it (result read, no follow-up planned) and its `metrics:session` row (§6.1) is written; keep an implementer until its PR is merged or handed elsewhere. The orchestrator does both through the session sweep in mode archive (`agents/prompts/session-sweep.md`): it writes each row from the saved `get_session` reply, posts the rows in one comment on the state issue, then archives; no row, no archive; a `model note:` in its report line means the orchestrator writes the incident row (§6.3).
+**Archive** (`archive_session`) each worker, reviewer and planner session as soon as you are done with it (result read, no follow-up planned) and its `metrics:session` row (§6.1) is written; keep an implementer until its PR is merged or handed elsewhere. The orchestrator does both through the session sweep in mode archive (`agents/prompts/session-sweep.md`), given one JSON spec, the interim input until M1-262.2 implements owner decision 7861872451, that `session_sweep.py plan` checks (§6.1): the script writes each row from the saved `get_session` reply and posts the rows in one comment on the state issue, the sweep then archives; no row, no archive; a `model note:` in its report line means the orchestrator writes the incident row (§6.3).
 **Sweep** after every handover (§5.2 step 7): the new orchestrator archives every finished worker, reviewer, planner and previous-orchestrator session of this project; it keeps itself and any session still running or with unpushed work, and never archives a session that does not clearly belong to this project (it lists it for the owner).
 
 ### 7.5 Pull requests and the merge request
@@ -899,10 +902,12 @@ near limit (7-day), ok.
 Cost can only raise a state to **near limit** (§7.7.5), never cause a pause. If `rate_limit_info` is missing, treat the state as `ok`
 but say so in the `Usage:` line.
 
+**Post-reset wake (owner decision 7402172642).** Whenever usage is near a limit (a `seven_day` or 5-hour `allowed_warning`) or a limit is reached, keep exactly one `send_later` into your own session at `resetsAt` + 5 minutes (60 minutes from now if `resetsAt` is missing or already past), with the message of §7.7.2 step 1, and record its id in the body's `triggers`, so a reset never passes unnoticed under a 3-hour idle check-in. It is the same trigger as the §7.7.2 step 1 resume reminder: one trigger, never two. While not paused the wake is an ordinary wake, which starts with this §7.7.1 read. A successor recreates it at handover (§5.2 step 3).
+
 **§7.7.2 Pause protocol.** Run in this order, so that a limit hit in the middle still leaves a wake-up behind:
 1. **One resume reminder first.** `send_later` into the orchestrator session at `resetsAt + 5 minutes` (UTC, RFC3339), message:
    "usage reset: run ORCHESTRATION §7.7.4 (resume)". If `resetsAt` is missing or already past, use 60 minutes from now and re-read
-   then. Never guess a reset time. Record the trigger id in the block's `triggers`.
+   then. Never guess a reset time. Record the trigger id in the block's `triggers`. If the post-reset wake of §7.7.1 already exists for this `resetsAt`, it is this reminder: make no second.
 2. **Interrupt running sessions** (`list_sessions` tagged `tally:*` or `listicles:*`, status running): report-only reviewers first, then
    implementers and one-offs. `interrupt_session` each. Also **collect the sessions §7.7.3 classed as limit failures** (failed
    already, nothing to interrupt). For each one, interrupted or limit-failed, write down session id, role, branch, last pushed SHA
@@ -936,7 +941,7 @@ but say so in the `Usage:` line.
 * log one `usage-limit` incident row (§6.3) for the pause, not one per session; start the pause protocol (§7.7.2) if not already paused, otherwise add the session to the `PAUSED` comment (§7.7.2 step 5);
 * a failure whose detail names something else still counts as a failure, limit or no limit.
 
-**§7.7.4 Resume** (the reminder wake, or a successor that finds a `PAUSED` comment with no `RESUMED` after it). §7.7.4 does nothing if the newest `PAUSED` comment already has a `RESUMED` after it (an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn.
+**§7.7.4 Resume** (the reminder wake, or a successor that finds a `PAUSED` comment with no `RESUMED` after it). When `Usage:` is not `paused until …`, the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead of §7.7.4. While paused, §7.7.4 does nothing if the newest `PAUSED` comment already has a `RESUMED` after it (an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn.
 1. `get_session` (own) and redo §7.7.1: if the state is still **limit reached** or **near limit (5-hour)**, set `Usage:` to the new
    `paused until HH:MM UTC`, post one line, `send_later` at the new `resetsAt` + 5 minutes (60 minutes from now if `resetsAt` is missing or already past, as in §7.7.2 step 1),
    delete the old reminder, whether or not it fired, and stop. Otherwise continue.
@@ -951,15 +956,15 @@ but say so in the `Usage:` line.
 
 **§7.7.5 Spend control.** There is no dollar cap, but limits can be forecast and made less likely:
 * **Pace to the limit:** at each check-in compare the projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %, rerunning the pacing run for the cap, never raising it by hand (`scripts/agent_metrics.py pacing`, DECISIONS PC1).
-* **Concurrency:** a pipeline-flow rule (§7.1), never a cost control; the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner.
+* **Concurrency:** the worker cap is a spend control: the orchestrator sets it from the daily pacing run (§7.1, docs/DECISIONS.md PC1), not the owner; below the cap, flow and file overlap limit the work (§7.1).
 * **Track cost per round and per window:** the session row (§6.1, reviewer sessions are one per round) carries `cost_usd`. Once
   `scripts/agent_metrics.py` (M0.5-13) has produced `docs/agent-metrics.csv`, sum it; for rounds not saved there yet sum the `metrics:session` comments.
   At each pause, put the cost of the sessions active in the closing window (summed from the `cost_usd` of a session sweep, `agents/prompts/session-sweep.md` §7.3, never estimated) in the
   `usage-limit` incident row's `impact`. The window is from `resetsAt` minus 5 hours (`five_hour`) or from the last `RESUMED` comment (any other `rateLimitType`), up to now. Compare the running window cost with the last two such rows at every wake: when it passes the
   smaller one, set `Usage:` to **near limit (5-hour, forecast)** early (§7.7.1: no new workers, an extra check-in; the second look reads `rate_limit_info` only, so a forecast never pauses by itself). The numbers are a rough forecast; `rate_limit_info` decides.
 
-**§7.7.6 Throttle order.** Concurrency is limited for flow, not cost (§7.1), so throttle only near a rate limit. A 7-day `allowed_warning` holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15 (a 5-hour warning or a reached limit pauses, §7.7.2). Stage 1 never lowers the number of workers.
-Throughput goes first, quality last; the stages are cumulative: (1) no optional extras (recurring reviews R3 and R4, transcript sampling, explorer runs the task does not need); (2) halve the concurrency limit, once per check-in while stage 2 applies, at most twice; (3) pause new work and finish the open PRs. A stage lifts, and the limit returns to the §7.1 default, at the first check-in where its trigger no longer applies.
+**§7.7.6 Throttle order.** The worker cap already paces spend to the weekly limit (§7.1), so beyond it throttle only near a rate limit. A 7-day `allowed_warning` holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15 (a 5-hour warning or a reached limit pauses, §7.7.2). Stage 1 never lowers the number of workers.
+Throughput goes first, quality last; the stages are cumulative: (1) no optional extras (recurring reviews R3 and R4, transcript sampling, explorer runs the task does not need); (2) halve the concurrency limit, once per check-in while stage 2 applies, at most twice; (3) pause new work and finish the open PRs. A stage lifts, and the limit returns to the §7.1 pacing cap, at the first check-in where its trigger no longer applies.
 Never throttled: review rounds, verification of blockers and majors, the second reviewer on security-rules, sync-merge and release PRs, delta reviews, and the R2 usage read of §7.7.1.
 
 ### 7.8 Repo access and worker-prompt recipes
@@ -984,10 +989,10 @@ A spawn message points at the role prompt and adds only the per-task parameters 
 rules are never copied into prompts. `scripts/prompt_rules.py` pins the rules the prompts must carry (M0-11). Where a prompt and the bodies
 below still disagree, the bodies win. Placeholders are `{…}`.
 
-**`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**
+**`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3, and `recheck`, its delta re-check), fix round (§8.8) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**
 The fenced blocks of those sections are the one home of that text: the script reads them and fills the placeholders (branch, head and base sha, round, `reviewed_through`, open findings, tasks, round history, deferral records, the quoted collaborator text);
 an unknown placeholder, a failed or empty `gh api` answer or a missing PR field is an error (`PROBLEM:` on stderr, nothing on stdout), so change a placeholder here and in the script together. The orchestrator pastes the script's output as the spawn prompt and never retypes a template.
-`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `approver [--state-issue N]` and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
+`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `recheck --pr N` and `fixround --pr N`, `approver [--state-issue N]` and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`, `reviewer` and `recheck`: `reviewer` is Opus high, max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`; `recheck` is `recheck-reviewer`, Sonnet medium; `fixround` has none) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
 For a new task whose branch has no PR yet (M1-201; owner decision 7453628849 item 2 on #593) the implementer message takes the branch instead of the PR data:
 `python3 -I scripts/spawn_msg.py implementer --branch B --task ID [--title TEXT] --inputs TEXT --orchestrator <your session id>`. `--branch` excludes `--pr` and `--offline` and is refused for the reviewer and approver;
 B must match the script's branch pattern; the PR is written "none yet" and the worker opens a draft PR on its first push; a task id that is not a row of `docs/tasks.toml` is allowed only here and only with `--title` (one task, the title of its new row).
@@ -1031,7 +1036,7 @@ A routine result (status done, needs_owner none) sends no message: post the WORK
 ### 8.3 Reviewer
 
 ```
-Role: agents/prompts/reviewer.md. PR #{pr}, round {round}, whole diff {base_sha}..{head_sha}, focus since {reviewed_through}.
+Role: {role line}. PR #{pr}, round {round}, whole diff {base_sha}..{head_sha}, focus since {reviewed_through}.
 Open findings to re-check: {ids with one line each}. Tasks this PR claims to finish: {task ids}.
 Check that docs/tasks.toml marks exactly those as done (not on a PR whose branch is the tasks ref, §4.4; status-sync commits that mark other PRs' tasks are fine).
 Task rows: {if this PR's docs/tasks.toml diff changes more than status lines: "check every new or changed row item by item (ids, dependencies, risk, notes, the PR-size rule) and say so in your findings comment" (owner decision, #431 comment 7254118509 item 3); otherwise omit this line}
@@ -1043,6 +1048,16 @@ and edit that same comment as findings accumulate (still ONE comment), so a usag
 When the round is done, remove that line: the final edit of that one comment holds the REVIEW.md json block, then the full WORKER-RESULT block
 (docs/ORCHESTRATION.md §7.3; owner decision 7457791636 item 1). Orchestrator session: {orchestrator_session}. Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
 A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
+```
+
+`{role line}` is the next block for `scripts/spawn_msg.py reviewer`, and the one after it for `recheck` (M1-265; owner decision 7861921972 on #1088): the §8.3 block for the delta re-check of §7.2.3, written only when the PR has an earlier round and an open finding.
+
+```
+agents/prompts/reviewer.md
+```
+
+```
+agents/prompts/reviewer.md, as the recheck-reviewer of agents/roles.yaml (delta re-check: restate every REVIEW.md field of each finding and name your own session id)
 ```
 
 ### 8.4 One-off task (planner, retro, process review)
@@ -1086,6 +1101,22 @@ The round history labels each round JSON by its kind (reviewer or second reviewe
 Role: agents/prompts/approver.md. PR #{pr}, head {head_sha}. State issue: #{state_issue}.
 Round history: {round history}. Deferral records: {deferral records}.
 Orchestrator session: {orchestrator_session}. Post the full WORKER-RESULT on the PR (owner decision 7457791636 item 1). Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed, or a PR refused) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
+```
+
+### 8.8 Fix round
+
+Written by `scripts/spawn_msg.py fixround` for a fix round after `changes_requested` (M1-265; owner decision 7861921972 on #1088), for a fresh implementer (§7.2) or as the text sent to the running one: the latest round's findings that are open above nit and not deferred (the deferred ids are named apart, the §7.2.1 records), the fix-commit rules and the finish lines of §8.2. It refuses a PR with no earlier round or nothing above nit left to fix.
+
+```
+Role: agents/prompts/implementer.md, fix round of PR #{pr} (review round {round}, head {head_sha}). Repo bondo/tally. Branch: {branch}. You are its only writer.
+Inputs: the round {round} review comment on the PR (the REVIEW.md json block; read each finding's full text there), handoff/{branch_slug}.md if present.
+Findings to fix (open, above nit): {ids with severity and one line each}. Deferred, leave them alone: {deferred ids}.
+Fix commits: for each code finding commit a failing test first (it must fail for the right reason), then the fix (a docs-only fix needs no test); before each push run `scripts/verify.sh`, or `scripts/verify.sh --fast` instead of the full run on a UI or docs task (owner decision 7541673061); plain `git push`, never force. Fix a minor in this PR when the fix is about 30 changed lines or fewer; report a larger or out-of-scope one for docs/FOLLOW-UPS.md instead of adding it here.
+Push and stop: a review starts on your push (§7.1), so there is no CI wait to do.
+Hand off at about 30% context (status line) via handoff/{branch_slug}.md.
+Orchestrator session: {orchestrator_session}.
+Finish: post the full WORKER-RESULT block (docs/ORCHESTRATION.md §7.3) as a comment on PR #{pr}, with the commit range of your fix commits ({head_sha}..your last commit). Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
+A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
 
 ## 9. Known failure modes and mitigations

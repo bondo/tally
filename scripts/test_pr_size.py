@@ -65,8 +65,20 @@ class CountTests(Case):
         self.assertEqual(pr_size.count("origin/main", cwd=self.repo.dir), 15)
 
     def test_generated_and_binary_files_are_excluded(self):
-        self.repo.commit({"app/A.kt": 3, "x.png": 900, "app/a.lock": 900, "gradle/wrapper/g.jar": 900, "gradle/wrapper/p.properties": 900, "gradlew": 900,
-                          "gradlew.bat": 900, "gradle/verification-metadata.xml": 900, "web/package-lock.json": 900, "lib/b.jar": 900})
+        self.repo.commit(
+            {
+                "app/A.kt": 3,
+                "x.png": 900,
+                "app/a.lock": 900,
+                "gradle/wrapper/g.jar": 900,
+                "gradle/wrapper/p.properties": 900,
+                "gradlew": 900,
+                "gradlew.bat": 900,
+                "gradle/verification-metadata.xml": 900,
+                "web/package-lock.json": 900,
+                "lib/b.jar": 900,
+            }
+        )
         self.assertEqual(pr_size.count("origin/main", cwd=self.repo.dir), 3)
 
     def test_only_the_branch_counts_when_main_has_moved(self):
@@ -125,8 +137,16 @@ class SharedCountingTests(Case):
         self.repo.git("commit", "-q", "-m", "tools", env=ident(OWNER, OWNER))
         n = pr_size.count("origin/main", cwd=self.repo.dir)
         env = {k: v for k, v in os.environ.items() if k not in ("GUARD_BASE", "GOLDEN_UPDATE")}
-        run = lambda limit: subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True,  # noqa: E731  # justified: tiny local runner
-                                           env=dict(env, CI="true", GUARD_MAX_DIFF=str(limit)))
+
+        def run(limit):
+            return subprocess.run(
+                ["bash", "scripts/guards.sh"],
+                cwd=self.repo.dir,
+                capture_output=True,
+                text=True,
+                env=dict(env, CI="true", GUARD_MAX_DIFF=str(limit)),
+            )
+
         bad = run(n - 1)
         self.assertNotEqual(bad.returncode, 0, bad.stdout)
         self.assertIn(f"diff is {n} changed lines", bad.stdout + bad.stderr)

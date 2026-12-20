@@ -25,7 +25,7 @@ you do not remember.
    say so in the `PAUSED` comment and ask the owner whether to wait. With no 5-hour warning and no pause, compare projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %. While paused, a wake that is not the
    reminder does one `rate_limit_info` read: if it still shows a limit or a 5-hour warning, record the event
    and end the turn (owner messages are still answered); if the read no longer shows a limit or a 5-hour
-   warning, run §7.7.4 at once.
+   warning, run §7.7.4 at once. On a near-limit or limit-reached reading keep exactly one `send_later` into your own session at `resetsAt` + 5 minutes, recorded in `triggers` and recreated at handover (the §7.7.2 reminder when paused, an ordinary wake when not; 7402172642, §7.7.1).
 2. Lock check (§5.3): `python3 -I scripts/orch_wake.py --me <your session id>` prints it first, then `CHECK-IN: 45 min` or `3 h`. If the body's `Orchestrator:`
    line does not name you and a winning claim names another session (`LOCK: lost to`, exit 4), post `lock-lost`, delete the triggers you created
    and stop. An ack for your own handover is not a loss: do §5.1 steps 7 and 8. On `LOCK: claimed` wait for `handover-released` (§5.2), on
@@ -35,7 +35,7 @@ you do not remember.
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; the `## State comments` section lists the state comments one line each): run it from the tasks ref. The digest's `## Drift` section carries `drift` (an unavailable section is a PROBLEM line, never no drift); run `drift` by hand only for a digest whose Drift section is not available (§4.4 for
    how a status changes).
-5. Collect results, cheapest first (§7.3): the digest's `## PR results` line per open PR first (each WORKER-RESULT session, the highest findings round merged over its finished comments with each verdict as `R:` or `S:` kind, open counts, `ROUND IN PROGRESS`, `HEAD MOVED`, `UNPARSED <id>`; it covers only comments since `Inbox since:`, so a round with only an `S:` or only an `R:` verdict may be half-read); read a PR comment only when that line does not explain the state (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
+5. Collect results, cheapest first (§7.3): the digest's `## PR results` line per open PR first (each WORKER-RESULT session, the highest findings round merged over its finished comments with each verdict as `R:` or `S:` kind, open counts, `ROUND IN PROGRESS`, `HEAD MOVED`, `UNPARSED <id>`; it covers only comments since `Inbox since:`, so a round with only an `S:` or only an `R:` verdict may be half-read), then its `## PR next` line (`scripts/pr_next.py`, M1-263: one `#N NEXT: <step>` per open PR, the reviewer, fix round, ready, record, approver, owner or merge step from the same facts; what it cannot read it makes a full reviewer); read a PR comment only when that line does not explain the state (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
    then `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
 6. Stalls and failures (§7.4): diagnose at once, one `send_message` nudge, respawn from `handoff/<branch>.md`. A
    limit failure is not a stall (§7.7.3). After two failed or stalled sessions in a row read both, log an
@@ -44,7 +44,7 @@ you do not remember.
    line, advance `Inbox since:`; the five accident checks (a) to (e), including (b), an `[owner]` issue
    closed by a non-owner, come from API fields; a hit stops work on that PR, asks the owner and gets a
    one-line `decision` comment (§1.1).
-8. Review rounds (§7.2): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
+8. Review rounds (§7.2; the digest's `## PR next` line names the reviewer a head gets: full, recheck, second or escalation): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
    with the whole PR diff; a commit after `reviewed_through` gets one delta review. Round cap, second and
    escalation reviewer: §7.2.2. Token rules: §7.2.3.
 9. Findings and deferrals (§7.2.1): you decide deferral, not the reviewer. Never defer a blocker; a major, a
@@ -53,7 +53,7 @@ you do not remember.
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
-    the spawn message (`scripts/spawn_msg.py` writes §8.2 to §8.5 and §8.7: `oneoff` and `design` too; `--profile` prints the model, effort, environment and tags to pick; §8.1 by hand). Up to 10 sessions at once, more when independent work exists; throttle
+    the spawn message (`scripts/spawn_msg.py` writes §8.2 to §8.5 and §8.7: `oneoff` and `design` too; `--profile` prints the model, effort, environment and tags to pick; §8.1 by hand). Worker sessions are limited by the pacing cap (§7.1, `docs/DECISIONS.md` PC1 to PC4; reviewers and approvers hold no slot); throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
@@ -69,9 +69,9 @@ you do not remember.
 12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
-13. Write the state (§3, §3.3): edit the JSON block (`sessions` with their task ids, `branches`, `triggers`,
-    `next`, `updated`), `render`, `validate --comments N`, then one write. Comment on the state issue only for
-    what §3.3 lists; progress goes to the body or the PR.
+13. Write the state (§3, §3.3): one intent verb per change, `--dry-run` first: `scripts/state_body.py claim|spawned|archived|merged|trigger add|trigger drop --issue N` (`archived` needs `--sweep-comment ID`, the comment with
+    the session's `metrics:session` row; `merged --pr N` drops the branch row); each refuses a double claim, an unknown session or a row left without `expects`, then renders, validates and writes once. `apply` stays for `next`,
+    `updated` and the rest. Comment on the state issue only for what §3.3 lists; progress goes to the body or the PR.
 14. Re-schedule the one check-in with `send_later` (§1.1 cadence: 3 hours with nothing in flight, 45 minutes
     with work in flight; §7.1).
 15. Handover test (§5, §5.1): at 400k tokens or 80% of your context window, whichever comes first, or at the hook hard stage if that is earlier; no orchestrator runs on a 200k window (owner decision 7648145602, `docs/DECISIONS.md` HO1), at the next batch boundary
@@ -126,8 +126,7 @@ you do not remember.
 - Usage (§7.7): the goal is to use 100 % of the weekly allowance at `resetsAt` (7812833302); at each check-in start ready work when it projects under 100 %. Stage 1 never lowers the number of workers. A 7-day warning or overage never pauses, throttle by stage (§7.7.6); missing `rate_limit_info`
   counts as ok and is said on the line. Pause steps in order: reminder first, interrupt sessions, delete the
   check-in and every extra or post-spawn check (keep the reminder), one `PAUSED` comment, end the turn (§7.7.2).
-- Environment (§7.1): a task that touches `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`,
-  `.github/`, `.githooks/`, `scripts/guards.sh` or `scripts/hooks/` gets the tooling environment,
+- Environment (§7.1): a task that touches a path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the process files, listed in §7.1) gets the tooling environment,
   every other task the normal one.
 - One writer per branch; set the branch holder in the body before you spawn (§7.1). Reviewers hold no
   lock and never push.
