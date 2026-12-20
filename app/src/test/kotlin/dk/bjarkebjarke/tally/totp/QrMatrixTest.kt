@@ -1,0 +1,72 @@
+package dk.bjarkebjarke.tally.totp
+
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.LuminanceSource
+import com.google.zxing.common.BitMatrix
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
+import io.kotest.matchers.shouldBe
+import org.junit.Test
+
+// trace: M2-49.5 AUTH-09.2
+
+/** M2-49.5 (AUTH-09.2, wireframe 30): the QR code of the otpauth URI decodes back to exactly that URI. */
+class QrMatrixTest {
+    private fun decode(matrix: QrMatrix): String {
+        val bits = BitMatrix(matrix.size + 2 * QUIET, matrix.size + 2 * QUIET)
+        for (y in 0 until matrix.size) {
+            for (x in 0 until matrix.size) {
+                if (matrix[x, y]) bits.set(x + QUIET, y + QUIET)
+            }
+        }
+        val image = BinaryBitmap(HybridBinarizer(BitMatrixSource(bits)))
+        return QRCodeReader().decode(image).text
+    }
+
+    @Test
+    fun theUriOfTheWireframeRoundTrips() {
+        val uri =
+            "otpauth://totp/Tally:anna%40example.com?secret=JBSWY3DPEHPK3PXP" +
+                "&issuer=Tally&algorithm=SHA1&digits=6&period=30"
+        decode(QrMatrix.of(uri)) shouldBe uri
+    }
+
+    @Test
+    fun aLongUriStillRoundTrips() {
+        val email = "a".repeat(60) + "%40" + "b".repeat(60) + ".example.com"
+        val uri = "otpauth://totp/Tally:$email?secret=${"A".repeat(32)}&issuer=Tally&algorithm=SHA1&digits=6&period=30"
+        decode(QrMatrix.of(uri)) shouldBe uri
+    }
+
+    @Test
+    fun theMatrixIsSquareAndNotEmpty() {
+        val matrix = QrMatrix.of("otpauth://totp/Tally:a%40b.dk?secret=JBSWY3DPEHPK3PXP")
+        (matrix.size >= 21) shouldBe true
+        (0 until matrix.size).any { x -> matrix[x, 0] } shouldBe true
+    }
+
+    @Test
+    fun outsideTheMatrixIsLight() {
+        val matrix = QrMatrix.of("otpauth://totp/x")
+        matrix[-1, 0] shouldBe false
+        matrix[0, matrix.size] shouldBe false
+    }
+
+    private companion object {
+        const val QUIET = 4
+    }
+}
+
+/** A bit matrix as an image: set bits are black, the rest white. */
+private class BitMatrixSource(
+    private val bits: BitMatrix,
+) : LuminanceSource(bits.width, bits.height) {
+    override fun getRow(
+        y: Int,
+        row: ByteArray?,
+    ): ByteArray = ByteArray(width) { x -> if (bits[x, y]) 0 else -1 }
+
+    override fun getMatrix(): ByteArray = ByteArray(width * height) { i -> if (bits[i % width, i / width]) 0 else -1 }
+
+    override fun isCropSupported(): Boolean = false
+}
