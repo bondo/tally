@@ -181,6 +181,14 @@ class ReviewRound1Tests(unittest.TestCase):
         self.assertRegex(post, r"checks? that no block is missing")
         self.assertRegex(post, r"exits 1, post nothing, archive nothing")
 
+    def test_268_the_post_step_flags_a_re_archive_without_editing_old_comments(self):
+        text = " ".join(read(SWEEP).split())
+        post = text.partition("session_sweep.py post")[2].partition("archive_session")[0]
+        self.assertIn("re-archive: <id> supersedes <comment id>", post)
+        self.assertIn("re-archive: <id> identical to <comment id>", post)
+        self.assertRegex(post, r"lower cost or token count.{0,80}exits 1|exits 1.{0,200}lower cost or token count")
+        self.assertIn("never edit an old comment", post)
+
     def test_r1_07_the_bucket_prefix_to_strip_is_the_real_one(self):
         self.assertIn("`SESSION_STATUS_BUCKET_`", read(SWEEP))
 
