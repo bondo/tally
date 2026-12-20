@@ -155,4 +155,15 @@ class TotpTurnOffViewModelTest {
         viewModel.turnOff()
         factor.steps shouldBe listOf("isEnrolled")
     }
+
+    @Test
+    fun openingAgainAfterARefusalClearsItsError() {
+        factor.unenrollAnswer = TotpAnswer.RecentLoginRequired
+        val viewModel = viewModel()
+        viewModel.opened()
+        viewModel.turnOff()
+        viewModel.state().error shouldBe TotpTurnOffError.RecentLoginRequired
+        viewModel.opened()
+        viewModel.state() shouldBe TotpTurnOffUiState(offered = true, on = true)
+    }
 }
