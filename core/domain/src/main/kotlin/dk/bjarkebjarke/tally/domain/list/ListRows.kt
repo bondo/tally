@@ -8,6 +8,8 @@ data class ListRow(
     val name: String,
     val progress: Progress,
     val sharing: Sharing,
+    /** The list has a newer schemaVersion than this app knows: it opens read-only (M2-80.3). */
+    val readOnly: Boolean = false,
 )
 
 /** Private, or shared with the household; [by] is the creator's display name on someone else's list. */
