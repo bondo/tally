@@ -30,20 +30,19 @@ class TotpEnrolViewModel
     @Inject
     constructor(
         private val factor: TotpMultiFactor,
-        profiles: AccountProfiles,
+        private val profiles: AccountProfiles,
     ) : ViewModel() {
-        private val offered = profiles.current().hasPassword
         private val state = MutableStateFlow(fresh())
         val uiState: StateFlow<TotpEnrolUiState> = state.asStateFlow()
 
-        private fun fresh(): TotpEnrolUiState = TotpEnrolUiState(offered = offered)
+        private fun fresh(): TotpEnrolUiState = TotpEnrolUiState(offered = profiles.current().hasPassword)
 
         /** Account's entry was touched: reads the account again (AUTH-09.5), as a sign-in may have come since. */
-        fun opened() = Unit
+        fun opened() = state.update { if (it.busy) it else fresh() }
 
         /** "Continue" on the warning: asks Firebase for the key. */
         fun continueFromWarning() {
-            if (!offered || state.value.busy) return
+            if (!state.value.offered || state.value.busy) return
             state.update { it.copy(busy = true, error = null) }
             viewModelScope.launch {
                 val start = factor.startEnrollment()
@@ -79,7 +78,7 @@ class TotpEnrolViewModel
         /** "Turn on" on the setup step: the factor is on only after Firebase accepts the code. */
         fun turnOn() {
             val submitted = state.value
-            if (!offered || submitted.busy || submitted.step != TotpEnrolStep.Setup) return
+            if (!submitted.offered || submitted.busy || submitted.step != TotpEnrolStep.Setup) return
             val code = TotpCode.parse(submitted.code)
             if (code == null) {
                 state.update { it.copy(codeWrong = true, error = null) }

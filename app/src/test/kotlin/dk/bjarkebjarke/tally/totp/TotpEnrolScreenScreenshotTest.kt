@@ -1,11 +1,8 @@
 package dk.bjarkebjarke.tally.totp
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.GoldenCase
 import dk.bjarkebjarke.tally.GoldenCases
 import dk.bjarkebjarke.tally.TallyTheme
@@ -36,13 +33,12 @@ class TotpEnrolScreenScreenshotTest(
 
     @Test
     fun golden() {
-        RuntimeEnvironment.setQualifiers("+${case.language}-w360dp-h640dp-xhdpi")
-        compose.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = case.fontScale)) {
-                TallyTheme(case.dark) { TotpEnrolScreen(state, {}, TotpEnrolEdits({}, {}, {}, {})) }
-            }
-        }
+        // R1-03: the setup step scrolls; at 200 % a tall window shows all of it, else the error is below the viewport.
+        val height = if (state.step == TotpEnrolStep.Setup && case.fontScale200) "h900dp" else "h640dp"
+        RuntimeEnvironment.setQualifiers("+${case.language}-w360dp-$height-xhdpi")
+        // R1-02: the warning is a dialog window, which ignores a LocalDensity override: the system font scale applies.
+        RuntimeEnvironment.setFontScale(case.fontScale)
+        compose.setContent { TallyTheme(case.dark) { TotpEnrolScreen(state, {}, TotpEnrolEdits({}, {}, {}, {})) } }
         // The warning is a dialog: its own window is the second root.
         val root = if (state.step == TotpEnrolStep.Warning) compose.onAllNodes(isRoot())[1] else compose.onRoot()
         root.captureGolden(case.fileName("TotpEnrol$name"))

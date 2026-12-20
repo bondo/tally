@@ -42,7 +42,11 @@ class AccountScreens(
             export,
             onBack,
             onChangePassword,
-            onTurnOnTwoStep,
+            {
+                // R1-01: the enrol model was built before a sign-in in this activity: it reads the account now.
+                totpEnrol.opened()
+                onTurnOnTwoStep()
+            },
             onGoToHousehold,
         )
     }

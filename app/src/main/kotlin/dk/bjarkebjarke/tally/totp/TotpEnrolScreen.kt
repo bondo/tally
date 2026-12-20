@@ -38,10 +38,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 const val TOTP_WARNING_TAG = "totp_warning"
@@ -233,3 +237,28 @@ private fun TotpEnrolError.text(): Int =
         TotpEnrolError.EnrollmentRefused -> R.string.totp_enrollment_refused
         TotpEnrolError.Failed -> R.string.totp_failed
     }
+
+private val PREVIEW_SETUP =
+    TotpEnrolUiState(
+        step = TotpEnrolStep.Setup,
+        uri = "otpauth://totp/Tally:sam@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Tally",
+        key = "JBSW Y3DP EHPK 3PXP",
+        code = "4821",
+        codeWrong = true,
+    )
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun TotpEnrolWarningPreview() {
+    TallyTheme { TotpEnrolScreen(TotpEnrolUiState(), {}, TotpEnrolEdits({}, {}, {}, {})) }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun TotpEnrolSetupPreview() {
+    TallyTheme { TotpEnrolScreen(PREVIEW_SETUP, {}, TotpEnrolEdits({}, {}, {}, {})) }
+}
