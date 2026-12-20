@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -41,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 const val TOTP_WARNING_TAG = "totp_warning"
 const val TOTP_SETUP_TITLE_TAG = "totp_setup_title"
@@ -70,9 +72,12 @@ fun TotpEnrolRoute(
     onDone: () -> Unit,
     onStartAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DisposableEffect(viewModel) { onDispose { viewModel.closed() } }
+    // A configuration change recreates the route over the same model: the key already scanned stays (R1-02).
+    val changing by rememberUpdatedState(changingConfigurations)
+    DisposableEffect(viewModel) { onDispose { if (!changing()) viewModel.closed() } }
     SideEffect {
         if (state.done) {
             viewModel.doneShown()

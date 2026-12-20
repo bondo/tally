@@ -1,10 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
@@ -98,12 +97,4 @@ fun OpenListRoute(
             sheet.close()
         },
     )
-}
-
-/** Whether the activity is being recreated for a configuration change, read when the route leaves the composition. */
-@Composable
-@ReadOnlyComposable
-private fun rememberConfigurationChange(): () -> Boolean {
-    val activity = LocalActivity.current
-    return { activity?.isChangingConfigurations == true }
 }
