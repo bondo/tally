@@ -13,7 +13,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json, the check, one comment on the state issue;
                                         prints skipped lines, `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
-  session_sweep.py state --dir DIR --archived ID...   after archive_session: drops each archived id's state row (M1-262.1)
+  session_sweep.py state --dir DIR --archived [ID...]   after archive_session: drops each archived id's state row (M1-262.1)
                                         with `state_body.py archived`; prints `ID | row posted | archived` (or `| not archived` for a
                                         posted id missing from --archived, or `| refused: MESSAGE`), then the model notes; exit 1 on a refusal
 A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
@@ -341,7 +341,7 @@ def load_posted(path):
 
 
 def state_main(args, run):
-    if len(args) < 4 or args[0] != "--dir" or args[2] != "--archived" or args[1].startswith("--"):
+    if len(args) < 3 or args[0] != "--dir" or args[2] != "--archived" or args[1].startswith("--"):
         raise SweepError(STATE_USAGE)
     out_dir, archived = Path(args[1]), args[3:]
     saved = load_posted(out_dir / "posted.json")
