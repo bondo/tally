@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger
 // trace: M2-107.1
 class ReregisteredUntilFirstTest {
     @Test
-    fun `a listener that never answers is registered again until one does`() =
+    fun `a listener that never answers is registered again until one does`() {
         runBlocking {
             val registrations = AtomicInteger()
             val source =
@@ -24,9 +24,10 @@ class ReregisteredUntilFirstTest {
             reregisteredUntilFirst(20) { source }.toList() shouldBe listOf("doc")
             registrations.get() shouldBe 2
         }
+    }
 
     @Test
-    fun `an answer inside the wait is not registered again`() =
+    fun `an answer inside the wait is not registered again`() {
         runBlocking {
             val registrations = AtomicInteger()
             val source =
@@ -37,9 +38,10 @@ class ReregisteredUntilFirstTest {
             reregisteredUntilFirst(10_000) { source }.toList() shouldBe listOf("doc")
             registrations.get() shouldBe 1
         }
+    }
 
     @Test
-    fun `a silence after the first answer is not registered again`() =
+    fun `a silence after the first answer is not registered again`() {
         runBlocking {
             val registrations = AtomicInteger()
             val source =
@@ -55,17 +57,19 @@ class ReregisteredUntilFirstTest {
             seen shouldBe listOf("doc")
             registrations.get() shouldBe 1
         }
+    }
 
     @Test
-    fun `a listener that ends with an error passes the error on`() =
+    fun `a listener that ends with an error passes the error on`() {
         runBlocking {
             val source = flow<String> { error("terminated") }
             val failure = runCatching { reregisteredUntilFirst(20) { source }.toList() }.exceptionOrNull()
             failure?.message shouldBe "terminated"
         }
+    }
 
     @Test
-    fun `a registration refused before any answer is registered again`() =
+    fun `a registration refused before any answer is registered again`() {
         runBlocking {
             val registrations = AtomicInteger()
             val source =
@@ -80,9 +84,10 @@ class ReregisteredUntilFirstTest {
             reregisteredUntilFirst(20, retryOn = { it.message == "refused" }) { source }.toList() shouldBe listOf("doc")
             registrations.get() shouldBe 3
         }
+    }
 
     @Test
-    fun `an error the caller does not retry still ends the flow`() =
+    fun `an error the caller does not retry still ends the flow`() {
         runBlocking {
             val registrations = AtomicInteger()
             val source =
@@ -96,9 +101,10 @@ class ReregisteredUntilFirstTest {
             failure?.message shouldBe "rules"
             registrations.get() shouldBe 1
         }
+    }
 
     @Test
-    fun `a refusal after the first answer is not retried`() =
+    fun `a refusal after the first answer is not retried`() {
         runBlocking {
             val registrations = AtomicInteger()
             val source =
@@ -112,4 +118,5 @@ class ReregisteredUntilFirstTest {
             failure?.message shouldBe "refused"
             registrations.get() shouldBe 1
         }
+    }
 }
