@@ -299,8 +299,9 @@ def report(root: Path) -> dict[str, Any]:
 def format_report(rep: dict[str, Any]) -> str:
     out = []
     for ms, c in rep["milestones"].items():
-        out.append(f"{ms}: {c['traced'] + c['charter_only'] + c['untraced']} lines, {c['traced']} traced, "
-                   f"{c['charter_only']} charter-only, {c['untraced']} untraced")
+        out.append(
+            f"{ms}: {c['traced'] + c['charter_only'] + c['untraced']} lines, {c['traced']} traced, {c['charter_only']} charter-only, {c['untraced']} untraced"
+        )
         if c["untraced_ids"]:
             out.append("  untraced: " + " ".join(c["untraced_ids"]))
     out.append("Levels that trace each story:")

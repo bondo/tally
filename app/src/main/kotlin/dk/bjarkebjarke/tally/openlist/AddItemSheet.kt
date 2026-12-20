@@ -19,6 +19,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -26,6 +27,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+
+const val ADD_ITEM_SHEET_TAG = "add_item_sheet"
 
 /** The item sheets' typed text: the name and the two year fields as typed (M2-32.3). */
 internal data class ItemSheetText(
@@ -68,6 +71,7 @@ internal fun AddItemSheet(
     ItemSheet(stringResource(R.string.item_sheet_add_title), actions.onDone) {
         Column(
             Modifier
+                .testTag(ADD_ITEM_SHEET_TAG)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = Spacing.l)

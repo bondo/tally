@@ -21,11 +21,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+
+const val EDIT_ITEM_SHEET_TAG = "edit_item_sheet"
 
 /** What the edit sheet shows (wireframe 08): the shared fields and the have box. */
 internal data class EditItemSheetState(
@@ -61,6 +64,7 @@ internal fun EditItemSheet(
     ItemSheet(stringResource(R.string.item_sheet_edit_title), actions.onCancel) {
         Column(
             Modifier
+                .testTag(EDIT_ITEM_SHEET_TAG)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = Spacing.l)
