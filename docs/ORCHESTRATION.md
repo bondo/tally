@@ -574,6 +574,7 @@ Rounds are numbered **per PR**, globally and monotonically (1, 2, … giving IDs
 The 4-round cap is **per batch** (the accepted plan: "max 4 rounds per batch"). A batch is the unit one implementer
 delivers and one review loop covers; a PR of a single batch is capped per PR, and a multi-batch PR such as M0 #1 gets
 a fresh 4 per batch. Round 4 with findings above `nit`: the escalation of §7.2.2 decides `fix`, `split` or `owner`; it does not stop at the owner.
+The reviewer marks the batch in each findings comment (also on a one-batch PR) with a line of its own `batch: N` (N: the round's number within its batch, 1 on the first round of a new batch; `spawn_msg.py` gives it to the reviewer as `Batch round:` and the orchestrator passes `--new-batch` for a new batch, §8.3; owner decision 7883063156 on #1088, M1-263.1.1); `orch_wake.py` reads it into `batch_round` for `pr_next.py`, and without the line the cap counts per PR.
 `REVIEW.md`, `CLAUDE.md` and `PLAN.md` §6 say "max 4 rounds per batch" (aligned by M0-11). A finding ID is `R<round>-<nn>` (e.g. `R8-01`).
 `verdict` is the reviewer's (`changes_requested | ready_nits_only`), or `cap_reached`, which the orchestrator
 sets after round 4 of a batch, or one the decider sets (the orchestrator; in a manual loop the implementer, in its PR comment): `ready_deferred`
@@ -1037,6 +1038,7 @@ A routine result (status done, needs_owner none) sends no message: post the WORK
 
 ```
 Role: {role line}. PR #{pr}, round {round}, whole diff {base_sha}..{head_sha}, focus since {reviewed_through}.
+Batch round: {batch round}. Write the line `batch: {batch round}` (a line of its own, outside the JSON block) in your findings comment (agents/prompts/reviewer.md).
 Open findings to re-check: {ids with one line each}. Tasks this PR claims to finish: {task ids}.
 Check that docs/tasks.toml marks exactly those as done (not on a PR whose branch is the tasks ref, §4.4; status-sync commits that mark other PRs' tasks are fine).
 Task rows: {if this PR's docs/tasks.toml diff changes more than status lines: "check every new or changed row item by item (ids, dependencies, risk, notes, the PR-size rule) and say so in your findings comment" (owner decision, #431 comment 7254118509 item 3); otherwise omit this line}
@@ -1049,6 +1051,8 @@ When the round is done, remove that line: the final edit of that one comment hol
 (docs/ORCHESTRATION.md §7.3; owner decision 7457791636 item 1). Orchestrator session: {orchestrator_session}. Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
 A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
+
+`{batch round}` (M1-263.1.1) is this round's number within its batch: the last round's `batch: N` line plus 1, or its round number when no round has the line, and 1 for the first round. Pass `--new-batch` to `spawn_msg.py reviewer` or `recheck` for the first round after the implementer started a new batch of the PR (§6.2), so the batch round is 1.
 
 `{role line}` is the next block for `scripts/spawn_msg.py reviewer`, and the one after it for `recheck` (M1-265; owner decision 7861921972 on #1088): the §8.3 block for the delta re-check of §7.2.3, written only when the PR has an earlier round and an open finding.
 

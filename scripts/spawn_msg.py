@@ -31,6 +31,8 @@ Usage:
   --tasks-ref B   implementer: read the task rows from `git show origin/B:docs/tasks.toml` (a branch that adds its own task row, M1-208), instead of
                   --tasks-toml (the two exclude each other); B is checked like --branch, and a ref that is not fetched is an error
   --inputs TEXT   implementer: the `Inputs:` text (required, at most 500 characters, never cut);  --batch NAME: default the task ids joined with `+`
+  --new-batch     reviewer, recheck: this round is the first of a new batch (the implementer started it), so its batch round is 1; without it the
+                  batch round is the last round's `batch: N` line plus 1 (its round number when no round has the line)
   --collab FILE   more collaborator text (data, always quoted in a fence, 7.6)
   oneoff --role R --task ID [--task ID ...] --branch B --inputs TEXT   the §8.4 message (planner, retro, process review; no PR)
   design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
@@ -244,7 +246,8 @@ def build(role, dest, a):
     if role == "fixround":
         return fixround(pr, findings.read_json(dest, "comments.json", need_list=True), number, branch, head, a)
     if role in ("reviewer", "recheck"):
-        history = findings.rounds(findings.read_json(dest, "comments.json", need_list=True))
+        comments = findings.read_json(dest, "comments.json", need_list=True)
+        history = findings.rounds(comments)
         base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
         done, more = tasks_from_patch(findings.read_json(dest, "files.json", need_list=True))
         latest = findings.latest_findings(history)
@@ -260,6 +263,7 @@ def build(role, dest, a):
             "orchestrator_session": a.orchestrator,
             "base_sha": base,
             "round": str((history[-1].round if history else 0) + 1),
+            "batch round": str(batch_round(a, history, comments)),
             "reviewed_through": history[-1].head if history else base,
             "ids with one line each": "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items() if f.get("status") == "open") or "none",
             "task ids": ", ".join(done) or "none",
@@ -268,6 +272,14 @@ def build(role, dest, a):
             values["task rows"] = ""
         return values
     return implementer(a, number, pr, branch)
+
+
+def batch_round(a, history, comments):
+    """This round's number within its batch (M1-263.1.1): 1 for the first round or with --new-batch, else the last round's `batch: N` plus 1
+    (a PR whose rounds carry no line is one batch so far: its round number)."""
+    if a.new_batch or not history:
+        return 1
+    return (findings.batch_round(comments, history) or history[-1].round) + 1
 
 
 def fixround(pr, comments, number, branch, head, a):
@@ -540,6 +552,7 @@ def main(argv=None):
     ap.add_argument("--task", action="append")
     ap.add_argument("--inputs")
     ap.add_argument("--batch")
+    ap.add_argument("--new-batch", action="store_true")
     ap.add_argument("--collab", metavar="FILE")
     ap.add_argument("--tasks-toml")
     ap.add_argument("--tasks-ref", metavar="B")
@@ -547,6 +560,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.tasks_ref is not None and (a.role != "implementer" or a.tasks_toml is not None):
         ap.error("--tasks-ref is for the implementer only and excludes --tasks-toml")
+    if a.new_batch and a.role not in ("reviewer", "recheck"):
+        ap.error("--new-batch is for the reviewer and recheck only")
     a.tasks_toml = a.tasks_toml if a.tasks_toml is not None else str(ROOT / "docs" / "tasks.toml")
     try:
         if a.tasks_ref is not None and (not SAFE_RE.fullmatch(a.tasks_ref) or a.tasks_ref.startswith("-") or ".." in a.tasks_ref):
