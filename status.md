@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 331/338 (97%) | 7 |
+| M1 | Accounts and households | 332/338 (98%) | 6 |
 | M2 | Inventory lists | 163/190 (85%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 331/338 done (97%), 7 open.
+**Progress:** 332/338 done (98%), 6 open.
 
 ### Tasks
 
@@ -402,7 +402,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-193.1 | Process&#58; remove the retired merge agent session's text and pins (rotation, row, tag, 7085221356 … | done | M1-193 | implementer | [#586](https://github.com/bondo/tally/issues/586) |
 | M1-243 | Process&#58; the orchestrator's low-risk record is gated by approve_facts.py --low-risk; the approver… | done | M1-233 | implementer | [#894](https://github.com/bondo/tally/issues/894) |
 | M1-253 | scripts/gh_pages.py&#58; one page loop with count checks, failing closed; approve_facts, agent_metric… | done | none | implementer |  |
-| M1-253.1 | M1-FU batch&#58; orchestration script paging and approval facts (#858, #917, #948, #949) | in progress | none | implementer | [#1103](https://github.com/bondo/tally/issues/1103) |
+| M1-253.1 | M1-FU batch&#58; orchestration script paging and approval facts (#858, #917, #948, #949) | done | none | implementer |  |
 | M1-253.2 | M1-FU batch&#58; state-issue comment reads and rotation limit (#1015, #1025) | done | none | implementer |  |
 | M1-234 | Tooling&#58; orch_wake.py prints one results line per open PR (newest WORKER-RESULT, findings verdic… | done | M1-231, M1-232, M1-233 | implementer |  |
 | M1-224 | Tooling&#58; agent_metrics.py pacing follows the state-issue chain over the 7-day window and accept… | done | none | implementer |  |
@@ -470,11 +470,9 @@ flowchart LR
     n3["M1-263.1 Tooling: orch_wake.py prints a #96;#35;#35; PR … (in progress)"]:::progress
     n4["M1-263.2 Tooling: pr_next.py refusal handler for… (blocked)"]:::blocked
     n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n6["M1-253.1 M1-FU batch: orchestration script pagi… (in progress)"]:::progress
     n2 --> n0
     n3 --> n0
     n4 --> n0
-    n6 --> n0
     n3 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -977,7 +975,7 @@ flowchart LR
 |---|---|---|
 | Class A | 6 | 8 |
 | Class B | 2 | 5 |
-| Class C | 2 | 25 |
+| Class C | 2 | 26 |
 
 Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 
@@ -1009,9 +1007,8 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1053](https://github.com/bondo/tally/issues/1053): M2-79.2&#58; the open list tells of dropped changes; the update gate reads again
-- **PR to merge** [#1103](https://github.com/bondo/tally/issues/1103): M1-253.1&#58; orchestration script paging and approval facts (#858, #917, #948, #949)
 - **PR to merge** [#1125](https://github.com/bondo/tally/issues/1125): M1-262 (part 1)&#58; session_sweep.py plan and post from an interim JSON spec
 - **PR to merge** [#1127](https://github.com/bondo/tally/issues/1127): M2-44&#58; startup measurement 4, the CI workflow that measures the cold start on a runner emula…
 - **PR to merge** [#1129](https://github.com/bondo/tally/issues/1129): M1-263.1&#58; orch_wake.py prints a ## PR next section (pr_next.py NEXT line per open PR)
-- **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2 +1
+- **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2
 - **task** M1-263.2: waits on M1-263.1
