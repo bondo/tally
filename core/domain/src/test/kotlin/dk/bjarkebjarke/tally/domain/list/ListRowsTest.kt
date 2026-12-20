@@ -42,6 +42,7 @@ class ListRowsTest :
                 listOf(ListRow("a", "na", Progress(12, 30), Sharing.Private))
         }
 
+        // trace: M2-80.3 LIST-01.8
         test("a row is read-only only when the stored schemaVersion is newer than the known one (M2-80.3)") {
             val known = ListSchema.KNOWN_VERSION.toLong()
             rows(listOf(tl("a").copy(schemaVersion = known + 1)))[0].readOnly shouldBe true

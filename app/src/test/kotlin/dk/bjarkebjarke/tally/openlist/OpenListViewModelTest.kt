@@ -71,6 +71,7 @@ class OpenListViewModelTest {
 
     private fun names(state: OpenListUiState.Loaded) = state.rows.map { it.name }
 
+    // trace: M2-80.3 LIST-01.8
     @Test
     fun aListWithANewerSchemaVersionIsShownReadOnlyAndOthersAreNot() =
         runTest {

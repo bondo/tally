@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,6 +17,8 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.update.MARKET_URL
+import dk.bjarkebjarke.tally.update.PLAY_URL
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -50,17 +55,29 @@ class ReadOnlyOpenListScreenTest {
     private val edits = mutableListOf<String>()
     private val ticks = mutableListOf<Pair<String, Boolean>>()
 
-    private fun show(readOnly: Boolean) =
-        compose.setContent {
+    private val opened = mutableListOf<String>()
+    private var uriHandler: UriHandler =
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+
+    private fun show(
+        readOnly: Boolean,
+        state: OpenListUiState = state(readOnly),
+    ) = compose.setContent {
+        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             TallyTheme(false) {
                 OpenListScreenNoOps(
-                    state(readOnly),
+                    state,
                     onSetHave = { id, have -> ticks += id to have },
                     onEditItem = { edits += it },
                     onAddItem = { added++ },
                 )
             }
         }
+    }
 
     @Test
     @Config(qualifiers = "en")
@@ -82,6 +99,48 @@ class ReadOnlyOpenListScreenTest {
         ticks shouldBe emptyList()
         compose.onAllNodesWithContentDescription("I have it: Bell").assertCountEquals(1)
         compose.onAllNodesWithContentDescription("I have it: Bell")[0].assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theUpdateButtonOpensTheStoreListing() {
+        show(true)
+        compose.onNodeWithText("Get the update").performClick()
+        opened shouldBe listOf(MARKET_URL)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theHttpsPlayPageIsTriedWhenNoStoreHandlesTheMarketLink() {
+        val tried = mutableListOf<String>()
+        uriHandler =
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    tried += uri
+                    require(!uri.startsWith("market:")) { "No activity found" }
+                    opened += uri
+                }
+            }
+        show(true)
+        compose.onNodeWithText("Get the update").performClick()
+        tried shouldBe listOf(MARKET_URL, PLAY_URL)
+        opened shouldBe listOf(PLAY_URL)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun anEmptyReadOnlyListDoesNotTellToAddTheFirstItem() {
+        show(true, state(true).copy(rows = emptyList(), items = emptyList(), empty = true))
+        compose.onNodeWithText("Update the app to edit this list").assertIsDisplayed()
+        compose.onNodeWithText("This list is empty").assertIsDisplayed()
+        compose.onAllNodesWithText("Add the first item", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun anEmptyEditableListStillTellsToAddTheFirstItem() {
+        show(false, state(false).copy(rows = emptyList(), items = emptyList(), empty = true))
+        compose.onNodeWithText("Add the first item. You can add years now or later.").assertIsDisplayed()
     }
 
     @Test
