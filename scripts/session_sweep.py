@@ -380,7 +380,7 @@ def posted_rounds(repo, issue, run):
         body = c.get("body") if isinstance(c, dict) else None
         try:
             seen |= {(int(r["pr"]), int(r["round"])) for r in round_records(body)} if isinstance(body, str) else set()
-        except (KeyError, ValueError):
+        except (KeyError, ValueError, TypeError):
             raise SweepError(f"state issue {issue}: a comment holds a round block that is not readable; plan nothing") from None
     return seen
 
