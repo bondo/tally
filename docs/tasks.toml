@@ -6688,6 +6688,28 @@ notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py 
 
 # slot 7
 [[task]]
+id = "M2-107"
+title = "Diagnostics: a timed-out step wait names the wait and the screen it saw (#1141)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Flaky test #1141 (MG8, fix first, outside the caps): StopSharingTest.theMemberNoLongerSeesAListItsCreatorStoppedSharing timed out at B's second sign-in awaiting the home. The log has no screen dump and the report artifact was unreachable, so the cause is not known. Hypothesis, unconfirmed: StartViewModel.laterGates turns a failing email, name or notice gate flow into its fallback and the flow ends, leaving the start on the verify or name step. JourneySteps.await names the wait and prints the unmerged semantics tree of every root, guarded for the no-hierarchy case of M2-106; no timeout raised. JourneyStepsTimeoutTest (ui job) forces a timeout. Logcat capture into the report left out (not cheap). The cause is M2-107.1"
+
+[[task]]
+id = "M2-107.1"
+title = "Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's screen dump"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-107"]
+notes = "Flaky test #1141 (MG8). Read the screen dump of the next failure (the AssertionError of JourneySteps.await), find the cause, test first. Check the StartViewModel.laterGates fallback hypothesis of M2-107 first"
+
+[[task]]
 id = "M1-267"
 title = "Decisions: the orchestrator or its delegate may make exceptions to the test-first rule (owner decision 7873642338)"
 milestone = "M1"
