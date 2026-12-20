@@ -4636,17 +4636,6 @@ depends_on = ["M2-49.5.2"]
 notes = "Split from M2-49.5 (size). TotpTurnOffViewModel on its screen or dialog, the Account entry that turns it off (the entry reads Turn on or Turn off by whether the factor is on), the message on Account after each, and the sign-in-again answer for a missing recent sign-in, for both enrol and turn-off, with its ScreenCoverage entry and emulator test if it adds a screen"
 
 [[task]]
-id = "M2-49.5.3"
-title = "TOTP turn-off, Account entry and routes (wireframes 29 and 31 hosts)"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-49.5.2"]
-notes = "Split from M2-49.5 (size). TotpTurnOffViewModel on its screen or dialog, the Account entry (turn on or off by whether the factor is on, hidden for a Google account, AUTH-09.5), the routes of the enrol and turn-off screens, the message on Account after each, and the sign-in-again answer for a missing recent sign-in"
-
-[[task]]
 id = "M2-49.5.4"
 title = "TOTP code screen (wireframe 31) and its hosts"
 milestone = "M2"
