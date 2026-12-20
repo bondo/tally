@@ -649,7 +649,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-49.5.5 | implementer |  |
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
 | M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
-| M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | ready | M2-49.5.2 | implementer |  |
+| M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | in progress | M2-49.5.2 | implementer | [#1161](https://github.com/bondo/tally/issues/1161) |
 | M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | blocked | M2-49.5.2, M2-49.5.5 | implementer |  |
 | M2-49.5.4 | TOTP code screen (wireframe 31) and its hosts | ready | M2-49.5.1 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
@@ -719,7 +719,7 @@ flowchart LR
     n15["M2-80.4 Read-only lists, step 5: emulator test… (ready)"]:::ready
     n16["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n17["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n18["M2-49.5.5 TOTP enrol: Account entry, navigation r… (ready)"]:::ready
+    n18["M2-49.5.5 TOTP enrol: Account entry, navigation r… (in progress)"]:::progress
     n19["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (blocked)"]:::blocked
     n20["M2-49.5.4 TOTP code screen (wireframe 31) and i… (ready)"]:::ready
     n21["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
@@ -1005,4 +1005,5 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
+- **PR to merge** [#1149](https://github.com/bondo/tally/issues/1149): Fix the flaky ItemCapListTest seed&#58; retry a 499 on idempotent emulator writes (M2-108)
 - **task** M1-FU: waits on M1-268.1
