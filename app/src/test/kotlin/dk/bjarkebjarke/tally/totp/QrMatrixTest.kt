@@ -5,12 +5,14 @@ import com.google.zxing.LuminanceSource
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.zxing.qrcode.encoder.Encoder
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 
-// trace: M2-49.5 AUTH-09.2
+// trace: M2-49.5.1 AUTH-09.2
 
-/** M2-49.5 (AUTH-09.2, wireframe 30): the QR code of the otpauth URI decodes back to exactly that URI. */
+/** M2-49.5.1 (AUTH-09.2, wireframe 30): the QR code of the otpauth URI decodes back to exactly that URI. */
 class QrMatrixTest {
     /** The matrix drawn [SCALE] pixels per square with a quiet zone, as a camera would see it. */
     private fun decode(matrix: QrMatrix): String {
@@ -38,6 +40,20 @@ class QrMatrixTest {
         val email = "a".repeat(60) + "%40" + "b".repeat(60) + ".example.com"
         val uri = "otpauth://totp/Tally:$email?secret=${"A".repeat(32)}&issuer=Tally&algorithm=SHA1&digits=6&period=30"
         decode(QrMatrix.of(uri)) shouldBe uri
+    }
+
+    /** ZXing's reader also decodes a mirrored code, so the round trip alone would not notice swapped x and y. */
+    @Test
+    fun everySquareIsWhereZxingsOwnEncoderPutsIt() {
+        val uri = "otpauth://totp/Tally:ann%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Tally"
+        val expected = Encoder.encode(uri, ErrorCorrectionLevel.M).matrix
+        val matrix = QrMatrix.of(uri)
+        matrix.size shouldBe expected.width
+        for (y in 0 until matrix.size) {
+            for (x in 0 until matrix.size) {
+                matrix[x, y] shouldBe (expected.get(x, y).toInt() == 1)
+            }
+        }
     }
 
     @Test

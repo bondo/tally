@@ -16,9 +16,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-// trace: M2-49.5 AUTH-09.2
+// trace: M2-49.5.1 AUTH-09.2
 
-/** M2-49.5 (AUTH-09.2, wireframe 30): the QR code is drawn black on white, with a quiet zone, in both themes. */
+/** M2-49.5.1 (AUTH-09.2, wireframe 30): the QR code is drawn black on white, with a quiet zone, in both themes. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class QrCodeImageTest {
