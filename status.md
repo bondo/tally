@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 338/343 (98%) | 5 |
+| M1 | Accounts and households | 339/343 (98%) | 4 |
 | M2 | Inventory lists | 173/200 (86%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 338/343 done (98%), 5 open.
+**Progress:** 339/343 done (98%), 4 open.
 
 ### Tasks
 
@@ -389,7 +389,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-262.2 | Tooling&#58; session_sweep.py plan --state BODY works out the ids, role, env and round itself | done | M1-261 | implementer |  |
 | M1-263 | Tooling&#58; scripts/pr_next.py&#58; the NEXT step of an open PR from its facts (reviewer, recheck-revie… | done | none | implementer |  |
 | M1-263.1 | Tooling&#58; orch_wake.py prints a &#96;## PR next&#96; section, one NEXT line per open PR from pr_next.py (… | done | M1-263 | implementer |  |
-| M1-263.1.1 | Tooling&#58; orch_wake.py &#96;## PR next&#96; reads the batch round of a multi-batch PR (batch_round, M1-26… | in progress | M1-263.1 | implementer | [#1152](https://github.com/bondo/tally/issues/1152) |
+| M1-263.1.1 | Tooling&#58; orch_wake.py &#96;## PR next&#96; reads the batch round of a multi-batch PR (batch_round, M1-26… | done | M1-263.1 | implementer |  |
 | M1-263.2 | Tooling&#58; pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, hea… | done | M1-263, M1-263.1 | implementer |  |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
@@ -453,7 +453,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
 | M1-258 | Decisions-only PR&#58; write the pending standing owner decisions into docs/DECISIONS.md | done | none | implementer |  |
 | M1-268 | Tooling&#58; a re-archived session's later cumulative metrics&#58;session row replaces the earlier one (… | done | M1-224, M1-226 | implementer |  |
-| M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | ready | M1-268, M1-261 | implementer |  |
+| M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | in progress | M1-268, M1-261 | implementer | [#1159](https://github.com/bondo/tally/issues/1159) |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
 | M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | done | M1-234, M1-235, M1-236 | implementer |  |
@@ -471,11 +471,9 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n2["M1-263.1.1 Tooling: orch_wake.py #96;#35;#35; PR next#96; rea… (in progress)"]:::progress
-    n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n4["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
-    n2 --> n0
-    n4 --> n0
+    n2["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n3["M1-268.1 Tooling: the archive sweep flags a re-… (in progress)"]:::progress
+    n3 --> n0
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -975,7 +973,7 @@ flowchart LR
 |---|---|---|
 | Class A | 11 | 11 |
 | Class B | 4 | 5 |
-| Class C | 2 | 33 |
+| Class C | 2 | 34 |
 
 Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 
@@ -1007,5 +1005,5 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
-- **PR to merge** [#1152](https://github.com/bondo/tally/issues/1152): M1-263.1.1&#58; orch_wake.py reads batch_round from the reviewer's batch&#58; N line
-- **task** M1-FU: waits on M1-263.1.1, M1-268.1
+- **PR to merge** [#1153](https://github.com/bondo/tally/issues/1153): M2-102.1&#58; Recents return&#58; a card on Home is not Recents (#1061)
+- **task** M1-FU: waits on M1-268.1
