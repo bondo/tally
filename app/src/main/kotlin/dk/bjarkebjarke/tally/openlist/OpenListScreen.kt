@@ -151,7 +151,7 @@ fun OpenListScreen(
                 // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
                 Header(loaded, onShowOnlyMissing, Modifier.zIndex(1f))
                 if (loaded.empty) {
-                    EmptyList(loaded.kind, Modifier.weight(1f))
+                    EmptyList(loaded.kind, loaded.readOnly, Modifier.weight(1f))
                 } else if (loaded.rows.isEmpty()) {
                     Message(R.string.open_list_have_all, Modifier.weight(1f))
                 } else {
@@ -329,6 +329,7 @@ private fun Dot(
 @Composable
 private fun EmptyList(
     kind: ListKind,
+    readOnly: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // scrolls, with the room under it the rows have, so the text stays reachable at 200 % (M2-75, R2-03)
@@ -355,20 +356,21 @@ private fun EmptyList(
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        val body =
-            if (kind ==
-                ListKind.COLLECTION
-            ) {
-                R.string.open_list_empty_body_collection
-            } else {
-                R.string.open_list_empty_body_plain
-            }
-        Text(
-            stringResource(body),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
+        // A read-only list has no way to add: it keeps the title and the update prompt above says why (R1-01)
+        if (!readOnly) {
+            val body =
+                if (kind == ListKind.COLLECTION) {
+                    R.string.open_list_empty_body_collection
+                } else {
+                    R.string.open_list_empty_body_plain
+                }
+            Text(
+                stringResource(body),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
