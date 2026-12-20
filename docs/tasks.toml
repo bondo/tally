@@ -4335,14 +4335,47 @@ notes = "Split of M2-76.4 (#1090). The list and item writes in WriteShapes and c
 
 [[task]]
 id = "M2-77"
-title = "Compat 2: every supported write-shape fixture runs against the current rules; a supported floor in the repository"
+title = "Compat 2a: a supported floor in the repository, and the refusal to lower it"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-76"]
+notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). A floor file beside the fixtures names the oldest supported shape set and the version code that first shipped it (null until the owner records it in row MO-O21, through a PR). The floor file, its parser, the choice of the shape sets from the floor up and the test that reads main's floor are this row (test first, negative cases: a floor naming a missing shape set fails, lowering the floor below main's value is refused, as the guards compare floors). Split in review rounds 1 and 3: the parser, world and scenarios are M2-77.2, the runner is M2-77.3. About 200 changed lines"
+
+[[task]]
+id = "M2-77.2"
+title = "Compat 2b: the write parser, the seeded world and the scenarios of every write-shape fixture"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-76"]
-notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). A floor file beside the fixtures names the oldest supported shape set and the version code that first shipped it (none before the first Play build; then the owner fills it in through a PR). A Jest suite seeds a world per write (the household, lists and items it needs, rules disabled) and runs every fixture from the floor up against firebase/firestore.rules: allowed as its actor, denied as a non-member and as an unverified token (the deny cases keep the matrix honest). Test first, each failing before the code: compat-1 passes on today's rules. Negative cases, on a copy of the rules made in the test: a rule that drops a field compat-1 writes fails the suite and names fixture and write; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a floor naming a missing shape set fails. Lowering the floor below main's value is refused by a test that reads main's file (as the guards compare floors). The suite runs in the firebase job and the verify.sh firebase-rules step with the other rules tests. About 350 changed lines"
+depends_on = ["M2-77"]
+notes = "Second part of M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10), split in review rounds 1 and 3 so each part stays near 400 counted lines. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). The code is on branch m2/compat-runner-77.2 (= 24b7370 of m2/compat-floor-77): firebase/test/compat.ts lines 18-25 (Write), 48-81 (METHODS, ACTORS, toWrite and loadShapeSets mapping the writes through it) and lines 124-245 (the world, SCENARIOS, uncovered) and 327-353 (groups, sentWrites) without ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE, and with no crypto or firebase import: only M2-77.3's code reads them. Open it from main after M2-77 merges, not stacked. Test first, offline (no emulator), each failing before the code: every write of every set from the floor up has a scenario (uncovered); every write is sent in some scenario, alternatives included, with a hand-made set of two alternatives (sentWrites). Negative cases for the parser, each naming the write: an unknown method, an unknown actor and a field type that is not a string fail loading. About 240 changed lines"
+
+[[task]]
+id = "M2-77.3"
+title = "Compat 2c: every supported write-shape fixture runs against the current rules"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77.2"]
+notes = "Third part of M2-77 (see M2-77.2). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). runCompat and connectAs of branch m2/compat-runner-77.2 (24b7370), with what only they read (lines 247-325: OVERRIDES, YEARS, valueOf, idsOf, resolve; ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE; the crypto, firebase, rules-unit-testing and harness imports) and the emulator suite: every fixture from the floor up runs as its actor (allowed), as a non-member (on the actor's documents and on its own uid) and as an unverified token (denied). Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test, each naming fixture and write: a dropped field, a dropped membership check (followsList), a dropped null adder and a signedIn() without the email_verified check each fail their row; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a rule opened to everyone fails the deny rows. Runs in the firebase job and the verify.sh firebase-rules step. About 300 changed lines"
+
+[[task]]
+id = "M2-77.1"
+title = "The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77"]
+notes = "Found in M2-77. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). The compat suite refuses a lowered floor by reading firebase/test/compat/floor.json on $GUARD_BASE (default origin/main), as guards.sh does; the firebase job checks out one commit, so there the read finds no main and the test passes without comparing. Tooling env (TALLY_TASK=tooling, the ci.yml workflow): fetch the base ref in the firebase job, and with CI=true make a missing base fail the test instead of passing it. About 30 changed lines"
 
 [[task]]
 id = "M2-78"
@@ -4353,7 +4386,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-77"]
-notes = "Owner decision 7577984652 items 1 and 2 (docs/TESTING.md section 10, step 5 of the recipe). Risk class A, area release (second reviewer). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge. Before `firebase deploy`, the deploy job runs a new scripts/min_version_check.py (standard library): it reads config/app from the real project over the Firestore REST API (the document is world-readable; no token needed) and the floor file, and exits 1 when the live minVersionCode is below the floor's version code, the document is missing, the field is not an integer, or the read fails; exit 0 and one line otherwise. A floor without a version code (before the first Play build) passes with a line that says so. A tooling row (TESTING.md section 3): its tests carry the task-only tag `trace: M2-78`, and its integration is the deploy job's run on main, checked by the reviewer. Test first in scripts/test_min_version_check.py with a fake HTTP opener (no network), wired into verify.sh and the ci.yml tasks job, each failing before the code: equal and above pass; negative cases: below, missing document, missing field, a string or float value, an HTTP 403 and a timeout each exit 1 and print no response body. scripts/check_rules_deploy.py's expected job and its tests change test-first in the same PR. About 250 changed lines"
+notes = "Owner decision 7577984652 items 1 and 2 (docs/TESTING.md section 10, step 5 of the recipe). Risk class A, area release (second reviewer). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge. Before `firebase deploy`, the deploy job runs a new scripts/min_version_check.py (standard library): it reads config/app from the real project over the Firestore REST API (the document is world-readable; no token needed) and the floor file, and exits 1 when the live minVersionCode is below the floor's version code, the document is missing, the field is not an integer, or the read fails; exit 0 and one line otherwise. A floor without a version code (until MO-O21 records it) passes with a line that says so. A tooling row (TESTING.md section 3): its tests carry the task-only tag `trace: M2-78`, and its integration is the deploy job's run on main, checked by the reviewer. Test first in scripts/test_min_version_check.py with a fake HTTP opener (no network), wired into verify.sh and the ci.yml tasks job, each failing before the code: equal and above pass; negative cases: below, missing document, missing field, a string or float value, an HTTP 403 and a timeout each exit 1 and print no response body. scripts/check_rules_deploy.py's expected job and its tests change test-first in the same PR. About 250 changed lines"
 
 [[task]]
 id = "M2-79"
@@ -5700,6 +5733,16 @@ depends_on = ["M1-245"]
 notes = "Owner decision 7861818371 item 2 on #1088 (cases: #1091 refused at 505 by 7860448505, #1095 at 595 by 7861057312, both after clean rounds). Round 1's findings block carries `counted_lines` (the number scripts/pr_size.py prints); scripts/review_block.py check requires it in the primary reviewer's round 1 (second and design reviewers are exempt), refuses a non-whole number, and refuses ready_nits_only above 500 unless the block says big_pr: true (the big-pr label with its record, as approve_facts item 3 allows). REVIEW.md and agents/prompts/reviewer.md say so. Test-first in scripts/test_review_block.py (already in verify.sh and CI). Tooling env, process files"
 
 # slot 1
+
+[[task]]
+id = "MO-O21"
+title = "Record in floor.json the version code of the first Play build that writes compat-1"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-77"]
+notes = "From review round 2 of #1124 (R2-04) and orchestrator #170. Play builds already ship and compat-1 is on main, so the floor's versionCode (firebase/test/compat/floor.json, null until this row) is due: the version code of the first Play build that writes the compat-1 shapes (docs/TESTING.md section 10, V2), recorded through a PR. Once it is set, M2-78 refuses rules deploys while the live minVersionCode in config/app is below it, so set the console value first. Until then M2-78's check passes every deploy with its no-version-code line"
 [[task]]
 id = "M2-101"
 title = "Bug #1051: a second household invite shows invite failed although the invite was written"
