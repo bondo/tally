@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -69,6 +70,20 @@ class OpenListViewModelTest {
     private fun TestScope.shown(model: OpenListViewModel) = states(model).last() as OpenListUiState.Loaded
 
     private fun names(state: OpenListUiState.Loaded) = state.rows.map { it.name }
+
+    // trace: M2-80.3 LIST-01.8
+    @Test
+    fun aListWithANewerSchemaVersionIsShownReadOnlyAndOthersAreNot() =
+        runTest {
+            val newer = ListSchema.KNOWN_VERSION + 1L
+            items.seed(list().copy(schemaVersion = newer), listOf(item("1", "Brød")))
+            val model = viewModel().apply { open("l1") }
+            shown(model).readOnly shouldBe true
+            items.seed(list().copy(schemaVersion = ListSchema.KNOWN_VERSION.toLong()), listOf(item("1", "Brød")))
+            shown(viewModel().apply { open("l1") }).readOnly shouldBe false
+            items.seed(list(), listOf(item("1", "Brød")))
+            shown(viewModel().apply { open("l1") }).readOnly shouldBe false
+        }
 
     @Test
     fun nothingIsShownBeforeAListIsOpened() = runTest { states(viewModel()).last() shouldBe OpenListUiState.Loading }

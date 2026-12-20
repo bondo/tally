@@ -212,6 +212,7 @@
     <string name="lists_no_items">Ingen ting endnu</string>
     <string name="lists_private">Privat</string>
     <string name="lists_shared">Delt</string>
+    <string name="lists_read_only">Skrivebeskyttet</string>
     <string name="lists_shared_by">Delt af %1$s</string>
     <string name="new_list_title">Ny liste</string>
     <string name="new_list_name">Listens navn</string>
@@ -225,6 +226,7 @@
     <string name="new_list_type_fixed">Typen kan ikke ændres senere.</string>
     <string name="new_list_cancel">Annuller</string>
     <string name="new_list_create">Opret</string>
+    <string name="open_list_read_only">Opdater appen for at redigere denne liste</string>
     <string name="open_list_back">Tilbage</string>
     <string name="open_list_have_it">Jeg har den: %1$s</string>
     <string name="open_list_add_item">Tilføj ting</string>

@@ -126,12 +126,12 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare) } },
+                actions = { loaded?.takeIf { !it.readOnly }?.let { ListMenu(it, onRename, onDelete, onShare) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
         floatingActionButton = {
-            if (loaded != null) {
+            if (loaded != null && !loaded.readOnly) {
                 ExtendedFloatingActionButton(onAddItem) {
                     Icon(painterResource(R.drawable.ic_add), null)
                     Spacer(Modifier.width(Spacing.s))
@@ -145,12 +145,13 @@ fun OpenListScreen(
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
+                if (loaded.readOnly) ReadOnlyPrompt()
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                 // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
                 // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
                 Header(loaded, onShowOnlyMissing, Modifier.zIndex(1f))
                 if (loaded.empty) {
-                    EmptyList(loaded.kind, Modifier.weight(1f))
+                    EmptyList(loaded.kind, loaded.readOnly, Modifier.weight(1f))
                 } else if (loaded.rows.isEmpty()) {
                     Message(R.string.open_list_have_all, Modifier.weight(1f))
                 } else {
@@ -159,7 +160,7 @@ fun OpenListScreen(
                         contentPadding = PaddingValues(bottom = Sizes.fab * 2),
                     ) {
                         items(loaded.rows, key = { it.id }) { row ->
-                            ItemRow(row, loaded.kind == ListKind.COLLECTION, onSetHave, onEditItem)
+                            ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
                         }
                     }
                 }
@@ -328,6 +329,7 @@ private fun Dot(
 @Composable
 private fun EmptyList(
     kind: ListKind,
+    readOnly: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // scrolls, with the room under it the rows have, so the text stays reachable at 200 % (M2-75, R2-03)
@@ -354,20 +356,21 @@ private fun EmptyList(
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        val body =
-            if (kind ==
-                ListKind.COLLECTION
-            ) {
-                R.string.open_list_empty_body_collection
-            } else {
-                R.string.open_list_empty_body_plain
-            }
-        Text(
-            stringResource(body),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
+        // A read-only list has no way to add: it keeps the title and the update prompt above says why (R1-01)
+        if (!readOnly) {
+            val body =
+                if (kind == ListKind.COLLECTION) {
+                    R.string.open_list_empty_body_collection
+                } else {
+                    R.string.open_list_empty_body_plain
+                }
+            Text(
+                stringResource(body),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -391,6 +394,7 @@ private fun Message(
 private fun ItemRow(
     item: ListItem,
     showYears: Boolean,
+    editable: Boolean,
     onSetHave: (String, Boolean) -> Unit,
     onEditItem: (String) -> Unit,
 ) {
@@ -399,11 +403,19 @@ private fun ItemRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
-            .clickable(onClickLabel = stringResource(R.string.open_list_edit)) { onEditItem(item.id) }
+            .clickable(
+                enabled = editable,
+                onClickLabel = stringResource(R.string.open_list_edit),
+            ) { onEditItem(item.id) }
             .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(item.have, { onSetHave(item.id, it) }, Modifier.semantics { contentDescription = label })
+        Checkbox(
+            item.have,
+            { onSetHave(item.id, it) },
+            Modifier.semantics { contentDescription = label },
+            enabled = editable,
+        )
         Column(Modifier.weight(1f).padding(vertical = Spacing.s, horizontal = Spacing.s)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             val years = if (showYears) yearsOf(item) else null

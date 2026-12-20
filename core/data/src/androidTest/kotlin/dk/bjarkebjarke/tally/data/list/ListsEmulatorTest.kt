@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -123,6 +124,29 @@ class ListsEmulatorTest {
             assertEquals(before.data, after.data)
             assertEquals(ListRename.Renamed, lists.rename(equal, "Equal 2")) // an equal version keeps its writes
             assertEquals(ListSharing.NoHousehold, lists.share(equal))
+        }
+
+    // trace: M2-80.3 LIST-01.8
+    @Test
+    fun aListReadFromTheEmulatorWithANewerSchemaVersionIsAReadOnlyRowAndAnEqualOneIsNot() =
+        fixture {
+            on.signIn("Ann")
+            val newer = (lists.create(ListKind.PLAIN, "Newer") as ListCreation.Created).id
+            val equal = (lists.create(ListKind.PLAIN, "Equal") as ListCreation.Created).id
+            overview { it.size == 2 }
+            FirebaseEmulator.loadAllowAllRules() // a newer app's write: seed it past the rules
+            try {
+                on.session
+                    .firestore()
+                    .document("lists/$newer")
+                    .update("schemaVersion", ListSchema.KNOWN_VERSION + 1L)
+                    .await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            val seen = overview { list -> list.any { it.id == newer && !it.editable } }
+            val rows = ListRows.of(seen, emptyMap(), "me", emptyMap()).associate { it.id to it.readOnly }
+            assertEquals(mapOf(newer to true, equal to false), rows)
         }
 
     @Test
