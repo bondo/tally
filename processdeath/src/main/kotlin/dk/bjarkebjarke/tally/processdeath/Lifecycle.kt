@@ -4,9 +4,11 @@ import android.util.Log
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
+import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.ReturnStep
 import dk.bjarkebjarke.tally.testing.android.actOnFresh
 import dk.bjarkebjarke.tally.testing.android.returnByFirstStep
+import dk.bjarkebjarke.tally.testing.android.showsHomeScreen
 
 private const val TAG = "M2-102"
 private const val KILL_MS = 10_000L
@@ -72,6 +74,11 @@ fun AppDriver.returnThroughRecents() {
     }
 }
 
+private fun AppDriver.onHomeScreen(): Boolean =
+    showsHomeScreen(
+        device.findObjects(By.pkg(device.currentPackageName)).map { NodeLabel(it.contentDescription, it.text) },
+    )
+
 private fun AppDriver.appCameBack(): Boolean =
     device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)
 
@@ -82,7 +89,8 @@ private fun AppDriver.appCameBack(): Boolean =
 private fun AppDriver.openRecents() {
     repeat(OPEN_RECENTS_TRIES) { attempt ->
         device.pressRecentApps()
-        if (device.wait(Until.hasObject(CARD), CARD_MS)) return
+        // M2-102.1 (#1061): the app's label also shows on Home (icon, predicted app), so a card there is no card.
+        if (device.wait(Until.hasObject(CARD), CARD_MS) && !onHomeScreen()) return
         // Not after the last try: the failure message then shows the Recents screen that lacked the card (R2-01).
         if (attempt < OPEN_RECENTS_TRIES - 1) {
             device.pressHome()
