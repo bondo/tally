@@ -2,8 +2,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 // M2-77 (docs/TESTING.md section 10): the checked-in write-shape sets (compat-N.json, from M2-76) and the supported
 // floor (floor.json): which set is the oldest the rules must still accept, and the version code that first shipped it.
-// The runner that sends each write to the rules is the next row (M2-77.2).
-// A write's fields are read by the runner (M2-77.2), which also checks them; here a shape set is its name and its writes.
+// The write parser and the scenarios are M2-77.2; the runner that sends each write to the rules is M2-77.3.
+// A write's fields are checked by the parser (M2-77.2); here a shape set is its name and its writes.
 export interface ShapeSet {
     shapeSet: string;
     writes: unknown[];

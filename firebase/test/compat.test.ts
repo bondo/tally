@@ -5,7 +5,7 @@ import * as path from "node:path";
 import * as c from "./compat";
 
 // M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10): the supported floor beside the write-shape
-// fixtures, and the refusal to lower it. The runner of the fixtures against the rules is M2-77.2.
+// fixtures, and the refusal to lower it. The runner of the fixtures against the rules is M2-77.3.
 // trace: M2-77
 const DIR = path.join(__dirname, "compat");
 const ALL = c.loadShapeSets(DIR);
