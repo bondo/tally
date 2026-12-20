@@ -35,7 +35,7 @@ you do not remember.
    apply --issue N EDIT` (`--dry-run` first when unsure); by hand only for prose or an edit `apply` cannot express (orchestrator-state.md).
 4. Ready query (§4.3), the only way to pick work (`python3 -I scripts/orch_wake.py` gives the step 3 `validate`, the step 4 `ready` and `review` lists and the §7.6 item 1 inbox as one digest; the `## State comments` section lists the state comments one line each): run it from the tasks ref. The digest's `## Drift` section carries `drift` (an unavailable section is a PROBLEM line, never no drift); run `drift` by hand only for a digest whose Drift section is not available (§4.4 for
    how a status changes).
-5. Collect results, cheapest first (§7.3): the digest's `## PR results` line per open PR first (each WORKER-RESULT session, the highest findings round merged over its finished comments with each verdict as `R:` or `S:` kind, open counts, `ROUND IN PROGRESS`, `HEAD MOVED`, `UNPARSED <id>`; it covers only comments since `Inbox since:`, so a round with only an `S:` or only an `R:` verdict may be half-read); read a PR comment only when that line does not explain the state (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
+5. Collect results, cheapest first (§7.3): the digest's `## PR results` line per open PR first (each WORKER-RESULT session, the highest findings round merged over its finished comments with each verdict as `R:` or `S:` kind, open counts, `ROUND IN PROGRESS`, `HEAD MOVED`, `UNPARSED <id>`; it covers only comments since `Inbox since:`, so a round with only an `S:` or only an `R:` verdict may be half-read), then its `## PR next` line (`scripts/pr_next.py`, M1-263: one `#N NEXT: <step>` per open PR, the reviewer, fix round, ready, record, approver, owner or merge step from the same facts; what it cannot read it makes a full reviewer); read a PR comment only when that line does not explain the state (the full WORKER-RESULT is posted there; 7457791636 item 1), then one session sweep (`agents/prompts/session-sweep.md`, a haiku subagent, one line per session; never raw `get_session` in your own context),
    then `list_events` with `kinds: ["result"]`; targeted `list_events` only when those do not explain a stall, a block or red CI. No whole transcripts.
 6. Stalls and failures (§7.4): diagnose at once, one `send_message` nudge, respawn from `handoff/<branch>.md`. A
    limit failure is not a stall (§7.7.3). After two failed or stalled sessions in a row read both, log an
@@ -44,7 +44,7 @@ you do not remember.
    line, advance `Inbox since:`; the five accident checks (a) to (e), including (b), an `[owner]` issue
    closed by a non-owner, come from API fields; a hit stops work on that PR, asks the owner and gets a
    one-line `decision` comment (§1.1).
-8. Review rounds (§7.2): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
+8. Review rounds (§7.2; the digest's `## PR next` line names the reviewer a head gets: full, recheck, second or escalation): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
    with the whole PR diff; a commit after `reviewed_through` gets one delta review. Round cap, second and
    escalation reviewer: §7.2.2. Token rules: §7.2.3.
 9. Findings and deferrals (§7.2.1): you decide deferral, not the reviewer. Never defer a blocker; a major, a

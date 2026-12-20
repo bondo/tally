@@ -1342,6 +1342,224 @@ class ResultsLineTests(unittest.TestCase):
 
 
 
+# --- M1-263.1: one NEXT line per open PR, from pr_next.py ---
+
+DOCS = {"filename": "docs/PLAN.md", "additions": 3, "deletions": 1}
+
+
+class FakeApi:
+    """The `follow` api: pages(path) -> the files of a PR, get(path) -> a compare; a value that is an Exception is raised."""
+
+    def __init__(self, files=(DOCS,), compare=None):
+        self.files, self.compare = (files if isinstance(files, Exception) else list(files)), compare
+
+    def pages(self, path, key=None):
+        if isinstance(self.files, Exception):
+            raise self.files
+        return self.files
+
+    def get(self, path):
+        if isinstance(self.compare, Exception):
+            raise self.compare
+        return self.compare
+
+
+def compare(files=(DOCS,), merge=False, status="ahead", total=None):
+    commits = [{"parents": [{}, {}] if merge else [{}]}]
+    return {"status": status, "files": list(files), "commits": commits, "total_commits": total or len(commits)}
+
+
+class PrNextSectionTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def next(self, comments=(), pr=None, runs=({"status": "completed", "conclusion": "success"},), api=None, state=STATE, state_comments=(), **files):
+        pages = [[api_comment(i, "bondo", 1, "OWNER", text, created=f"2026-11-23T06:{i:02d}:00Z", issue=12) for i, text in enumerate(comments, start=10)]]
+        write_dir(self.dir, state, **{"inbox-comments.json": json.dumps(pages), "open-prs.json": json.dumps([pr or acc.pr(12, draft=False)]),
+                                      "pr-checks.json": json.dumps({"12": list(runs)} if runs is not None else {}),
+                                      "state-comments.json": json.dumps([list(state_comments)]), **files})
+        follow = {"api": api, "repo": SLUG} if api else None
+        text, _ = orch_wake.digest(self.dir, follow=follow)
+        section = text.split("## PR next\n")[1].split("\n\n")[0]
+        return section.splitlines()
+
+    def one(self, *a, **kw):
+        (line,) = self.next(*a, **kw)
+        self.assertTrue(line.startswith("#12 NEXT: "), line)
+        return line[len("#12 NEXT: "):]
+
+    def clean(self, rnd=1, nits=(), **kw):
+        return findings_text(rnd=rnd, verdict="ready_nits_only", findings=list(nits), **kw)
+
+    def test_a_pr_without_any_comment_is_a_first_full_reviewer(self):
+        self.assertTrue(self.one().startswith("reviewer (full): round 1"))
+
+    def test_the_facts_carry_exactly_the_keys_pr_next_reads(self):
+        import pr_next
+        prs = [acc.pr(12)]
+        _, facts = orch_wake.results_parts(prs[0], [])
+        self.assertLessEqual(set(facts), set(pr_next.KEYS))
+        self.assertEqual(set(orch_wake.pr_facts(prs[0], [], {"ci": []}, STATE, [], None)), set(pr_next.KEYS))
+
+    def test_a_clean_round_at_the_head_with_green_ci_and_docs_only_merges_as_general(self):
+        out = self.one([self.clean()], api=FakeApi())
+        self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait 12 {HEAD12} general")
+
+    def test_a_draft_is_marked_ready(self):
+        self.assertTrue(self.one([self.clean()], pr=acc.pr(12), api=FakeApi()).startswith("mark ready: scripts/mark-ready.sh 12"))
+
+    def test_without_the_follow_api_the_file_list_is_unknown_so_a_full_reviewer(self):
+        self.assertIn("file list is unavailable", self.one([self.clean()]))
+        self.assertTrue(self.one([self.clean()], api=FakeApi(files=ValueError("x"))).startswith("reviewer (full)"))
+
+    def test_ci_red_pending_and_missing(self):
+        done = {"status": "completed", "conclusion": "success"}
+        bad = {"status": "completed", "conclusion": "failure"}
+        wait = {"status": "in_progress", "conclusion": None}
+        self.assertTrue(self.one([self.clean()], runs=[done, bad, wait], api=FakeApi()).startswith("ci-red-check"))
+        self.assertTrue(self.one([self.clean()], runs=[done, wait], api=FakeApi()).startswith("wait: CI is pending"))
+        self.assertIn("CI state unknown", self.one([self.clean()], runs=[], api=FakeApi()))
+        self.assertIn("CI state unknown", self.one([self.clean()], runs=None, api=FakeApi()))
+
+    def test_open_findings_are_a_fix_round_for_the_running_holder_of_the_branch(self):
+        row = {"name": "claude/work", "holder": test_state_body.S2, "pr": 12, "in_review": ["M1-44"], "reviewed_through": None,
+               "unreviewed_since": None, "disposition": "implementing"}
+        text = findings_text(findings=[finding("R1-01", "major")])
+        out = self.one([text], state=test_state_body.changed("branches", [row]), api=FakeApi())
+        self.assertEqual(out, f"fix round (1 finding(s) above nit open): {test_state_body.S2}")
+        self.assertIn("no session holds the branch", self.one([text], api=FakeApi()))  # a branch row without a holder, or no row
+
+    def test_a_deferral_link_in_an_owner_comment_removes_the_finding_from_the_count(self):
+        text = findings_text(findings=[finding("R1-01", "minor")])
+        out = self.one([text, "defer R1-01 -> #52"], api=FakeApi())
+        self.assertTrue(out.startswith("accept:"), out)
+
+    def test_in_progress_unparsed_and_owner_needs_stop_the_automatic_steps(self):
+        self.assertTrue(self.one([findings_text(prefix="ROUND IN PROGRESS\n")]).startswith("wait: a reviewer round"))
+        self.assertIn("unparsed", self.one([findings_text().replace('"round": 1', '"round": "x"')]))
+        self.assertEqual(self.one([result_text(status="blocked", role="implementer", needs="pick one"), self.clean()], api=FakeApi()), "owner: pick one")
+
+    def test_a_round_that_is_not_at_the_head_is_sized_by_the_compare(self):
+        old = self.clean(rng="aaaaaaa..1111111")
+        small = self.one([old], api=FakeApi(compare=compare()))
+        self.assertEqual(small, f"recheck-reviewer (delta of 4 lines, limit 150): reviewed 1111111..{HEAD12[:7]}")
+        for bad in (compare(merge=True), compare(status="diverged"), compare(total=300), {}, ValueError("x")):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.one([old], api=FakeApi(compare=bad)).startswith("reviewer (full)"))
+        self.assertTrue(self.one([old]).startswith("reviewer (full)"))  # offline: no compare
+
+    def test_two_reviewed_heads_in_one_round_are_an_unknown_reviewed_head(self):
+        a, b = self.clean(rng="aaaaaaa..1111111"), self.clean(rng=f"aaaaaaa..{HEAD12[:7]}")
+        self.assertIn("reviewed head is unknown", self.one([a, b], api=FakeApi(compare=compare())))
+
+    def test_an_owner_only_path_needs_the_batch_approval_record_of_that_head(self):
+        tool = {"filename": "scripts/foo.py"}
+        base = self.one([self.clean()], api=FakeApi(files=[tool]), state_comments=[])
+        self.assertTrue(base.startswith("approver:") or base.startswith("low-risk record:"), base)
+        record = api_comment(77, "bondo", 1, "OWNER", f"batch approval: #12@{HEAD12[:7]} (approver session session_x)", issue=15)
+        stranger = api_comment(78, "mallory", 9, "NONE", f"batch approval: #12@{HEAD12[:7]}", issue=15)
+        other = api_comment(79, "bondo", 1, "OWNER", f"batch approval: #13@{HEAD12[:7]}", issue=15)
+        out = self.one([self.clean()], api=FakeApi(files=[tool]), state_comments=[stranger, other, record])
+        self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait --approval 77 12 {HEAD12} owner-batch")
+
+    def test_the_cap_the_escalation_and_its_ruling(self):
+        opened = [finding("R4-01", "major")]
+        capped = findings_text(rnd=4, findings=opened)
+        self.assertTrue(self.one([capped]).startswith("escalation reviewer"))
+        ruling = result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "ruling: fix\nDone.")
+        self.assertTrue(self.one([capped, ruling]).startswith("fix round"))  # the ruling came after round 4: one more round 5
+        again = findings_text(rnd=5, findings=[finding("R5-01", "major")])
+        self.assertTrue(self.one([capped, ruling, again]).startswith("owner:"))
+        garbled = result_text(role="escalation-reviewer", session="session_esc")
+        self.assertTrue(self.one([capped, garbled]).startswith("owner:"))  # a ruling that cannot be read is never a second escalation
+
+    def test_an_author_dispute_with_a_reason_after_the_round_goes_to_a_fresh_reviewer(self):
+        text = findings_text(findings=[finding("R1-01", "major")])
+        out = self.one([text, "disputed R1-01: the guard is intended, see line 40"], api=FakeApi())
+        self.assertIn("disputed by the author", out)
+        for bad in ("disputed R1-01:", "disputed R1-01", "disputed R9-09: reason"):  # no reason, or not an open finding
+            with self.subTest(bad=bad):
+                self.assertTrue(self.one([text, bad], api=FakeApi()).startswith("fix round"))
+        self.assertTrue(self.one(["disputed R1-01: early reason", text], api=FakeApi()).startswith("fix round"))  # before the round: not read
+
+    def test_an_accepted_comment_naming_the_reviewed_head_marks_a_deferred_pr_ready(self):
+        text = findings_text(findings=[finding("R1-01", "minor", "deferred")])
+        self.assertTrue(self.one([text], api=FakeApi()).startswith("accept:"))
+        row = f"2026-11-23,M1-1,12,1,session_rev,aaaaaaa,{HEAD12[:7]},0,0,1,0,0,0,1,ready_deferred"
+        header = "date,batch,pr,round,reviewer_session,base_sha,head_sha"
+        accepted = f"accepted: all findings above nit deferred (#52)\n\n```\n# metrics:round\n{header}\n{row}\n```\n"
+        self.assertEqual(self.one([text, accepted], api=FakeApi()), f"merge: python3 -I scripts/merge_ready.py --wait 12 {HEAD12} general")
+        self.assertTrue(self.one([text, accepted.replace(HEAD12[:7], "2222222")], api=FakeApi()).startswith("accept:"))
+
+    def test_a_round_above_the_cap_with_no_ruling_in_the_window_is_owner_never_a_second_escalation(self):  # R1-01
+        later = findings_text(rnd=5, findings=[finding("R5-01", "major")])
+        self.assertTrue(self.one([later]).startswith("owner:"))
+        self.assertTrue(self.one([findings_text(rnd=4, findings=[finding("R4-01", "major")])]).startswith("escalation reviewer"))  # round 4 still escalates
+
+    def test_the_rulings_the_escalation_reviewer_really_writes_are_read(self):  # R1-02
+        capped = findings_text(rnd=4, findings=[finding("R4-01", "major")])
+        bold = result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "**Decision: `fix`.**")
+        summary = result_text(role="escalation-reviewer", session="session_esc").replace("summary: s", "summary: Escalation ruling: split.")
+        self.assertTrue(self.one([capped, bold]).startswith("fix round"))
+        self.assertTrue(self.one([capped, summary]).startswith("split:"))
+
+    def test_a_dispute_the_escalation_reviewer_ruled_on_is_a_fix_round_not_a_full_reviewer(self):  # R2-01
+        capped = findings_text(rnd=4, findings=[finding("R4-01", "major")])
+        esc = result_text(role="escalation-reviewer", session="session_esc")
+        dispute = "disputed R4-01: the guard is intended"
+        fixed = esc.replace("Done.", "ruling: fix\nR4-01: fix, the guard is wrong")
+        self.assertTrue(self.one([capped, dispute, fixed]).startswith("fix round"))  # (A) the author disputed, then the ruling
+        own_line = esc.replace("Done.", "ruling: owner\n- R4-01 (disputed by the author): fix, the guard is wrong")
+        self.assertTrue(self.one([capped, own_line]).startswith("fix round"))  # (B) the ruling's own words are no author dispute
+        self.assertTrue(self.one([capped, fixed, dispute]).startswith("fix round"))  # (C) the ruling is final: a dispute after it does not reopen it
+        early = findings_text(rnd=2, findings=[finding("R2-01", "major")])  # no ruling: the dispute still goes to a fresh reviewer
+        self.assertIn("disputed by the author", self.one([early, "disputed R2-01: the guard is intended"]))
+
+    def test_the_dispute_lines_implementers_really_write_are_read(self):  # R1-02
+        text = findings_text(findings=[finding("R1-01", "major"), finding("R1-02", "minor")])
+        for line in ("- R1-01 and R1-02 disputed for this PR, not fixed: the guard is intended", "disputed `R1-01`, `R1-02`: see line 40"):
+            with self.subTest(line=line):
+                self.assertIn("disputed by the author (2)", self.one([text, line], api=FakeApi()))
+        one = self.one([text, "R1-01 disputed: the guard is intended"], api=FakeApi())
+        self.assertTrue(one.startswith("fix round"), one)  # one of two open findings: the other is still a fix
+        self.assertTrue(self.one([text, "R1-01 and R1-02 disputed, not fixed"], api=FakeApi()).startswith("fix round"))  # no reason
+
+    def test_the_prompts_name_the_ruling_and_dispute_lines(self):  # R1-02
+        root = Path(__file__).resolve().parent.parent / "agents/prompts"
+        self.assertIn("ruling: fix|split|owner", (root / "escalation-reviewer.md").read_text(encoding="utf-8"))
+        self.assertIn("disputed R2-01: <reason>", (root / "implementer.md").read_text(encoding="utf-8"))
+
+    def test_goldens_intended_need_the_label_and_its_note(self):
+        g = {"verdict": "intended", "files": ["app/src/test/screenshots/a.png"]}
+        out = self.one([self.clean(goldens=g)], api=FakeApi())
+        self.assertTrue(out.startswith("label golden-update on #12"), out)
+
+    def test_every_open_pr_gets_a_line_and_a_broken_one_a_full_reviewer(self):
+        write_dir(self.dir, **{"open-prs.json": json.dumps([acc.pr(12), acc.pr(13)]), "pr-checks.json": json.dumps({"12": [], "13": []})})
+        text, _ = orch_wake.digest(self.dir)
+        section = text.split("## PR next\n")[1].split("\n\n")[0]
+        self.assertEqual([ln[:4] for ln in section.splitlines()], ["#12 ", "#13 "])
+        out = self.one([self.clean()], api=FakeApi(files=[{}]))  # a file entry with no name must not crash the digest
+        self.assertTrue(out.startswith("reviewer (full)"), out)
+
+    def test_unusable_inputs_print_not_read_never_an_empty_section(self):
+        for name in ("open-prs.json", "inbox-comments.json", "pr-checks.json", "state-comments.json"):
+            with self.subTest(name=name):
+                write_dir(self.dir, **{name: "not json"})
+                text, code = orch_wake.digest(self.dir)
+                self.assertIn("## PR next\nnot read (an input is unusable, see the problems above)", text)
+                self.assertEqual(code, 1)
+
+    def test_the_card_names_the_section_in_the_results_and_review_steps(self):
+        card = (Path(__file__).resolve().parent.parent / "agents/prompts/orchestrator-card.md").read_text(encoding="utf-8")
+        steps = re.split(r"(?m)^(?=\d+\. )", card)
+        for number in ("5", "8"):
+            step = next(s for s in steps if s.startswith(f"{number}. "))
+            self.assertIn("## PR next", step)
+
+
 class LockVerdictTests(unittest.TestCase):
     """M1-235: `--me SESSION` prints the 5.3 lock verdict and the 1.1 check-in cadence from the state comments it already fetches."""
 
