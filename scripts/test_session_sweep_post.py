@@ -36,9 +36,9 @@ def reply(sid, bucket="completed"):
 class Fake:
     """Stands in for every subprocess: a script is recognised by its file name, gh by its first word."""
 
-    def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False):
+    def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False, state_fail=None):
         self.calls, self.comment_id, self.row_fail, self.round_fail = [], comment_id, row_fail or {}, round_fail or {}
-        self.notes, self.gh_fail = notes or {}, gh_fail
+        self.notes, self.gh_fail, self.state_fail = notes or {}, gh_fail, state_fail or {}
 
     def __call__(self, argv):
         self.calls.append(argv)
@@ -48,6 +48,11 @@ class Fake:
             self.body = Path(argv[argv.index("-F") + 1].removeprefix("body=@")).read_text(encoding="utf-8")
             return 0, json.dumps({"id": self.comment_id}), ""
         script = Path(argv[2]).name
+        if script == "state_body.py":
+            sid = argv[argv.index("--session") + 1]
+            if sid in self.state_fail:
+                return 1, "", self.state_fail[sid]
+            return 0, f"{sid}: row dropped\n", ""
         if script == "agent_metrics.py":
             sid = Path(argv[4]).stem
             if sid in self.row_fail:
@@ -219,6 +224,89 @@ class PostTests(Case):
                                    missing=("session_real",))
         self.assertEqual((code, err), (0, ""))
         self.assertIn("2026-12-19,M1-1,,,implementer,session_real,claude-sonnet-5-5,medium,,done,1.5,10,20,0,0", fake.body)
+
+
+class PostedFileTests(Case):
+    def test_post_saves_the_comment_id_issue_repo_ids_and_notes_for_the_state_step(self):
+        self.post(sess("session_a"), sess("session_b"), sess("session_w"), working=("session_w",),
+                  run=Fake(comment_id=77, notes={"session_a": "served by opus"}))
+        saved = json.loads((self.dir / "posted.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved, {"comment": 77, "issue": 15, "repo": REPO, "ids": ["session_a", "session_b"],
+                                 "notes": {"session_a": ["served by opus"], "session_b": []}})
+
+    def test_no_posted_file_when_nothing_was_posted(self):
+        self.post(sess("session_w"), working=("session_w",))
+        self.assertFalse((self.dir / "posted.json").exists())
+        self.post(sess("session_a"), run=Fake(gh_fail=True))
+        self.assertFalse((self.dir / "posted.json").exists())
+
+
+class StateTests(Case):
+    def posted(self, ids=("session_a", "session_b"), notes=None):
+        self.put("posted.json", {"comment": 900, "issue": 15, "repo": REPO, "ids": list(ids), "notes": notes or {}})
+
+    def state(self, *archived, run=None, dir_flag=True):
+        self.fake = run or Fake()
+        argv = ["state", *(["--dir", str(self.dir)] if dir_flag else []), "--archived", *archived]
+        return self.go(argv, self.fake)
+
+    def state_calls(self):
+        return [c for c in self.fake.calls if Path(c[2]).name == "state_body.py"]
+
+    def test_each_archived_id_runs_state_body_archived_with_the_posted_comment_issue_and_repo(self):
+        self.posted()
+        code, out, err = self.state("session_a", "session_b")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.splitlines(), ["session_a | row posted | archived", "session_b | row posted | archived"])
+        self.assertEqual([c[3:] for c in self.state_calls()],
+                         [["archived", "--session", sid, "--sweep-comment", "900", "--issue", "15", "--repo", REPO] for sid in ("session_a", "session_b")])
+
+    def test_a_posted_id_archive_session_failed_on_is_reported_and_gets_no_state_edit(self):
+        self.posted()
+        code, out, _ = self.state("session_a")
+        self.assertEqual((code, out), (0, "session_a | row posted | archived\nsession_b | row posted | not archived\n"))
+        self.assertEqual([c[5] for c in self.state_calls()], ["session_a"])
+
+    def test_an_id_with_no_posted_row_is_refused_before_any_edit(self):
+        self.posted(ids=("session_a",))
+        code, out, err = self.state("session_a", "session_x")
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
+        self.assertIn("session_x", err)
+        self.assertIn("no posted row", err)
+
+    def test_a_state_body_refusal_is_shown_on_its_line_and_the_exit_is_1_but_the_others_still_run(self):
+        self.posted()
+        code, out, _ = self.state("session_a", "session_b", run=Fake(state_fail={"session_a": "error: t1 still fires into session_a\nrun `trigger drop` first"}))
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), ["session_a | row posted | refused: error: t1 still fires into session_a / run `trigger drop` first",
+                                            "session_b | row posted | archived"])
+
+    def test_model_notes_of_every_posted_id_follow_the_lines(self):
+        self.posted(notes={"session_a": ["served by opus"], "session_b": ["served by haiku"]})
+        _, out, _ = self.state("session_a")
+        self.assertEqual(out.splitlines(), ["session_a | row posted | archived", "session_b | row posted | not archived",
+                                            "session_a | model note: served by opus", "session_b | model note: served by haiku"])
+
+    def test_bad_usage_and_a_bad_posted_file_are_messages_with_no_command_run(self):
+        for argv in (["state"], ["state", "--dir", str(self.dir)], ["state", "--archived", "session_a"], ["state", "--dir", str(self.dir), "--archived"]):
+            code, out, err = self.go(argv)
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn("usage: state --dir DIR --archived ID...", err)
+        code, out, err = self.state("session_a")  # no posted.json at all
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
+        self.assertIn("posted.json", err)
+        self.put("posted.json", None, raw="{not json")
+        self.assertEqual(self.state("session_a")[0], 1)
+        self.put("posted.json", {"comment": "x", "issue": 15, "repo": REPO, "ids": ["session_a"]})
+        code, _, err = self.state("session_a")
+        self.assertEqual((code, self.fake.calls), (1, []))
+        self.assertIn("posted.json", err)
+
+    def test_a_bad_id_is_refused_before_any_edit(self):
+        self.posted(ids=("../etc/x",))
+        code, out, err = self.state("../etc/x")
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
+        self.assertIn("../etc/x", err)
 
 
 if __name__ == "__main__":
