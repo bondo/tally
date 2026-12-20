@@ -119,4 +119,12 @@ class ReregisteredUntilFirstTest {
             registrations.get() shouldBe 1
         }
     }
+
+    @Test
+    fun `only the refusal document closes with is retried`() {
+        // FirebaseFirestoreException.Code cannot load in a JVM test, so the message is what the predicate pins.
+        notListening(IllegalStateException(NOT_LISTENING)) shouldBe true
+        notListening(IllegalStateException("denied")) shouldBe false
+        notListening(IllegalStateException()) shouldBe false
+    }
 }

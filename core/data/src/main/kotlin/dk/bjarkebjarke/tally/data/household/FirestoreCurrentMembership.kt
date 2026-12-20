@@ -80,10 +80,10 @@ private fun signedInUids(auth: FirebaseAuth): Flow<String?> =
         awaitClose { auth.removeAuthStateListener(listener) }
     }.conflate()
 
-private const val NOT_LISTENING = "not listening"
+internal const val NOT_LISTENING = "not listening"
 
 /** [document]'s close for a registration the terminated instance refused (R1-01). */
-private fun notListening(failure: Throwable) = failure is FirebaseFirestoreException && failure.message == NOT_LISTENING
+internal fun notListening(failure: Throwable) = failure.message == NOT_LISTENING
 
 /** The doc's latest snapshot; a registration on the instance a sign-out terminated ends the flow with an error. */
 private fun document(
