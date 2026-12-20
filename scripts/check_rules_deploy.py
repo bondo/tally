@@ -37,7 +37,9 @@ Run: python3 -I scripts/check_rules_deploy.py  (exit 1 and one line per problem)
 import hashlib
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -90,13 +92,13 @@ STEP_KEYS = {"name", "id", "uses", "with", "run", "working-directory", "env"}
 COMMANDS = ("python3 -I scripts/test_rules_readback.py", "python3 -I scripts/test_rules_deploy.py", "python3 -I scripts/check_rules_deploy.py")
 
 
-def _kind(s):
+def _kind(s: dict[str, Any]) -> Any:
     uses = s.get("uses") or ""
     prefix = next((k for k in WITH if uses.startswith(k)), None)
     return prefix if prefix and re.fullmatch(r"[0-9a-f]{40}", uses[len(prefix) :]) else uses or s.get("run")
 
 
-def job_problems(name, job):
+def job_problems(name: str, job: Any) -> list[str]:
     where = f"rules-deploy.yml job {name}"
     if not isinstance(job, dict):
         return [f"{where}: not a mapping"]
@@ -115,8 +117,8 @@ def job_problems(name, job):
         out.append(f"{where}: environment must be firebase-prod (owner approval per run), not {job.get('environment')!r}")
     if name == "deploy" and job.get("needs") not in ("test", ["test"]):
         out.append(f"{where}: needs must be test (the rules tests pass first)")
-    steps = job.get("steps") if isinstance(job.get("steps"), list) else []
-    steps = [s if isinstance(s, dict) else {} for s in steps]
+    raw_steps = job.get("steps")
+    steps = [s if isinstance(s, dict) else {} for s in (raw_steps if isinstance(raw_steps, list) else [])]
     kinds = [_kind(s) for s in steps]
     if kinds != STEPS[name]:
         out.append(f"{where}: steps must be exactly {STEPS[name]} (pinned uses, exact run lines), not {kinds}")
@@ -136,10 +138,10 @@ def job_problems(name, job):
     return out
 
 
-def workflow_problems(w, text):
+def workflow_problems(w: Any, text: str) -> list[str]:
     if not isinstance(w, dict):
         return ["rules-deploy.yml: not a mapping"]
-    out = []
+    out: list[str] = []
     extra = set(w) - {"name", True, "permissions", "concurrency", "jobs"}
     if extra:
         out.append(f"rules-deploy.yml: top-level keys {sorted(map(str, extra))} are not allowed")
@@ -149,7 +151,8 @@ def workflow_problems(w, text):
         out.append("rules-deploy.yml: workflow-level permissions must be {}")
     if w.get("concurrency") != CONCURRENCY:
         out.append(f"rules-deploy.yml: concurrency must be {CONCURRENCY} (deploys queue, never overlap or cancel)")
-    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    raw_jobs = w.get("jobs")
+    jobs = raw_jobs if isinstance(raw_jobs, dict) else {}
     if set(jobs) != set(STEPS):
         out.append(f"rules-deploy.yml: jobs must be exactly {sorted(STEPS)}, not {sorted(jobs)}")
     for name in STEPS:
@@ -159,18 +162,18 @@ def workflow_problems(w, text):
     return out
 
 
-def _runs(text, command):
+def _runs(text: str, command: str) -> bool:
     return any(re.fullmatch(rf"step\s+[\w-]+\s+{re.escape(command)}", ln.strip()) for ln in text.splitlines())
 
 
-def wiring_problems(verify, ci):
+def wiring_problems(verify: str, ci: str) -> list[str]:
     tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
     runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
     out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
     return out + [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]
 
 
-def problems(root=ROOT):
+def problems(root: Path = ROOT) -> list[str]:
     try:
         text = (root / WORKFLOW).read_text()
         out = workflow_problems(yaml.safe_load(text), text)
@@ -188,14 +191,14 @@ def problems(root=ROOT):
     return out
 
 
-def _grants_id_token(permissions):
+def _grants_id_token(permissions: Any) -> bool:
     return permissions == "write-all" or isinstance(permissions, dict) and "id-token" in permissions
 
 
 DEPLOY_RE = r"\bfirebase(-tools)?\b[^\n]*\bdeploy\b"
 
 
-def _strings(node):
+def _strings(node: Any) -> Iterator[str]:
     """Every string key and value of a parsed workflow."""
     if isinstance(node, str):
         yield node
@@ -208,14 +211,14 @@ def _strings(node):
             yield from _strings(v)
 
 
-def _only_deploys_pages(job):
+def _only_deploys_pages(job: Any) -> bool:
     """M1-171: the id-token job runs one step, actions/deploy-pages pinned to a sha, and nothing else that could read the token."""
     steps = job.get("steps") if isinstance(job, dict) and set(job) <= PAGES_JOB_KEYS and job.get("runs-on") == "ubuntu-latest" else None
     one = steps[0] if isinstance(steps, list) and len(steps) == 1 and isinstance(steps[0], dict) else {}
     return set(one) <= {"id", "name", "uses"} and bool(re.fullmatch(r"actions/deploy-pages@[0-9a-f]{40}", str(one.get("uses"))))
 
 
-def play_script_problem(data):
+def play_script_problem(data: bytes | None) -> str | None:
     """R1-01/S1-01 on #626: why PLAY_SCRIPT (bytes, None when missing) may not run with PLAY_JOB's id-token, or None."""
     if data is None:
         return f"{PLAY_SCRIPT} is missing"
@@ -228,7 +231,7 @@ def play_script_problem(data):
     return None
 
 
-def play_problem(text, script=None):
+def play_problem(text: str, script: bytes | None = None) -> str | None:
     """M6-03: other_problem for play-internal.yml without its job PLAY_JOB, which must be check_play_internal's frozen one and run the
     pinned PLAY_SCRIPT (bytes, None when missing)."""
     try:
@@ -236,7 +239,8 @@ def play_problem(text, script=None):
     except yaml.YAMLError:
         return "unreadable"
     w = w if isinstance(w, dict) else {}
-    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    raw_jobs = w.get("jobs")
+    jobs = raw_jobs if isinstance(raw_jobs, dict) else {}
     if check_play_internal.normalize(jobs.get(PLAY_JOB)) != check_play_internal.JOBS[PLAY_JOB]:
         return f"job {PLAY_JOB} may hold id-token and use the auth action only while it equals check_play_internal.JOBS[{PLAY_JOB!r}]"
     if set(w) - {"name", True, "permissions", "concurrency", "jobs"}:
@@ -246,7 +250,7 @@ def play_problem(text, script=None):
     return other_problem(yaml.safe_dump(dict(w, jobs={n: j for n, j in jobs.items() if n != PLAY_JOB})))
 
 
-def other_problem(text, id_token_job=None):
+def other_problem(text: str, id_token_job: str | None = None) -> str | None:
     """Why another workflow could deploy or get an OIDC token (R1-01), or None. With `id_token_job` (pages.yml, M1-171) the plain word
     `id-token` is fine and so is an id-token permission on that one job; everything else stays a problem."""
     words = DEPLOY_RE + r"|write-all|ACTIONS_ID_TOKEN_REQUEST|google-github-actions/auth" + ("" if id_token_job else r"|id-token")
@@ -260,7 +264,8 @@ def other_problem(text, id_token_job=None):
     if any(re.search(DEPLOY_RE, v.replace("\\\n", " ")) for v in _strings(w)):
         return "runs firebase deploy (on lines YAML or the shell joins)"
     w = w if isinstance(w, dict) else {}
-    jobs = w.get("jobs") if isinstance(w.get("jobs"), dict) else {}
+    raw_jobs = w.get("jobs")
+    jobs = raw_jobs if isinstance(raw_jobs, dict) else {}
     # id_token_job may hold an id-token key, never write-all
     scopes = [w.get("permissions")] + [
         j.get("permissions") for n, j in jobs.items() if isinstance(j, dict) and not (n == id_token_job and isinstance(j.get("permissions"), dict))

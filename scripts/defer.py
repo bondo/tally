@@ -9,7 +9,8 @@ while a major was open (#781 R1-06). This applies the mechanical part and leaves
 * sets area:* (security-rules, sync-merge, release only) and owner-ok (a major, a protected area, or a task with risk = "high");
 * fills .github/ISSUE_TEMPLATE/follow-up.md, creates the issue with all labels in one call, re-reads it, and when a label is missing closes it
   and refuses (the finding stays open: fix it now, or ask the owner);
-* prints the decision comment line and, when nothing above nit is left open and no commit follows the last reviewed range, the accepted: line.
+* prints the decision comment (a `decision: deferrals of #N` header line, which findings.pr_scoped reads to count the lines below it for PR N
+  only, #917, then the defer line) and, when nothing above nit is left open and no commit follows the last reviewed range, the accepted: line.
 
 Usage:
   python3 -I scripts/defer.py (--pr N | --offline DIR) --finding ID --target Mx --decider SESSION \\
@@ -249,7 +250,11 @@ def _run(a, dest, slug, run):
     body = issue_body(rec, number, task, [findings.one_line(t) for _, t in reasons], findings.one_line(a.suggested_fix), a.target, owner_ok, a.decider)
     title = f"Follow-up from PR #{number}: {findings.one_line(rec.get('title', a.finding))}"
     issue = "?" if a.dry_run else file_issue(run, slug, title, body, labels)
-    out = [f"decision: defer {a.finding} -> #{issue}, owner-ok label: {'yes' if owner_ok else 'no'}", accepted_line(history, links, a.finding, pr, issue)]
+    out = [
+        f"decision: deferrals of #{number}",  # the header findings.pr_scoped reads: the line below counts for this PR only (#917, R1-03 of #1103)
+        f"decision: defer {a.finding} -> #{issue}, owner-ok label: {'yes' if owner_ok else 'no'}",
+        accepted_line(history, links, a.finding, pr, issue),
+    ]
     if a.dry_run:
         out = ["dry run: nothing was filed", f"title: {title}", f"labels: {', '.join(labels)}", body, *out]
     sys.stdout.write("\n".join(out) + "\n")

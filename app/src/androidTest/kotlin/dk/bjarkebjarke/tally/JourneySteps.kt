@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -163,9 +164,7 @@ class JourneySteps(
         if (releaseYear != null) type(R.string.item_sheet_release_year, releaseYear.toString())
         compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
         // The item on the list, not the sheet's own field, which holds the typed name until the add is answered.
-        compose.waitUntil(TIMEOUT_MS) {
-            compose.onAllNodes(hasText(name) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitUntil(TIMEOUT_MS) { anyNode(hasText(name) and !hasSetTextAction()) }
         compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
         try {
             compose.waitUntil(TIMEOUT_MS) { !has(R.string.item_sheet_done) }
@@ -190,9 +189,7 @@ class JourneySteps(
         haveBox(name).assertIsOff().performClick()
         // The checked state comes back through the Firestore listener, which Compose does not idle for (R1-01).
         val label = context.getString(R.string.open_list_have_it, name)
-        compose.waitUntil(TIMEOUT_MS) {
-            compose.onAllNodes(hasContentDescription(label) and isOn()).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitUntil(TIMEOUT_MS) { anyNode(hasContentDescription(label) and isOn()) }
         haveBox(name).assertIsOn()
     }
 
@@ -220,7 +217,7 @@ class JourneySteps(
 
     fun awaitName(name: String) = compose.waitUntil(TIMEOUT_MS) { hasExactText(name) }
 
-    fun hasExactText(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun hasExactText(text: String) = anyNode(hasText(text))
 
     /** The I have it box of an item on the open list. */
     fun haveBox(name: String): SemanticsNodeInteraction =
@@ -239,9 +236,22 @@ class JourneySteps(
 
     fun text(res: Int): SemanticsNodeInteraction = compose.onNodeWithText(context.getString(res))
 
-    fun has(res: Int) = compose.onAllNodes(hasText(context.getString(res))).fetchSemanticsNodes().isNotEmpty()
+    fun has(res: Int) = anyNode(hasText(context.getString(res)))
 
-    fun hasTag(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    fun hasTag(tag: String) = anyNode(hasTestTag(tag))
+
+    /**
+     * M2-106 (#1135): a poll that finds no Compose hierarchy (the window is not attached yet or gone, as when
+     * an invite link restarts MainActivity) is "not there yet"; thrown inside
+     * `waitUntil` it would end the wait at once.
+     */
+    fun anyNode(matcher: SemanticsMatcher): Boolean =
+        try {
+            compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains(NO_HIERARCHY) != true) throw e
+            false
+        }
 
     fun type(
         label: Int,
@@ -262,6 +272,7 @@ class JourneySteps(
 
     companion object {
         const val TIMEOUT_MS = 20_000L
+        private const val NO_HIERARCHY = "No compose hierarchies found"
         private const val PRINT_DEPTH = 40
         const val VERIFY_EMAIL = "VERIFY_EMAIL"
         private val LINK = Regex("https://\\S+")

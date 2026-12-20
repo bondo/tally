@@ -1,0 +1,129 @@
+"""Tests for scripts/check_startup_workflow.py, the freeze of .github/workflows/startup.yml (M2-44, #713).
+
+Run: python3 -I scripts/test_check_startup_workflow.py
+
+The check runs on the real files first, then on copies with one defect each, which must each be reported (and nothing else is left
+unreported: the parsed job is compared whole, so a defect no targeted message covers still fails).
+"""
+
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_startup_workflow as c  # noqa: E402  # justified: must follow the sys.path insert above
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ".github/workflows/startup.yml"
+CI = ".github/workflows/ci.yml"
+VERIFY = "scripts/verify.sh"
+FILES = (WORKFLOW, CI, VERIFY)
+JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job in check_startup_workflow.py"
+
+
+class Freeze(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for name in FILES:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, self.root / name)
+
+    def mutated(self, name, old, new, count=1):
+        path = self.root / name
+        text = path.read_text()
+        self.assertIn(old, text, f"{name} no longer contains {old!r}: update the test")
+        path.write_text(text.replace(old, new, count))
+        return c.problems(self.root)
+
+    def assertReported(self, got, fragment):
+        self.assertTrue(any(fragment in p for p in got), f"no problem mentions {fragment!r}: {got}")
+
+
+    def test_the_repository_workflow_is_the_frozen_one(self):
+        self.assertEqual(c.problems(ROOT), [])
+
+    def test_a_missing_workflow_is_reported(self):
+        (self.root / WORKFLOW).unlink()
+        self.assertEqual(c.problems(self.root), ["startup.yml is missing"])
+
+    def test_a_second_job_is_refused(self):
+        text = (self.root / WORKFLOW).read_text()
+        (self.root / WORKFLOW).write_text(text + "  other:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n")
+        self.assertReported(c.problems(self.root), "exactly one job")
+
+    def test_cancelling_concurrency_must_not_be_at_the_workflow_level(self):
+        # R1-01, R2-02: the job keeps its own concurrency, only a workflow-level one is added, and that alone must be refused
+        top = "concurrency:\n  group: startup-${{ github.ref }}\n  cancel-in-progress: true\n\nenv:\n  GRADLE_OPTS"
+        self.assertReported(self.mutated(WORKFLOW, "env:\n  GRADLE_OPTS", top), "top-level")
+
+    def test_the_base_apk_must_be_built_on_the_proxy_ports_too(self):
+        text = (self.root / WORKFLOW).read_text()
+        flag = "-Ptally.benchmark.firestorePort=18080"
+        first = text.index(flag) + len(flag)
+        (self.root / WORKFLOW).write_text(text[:first] + text[first:].replace(flag, "", 1))
+        self.assertReported(c.problems(self.root), "proxy ports")
+
+    def test_each_defect_is_reported(self):
+        env = "env:\n  GRADLE_OPTS"
+        job_concurrency = "    concurrency:\n      group: startup-${{ github.ref }}\n      cancel-in-progress: true\n"
+        pinned = "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
+        label = "contains(github.event.pull_request.labels.*.name, 'measure:startup') && "
+        unrelated = " && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup')"
+        permissions = "permissions:\n  contents: read\n"
+        event = "          EVENT_NAME: ${{ github.event_name }}\n"
+        figures = "      - name: startup figures\n        if: always()\n"
+        run_check = "        run: python3 -I scripts/check_startup_workflow.py\n"
+        run_tests = "        run: python3 -I scripts/test_check_startup_workflow.py\n"
+        steps = "python3 -I scripts/check_startup_workflow.py"
+        cases = [  # (file, old, new, a fragment of the problem it must produce, replacements)
+            # triggers: dispatch, push to main on app/ core/ gradle/, a pull request with the label; nothing else
+            (WORKFLOW, "  pull_request:\n", "  pull_request_target:\n", "triggers", 1),
+            (WORKFLOW, '["app/**", "core/**", "gradle/**"]', '["app/**", "core/**"]', "triggers", 1),
+            (WORKFLOW, label, "", "the label measure:startup", 1),
+            (WORKFLOW, unrelated, "", "the label measure:startup", 1),
+            # permissions and secrets
+            (WORKFLOW, permissions, permissions + "  pull-requests: write\n", "permissions", 1),
+            (WORKFLOW, permissions + "\n", "", "permissions", 1),
+            (WORKFLOW, "    timeout-minutes: 60\n", "    timeout-minutes: 60\n    permissions:\n      contents: write\n", "permissions", 1),
+            (WORKFLOW, event, "          EVENT_NAME: ${{ secrets.SOMETHING }}\n", "secret", 1),
+            (WORKFLOW, event, "          GH_TOKEN: ${{ github.token }}\n", "secret", 1),
+            # workflow-level keys and the job's concurrency (R1-01, R1-02)
+            (WORKFLOW, job_concurrency, "", "concurrency", 1),
+            (WORKFLOW, "      group: startup-${{ github.ref }}\n", "      group: startup\n", "concurrency", 1),
+            (WORKFLOW, env, "env:\n  T: ${{ github['token'] }}\n  GRADLE_OPTS", "top-level", 1),
+            (WORKFLOW, "daemon=false", "daemon=true", "top-level", 1),
+            (WORKFLOW, env, "defaults:\n  run:\n    shell: bash -c 'true' {0}\n\n" + env, "top-level", 1),
+            # the emulator (S2): the ui job's runner action, image and wrapper
+            (WORKFLOW, "api-level: 34", "api-level: 35", "api-level, arch and target", 1),
+            (WORKFLOW, "target: google_apis", "target: default", "api-level, arch and target", 1),
+            (WORKFLOW, pinned, "reactivecircus/android-emulator-runner@v2", "reactivecircus/android-emulator-runner", 1),
+            (WORKFLOW, "--only auth,firestore --project", "--only auth --project", "firebase emulators:exec --only auth,firestore --project demo-tally", 1),
+            # the script: the proxy ports (M2-43.5), netem through sudo (M2-43.2), the three sets
+            (WORKFLOW, "-Ptally.benchmark.authPort=19099", "-Ptally.benchmark.authPort=9099", "proxy ports", 1),
+            (WORKFLOW, "--proxy-firestore-port 18080", "--proxy-firestore-port 18081", "proxy ports", 1),
+            (WORKFLOW, "19099", "9099", "proxy ports", -1),  # the suite's own port, consistently
+            (WORKFLOW, " --tc 'sudo -n tc'", "", "--tc 'sudo -n tc'", 1),
+            (WORKFLOW, "--sets P,O,P-RTT", "--sets P,O", "--sets P,O,P-RTT", 1),
+            # the figures (S5): startup-figures, 30 days, also after a failed run
+            (WORKFLOW, "retention-days: 30", "retention-days: 90", "startup-figures", 1),
+            (WORKFLOW, figures, "      - name: startup figures\n", "startup-figures", 1),
+            # any other step fails the whole-job compare
+            (WORKFLOW, "      - name: enable KVM\n", "      - run: echo extra\n      - name: enable KVM\n", JOB_PROBLEM, 1),
+            # wiring: verify.sh and ci.yml's tasks job run the check and its tests
+            (VERIFY, f"step startup-workflow {steps}\n", "", f"verify.sh has no active step: step startup-workflow {steps}", 1),
+            (VERIFY, "step startup-workflow-tests python3", "step startup-workflow-tests echo", "verify.sh has no active step: step startup-workflow-tests", 1),
+            (CI, run_check, "        run: echo skipped\n", f"ci.yml tasks job has no step running: {steps}", 1),
+            (CI, run_tests, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_check_startup_workflow.py", 1),
+        ]
+        for name, old, new, fragment, count in cases:
+            with self.subTest(fragment=fragment, old=old[:40]):
+                self.setUp()
+                self.assertReported(self.mutated(name, old, new, count), fragment)
+
+
+if __name__ == "__main__":
+    unittest.main()

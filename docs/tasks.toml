@@ -3893,12 +3893,24 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12). Normal env. :a
 id = "M2-59"
 title = "Device coverage 5: a JVM check that every screen of the app is opened by at least one emulator test"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-36", "M2-51", "M2-52", "M2-55", "M2-56", "M2-57", "M2-58", "M2-64", "M2-65"]
 notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12), so the coverage stays true for screens added later. Normal env. A coverage list in :app androidTest (screen, its root test tag, the test that opens it) and a JVM test in app/src/test that reads it and the app's sources: every screen and dialog root (each *Screen and *Dialog composable reached from TallyApp's navigation, by its root test tag) has an entry, and each entry's test method exists in app/src/androidTest or the process-death module (M2-64). Test first with negative cases: a screen with no entry, an entry naming a missing test, and an entry for a tag no screen uses each fail. About 150 changed lines"
+
+
+[[task]]
+id = "M2-59.1"
+title = "Device coverage 6: the name step and the private dialog roots of the screen coverage list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-59"]
+notes = "Split from M2-59 (PR #1118, round 3 findings R1-01 and R1-02; the PR was over 500 counted lines). Two parts, test first. (1) NameStepTest in :app androidTest reaches the name step every time: an Auth emulator account made by the app's own Firebase client (no saved name), its verification link opened, then the name step, Continue, Lists; with tryPerformAccessibilityChecks. ScreenCoverage.kt then maps NameStepScreen to it, replacing the JourneyTest mapping, which only reaches the step if the app asks for a name. (2) ScreenCoverageCheck counts private *Dialog composables as roots too (TransferFirstDialog, ErrorDialog, PasswordDialog, SignOutQuestionDialog, the private ConfirmDialog); each gets an entry with an emulator test or a ScreenNotCovered(screen, reason) in ScreenCoverage.kt that the check verifies (the screen exists, it is not also listed, the reason has at least three words), with negative cases: an unlisted private dialog, an exclusion for no screen, both excluded and listed, a short reason. Roots that share a name in two files (the private ConfirmDialog of DeleteAccountDialogs.kt and the listed one of HouseholdManage.kt) are told apart: key entries and exclusions by file and name, or fail on a shared name and rename the private one (for example DeleteAccountConfirmDialog); negative case: two same-named roots in different files with one entry fail. AccountFlowTest#cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn opens the private ConfirmDialog and, for a password account, PasswordDialog: both get entries naming it (PasswordDialog with a root tag of its own), not exclusions. Flows for the excluded dialogs (an owner with other members; a failed delete check; a sign-out with unsynced writes) are further rows if wanted. About 200 changed lines"
 
 [[task]]
 id = "M2-60"
@@ -4347,7 +4359,7 @@ notes = "Owner decision 7577984652 items 1 and 2 (docs/TESTING.md section 10, st
 id = "M2-79"
 title = "Queued offline writes rejected after a rules change: an emulator test and what the user sees"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4369,7 +4381,7 @@ notes = "Split from M2-79 before review (section 7.1; orchestrator #159). area:s
 id = "M2-79.2"
 title = "App: the open list tells of dropped changes in one plural message and the update gate reads config/app again (part 2 of M2-79)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4402,7 +4414,7 @@ notes = "Split from M2-80 by the 500-line rule. ListRename, ListSharing and List
 id = "M2-80.2"
 title = "Read-only lists, step 3: item write refusals (add, edit, remove, check, undo)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4521,8 +4533,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-49.2", "M2-49.3", "M2-49.4.1", "M2-49.4.2"]
+notes = "Split from M2-49 (size), then split again (572 counted lines in one PR, review round 1 of #1126): closes when M2-49.4.1 and M2-49.4.2 are both done. View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+
+[[task]]
+id = "M2-49.4.1"
+title = "TOTP enrol view model (wireframes 29 and 30)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-49.2", "M2-49.3"]
-notes = "Split from M2-49 (size). View models for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5), and the enrollment refusal as a clear error state. About 300 counted lines"
+notes = "Split from M2-49.4 (size). TotpEnrolViewModel for the warning and enrol steps (on only after a correct code, AUTH-09.1, AUTH-09.2; the warning never mentions an administrator, OQ-28), not offered for a Google account (AUTH-09.5), the enrollment refusal as a clear error state; TotpModule. Component tests over the fake; an Auth-emulator test of the paths it relies on. About 360 counted lines"
+
+[[task]]
+id = "M2-49.4.2"
+title = "TOTP turn-off view model (wireframe 29)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.4.1"]
+notes = "Split from M2-49.4 (size). TotpTurnOffViewModel: the turn-off after a recent sign-in with a code (AUTH-09.4), not offered for a Google account (AUTH-09.5). Start from 877a02e on m2/totp-viewmodels-49-4 (TotpTurnOffViewModel.kt and its test), add busy-state tests (a second tap asks nothing; the fake suspends on a CompletableDeferred) and an Auth-emulator test tagged M2-49.4.2. About 210 counted lines"
 
 [[task]]
 id = "M2-49.5"
@@ -4892,12 +4926,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1"
 title = "mypy --strict, step 2g: the next six modules, one per-module section each (issue 40; about 204 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (handover_check 32, build_site 33, check_screenshots 34, release_launch 34, test_gh_pages 35, check_rules_deploy 36); as long as the change stays about 400 lines or less add more. play_upload (27) was skipped in step 2f because M6-05.1.1.3 reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1.1"
+title = "mypy --strict, step 2h: the next six modules, one per-module section each (issue 40; about 224 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (pr_next 34, test_design_tokens 36, session_sweep 37, hooks/test_guard_hardening5 38, ci_scope 39, check_nix_shell 40); as long as the change stays about 400 lines or less add more. play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -6093,7 +6138,7 @@ notes = "#937 M4, m5, proposal 4 (owner decision 7724857399): the page loop of O
 id = "M1-253.1"
 title = "M1-FU batch: orchestration script paging and approval facts (#858, #917, #948, #949)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6444,6 +6489,17 @@ notes = "Issue #1101: run 50444420423 job 155648044776, expected:<[Survival list
 
 # slot 6
 [[task]]
+id = "M2-106"
+title = "Fix the flaky ui failure 'No compose hierarchies found in the app' (#1135)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Flaky test #1135 (MG8, fix first, outside the caps). Cause read from the code, not reproduced (no emulator): the steps' lookups run inside waitUntil, and fetchSemanticsNodes throws IllegalStateException while the activity has no Compose hierarchy (window not attached yet, or gone while an invite link restarts MainActivity); a throw ends waitUntil at once. Fix: JourneySteps.anyNode treats that one message as not found, and the polling lookups of the steps and of HouseholdManagementTest and StopSharingTest use it. JourneyStepsHierarchyTest (ui job) forces the state by destroying the activity. If the flake returns, the failure is not this one"
+
+[[task]]
 id = "M1-246"
 title = "Tooling: round_rows.py credits the primary reviewer, not the first-posted comment"
 milestone = "M1"
@@ -6588,6 +6644,16 @@ depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
 
 # slot 7
+[[task]]
+id = "M1-267"
+title = "Decisions: the orchestrator or its delegate may make exceptions to the test-first rule (owner decision 7873642338)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Owner decision 7873642338 on #1088 (first use 7873629332). Decisions-only PR: one rule RA6 in docs/DECISIONS.md. The agent instructions file also states the test-first rule; it is protected, so the PR description says whether it should mention the exception"
+
 [[task]]
 id = "M1-257"
 title = "Process: the instructions say the goal is to hit the weekly usage limit at the reset"

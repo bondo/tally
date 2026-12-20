@@ -37,6 +37,7 @@ import java.time.Year
 import java.time.ZoneOffset
 
 // trace: M2-79.1
+// trace: M2-79 SYNC-02.6
 
 /**
  * M2-79 (docs/TESTING.md section 10, V4) on the emulators: Ann queues writes offline on her list shared with her

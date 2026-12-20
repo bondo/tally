@@ -87,6 +87,10 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   version-catalog and verification-metadata entries) added in the same commit as the first test that uses it counts as
   test-first; until `approve_facts.py` accepts that shape, the approver applies this by hand. (7804682580, extending
   7688187519.)
+* **RA6 Test-first exceptions.** The orchestrator, or an agent it delegates the decision to (for example the approver),
+  may make an exception to the test-first rule; each exception is a one-line `decision` comment on the state issue
+  naming the PR, the commit and the reason, and the approver applies an `approve_facts.py` test-first FAIL by hand for a
+  recorded exception, as for RA5. (7873642338; first use 7873629332.)
 
 ## Merges and CI
 
