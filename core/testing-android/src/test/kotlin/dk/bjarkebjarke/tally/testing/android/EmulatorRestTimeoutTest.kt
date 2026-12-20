@@ -138,6 +138,30 @@ class EmulatorRestTimeoutTest {
         assertEquals(1, calls.get())
     }
 
+    // R1-01 of #1149: which helpers retry a 499 is part of the safety, so the callers they use are tested.
+    private fun callsOn499(caller: EmulatorRest.Caller): Int {
+        val calls = AtomicInteger()
+        assertThrows(IllegalStateException::class.java) {
+            call(caller) {
+                calls.incrementAndGet()
+                CLIENT_CLOSED
+            }
+        }
+        return calls.get()
+    }
+
+    @Test
+    fun theSeedHelpersRetryA499() {
+        assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, callsOn499(EmulatorRest.Caller.SEED))
+    }
+
+    @Test
+    fun anAdminCommitRetriesA499OnlyWhenTheCallerSaysItsWritesAreIdempotent() {
+        assertEquals(1, callsOn499(EmulatorRest.Caller.commit()))
+        assertEquals(1, callsOn499(EmulatorRest.Caller.commit(idempotent = false)))
+        assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, callsOn499(EmulatorRest.Caller.commit(idempotent = true)))
+    }
+
     private companion object {
         const val CLIENT_CLOSED = 499
     }

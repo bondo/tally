@@ -151,7 +151,15 @@ object EmulatorRest {
         val notFoundIsEmpty: Boolean = false,
         val readTimeoutMs: Int = READ_TIMEOUT_MS,
         val retryClientClosed: Boolean = false,
-    )
+    ) {
+        internal companion object {
+            /** The caller of [commitAsAdmin]: it retries a 499 only for [idempotent] writes. */
+            fun commit(idempotent: Boolean = false) = Caller("Firestore", ADMIN, retryClientClosed = idempotent)
+
+            /** The caller of the seed helpers: a whole-document write, the same when repeated, so a 499 is retried. */
+            val SEED = Caller("Firestore", ADMIN)
+        }
+    }
 
     /**
      * Answers the response body. A refused connection fails naming [service], as [requireReachable]. With
