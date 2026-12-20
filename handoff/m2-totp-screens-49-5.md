@@ -14,11 +14,11 @@ Screens of wireframes 29, 30 and 31, routes, Account entry, QR code with ZXing c
 2. M2-49.5.3 turn-off and the sign-in-again answer; M2-49.5.4 wireframe 31 and its hosts.
 
 ## Decisions made
-- Split along the QR boundary because the enrol screen cannot land alone (see Next 1); the row notes say to hold the Account entry back as its own task if .2 is above 500.
+- Split along the QR boundary because the enrol screen cannot land alone (see Next 1); the row notes say to hold back only the Account entry if .2 is above 500 (the ScreenCoverage entry and an androidTest that opens the screen directly stay).
 - A local sketch of .2 (two commits: 5376c79 route tests over the real `TotpEnrolViewModel` and `FakeTotpMultiFactor`, 93645ea screens) existed only in the container on `m2/totp-enrol-screens-49-5-2` and could not be pushed (pre-push runs ScreenCoverageTest). Treat it as lost; the design is below.
 
 ## Open findings
-- none yet
+- Round 1 (R1-01 to R1-04) fixed in the fix round; see the PR
 
 ## Commands to resume
 ```
