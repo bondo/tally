@@ -10,9 +10,11 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 
 HEAD, OLD = "a" * 40, "b" * 40
@@ -296,6 +298,149 @@ class ReadyTests(unittest.TestCase):
         self.assertTrue(out.startswith("approver"), out)
 
 
+def refusal(*reasons, n=7):
+    return "".join(f"merge_ready: refused PR {n}: {r}\n" for r in reasons)
+
+
+RACE = "main changed since this PR's base abc1234 2 files this PR also changes: docs/a.md, scripts/b.py; merge main into the PR and let CI run"
+
+
+class RefusalTests(unittest.TestCase):
+    """merge_ready.py refusals (7.5, MG4, MG7) map to the next step; a reason it does not know is `NEXT: read the refusal`."""
+
+    def steps(self, *reasons, **kw):
+        return pr_next.refusal_steps(refusal(*reasons), facts(**kw))
+
+    def test_behind_with_no_writer_updates_the_branch(self):
+        out = self.steps("mergeable_state is behind, not clean (x)", holder=None)
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0].startswith(f"NEXT: scripts/update-branch.sh 7 {HEAD}"), out)
+        self.assertIn("MG4", out[0])
+
+    def test_behind_with_a_writer_goes_to_the_writer(self):
+        out = self.steps("mergeable_state is behind, not clean (x)", holder="session_W")
+        self.assertEqual(len(out), 1)
+        self.assertIn("session_W", out[0])
+        self.assertNotIn("update-branch.sh", out[0])
+
+    def test_the_main_merge_race_is_an_update_too(self):
+        out = self.steps(RACE, holder=None)
+        self.assertIn(f"update-branch.sh 7 {HEAD}", out[0])
+        self.assertIn("session_W", self.steps(RACE, holder="session_W")[0])
+
+    def test_after_an_update_the_new_head_comes_from_a_rerun_not_the_old_sha(self):
+        out = self.steps(RACE, holder=None)[0]
+        self.assertIn("orch_wake.py", out)
+        self.assertNotIn("merge_ready.py --wait", out)
+
+    def test_an_approval_stands_for_the_update_branch_merge_only_when_there_is_one(self):
+        with_record = self.steps(RACE, holder=None, approvals=[{"id": 4, "head": HEAD[:7]}])[0]
+        self.assertIn("approval 4 stands", with_record)
+        self.assertNotIn("approval", self.steps(RACE, holder=None)[0])
+
+    def test_conflicts_never_use_update_branch(self):
+        for reason in ("mergeable_state is dirty, not clean (x)",
+                       "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
+                       "docs/tasks.toml merged with main fails scripts/tasks.py validate: dup id; merge main into the PR and let CI run"):
+            out = self.steps(reason, holder=None)
+            self.assertEqual(len(out), 1, reason)
+            self.assertNotIn("update-branch.sh", out[0], reason)
+            self.assertIn("merges main", out[0], reason)
+        self.assertIn("session_W", self.steps("mergeable_state is dirty, not clean (x)")[0])
+
+    def test_conflicts_beat_the_race_suffix_when_both_are_listed(self):
+        out = self.steps("mergeable_state is dirty, not clean (x)", RACE, holder=None)
+        self.assertEqual(len(out), 1, out)
+        self.assertNotIn("update-branch.sh", out[0])
+
+    def test_pending_or_missing_checks_wait(self):
+        for r in ("required check build: pending (queued)", "required check build: missing (no check run on aaaaaaa)",
+                  "timed out after 1800s waiting for the required checks"):
+            out = self.steps(r, "mergeable_state is blocked, not clean (x)")
+            self.assertEqual(len(out), 1, r)
+            self.assertIn("--wait", out[0])
+
+    def test_a_red_check_goes_to_ci_triage_and_beats_waiting(self):
+        out = self.steps("required check build: failure", "required check lint: pending (queued)")
+        self.assertEqual(len(out), 1)
+        self.assertIn("ci-red-check", out[0])
+        self.assertIn("MG6", out[0])
+
+    def test_behind_and_pending_gives_both_steps_in_order(self):
+        out = self.steps("mergeable_state is behind, not clean (x)", "required check build: pending (queued)", holder=None)
+        self.assertEqual(len(out), 2)
+        self.assertIn("update-branch.sh", out[0])
+        self.assertIn("--wait", out[1])
+
+    def test_a_blocked_state_alone_reads_the_refusal(self):
+        self.assertEqual(self.steps("mergeable_state is blocked, not clean (x)"), ["NEXT: read the refusal"])
+
+    def test_an_earlier_pr_in_the_batch_is_merged_first(self):
+        out = self.steps("PR 5 comes earlier in the batch and is not merged yet (the batch is merged in order)")
+        self.assertEqual(len(out), 1)
+        self.assertIn("#5", out[0])
+
+    def test_head_moved_names_the_new_head_and_the_rerun(self):
+        out = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: the PR changed since it was reviewed")
+        self.assertEqual(len(out), 1)
+        self.assertIn(OLD[:7], out[0])
+        self.assertIn("orch_wake.py", out[0])
+
+    def test_head_moved_says_what_happens_to_the_approval_and_the_golden_note(self):
+        out = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: x", approvals=[{"id": 4, "head": HEAD[:7]}], labels=["golden-update"])[0]
+        self.assertIn("approval 4", out)
+        self.assertIn("fresh approver", out)
+        self.assertIn("update-branch", out)
+        self.assertIn("golden-update", out)
+        plain = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: x")[0]
+        self.assertNotIn("approval", plain)
+        self.assertNotIn("golden-update", plain)
+
+    def test_head_moved_names_only_the_approval_of_the_asked_head(self):
+        out = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: x", approvals=[{"id": 4, "head": OLD[:7]}])[0]
+        self.assertNotIn("approval", out)
+
+    def test_head_moved_hides_the_reasons_about_the_gone_head(self):
+        out = self.steps(f"head is {OLD[:7]}, not {HEAD[:7]}: x", "mergeable_state is behind, not clean (x)", "required check build: failure")
+        self.assertEqual(len(out), 1)
+        self.assertIn("orch_wake.py", out[0])
+
+    def test_a_batch_approval_problem_needs_a_fresh_record(self):
+        for r in ("approved sha abc is not exactly one of the commits of PR 7", "PR 7 is not in the batch approval (4)",
+                  f"commit {OLD[:7]} after the approved sha is not an update-branch merge of main",
+                  f"head {OLD[:7]} does not descend from the approved commit {HEAD[:7]} (within the PR's commits)",
+                  "approval comment 4 was edited after it was posted (post a new batch approval)"):
+            out = self.steps(r)
+            self.assertEqual(len(out), 1, r)
+            self.assertIn(f"approver: a fresh `batch approval:` record for #7@{HEAD}", out[0], r)
+
+    def test_an_owner_only_path_follows_the_normal_next_step(self):
+        out = self.steps("path outside kind general: scripts/foo.py", files=[TOOLING])
+        self.assertTrue(out[0].startswith("NEXT: approver"), out)
+
+    def test_an_owner_only_path_without_the_file_list_reads_the_refusal(self):
+        self.assertEqual(self.steps("path outside kind general: scripts/foo.py", files=None), ["NEXT: read the refusal"])
+
+    def test_unknown_refusal_reads_the_refusal(self):
+        for r in ("something new broke", "base is dev, not main", "cannot check the merge abc1234: x"):
+            self.assertEqual(self.steps(r), ["NEXT: read the refusal"], r)
+
+    def test_one_unknown_reason_among_known_ones_reads_the_refusal(self):
+        self.assertEqual(self.steps("mergeable_state is behind, not clean (x)", "something new broke"), ["NEXT: read the refusal"])
+
+    def test_no_refused_line_reads_the_refusal(self):
+        self.assertEqual(pr_next.refusal_steps("Traceback ...\n", facts()), ["NEXT: read the refusal"])
+        self.assertEqual(pr_next.refusal_steps("", facts()), ["NEXT: read the refusal"])
+
+    def test_a_refusal_of_another_pr_is_not_read_as_this_one(self):
+        self.assertEqual(pr_next.refusal_steps(refusal("mergeable_state is behind, not clean (x)", n=8), facts()), ["NEXT: read the refusal"])
+        mixed = refusal("mergeable_state is dirty, not clean (x)", n=8) + refusal("required check build: pending (queued)")
+        self.assertIn("--wait", pr_next.refusal_steps(mixed, facts())[0])
+
+    def test_a_usage_error_of_merge_ready_is_not_a_refusal(self):
+        self.assertEqual(pr_next.refusal_steps("merge_ready: usage: x\n", facts()), ["NEXT: read the refusal"])
+
+
 class CliTests(unittest.TestCase):
     def run_cli(self, argv, stdin=""):
         out, err = io.StringIO(), io.StringIO()
@@ -316,6 +461,63 @@ class CliTests(unittest.TestCase):
     def test_next_prints_one_line(self):
         code, out, _ = self.run_cli(["next", self.write(facts(draft=True))])
         self.assertEqual((code, out), (0, "NEXT: mark ready: scripts/mark-ready.sh 7\n"))
+
+    def test_refusal_reads_stderr_from_stdin(self):
+        code, out, _ = self.run_cli(["refusal", self.write(facts(holder=None)), "-"], refusal("mergeable_state is behind, not clean (x)"))
+        self.assertEqual(code, 0)
+        self.assertIn("update-branch.sh", out)
+
+    def test_refusal_reads_stderr_from_a_file_and_prints_one_line_per_step(self):
+        err = Path(self.write({})).with_name("stderr.txt")
+        err.write_text(refusal("mergeable_state is behind, not clean (x)", "required check build: pending (queued)"), encoding="utf-8")
+        code, out, _ = self.run_cli(["refusal", self.write(facts(holder=None)), str(err)])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out.splitlines()), 2)
+        self.assertTrue(all(ln.startswith("NEXT: ") for ln in out.splitlines()))
+
+    def test_refusal_with_an_unreadable_stderr_file_is_a_usage_error(self):
+        code, out, err = self.run_cli(["refusal", self.write(facts()), "/nonexistent/stderr.txt"])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("stderr", err)
+
+    def test_refusal_takes_the_facts_from_the_digest_directory(self):
+        seen = []
+
+        def fake(dest, number, follow=None):
+            seen.append((str(dest), number, follow))
+            return facts(holder=None, number=number)
+
+        with mock.patch.object(orch_wake, "digest_facts", fake):
+            code, out, _ = self.run_cli(["refusal", "--digest", "/d", "--pr", "7", "-"], refusal("mergeable_state is behind, not clean (x)"))
+        self.assertEqual((code, seen), (0, [("/d", 7, None)]))
+        self.assertIn("update-branch.sh 7", out)
+
+    def test_next_takes_the_facts_from_the_digest_directory_too(self):
+        with mock.patch.object(orch_wake, "digest_facts", lambda dest, number, follow=None: facts(draft=True, number=number)):
+            code, out, _ = self.run_cli(["next", "--digest", "/d", "--pr", "7"])
+        self.assertEqual((code, out), (0, "NEXT: mark ready: scripts/mark-ready.sh 7\n"))
+
+    def test_an_unusable_digest_is_a_usage_error_not_a_guess(self):
+        def boom(dest, number, follow=None):
+            raise ValueError("PR 9 is not open in open-prs.json")
+
+        with mock.patch.object(orch_wake, "digest_facts", boom):
+            code, out, err = self.run_cli(["refusal", "--digest", "/d", "--pr", "9", "-"], refusal("x", n=9))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("not open", err)
+
+    def test_bad_usage_is_exit_two_and_prints_nothing_on_stdout(self):
+        facts_file = self.write(facts())
+        for argv in (["refusal", facts_file],  # no stderr argument
+                     ["next"], ["next", facts_file, "x"], ["merge", facts_file],
+                     ["refusal", "--digest", "/d", "-"],  # --digest without --pr
+                     ["refusal", "--pr", "7", "-"],  # --pr without --digest
+                     ["refusal", "--digest", "/d", "--pr", "x", "-"], ["refusal", "--digest", "/d", "--pr", "0", "-"],
+                     ["refusal", facts_file, "--digest", "/d", "--pr", "7", "-"],  # two fact sources
+                     ["refusal", "--digest", "/d", "--pr"], []):
+            code, out, err = self.run_cli(argv)
+            self.assertEqual((code, out), (2, ""), argv)
+            self.assertIn("usage", err, argv)
 
     def test_unreadable_facts_are_a_usage_error(self):
         code, out, err = self.run_cli(["next", "/nonexistent/facts.json"])

@@ -1369,6 +1369,57 @@ def compare(files=(DOCS,), merge=False, status="ahead", total=None):
     return {"status": status, "files": list(files), "commits": commits, "total_commits": total or len(commits)}
 
 
+class DigestFactsTests(unittest.TestCase):
+    """digest_facts(dir, n) (M1-263.2): the FACTS of one open PR from a saved digest directory, for `pr_next.py --digest DIR --pr N`."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def write(self, **override):
+        files = {"open-prs.json": json.dumps([acc.pr(12, draft=False), acc.pr(13, draft=False)]),
+                 "pr-checks.json": json.dumps({"12": [{"status": "completed", "conclusion": "failure"}]})}
+        write_dir(self.dir, **{**files, **override})
+
+    def test_it_carries_exactly_the_keys_pr_next_reads_for_the_asked_pr(self):
+        import pr_next
+        self.write()
+        got = orch_wake.digest_facts(self.dir, 12)
+        self.assertEqual((set(got), got["number"], got["head"], got["ci"]), (set(pr_next.KEYS), 12, HEAD12, "red"))
+
+    def test_it_is_offline_so_files_and_delta_are_unknown(self):
+        self.write()
+        got = orch_wake.digest_facts(self.dir, 12)
+        self.assertEqual((got["files"], got["delta"]), (None, None))
+
+    def test_it_gives_the_step_of_the_digests_own_next_section(self):
+        import pr_next
+        self.write()
+        text, _ = orch_wake.digest(self.dir)
+        line = next(ln for ln in text.splitlines() if ln.startswith("#12 NEXT: "))
+        self.assertEqual("#12 NEXT: " + pr_next.next_step(orch_wake.digest_facts(self.dir, 12)), line)
+
+    def test_a_pr_that_is_not_open_is_an_error_not_a_guess(self):
+        self.write()
+        with self.assertRaisesRegex(ValueError, "99"):
+            orch_wake.digest_facts(self.dir, 99)
+
+    def test_an_unusable_or_missing_input_is_an_error(self):
+        for name in ("open-prs.json", "pr-checks.json", "state-comments.json", "inbox-comments.json", "state.md"):
+            self.write(**{name: None})
+            Path(self.dir, name).unlink(missing_ok=True)
+            with self.assertRaises(ValueError, msg=name):
+                orch_wake.digest_facts(self.dir, 12)
+            self.write(**{name: "{not json"})
+            with self.assertRaises(ValueError, msg=name):
+                orch_wake.digest_facts(self.dir, 12)
+
+    def test_a_directory_that_does_not_exist_is_an_error(self):
+        with self.assertRaises(ValueError):
+            orch_wake.digest_facts(self.dir / "nope", 12)
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -1829,6 +1880,12 @@ class CardLockStepTests(unittest.TestCase):  # R2-03: the card says what to do o
         for phrase in ("LOCK: lost to", "LOCK: claimed", "handover-released", "not named", "go to §5.3", "only `LOCK: held` renews your lease"):
             self.assertIn(phrase, step)
         self.assertLessEqual(len(card.splitlines()), 160)
+
+    def test_card_step_11_names_the_refusal_handler(self):  # M1-263.2
+        card = (Path(__file__).resolve().parent.parent / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
+        step = " ".join(card.split("11. Ready and merge")[1].split("12. Archive")[0].split())
+        self.assertIn("pr_next.py refusal --digest", step)
+        self.assertIn("merge_ready.py", step)
 
 
 class LockVerdictCliTests(unittest.TestCase):
