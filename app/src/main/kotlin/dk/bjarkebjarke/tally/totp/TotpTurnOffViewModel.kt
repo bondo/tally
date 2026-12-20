@@ -32,7 +32,7 @@ class TotpTurnOffViewModel
         /** Account is shown: asks whether the factor is on, for a password account only. */
         fun opened() {
             val offered = profiles.current().hasPassword
-            state.update { it.copy(offered = offered, on = offered && it.on) }
+            state.update { it.copy(offered = offered, on = offered && it.on, error = null) }
             if (!offered) return
             viewModelScope.launch {
                 val on = factor.isEnrolled()

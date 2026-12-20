@@ -15,7 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-49.4.2 AUTH-09.4
+// trace: M2-49.4.2
 
 /**
  * M2-49.4.2: the answers the turn-off view model relies on, against the Auth emulator: with nobody signed in the
