@@ -451,8 +451,6 @@ def _issue_number(c):
 ESCALATION_RULING_RE = re.compile(r"\b(?:ruling|decision)\b[*`\s]*:[*`\s]*(fix|split|owner)\b", re.I)
 DISPUTE_LINE_RE = re.compile(r"^([^:\n]*\bdispute[ds]?\b[^:\n]*):[ \t]*\S", re.I | re.M)  # a dispute word, then a colon and a reason on one line
 FINDING_ID_RE = re.compile(r"\b[RSD][1-9][0-9]*-[0-9]+\b", re.I)
-# M1-263.1.1: a reviewer's `batch: N` line, N the round's number within its batch
-BATCH_LINE_RE = re.compile(r"^[ \t]*`?batch:[ \t]+([1-9][0-9]*)`?[ \t]*$", re.M)
 ACCEPTED_ROW_RE = re.compile(r"^(?:[^,\n]*,){6}([0-9a-f]{7,40}),", re.M)  # the head_sha column of a `# metrics:round` row
 
 
@@ -553,10 +551,13 @@ def results_parts(pr, comments):
         facts.update(
             round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None, disputed=len(disputes & set(blocking))
         )
-        marks = [int(m) for r in cur for m in BATCH_LINE_RE.findall(bodies.get(r.cid, "")) if int(m) <= top]
-        facts["batch_round"] = max(marks, default=None)
-        # a ruling older than the inbox window is not seen: never a second escalation (R1-01)
-        if esc is None and (facts["batch_round"] or top) > pr_next.MAX_ROUNDS:
+        marks = [n for r in cur for n in findings.batch_marks(bodies.get(r.cid, ""), top)]
+        facts["batch_round"] = brd = max(marks, default=None)
+        # a ruling older than the inbox window is not seen: never a second escalation (R1-01). In a later batch it is the earlier batch's
+        # (top - brd rounds before this one, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
+        if esc is None and brd and top - brd >= pr_next.MAX_ROUNDS:
+            facts["escalation"] = {"ruling": "?", "round": top - brd}
+        elif esc is None and (brd or top) > pr_next.MAX_ROUNDS:
             facts["escalation"] = {"ruling": "?", "round": None}
         if esc and isinstance(esc[0], int):
             facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}

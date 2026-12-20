@@ -1480,7 +1480,7 @@ class BatchRoundTests(unittest.TestCase):
         self.addCleanup(run._tmp.cleanup)
         step = lambda rnd, prefix="": run.one([self.open_round(rnd, prefix=prefix)])  # noqa: E731  # justified: a one-line test helper
         self.assertTrue(step(5, "batch: 1\n").startswith("fix round"))  # round 5 of the PR is round 1 of a new batch: no escalation, no owner
-        self.assertTrue(step(8, "batch: 4\n").startswith("escalation reviewer"))  # round 4 of the batch
+        self.assertTrue(step(7, "batch: 4\n").startswith("escalation reviewer"))  # round 4 of the batch
         self.assertTrue(step(8).startswith("owner:"))  # no marker: the old per-PR count
         self.assertTrue(step(4).startswith("escalation reviewer"))
 
