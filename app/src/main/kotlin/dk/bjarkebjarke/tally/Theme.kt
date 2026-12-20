@@ -150,6 +150,9 @@ object Sizes {
     val icon = 24.dp
     val offlineBar = 32.dp
     val screenGutter = 16.dp
+
+    /** The side of the QR code of the two-step setup, quiet zone included (wireframe 30). */
+    val qrCode = 200.dp
 }
 
 /** Wireframe 02's empty-state circle and its icon (`.bubble` in wireframes.html); not design tokens. */

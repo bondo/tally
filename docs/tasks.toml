@@ -4599,8 +4599,52 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4"]
+notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.4 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
+
+[[task]]
+id = "M2-49.5.1"
+title = "QR code: ZXing core dependency, QrMatrix, QrCodeImage"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-49.4"]
-notes = "Split from M2-49 (size). Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml here and nowhere earlier), strings en and da, Compose tests; goldens may split off. About 450 counted lines"
+notes = "Split from M2-49.5 (size). com.google.zxing:core 3.5.3 (Apache-2.0, owner decision on #733) as a main dependency with its verification-metadata entries; QrMatrix (the squares of the otpauth URI, medium error correction, round-trip decode test); QrCodeImage (black on white in both themes, quiet zone, content description, Sizes.qrCode token 200 dp, pixel test against the matrix). Nothing hosts it yet (M2-49.5.2)"
+
+[[task]]
+id = "M2-49.5.2"
+title = "TOTP enrol screens (wireframes 29 and 30): warning dialog, QR code, key, code, strings en and da"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.1"]
+notes = "Split from M2-49.5 (size). TotpEnrolRoute and TotpEnrolScreen over TotpEnrolViewModel (stateless screen, route tests at the integration level tagged M2-49.5, class A), strings en and da, the ScreenCoverage entry that ScreenCoverageTest demands for the new screen, goldens in one local commit until the PR carries golden-update. A missing recent sign-in (TotpEnrolError.RecentLoginRequired) shows its error line; answering it with the sign-in step is M2-49.5.3 and M2-49.5.4. Branch m2/totp-enrol-screens-49-5-2 holds the first two commits (route tests, then screens), to be rebased on M2-49.5.1"
+
+[[task]]
+id = "M2-49.5.3"
+title = "TOTP turn-off, Account entry and routes (wireframes 29 and 31 hosts)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.2"]
+notes = "Split from M2-49.5 (size). TotpTurnOffViewModel on its screen or dialog, the Account entry (turn on or off by whether the factor is on, hidden for a Google account, AUTH-09.5), the routes of the enrol and turn-off screens, the message on Account after each, and the sign-in-again answer for a missing recent sign-in"
+
+[[task]]
+id = "M2-49.5.4"
+title = "TOTP code screen (wireframe 31) and its hosts"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.1"]
+notes = "Split from M2-49.5 (size). The code screen over SecondFactorViewModel (AUTH-09.3, AUTH-04.4: wrong code a field error, too many attempts, strings en and da) and its hosting by sign-in (secondFactorShown), change password, Delete account and the start's finish of a deletion (these three also call secondFactorDone and secondFactorExpired)"
 
 [[task]]
 id = "M2-O4"

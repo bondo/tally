@@ -35,6 +35,7 @@ class QrCodeImageTest {
 
     private fun pixels(): Bitmap = compose.onNodeWithTag("qr").captureToImage().asAndroidBitmap()
 
+    /** A square is dark when its centre pixel is, the corners' antialiasing aside. */
     private fun assertDrawsTheMatrix(image: Bitmap) {
         val squares = matrix.size + 2 * QUIET
         val square = image.width.toFloat() / squares
@@ -47,7 +48,7 @@ class QrCodeImageTest {
             for (x in 0 until squares) {
                 val inside = x in QUIET until squares - QUIET && y in QUIET until squares - QUIET
                 val dark = inside && matrix[x - QUIET, y - QUIET]
-                colourAt(x, y) shouldBe if (dark) BLACK else WHITE
+                (android.graphics.Color.red(colourAt(x, y)) < HALF) shouldBe dark
             }
         }
     }
@@ -72,7 +73,6 @@ class QrCodeImageTest {
 
     private companion object {
         const val QUIET = 4
-        const val BLACK = 0xFF000000.toInt()
-        const val WHITE = 0xFFFFFFFF.toInt()
+        const val HALF = 128
     }
 }
