@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M1-123 AUTH-03
 // trace: M2-49.5.5 AUTH-09.1
 
 /**

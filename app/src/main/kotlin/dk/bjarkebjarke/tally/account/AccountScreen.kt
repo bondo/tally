@@ -178,6 +178,8 @@ fun AccountScreen(
                     null,
                     onClick = actions.onChangePassword,
                 )
+                // AUTH-09.5: only a password account is offered two-step verification (M2-49.5.5).
+                ActionRow(R.string.account_two_step_turn_on, null, onClick = actions.onTurnOnTwoStep)
             }
             ActionRow(
                 R.string.account_sign_out,
