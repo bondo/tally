@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 335/343 (97%) | 8 |
+| M1 | Accounts and households | 336/343 (97%) | 7 |
 | M2 | Inventory lists | 171/196 (87%) | 25 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 335/343 done (97%), 8 open.
+**Progress:** 336/343 done (97%), 7 open.
 
 ### Tasks
 
@@ -390,7 +390,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-263 | Tooling&#58; scripts/pr_next.py&#58; the NEXT step of an open PR from its facts (reviewer, recheck-revie… | done | none | implementer |  |
 | M1-263.1 | Tooling&#58; orch_wake.py prints a &#96;## PR next&#96; section, one NEXT line per open PR from pr_next.py (… | done | M1-263 | implementer |  |
 | M1-263.1.1 | Tooling&#58; orch_wake.py &#96;## PR next&#96; reads the batch round of a multi-batch PR (batch_round, M1-26… | ready | M1-263.1 | implementer |  |
-| M1-263.2 | Tooling&#58; pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, hea… | in progress | M1-263, M1-263.1 | implementer | [#1145](https://github.com/bondo/tally/issues/1145) |
+| M1-263.2 | Tooling&#58; pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, hea… | done | M1-263, M1-263.1 | implementer |  |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
@@ -474,14 +474,12 @@ flowchart LR
     n2["M1-262 Tooling: session_sweep.py plan and pos… (blocked)"]:::blocked
     n3["M1-262.2 Tooling: session_sweep.py plan --state… (ready)"]:::ready
     n4["M1-263.1.1 Tooling: orch_wake.py #96;#35;#35; PR next#96; rea… (ready)"]:::ready
-    n5["M1-263.2 Tooling: pr_next.py refusal handler for… (in progress)"]:::progress
-    n6["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n7["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
+    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n6["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
     n2 --> n0
     n3 --> n0
     n4 --> n0
-    n5 --> n0
-    n7 --> n0
+    n6 --> n0
     n3 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -972,7 +970,7 @@ flowchart LR
 |---|---|---|
 | Class A | 10 | 10 |
 | Class B | 4 | 5 |
-| Class C | 2 | 30 |
+| Class C | 2 | 31 |
 
 Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 
@@ -1004,7 +1002,6 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
-- **PR to merge** [#1145](https://github.com/bondo/tally/issues/1145): M1-263.2&#58; pr_next.py refusal handler for merge_ready.py refusals
 - **PR to merge** [#1146](https://github.com/bondo/tally/issues/1146): M2-80.3&#58; read-only open list and Lists screens for a newer schemaVersion (LIST-01.8)
-- **task** M1-FU: waits on M1-262, M1-262.2, M1-263.1.1 +2
+- **task** M1-FU: waits on M1-262, M1-262.2, M1-263.1.1 +1
 - **task** M1-262: waits on M1-262.2
