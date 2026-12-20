@@ -117,6 +117,12 @@ internal fun <S> Flow<S>.settleCachedAbsence(
         emit(snapshot)
     }
 
+/** Stub for the failing test first (M2-107.1): the real one follows in the next commit. */
+internal fun <T> reregisteredUntilFirst(
+    waitMs: Long,
+    source: () -> Flow<T>,
+): Flow<T> = throw NotImplementedError("reregisteredUntilFirst $waitMs ${source()}")
+
 /**
  * How long a doc the cache holds as not existing waits for the server: offline with nothing cached the wait ends and
  * the phone goes on with no doc (a new account's first start); a doc that does hold a household is corrected by the
