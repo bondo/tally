@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** M2-102.1 (#1061): a "Tally" label on the launcher Home screen is not a Recents card. */
+// trace: M2-102.1
 class HomeScreenTest {
     private fun labels(vararg l: String) = l.map { NodeLabel(it, null) }
 
