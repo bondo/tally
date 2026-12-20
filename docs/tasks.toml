@@ -4092,7 +4092,7 @@ notes = "Split from M2-43.1 for size (its notes allow it): M2-43.4 delays the su
 id = "M2-44"
 title = "Startup measurement 4: CI workflow that measures the cold start on a GitHub runner emulator and uploads the figures"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6996,7 +6996,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-99", "M2-97"]
-notes = "Part 2 of M2-99. When the next #1031 flake happens, the connected-test report upload (M2-97, #1014) and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Candidates read from the code: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed), or a late check-your-email flag from the first sign-up"
+notes = "Part 2 of M2-99. PR #1060 fixed one candidate race only, test-first (CreateAccountViewModelTest, SignOutDuringSignUpTest): Sign out (checkYourEmailShown()) now empties the create-account form, frees the button and drops a late sign-up answer, so a stale check-your-email flag cannot show over the sign-in flow. It showed no cause consistent with the 15 s timeout at SignUpSmokeTest line 82, and no flake report confirmed it. Remains: when the next #1031 flake happens, M2-97's connected-test report upload and M2-99's diagnostics name the screen state and the logcat; reproduce that cause test-first and fix it, not the 15 s wait. Other candidate, not tested: FirestoreSession.clear() failing or slow after sign-out (the second sign-up then gets Failed)"
 
 [[task]]
 id = "M1-249"
