@@ -6899,6 +6899,28 @@ risk = "normal"
 depends_on = []
 notes = "Owner OK in orchestrator #160's session (2026-12-18), over the cap (PC4). Docs only: DECISIONS RA5 (7804682580), MG5 (7730767085 item 2), MG6 and MG7 (7759872691 items 2-3), MG8 (7797500111, 7797993108), TO4 (7831394474), HO2 wording (7388825967 item 4), PC4 cross-reference; the rest of the pending comments (7688187519, 7695898772, 7714596259, 7795928328, 7829945878 item 4) are already in scripts or docs and are listed in the pointer list. Follow-up: approve_facts.py still prints FAIL for the RA5 shape"
 
+[[task]]
+id = "M1-268"
+title = "Tooling: a re-archived session's later cumulative metrics:session row replaces the earlier one (#1136, reading rule)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-224", "M1-226"]
+notes = "Owner request in orchestrator #170's session (2026-12-19), issue #1136, over the cap (PC4). A session archived, unarchived for more work and archived again has a second row whose cost_usd and tokens are cumulative; `pacing`, the CSV build and `--check`, and `ledger-add` now read the row of the latest comment as the session's row when its cost_usd and every token count are each at least the earlier row's, a lower figure stays an error naming both comments, an identical row counts once; one block, not one input, is the unit (a milestone file holds several comments); `ledger-add` skips an older comment that arrives after a later row. `calibrate` reads usage rows only and is unchanged. The cost ledger stays append-only and keeps both rows. Tests first in scripts/test_agent_metrics.py (already in verify.sh and CI). Split before review (the whole of #1136 was 583 counted lines): the archive side is M1-268.1"
+
+[[task]]
+id = "M1-268.1"
+title = "Tooling: the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md step 4) (#1136)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-268", "M1-261"]
+notes = "Part 2 of #1136 (split from M1-268 by its implementer, size 583 over 500). The work exists, tested and green, in commit e87f98d41aa91e92cd1bd43f21ab5caa3910a3da of branch m1/rearchive-rows-268 (kept in the PR head history; after the squash merge fetch it with `git fetch origin pull/1138/head`): `git diff <M1-268 merge>..e87f98d -- scripts/session_sweep.py scripts/test_session_sweep.py scripts/test_session_sweep_script.py agents/prompts/session-sweep.md` plus `posted_sessions` in scripts/agent_metrics.py (a helper over the M1-268 `rearchive`/`session_figures`). `session_sweep.py check-archive --posted COMMENTS_JSON` prints `re-archive: <id> supersedes <comment id>` (`identical to` for the same figures) for a session that already has a posted row, refuses a lower row, skips an empty session id; session-sweep.md step 4 saves the state issue's comments (and the previous one's) to /tmp/sweep-posted*.json, passes them and copies the line into the report; old comments are never edited. scripts/session_sweep.py is in the ruff-format set (scripts/test_ruff_format_chunk6.py): run ruff format on it. Environment: tooling (a process file, agents/prompts/session-sweep.md). About 150 changed lines"
+
 # slot 9
 [[task]]
 id = "M2-99"
