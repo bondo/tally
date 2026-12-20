@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 25/32 (78%) | 7 |
+| M6 | Release | 26/32 (81%) | 6 |
 | MO | Owner backlog | 17/30 (56%) | 13 |
 
 ## M0 Foundation and process
@@ -831,7 +831,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 25/32 done (78%), 7 open.
+**Progress:** 26/32 done (81%), 6 open.
 
 ### Tasks
 
@@ -850,7 +850,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 7&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | ready | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | ready | M6-05.1.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | in progress | M6-05.1.1 | implementer | [#1131](https://github.com/bondo/tally/issues/1131) |
+| M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4.1 | ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines) | ready | M6-05.1.1.4 | implementer |  |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
@@ -878,16 +878,14 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1 ruff format, chunk 7: the smallest st… (ready)"]:::ready
     n1["M6-05.1.1.1.1.1.1.1.1.1 Run scripts/test_ruff_format_chunk6.py… (ready)"]:::ready
-    n2["M6-05.1.1.3 ruff format scripts/play_upload.py tog… (in progress)"]:::progress
-    n3["M6-05.1.1.4.1 ruff format scripts/test_repo_slug.py … (ready)"]:::ready
-    n4["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n5["M6-05.1.2.2.1.1.1.1.1.1 mypy --strict, step 2h: the next six … (ready)"]:::ready
-    n6["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n0 --> n6
-    n1 --> n6
-    n2 --> n6
-    n3 --> n6
-    n5 --> n6
+    n2["M6-05.1.1.4.1 ruff format scripts/test_repo_slug.py … (ready)"]:::ready
+    n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
+    n4["M6-05.1.2.2.1.1.1.1.1.1 mypy --strict, step 2h: the next six … (ready)"]:::ready
+    n5["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n0 --> n5
+    n1 --> n5
+    n2 --> n5
+    n4 --> n5
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -986,7 +984,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 10 | 9 |
+| Class A | 10 | 10 |
 | Class B | 4 | 5 |
 | Class C | 2 | 28 |
 
@@ -1020,5 +1018,8 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
+- **PR to merge** [#1144](https://github.com/bondo/tally/issues/1144): M1-262.1&#58; session_sweep.py state drops the archived sessions' state rows
+- **PR to merge** [#1145](https://github.com/bondo/tally/issues/1145): M1-263.2&#58; pr_next.py refusal handler for merge_ready.py refusals
+- **PR to merge** [#1148](https://github.com/bondo/tally/issues/1148): Status sync&#58; M2-44 done, M2-99.1 notes
 - **task** M1-FU: waits on M1-262, M1-262.1, M1-262.2 +3
 - **task** M1-262: waits on M1-262.1, M1-262.2
