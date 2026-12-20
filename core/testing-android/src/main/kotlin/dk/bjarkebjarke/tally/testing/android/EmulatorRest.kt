@@ -27,6 +27,8 @@ object EmulatorRest {
     private const val CONNECT_TIMEOUT_MS = 2_000
     private const val READ_TIMEOUT_MS = 20_000
     internal const val ADMIN = "Bearer owner"
+    internal const val CLIENT_CLOSED_ATTEMPTS = 3
+    private const val CLIENT_CLOSED = 499
     private const val RULES_FILE = "firestore.rules"
     internal const val DOCUMENTS = "projects/$PROJECT_ID/databases/(default)/documents"
 
@@ -69,15 +71,19 @@ object EmulatorRest {
     /**
      * Commits [writes] (REST `Write` objects, each naming its document by [document]) past the rules, as another
      * phone's write while the one under test is offline: the Firestore emulator takes [ADMIN] as admin access.
+     * With [idempotent] (every write sets a whole document or a mask the same way when repeated, none is a transform)
+     * a 499 is retried, see [send].
      */
-    fun commitAsAdmin(vararg writes: JSONObject) =
-        send(
-            "POST",
-            URL("http://$HOST:$FIRESTORE_PORT/v1/$DOCUMENTS:commit"),
-            JSONObject().put("writes", JSONArray(writes.toList())),
-            "Committing as an administrator",
-            Caller("Firestore", ADMIN),
-        )
+    fun commitAsAdmin(
+        vararg writes: JSONObject,
+        idempotent: Boolean = false,
+    ) = send(
+        "POST",
+        URL("http://$HOST:$FIRESTORE_PORT/v1/$DOCUMENTS:commit"),
+        JSONObject().put("writes", JSONArray(writes.toList())),
+        "Committing as an administrator",
+        Caller.commit(idempotent),
+    )
 
     /** The REST name of the document at [path]. */
     fun document(path: String) = "$DOCUMENTS/$path"
@@ -98,7 +104,7 @@ object EmulatorRest {
             URL("http://$HOST:$port/v1/projects/$PROJECT_ID/databases/(default)/documents/$path"),
             JSONObject().put("fields", values),
             "Seeding $path",
-            Caller("Firestore", ADMIN),
+            Caller.SEED,
         )
     }
 
@@ -118,7 +124,7 @@ object EmulatorRest {
             URL("http://$HOST:$port/v1/projects/$PROJECT_ID/databases/(default)/documents/$path"),
             JSONObject().put("fields", values),
             "Seeding $path",
-            Caller("Firestore", ADMIN),
+            Caller.SEED,
         )
     }
 
@@ -144,9 +150,22 @@ object EmulatorRest {
         val authorization: String? = null,
         val notFoundIsEmpty: Boolean = false,
         val readTimeoutMs: Int = READ_TIMEOUT_MS,
-    )
+        val retryClientClosed: Boolean = false,
+    ) {
+        internal companion object {
+            /** The caller of [commitAsAdmin]: it retries a 499 only for [idempotent] writes. */
+            fun commit(idempotent: Boolean = false) = Caller("Firestore", ADMIN, retryClientClosed = idempotent)
 
-    /** Answers the response body. A refused connection fails naming [service], as [requireReachable]. */
+            /** The caller of the seed helpers: a whole-document write, the same when repeated, so a 499 is retried. */
+            val SEED = Caller("Firestore", ADMIN, retryClientClosed = true)
+        }
+    }
+
+    /**
+     * Answers the response body. A refused connection fails naming [service], as [requireReachable]. With
+     * [Caller.retryClientClosed] (for an idempotent write only) an answer of 499, which the Firestore emulator gives
+     * when it closed the request itself (#1147), is sent again up to [CLIENT_CLOSED_ATTEMPTS] times in all.
+     */
     internal fun send(
         method: String,
         url: URL,
@@ -154,6 +173,34 @@ object EmulatorRest {
         what: String,
         caller: Caller,
     ): String {
+        var attempt = 1
+        while (true) {
+            val answer = sendOnce(method, url, body, what, caller)
+            if (answer.code == CLIENT_CLOSED && caller.retryClientClosed &&
+                attempt < CLIENT_CLOSED_ATTEMPTS
+            ) {
+                attempt++
+                continue
+            }
+            check(answer.ok) { "$what failed: HTTP ${answer.code}" }
+            return answer.body
+        }
+    }
+
+    private class Answer(
+        val code: Int,
+        val body: String,
+    ) {
+        val ok get() = code == HttpURLConnection.HTTP_OK
+    }
+
+    private fun sendOnce(
+        method: String,
+        url: URL,
+        body: JSONObject?,
+        what: String,
+        caller: Caller,
+    ): Answer {
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
@@ -167,11 +214,20 @@ object EmulatorRest {
                     connection.doOutput = true
                     connection.outputStream.use { it.write(body.toString().toByteArray()) }
                 }
-                if (caller.notFoundIsEmpty && connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return ""
-                check(connection.responseCode == HttpURLConnection.HTTP_OK) {
-                    "$what failed: HTTP ${connection.responseCode}"
+                val code = connection.responseCode
+                return when {
+                    caller.notFoundIsEmpty && code == HttpURLConnection.HTTP_NOT_FOUND -> {
+                        Answer(HttpURLConnection.HTTP_OK, "")
+                    }
+
+                    code != HttpURLConnection.HTTP_OK -> {
+                        Answer(code, "")
+                    }
+
+                    else -> {
+                        Answer(code, connection.inputStream.bufferedReader().use { it.readText() })
+                    }
                 }
-                return connection.inputStream.bufferedReader().use { it.readText() }
             } catch (e: ConnectException) {
                 requireReachable(url.host, url.port, caller.service)
                 throw e
