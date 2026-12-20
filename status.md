@@ -385,12 +385,12 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
 | M1-252 | Tooling&#58; guard hardening&#58; protect ~/.claude, config.worktree, extensions.* and core.hooksPath; den… | done | none | implementer |  |
 | M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags and comment in code (t… | blocked | M1-261, M1-262.1, M1-262.2 | implementer |  |
-| M1-262.1 | Tooling&#58; session_sweep.py state drops the archived sessions' state rows (calls state_body.py arch… | ready | M1-264 | implementer |  |
+| M1-262.1 | Tooling&#58; session_sweep.py state drops the archived sessions' state rows (calls state_body.py arch… | in progress | M1-264 | implementer | [#1144](https://github.com/bondo/tally/issues/1144) |
 | M1-262.2 | Tooling&#58; session_sweep.py plan --state BODY works out the ids, role, env and round itself | ready | M1-261 | implementer |  |
 | M1-263 | Tooling&#58; scripts/pr_next.py&#58; the NEXT step of an open PR from its facts (reviewer, recheck-revie… | done | none | implementer |  |
 | M1-263.1 | Tooling&#58; orch_wake.py prints a &#96;## PR next&#96; section, one NEXT line per open PR from pr_next.py (… | done | M1-263 | implementer |  |
 | M1-263.1.1 | Tooling&#58; orch_wake.py &#96;## PR next&#96; reads the batch round of a multi-batch PR (batch_round, M1-26… | ready | M1-263.1 | implementer |  |
-| M1-263.2 | Tooling&#58; pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, hea… | ready | M1-263, M1-263.1 | implementer |  |
+| M1-263.2 | Tooling&#58; pr_next.py refusal handler for merge_ready.py refusals (update-branch or the writer, hea… | in progress | M1-263, M1-263.1 | implementer | [#1145](https://github.com/bondo/tally/issues/1145) |
 | M1-233 | Tooling&#58; scripts/approve_facts.py reports approver items 1, 3, 5, 6 and 7 and the deferral records… | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-213 | Analysis&#58; measure where check time goes (rules tests, prompt rule tests, hook tests, Gradle) an… | done | none | implementer |  |
 | M1-213.1 | Tooling&#58; a warm Gradle daemon in the six gate self-test scripts, test_pit_task.py and testLicens… | done | none | implementer |  |
@@ -472,10 +472,10 @@ flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-262 Tooling: session_sweep.py plan and pos… (blocked)"]:::blocked
-    n3["M1-262.1 Tooling: session_sweep.py state drops … (ready)"]:::ready
+    n3["M1-262.1 Tooling: session_sweep.py state drops … (in progress)"]:::progress
     n4["M1-262.2 Tooling: session_sweep.py plan --state… (ready)"]:::ready
     n5["M1-263.1.1 Tooling: orch_wake.py #96;#35;#35; PR next#96; rea… (ready)"]:::ready
-    n6["M1-263.2 Tooling: pr_next.py refusal handler for… (ready)"]:::ready
+    n6["M1-263.2 Tooling: pr_next.py refusal handler for… (in progress)"]:::progress
     n7["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     n8["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
     n2 --> n0
@@ -645,7 +645,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | done | M2-80.1 | implementer |  |
-| M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | ready | M2-80.2 | implementer |  |
+| M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | in progress | M2-80.2 | implementer | [#1146](https://github.com/bondo/tally/issues/1146) |
 | M2-80.4 | Read-only lists, step 5&#58; emulator test for the item writes, and closing M2-80 | blocked | M2-80.3 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
@@ -723,7 +723,7 @@ flowchart LR
     n13["M2-77.1 The firebase CI job fetches main, so t… (ready)"]:::ready
     n14["M2-78 Compat 3: the rules deploy refuses wh… (ready)"]:::ready
     n15["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n16["M2-80.3 Read-only lists, step 4: open-list and … (ready)"]:::ready
+    n16["M2-80.3 Read-only lists, step 4: open-list and … (in progress)"]:::progress
     n17["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
     n18["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n19["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
