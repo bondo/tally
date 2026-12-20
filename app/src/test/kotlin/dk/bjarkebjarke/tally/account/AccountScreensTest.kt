@@ -51,6 +51,9 @@ class AccountScreensTest {
     private val passwords = FakePasswordAuthentication()
     private val changePassword =
         ChangePasswordViewModel(PasswordAccount(connectivity, passwords, NothingToClear) { 0L })
+
+    // R1-01: nobody is signed in when the activity builds the view model; the password sign-in comes later.
+    private var totpProfile = AccountProfile(null, null)
     private val account =
         AccountViewModel(
             FakeAccountProfiles(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
@@ -147,6 +150,7 @@ class AccountScreensTest {
     @Test
     fun theTwoStepEntryOpensTheWarningAndCancelReturnsToAccount() {
         openAccount()
+        totpProfile = AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)
         compose.onNodeWithText("Turn on two-step verification").performClick()
         compose.onNodeWithTag(TOTP_WARNING_TAG).assertExists()
         compose.onNodeWithText("Cancel").performClick()

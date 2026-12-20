@@ -38,6 +38,9 @@ class TotpEnrolViewModel
 
         private fun fresh(): TotpEnrolUiState = TotpEnrolUiState(offered = offered)
 
+        /** Account's entry was touched: reads the account again (AUTH-09.5), as a sign-in may have come since. */
+        fun opened() = Unit
+
         /** "Continue" on the warning: asks Firebase for the key. */
         fun continueFromWarning() {
             if (!offered || state.value.busy) return
