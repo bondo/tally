@@ -83,7 +83,8 @@ class PromptTests(unittest.TestCase):
         self.assertLess(archive.index("get_session"), post)
         self.assertLess(post, arch)
         self.assertRegex(archive, r"(?i)never type, edit or retype a row, flag or number")
-        self.assertNotRegex(archive, r"gh api|session-row <file>|--pr N --batch B|check-archive")  # the script builds flags and comment
+        self.assertNotRegex(archive, r"session-row <file>|--pr N --batch B|check-archive")  # the script builds flags and comment
+        self.assertEqual(archive.count("gh api"), 1)  # the one read of the state body; every row, flag and the comment are the script's
         self.assertRegex(archive, r"(?i)one `archive <id>` line per session")
         self.assertRegex(archive, r"(?i)exactly the ids it printed")
 
@@ -138,20 +139,21 @@ class ReviewRound1Tests(unittest.TestCase):
             with self.subTest(section=start):
                 self.assertRegex(" ".join(section(doc, start, end).split()), r"model note.{0,200}incident row")
 
-    def test_262_the_orchestrator_gives_one_json_spec_as_interim_input_until_plan_state_lands(self):
+    def test_2622_plan_state_replaces_the_interim_json_spec(self):
         for path, start, end in (("agents/prompts/session-sweep.md", "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"),
                                  ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
             with self.subTest(path=path, start=start):
                 text = " ".join(section(read(path), start, end).split())
-                self.assertRegex(text, r"(?i)interim input until M1-262\.2 implements owner decision 7861872451")
-                self.assertRegex(text, r"JSON spec.{0,1500}session_sweep\.py plan")
+                self.assertNotRegex(text, r"(?i)interim input|one JSON spec")
+                self.assertRegex(text, r"`expects` to text that starts with `archive`")
+                self.assertRegex(text, r"plan --state")
         tasks = read("docs/tasks.toml")
 
         def row(tid):
             return tasks.partition(f'id = "{tid}"')[2].partition("[[task]]")[0]
-        self.assertRegex(row("M1-262"), r'status = "todo"\n[\s\S]*depends_on = \["M1-261", "M1-262\.1", "M1-262\.2"\]')  # re-offered otherwise
+        self.assertRegex(row("M1-262"), r'status = "done"\n[\s\S]*depends_on = \["M1-261", "M1-262\.1", "M1-262\.2"\]')
         self.assertRegex(row("M1-262.1"), r'depends_on = \["M1-264"\]')
-        self.assertRegex(row("M1-262.2"), r'status = "todo"\n[\s\S]*depends_on = \["M1-261"\][\s\S]*7861872451[\s\S]*plan --state BODY')
+        self.assertRegex(row("M1-262.2"), r'status = "done"\n[\s\S]*depends_on = \["M1-261"\][\s\S]*7861872451[\s\S]*plan --state BODY')
 
     def test_r1_05_no_text_still_has_the_orchestrator_read_workers_itself(self):
         self.assertIn(SWEEP, read("agents/prompts/orchestrator.md"))
