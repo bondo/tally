@@ -1008,7 +1008,5 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1053](https://github.com/bondo/tally/issues/1053): M2-79.2&#58; the open list tells of dropped changes; the update gate reads again
 - **PR to merge** [#1125](https://github.com/bondo/tally/issues/1125): M1-262 (part 1)&#58; session_sweep.py plan and post from an interim JSON spec
-- **PR to merge** [#1127](https://github.com/bondo/tally/issues/1127): M2-44&#58; startup measurement 4, the CI workflow that measures the cold start on a runner emula…
-- **PR to merge** [#1129](https://github.com/bondo/tally/issues/1129): M1-263.1&#58; orch_wake.py prints a ## PR next section (pr_next.py NEXT line per open PR)
 - **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2
 - **task** M1-263.2: waits on M1-263.1
