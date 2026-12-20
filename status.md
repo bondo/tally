@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 336/343 (97%) | 7 |
+| M1 | Accounts and households | 338/343 (98%) | 5 |
 | M2 | Inventory lists | 173/200 (86%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 336/343 done (97%), 7 open.
+**Progress:** 338/343 done (98%), 5 open.
 
 ### Tasks
 
@@ -384,9 +384,9 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-212 | Process&#58; implementers on UI and docs tasks run verify.sh --fast instead of the full run (owner d… | done | none | implementer |  |
 | M1-242 | Tooling&#58; the orchestrator card step 4 says the wake digest's Drift section carries drift (no hand … | done | M1-229 | implementer |  |
 | M1-252 | Tooling&#58; guard hardening&#58; protect ~/.claude, config.worktree, extensions.* and core.hooksPath; den… | done | none | implementer |  |
-| M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags and comment in code (t… | blocked | M1-261, M1-262.1, M1-262.2 | implementer |  |
+| M1-262 | Tooling&#58; session_sweep.py plan and post&#58; the sweep's archive list, flags and comment in code (t… | done | M1-261, M1-262.1, M1-262.2 | implementer |  |
 | M1-262.1 | Tooling&#58; session_sweep.py state drops the archived sessions' state rows (calls state_body.py arch… | done | M1-264 | implementer |  |
-| M1-262.2 | Tooling&#58; session_sweep.py plan --state BODY works out the ids, role, env and round itself | in progress | M1-261 | implementer | [#1151](https://github.com/bondo/tally/issues/1151) |
+| M1-262.2 | Tooling&#58; session_sweep.py plan --state BODY works out the ids, role, env and round itself | done | M1-261 | implementer |  |
 | M1-263 | Tooling&#58; scripts/pr_next.py&#58; the NEXT step of an open PR from its facts (reviewer, recheck-revie… | done | none | implementer |  |
 | M1-263.1 | Tooling&#58; orch_wake.py prints a &#96;## PR next&#96; section, one NEXT line per open PR from pr_next.py (… | done | M1-263 | implementer |  |
 | M1-263.1.1 | Tooling&#58; orch_wake.py &#96;## PR next&#96; reads the batch round of a multi-batch PR (batch_round, M1-26… | in progress | M1-263.1 | implementer | [#1152](https://github.com/bondo/tally/issues/1152) |
@@ -471,16 +471,11 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n2["M1-262 Tooling: session_sweep.py plan and pos… (blocked)"]:::blocked
-    n3["M1-262.2 Tooling: session_sweep.py plan --state… (in progress)"]:::progress
-    n4["M1-263.1.1 Tooling: orch_wake.py #96;#35;#35; PR next#96; rea… (in progress)"]:::progress
-    n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n6["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
+    n2["M1-263.1.1 Tooling: orch_wake.py #96;#35;#35; PR next#96; rea… (in progress)"]:::progress
+    n3["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n4["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
     n2 --> n0
-    n3 --> n0
     n4 --> n0
-    n6 --> n0
-    n3 --> n2
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -980,7 +975,7 @@ flowchart LR
 |---|---|---|
 | Class A | 11 | 11 |
 | Class B | 4 | 5 |
-| Class C | 2 | 31 |
+| Class C | 2 | 33 |
 
 Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 
@@ -1012,7 +1007,5 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
-- **PR to merge** [#1151](https://github.com/bondo/tally/issues/1151): M1-262.2&#58; session_sweep.py plan --state works out the ids, role, env and round
 - **PR to merge** [#1152](https://github.com/bondo/tally/issues/1152): M1-263.1.1&#58; orch_wake.py reads batch_round from the reviewer's batch&#58; N line
-- **task** M1-FU: waits on M1-262, M1-262.2, M1-263.1.1 +1
-- **task** M1-262: waits on M1-262.2
+- **task** M1-FU: waits on M1-263.1.1, M1-268.1
