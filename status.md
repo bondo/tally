@@ -599,7 +599,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | done | M2-43.4 | implementer |  |
 | M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | done | M2-43.4 | implementer |  |
 | M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | done | M2-43.5 | implementer |  |
-| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | in progress | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer | [#1127](https://github.com/bondo/tally/issues/1127) |
+| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | ready | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
@@ -696,7 +696,7 @@ flowchart LR
     n3["M2-59.1 Device coverage 6: the name step and t… (ready)"]:::ready
     n4["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
     n5["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n6["M2-44 Startup measurement 4: CI workflow … (in progress)"]:::progress
+    n6["M2-44 Startup measurement 4: CI workflow … (ready)"]:::ready
     n7["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
     n8["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n9["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
@@ -1003,7 +1003,6 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **PR to merge** [#1125](https://github.com/bondo/tally/issues/1125): M1-262 (part 1)&#58; session_sweep.py plan and post from an interim JSON spec
-- **PR to merge** [#1127](https://github.com/bondo/tally/issues/1127): M2-44&#58; startup measurement 4, the CI workflow that measures the cold start on a runner emula…
 - **PR to merge** [#1129](https://github.com/bondo/tally/issues/1129): M1-263.1&#58; orch_wake.py prints a ## PR next section (pr_next.py NEXT line per open PR)
 - **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2
 - **task** M1-263.2: waits on M1-263.1
