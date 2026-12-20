@@ -315,8 +315,18 @@ class StateTests(Case):
             ],
         )
 
+    def test_no_id_archived_reports_every_posted_id_as_not_archived_and_edits_nothing(self):
+        # archive_session failed on every printed id: step 5 runs `state --archived` with no ids (R1-01)
+        self.posted(notes={"session_a": ["served by opus"]})
+        code, out, err = self.state()
+        self.assertEqual((code, err, self.state_calls()), (0, "", []))
+        self.assertEqual(
+            out.splitlines(),
+            ["session_a | row posted | not archived", "session_b | row posted | not archived", "session_a | model note: served by opus"],
+        )
+
     def test_bad_usage_and_a_bad_posted_file_are_messages_with_no_command_run(self):
-        for argv in (["state"], ["state", "--dir", str(self.dir)], ["state", "--archived", "session_a"], ["state", "--dir", str(self.dir), "--archived"]):
+        for argv in (["state"], ["state", "--dir", str(self.dir)], ["state", "--archived", "session_a"], ["state", "--archived", "--dir", str(self.dir)]):
             code, out, err = self.go(argv)
             self.assertEqual((code, out), (1, ""))
             self.assertIn("usage: state --dir DIR --archived ID...", err)
