@@ -190,7 +190,8 @@ def _behind(f):
     n = f["number"]
     if f["holder"]:
         return f"NEXT: ask {f['holder']} (writer of the branch) to merge main into #{n} and push; then rerun orch_wake.py for the new head (MG4)"
-    stands = "".join(f"; approval {a['id']} stands for an update-branch merge of main (D2)" for a in f["approvals"][:1])
+    record = _approved(f)  # only a record for the current head stands (R1-01)
+    stands = f"; approval {record} stands for an update-branch merge of main (D2)" if record is not None else ""
     return f"NEXT: scripts/update-branch.sh {n} {f['head']}; the head moves, so rerun orch_wake.py and merge at the new head (MG4){stands}"
 
 
