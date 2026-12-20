@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 336/343 (97%) | 7 |
-| M2 | Inventory lists | 171/196 (87%) | 25 |
+| M2 | Inventory lists | 172/196 (87%) | 24 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 171/196 done (87%), 25 open.
+**Progress:** 172/196 done (87%), 24 open.
 
 ### Tasks
 
@@ -640,8 +640,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | blocked | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | done | M2-80.1 | implementer |  |
-| M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | in progress | M2-80.2 | implementer | [#1146](https://github.com/bondo/tally/issues/1146) |
-| M2-80.4 | Read-only lists, step 5&#58; emulator test for the item writes, and closing M2-80 | blocked | M2-80.3 | implementer |  |
+| M2-80.3 | Read-only lists, step 4&#58; open-list and Lists screens (controls hidden, update prompt, read-only m… | done | M2-80.2 | implementer |  |
+| M2-80.4 | Read-only lists, step 5&#58; emulator test for the item writes, and closing M2-80 | ready | M2-80.3 | implementer |  |
 | M2-49 | Optional TOTP two-step verification (AUTH-09) | blocked | M1-32, M1-O3, M2-49.1, M2-49.2, M2-49.3, M2-49.4, M2-49.5, M2-O4 | implementer |  |
 | M2-49.1 | TOTP domain model&#58; TotpCode, TotpSecret, otpauth URI, TotpAnswer | done | M1-32 | implementer |  |
 | M2-49.2 | TOTP Firebase adapter&#58; enrol, finish, turn off, with the enrollment refusal as its own answer | done | M2-49.1 | implementer |  |
@@ -717,16 +717,15 @@ flowchart LR
     n12["M2-77.1 The firebase CI job fetches main, so t… (ready)"]:::ready
     n13["M2-78 Compat 3: the rules deploy refuses wh… (ready)"]:::ready
     n14["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n15["M2-80.3 Read-only lists, step 4: open-list and … (in progress)"]:::progress
-    n16["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
-    n17["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n18["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
-    n19["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n20["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n21["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n22["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n23["M2-107.1 Fix the cause of the flaky StopSharingT… (ready)"]:::ready
-    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n15["M2-80.4 Read-only lists, step 5: emulator test… (ready)"]:::ready
+    n16["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n17["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
+    n18["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n19["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n20["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n21["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n22["M2-107.1 Fix the cause of the flaky StopSharingT… (ready)"]:::ready
+    n23["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n1 --> n6
     n1 --> n7
     n6 --> n7
@@ -736,44 +735,41 @@ flowchart LR
     n1 --> n9
     n10 --> n11
     n15 --> n14
-    n16 --> n14
-    n15 --> n16
-    n18 --> n17
-    n19 --> n17
-    n18 --> n19
-    n17 --> n20
+    n17 --> n16
+    n18 --> n16
+    n17 --> n18
+    n16 --> n19
+    n2 --> n20
+    n19 --> n20
+    n6 --> n20
+    n7 --> n20
+    n8 --> n20
+    n9 --> n20
+    n16 --> n20
+    n4 --> n20
+    n5 --> n20
+    n13 --> n20
+    n14 --> n20
     n2 --> n21
-    n20 --> n21
+    n3 --> n21
+    n4 --> n21
+    n5 --> n21
     n6 --> n21
     n7 --> n21
     n8 --> n21
     n9 --> n21
-    n17 --> n21
-    n4 --> n21
-    n5 --> n21
+    n10 --> n21
+    n11 --> n21
+    n12 --> n21
     n13 --> n21
     n14 --> n21
-    n2 --> n22
-    n3 --> n22
-    n4 --> n22
-    n5 --> n22
-    n6 --> n22
-    n7 --> n22
-    n8 --> n22
-    n9 --> n22
-    n10 --> n22
-    n11 --> n22
-    n12 --> n22
-    n13 --> n22
-    n14 --> n22
-    n15 --> n22
-    n16 --> n22
-    n17 --> n22
-    n18 --> n22
-    n20 --> n22
-    n21 --> n22
-    n23 --> n22
-    n24 --> n22
+    n15 --> n21
+    n16 --> n21
+    n17 --> n21
+    n19 --> n21
+    n20 --> n21
+    n22 --> n21
+    n23 --> n21
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -968,7 +964,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 10 | 10 |
+| Class A | 11 | 10 |
 | Class B | 4 | 5 |
 | Class C | 2 | 31 |
 
@@ -1002,6 +998,5 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
-- **PR to merge** [#1146](https://github.com/bondo/tally/issues/1146): M2-80.3&#58; read-only open list and Lists screens for a newer schemaVersion (LIST-01.8)
 - **task** M1-FU: waits on M1-262, M1-262.2, M1-263.1.1 +1
 - **task** M1-262: waits on M1-262.2
