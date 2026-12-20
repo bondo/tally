@@ -57,7 +57,7 @@ internal fun <T : Any> usersDoc(
         if (uid == null) {
             flowOf(null)
         } else {
-            reregisteredUntilFirst(REREGISTER_MS) { document(session, uid) }
+            reregisteredUntilFirst(REREGISTER_MS, ::notListening) { document(session, uid) }
                 .settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
@@ -80,6 +80,11 @@ private fun signedInUids(auth: FirebaseAuth): Flow<String?> =
         awaitClose { auth.removeAuthStateListener(listener) }
     }.conflate()
 
+private const val NOT_LISTENING = "not listening"
+
+/** [document]'s close for a registration the terminated instance refused (R1-01). */
+private fun notListening(failure: Throwable) = failure is FirebaseFirestoreException && failure.message == NOT_LISTENING
+
 /** The doc's latest snapshot; a registration on the instance a sign-out terminated ends the flow with an error. */
 private fun document(
     session: FirestoreSession,
@@ -101,7 +106,7 @@ private fun document(
                 null
             }
         if (registration == null) {
-            close(FirebaseFirestoreException("not listening", FirebaseFirestoreException.Code.ABORTED))
+            close(FirebaseFirestoreException(NOT_LISTENING, FirebaseFirestoreException.Code.ABORTED))
         }
         awaitClose { registration?.remove() }
     }.conflate()
@@ -124,8 +129,10 @@ internal fun <S> Flow<S>.settleCachedAbsence(
 /**
  * [source] collected again every [waitMs] until it has answered once (M2-107.1, #1141): a listener registered on the
  * instance a sign-out is terminating never answers, and the start waits for the name gate's first value, so it showed
- * nothing. The new collection asks the session for its instance again, a new one once the clear has ended. After the
- * first value the source is collected as it is; an error ends the flow as before.
+ * nothing. The new collection asks the session for its instance again, a new one once the clear has ended. A
+ * registration that fails before the first value with an error [retryOn] names (the terminated instance refusing it
+ * while the clear still runs) is asked again after [waitMs] too. After the first value the source is collected as it
+ * is, and any other error ends the flow.
  */
 internal fun <T> reregisteredUntilFirst(
     waitMs: Long,
@@ -136,20 +143,31 @@ internal fun <T> reregisteredUntilFirst(
         var answered = false
         while (!answered) {
             val first = CompletableDeferred<Unit>()
+            var seen = false
+            var refused = false
             val attempt =
                 launch {
                     try {
                         source().collect {
+                            seen = true
                             first.complete(Unit)
                             send(it)
                         }
                     } catch (failure: IllegalStateException) {
-                        throw if (retryOn(failure)) failure else failure // stub: no retry yet
+                        if (seen || !retryOn(failure)) throw failure
+                        refused = true
+                    } catch (failure: FirebaseFirestoreException) {
+                        if (seen || !retryOn(failure)) throw failure
+                        refused = true
                     }
                 }
             attempt.invokeOnCompletion { first.complete(Unit) } // an empty or failed source is not waited for again
-            answered = withTimeoutOrNull(waitMs) { first.await() } != null
-            if (!answered) attempt.cancel()
+            withTimeoutOrNull(waitMs) { first.await() }
+            answered = seen || (attempt.isCompleted && !refused)
+            if (!answered) {
+                attempt.cancel()
+                if (refused) delay(waitMs) // the instance is still being cleared: ask again later
+            }
         }
     }
 
