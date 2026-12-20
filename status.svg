@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2574" viewBox="0 0 880 2574" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 332/338; M2 Inventory lists 166/191; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 25/32; MO Owner backlog 17/29), 11 PRs waiting, 12 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2574" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2572" viewBox="0 0 880 2572" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 332/338; M2 Inventory lists 167/194; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 25/32; MO Owner backlog 17/30), 11 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2572" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-20 02:21 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-20 03:03 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 135. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -57,12 +57,12 @@
 <text x="262" y="566" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="590" width="832" height="470" rx="6" class="card"/>
 <text x="40" y="614" class="fg h">M2 Inventory lists</text>
-<text x="840" y="614" class="fg" text-anchor="end">86%  166/191</text>
+<text x="840" y="614" class="fg" text-anchor="end">86%  167/194</text>
 <text x="40" y="632" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="644" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="644" width="556" height="8" rx="3" class="bar"/>
+<rect x="40" y="644" width="550" height="8" rx="3" class="bar"/>
 <polyline points="40,672 43,675 48,668" class="tick mk-done"/>
-<text x="60" y="676" class="ok">166 done</text>
+<text x="60" y="676" class="ok">167 done</text>
 <polygon points="39,692 44,687 49,692 44,697" class="bad mk-owner"/>
 <text x="60" y="696" class="bad">owner to-do</text>
 <text x="180" y="696" class="fg h">M2-O2</text>
@@ -115,11 +115,11 @@
 <text x="180" y="994" class="fg h">M2-48</text>
 <text x="262" y="994" class="fg">Optional: create the account view models only on the Account screen, and appl…</text>
 <text x="262" y="1008" class="bad s">waits on M2-44, M2-O3 (owner)</text>
-<polygon points="39,1028 49,1028 44,1019" class="info mk-progress"/>
-<text x="60" y="1028" class="info">in progress #1124</text>
-<text x="180" y="1028" class="fg h">M2-77</text>
-<text x="262" y="1028" class="fg">Compat 2: every supported write-shape fixture runs against the current rules;…</text>
-<text x="60" y="1048" class="muted">+13 more open tasks</text>
+<circle cx="44" cy="1024" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1028" class="ok">ready</text>
+<text x="180" y="1028" class="fg h">M2-77.2</text>
+<text x="262" y="1028" class="fg">Compat 2b: the write parser, the seeded world and the scenarios of every wr…</text>
+<text x="60" y="1048" class="muted">+15 more open tasks</text>
 <rect x="24" y="1072" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1096" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1096" class="fg" text-anchor="end">100%  2/2</text>
@@ -173,12 +173,12 @@
 <text x="180" y="1564" class="fg h">M6-FU</text>
 <text x="262" y="1564" class="fg">Follow-up burn-down for M6</text>
 <text x="262" y="1578" class="muted s">waits on M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3 +2</text>
-<rect x="24" y="1602" width="832" height="394" rx="6" class="card"/>
+<rect x="24" y="1602" width="832" height="414" rx="6" class="card"/>
 <text x="40" y="1626" class="fg h">MO Owner backlog</text>
-<text x="840" y="1626" class="fg" text-anchor="end">58%  17/29</text>
+<text x="840" y="1626" class="fg" text-anchor="end">56%  17/30</text>
 <text x="40" y="1644" class="muted s">Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.</text>
 <rect x="40" y="1656" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1656" width="375" height="8" rx="3" class="bar"/>
+<rect x="40" y="1656" width="362" height="8" rx="3" class="bar"/>
 <polyline points="40,1684 43,1687 48,1680" class="tick mk-done"/>
 <text x="60" y="1688" class="ok">17 done</text>
 <polygon points="39,1704 44,1699 49,1704 44,1709" class="bad mk-owner"/>
@@ -231,81 +231,80 @@
 <text x="262" y="1964" class="muted s">waits on MO-01, MO-04.1, MO-07</text>
 <polygon points="39,1980 44,1975 49,1980 44,1985" class="bad mk-owner"/>
 <text x="60" y="1984" class="bad">owner to-do</text>
-<text x="180" y="1984" class="fg h">MO-O15</text>
-<text x="262" y="1984" class="fg">Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say w…</text>
-<text x="24" y="2030" class="fg h">Owner queue</text>
-<text x="856" y="2030" class="muted s" text-anchor="end">open PRs that are not drafts</text>
-<line x1="24" y1="2038" x2="856" y2="2038" class="rule"/>
-<text x="24" y="2062" class="fg h">#702</text>
-<text x="80" y="2062" class="fg">Bump com.google.android.play:core-common from 1.0 to 2…</text>
-<text x="856" y="2062" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2084" class="fg h">#703</text>
-<text x="80" y="2084" class="fg">Bump com.google.android.gms:play-services-auth from 21.…</text>
-<text x="856" y="2084" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2106" class="fg h">#704</text>
-<text x="80" y="2106" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.7</text>
-<text x="856" y="2106" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2128" class="fg h">#705</text>
-<text x="80" y="2128" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
-<text x="856" y="2128" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2150" class="fg h">#752</text>
-<text x="80" y="2150" class="fg">Bump actions/setup-node from 7.1.0 to 7.2.0</text>
-<text x="856" y="2150" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2172" class="fg h">#753</text>
-<text x="80" y="2172" class="fg">Bump actions/cache from 5.0.5 to 6.1.0</text>
-<text x="856" y="2172" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2194" class="fg h">#934</text>
-<text x="80" y="2194" class="fg">Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.2026120…</text>
-<text x="856" y="2194" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2216" class="fg h">#935</text>
-<text x="80" y="2216" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
-<text x="856" y="2216" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2238" class="muted">+3 more</text>
-<text x="24" y="2272" class="fg h">BLOCKERS</text>
-<text x="856" y="2272" class="muted s" text-anchor="end">12 open</text>
-<line x1="24" y1="2280" x2="856" y2="2280" class="rule"/>
-<text x="24" y="2304" class="bad">owner to-do</text>
-<text x="120" y="2304" class="fg h">#688</text>
-<text x="190" y="2304" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2304" class="muted" text-anchor="end">12d</text>
-<text x="24" y="2326" class="bad">owner to-do</text>
-<text x="120" y="2326" class="fg h">#689</text>
-<text x="190" y="2326" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
-<text x="856" y="2326" class="muted" text-anchor="end">12d</text>
-<text x="24" y="2348" class="bad">owner to-do</text>
-<text x="120" y="2348" class="fg h">#690</text>
-<text x="190" y="2348" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
-<text x="856" y="2348" class="muted" text-anchor="end">12d</text>
-<text x="24" y="2370" class="bad">owner to-do</text>
-<text x="120" y="2370" class="fg h">#716</text>
-<text x="190" y="2370" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2370" class="muted" text-anchor="end">11d</text>
-<text x="24" y="2392" class="bad">owner to-do</text>
-<text x="120" y="2392" class="fg h">#758</text>
-<text x="190" y="2392" class="fg">[owner] M1-217: delete the unused test-key secrets, OAuth…</text>
-<text x="856" y="2392" class="muted" text-anchor="end">10d</text>
-<text x="24" y="2414" class="bad">owner to-do</text>
-<text x="120" y="2414" class="fg h">#844</text>
-<text x="190" y="2414" class="fg">[owner] MO-O15: approve section 10 of the privacy text (u…</text>
-<text x="856" y="2414" class="muted" text-anchor="end">7d</text>
-<text x="24" y="2436" class="bad">owner to-do</text>
-<text x="120" y="2436" class="fg h">#845</text>
-<text x="190" y="2436" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
-<text x="856" y="2436" class="muted" text-anchor="end">7d</text>
-<text x="24" y="2458" class="bad">owner to-do</text>
-<text x="120" y="2458" class="fg h">#846</text>
-<text x="190" y="2458" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
-<text x="856" y="2458" class="muted" text-anchor="end">7d</text>
-<text x="24" y="2480" class="info">PR to merge</text>
-<text x="120" y="2480" class="fg h">#1125</text>
-<text x="190" y="2480" class="fg">M1-262 (part 1): session_sweep.py plan and post from an …</text>
-<text x="24" y="2502" class="info">PR to merge</text>
-<text x="120" y="2502" class="fg h">#1129</text>
-<text x="190" y="2502" class="fg">M1-263.1: orch_wake.py prints a ## PR next section (pr_ne…</text>
-<text x="24" y="2524" class="warn">task</text>
-<text x="120" y="2524" class="fg h">M1-FU</text>
-<text x="190" y="2524" class="fg">waits on M1-262, M1-263.1, M1-263.2</text>
-<text x="24" y="2546" class="warn">task</text>
-<text x="120" y="2546" class="fg h">M1-263.2</text>
-<text x="190" y="2546" class="fg">waits on M1-263.1</text>
+<text x="180" y="1984" class="fg h">MO-O21</text>
+<text x="262" y="1984" class="fg">Record in floor.json the version code of the first Play build that writes com…</text>
+<text x="60" y="2004" class="muted">+1 more open tasks</text>
+<text x="24" y="2050" class="fg h">Owner queue</text>
+<text x="856" y="2050" class="muted s" text-anchor="end">open PRs that are not drafts</text>
+<line x1="24" y1="2058" x2="856" y2="2058" class="rule"/>
+<text x="24" y="2082" class="fg h">#702</text>
+<text x="80" y="2082" class="fg">Bump com.google.android.play:core-common from 1.0 to 2…</text>
+<text x="856" y="2082" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2104" class="fg h">#703</text>
+<text x="80" y="2104" class="fg">Bump com.google.android.gms:play-services-auth from 21.…</text>
+<text x="856" y="2104" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2126" class="fg h">#704</text>
+<text x="80" y="2126" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.7</text>
+<text x="856" y="2126" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2148" class="fg h">#705</text>
+<text x="80" y="2148" class="fg">Bump com.google.android.gms:play-services-identity-crede…</text>
+<text x="856" y="2148" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2170" class="fg h">#752</text>
+<text x="80" y="2170" class="fg">Bump actions/setup-node from 7.1.0 to 7.2.0</text>
+<text x="856" y="2170" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2192" class="fg h">#753</text>
+<text x="80" y="2192" class="fg">Bump actions/cache from 5.0.5 to 6.1.0</text>
+<text x="856" y="2192" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2214" class="fg h">#934</text>
+<text x="80" y="2214" class="fg">Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.2026120…</text>
+<text x="856" y="2214" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2236" class="fg h">#935</text>
+<text x="80" y="2236" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
+<text x="856" y="2236" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2258" class="muted">+3 more</text>
+<text x="24" y="2292" class="fg h">BLOCKERS</text>
+<text x="856" y="2292" class="muted s" text-anchor="end">11 open</text>
+<line x1="24" y1="2300" x2="856" y2="2300" class="rule"/>
+<text x="24" y="2324" class="bad">owner to-do</text>
+<text x="120" y="2324" class="fg h">#688</text>
+<text x="190" y="2324" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
+<text x="856" y="2324" class="muted" text-anchor="end">12d</text>
+<text x="24" y="2346" class="bad">owner to-do</text>
+<text x="120" y="2346" class="fg h">#689</text>
+<text x="190" y="2346" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="856" y="2346" class="muted" text-anchor="end">12d</text>
+<text x="24" y="2368" class="bad">owner to-do</text>
+<text x="120" y="2368" class="fg h">#690</text>
+<text x="190" y="2368" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="856" y="2368" class="muted" text-anchor="end">12d</text>
+<text x="24" y="2390" class="bad">owner to-do</text>
+<text x="120" y="2390" class="fg h">#716</text>
+<text x="190" y="2390" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
+<text x="856" y="2390" class="muted" text-anchor="end">11d</text>
+<text x="24" y="2412" class="bad">owner to-do</text>
+<text x="120" y="2412" class="fg h">#758</text>
+<text x="190" y="2412" class="fg">[owner] M1-217: delete the unused test-key secrets, OAuth…</text>
+<text x="856" y="2412" class="muted" text-anchor="end">10d</text>
+<text x="24" y="2434" class="bad">owner to-do</text>
+<text x="120" y="2434" class="fg h">#844</text>
+<text x="190" y="2434" class="fg">[owner] MO-O15: approve section 10 of the privacy text (u…</text>
+<text x="856" y="2434" class="muted" text-anchor="end">7d</text>
+<text x="24" y="2456" class="bad">owner to-do</text>
+<text x="120" y="2456" class="fg h">#845</text>
+<text x="190" y="2456" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
+<text x="856" y="2456" class="muted" text-anchor="end">7d</text>
+<text x="24" y="2478" class="bad">owner to-do</text>
+<text x="120" y="2478" class="fg h">#846</text>
+<text x="190" y="2478" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
+<text x="856" y="2478" class="muted" text-anchor="end">7d</text>
+<text x="24" y="2500" class="bad">owner to-do</text>
+<text x="120" y="2500" class="fg h">#1140</text>
+<text x="190" y="2500" class="fg">[owner] MO-O21: Record the version code of the first Play…</text>
+<text x="856" y="2500" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2522" class="warn">task</text>
+<text x="120" y="2522" class="fg h">M1-FU</text>
+<text x="190" y="2522" class="fg">waits on M1-262, M1-263.1, M1-263.2</text>
+<text x="24" y="2544" class="warn">task</text>
+<text x="120" y="2544" class="fg h">M1-263.2</text>
+<text x="190" y="2544" class="fg">waits on M1-263.1</text>
 </svg>
