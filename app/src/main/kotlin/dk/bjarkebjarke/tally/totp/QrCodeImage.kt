@@ -9,9 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dk.bjarkebjarke.tally.QrColors
 import dk.bjarkebjarke.tally.Sizes
 
 /** Squares of quiet zone on each side, as the QR standard asks, so a camera finds the code on a dark screen too. */
@@ -31,7 +31,7 @@ fun QrCodeImage(
     Canvas(
         modifier
             .size(Sizes.qrCode)
-            .background(Color.White, MaterialTheme.shapes.small)
+            .background(QrColors.light, MaterialTheme.shapes.small)
             .semantics { contentDescription = description },
     ) {
         val square = size.width / (matrix.size + 2 * QUIET_ZONE)
@@ -39,7 +39,7 @@ fun QrCodeImage(
             for (x in 0 until matrix.size) {
                 if (matrix[x, y]) {
                     drawRect(
-                        Color.Black,
+                        QrColors.dark,
                         Offset((x + QUIET_ZONE) * square, (y + QUIET_ZONE) * square),
                         Size(square, square),
                     )

@@ -173,3 +173,9 @@ fun TallyTheme(
 ) {
     MaterialTheme(colorScheme = colorSchemeFor(darkTheme), typography = colorSchemeTypography(), content = content)
 }
+
+/** A QR code is black on white in both themes: a scanner needs that contrast (wireframe 30). Not theme colours. */
+object QrColors {
+    val dark = Color.Black
+    val light = Color.White
+}
