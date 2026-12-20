@@ -223,6 +223,15 @@ class PostTests(Case):
         self.assertIn("give repo in the spec", err)
         self.assertNotIn("Traceback", err)
 
+    def test_a_reply_saved_under_another_sessions_id_is_refused_before_any_command_runs(self):
+        # a reply saved under the wrong name posted another session's row and printed `archive` for the planned id (7861872451)
+        self.put("session_b.json", reply("session_a"))
+        code, out, err = self.post(sess("session_a"), sess("session_b"), missing=("session_b",))
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
+        for needle in (str(self.dir / "session_b.json"), "session_a", "session_b"):
+            self.assertIn(needle, err)
+        self.assertFalse((self.dir / "posted.json").exists())
+
     def test_the_real_session_row_runs_on_the_saved_reply_unchanged(self):
         usage = {"cost_usd": 1.5, "input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 0, "cache_write_tokens": 0}
         self.put(
