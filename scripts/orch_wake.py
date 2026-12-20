@@ -663,6 +663,34 @@ def pr_facts(pr, comments, checks, state, state_comments, follow):
     }
 
 
+def digest_facts(dest, number, follow=None):
+    """The FACTS of pr_next.py for open PR `number` from the saved digest in dest (M1-263.2: `pr_next.py refusal --digest DIR --pr N`), the facts
+    `next_section` reads; offline unless `follow` is given, so files and delta are unknown. ValueError for a PR that is not open or an input that is
+    missing, unreadable or invalid (never a guess)."""
+    texts, problems = read_inputs(Path(dest))
+    needed = ("open-prs.json", "inbox-comments.json", "pr-checks.json", "state-comments.json", "state.md")
+    bad = [x for x in needed if x not in texts]
+    if bad:
+        raise ValueError(f"digest {dest}: {', '.join(bad)} unusable ({'; '.join(problems)[:200] or 'not read'})")
+    try:
+        state = state_body.load(texts["state.md"])
+        checks = json.loads(texts["pr-checks.json"])
+        state_comments = _flat(json.loads(texts["state-comments.json"]))
+        got = _pr_inputs(texts)
+    except (json.JSONDecodeError, FetchError, state_body.StateError, ValueError, KeyError, TypeError) as e:
+        raise ValueError(f"digest {dest}: an input cannot be read ({type(e).__name__})") from None
+    if got is None or not isinstance(checks, dict) or not isinstance(state, dict):
+        raise ValueError(f"digest {dest}: an input cannot be read")
+    prs, mine = got
+    pr = next((p for p in prs if p["number"] == number), None)
+    if pr is None:
+        raise ValueError(f"digest {dest}: PR {number} is not open in open-prs.json")
+    try:
+        return pr_facts(pr, [c for c in mine if _issue_number(c) == number], checks, state, state_comments, follow)
+    except (KeyError, TypeError, AttributeError, IndexError) as e:
+        raise ValueError(f"digest {dest}: the facts of PR {number} cannot be read ({type(e).__name__})") from None
+
+
 def next_section(texts, state, follow):
     """The `## PR next` section: one `#N NEXT: <step>` line per open PR (pr_next.next_step of pr_facts). A PR whose facts it cannot read is a
     full reviewer, never a missing line; an unusable input is `not read` (never no items)."""

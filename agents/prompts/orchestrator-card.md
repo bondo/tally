@@ -59,7 +59,7 @@ you do not remember.
 11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
     pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash
     and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
-    from a clean checkout of `origin/main` (7412178313 item 1). An owner-only PR first needs its record: your own
+    from a clean checkout of `origin/main` (7412178313 item 1). When `merge_ready.py` refuses, do not read the reasons yourself: pipe its stderr to `python3 -I scripts/pr_next.py refusal --digest DIR --pr N -` (DIR: the wake digest's saved files) for one NEXT line per action (`scripts/update-branch.sh` when no writer holds the branch and main moved, MG4; a head move; a fresh approver; golden re-note). An owner-only PR first needs its record: your own
     low-risk `batch approval:` record, only the line `approve_facts.py --low-risk` prints when it passes on the head (owner-only paths only
     app code, `core/testing`, non-process docs, `docs/tasks.toml` rows or goldens with their note; not the three areas or `risk:high`; 7680868799), or for a Dependabot bump the 7412178313 item 2 note until the owner decides, else one approver session per wake for all
     READY owner-only PRs in the approver's scope (§1.1; owner decision 7368963250 item 2; a security-rules,
