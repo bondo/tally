@@ -8,17 +8,21 @@ import com.google.firebase.firestore.ListenerRegistration
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * [CurrentMembership] over Firestore (M1-19.3): a snapshot listener on `users/{uid}` of the user Firebase Auth has
@@ -53,7 +57,7 @@ internal fun <T : Any> usersDoc(
         if (uid == null) {
             flowOf(null)
         } else {
-            document(session, uid)
+            reregisteredUntilFirst(REREGISTER_MS) { document(session, uid) }
                 .settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
@@ -117,11 +121,32 @@ internal fun <S> Flow<S>.settleCachedAbsence(
         emit(snapshot)
     }
 
-/** Stub for the failing test first (M2-107.1): the real one follows in the next commit. */
+/**
+ * [source] collected again every [waitMs] until it has answered once (M2-107.1, #1141): a listener registered on the
+ * instance a sign-out is terminating never answers, and the start waits for the name gate's first value, so it showed
+ * nothing. The new collection asks the session for its instance again, a new one once the clear has ended. After the
+ * first value the source is collected as it is; an error ends the flow as before.
+ */
 internal fun <T> reregisteredUntilFirst(
     waitMs: Long,
     source: () -> Flow<T>,
-): Flow<T> = throw NotImplementedError("reregisteredUntilFirst $waitMs ${source()}")
+): Flow<T> =
+    channelFlow {
+        var answered = false
+        while (!answered) {
+            val first = CompletableDeferred<Unit>()
+            val attempt =
+                launch {
+                    source().collect {
+                        first.complete(Unit)
+                        send(it)
+                    }
+                }
+            attempt.invokeOnCompletion { first.complete(Unit) } // an empty or failed source is not waited for again
+            answered = withTimeoutOrNull(waitMs) { first.await() } != null
+            if (!answered) attempt.cancel()
+        }
+    }
 
 /**
  * How long a doc the cache holds as not existing waits for the server: offline with nothing cached the wait ends and
@@ -129,3 +154,6 @@ internal fun <T> reregisteredUntilFirst(
  * server's snapshot once a connection is back, and a write over it is refused by the rules (P5).
  */
 internal const val OFFLINE_FIRST_START_MS = 3_000L
+
+/** How long a users doc listener may stay silent before it is registered again (M2-107.1). */
+internal const val REREGISTER_MS = 2_000L
