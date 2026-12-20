@@ -1192,6 +1192,55 @@ ROUND1 = [finding("R1-01", title="Bad exit code"), finding("R1-02", status="fixe
           dict(finding("R1-04", title="Just a nit"), severity="nit")]
 
 
+class BatchRoundTest(Base):
+    """M1-263.1.1 R1-01: the reviewer and recheck messages give the round's number within its batch, which the reviewer writes as `batch: N`."""
+
+    def go(self, *extra, role="reviewer", comments=(), **dir_args):
+        write_review_dir(self.dir, comments=comments, **dir_args)
+        return run(role, "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def batch_line(self, *extra, **kw):
+        code, out, err = self.go(*extra, **kw)
+        self.assertEqual((code, err), (0, ""), out)
+        (line,) = [ln for ln in out.splitlines() if ln.startswith("Batch round: ")]
+        self.assertIn("`batch: " + line.split()[2].rstrip(".") + "`", out)  # the message names the line to write
+        return line
+
+    def test_the_first_round_is_batch_round_1(self):
+        self.assertTrue(self.batch_line().startswith("Batch round: 1."))
+
+    def test_an_unmarked_earlier_round_counts_the_pr_rounds(self):
+        r1 = [comment(11, 1, findings=ROUND1, head=MID)]
+        self.assertTrue(self.batch_line(comments=r1).startswith("Batch round: 2."))
+        self.assertTrue(self.batch_line(role="recheck", comments=r1).startswith("Batch round: 2."))
+
+    def test_the_line_of_the_last_round_plus_one(self):
+        marked = [comment(11, 5, findings=ROUND1, head=MID, prefix="batch: 1\n")]
+        self.assertTrue(self.batch_line(comments=marked).startswith("Batch round: 2."))
+        self.assertTrue(self.batch_line(role="recheck", comments=marked).startswith("Batch round: 2."))
+
+    def test_the_line_of_an_older_round_is_not_the_last_rounds(self):
+        older = [comment(11, 4, findings=ROUND1, head=MID, prefix="batch: 4\n"), comment(12, 5, findings=ROUND1, head=MID)]
+        self.assertTrue(self.batch_line(comments=older).startswith("Batch round: 6."))
+
+    def test_a_line_that_cannot_be_a_round_of_the_batch_is_ignored(self):
+        for bad in ("batch: 9", "batch: 0", "batch: x", "see batch: 1 here"):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.batch_line(comments=[comment(11, 3, findings=ROUND1, head=MID, prefix=bad + "\n")]).startswith("Batch round: 4."))
+
+    def test_new_batch_restarts_at_1(self):
+        marked = [comment(11, 4, findings=ROUND1, head=MID, prefix="batch: 4\n")]
+        for role in ("reviewer", "recheck"):
+            with self.subTest(role=role):
+                self.assertTrue(self.batch_line("--new-batch", role=role, comments=marked).startswith("Batch round: 1."))
+
+    def test_new_batch_is_for_the_reviewer_and_recheck_only(self):
+        for role in ("approver", "fixround"):
+            with self.subTest(role=role), self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+                self.go("--new-batch", role=role, comments=[comment(11, 1, findings=ROUND1, head=MID)])
+            self.assertEqual(cm.exception.code, 2)
+
+
 class RecheckTest(Base):
     def go(self, role="recheck", comments=(), **dir_args):
         write_review_dir(self.dir, comments=comments, **dir_args)

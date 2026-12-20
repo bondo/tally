@@ -1455,6 +1455,18 @@ class BatchRoundTests(unittest.TestCase):
     def test_a_comment_that_is_not_findings_is_not_read(self):
         self.assertIsNone(self.batch_round(self.open_round(6), "batch: 1"))
 
+    def test_a_later_batch_whose_earlier_batch_may_have_escalated_never_escalates_again(self):  # R1-02: the ruling is older than the inbox window
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        step = lambda rnd, prefix="": run.one([self.open_round(rnd, prefix=prefix)])  # noqa: E731  # justified: a one-line test helper
+        self.assertTrue(step(9, "batch: 4\n").startswith("owner:"))  # batch 2's cap, batch 1 reached its own
+        self.assertTrue(step(8, "batch: 4\n").startswith("owner:"))
+        self.assertTrue(step(9, "batch: 1\n").startswith("fix round"))  # a fresh batch is a fix round
+        self.assertTrue(step(7, "batch: 3\n").startswith("fix round"))
+        self.assertTrue(step(7, "batch: 4\n").startswith("escalation reviewer"))  # round 3 of the PR is no earlier batch's cap: the first escalation
+        self.assertTrue(step(8, "batch: 5\n").startswith("owner:"))  # past the cap with no ruling in sight
+
     def test_the_reviewer_prompt_and_the_cap_section_name_the_line(self):
         root = Path(__file__).resolve().parent.parent
         for name in ("agents/prompts/reviewer.md", "docs/ORCHESTRATION.md"):
