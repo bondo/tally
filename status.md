@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 332/338 (98%) | 6 |
+| M1 | Accounts and households | 333/340 (97%) | 7 |
 | M2 | Inventory lists | 167/194 (86%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 332/338 done (98%), 6 open.
+**Progress:** 333/340 done (97%), 7 open.
 
 ### Tasks
 
@@ -449,6 +449,8 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-208 | Tooling&#58; script the mechanical orchestrator steps (agent_metrics.py pacing line over state issues… | done | M1-191, M1-201 | implementer | [#672](https://github.com/bondo/tally/issues/672) |
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
 | M1-258 | Decisions-only PR&#58; write the pending standing owner decisions into docs/DECISIONS.md | done | none | implementer |  |
+| M1-268 | Tooling&#58; a re-archived session's later cumulative metrics&#58;session row replaces the earlier one (… | done | M1-224, M1-226 | implementer |  |
+| M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | ready | M1-268, M1-261 | implementer |  |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
 | M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | done | M1-234, M1-235, M1-236 | implementer |  |
@@ -470,9 +472,11 @@ flowchart LR
     n3["M1-263.1 Tooling: orch_wake.py prints a #96;#35;#35; PR … (in progress)"]:::progress
     n4["M1-263.2 Tooling: pr_next.py refusal handler for… (blocked)"]:::blocked
     n5["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n6["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
     n2 --> n0
     n3 --> n0
     n4 --> n0
+    n6 --> n0
     n3 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -645,7 +649,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.3.4 | Go on with the change of password and the deletion after the code | done | M2-49.3.3 | implementer |  |
 | M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | blocked | M2-49.2, M2-49.3, M2-49.4.1, M2-49.4.2 | implementer |  |
 | M2-49.4.1 | TOTP enrol view model (wireframes 29 and 30) | done | M2-49.2, M2-49.3 | implementer |  |
-| M2-49.4.2 | TOTP turn-off view model (wireframe 29) | ready | M2-49.4.1 | implementer |  |
+| M2-49.4.2 | TOTP turn-off view model (wireframe 29) | in progress | M2-49.4.1 | implementer | [#1142](https://github.com/bondo/tally/issues/1142) |
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
@@ -713,7 +717,7 @@ flowchart LR
     n17["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
     n18["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n19["M2-49.4 TOTP enrol and turn-off view models (… (blocked)"]:::blocked
-    n20["M2-49.4.2 TOTP turn-off view model (wireframe… (ready)"]:::ready
+    n20["M2-49.4.2 TOTP turn-off view model (wireframe… (in progress)"]:::progress
     n21["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
     n22["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n23["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
@@ -979,7 +983,7 @@ flowchart LR
 |---|---|---|
 | Class A | 9 | 8 |
 | Class B | 3 | 5 |
-| Class C | 2 | 26 |
+| Class C | 2 | 27 |
 
 Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 
@@ -1011,5 +1015,7 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
-- **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2
+- **PR to merge** [#1125](https://github.com/bondo/tally/issues/1125): M1-262 (part 1)&#58; session_sweep.py plan and post from an interim JSON spec
+- **PR to merge** [#1129](https://github.com/bondo/tally/issues/1129): M1-263.1&#58; orch_wake.py prints a ## PR next section (pr_next.py NEXT line per open PR)
+- **task** M1-FU: waits on M1-262, M1-263.1, M1-263.2 +1
 - **task** M1-263.2: waits on M1-263.1
