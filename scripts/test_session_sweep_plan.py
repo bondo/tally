@@ -120,6 +120,80 @@ class IdsTests(Case):
         self.assertFalse((self.dir / "spec.json").exists())
 
 
+class CoveredRowTests(Case):
+    """R1-01 of #1151: a row a branch row covers loses its expects when the body is rendered, unless the marker starts with archive."""
+
+    def rendered(self, *sessions):
+        branches = [{"name": "m1/x", "pr": 7, "disposition": "R1 next"}]
+        text = tsb.state_body.render(state_text(*sessions, branches=branches))
+        self.assertIn('"expects": "archive', text)
+        return text
+
+    def test_a_reviewer_and_an_implementer_a_branch_row_covers_are_planned_after_a_render(self):
+        text = self.rendered(
+            row("session_r", role="reviewer", pr=7, branch="m1/x", expects="archive: round 1 posted"),
+            row("session_i", pr=7, branch="m1/x", expects="archive: merged"),
+            row("session_k", role="reviewer", pr=7, branch="m1/x", expects="WORKER-RESULT"),
+        )
+        code, out, err = self.plan(text, run=Fake(rounds={"7": [(1, "session_r")]}))
+        self.assertEqual((code, err), (0, ""), err)
+        self.assertEqual([line.split(" | ")[0] for line in out.splitlines()], ["session_r", "session_i"])
+        self.assertEqual([s.get("round") for s in self.spec()["sessions"]], [1, None])
+
+
+class AlreadyPostedTests(Case):
+    """R1-02 of #1151: a session left in the body after a sweep is planned again; its round row must not be posted twice."""
+
+    def comments(self, *bodies):
+        def run(argv):
+            if argv[0] != "gh":
+                return Fake(rounds={"7": [(1, "session_r"), (2, "session_q")]})(argv)
+            self.gh_calls.append(argv)
+            page = int(argv[-1].rsplit("page=", 1)[1])
+            return 0, json.dumps([{"body": b} for b in bodies][(page - 1) * 100 : page * 100]), ""
+
+        self.gh_calls = []
+        return run
+
+    def test_a_round_already_on_the_state_issue_is_not_planned_again(self):
+        text = state_text(row("session_r", role="reviewer", pr=7), row("session_q", role="recheck-reviewer", pr=7))
+        run = self.comments("sweep\n" + round_block(7, 1, "session_r"))
+        code, out, err = self.plan(text, run=run)
+        self.assertEqual((code, err), (0, ""), err)
+        by_id = {s["id"]: s for s in self.spec()["sessions"]}
+        self.assertNotIn("round", by_id["session_r"])
+        self.assertEqual(by_id["session_q"]["round"], 2)
+        lines = {line.split(" | ")[0]: line for line in out.splitlines()}
+        self.assertIn("round 1 of PR 7 already posted", lines["session_r"])
+        self.assertNotIn("round_rows", lines["session_r"])
+        self.assertIn("round_rows --pr 7 --batch M1-9 --round 2", lines["session_q"])
+        self.assertIn("issues/15/comments", self.gh_calls[0][2])
+
+    def test_a_round_of_another_pr_with_the_same_number_does_not_count(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        self.assertEqual(self.plan(text, run=self.comments(round_block(8, 1, "session_x")))[0], 0)
+        self.assertEqual(self.spec()["sessions"][0]["round"], 1)
+
+    def test_the_comments_are_read_page_by_page_and_only_when_a_round_was_found(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        filler = ["comment"] * 100
+        run = self.comments(*filler, round_block(7, 1, "session_r"))
+        self.assertEqual(self.plan(text, run=run)[0], 0)
+        self.assertNotIn("round", self.spec()["sessions"][0])
+        self.assertEqual(len(self.gh_calls), 2)
+        self.gh_calls.clear()
+        self.assertEqual(self.plan(state_text(row("session_a")), run=run)[0], 0)
+        self.assertEqual(self.gh_calls, [])
+
+    def test_an_unreadable_state_issue_refuses_the_plan(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+
+        def run(argv):
+            return Fake(rounds={"7": [(1, "session_r")]})(argv) if argv[0] != "gh" else (1, "", "gh: HTTP 502")
+
+        self.refused(text, "session_r", "HTTP 502", run=run)
+
+
 class FlagsTests(Case):
     def one(self, *sessions, **kw):
         code, out, err = self.plan(state_text(*sessions), **kw)
