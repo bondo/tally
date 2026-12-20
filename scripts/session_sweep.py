@@ -9,8 +9,12 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py check-archive FILE --sessions N --rounds M
                                         the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
                                         exit 1 naming the counts otherwise (M1-261)
-  session_sweep.py plan SPEC_JSON       Mode: archive (M1-262): the ids to fetch with get_session, from the orchestrator's JSON spec
-  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json, the check, one comment on the state issue;
+  session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
+                                        the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
+                                        the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
+                                        `ID | session-row FLAGS [| round_rows FLAGS]` per session (fetch each ID with get_session); a row it
+                                        cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each must hold its own id), the check, one comment on the state issue;
                                         prints skipped lines, `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
   session_sweep.py state --dir DIR --archived [ID...]   after archive_session: drops each archived id's state row (M1-262.1)
@@ -21,10 +25,13 @@ A file that is not valid JSON or has not the expected shape is an error naming i
 """
 
 import argparse
+import csv
+import io
 import json
 import re
 import subprocess
 import sys
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -32,6 +39,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import agent_metrics  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
+import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 
 BUCKET_ORDER = ("failed", "blocked", "working", "review_ready", "completed")
 TAG_PREFIXES = ("tally:", "listicles:")
@@ -228,8 +236,8 @@ def session_problems(s, seen):
     return problems
 
 
-def load_spec(path):
-    spec = load(path)
+def check_spec(spec, path):
+    """The spec `post` reads, checked; a SweepError naming every problem. `plan` checks the one it writes with the same rules."""
     if not isinstance(spec, dict):
         raise SweepError(f"{path}: expected a JSON object")
     problems = [f"{path}: unknown key {k}" for k in spec if k not in ("issue", "repo", "sessions")]
@@ -251,10 +259,121 @@ def load_spec(path):
     return spec
 
 
-def plan_main(args):
-    if len(args) != 1:
-        raise SweepError("plan: usage: plan SPEC_JSON")
-    return "".join(f"{s['id']}\n" for s in load_spec(args[0])["sessions"])
+def load_spec(path):
+    return check_spec(load(path), path)
+
+
+PLAN_USAGE = "plan: usage: plan --state BODY --dir DIR --issue N [--repo OWNER/NAME] [--date YYYY-MM-DD]"
+ARCHIVE_RE = re.compile(r"archive(?![\w-])", re.IGNORECASE)  # `expects` starts with the word archive (M1-262.2)
+RESULTS = {"idle-with-result": "done", "idle-no-result": "no-result", "failed": "failed"}  # the statuses a session can be archived from
+ENVS = ("normal", "tooling")
+
+
+def tag_values(tags, key):
+    return sorted({t.split(":", 1)[1] for t in tags if t.startswith(f"{key}:")})
+
+
+def single_tag(sid, tags, key, problems):
+    values = tag_values(tags, key)
+    if len(values) > 1:
+        problems.append(f"{sid}: {len(values)} different {key}: tags ({', '.join(values)})")
+    return values[0] if len(values) == 1 else None
+
+
+def planned_session(r, date, problems):
+    """One spec entry from a state row: the fields it holds, its tags and its status; every gap or disagreement is a problem."""
+    sid, tags, found = r["id"], r["tags"], len(problems)
+    batch = single_tag(sid, tags, "batch", problems)
+    if batch is None and len(problems) == found:
+        problems.append(f"{sid}: no batch: tag, so no batch column")
+    role_tag = single_tag(sid, tags, "role", problems)
+    if role_tag is not None and role_tag != r["role"]:
+        problems.append(f"{sid}: role: tag {role_tag} disagrees with the row's role {r['role']}")
+    env = single_tag(sid, tags, "env", problems)
+    if env is not None and env not in ENVS:
+        problems.append(f"{sid}: env: tag {env} is not one of {', '.join(ENVS)}")
+    pr_tag = single_tag(sid, tags, "pr", problems)
+    if pr_tag is not None and r.get("pr") is not None and pr_tag != str(r["pr"]):
+        problems.append(f"{sid}: pr: tag {pr_tag} disagrees with the row's pr {r['pr']}")
+    result = RESULTS.get(r["status"])
+    if result is None:
+        problems.append(f"{sid}: status {r['status']} cannot be archived (idle-with-result, idle-no-result or failed)")
+    pr = str(r["pr"]) if r.get("pr") is not None else pr_tag
+    tasks = list(dict.fromkeys([*r["tasks"], *tag_values(tags, "task")]))
+    entry = {"id": sid, "date": date, "batch": batch, "role": r["role"], "result": result}
+    entry.update({k: v for k, v in (("pr", pr), ("tasks", tasks), ("env", env)) if v})
+    return entry
+
+
+def primary_rounds(pr, batch, run, cache):
+    """{reviewer session: [rounds]} of a PR from round_rows.py, or its error message; one call per PR."""
+    if pr not in cache:
+        code, out, err = run([*PY, str(HERE / "round_rows.py"), "--pr", pr, "--batch", batch])
+        rounds = {}
+        try:
+            for block in out.split("# metrics:round")[1:] if code == 0 else []:
+                for rec in csv.DictReader(io.StringIO(block.strip("\n"))):
+                    rounds.setdefault(rec["reviewer_session"], []).append(int(rec["round"]))
+            cache[pr] = (None if code == 0 else message(err), rounds)
+        except (KeyError, ValueError):
+            cache[pr] = ("its answer is not metrics:round blocks", {})
+    return cache[pr]
+
+
+def plan_main(args, run):
+    ap = argparse.ArgumentParser(prog="session_sweep.py plan", add_help=False)
+    ap.add_argument("--state", required=True)
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--issue", required=True, type=int)
+    ap.add_argument("--repo")
+    ap.add_argument("--date", default=datetime.now(UTC).date().isoformat())
+    try:
+        a = ap.parse_args(args)
+        datetime.strptime(a.date, "%Y-%m-%d")
+    except (SystemExit, ValueError):
+        raise SweepError(PLAN_USAGE) from None
+    out_dir = Path(a.dir)
+    if not out_dir.is_dir():
+        raise SweepError(f"{a.dir}: not a directory; make it first")
+    try:
+        text = Path(a.state).read_text(encoding="utf-8")
+    except OSError as e:
+        raise SweepError(f"{a.state}: cannot read ({e.strerror})") from e
+    try:
+        rows = state_body.load(text)["sessions"]
+    except state_body.StateError as e:
+        raise SweepError(f"{a.state}: {e}") from e
+    rows = [r for r in rows if ARCHIVE_RE.match(r.get("expects", ""))]
+    if not rows:
+        raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
+    problems, sessions, cache = [], [], {}
+    for r in rows:
+        entry = planned_session(r, a.date, problems)
+        if r["role"] in ROUND_ROLES and entry.get("pr") and entry.get("batch"):
+            error, rounds = primary_rounds(entry["pr"], entry["batch"], run, cache)
+            found = rounds.get(r["id"], [])
+            if error:
+                problems.append(f"{r['id']}: round rows for PR {entry['pr']}: {error}")
+            elif len(found) > 1:
+                problems.append(f"{r['id']}: primary reviewer of rounds {', '.join(map(str, found))} of PR {entry['pr']}; post one")
+            elif found:
+                entry["round"] = found[0]
+        sessions.append(entry)
+    spec = {"issue": a.issue, **({"repo": a.repo} if a.repo else {}), "sessions": sessions}
+    try:
+        check_spec(spec, "plan")
+    except SweepError as e:
+        problems.append(str(e))
+    if problems:
+        raise SweepError("\n".join(dict.fromkeys(problems)))
+    (out_dir / "spec.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
+    lines = []
+    for s in sessions:
+        line = f"{s['id']} | session-row {' '.join(row_flags(s))}"
+        if "round" in s:
+            line += f" | round_rows --pr {s['pr']} --batch {s['batch']} --round {s['round']}"
+        lines.append(line + "\n")
+    return "".join(lines)
 
 
 def row_flags(s):
@@ -275,6 +394,14 @@ def post_main(args, run):
     missing = [str(p) for p in replies.values() if not p.is_file()]
     if missing:
         raise SweepError("no saved get_session reply for: " + ", ".join(missing) + "; call get_session and save the reply unchanged first")
+    wrong = []
+    for sid, path in replies.items():
+        body = unwrap(load(path))
+        got = body.get("id") if isinstance(body, dict) else None
+        if got != sid:
+            wrong.append(f"{path} holds the reply of {got!r}, not {sid}")
+    if wrong:
+        raise SweepError("; ".join(wrong) + "; save each get_session reply under its own id, unchanged")
     try:
         repo = spec.get("repo") or repo_slug.resolve(owner="bondo")
     except repo_slug.RepoSlugError as e:
@@ -383,7 +510,7 @@ def main(argv, run=run_cmd):
         "ids": ids_main,
         "lines": lines_main,
         "check-archive": check_archive_main,
-        "plan": plan_main,
+        "plan": lambda a: plan_main(a, run),
         "post": lambda a: post_main(a, run),
         "state": lambda a: state_main(a, run),
     }

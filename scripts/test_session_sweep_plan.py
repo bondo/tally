@@ -66,6 +66,7 @@ class Case(unittest.TestCase):
     def plan(self, text, run=None, extra=("--date", DATE), issue="15"):
         path = self.dir / "state.md"
         path.write_text(text, encoding="utf-8")
+        (self.dir / "spec.json").unlink(missing_ok=True)
         self.fake = run or Fake()
         argv = ["plan", "--state", str(path), "--dir", str(self.dir), *(["--issue", issue] if issue else []), "--repo", "bondo/tally", *extra]
         out, err = io.StringIO(), io.StringIO()
@@ -156,14 +157,14 @@ class FlagsTests(Case):
         self.refused(state_text(row("session_a", tags=["batch:M1-9", "env:normal", "env:tooling"])), "session_a", "env")
 
     def test_pr_and_tasks_come_from_the_row_and_the_pr_and_task_tags(self):
-        s, line = self.one(row("session_a", pr=7, tasks=["M1-9"], tags=["batch:M1-9", "task:M1-9", "task:M1-10"]))
-        self.assertEqual((s["pr"], s["tasks"]), ("7", ["M1-9", "M1-10"]))
-        self.assertIn("--pr 7 --tasks M1-9 M1-10", line)
+        s, line = self.one(row("session_a", pr=7, tasks=["M1-90"], tags=["batch:M1-9", "task:M1-90", "task:M1-91"]))
+        self.assertEqual((s["pr"], s["tasks"]), ("7", ["M1-90", "M1-91"]))
+        self.assertIn("--pr 7 --tasks M1-90 M1-91", line)
         self.assertEqual(self.one(row("session_a", tags=["batch:M1-9", "pr:8"]))[0]["pr"], "8")
         self.refused(state_text(row("session_a", pr=7, tags=["batch:M1-9", "pr:8"])), "session_a", "pr")
 
     def test_the_planned_spec_is_one_post_accepts(self):
-        self.plan(state_text(row("session_a", pr=7, tasks=["M1-9"]), row("session_b", role="reviewer", pr=7, tags=["batch:M1-9", "env:tooling"])))
+        self.plan(state_text(row("session_a", pr=7, tasks=["M1-90"]), row("session_b", role="reviewer", pr=7, tags=["batch:M1-9", "env:tooling"])))
         ss.load_spec(str(self.dir / "spec.json"))  # raises SweepError when post would refuse it
 
 

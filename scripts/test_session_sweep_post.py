@@ -100,13 +100,13 @@ class Case(unittest.TestCase):
         return [c for c in self.fake.calls if c[0] == "gh"]
 
 
-class PlanTests(Case):
-    def test_prints_the_ids_to_fetch_in_order_one_per_line(self):
-        self.assertEqual(self.plan(spec(sess("session_b"), sess("session_a"))), (0, "session_b\nsession_a\n", ""))
+class SpecTests(Case):
+    """The spec `plan --state` writes (test_session_sweep_plan.py) and `post` reads is checked by `post` before any command runs."""
 
     def refused(self, s, *needles):
-        code, out, err = self.plan(s)
-        self.assertEqual((code, out), (1, ""))
+        fake = Fake()
+        code, out, err = self.go(["post", self.put("spec.json", s), "--dir", str(self.dir)], fake)
+        self.assertEqual((code, out, fake.calls), (1, "", []))  # checked before any command runs
         for needle in needles:
             self.assertIn(needle, err)
 
@@ -122,20 +122,21 @@ class PlanTests(Case):
         self.refused(spec(sess("session_a", role="reviewer", round=1)), "session_a", "pr")
         self.refused(spec(sess("session_a", role="implementer", pr="5", round=1)), "session_a", "reviewer")
         self.refused(spec(sess("session_a", role="reviewer", pr="5", round=0)), "round")
-        self.assertEqual(self.plan(spec(sess("session_a", role="recheck-reviewer", pr="5", round=2)))[0], 0)
 
     def test_the_top_level_and_the_file_are_checked(self):
         self.refused(spec(), "sessions")
         self.refused({"sessions": [sess("session_a")]}, "issue")
         self.refused(spec(sess("session_a"), repo="not a slug"), "repo")
-        self.assertIn("spec.json", self.plan(raw="{nope")[2])  # not JSON
-        self.assertIn("/nonexistent/spec.json", self.go(["plan", "/nonexistent/spec.json"])[2])  # missing
+        code, _, err = self.go(["post", self.put("spec.json", None, raw="{nope"), "--dir", str(self.dir)])
+        self.assertEqual(code, 1)
+        self.assertIn("spec.json", err)  # not JSON
+        self.assertIn("/nonexistent/spec.json", self.go(["post", "/nonexistent/spec.json", "--dir", str(self.dir)])[2])  # missing
 
 
 class PostTests(Case):
     def test_bad_usage_exits_nonzero(self):
         with redirect_stderr(io.StringIO()):
-            self.assertTrue(all(ss.main(argv, run=Fake()) for argv in (["plan"], ["post"], ["post", "x.json"])))
+            self.assertTrue(all(ss.main(argv, run=Fake()) for argv in (["post"], ["post", "x.json"])))
 
     def test_one_comment_holds_every_block_and_the_report_lists_what_to_archive(self):
         code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2))
