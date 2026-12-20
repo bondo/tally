@@ -1420,6 +1420,52 @@ class DigestFactsTests(unittest.TestCase):
             orch_wake.digest_facts(self.dir / "nope", 12)
 
 
+class BatchRoundTests(unittest.TestCase):
+    """M1-263.1.1: the `batch: N` line a reviewer writes in a findings comment is the round's number within its batch (6.2)."""
+
+    def batch_round(self, *texts):
+        comments = [{"id": i, "body": t} for i, t in enumerate(texts, start=10)]
+        return orch_wake.results_parts(acc.pr(12), comments)[1]["batch_round"]
+
+    def open_round(self, rnd, prefix="", suffix=""):
+        return findings_text(rnd=rnd, findings=[finding(f"R{rnd}-01", "major")], prefix=prefix) + suffix
+
+    def test_the_line_in_the_findings_comment_of_the_top_round_is_read(self):
+        self.assertEqual(self.batch_round(self.open_round(6, prefix="batch: 2\n\n")), 2)
+        self.assertEqual(self.batch_round(self.open_round(6, suffix="\nbatch: 2\n")), 2)
+        self.assertEqual(self.batch_round(self.open_round(6, prefix="  `batch: 2`  \n")), 2)
+
+    def test_no_line_is_none(self):
+        self.assertIsNone(self.batch_round(self.open_round(6)))
+        self.assertIsNone(self.batch_round())
+
+    def test_a_line_of_an_older_round_is_not_the_top_rounds(self):
+        self.assertIsNone(self.batch_round(self.open_round(5, prefix="batch: 1\n"), self.open_round(6)))
+
+    def test_a_number_that_cannot_be_a_round_of_the_batch_is_ignored(self):
+        for bad in ("batch: 0", "batch: x", "batch: -1", "batch: 7", "batch: 2.5", "batch: 1 2", "batch:", "the batch: 2 rounds", "batch: 2 done"):
+            with self.subTest(bad=bad):
+                self.assertIsNone(self.batch_round(self.open_round(6, prefix=bad + "\n")))
+
+    def test_two_comments_of_one_round_take_the_higher_batch_round(self):
+        first, second = self.open_round(6, prefix="batch: 2\n"), findings_text(rnd=6, findings=[], prefix="batch: 3\n", role="second-reviewer")
+        self.assertEqual(self.batch_round(first, second), 3)
+        self.assertEqual(self.batch_round(first, findings_text(rnd=6, findings=[], role="second-reviewer")), 2)
+
+    def test_a_comment_that_is_not_findings_is_not_read(self):
+        self.assertIsNone(self.batch_round(self.open_round(6), "batch: 1"))
+
+    def test_the_pr_cap_counts_from_the_batch_round(self):
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        step = lambda rnd, prefix="": run.one([self.open_round(rnd, prefix=prefix)])  # noqa: E731  # justified: a one-line test helper
+        self.assertTrue(step(5, "batch: 1\n").startswith("fix round"))  # round 5 of the PR is round 1 of a new batch: no escalation, no owner
+        self.assertTrue(step(8, "batch: 4\n").startswith("escalation reviewer"))  # round 4 of the batch
+        self.assertTrue(step(8).startswith("owner:"))  # no marker: the old per-PR count
+        self.assertTrue(step(4).startswith("escalation reviewer"))
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
