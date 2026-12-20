@@ -82,7 +82,7 @@ object EmulatorRest {
         URL("http://$HOST:$FIRESTORE_PORT/v1/$DOCUMENTS:commit"),
         JSONObject().put("writes", JSONArray(writes.toList())),
         "Committing as an administrator",
-        Caller("Firestore", ADMIN, retryClientClosed = idempotent),
+        Caller.commit(idempotent),
     )
 
     /** The REST name of the document at [path]. */
@@ -104,7 +104,7 @@ object EmulatorRest {
             URL("http://$HOST:$port/v1/projects/$PROJECT_ID/databases/(default)/documents/$path"),
             JSONObject().put("fields", values),
             "Seeding $path",
-            Caller("Firestore", ADMIN, retryClientClosed = true),
+            Caller.SEED,
         )
     }
 
@@ -124,7 +124,7 @@ object EmulatorRest {
             URL("http://$HOST:$port/v1/projects/$PROJECT_ID/databases/(default)/documents/$path"),
             JSONObject().put("fields", values),
             "Seeding $path",
-            Caller("Firestore", ADMIN, retryClientClosed = true),
+            Caller.SEED,
         )
     }
 
@@ -157,7 +157,7 @@ object EmulatorRest {
             fun commit(idempotent: Boolean = false) = Caller("Firestore", ADMIN, retryClientClosed = idempotent)
 
             /** The caller of the seed helpers: a whole-document write, the same when repeated, so a 499 is retried. */
-            val SEED = Caller("Firestore", ADMIN)
+            val SEED = Caller("Firestore", ADMIN, retryClientClosed = true)
         }
     }
 
