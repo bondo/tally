@@ -338,6 +338,16 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("approval 4 stands", with_record)
         self.assertNotIn("approval", self.steps(RACE, holder=None)[0])
 
+    def test_a_stale_approval_is_not_said_to_stand(self):  # R1-01
+        out = self.steps(RACE, holder=None, approvals=[{"id": 1, "head": OLD[:7]}])[0]
+        self.assertNotIn("approval", out)
+        self.assertIn("update-branch.sh", out)
+
+    def test_the_approval_named_is_the_one_for_the_head(self):  # R1-01
+        out = self.steps(RACE, holder=None, approvals=[{"id": 1, "head": OLD[:7]}, {"id": 2, "head": HEAD[:7]}])[0]
+        self.assertIn("approval 2 stands", out)
+        self.assertNotIn("approval 1", out)
+
     def test_conflicts_never_use_update_branch(self):
         for reason in ("mergeable_state is dirty, not clean (x)",
                        "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
