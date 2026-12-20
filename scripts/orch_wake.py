@@ -450,8 +450,20 @@ def results_parts(pr, comments):
                 role = findings.result_fields(body).get("role", "")
                 kinds[r.cid] = ids[0] if ids else "S" if "second" in role else "R" if "reviewer" in role else "?"
     owners = [r["needs_owner"] for r in results.values() if r.get("needs_owner", "none").lower() not in ("none", "")]  # the line shows a missing one as `?`
-    facts = {"round": None, "verdicts": [], "above_nit": 0, "progress": bool(progress), "unparsed": bool(unparsed), "reviewed": None, "goldens": None,
-             "needs_owner": owners, "batch_round": None, "escalation": None, "accepted": accepted, "disputed": 0}
+    facts = {
+        "round": None,
+        "verdicts": [],
+        "above_nit": 0,
+        "progress": bool(progress),
+        "unparsed": bool(unparsed),
+        "reviewed": None,
+        "goldens": None,
+        "needs_owner": owners,
+        "batch_round": None,
+        "escalation": None,
+        "accepted": accepted,
+        "disputed": 0,
+    }
     if not (results or rounds or progress or unparsed):
         return None, facts
     parts = []
@@ -474,11 +486,16 @@ def results_parts(pr, comments):
         parts.append(f"round={top} verdict={verdicts} open {counts} above_nit={above}")
         heads = {r.head for r in cur if r.head}  # two reviewers at two heads: no one reviewed head
         last = max((r.cid for r in cur if isinstance(r.cid, int)), default=0)
-        disputes = {m.upper() for c in comments if isinstance(c.get("id"), int) and c["id"] > last
-                    and findings.result_fields(c["body"]).get("role", "") not in findings.ROUND_ROLES
-                    for line in DISPUTE_LINE_RE.findall(c["body"]) for m in FINDING_ID_RE.findall(line)}
-        facts.update(round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None,
-                     disputed=len(disputes & set(blocking)))
+        disputes = {
+            m.upper()
+            for c in comments
+            if isinstance(c.get("id"), int) and c["id"] > last and findings.result_fields(c["body"]).get("role", "") not in findings.ROUND_ROLES
+            for line in DISPUTE_LINE_RE.findall(c["body"])
+            for m in FINDING_ID_RE.findall(line)
+        }
+        facts.update(
+            round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None, disputed=len(disputes & set(blocking))
+        )
         if esc is None and top > pr_next.MAX_ROUNDS:  # a ruling older than the inbox window is not seen: never a second escalation (R1-01)
             facts["escalation"] = {"ruling": "?", "round": None}
         if esc and isinstance(esc[0], int):
@@ -544,8 +561,11 @@ def _delta(api, repo, reviewed, head):
     commits, files = c["commits"], c["files"]
     if c["status"] not in ("ahead", "identical") or c["total_commits"] != len(commits) or len(files) >= 300:  # 300 files: the list is cut
         return None
-    return {"lines": sum(f["additions"] + f["deletions"] for f in files), "files": [f["filename"] for f in files],
-            "merge": any(len(m.get("parents", [])) > 1 for m in commits)}
+    return {
+        "lines": sum(f["additions"] + f["deletions"] for f in files),
+        "files": [f["filename"] for f in files],
+        "merge": any(len(m.get("parents", [])) > 1 for m in commits),
+    }
 
 
 def _try(fn):
@@ -564,15 +584,30 @@ def pr_facts(pr, comments, checks, state, state_comments, follow):
     row = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
     running = {s.get("id") for s in state.get("sessions", []) if s.get("status") == "running"}
     reviewed = facts["reviewed"] or (None if facts["round"] else row.get("reviewed_through"))
-    approvals = [{"id": c["id"], "head": sha} for c in state_comments if isinstance(c, dict) and c.get("author_association") == "OWNER"
-                 and isinstance(c.get("id"), int) and isinstance(c.get("body"), str) for num, sha in merge_ready.approval_entries(c["body"]) if num == n]
+    approvals = [
+        {"id": c["id"], "head": sha}
+        for c in state_comments
+        if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("id"), int) and isinstance(c.get("body"), str)
+        for num, sha in merge_ready.approval_entries(c["body"])
+        if num == n
+    ]
     api, repo = (follow or {}).get("api"), (follow or {}).get("repo")
     files = _try(lambda: api.pages(f"repos/{repo}/pulls/{n}/files")) if api else None
     delta = _try(lambda: _delta(api, repo, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
     labels = [x["name"] for x in pr.get("labels") or [] if isinstance(x, dict) and isinstance(x.get("name"), str)]
-    return {**facts, "number": n, "head": head, "draft": bool(pr.get("draft")), "ci": _ci(checks.get(str(n))), "reviewed": reviewed,
-            "files": files if isinstance(files, list) else None, "labels": labels, "delta": delta,
-            "holder": row.get("holder") if row.get("holder") in running else None, "approvals": approvals}
+    return {
+        **facts,
+        "number": n,
+        "head": head,
+        "draft": bool(pr.get("draft")),
+        "ci": _ci(checks.get(str(n))),
+        "reviewed": reviewed,
+        "files": files if isinstance(files, list) else None,
+        "labels": labels,
+        "delta": delta,
+        "holder": row.get("holder") if row.get("holder") in running else None,
+        "approvals": approvals,
+    }
 
 
 def next_section(texts, state, follow):
