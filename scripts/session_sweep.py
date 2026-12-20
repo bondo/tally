@@ -264,7 +264,6 @@ def load_spec(path):
 
 
 PLAN_USAGE = "plan: usage: plan --state BODY --dir DIR --issue N [--repo OWNER/NAME] [--date YYYY-MM-DD]"
-ARCHIVE_RE = re.compile(r"archive(?![\w-])", re.IGNORECASE)  # `expects` starts with the word archive (M1-262.2)
 RESULTS = {"idle-with-result": "done", "idle-no-result": "no-result", "failed": "failed"}  # the statuses a session can be archived from
 ENVS = ("normal", "tooling")
 
@@ -305,19 +304,43 @@ def planned_session(r, date, problems):
     return entry
 
 
+def round_records(text):
+    """The rows of every `# metrics:round` block in text, as dicts keyed by the header."""
+    for block in text.split("# metrics:round")[1:]:
+        yield from csv.DictReader(io.StringIO(block.strip("\n")))
+
+
 def primary_rounds(pr, batch, run, cache):
     """{reviewer session: [rounds]} of a PR from round_rows.py, or its error message; one call per PR."""
     if pr not in cache:
         code, out, err = run([*PY, str(HERE / "round_rows.py"), "--pr", pr, "--batch", batch])
         rounds = {}
         try:
-            for block in out.split("# metrics:round")[1:] if code == 0 else []:
-                for rec in csv.DictReader(io.StringIO(block.strip("\n"))):
-                    rounds.setdefault(rec["reviewer_session"], []).append(int(rec["round"]))
+            for rec in round_records(out) if code == 0 else ():
+                rounds.setdefault(rec["reviewer_session"], []).append(int(rec["round"]))
             cache[pr] = (None if code == 0 else message(err), rounds)
         except (KeyError, ValueError):
             cache[pr] = ("its answer is not metrics:round blocks", {})
     return cache[pr]
+
+
+def posted_rounds(repo, issue, run):
+    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError."""
+    seen = set()
+    for page in range(1, 101):
+        code, out, err = run(["gh", "api", f"repos/{repo}/issues/{issue}/comments?per_page=100&page={page}"])
+        try:
+            comments = json.loads(out) if code == 0 else None
+            if not isinstance(comments, list):
+                raise ValueError
+            for c in comments:
+                body = c.get("body") if isinstance(c, dict) else None
+                seen |= {(int(r["pr"]), int(r["round"])) for r in round_records(body)} if isinstance(body, str) else set()
+        except (KeyError, ValueError, TypeError):
+            raise SweepError(f"state issue {issue}: comments page {page} not read ({message(err or out)}); plan nothing") from None
+        if len(comments) < 100:
+            return seen
+    raise SweepError(f"state issue {issue}: more than 100 pages of comments; plan nothing")
 
 
 def plan_main(args, run):
@@ -343,10 +366,10 @@ def plan_main(args, run):
         rows = state_body.load(text)["sessions"]
     except state_body.StateError as e:
         raise SweepError(f"{a.state}: {e}") from e
-    rows = [r for r in rows if ARCHIVE_RE.match(r.get("expects", ""))]
+    rows = [r for r in rows if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
     if not rows:
         raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
-    problems, sessions, cache = [], [], {}
+    problems, sessions, cache, skipped, posted = [], [], {}, {}, None
     for r in rows:
         entry = planned_session(r, a.date, problems)
         if r["role"] in ROUND_ROLES and entry.get("pr") and entry.get("batch"):
@@ -357,7 +380,12 @@ def plan_main(args, run):
             elif len(found) > 1:
                 problems.append(f"{r['id']}: primary reviewer of rounds {', '.join(map(str, found))} of PR {entry['pr']}; post one")
             elif found:
-                entry["round"] = found[0]
+                if posted is None:
+                    posted = posted_rounds(state_repo(a.repo), a.issue, run)
+                if (int(entry["pr"]), found[0]) in posted:
+                    skipped[r["id"]] = f"round {found[0]} of PR {entry['pr']} already posted"
+                else:
+                    entry["round"] = found[0]
         sessions.append(entry)
     spec = {"issue": a.issue, **({"repo": a.repo} if a.repo else {}), "sessions": sessions}
     try:
@@ -372,6 +400,8 @@ def plan_main(args, run):
         line = f"{s['id']} | session-row {' '.join(row_flags(s))}"
         if "round" in s:
             line += f" | round_rows --pr {s['pr']} --batch {s['batch']} --round {s['round']}"
+        elif s["id"] in skipped:
+            line += f" | {skipped[s['id']]}"
         lines.append(line + "\n")
     return "".join(lines)
 
@@ -379,6 +409,14 @@ def plan_main(args, run):
 def row_flags(s):
     text = {k: " ".join(map(str, v)) if isinstance(v, list) else str(v) for k, v in s.items()}
     return [x for k in (*REQUIRED, *OPTIONAL) if k in s for x in (f"--{k.replace('_', '-')}", text[k])]
+
+
+def state_repo(given):
+    """The repository of the state issue: the one given, else this checkout's (a SweepError naming the way out)."""
+    try:
+        return given or repo_slug.resolve(owner="bondo")
+    except repo_slug.RepoSlugError as e:
+        raise SweepError(f"repo: {e}; give repo in the spec (plan: --repo)") from e
 
 
 def post_main(args, run):
@@ -402,10 +440,7 @@ def post_main(args, run):
             wrong.append(f"{path} holds the reply of {got!r}, not {sid}")
     if wrong:
         raise SweepError("; ".join(wrong) + "; save each get_session reply under its own id, unchanged")
-    try:
-        repo = spec.get("repo") or repo_slug.resolve(owner="bondo")
-    except repo_slug.RepoSlugError as e:
-        raise SweepError(f"repo: {e}; give repo in the spec") from e
+    repo = state_repo(spec.get("repo"))
     lines, rows, rounds, notes, failures, want = [], [], [], {}, [], 0
     for s in spec["sessions"]:
         sid = s["id"]

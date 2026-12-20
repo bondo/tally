@@ -158,6 +158,7 @@ def is_usage(v: Any) -> bool:
 
 
 USAGE = kind(is_usage, "one of the ORCHESTRATION.md 3.1 usage states")
+ARCHIVE_RX = re.compile(r"archive(?![\w-])", re.IGNORECASE)  # `expects` starting with this word marks a session for the sweep (M1-262.2)
 PARKED_RX = re.compile(r"\b(parked|superseded)\b", re.I)  # a branch with no live work: counted apart in the summary (M1-248)
 NEXT_CHARS = 200  # the summary copies the block, so a long Next step is cut there (M1-248)
 STATUSES = ("running", "idle-with-result", "idle-no-result", "failed", "archived", "interrupted (usage)")
@@ -309,8 +310,8 @@ def lean(data: dict[str, Any]) -> dict[str, Any]:
     out = dict(data)
     out["sessions"] = [row(r, SESSION_ORDER, SESSION_DEFAULTS) for r in data["sessions"]]
     for r, lean_row in zip(data["sessions"], out["sessions"], strict=True):
-        if covered(data, r):
-            lean_row.pop("expects", None)  # the branch row's disposition carries it (M1-248)
+        if covered(data, r) and not ARCHIVE_RX.match(r.get("expects", "")):
+            lean_row.pop("expects", None)  # the branch row's disposition carries it (M1-248); an archive marker stays (R1-01 of #1151)
     branches = []
     for r in data["branches"]:
         found = implementers(data, r["name"])

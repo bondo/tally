@@ -46,9 +46,12 @@ class Fake:
     """Stands in for round_rows.py: `rounds` maps a PR number to the (round, reviewer session) pairs it prints, `fail` to a message."""
 
     def __init__(self, rounds=None, fail=None):
-        self.rounds, self.fail, self.calls = rounds or {}, fail or {}, []
+        self.rounds, self.fail, self.calls, self.gh = rounds or {}, fail or {}, [], []
 
     def __call__(self, argv):
+        if argv[0] == "gh":  # the state issue's comments: none posted yet
+            self.gh.append(argv)
+            return 0, "[]", ""
         self.calls.append(argv)
         assert Path(argv[2]).name == "round_rows.py", argv
         pr = argv[argv.index("--pr") + 1]
@@ -191,7 +194,7 @@ class AlreadyPostedTests(Case):
         def run(argv):
             return Fake(rounds={"7": [(1, "session_r")]})(argv) if argv[0] != "gh" else (1, "", "gh: HTTP 502")
 
-        self.refused(text, "session_r", "HTTP 502", run=run)
+        self.refused(text, "state issue 15", "HTTP 502", run=run)
 
 
 class FlagsTests(Case):
