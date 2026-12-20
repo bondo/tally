@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.data.household
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -30,7 +29,11 @@ class ReregisteredUntilFirstTest {
     fun `an answer inside the wait is not registered again`() =
         runBlocking {
             val registrations = AtomicInteger()
-            val source = flowOf("doc").also { registrations.incrementAndGet() }
+            val source =
+                flow {
+                    registrations.incrementAndGet()
+                    emit("doc")
+                }
             reregisteredUntilFirst(10_000) { source }.toList() shouldBe listOf("doc")
             registrations.get() shouldBe 1
         }
@@ -59,5 +62,54 @@ class ReregisteredUntilFirstTest {
             val source = flow<String> { error("terminated") }
             val failure = runCatching { reregisteredUntilFirst(20) { source }.toList() }.exceptionOrNull()
             failure?.message shouldBe "terminated"
+        }
+
+    @Test
+    fun `a registration refused before any answer is registered again`() =
+        runBlocking {
+            val registrations = AtomicInteger()
+            val source =
+                flow {
+                    // 1: silent (instance being terminated); 2: refused (clear still running); 3: the new instance.
+                    when (registrations.incrementAndGet()) {
+                        1 -> awaitCancellation()
+                        2 -> error("refused")
+                        else -> emit("doc")
+                    }
+                }
+            reregisteredUntilFirst(20, retryOn = { it.message == "refused" }) { source }.toList() shouldBe listOf("doc")
+            registrations.get() shouldBe 3
+        }
+
+    @Test
+    fun `an error the caller does not retry still ends the flow`() =
+        runBlocking {
+            val registrations = AtomicInteger()
+            val source =
+                flow<String> {
+                    registrations.incrementAndGet()
+                    error("rules")
+                }
+            val failure =
+                runCatching { reregisteredUntilFirst(20, retryOn = { it.message == "refused" }) { source }.toList() }
+                    .exceptionOrNull()
+            failure?.message shouldBe "rules"
+            registrations.get() shouldBe 1
+        }
+
+    @Test
+    fun `a refusal after the first answer is not retried`() =
+        runBlocking {
+            val registrations = AtomicInteger()
+            val source =
+                flow {
+                    registrations.incrementAndGet()
+                    emit("doc")
+                    error("refused")
+                }
+            val failure =
+                runCatching { reregisteredUntilFirst(20, retryOn = { true }) { source }.toList() }.exceptionOrNull()
+            failure?.message shouldBe "refused"
+            registrations.get() shouldBe 1
         }
 }

@@ -129,6 +129,7 @@ internal fun <S> Flow<S>.settleCachedAbsence(
  */
 internal fun <T> reregisteredUntilFirst(
     waitMs: Long,
+    retryOn: (Throwable) -> Boolean = { false },
     source: () -> Flow<T>,
 ): Flow<T> =
     channelFlow {
@@ -137,9 +138,13 @@ internal fun <T> reregisteredUntilFirst(
             val first = CompletableDeferred<Unit>()
             val attempt =
                 launch {
-                    source().collect {
-                        first.complete(Unit)
-                        send(it)
+                    try {
+                        source().collect {
+                            first.complete(Unit)
+                            send(it)
+                        }
+                    } catch (failure: IllegalStateException) {
+                        throw if (retryOn(failure)) failure else failure // stub: no retry yet
                     }
                 }
             attempt.invokeOnCompletion { first.complete(Unit) } // an empty or failed source is not waited for again
