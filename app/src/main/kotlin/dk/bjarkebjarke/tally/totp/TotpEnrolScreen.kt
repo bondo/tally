@@ -1,15 +1,71 @@
 package dk.bjarkebjarke.tally.totp
 
-import androidx.compose.foundation.layout.Box
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Sizes
+import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 
 const val TOTP_WARNING_TAG = "totp_warning"
 const val TOTP_SETUP_TITLE_TAG = "totp_setup_title"
 const val TOTP_CODE_TAG = "totp_code"
 const val TOTP_TURN_ON_TAG = "totp_turn_on"
 
-/** Stub: the route is written after its test (M2-49.5.2). */
+/** The six digits of a code; the field takes no more. */
+private const val CODE_LENGTH = 6
+
+/** What the warning's two buttons, typing the code and "Turn on" do. */
+data class TotpEnrolEdits(
+    val onCancel: () -> Unit,
+    val onContinue: () -> Unit,
+    val onCode: (String) -> Unit,
+    val onTurnOn: () -> Unit,
+)
+
+/**
+ * Turning two-step verification on (AUTH-09.1, AUTH-09.2): [viewModel]'s state on the stateless [TotpEnrolScreen].
+ * [onDone] is called once when the factor is on, [onBack] when the warning is cancelled or the account is not offered
+ * the step (AUTH-09.5: a Google account sees nothing), [onStartAgain] when nobody is signed in any more.
+ */
 @Composable
 fun TotpEnrolRoute(
     viewModel: TotpEnrolViewModel,
@@ -18,6 +74,178 @@ fun TotpEnrolRoute(
     onStartAgain: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    check(listOf(viewModel, onBack, onDone, onStartAgain).isNotEmpty())
-    Box(modifier)
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    DisposableEffect(viewModel) { onDispose { viewModel.closed() } }
+    SideEffect {
+        if (state.done) {
+            viewModel.doneShown()
+            onDone()
+        }
+        if (state.closed || !state.offered) {
+            viewModel.closedShown()
+            onBack()
+        }
+        if (state.expired) {
+            viewModel.expiredShown()
+            onStartAgain()
+        }
+    }
+    if (!state.offered) return
+    TotpEnrolScreen(
+        state,
+        onBack,
+        TotpEnrolEdits(viewModel::cancelled, viewModel::continueFromWarning, viewModel::codeChanged, viewModel::turnOn),
+        modifier,
+    )
+}
+
+/**
+ * Wireframes 29 and 30. The warning is a dialog over Account's title; it asks nothing until "Continue". The setup step
+ * has the note, the QR code, the key in groups of four, the code field (a field error for a wrong or short code), one
+ * error line for the rest and "Turn on".
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TotpEnrolScreen(
+    state: TotpEnrolUiState,
+    onBack: () -> Unit,
+    edits: TotpEnrolEdits,
+    modifier: Modifier = Modifier,
+) {
+    val setup = state.step == TotpEnrolStep.Setup
+    Scaffold(
+        modifier,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        stringResource(if (setup) R.string.totp_title else R.string.account_title),
+                        Modifier.semantics { heading() }.then(
+                            if (setup) Modifier.testTag(TOTP_SETUP_TITLE_TAG) else Modifier,
+                        ),
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.account_back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        if (setup) SetupStep(state, edits, Modifier.padding(padding)) else WarningDialog(state, edits)
+    }
+}
+
+@Composable
+private fun WarningDialog(
+    state: TotpEnrolUiState,
+    edits: TotpEnrolEdits,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!state.busy) edits.onCancel() },
+        modifier = Modifier.testTag(TOTP_WARNING_TAG),
+        icon = { Icon(painterResource(R.drawable.ic_lock), null) },
+        title = { Text(stringResource(R.string.totp_warning_title), textAlign = TextAlign.Center) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Text(stringResource(R.string.totp_warning_text))
+                ErrorLine(state.error)
+            }
+        },
+        dismissButton = {
+            TextButton(edits.onCancel, enabled = !state.busy) { Text(stringResource(R.string.totp_cancel)) }
+        },
+        confirmButton = {
+            TextButton(edits.onContinue, enabled = !state.busy) { Text(stringResource(R.string.totp_continue)) }
+        },
+    )
+}
+
+@Composable
+private fun SetupStep(
+    state: TotpEnrolUiState,
+    edits: TotpEnrolEdits,
+    modifier: Modifier = Modifier,
+) {
+    val wrong = if (state.codeWrong) stringResource(R.string.totp_code_wrong) else null
+    Column(
+        modifier.padding(horizontal = Sizes.screenGutter).verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        Text(
+            stringResource(R.string.totp_setup_note),
+            Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        QrCodeImage(state.uri, stringResource(R.string.totp_qr_description))
+        Text(
+            stringResource(R.string.totp_key_label),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(state.key, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            state.code,
+            { edits.onCode(it.filter(Char::isDigit).take(CODE_LENGTH)) },
+            Modifier.fillMaxWidth().testTag(TOTP_CODE_TAG).semantics { wrong?.let { error(it) } },
+            label = { Text(stringResource(R.string.totp_code_label)) },
+            supportingText = wrong?.let { { Text(it) } },
+            isError = wrong != null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+        )
+        ErrorLine(state.error, Modifier.fillMaxWidth())
+        Button(
+            edits.onTurnOn,
+            Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(TOTP_TURN_ON_TAG),
+            enabled = !state.busy,
+        ) { Text(stringResource(R.string.totp_turn_on)) }
+    }
+}
+
+/** The one error that no field owns; a live region so TalkBack says it. */
+@Composable
+private fun ErrorLine(
+    error: TotpEnrolError?,
+    modifier: Modifier = Modifier,
+) {
+    error?.let {
+        Text(
+            stringResource(it.text()),
+            modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@StringRes
+private fun TotpEnrolError.text(): Int =
+    when (this) {
+        TotpEnrolError.TooManyAttempts -> R.string.email_signin_too_many
+        TotpEnrolError.NeedsConnection -> R.string.needs_connection
+        TotpEnrolError.RecentLoginRequired -> R.string.totp_recent_login_required
+        TotpEnrolError.EnrollmentRefused -> R.string.totp_enrollment_refused
+        TotpEnrolError.Failed -> R.string.totp_failed
+    }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@Composable
+private fun TotpEnrolScreenPreview() {
+    TallyTheme {
+        TotpEnrolScreen(
+            TotpEnrolUiState(
+                step = TotpEnrolStep.Setup,
+                uri = "otpauth://totp/Tally:ann@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Tally",
+                key = "JBSW Y3DP EHPK 3PXP",
+                code = "4821",
+            ),
+            {},
+            TotpEnrolEdits({}, {}, {}, {}),
+        )
+    }
 }
