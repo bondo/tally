@@ -241,8 +241,10 @@ def run_cmd(argv):
     return p.returncode, p.stdout, p.stderr
 
 
-def message(text):
-    return " / ".join(line.strip() for line in text.strip().splitlines()) or "failed without a message"
+def message(text, limit=300):
+    """One line of a command's output, at most `limit` characters (a reply can be a whole page of JSON)."""
+    one = " / ".join(line.strip() for line in text.strip().splitlines()) or "failed without a message"
+    return one if len(one) <= limit else one[:limit] + "..."
 
 
 def session_problems(s, seen):
@@ -337,9 +339,19 @@ def planned_session(r, date, problems):
 
 
 def round_records(text):
-    """The rows of every `# metrics:round` block in text, as dicts keyed by the header."""
-    for block in text.split("# metrics:round")[1:]:
-        yield from csv.DictReader(io.StringIO(block.strip("\n")))
+    """The rows of every `# metrics:round` block in text, as dicts keyed by the header. A block ends at the first blank line, `#` line
+    or fence (as agent_metrics._parse_block ends it, #1156), and a row without a whole-number pr and round is not counted."""
+    lines = text.splitlines()
+    for start, line in enumerate(lines):
+        marker = agent_metrics.MARKER.match(line)
+        if not marker or marker.group(1) != "round":
+            continue
+        end = start + 1
+        while end < len(lines) and lines[end].strip() and not lines[end].lstrip().startswith(("```", "#")):
+            end += 1
+        for rec in csv.DictReader(io.StringIO("\n".join(lines[start + 1 : end]))):
+            if all(isinstance(rec.get(k), str) and rec[k].isdecimal() for k in ("pr", "round")):
+                yield rec
 
 
 def primary_rounds(pr, batch, run, cache):
