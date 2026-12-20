@@ -12,11 +12,13 @@ import org.junit.Test
 
 /** M2-49.5 (AUTH-09.2, wireframe 30): the QR code of the otpauth URI decodes back to exactly that URI. */
 class QrMatrixTest {
+    /** The matrix drawn [SCALE] pixels per square with a quiet zone, as a camera would see it. */
     private fun decode(matrix: QrMatrix): String {
-        val bits = BitMatrix(matrix.size + 2 * QUIET, matrix.size + 2 * QUIET)
-        for (y in 0 until matrix.size) {
-            for (x in 0 until matrix.size) {
-                if (matrix[x, y]) bits.set(x + QUIET, y + QUIET)
+        val side = (matrix.size + 2 * QUIET) * SCALE
+        val bits = BitMatrix(side, side)
+        for (y in 0 until matrix.size * SCALE) {
+            for (x in 0 until matrix.size * SCALE) {
+                if (matrix[x / SCALE, y / SCALE]) bits.set(x + QUIET * SCALE, y + QUIET * SCALE)
             }
         }
         val image = BinaryBitmap(HybridBinarizer(BitMatrixSource(bits)))
@@ -54,6 +56,7 @@ class QrMatrixTest {
 
     private companion object {
         const val QUIET = 4
+        const val SCALE = 6
     }
 }
 
