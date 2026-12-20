@@ -2405,6 +2405,34 @@ class RearchivePacingTests(unittest.TestCase):
         figures = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
         self.assertEqual((code, figures["spent_usd"], figures["sessions_counted"]), (0, "1.58", "2"), err.getvalue())
 
+    def test_rows_without_a_session_id_are_never_merged_as_one_session(self):  # R1-01
+        one = metrics_comment(1, "2026-11-29T10:00:00Z", resess("", "1.00"))
+        two = metrics_comment(2, "2026-11-29T11:00:00Z", resess("", "2.00"))
+        code, f, err = self.pace([one], [two])
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("duplicate session_id ''", err)
+        code, f, err = self.pace([one], [metrics_comment(3, "2026-11-29T11:00:00Z", resess("", "1.00"))])
+        self.assertEqual((code, f["spent_usd"]), (0, "1.00"), err)  # an identical row still counts once, as before
+
+    def live(self, cost, sid="s"):
+        path = Path(self.tmp.name, "live.json")
+        path.write_text(json.dumps([{"session_id": sid, "role": "implementer", "cost_usd": cost}]), encoding="utf-8")
+        return ["--live-json", str(path)]
+
+    def test_a_live_cumulative_cost_above_the_posted_row_adds_the_difference(self):  # R1-03
+        code, f, err = self.pace([self.early()], extra=self.live("0.50"))
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "1.50", "2"), err)  # 0.33 + 1.00 posted, + 0.17 live
+        self.assertEqual(self.pace([self.early()], extra=self.live("0.33"))[1]["spent_usd"], "1.33")  # equal: counted once
+        self.assertEqual(self.pace([self.early()], extra=self.live("0.10"))[1]["spent_usd"], "1.33")  # lower: the posted row stands
+        self.assertEqual(self.pace([self.early()], extra=self.live("0.50", "new"))[1]["spent_usd"], "1.83")  # not posted: all of it
+
+    def test_the_ledger_preamble_and_the_csv_text_describe_the_re_archive_rule(self):  # R1-02
+        flat = " ".join(am.LEDGER_PREAMBLE.split())
+        self.assertNotIn("another cost is an error", flat)
+        self.assertIn("re-archive", flat)
+        text = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
+        self.assertNotIn("duplicate `session_id`s and duplicate", " ".join(text.split()))
+
     def test_calibrate_reads_a_chain_with_a_re_archive(self):
         reading = usage_comment(9, "2026-12-10T10:00:00Z", usage_row(percent="40", spent="1104.00"))
         out, err = io.StringIO(), io.StringIO()
