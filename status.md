@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 334/343 (97%) | 9 |
-| M2 | Inventory lists | 170/196 (86%) | 26 |
+| M2 | Inventory lists | 171/196 (87%) | 25 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -498,7 +498,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 170/196 done (86%), 26 open.
+**Progress:** 171/196 done (87%), 25 open.
 
 ### Tasks
 
@@ -544,7 +544,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-21.1.1 | Domain&#58; count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-2… | done | M2-21, M2-21.1 | implementer |  |
 | M2-21.2 | App&#58; run the list delete's resume at each signed-in start (part 3 of M2-21) | done | M2-21.1 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | done | M2-21, M2-14 | implementer |  |
-| M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | blocked | M2-22, M2-44 | implementer |  |
+| M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | ready | M2-22, M2-44 | implementer |  |
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | done | M2-40, M2-22 | implementer |  |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | done | M2-12, M2-21, M1-32 | implementer |  |
 | M2-25 | Data&#58; anonymise former members on an open list (M2.md L6, Q1 A), part 1&#58; the planner and Fire… | done | M2-19, M2-13 | implementer |  |
@@ -595,9 +595,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | done | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer |  |
 | M2-59.1 | Device coverage 6&#58; the name step and the private dialog roots of the screen coverage list | ready | M2-59 | implementer |  |
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | done | none | implementer |  |
-| M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | blocked | M2-44 | implementer |  |
+| M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | ready | M2-44 | implementer |  |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | done | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
-| M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | blocked | M2-44, M2-31 | implementer |  |
+| M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | ready | M2-44, M2-31 | implementer |  |
 | M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | done | M2-50, M2-50.4, M2-50.2 | implementer |  |
 | M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | done | M2-64, M2-30.1, M2-32 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | done | M2-31, M2-50.3 | implementer |  |
@@ -611,7 +611,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.5 | Startup measurement 3c-3&#58; the delaying proxy as the second way for set P-RTT | done | M2-43.4 | implementer |  |
 | M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | done | M2-43.4 | implementer |  |
 | M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | done | M2-43.5 | implementer |  |
-| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | ready | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
+| M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | done | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
@@ -709,87 +709,76 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-23 Data: list part of Remove member, at… (blocked)"]:::blocked
+    n2["M2-23 Data: list part of Remove member, at… (ready)"]:::ready
     n3["M2-59.1 Device coverage 6: the name step and t… (ready)"]:::ready
-    n4["M2-61 Old data 2: install over the previous v… (blocked)"]:::blocked
-    n5["M2-63 2,000 items 2: frame-time budget for… (blocked)"]:::blocked
-    n6["M2-44 Startup measurement 4: CI workflow … (ready)"]:::ready
-    n7["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n8["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n9["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n10["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n11["M2-77.2 Compat 2b: the write parser, the seed… (ready)"]:::ready
-    n12["M2-77.3 Compat 2c: every supported write-shap… (blocked)"]:::blocked
-    n13["M2-77.1 The firebase CI job fetches main, so t… (ready)"]:::ready
-    n14["M2-78 Compat 3: the rules deploy refuses wh… (ready)"]:::ready
-    n15["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
-    n16["M2-80.3 Read-only lists, step 4: open-list and … (in progress)"]:::progress
-    n17["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
-    n18["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n19["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
-    n20["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n21["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n22["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n23["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n24["M2-107.1 Fix the cause of the flaky StopSharingT… (ready)"]:::ready
-    n25["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n6 --> n1
-    n6 --> n2
-    n6 --> n4
-    n6 --> n5
-    n6 --> n7
+    n4["M2-61 Old data 2: install over the previous v… (ready)"]:::ready
+    n5["M2-63 2,000 items 2: frame-time budget for… (ready)"]:::ready
+    n6["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n7["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n8["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n9["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n10["M2-77.2 Compat 2b: the write parser, the seed… (ready)"]:::ready
+    n11["M2-77.3 Compat 2c: every supported write-shap… (blocked)"]:::blocked
+    n12["M2-77.1 The firebase CI job fetches main, so t… (ready)"]:::ready
+    n13["M2-78 Compat 3: the rules deploy refuses wh… (ready)"]:::ready
+    n14["M2-80 Read-only lists: a list whose schemaV… (blocked)"]:::blocked
+    n15["M2-80.3 Read-only lists, step 4: open-list and … (in progress)"]:::progress
+    n16["M2-80.4 Read-only lists, step 5: emulator test… (blocked)"]:::blocked
+    n17["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n18["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
+    n19["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n20["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n21["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n22["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n23["M2-107.1 Fix the cause of the flaky StopSharingT… (ready)"]:::ready
+    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n1 --> n6
     n1 --> n7
-    n6 --> n8
+    n6 --> n7
+    n2 --> n7
     n1 --> n8
     n7 --> n8
-    n2 --> n8
-    n6 --> n9
     n1 --> n9
-    n8 --> n9
-    n6 --> n10
-    n1 --> n10
-    n11 --> n12
-    n16 --> n15
-    n17 --> n15
-    n16 --> n17
-    n19 --> n18
-    n20 --> n18
-    n19 --> n20
-    n18 --> n21
+    n10 --> n11
+    n15 --> n14
+    n16 --> n14
+    n15 --> n16
+    n18 --> n17
+    n19 --> n17
+    n18 --> n19
+    n17 --> n20
+    n2 --> n21
+    n20 --> n21
+    n6 --> n21
+    n7 --> n21
+    n8 --> n21
+    n9 --> n21
+    n17 --> n21
+    n4 --> n21
+    n5 --> n21
+    n13 --> n21
+    n14 --> n21
     n2 --> n22
-    n21 --> n22
+    n3 --> n22
+    n4 --> n22
+    n5 --> n22
     n6 --> n22
     n7 --> n22
     n8 --> n22
     n9 --> n22
     n10 --> n22
-    n18 --> n22
-    n4 --> n22
-    n5 --> n22
+    n11 --> n22
+    n12 --> n22
+    n13 --> n22
     n14 --> n22
     n15 --> n22
-    n2 --> n23
-    n3 --> n23
-    n4 --> n23
-    n5 --> n23
-    n6 --> n23
-    n7 --> n23
-    n8 --> n23
-    n9 --> n23
-    n10 --> n23
-    n11 --> n23
-    n12 --> n23
-    n13 --> n23
-    n14 --> n23
-    n15 --> n23
-    n16 --> n23
-    n17 --> n23
-    n18 --> n23
-    n19 --> n23
-    n21 --> n23
-    n22 --> n23
-    n24 --> n23
-    n25 --> n23
+    n16 --> n22
+    n17 --> n22
+    n18 --> n22
+    n20 --> n22
+    n21 --> n22
+    n23 --> n22
+    n24 --> n22
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -986,7 +975,7 @@ flowchart LR
 |---|---|---|
 | Class A | 10 | 10 |
 | Class B | 4 | 5 |
-| Class C | 2 | 28 |
+| Class C | 2 | 29 |
 
 Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 
@@ -1020,6 +1009,6 @@ Apart, in no slice: 473 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
 - **PR to merge** [#1144](https://github.com/bondo/tally/issues/1144): M1-262.1&#58; session_sweep.py state drops the archived sessions' state rows
 - **PR to merge** [#1145](https://github.com/bondo/tally/issues/1145): M1-263.2&#58; pr_next.py refusal handler for merge_ready.py refusals
-- **PR to merge** [#1148](https://github.com/bondo/tally/issues/1148): Status sync&#58; M2-44 done, M2-99.1 notes
+- **PR to merge** [#1146](https://github.com/bondo/tally/issues/1146): M2-80.3&#58; read-only open list and Lists screens for a newer schemaVersion (LIST-01.8)
 - **task** M1-FU: waits on M1-262, M1-262.1, M1-262.2 +3
 - **task** M1-262: waits on M1-262.1, M1-262.2
