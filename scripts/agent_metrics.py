@@ -644,6 +644,8 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
             continue
         entry = seen.get(row["session_id"])
         verdict = "new" if entry is None else rearchive(entry[4], row)
+        if verdict == "later" and not row["session_id"]:
+            verdict = "lower"  # rows with no session_id are not one session: only an identical one counts once, as before
         if verdict == "same":
             entry[2] = min(entry[2], created)  # an identical row posted twice counts once, at its earliest posting
         elif verdict == "lower":
@@ -665,6 +667,9 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
             live += cost
             live_count += 1
             day["orchestrator" if role == "orchestrator" else "worker"] += cost
+        elif cost > Fraction(seen[sid][1]):  # a re-archived session running again: its live cost is cumulative (M1-268)
+            live += cost - Fraction(seen[sid][1])
+            day["orchestrator" if role == "orchestrator" else "worker"] += cost - Fraction(seen[sid][1])
     spent = posted + live
     remaining = budget - spent
     per_hour = remaining / hours
@@ -725,9 +730,9 @@ def pacing_line(v, worker_arg, worker_given):
 LEDGER_FILE = ROOT / "docs/ledger/cost-ledger.txt"  # outside docs/metrics/*.txt: the CSV generator never reads it
 LEDGER_PREAMBLE = """Cost ledger (ORCHESTRATION section 6.1, M1-226): every metrics:session row, once, never rotated.
 Append only, through `python3 -I scripts/agent_metrics.py ledger-add COMMENTS_JSON...`; do not edit it by hand.
-Each group below is the session rows of one state-issue comment: its group line carries the time the comment was created,
-which `pacing` counts the rows at. A row already here (same session_id and cost) is skipped; the same session_id with
-another cost is an error. docs/agent-metrics.csv is not built from this file.
+Each group below is the session rows of one state-issue comment: its group line carries the time the comment was created, which `pacing` counts it at.
+A row already here (same session_id, cost and token counts) is skipped; a re-archived session (M1-268) whose cost and token counts are each at least its
+latest row's is appended after it (both rows stay, the latest counts); a lower figure is an error. docs/agent-metrics.csv is not built from this file.
 
 """
 GROUP = re.compile(r"^#[ \t]*ledger-group:(.*)$")
