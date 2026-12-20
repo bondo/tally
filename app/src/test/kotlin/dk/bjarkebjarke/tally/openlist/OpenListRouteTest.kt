@@ -32,18 +32,23 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +56,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
+// trace: M2-79 SYNC-02.6
+// trace: M2-79.2 SYNC-02.6
 // trace: M2-32 ITEM-01.1 ITEM-01.3 ITEM-01.8 ITEM-01.9 ITEM-02.1
 // trace: M2-31 ITEM-04.1 ITEM-05.1 ITEM-05.5 LIST-02.1
 
@@ -76,7 +83,8 @@ class OpenListRouteTest {
     private val items = FakeItems("sam")
     private val opened = FakeLastOpenedStore()
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails()) { 9_000L }
+    private val rechecks = UpdateRechecks()
+    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), rechecks) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
@@ -444,6 +452,84 @@ class OpenListRouteTest {
         items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
         compose.waitForIdle()
         compose.onNodeWithText("This list is full").assertIsDisplayed()
+    }
+
+    // M2-79 (V4): changes the live rules rejected again after their resend are told of in one message, and the update
+    // gate is read again: the app may be older than the live minimum.
+    @Test
+    fun changesDroppedAfterTheirResendAreToldInOneSnackbarAndTheUpdateGateIsReadAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk"), item("2", "Eggs")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
+        items.denials.tryEmit(ItemDenial("l1", "2", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("2 changes could not be saved").assertIsDisplayed()
+        compose.onNodeWithText("1 change could not be saved").assertDoesNotExist()
+        reading.cancel()
+        reads shouldBe 3 // the first read and one per dropped change
+    }
+
+    @Test
+    fun aChangeDroppedOnAnotherListIsNotToldHereButTheGateIsReadAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertDoesNotExist()
+        reading.cancel()
+        reads shouldBe 2
+    }
+
+    // M2-79 (V4) negative case: only a rejected change may be an old app, so no other denial reads config/app again.
+    @Test
+    fun denialsThatAreNotRejectedDoNotReadTheUpdateGateAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        compose.waitForIdle()
+        reading.cancel()
+        reads shouldBe 1 // the first read only
+    }
+
+    // SYNC-02.4/02.5 outrank SYNC-02.6: a dropped change that comes with the loss of the list does not hide the loss.
+    @Test
+    fun aDroppedChangeAfterTheListWasLostLeavesTheListGoneMessage() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.ListGone
+    }
+
+    @Test
+    fun aDroppedChangeAfterTheMessageWasDismissedCountsFromOneAgain() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        model.dismissNotice()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
     }
 
     @Test

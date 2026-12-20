@@ -405,6 +405,11 @@ so that we never work on an old copy.
   then I leave it and see a short message. <!-- ac: SYNC-02.4 M2 -->
 * Given I edited a list offline and lost access to it meanwhile (the cases above, or I was removed), when the network
   returns, then my unsent edits to that list are dropped and I see the same short message. <!-- ac: SYNC-02.5 M2 -->
+* Given my phone queued changes offline and the server's rules changed meanwhile so that they refuse them, when the
+  network returns, then each refused change is tried once more and then dropped, the list shows what the server holds,
+  and I see one short message: "1 change could not be saved" ("2 changes could not be saved" for several); the app
+  then checks its required version again, so an app too old for the new rules shows "Update the app" (V4 of
+  docs/TESTING.md section 10). <!-- ac: SYNC-02.6 M2 -->
 
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
 I don't wait for nothing.

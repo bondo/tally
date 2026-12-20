@@ -53,6 +53,7 @@ import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
@@ -177,6 +178,12 @@ class AppGraphTest {
 
     @Inject
     lateinit var minVersionStore: MinVersionStore
+
+    @Inject
+    lateinit var rechecks: UpdateRechecks
+
+    @Inject
+    lateinit var rechecksAgain: Provider<UpdateRechecks>
 
     @Inject
     lateinit var firebaseEndpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
@@ -355,11 +362,25 @@ class AppGraphTest {
         field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
     }
 
-    /** M1-27.1 R1-01: one min-version store (one DataStore on its file) behind every gate; a second one would crash. */
+    /**
+     * M1-27.1 R1-01: one min-version store (one DataStore on its file) behind every gate; a second one would crash.
+     * M2-79.2: the gate is the min-version gate rechecked by UpdateRechecks.
+     */
     @Test
     fun theUpdateGateUsesTheOneMinVersionStore() {
         hilt.inject()
-        field<MinVersionStore>(update, "store") shouldBeSameInstanceAs minVersionStore
+        field<MinVersionStore>(field<UpdateGate>(update, "gate"), "store") shouldBeSameInstanceAs minVersionStore
+    }
+
+    /**
+     * M2-79.2 R1-03: the open list asks the one UpdateRechecks the update gate is rechecked through; with two
+     * instances an ask would go to a gate nobody collects.
+     */
+    @Test
+    fun theOpenListAndTheUpdateGateShareTheOneUpdateRechecks() {
+        hilt.inject()
+        rechecksAgain.get() shouldBeSameInstanceAs rechecks
+        field<UpdateRechecks>(update, "this\$0") shouldBeSameInstanceAs rechecks
     }
 
     /** M1-32.3, M2-24: Delete account is built from the app's Firebase classes, over its one session and picker. */
