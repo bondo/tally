@@ -182,8 +182,20 @@ def check_archive_main(args):
 
 # Mode: archive (M1-262): every flag, row and comment is built from the orchestrator's JSON spec and the saved replies, so the agent only saves.
 REQUIRED = ("date", "batch", "role", "result")
-OPTIONAL = ("pr", "tasks", "env", "effort", "handoffs", "verify_fails", "ci_red_runs", "post_cap_commits", "owner_interventions",
-            "context_pct_first_checkin", "context_pct_handover", "checkin_turns")
+OPTIONAL = (
+    "pr",
+    "tasks",
+    "env",
+    "effort",
+    "handoffs",
+    "verify_fails",
+    "ci_red_runs",
+    "post_cap_commits",
+    "owner_interventions",
+    "context_pct_first_checkin",
+    "context_pct_handover",
+    "checkin_turns",
+)
 ROUND_ROLES = ("reviewer", "recheck-reviewer")
 ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 PY = [sys.executable, "-I"]
@@ -310,13 +322,16 @@ def post_main(args, run):
         cid = None
     if not isinstance(cid, int):
         raise SweepError(f"the comment was not posted ({message(err or out)}); archive nothing")
-    return (report + f"comment {cid}\n" + "".join(f"archive {sid}\n" for sid, _ in rows)
-            + "".join(f"{sid} | model note: {n}\n" for sid, found in notes.items() for n in found))
+    return (
+        report
+        + f"comment {cid}\n"
+        + "".join(f"archive {sid}\n" for sid, _ in rows)
+        + "".join(f"{sid} | model note: {n}\n" for sid, found in notes.items() for n in found)
+    )
 
 
 def main(argv, run=run_cmd):
-    commands = {"ids": ids_main, "lines": lines_main, "check-archive": check_archive_main, "plan": plan_main,
-                "post": lambda a: post_main(a, run)}
+    commands = {"ids": ids_main, "lines": lines_main, "check-archive": check_archive_main, "plan": plan_main, "post": lambda a: post_main(a, run)}
     if not argv or argv[0] not in commands:
         print(__doc__, file=sys.stderr)
         return 2
