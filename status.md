@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 339/343 (98%) | 4 |
-| M2 | Inventory lists | 173/200 (86%) | 27 |
+| M2 | Inventory lists | 174/201 (86%) | 27 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -486,7 +486,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 173/200 done (86%), 27 open.
+**Progress:** 174/201 done (86%), 27 open.
 
 ### Tasks
 
@@ -646,15 +646,16 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | done | M2-49.2, M2-49.3, M2-49.4.1, M2-49.4.2 | implementer |  |
 | M2-49.4.1 | TOTP enrol view model (wireframes 29 and 30) | done | M2-49.2, M2-49.3 | implementer |  |
 | M2-49.4.2 | TOTP turn-off view model (wireframe 29) | done | M2-49.4.1 | implementer |  |
-| M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4 | implementer |  |
+| M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-49.5.5 | implementer |  |
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
-| M2-49.5.2 | TOTP enrol&#58; screens (wireframes 29 and 30), route, Account entry, emulator test | in progress | M2-49.5.1 | implementer | [#1154](https://github.com/bondo/tally/issues/1154) |
-| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | blocked | M2-49.5.2 | implementer |  |
+| M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
+| M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | ready | M2-49.5.2 | implementer |  |
+| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | blocked | M2-49.5.2, M2-49.5.5 | implementer |  |
 | M2-49.5.4 | TOTP code screen (wireframe 31) and its hosts | ready | M2-49.5.1 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-38, M2-39, M2-100, M2-90, M2-101, M2-91, M2-81, M2-102, M2-92, M2-82, M2-103, M2-93, M2-93.1, M2-83, M2-104, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-105, M2-106, M2-86, M2-96, M2-96.2, M2-107, M2-107.1, M2-97, M2-87, M2-88, M2-98, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-38, M2-39, M2-100, M2-90, M2-101, M2-91, M2-81, M2-102, M2-92, M2-82, M2-103, M2-93, M2-93.1, M2-83, M2-104, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-105, M2-106, M2-86, M2-96, M2-96.2, M2-107, M2-107.1, M2-97, M2-87, M2-88, M2-98, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
 | M2-100 | Fix the flaky CreateAccountSurvivalTest StaleObjectException in returnThroughRecents (#1052) | done | M2-64 | implementer |  |
 | M2-90 | LIST-01.5 in the stories&#58; a tap on a list opens it, and Back returns to the Lists screen (bug #945)… | done | none | implementer |  |
 | M2-101 | Bug #1051&#58; a second household invite shows invite failed although the invite was written | done | M2-15, M2-56 | implementer |  |
@@ -717,7 +718,7 @@ flowchart LR
     n15["M2-80.4 Read-only lists, step 5: emulator test… (ready)"]:::ready
     n16["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n17["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n18["M2-49.5.2 TOTP enrol: screens (wireframes 29 an… (in progress)"]:::progress
+    n18["M2-49.5.5 TOTP enrol: Account entry, navigation r… (ready)"]:::ready
     n19["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (blocked)"]:::blocked
     n20["M2-49.5.4 TOTP code screen (wireframe 31) and i… (ready)"]:::ready
     n21["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
@@ -737,9 +738,9 @@ flowchart LR
     n15 --> n14
     n17 --> n16
     n21 --> n16
-    n18 --> n17
     n19 --> n17
     n20 --> n17
+    n18 --> n17
     n18 --> n19
     n17 --> n21
     n16 --> n22
@@ -971,7 +972,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 11 | 11 |
+| Class A | 11 | 12 |
 | Class B | 4 | 5 |
 | Class C | 2 | 34 |
 
