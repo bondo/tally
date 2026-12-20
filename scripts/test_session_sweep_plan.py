@@ -44,7 +44,8 @@ def round_block(pr, rnd, session):
 
 def archive_comment(pr, rnd, session, glued=False):
     """What `post` writes: the session blocks, then the round block, then more session blocks (a metrics:round block is not last)."""
-    sess = "# metrics:session\n" + ",".join(agent_metrics.SESSION_ROW_COLUMNS) + "\n" + ",".join(["2026-12-19", "M1-9", "", "", "reviewer", session] + [""] * 14) + "\n"
+    header = ",".join(agent_metrics.SESSION_ROW_COLUMNS)
+    sess = f"# metrics:session\n{header}\n" + ",".join(["2026-12-19", "M1-9", "", "", "reviewer", session] + [""] * 14) + "\n"
     return sess + ("" if glued else "\n") + round_block(pr, rnd, session) + ("" if glued else "\n") + sess
 
 
