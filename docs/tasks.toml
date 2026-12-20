@@ -5873,8 +5873,9 @@ milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
+risk_class = "C"
 depends_on = ["M2-102"]
-notes = "Issue #1061, PR #1149 ui job 156209224568: neither the Recents card click nor the focused-card tap returned, and the screen was the launcher Home (labels 'Predicted app: Tally; Tally'). Cause read from that screen: the app's label also shows on Home (icon, predicted app), so openRecents' wait for descContains(Tally) succeeded on Home and both steps ran against it. Fix: showsHomeScreen (core/testing-android, JVM-tested) recognises Home by its 'Predicted app' label, and openRecents treats a card on Home as no card and retries. Not reproduced (no emulator); if the flake returns, the failure is not this one. Normal env (processdeath and core/testing-android only)"
+notes = "Issue #1061, PR #1149 ui job 156209224568: neither the Recents card click nor the focused-card tap returned, and the screen was the launcher Home (labels 'Predicted app: Tally; Tally'). Hypothesis, not proven by that screen (it was taken after the steps, and the focused-card tap can close Recents to Home): the app's label also shows on Home (icon, predicted app), so openRecents' wait for descContains(Tally) can succeed on Home. Fix: showsHomeScreen (core/testing-android, JVM-tested) recognises Home by its 'Predicted app' label, and openRecents treats a card on Home as no card and retries. The failure now also shows the screen before the steps ran (recentsFailureMessage, JVM-tested). Not reproduced (no emulator); if the flake returns, read that line first; if it shows Recents with the card, the failure is not this one. If the flake returns, the failure is not this one. Normal env (processdeath and core/testing-android only)"
 
 [[task]]
 id = "M2-92"

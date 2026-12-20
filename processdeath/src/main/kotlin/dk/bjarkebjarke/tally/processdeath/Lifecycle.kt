@@ -7,6 +7,7 @@ import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.ReturnStep
 import dk.bjarkebjarke.tally.testing.android.actOnFresh
+import dk.bjarkebjarke.tally.testing.android.recentsFailureMessage
 import dk.bjarkebjarke.tally.testing.android.returnByFirstStep
 import dk.bjarkebjarke.tally.testing.android.showsHomeScreen
 
@@ -47,6 +48,7 @@ fun AppDriver.killProcess() {
  */
 fun AppDriver.returnThroughRecents() {
     openRecents()
+    val before = device.screenSummary()
     val outcome =
         returnByFirstStep(
             listOf(
@@ -68,9 +70,7 @@ fun AppDriver.returnThroughRecents() {
     if (outcome.failures.isNotEmpty()) Log.i(TAG, "Recents return by ${outcome.winner} after ${outcome.failures}")
     // One line each: failing_tests.py keeps 5 lines of a message and cuts each at 300 characters (R1-01).
     checkNotNull(outcome.winner) {
-        "${AppDriver.PACKAGE} did not come back from Recents: ${outcome.failures.joinToString("; ")}\n" +
-            "Recents tasks: ${recentsTasks()}\n" +
-            "The device showed: ${device.screenSummary()}"
+        recentsFailureMessage(AppDriver.PACKAGE, outcome.failures, recentsTasks(), before, device.screenSummary())
     }
 }
 
