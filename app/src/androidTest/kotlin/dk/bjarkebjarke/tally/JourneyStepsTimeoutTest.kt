@@ -1,7 +1,10 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,6 +14,7 @@ import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +35,10 @@ class JourneyStepsTimeoutTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
+    /** P15: ATF checks run before every action of every test in this class. */
+    @Before
+    fun enableChecks() = compose.enableAccessibilityChecks()
+
     private fun steps() = JourneySteps(compose, ApplicationProvider.getApplicationContext<Context>()) { }
 
     private fun failureOf(block: () -> Unit): Throwable? = runCatching(block).exceptionOrNull()
@@ -50,6 +58,8 @@ class JourneyStepsTimeoutTest {
     fun aMetWaitThrowsNothing() {
         val steps = steps()
         assertNull(failureOf { steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG) })
+        // Assertions run no accessibility check; only actions do, so run them on the whole screen.
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
     @Test
