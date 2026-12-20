@@ -184,7 +184,6 @@ def check_archive_main(args):
 REQUIRED = ("date", "batch", "role", "result")
 HANDOVER = ("context_pct_first_checkin", "context_pct_handover", "checkin_turns")
 OPTIONAL = ("pr", "tasks", "env", "effort", "handoffs", "verify_fails", "ci_red_runs", "post_cap_commits", "owner_interventions", *HANDOVER)
-)
 ROUND_ROLES = ("reviewer", "recheck-reviewer")
 ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 PY = [sys.executable, "-I"]
