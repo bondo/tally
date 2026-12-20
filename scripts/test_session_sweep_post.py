@@ -152,7 +152,7 @@ class PostTests(Case):
         code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2))
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), ["comment 900", "archive session_a", "archive session_r"])
-        self.assertEqual([c[:3] for c in self.gh_calls()], [["gh", "api", f"repos/{REPO}/issues/15/comments"]])  # exactly one post
+        self.assertEqual([c[:3] for c in self.gh_calls() if "-F" in c], [["gh", "api", f"repos/{REPO}/issues/15/comments"]])  # exactly one post
         self.assertEqual((self.fake.body.count("# metrics:session"), self.fake.body.count("# metrics:round")), (2, 1))
 
     def test_the_flags_come_from_the_spec_and_a_round_asks_round_rows_for_that_round_only(self):
@@ -224,7 +224,7 @@ class PostTests(Case):
     def test_without_repo_in_the_spec_it_posts_to_this_checkouts_slug(self):
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO}):
             self.assertEqual(self.post(sess("session_a"), repo=False)[0], 0)
-        self.assertIn(f"repos/{REPO}/issues/15/comments", self.gh_calls()[0])
+        self.assertIn(f"repos/{REPO}/issues/15/comments", [c for c in self.gh_calls() if "-F" in c][0])
 
     def test_another_owners_repo_is_a_message_before_any_command_runs(self):
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
@@ -271,7 +271,7 @@ class ReArchivePostTests(Case):
         code, out, err = self.post(sess("session_a"), sess("session_b"), run=run)
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), ["re-archive: session_a supersedes 7", "comment 900", "archive session_a", "archive session_b"])
-        self.assertIn("comments?per_page=100&page=1", self.fake.calls[0][2])  # the state issue's comments are read before the post
+        self.assertIn("comments?per_page=100&page=1", self.gh_calls()[0][2])  # the state issue's comments are read before the post
         self.assertEqual(self.gh_calls()[-1][:3], ["gh", "api", f"repos/{REPO}/issues/15/comments"])
 
     def test_the_same_figures_are_reported_as_identical_and_are_still_posted(self):
