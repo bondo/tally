@@ -196,6 +196,12 @@ class AlreadyPostedTests(Case):
 
         self.refused(text, "state issue 15", "HTTP 502", run=run)
 
+    def test_a_round_block_followed_by_another_block_refuses_the_plan_without_a_traceback(self):
+        # the shape of every archive comment (#1156): int(None) on the row of the next block's header must stay a refusal
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        run = self.comments(round_block(8, 1, "session_x") + "# metrics:session\n" + ",".join(agent_metrics.SESSION_ROW_COLUMNS) + "\n")
+        self.refused(text, "state issue 15", "not readable", "plan nothing", run=run)
+
 
 class FlagsTests(Case):
     def one(self, *sessions, **kw):
