@@ -149,6 +149,12 @@ STRICT_MODULES = [
     "check_release_smoke",
     "status_publish",
     "test_pit_task",
+    "handover_check",
+    "build_site",
+    "check_screenshots",
+    "release_launch",
+    "test_gh_pages",
+    "check_rules_deploy",
 ]
 
 

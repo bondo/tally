@@ -120,11 +120,7 @@ class AccountSteps(
         compose.onNode(hasText(context.getString(res)) and hasAnyAncestor(isDialog()))
 
     /** Whether the open dialog shows [res]. */
-    fun dialogHas(res: Int): Boolean =
-        compose
-            .onAllNodes(hasText(context.getString(res)) and hasAnyAncestor(isDialog()))
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+    fun dialogHas(res: Int): Boolean = steps.anyNode(hasText(context.getString(res)) and hasAnyAncestor(isDialog()))
 
     /** The dialog field labelled [label] (by its text or description): its text replaced by [text]. */
     fun replaceInDialog(
@@ -144,7 +140,7 @@ class AccountSteps(
 
     fun uidOf(email: String): String = AuthEmulator.accounts(email).getJSONObject(0).getString("localId")
 
-    fun textOnScreen(text: String): Boolean = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun textOnScreen(text: String): Boolean = steps.anyNode(hasText(text))
 
     fun awaitTextOnScreen(text: String) = compose.waitUntil(JourneySteps.TIMEOUT_MS) { textOnScreen(text) }
 }

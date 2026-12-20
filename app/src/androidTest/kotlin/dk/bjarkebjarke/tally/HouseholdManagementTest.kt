@@ -268,7 +268,7 @@ class HouseholdManagementTest {
         ).assertExists()
 
     private fun awaitNo(matcher: SemanticsMatcher) =
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(JourneySteps.TIMEOUT_MS) { !steps.anyNode(matcher) }
 
     /**
      * Invite someone once the button is enabled; a share that never starts fails with the screen's tree, since the
@@ -279,7 +279,7 @@ class HouseholdManagementTest {
         steps.awaitText(R.string.household_role_owner)
         steps.awaitTag(INVITE_BUTTON_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
-            compose.onAllNodes(hasTestTag(INVITE_BUTTON_TAG) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            steps.anyNode(hasTestTag(INVITE_BUTTON_TAG) and isEnabled())
         }
         try {
             return steps.inviteSomeone()
@@ -338,12 +338,7 @@ class HouseholdManagementTest {
         compose.onNodeWithTag(PASSWORD_FIELD_TAG).performTextInput(PASSWORD)
         compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).performClick()
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
-            compose.onAllNodes(hasTestTag(HOME_TAG)).fetchSemanticsNodes().isNotEmpty() ||
-                compose
-                    .onAllNodes(
-                        hasText(context.getString(R.string.gate_notice_ok)),
-                    ).fetchSemanticsNodes()
-                    .isNotEmpty()
+            steps.anyNode(hasTestTag(HOME_TAG)) || steps.anyNode(hasText(context.getString(R.string.gate_notice_ok)))
         }
     }
 

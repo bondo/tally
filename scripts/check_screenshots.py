@@ -33,7 +33,7 @@ GOLDEN_NAME = re.compile(r"(?P<screen>[A-Za-z][A-Za-z0-9]*)_(?:en|da)_(?:light|d
 OFFLINE_SCREENS = ("ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain")
 
 
-def screen_goldens(screen):
+def screen_goldens(screen: str) -> tuple[str, ...]:
     """The goldens one screen needs: the pairwise set (M2-75, docs/TESTING.md section 4, GoldenCases.kt).
 
     Light and dark in en and da at 100 % online, Danish light at 200 % and English dark at 200 %. On an offline screen the
@@ -65,11 +65,11 @@ EXACT_ARGUMENT = re.compile(r"roborazziOptions\s*=\s*ScreenshotOptions\.exact\s*
 PINNED = re.compile(r"uses:\s*actions/upload-artifact@[0-9a-f]{40}(?:\s|$)")
 
 
-def _active_lines(text):
+def _active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def _job_steps(ci, job):
+def _job_steps(ci: str, job: str) -> list[str]:
     """One job of ci.yml as a list of step texts."""
     m = re.search(rf"^  {job}:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", ci, re.S | re.M)
     if m is None:
@@ -77,11 +77,11 @@ def _job_steps(ci, job):
     return [s for s in re.split(r"(?m)^      - ", m.group(1))[1:]]
 
 
-def _runs(step, command):
+def _runs(step: str, command: str) -> bool:
     return any(ln.removeprefix("- ") == f"run: {command}" for ln in _active_lines(step))
 
 
-def _folded(step, command):
+def _folded(step: str, command: str) -> bool:
     """True if the line after `run: <command>` is indented further: YAML folds it into the run value (`|| true`, extra flags)."""
     lines = step.splitlines()
     for i, ln in enumerate(lines[:-1]):
@@ -93,9 +93,9 @@ def _folded(step, command):
     return False
 
 
-def wiring_problems(root):
+def wiring_problems(root: str | Path) -> list[str]:
     root = Path(root)
-    problems = []
+    problems: list[str] = []
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     problems += [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
 
@@ -131,17 +131,17 @@ def wiring_problems(root):
     return problems
 
 
-def golden_problems(root):
+def golden_problems(root: str | Path) -> list[str]:
     folder = Path(root) / GOLDEN_DIR
-    problems = []
-    present = {p.name: p for p in folder.glob("*")} if folder.is_dir() else {}
+    problems: list[str] = []
+    present: dict[str, Path] = {p.name: p for p in folder.glob("*")} if folder.is_dir() else {}
     screens = sorted({m.group("screen") for name in present if (m := GOLDEN_NAME.fullmatch(name))} | {"TallyApp"})
     wanted = [name for screen in screens for name in screen_goldens(screen)]
     if any(name.startswith("LauncherIcon_") for name in present):
         wanted += ICON_GOLDENS
     problems += [f"missing golden {GOLDEN_DIR}/{name}" for name in wanted if name not in present]
     problems += [f"unexpected file {GOLDEN_DIR}/{name}" for name in sorted(present) if name not in wanted]
-    seen = {}
+    seen: dict[bytes, str] = {}
     for name in wanted:
         if name not in present:
             continue
@@ -157,9 +157,9 @@ def golden_problems(root):
     return problems
 
 
-def _calls(text, opener):
+def _calls(text: str, opener: re.Pattern[str]) -> list[str]:
     """The argument text of each call whose opening matches the regex `opener` (up to its balanced closing parenthesis)."""
-    calls = []
+    calls: list[str] = []
     for m in opener.finditer(text):
         depth, i = 1, m.end()
         while i < len(text) and depth:
@@ -169,9 +169,9 @@ def _calls(text, opener):
     return calls
 
 
-def build_problems(root):
+def build_problems(root: str | Path) -> list[str]:
     root = Path(root)
-    problems = []
+    problems: list[str] = []
     if "alias(libs.plugins.roborazzi)" not in (root / "app/build.gradle.kts").read_text():
         problems.append("app/build.gradle.kts does not apply the Roborazzi plugin")
     if not re.search(r"(?m)^roborazzi = \{ id = ", (root / "gradle/libs.versions.toml").read_text()):
@@ -206,7 +206,7 @@ BITMAP_RECEIVER = re.compile(r"(?i)^(?:captureFreshFrame|\w*bitmap)$")
 BITMAP_FUN = re.compile(r"fun\s+(?:<[^>]*>\s*)?Bitmap\.")
 
 
-def _receiver_is_bitmap(text, call):
+def _receiver_is_bitmap(text: str, call: int) -> bool:
     """Whether `captureRoboImage(` at index `call` has a Bitmap receiver, judged by name (no type information: a heuristic).
 
     An explicit receiver counts when its last segment is captureFreshFrame() or a name ending in `bitmap` (goldenBitmap(), bitmap,
@@ -217,7 +217,7 @@ def _receiver_is_bitmap(text, call):
     """
     before = text[:call].rstrip()
     if before.endswith("."):
-        names = []  # the segments of the receiver chain, last first
+        names: list[str] = []  # the segments of the receiver chain, last first
         while before.endswith("."):
             before = before[:-1].rstrip()
             if before.endswith(")"):
@@ -237,10 +237,10 @@ def _receiver_is_bitmap(text, call):
     return fun >= 0 and bool(BITMAP_FUN.match(before[fun:]))
 
 
-def capture_problems(root):
+def capture_problems(root: str | Path) -> list[str]:
     """#506: a golden captured from a node or onRoot() copies the window's stale last frame (#448, #501); only a Bitmap may be captured."""
     root = Path(root)
-    problems = []
+    problems: list[str] = []
     for source in sorted((root / "app/src/test").rglob("*.kt")):
         text = re.sub(r"//[^\n]*", "", source.read_text())
         if any(not _receiver_is_bitmap(text, m.start()) for m in CAPTURE_IMAGE.finditer(text)):
@@ -251,9 +251,9 @@ def capture_problems(root):
     return problems
 
 
-def accessibility_problems(root):
+def accessibility_problems(root: str | Path) -> list[str]:
     root = Path(root)
-    problems = []
+    problems: list[str] = []
     if "androidTestImplementation(libs.compose.ui.test.junit4.accessibility)" not in (root / "app/build.gradle.kts").read_text():
         problems.append("app/build.gradle.kts does not add compose.ui.test.junit4.accessibility to androidTestImplementation")
     for source in sorted(root.glob("**/src/androidTest/**/*.kt")):
@@ -268,7 +268,7 @@ def accessibility_problems(root):
     return problems
 
 
-def main(root=ROOT):
+def main(root: str | Path = ROOT) -> int:
     problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + accessibility_problems(root)
     for p in problems:
         print(f"check_screenshots: {p}")

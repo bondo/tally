@@ -25,8 +25,10 @@ The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.
 is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. The one exception: a collaborators
 list the proxy refuses (HTTP 403) is a `NOTE:` while the repo is user-owned (7.6 item 1: the inbox is then filtered by
 author_association).
-Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`),
-inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages), and the seven files
+Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`; prs.json past the
+search cap of 1000 results is read in `merged:A..B` date windows, each counted, #948),
+inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages, read one page per call with
+gh_pages.fetch, #949), and the seven files
 accident_check.py reads (its docstring; `_accident_files` says how each is fetched; merges and closes are those since `Inbox since:`; the agent
 branches of item 2(e) are the `branches` rows of state.md);
 optional: tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
@@ -49,7 +51,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
@@ -171,11 +173,14 @@ def fetch(dest, run, slug):
     search = [*gh, "-X", "GET", "search/issues", "--paginate", "--slurp", "-f", "per_page=100", "-f"]
     for name, q in (
         ("issues.json", f"repo:{slug} is:issue -label:follow-up"),
-        ("prs.json", f"repo:{slug} is:pr is:merged"),
+        ("prs.json", None),
         ("followups.json", f"repo:{slug} is:issue is:open label:follow-up"),
     ):
-        text = _need(run, [*search, f"q={q}"])
-        _gp(gh_pages.from_slurp, text, key="items")
+        if q is None:
+            text = _merged_prs_text(run, gh, slug, began[:10])
+        else:
+            text = _need(run, [*search, f"q={q}"])
+            _gp(gh_pages.from_slurp, text, key="items")
         (dest / name).write_text(text, encoding="utf-8")
 
     since = block.get("inbox_since")
@@ -184,22 +189,67 @@ def fetch(dest, run, slug):
     except ValueError:
         return []  # an unreadable cursor: the state body is reported invalid by the digest, the inbox is not guessed
     paged = [*gh, "-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]
-    since_args = ["-f", f"since={since}"]
-    for name, path, extra in (
-        ("inbox-issues.json", "issues", ["-f", "state=all"]),
-        ("inbox-comments.json", "issues/comments", []),
-        ("inbox-review-comments.json", "pulls/comments", []),
+    since_q = f"since={quote(since, safe=':')}"
+    for name, path in (
+        ("inbox-issues.json", f"issues?state=all&{since_q}"),
+        ("inbox-comments.json", f"issues/comments?{since_q}"),
+        ("inbox-review-comments.json", f"pulls/comments?{since_q}"),
     ):
-        (dest / name).write_text(_need(run, [*paged, *since_args, *extra, f"repos/{slug}/{path}"]), encoding="utf-8")
-    open_prs = _pages(_need(run, [*paged, "-f", "state=open", f"repos/{slug}/pulls"]), "open pull requests")
-    numbers = [pr["number"] for pr in _flat(open_prs)]
-    reviews = []
-    for number in numbers:
-        call = [*paged, f"repos/{slug}/pulls/{number}/reviews"]
-        reviews.extend(_pages(_need(run, call), " ".join(call)))
+        (dest / name).write_text(json.dumps([_listed(run, f"repos/{slug}/{path}")]), encoding="utf-8")
+    numbers = [pr["number"] for pr in _listed(run, f"repos/{slug}/pulls?state=open")]
+    reviews = [_listed(run, f"repos/{slug}/pulls/{number}/reviews") for number in numbers]
     (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
     _accident_files(dest, run, slug, since, numbers, paged, accident_check.listed_branches(block))
     return _collaborators(dest, run, slug, paged)
+
+
+SEARCH_CAP = 1000  # the search API answers no more than 1000 results for one query
+FIRST_MERGE_DAY = "2020-01-01"  # before any merge of this repository
+
+
+def _listed(run, path, expected=None):
+    """Every item of a REST list, one page per call (gh_pages.fetch: per_page and page, never `--paginate`); a count differing from `expected`,
+    an error body or a failed page is a FetchError (#949)."""
+    return _gp(gh_pages.fetch, lambda args: _need(run, ["gh", "api", *args]), path, expected=expected)
+
+
+def _merged_prs_text(run, gh, slug, today):
+    """prs.json: the search results of every merged PR as a list of pages (`--paginate --slurp` shape). One paged read while the count is within
+    the search cap; beyond it the date windows `merged:A..B` that split the count in halves until each is within the cap, each checked against its
+    own total_count (#948). A single day over the cap is a FetchError (never a silent 1000)."""
+    search = [*gh, "-X", "GET", "search/issues"]
+    query = f"repo:{slug} is:pr is:merged"
+
+    def q_of(window):
+        return f"q={query} merged:{window[0]}..{window[1]}" if window else f"q={query}"
+
+    def total(window):
+        call = [*search, "-f", "per_page=1", "-f", q_of(window)]
+        page = _pages(_need(run, call), " ".join(call))
+        count = page.get("total_count") if isinstance(page, dict) else None
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise FetchError(f"{' '.join(call)}: no total_count in the answer (an error body?)")
+        return count
+
+    def read(window):
+        text = _need(run, [*search, "--paginate", "--slurp", "-f", "per_page=100", "-f", q_of(window)])
+        _gp(gh_pages.from_slurp, text, key="items")
+        return json.loads(text)
+
+    def windows(lo, hi):  # ISO dates, inclusive: the windows whose count is within the cap
+        count = total((lo, hi))
+        if count <= SEARCH_CAP:
+            return [(lo, hi)] if count else []
+        if lo == hi:
+            raise FetchError(f"{count} PRs merged on {lo}: more than the search cap of {SEARCH_CAP} for one day; not read")
+        a, b = date.fromisoformat(lo), date.fromisoformat(hi)
+        mid = a + (b - a) // 2
+        return windows(lo, mid.isoformat()) + windows((mid + timedelta(days=1)).isoformat(), hi)
+
+    if total(None) <= SEARCH_CAP:
+        return json.dumps(read(None))
+    end = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+    return json.dumps([page for w in windows(FIRST_MERGE_DAY, end) for page in read(w)])
 
 
 def _gp(fn, *args, **kw):
@@ -269,7 +319,10 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     )
     # 7.6 item 2(c): a label is recorded on the state issue current then, so a rotation must not hide it (merge_ready.py reads approvals alike)
     issues = [merge_ready.STATE_ISSUE, *([merge_ready.PREVIOUS_STATE_ISSUE] if merge_ready.PREVIOUS_STATE_ISSUE else [])]
-    save("state-comments.json", [c for number in issues for c in _flat(get(f"repos/{slug}/issues/{number}/comments", *PAGED))])
+    state = []
+    for number in issues:  # #949: each issue's comments counted against its own comments field
+        state += _listed(run, f"repos/{slug}/issues/{number}/comments", get(f"repos/{slug}/issues/{number}").get("comments"))
+    save("state-comments.json", state)
     prs = [get(f"repos/{slug}/pulls/{n}") for n in numbers]
     save("open-prs.json", prs)
     checks, commits, branches = {}, {}, {}

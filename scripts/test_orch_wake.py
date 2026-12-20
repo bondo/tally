@@ -1,6 +1,7 @@
 """Tests for scripts/orch_wake.py (M1-156). Run: python3 -I scripts/test_orch_wake.py"""
 
 import io
+import itertools
 import json
 import re
 import subprocess
@@ -8,11 +9,12 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
@@ -541,14 +543,14 @@ class FakeGh:
         self.exact = {f"gh api repos/{SLUG}": json.dumps({"full_name": SLUG, "owner": {"login": "bondo", "type": "User"}})}
         self.answers = {
             f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-                {"body": test_state_body.body(listing("claude/a")), "comments": 12}),
+                {"body": test_state_body.body(listing("claude/a")), "comments": 2}),
             "search/issues": json.dumps(EMPTY_SEARCH),
-            f"repos/{SLUG}/issues/comments": json.dumps([[api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]]),
-            f"repos/{SLUG}/issues": json.dumps([[]]),
-            f"repos/{SLUG}/pulls/comments": json.dumps([[]]),
-            f"repos/{SLUG}/pulls/319/reviews": json.dumps([[]]),
-            f"repos/{SLUG}/pulls/331/reviews": json.dumps([[]]),
-            f"repos/{SLUG}/pulls": json.dumps([[{"number": 319}, {"number": 331}]]),
+            f"repos/{SLUG}/issues/comments": json.dumps([api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]),
+            f"repos/{SLUG}/issues": json.dumps([]),
+            f"repos/{SLUG}/pulls/comments": json.dumps([]),
+            f"repos/{SLUG}/pulls/319/reviews": json.dumps([]),
+            f"repos/{SLUG}/pulls/331/reviews": json.dumps([]),
+            f"repos/{SLUG}/pulls": json.dumps([{"number": 319}, {"number": 331}]),
             f"repos/{SLUG}/collaborators": json.dumps([[{"id": 7, "login": "carol", "role_name": "write"}]]),
             f"repos/{SLUG}/pulls/319": json.dumps(acc.pr(319, "claude/a", acc.SHA)),
             f"repos/{SLUG}/pulls/331": json.dumps(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked")),
@@ -557,8 +559,9 @@ class FakeGh:
             CLOSED: json.dumps(
                 [{"number": 300, "merged_at": AFTER}, {"number": 301, "merged_at": None}, {"number": 299, "merged_at": "2026-11-01T00:00:00Z"}]),
             f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo")),
-            f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #1")], [acc.note("hello")]]),
-            f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #2, recorded before the rotation")]]),
+            f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([acc.note("big-pr on #1"), acc.note("hello")]),
+            f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}": json.dumps({"comments": 1}),
+            f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([acc.note("big-pr on #2, recorded before the rotation")]),
             "check-runs": json.dumps([{"total_count": 2, "check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]},
                                       {"total_count": 2, "check_runs": [{"name": "lint", "status": "in_progress", "conclusion": None}]}]),
             f"repos/{SLUG}/branches/claude/a": json.dumps({"name": "claude/a"}),
@@ -586,7 +589,38 @@ class FakeGh:
         keys = sorted((k for k in self.answers if k in line), key=len, reverse=True)
         if not keys:
             return subprocess.CompletedProcess(argv, 1, "", f"unexpected call: {line}")
-        return subprocess.CompletedProcess(argv, 0, self.answers[keys[0]], "")
+        answer = self.answers[keys[0]]
+        if keys[0] == "search/issues" and "--paginate" not in line and answer.strip():  # a probe (one page, no slurp): the last page, an object
+            pages = json.loads(answer)
+            answer = json.dumps(pages[-1] if isinstance(pages, list) and pages else pages)
+        return subprocess.CompletedProcess(argv, 0, answer, "")
+
+
+class SearchGh(FakeGh):
+    """FakeGh whose merged-PR search is a real-looking backend: `merged:A..B` windows, total_count, 100 per page, and the API's cap of 1000
+    results for a paged read (HTTP 422 beyond it). `merged` is a list of (number, YYYY-MM-DD)."""
+
+    def __init__(self, merged, **kw):
+        super().__init__(**kw)
+        self.merged = merged
+
+    def __call__(self, argv):
+        line = " ".join(argv)
+        q = next((a[2:] for a in argv if a.startswith("q=")), "")
+        if "search/issues" not in line or "is:pr is:merged" not in q:
+            return super().__call__(argv)
+        self.calls.append(list(argv))
+        window = re.search(r"merged:(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)", q)
+        hits = [n for n, day in self.merged if not window or window.group(1) <= day <= window.group(2)]
+        item = lambda n: {"number": n, "pull_request": {"merged_at": "2026-01-01T00:00:00Z"}}  # noqa: E731  # justified: a tiny local builder
+        if "--paginate" not in line:
+            per = int(re.search(r"per_page=(\d+)", line).group(1))
+            probe = {"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[:per]]}
+            return subprocess.CompletedProcess(argv, 0, json.dumps(probe), "")
+        if len(hits) > 1000:
+            return subprocess.CompletedProcess(argv, 1, "", "gh: Only the first 1000 search results are available (HTTP 422)")
+        pages = [{"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[i:i + 100]]} for i in range(0, max(len(hits), 1), 100)]
+        return subprocess.CompletedProcess(argv, 0, json.dumps(pages), "")
 
 
 class OnlineFetchTests(unittest.TestCase):
@@ -607,7 +641,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.fetch(FakeGh())
         for name in REQUIRED + ("comments.txt", "fetched-at.txt", "collaborators.json", "tasks.py"):
             self.assertTrue((self.dir / name).is_file(), name)
-        self.assertEqual((self.dir / "comments.txt").read_text().strip(), "12")
+        self.assertEqual((self.dir / "comments.txt").read_text().strip(), "2")
         self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
 
     def test_check_runs_short_of_total_count_fail_closed(self):
@@ -625,6 +659,102 @@ class OnlineFetchTests(unittest.TestCase):
         with self.assertRaises(orch_wake.FetchError):
             self.fetch(FakeGh({"search/issues": part}))
 
+    # --- #949: the inbox lists and state-comments.json page by page, not `--paginate --slurp` ---
+
+    PAGED_PATHS = ("issues?", "issues/comments?", "pulls/comments?", "pulls?", "pulls/319/reviews?", "pulls/331/reviews?",
+                   f"issues/{merge_ready.STATE_ISSUE}/comments?", f"issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments?")
+
+    def test_the_inbox_lists_and_state_comments_are_read_page_by_page(self):
+        calls = self.lines(self.fetch(FakeGh()))
+        for path in self.PAGED_PATHS:
+            with self.subTest(path=path):
+                hits = [c for c in calls if f"repos/{SLUG}/{path}" in c]
+                self.assertTrue(hits, f"no call for {path}: {calls}")
+                for c in hits:
+                    self.assertNotIn("--paginate", c)
+                    self.assertNotIn("--slurp", c)
+                    self.assertIn("page=1", c)
+                    self.assertIn("per_page=100", c)
+
+    def test_a_full_first_page_asks_for_the_second(self):
+        class TwoPages(FakeGh):
+            def __call__(self, argv):
+                line = " ".join(argv)
+                if f"repos/{SLUG}/issues/comments?" in line:
+                    self.calls.append(list(argv))
+                    page = int(re.search(r"[?&]page=(\d+)", line).group(1))
+                    items = [api_comment(n, "carol", 7, "COLLABORATOR", f"c{n}") for n in range((page - 1) * 100 + 1, min(page * 100, 103) + 1)]
+                    return subprocess.CompletedProcess(argv, 0, json.dumps(items), "")
+                return super().__call__(argv)
+
+        self.fetch(TwoPages())
+        got = [c for page in json.loads((self.dir / "inbox-comments.json").read_text()) for c in page]
+        self.assertEqual([c["id"] for c in got], list(range(1, 104)))
+
+    def test_a_page_that_is_an_api_error_body_fails_closed(self):
+        for key in (f"repos/{SLUG}/issues/comments", f"repos/{SLUG}/pulls", f"repos/{SLUG}/pulls/319/reviews",
+                    f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments"):
+            with self.subTest(key=key), self.assertRaises(orch_wake.FetchError):
+                self.fetch(FakeGh({key: json.dumps({"message": "Server Error"})}))
+
+    def test_state_comments_short_of_or_beyond_the_issues_own_count_fail_closed(self):
+        state = f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}"
+        for name, answers in (
+            ("current issue has more", {state: json.dumps({"body": test_state_body.body(listing("claude/a")), "comments": 3})}),
+            ("current issue has fewer", {state: json.dumps({"body": test_state_body.body(listing("claude/a")), "comments": 1})}),
+            ("previous issue has more", {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}": json.dumps({"comments": 2})}),
+        ):
+            with self.subTest(name), self.assertRaisesRegex(orch_wake.FetchError, "comments"):
+                self.fetch(FakeGh(answers))
+
+    def test_the_state_comments_are_checked_against_the_issues_count_read_in_the_same_run(self):
+        gh = self.fetch(FakeGh())
+        text = "\n".join(self.lines(gh))
+        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}", text)  # the previous issue's own count, for the check
+
+    # --- #948: the merged-PR search stays under the search API's cap of 1000 results ---
+
+    def merged_days(self, count, per_day):
+        today = datetime.now(UTC).date()
+        return [(i + 1, (today - timedelta(days=i // per_day)).isoformat()) for i in range(count)]
+
+    def prs_numbers(self):
+        return [x["number"] for x in gh_pages.flatten(json.loads((self.dir / "prs.json").read_text()), "items")]
+
+    def merged_queries(self, gh):
+        return [a[2:] for c in gh.calls for a in c if a.startswith("q=") and "is:pr is:merged" in a]
+
+    def test_a_merged_set_under_the_cap_is_one_probe_and_one_paged_read_without_a_date(self):
+        gh = self.fetch(SearchGh(self.merged_days(599, 7)))
+        self.assertEqual(sorted(self.prs_numbers()), list(range(1, 600)))
+        self.assertEqual(len(self.merged_queries(gh)), 2)
+        self.assertFalse([q for q in self.merged_queries(gh) if "merged:" in q])
+
+    def test_a_merged_set_over_the_cap_is_read_in_date_windows_and_none_is_lost_or_doubled(self):
+        gh = self.fetch(SearchGh(self.merged_days(2500, 10)))
+        self.assertEqual(sorted(self.prs_numbers()), list(range(1, 2501)))
+        paged = [c for c in gh.calls if "--paginate" in c and any("merged:" in a for a in c)]
+        self.assertGreaterEqual(len(paged), 3)
+        windows = sorted(re.search(r"merged:(\S+)\.\.(\S+)", " ".join(c)).groups() for c in paged)
+        for (_, hi), (lo, _) in itertools.pairwise(windows):
+            self.assertLess(hi, lo)  # disjoint, so no PR is read twice
+
+    def test_one_day_with_more_than_the_cap_fails_closed(self):
+        today = datetime.now(UTC).date().isoformat()
+        with self.assertRaisesRegex(orch_wake.FetchError, "1000"):
+            self.fetch(SearchGh([(n, today) for n in range(1, 1102)]))
+
+    def test_a_probe_without_a_total_count_fails_closed(self):
+        class NoTotal(SearchGh):
+            def __call__(self, argv):
+                p = super().__call__(argv)
+                if "--paginate" not in argv and any("is:pr is:merged" in a for a in argv):
+                    return subprocess.CompletedProcess(argv, 0, json.dumps({"items": []}), "")
+                return p
+
+        with self.assertRaisesRegex(orch_wake.FetchError, "total_count"):
+            self.fetch(NoTotal(self.merged_days(5, 5)))
+
     def test_commits_short_of_the_pr_count_fail_closed(self):
         pr = dict(acc.pr(319, "claude/a", acc.SHA), commits=4)
         with self.assertRaises(orch_wake.FetchError):
@@ -637,7 +767,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_tasks_py_and_the_task_file_come_from_the_tasks_ref_of_the_state(self):
         state = test_state_body.changed("tasks_ref", "claude/orchestration-review")
         gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-            {"body": test_state_body.body(state), "comments": 1}),
+            {"body": test_state_body.body(state), "comments": 2}),
             "show origin/claude/orchestration-review:docs/tasks.toml": TASKS_TOML,
             "show origin/claude/orchestration-review:scripts/tasks.py": "print('from the ref')\n"})
         self.fetch(gh)
@@ -686,7 +816,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertFalse([c for c in self.lines(gh) if "pulls/300/commits" in c])
 
     def test_a_listed_branch_that_is_no_claude_branch_is_fetched_and_an_unlisted_claude_branch_is_not(self):
-        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing("m1/b")), "comments": 12})}
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing("m1/b")), "comments": 2})}
         gh = self.fetch(FakeGh(state))
         self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["331"])
         self.assertFalse([c for c in self.lines(gh) if "pulls/319/commits" in c])
@@ -698,7 +828,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertFalse([c for c in self.lines(gh) if "pulls/319/commits" in c])
 
     def test_a_state_body_without_branch_rows_fetches_no_commit_list(self):
-        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing()), "comments": 12})}
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing()), "comments": 2})}
         gh = self.fetch(FakeGh(state))
         self.assertEqual(json.loads((self.dir / "pr-commits.json").read_text()), {})
         self.assertFalse([c for c in self.lines(gh) if re.search(r"pulls/\d+/commits", c)])
@@ -717,10 +847,10 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertFalse([c for c in self.lines(gh) if "branches/claude/a" in c])
 
     def test_closed_owner_issues_since_the_cursor_are_fetched_whole(self):
-        listed = [[{"number": 5, "title": "[owner] Decide", "state": "closed", "closed_at": AFTER},
-                   {"number": 6, "title": "Typo", "state": "closed", "closed_at": AFTER},
-                   {"number": 7, "title": "[owner] Old", "state": "closed", "closed_at": "2026-11-01T00:00:00Z"},
-                   {"number": 8, "title": "[owner] Open", "state": "open", "closed_at": None}]]
+        listed = [{"number": 5, "title": "[owner] Decide", "state": "closed", "closed_at": AFTER},
+                  {"number": 6, "title": "Typo", "state": "closed", "closed_at": AFTER},
+                  {"number": 7, "title": "[owner] Old", "state": "closed", "closed_at": "2026-11-01T00:00:00Z"},
+                  {"number": 8, "title": "[owner] Open", "state": "open", "closed_at": None}]
         whole = acc.issue(5, "[owner] Decide", "carol")
         gh = self.fetch(FakeGh({f"repos/{SLUG}/issues": json.dumps(listed), f"repos/{SLUG}/issues/5": json.dumps(whole)}))
         self.assertEqual(json.loads((self.dir / "closed-issues.json").read_text()), [whole])
@@ -753,7 +883,7 @@ class OnlineFetchTests(unittest.TestCase):
             return gh, *run_main()
 
     def test_a_label_recorded_on_the_previous_state_issue_is_no_accident_after_a_rotation(self):
-        previous = {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #319, one concern, round 1")]])}
+        previous = {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([acc.note("big-pr on #319, one concern, round 1")])}
         _, code, out, _ = self.labelled_wake(previous)
         self.assertEqual(code, 0, out)
         self.assertNotIn("ACCIDENT", out)
@@ -782,7 +912,7 @@ class OnlineFetchTests(unittest.TestCase):
 
     def test_an_unreadable_cursor_fetches_no_accident_files_either(self):
         state = test_state_body.changed("inbox_since", "yesterday")
-        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(state), "comments": 1})})
+        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(state), "comments": 2})})
         orch_wake.fetch(self.dir, gh, SLUG)
         self.assertEqual([n for n in ACCIDENT if (self.dir / n).exists()], [])
 
@@ -919,7 +1049,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_a_tasks_ref_that_is_not_a_branch_name_reaches_no_git_call(self):
         state = test_state_body.changed("tasks_ref", "--upload-pack=x")
         gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-            {"body": test_state_body.body(state), "comments": 1})})
+            {"body": test_state_body.body(state), "comments": 2})})
         with self.assertRaises(orch_wake.FetchError) as cm:
             orch_wake.fetch(self.dir, gh, SLUG)
         self.assertIn("tasks_ref", str(cm.exception))
@@ -933,7 +1063,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_an_unreadable_inbox_cursor_fetches_no_inbox(self):
         state = test_state_body.changed("inbox_since", "yesterday")
         gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-            {"body": test_state_body.body(state), "comments": 1})})
+            {"body": test_state_body.body(state), "comments": 2})})
         orch_wake.fetch(self.dir, gh, SLUG)
         self.assertEqual([n for n in INBOX if (self.dir / n).exists()], [])
         self.assertEqual([c for c in gh.calls if "since=" in " ".join(c)], [])
