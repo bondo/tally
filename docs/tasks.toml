@@ -4615,14 +4615,25 @@ notes = "Split from M2-49.5 (size). com.google.zxing:core 3.5.3 (Apache-2.0, own
 
 [[task]]
 id = "M2-49.5.2"
-title = "TOTP enrol screens (wireframes 29 and 30): warning dialog, QR code, key, code, strings en and da"
+title = "TOTP enrol: screens (wireframes 29 and 30), route, Account entry, emulator test"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-49.5.1"]
-notes = "Split from M2-49.5 (size). TotpEnrolRoute and TotpEnrolScreen over TotpEnrolViewModel (stateless screen, route tests at the integration level tagged M2-49.5, class A), strings en and da, the ScreenCoverage entry that ScreenCoverageTest demands for the new screen, goldens in one local commit until the PR carries golden-update. A missing recent sign-in (TotpEnrolError.RecentLoginRequired) shows its error line; answering it with the sign-in step is M2-49.5.3 and M2-49.5.4. Branch m2/totp-enrol-screens-49-5-2 holds the first two commits (route tests, then screens), to be rebased on M2-49.5.1"
+notes = "Split from M2-49.5 (size). ScreenCoverageTest (M2-59) fails a screen root that no emulator test opens, so the enrol screen cannot land before something hosts it: TotpEnrolRoute and TotpEnrolScreen over TotpEnrolViewModel (stateless screen, route tests at the integration level tagged M2-49.5, class A), strings en and da, the navigation route, the Account entry that turns it on (only for a password account, AUTH-09.5), the ScreenCoverage entry with an androidTest that opens it (the Account entry tests are where to start), goldens in one local commit until the PR carries golden-update. A missing recent sign-in (TotpEnrolError.RecentLoginRequired) shows its error line; answering it with the sign-in step is M2-49.5.3. If this is above 500 counted lines, hold the Account entry and the emulator test back as their own task before the first push. A first sketch of the two commits (route tests, screens; 5 route-test classes pass) was local only and is described in handoff/m2-totp-screens-49-5.md"
+
+[[task]]
+id = "M2-49.5.3"
+title = "TOTP turn-off and the sign-in-again answer (wireframe 29 hosts)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.2"]
+notes = "Split from M2-49.5 (size). TotpTurnOffViewModel on its screen or dialog, the Account entry that turns it off (the entry reads Turn on or Turn off by whether the factor is on), the message on Account after each, and the sign-in-again answer for a missing recent sign-in, for both enrol and turn-off, with its ScreenCoverage entry and emulator test if it adds a screen"
 
 [[task]]
 id = "M2-49.5.3"
