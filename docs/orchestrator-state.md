@@ -8,7 +8,7 @@ Copy everything below the line into the state issue body (label `orchestrator-st
    `scripts/state_body.py render body.md > new.md`. It is lean on purpose (M1-120, M1-248): sessions counted by role and status, branches counted by kind (with PR, without PR,
    parked or superseded), one line naming the PRs in flight, counts for the scheduled tasks and the in-flight decisions, and each Next step cut at about 200 characters. The block has every row and the full text.
 3. **One fenced `json` block**, the state itself (schema 1, checked by `scripts/state_body.py validate`). Every top-level field is mandatory.
-   In a row, the fields that carry the meaning are mandatory too (session: `id`, `role`, `spawned`, `status`, and `expects` unless a branch row for its `branch` or `pr` carries it (`render` then drops `expects`); `checked` is optional and dropped by `render`; branch:
+   In a row, the fields that carry the meaning are mandatory too (session: `id`, `role`, `spawned`, `status`, and `expects` unless a branch row for its `branch` or `pr` carries it (`render` then drops `expects`, except one that starts with `archive`, the sweep's marker, M1-262.2); `checked` is optional and dropped by `render`; branch:
    `name`, `disposition`); the others may be left out when empty (see the field notes). Unknown, missing or wrongly typed fields fail the check. `tasks.py --state` reads the claimed
    and in-review task ids from this block (§4.3).
 

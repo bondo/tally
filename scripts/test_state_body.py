@@ -524,6 +524,27 @@ class SlimTest(unittest.TestCase):
         self.assertEqual(state_body.render(out), out)
         self.assertEqual(errors(out), "")
 
+    def test_render_keeps_an_expects_that_starts_with_archive_on_a_covered_row(self):  # R1-01 of #1151 (M1-262.2)
+        mark = session_row(1, branch="m1/x", pr=3, expects="archive: result read")
+        loud = session_row(2, "reviewer", pr=3, expects="Archive")
+        other = session_row(3, "reviewer", pr=3, expects="do not archive yet")
+        data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [mark, loud, other]))
+        out = state_body.render(body(data))
+        rows = [ln for ln in out[out.index("```json"):].splitlines() if ln.strip().startswith('{"id": "session_')]
+        self.assertIn('"expects": "archive: result read"', rows[0])
+        self.assertIn('"expects": "Archive"', rows[1])
+        self.assertNotIn('"expects"', rows[2])  # only a marker that starts with the word survives; the branch row carries the rest
+        self.assertEqual(state_body.render(out), out)
+        self.assertEqual(errors(out), "")
+
+    def test_apply_marking_a_covered_row_for_archive_is_a_change_that_gets_written(self):  # R1-01 of #1151: it said "no change"
+        data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [session_row(1, "reviewer", pr=3)]))
+        text = state_body.render(body(data))
+        edit = {"sessions": [{"id": "session_01Rev01", "expects": "archive: round 1 posted"}]}
+        out = state_body.render(state_body.with_block(text, edit))
+        self.assertNotEqual(out, text)
+        self.assertEqual(state_body.load(out)["sessions"][0]["expects"], "archive: round 1 posted")
+
     def test_render_keeps_expects_when_no_branch_row_covers_the_session(self):
         data = changed("branches", [{"name": "m1/y", "pr": 4, "disposition": "d"}], changed("sessions", [session_row(1, branch="m1/x", pr=3)]))
         out = state_body.render(body(data))
