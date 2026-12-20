@@ -14,7 +14,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
                                         `ID | session-row FLAGS [| round_rows FLAGS]` per session (fetch each ID with get_session); a row it
                                         cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan
-  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each must hold its own id), the check, one comment on the state issue;
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id), the check, one comment on the state issue;
                                         prints skipped lines, `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
   session_sweep.py state --dir DIR --archived [ID...]   after archive_session: drops each archived id's state row (M1-262.1)

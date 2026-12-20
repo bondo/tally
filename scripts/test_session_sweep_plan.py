@@ -203,7 +203,8 @@ class RoundTests(Case):
         self.refused(state_text(row("session_r", role="reviewer", pr=7)), "session_r", "no findings block", run=Fake(fail={"7": "no findings block"}))
 
     def test_a_session_that_is_primary_of_two_rounds_is_refused(self):
-        self.refused(state_text(row("session_r", role="reviewer", pr=7)), "session_r", "rounds 1, 2", run=Fake(rounds={"7": [(1, "session_r"), (2, "session_r")]}))
+        twice = Fake(rounds={"7": [(1, "session_r"), (2, "session_r")]})
+        self.refused(state_text(row("session_r", role="reviewer", pr=7)), "session_r", "rounds 1, 2", run=twice)
 
 
 if __name__ == "__main__":
