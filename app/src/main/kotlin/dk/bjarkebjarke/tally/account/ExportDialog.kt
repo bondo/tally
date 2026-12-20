@@ -11,10 +11,14 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import kotlinx.coroutines.launch
+
+const val EXPORT_DIALOG_TAG = "export_dialog"
 
 /** The JSON or CSV choice, in the style of wireframe 18's dialogs; Cancel and a tap outside close it. */
 @Composable
@@ -25,6 +29,7 @@ internal fun ExportDialog(
     if (state.choosing) {
         AlertDialog(
             onDismissRequest = actions.onCancel,
+            modifier = Modifier.testTag(EXPORT_DIALOG_TAG),
             title = { Text(stringResource(R.string.export_title)) },
             text = {
                 Column {

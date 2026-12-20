@@ -194,6 +194,7 @@ step gh-pages-tests python3 -I scripts/test_gh_pages.py
 step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
 step pr-size-tests python3 -I scripts/test_pr_size.py
+step pr-next-tests python3 -I scripts/test_pr_next.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py
@@ -260,6 +261,7 @@ step nix-shell python3 -I scripts/check_nix_shell.py
 step build-guards-tests python3 -I scripts/test_check_build_guards.py
 step build-guards python3 -I scripts/check_build_guards.py
 step python-lint-tests python3 -I scripts/test_lint_python.py
+step ruff-format-chunk6-tests python3 -I scripts/test_ruff_format_chunk6.py
 step python-lint ./scripts/lint_python.sh
 step workflow-lint-tests python3 -I scripts/test_lint_workflows.py
 # the online pin check, scripts/check_action_pins.py (needs the network), runs in CI only

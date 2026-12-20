@@ -274,6 +274,10 @@ ownership or delete the household, so that the household stays under control.
   and å after z, in that order: OQ-33); lists whose names are equal under that rule keep a fixed order. Opening a list
   does not move it. My choice is kept on this device only (not synced, not in the household), survives a restart, and
   is not deleted at sign-out; with no choice stored the order is "Last opened" (OQ-8, issue #966). <!-- ac: LIST-01.7 M2 -->
+* Given a list whose stored schemaVersion is newer than this app knows, then it opens read-only: every edit control is
+  hidden or disabled, the screen says "Update the app to edit this list" with the Play link, the Lists screen marks it
+  read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
+  known, an older or no version keeps every control (owner decision 7578582042). <!-- ac: LIST-01.8 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.

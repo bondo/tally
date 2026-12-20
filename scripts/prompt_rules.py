@@ -1614,6 +1614,7 @@ RULES = (
             r"labels and the state issue's follow-up count stay",
             r"if everything above nit was deferred and no commit followed the reviewed range, "
             r"post `accepted: all findings above nit deferred \(#a, #b\)` \(verdict `ready_deferred`\)",
+            r"post it on the pr \(copy it to the state issue when wanted\): `round_rows\.py` reads the pr's comments only\.",
         ),
         "the orchestrator decides deferral by FOLLOW-UPS 2 and 4: small minors (30 lines) are fixed, never blockers, "
         "majors or protected areas decided with no owner OK (7325527346), no limit per milestone (7325454068)",
@@ -2908,7 +2909,8 @@ DOC_RULES = (
     DocRule(
         "orch-spawn-templates", ORCH,
         (
-            r"role: agents/prompts/reviewer\.md\. pr #\{pr\}, round \{round\}, whole diff \{base_sha\}\.\.\{head_sha\}, focus since \{reviewed_through\}",
+            r"role: \{role line\}\. pr #\{pr\}, round \{round\}, whole diff \{base_sha\}\.\.\{head_sha\}, focus since \{reviewed_through\}",
+            r"agents/prompts/reviewer\.md, as the recheck-reviewer of agents/roles\.yaml \(delta re-check: restate every review\.md field",  # M1-265
             r"role:<role>\s+orchestrator \| implementer \| reviewer \| second-reviewer \| escalation-reviewer \| planner \| retro",
         ),
         "ORCHESTRATION 2.1 and 8.3: the reviewer spawn carries the whole diff and a focus point; the role tags name the new reviewers",
