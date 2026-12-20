@@ -913,7 +913,7 @@ HANDOVER_KEYS = (("first_checkin_pct", "context_pct_first_checkin"), ("handover_
                  ("checkin_turns", "checkin_turns"))
 
 
-def handover_figures(text):
+def handover_figures(text: str) -> tuple[dict[str, str] | None, str | None]:
     """({column: value}, error) from the one `handover-metrics:` line of a handover comment (outside code fences):
     `handover-metrics: first_checkin_pct=16 handover_pct=47.5 checkin_turns=8`, each value a figure or `unknown`
     (an empty column). Checked later by the row parser."""
