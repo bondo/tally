@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.start.GateModule
 import dk.bjarkebjarke.tally.update.PreferencesMinVersionStore
 import dk.bjarkebjarke.tally.update.minVersionDataStore
@@ -52,7 +53,8 @@ object GateTestModule {
         @ApplicationContext context: Context,
         remote: MinVersionRemote,
         store: MinVersionStore,
-    ): UpdateGate = GateModule.updateGate(context, remote, store)
+        rechecks: UpdateRechecks,
+    ): UpdateGate = GateModule.updateGate(context, remote, store, rechecks)
 
     @Provides
     fun nameState(session: FirestoreSession): NameState = GateModule.nameState(session)
