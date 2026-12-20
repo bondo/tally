@@ -6,6 +6,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
+import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 
 /**
  * Account and Change password as the app hosts them (M1-22.3): a change, also one answered after Back, is told on
@@ -17,11 +19,13 @@ class AccountScreens(
     private val deleteAccount: DeleteAccountViewModel,
     private val export: ExportViewModel,
     private val changePassword: ChangePasswordViewModel,
+    private val totpEnrol: TotpEnrolViewModel,
 ) {
     @Composable
     internal fun Account(
         onBack: () -> Unit,
         onChangePassword: () -> Unit,
+        onTurnOnTwoStep: () -> Unit,
         onGoToHousehold: () -> Unit,
     ) {
         val form = changePassword.uiState.collectAsStateWithLifecycle().value
@@ -31,7 +35,16 @@ class AccountScreens(
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
-        AccountRoute(account, yourName, deleteAccount, export, onBack, onChangePassword, onGoToHousehold)
+        AccountRoute(
+            account,
+            yourName,
+            deleteAccount,
+            export,
+            onBack,
+            onChangePassword,
+            onTurnOnTwoStep,
+            onGoToHousehold,
+        )
     }
 
     @Composable
@@ -40,6 +53,13 @@ class AccountScreens(
             changed()
             onClose()
         })
+
+    /**
+     * Turning two-step verification on (M2-49.5.5): [onClose] on Back, once the factor is on and when nobody is signed
+     * in any more (the start then moves to sign-in and the stack with it). The message on Account is M2-49.5.3's.
+     */
+    @Composable
+    internal fun TotpEnrol(onClose: () -> Unit) = TotpEnrolRoute(totpEnrol, onClose, onClose, onClose)
 
     private fun changed() {
         changePassword.changedShown()

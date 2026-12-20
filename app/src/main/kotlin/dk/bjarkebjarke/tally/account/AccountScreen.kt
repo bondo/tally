@@ -66,6 +66,7 @@ fun AccountRoute(
     export: ExportViewModel,
     onBack: () -> Unit,
     onChangePassword: () -> Unit,
+    onTurnOnTwoStep: () -> Unit,
     onGoToHousehold: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,6 +86,7 @@ fun AccountRoute(
             onChangePassword,
             viewModel::passwordChangedShown,
             deleteAccount::start,
+            onTurnOnTwoStep,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     val deleting by deleteAccount.uiState.collectAsStateWithLifecycle()
@@ -347,7 +349,7 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),
             DeleteAccountActions({}, {}, {}, {}, {}, {}),
