@@ -132,7 +132,6 @@ class PlanTests(Case):
         self.assertIn("/nonexistent/spec.json", self.go(["plan", "/nonexistent/spec.json"])[2])  # missing
 
 
-
 class PostTests(Case):
     def test_bad_usage_exits_nonzero(self):
         with redirect_stderr(io.StringIO()):
@@ -146,13 +145,23 @@ class PostTests(Case):
         self.assertEqual((self.fake.body.count("# metrics:session"), self.fake.body.count("# metrics:round")), (2, 1))
 
     def test_the_flags_come_from_the_spec_and_a_round_asks_round_rows_for_that_round_only(self):
-        self.post(sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2, tasks=["M1-9", "M1-10"], env="tooling", handoffs=1,
-                       context_pct_handover=41.5))
+        self.post(
+            sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2, tasks=["M1-9", "M1-10"], env="tooling", handoffs=1, context_pct_handover=41.5)
+        )
         row = next(c for c in self.fake.calls if len(c) > 3 and c[3] == "session-row")
         self.assertEqual(row[4], str(self.dir / "session_r.json"))
         flags = " ".join(row[5:])
-        for part in ("--date 2026-12-19", "--batch M1-9", "--role reviewer", "--result done", "--pr 7", "--tasks M1-9 M1-10",
-                     "--env tooling", "--handoffs 1", "--context-pct-handover 41.5"):
+        for part in (
+            "--date 2026-12-19",
+            "--batch M1-9",
+            "--role reviewer",
+            "--result done",
+            "--pr 7",
+            "--tasks M1-9 M1-10",
+            "--env tooling",
+            "--handoffs 1",
+            "--context-pct-handover 41.5",
+        ):
             self.assertIn(part, flags)
         self.assertNotIn("--round", flags)
         rounds = [c for c in self.fake.calls if c[2:3] and c[2].endswith("round_rows.py")]
@@ -173,8 +182,7 @@ class PostTests(Case):
         self.assertEqual(self.fake.body.count("# metrics:session"), 1)
 
     def test_a_round_rows_failure_posts_nothing_and_names_the_session(self):
-        code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", round=1),
-                                   run=Fake(round_fail={"7": "no findings block"}))
+        code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", round=1), run=Fake(round_fail={"7": "no findings block"}))
         self.assertEqual((code, out), (1, ""))
         self.assertIn("session_r | round rows: no findings block", err)
         self.assertIn("do not post", err)
@@ -217,22 +225,30 @@ class PostTests(Case):
 
     def test_the_real_session_row_runs_on_the_saved_reply_unchanged(self):
         usage = {"cost_usd": 1.5, "input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 0, "cache_write_tokens": 0}
-        self.put("session_real.json", {**reply("session_real"), "configured_model": "sonnet", "session_context": {"effort_level": "medium"},
-                                       "external_metadata": {"last_served_model": "claude-sonnet-5-5", "usage": usage}})
+        self.put(
+            "session_real.json",
+            {
+                **reply("session_real"),
+                "configured_model": "sonnet",
+                "session_context": {"effort_level": "medium"},
+                "external_metadata": {"last_served_model": "claude-sonnet-5-5", "usage": usage},
+            },
+        )
         fake = Fake()
-        code, out, err = self.post(sess("session_real"), run=lambda argv: fake(argv) if argv[0] == "gh" else ss.run_cmd(argv),
-                                   missing=("session_real",))
+        code, out, err = self.post(sess("session_real"), run=lambda argv: fake(argv) if argv[0] == "gh" else ss.run_cmd(argv), missing=("session_real",))
         self.assertEqual((code, err), (0, ""))
         self.assertIn("2026-12-19,M1-1,,,implementer,session_real,claude-sonnet-5-5,medium,,done,1.5,10,20,0,0", fake.body)
 
 
 class PostedFileTests(Case):
     def test_post_saves_the_comment_id_issue_repo_ids_and_notes_for_the_state_step(self):
-        self.post(sess("session_a"), sess("session_b"), sess("session_w"), working=("session_w",),
-                  run=Fake(comment_id=77, notes={"session_a": "served by opus"}))
+        self.post(
+            sess("session_a"), sess("session_b"), sess("session_w"), working=("session_w",), run=Fake(comment_id=77, notes={"session_a": "served by opus"})
+        )
         saved = json.loads((self.dir / "posted.json").read_text(encoding="utf-8"))
-        self.assertEqual(saved, {"comment": 77, "issue": 15, "repo": REPO, "ids": ["session_a", "session_b"],
-                                 "notes": {"session_a": ["served by opus"], "session_b": []}})
+        self.assertEqual(
+            saved, {"comment": 77, "issue": 15, "repo": REPO, "ids": ["session_a", "session_b"], "notes": {"session_a": ["served by opus"], "session_b": []}}
+        )
 
     def test_no_posted_file_when_nothing_was_posted(self):
         self.post(sess("session_w"), working=("session_w",))
@@ -258,8 +274,10 @@ class StateTests(Case):
         code, out, err = self.state("session_a", "session_b")
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), ["session_a | row posted | archived", "session_b | row posted | archived"])
-        self.assertEqual([c[3:] for c in self.state_calls()],
-                         [["archived", "--session", sid, "--sweep-comment", "900", "--issue", "15", "--repo", REPO] for sid in ("session_a", "session_b")])
+        self.assertEqual(
+            [c[3:] for c in self.state_calls()],
+            [["archived", "--session", sid, "--sweep-comment", "900", "--issue", "15", "--repo", REPO] for sid in ("session_a", "session_b")],
+        )
 
     def test_a_posted_id_archive_session_failed_on_is_reported_and_gets_no_state_edit(self):
         self.posted()
@@ -276,16 +294,26 @@ class StateTests(Case):
 
     def test_a_state_body_refusal_is_shown_on_its_line_and_the_exit_is_1_but_the_others_still_run(self):
         self.posted()
-        code, out, _ = self.state("session_a", "session_b", run=Fake(state_fail={"session_a": "error: t1 still fires into session_a\nrun `trigger drop` first"}))
+        fail = {"session_a": "error: t1 still fires into session_a\nrun `trigger drop` first"}
+        code, out, _ = self.state("session_a", "session_b", run=Fake(state_fail=fail))
         self.assertEqual(code, 1)
-        self.assertEqual(out.splitlines(), ["session_a | row posted | refused: error: t1 still fires into session_a / run `trigger drop` first",
-                                            "session_b | row posted | archived"])
+        self.assertEqual(
+            out.splitlines(),
+            ["session_a | row posted | refused: error: t1 still fires into session_a / run `trigger drop` first", "session_b | row posted | archived"],
+        )
 
     def test_model_notes_of_every_posted_id_follow_the_lines(self):
         self.posted(notes={"session_a": ["served by opus"], "session_b": ["served by haiku"]})
         _, out, _ = self.state("session_a")
-        self.assertEqual(out.splitlines(), ["session_a | row posted | archived", "session_b | row posted | not archived",
-                                            "session_a | model note: served by opus", "session_b | model note: served by haiku"])
+        self.assertEqual(
+            out.splitlines(),
+            [
+                "session_a | row posted | archived",
+                "session_b | row posted | not archived",
+                "session_a | model note: served by opus",
+                "session_b | model note: served by haiku",
+            ],
+        )
 
     def test_bad_usage_and_a_bad_posted_file_are_messages_with_no_command_run(self):
         for argv in (["state"], ["state", "--dir", str(self.dir)], ["state", "--archived", "session_a"], ["state", "--dir", str(self.dir), "--archived"]):
@@ -306,7 +334,7 @@ class StateTests(Case):
         self.posted(ids=("../etc/x",))
         code, out, err = self.state("../etc/x")
         self.assertEqual((code, out, self.fake.calls), (1, "", []))
-        self.assertIn("../etc/x", err)
+        self.assertIn("posted.json", err)
 
 
 if __name__ == "__main__":
