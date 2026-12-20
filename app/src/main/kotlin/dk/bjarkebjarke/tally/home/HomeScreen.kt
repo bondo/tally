@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -232,32 +234,46 @@ private fun ListRowCard(
                         style = style,
                     )
                     Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val shared = row.sharing as? Sharing.Shared
-                        val by = shared?.by
-                        Icon(
-                            painterResource(if (shared == null) R.drawable.ic_lock else R.drawable.ic_group),
-                            null,
-                            Modifier.size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
-                            tint = color,
-                        )
-                        Text(
-                            when {
-                                shared == null -> stringResource(R.string.lists_private)
-                                by == null -> stringResource(R.string.lists_shared)
-                                else -> stringResource(R.string.lists_shared_by, by)
-                            },
-                            color = color,
-                            style = style,
-                        )
+                    SharingLabel(row.sharing, color, style)
+                    if (row.readOnly) {
+                        Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
+                        Text(stringResource(R.string.lists_read_only), color = color, style = style)
                     }
                 }
             }
             Icon(painterResource(R.drawable.ic_chevron_right), null)
         }
+    }
+}
+
+/** The lock or group icon with Private, Shared or Shared by (LIST-01, wireframe 03). */
+@Composable
+private fun SharingLabel(
+    sharing: Sharing,
+    color: Color,
+    style: TextStyle,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val shared = sharing as? Sharing.Shared
+        val by = shared?.by
+        Icon(
+            painterResource(if (shared == null) R.drawable.ic_lock else R.drawable.ic_group),
+            null,
+            Modifier.size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
+            tint = color,
+        )
+        Text(
+            when {
+                shared == null -> stringResource(R.string.lists_private)
+                by == null -> stringResource(R.string.lists_shared)
+                else -> stringResource(R.string.lists_shared_by, by)
+            },
+            color = color,
+            style = style,
+        )
     }
 }
 

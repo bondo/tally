@@ -78,7 +78,6 @@ class ReadOnlyOpenListScreenTest {
         show(true)
         compose.onNodeWithText("Bell").assertIsDisplayed()
         compose.onNodeWithText("Bell").performClick()
-        compose.onNodeWithText("I have it: Bell", useUnmergedTree = true).let { _ -> }
         edits shouldBe emptyList()
         ticks shouldBe emptyList()
         compose.onAllNodesWithContentDescription("I have it: Bell").assertCountEquals(1)

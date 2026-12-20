@@ -213,6 +213,7 @@
     <string name="lists_no_items">No items yet</string>
     <string name="lists_private">Private</string>
     <string name="lists_shared">Shared</string>
+    <string name="lists_read_only">Read-only</string>
     <string name="lists_shared_by">Shared by %1$s</string>
     <string name="new_list_title">New list</string>
     <string name="new_list_name">List name</string>
@@ -226,6 +227,7 @@
     <string name="new_list_type_fixed">The type cannot be changed later.</string>
     <string name="new_list_cancel">Cancel</string>
     <string name="new_list_create">Create</string>
+    <string name="open_list_read_only">Update the app to edit this list</string>
     <string name="open_list_back">Back</string>
     <string name="open_list_have_it">I have it: %1$s</string>
     <string name="open_list_add_item">Add item</string>

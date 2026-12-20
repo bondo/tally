@@ -36,7 +36,7 @@ object ListRows {
         sort: ListSort = ListSort.LAST_OPENED,
     ): List<ListRow> =
         overviewOrder(lists, lastOpened.mapValues { Instant.ofEpochMilli(it.value) }, sort).map { list ->
-            ListRow(list.id, list.name, progress(list), sharingOf(list, myUid, memberNames))
+            ListRow(list.id, list.name, progress(list), sharingOf(list, myUid, memberNames), !list.editable)
         }
 
     /** [list] as the Lists screen and the open list show it: private, or shared with the creator's name as in [of]. */

@@ -315,6 +315,7 @@ class OpenListViewModel(
                     onlyMissing = only,
                     empty = read.items.isEmpty(),
                     items = read.items,
+                    readOnly = !read.list.editable,
                 )
             }
         }
