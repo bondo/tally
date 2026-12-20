@@ -6,7 +6,9 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.ReturnStep
 import dk.bjarkebjarke.tally.testing.android.actOnFresh
+import dk.bjarkebjarke.tally.testing.android.recentsFailureMessage
 import dk.bjarkebjarke.tally.testing.android.returnByFirstStep
+import dk.bjarkebjarke.tally.testing.android.showsHomeScreen
 
 private const val TAG = "M2-102"
 private const val KILL_MS = 10_000L
@@ -45,6 +47,7 @@ fun AppDriver.killProcess() {
  */
 fun AppDriver.returnThroughRecents() {
     openRecents()
+    val before = device.screenSummary()
     val outcome =
         returnByFirstStep(
             listOf(
@@ -66,11 +69,11 @@ fun AppDriver.returnThroughRecents() {
     if (outcome.failures.isNotEmpty()) Log.i(TAG, "Recents return by ${outcome.winner} after ${outcome.failures}")
     // One line each: failing_tests.py keeps 5 lines of a message and cuts each at 300 characters (R1-01).
     checkNotNull(outcome.winner) {
-        "${AppDriver.PACKAGE} did not come back from Recents: ${outcome.failures.joinToString("; ")}\n" +
-            "Recents tasks: ${recentsTasks()}\n" +
-            "The device showed: ${device.screenSummary()}"
+        recentsFailureMessage(AppDriver.PACKAGE, outcome.failures, recentsTasks(), before, device.screenSummary())
     }
 }
+
+private fun AppDriver.onHomeScreen(): Boolean = showsHomeScreen(device.screenLabels())
 
 private fun AppDriver.appCameBack(): Boolean =
     device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)
@@ -82,7 +85,8 @@ private fun AppDriver.appCameBack(): Boolean =
 private fun AppDriver.openRecents() {
     repeat(OPEN_RECENTS_TRIES) { attempt ->
         device.pressRecentApps()
-        if (device.wait(Until.hasObject(CARD), CARD_MS)) return
+        // M2-102.1 (#1061): the app's label also shows on Home (icon, predicted app), so a card there is no card.
+        if (device.wait(Until.hasObject(CARD), CARD_MS) && !onHomeScreen()) return
         // Not after the last try: the failure message then shows the Recents screen that lacked the card (R2-01).
         if (attempt < OPEN_RECENTS_TRIES - 1) {
             device.pressHome()
