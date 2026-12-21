@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -118,6 +119,9 @@ class OpenListViewModel(
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
     private val missingOnly = MutableStateFlow(false)
+
+    /** The open whose list has been shown: reading it again starts from that list, not from Loading. */
+    private var loaded: Request? = null
 
     val uiState: StateFlow<OpenListUiState> =
         listState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
@@ -249,6 +253,10 @@ class OpenListViewModel(
                             state
                         }
                     }.onStart { emit(OpenListUiState.Loading) }
+                    // Back after 5 s in the background: what was last shown stays, with its scroll position, until
+                    // the list is read again (M2-116)
+                    .filter { it != OpenListUiState.Loading || loaded != request }
+                    .onEach { if (it is OpenListUiState.Loaded) loaded = request }
             }
         }
 
