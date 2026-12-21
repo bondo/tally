@@ -152,9 +152,10 @@ object EmulatorRest {
     }
 
     /**
-     * Answers the response body. A refused connection fails naming [service], as [requireReachable]. With
-     * [Caller.retryClientClosed] (for an idempotent write only) an answer of 499, which the Firestore emulator gives
-     * when it closed the request itself (#1147), is sent again up to [CLIENT_CLOSED_ATTEMPTS] times in all.
+     * Answers the response body. A connection that does not open in time is opened again ([ConnectRetry]); a refused
+     * one fails naming [service], as [requireReachable]. With [Caller.retryClientClosed] (for an idempotent write only)
+     * an answer of 499, which the Firestore emulator gives when it closed the request itself (#1147), is sent again up
+     * to [CLIENT_CLOSED_ATTEMPTS] times in all. Every retry goes to [Caller.log].
      */
     internal fun send(
         method: String,
@@ -170,6 +171,7 @@ object EmulatorRest {
                 attempt < CLIENT_CLOSED_ATTEMPTS
             ) {
                 attempt++
+                caller.log("$what: HTTP $CLIENT_CLOSED, sending again: $attempt of $CLIENT_CLOSED_ATTEMPTS")
                 continue
             }
             check(answer.ok) { "$what failed: HTTP ${answer.code}" }
@@ -191,41 +193,71 @@ object EmulatorRest {
         what: String,
         caller: Caller,
     ): Answer {
-        val connection = url.openConnection() as HttpURLConnection
+        val payload = body?.toString()?.toByteArray()
+        val connection = openConnection(method, url, payload != null, what, caller)
         try {
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            // A stalled emulator fails this call, naming it: a blocking call no coroutine timeout can cancel (#1009).
-            connection.readTimeout = caller.readTimeoutMs
-            connection.requestMethod = method
-            connection.setRequestProperty("Content-Type", "application/json")
-            caller.authorization?.let { connection.setRequestProperty("Authorization", it) }
-            try {
-                if (body != null) {
-                    connection.doOutput = true
-                    connection.outputStream.use { it.write(body.toString().toByteArray()) }
+            payload?.let { bytes -> connection.outputStream.use { it.write(bytes) } }
+            val code = connection.responseCode
+            return when {
+                caller.notFoundIsEmpty && code == HttpURLConnection.HTTP_NOT_FOUND -> {
+                    Answer(HttpURLConnection.HTTP_OK, "")
                 }
-                val code = connection.responseCode
-                return when {
-                    caller.notFoundIsEmpty && code == HttpURLConnection.HTTP_NOT_FOUND -> {
-                        Answer(HttpURLConnection.HTTP_OK, "")
-                    }
 
-                    code != HttpURLConnection.HTTP_OK -> {
-                        Answer(code, "")
-                    }
-
-                    else -> {
-                        Answer(code, connection.inputStream.bufferedReader().use { it.readText() })
-                    }
+                code != HttpURLConnection.HTTP_OK -> {
+                    Answer(code, "")
                 }
-            } catch (e: ConnectException) {
-                requireReachable(url.host, url.port, caller.service)
-                throw e
-            } catch (e: SocketTimeoutException) {
-                throw AssertionError("$what: no answer from the ${caller.service} emulator: ${e.message}", e)
+
+                else -> {
+                    Answer(code, connection.inputStream.bufferedReader().use { it.readText() })
+                }
             }
+        } catch (e: SocketTimeoutException) {
+            throw AssertionError("$what: no answer from the ${caller.service} emulator: ${e.message}", e)
         } finally {
             connection.disconnect()
         }
     }
+}
+
+/** An open connection with nothing sent on it yet: the one step [ConnectRetry] may repeat. */
+private fun openConnection(
+    method: String,
+    url: URL,
+    hasBody: Boolean,
+    what: String,
+    caller: EmulatorRest.Caller,
+): HttpURLConnection =
+    try {
+        ConnectRetry.open("$what (${caller.service} emulator)", caller.log) {
+            prepare(method, url, hasBody, caller).also { connection ->
+                try {
+                    connection.connect()
+                } catch (e: IOException) {
+                    connection.disconnect()
+                    throw e
+                }
+            }
+        }
+    } catch (e: ConnectException) {
+        EmulatorRest.requireReachable(url.host, url.port, caller.service)
+        throw e
+    } catch (e: SocketTimeoutException) {
+        throw AssertionError("$what: could not connect to the ${caller.service} emulator: ${e.message}", e)
+    }
+
+private fun prepare(
+    method: String,
+    url: URL,
+    hasBody: Boolean,
+    caller: EmulatorRest.Caller,
+): HttpURLConnection {
+    val connection = url.openConnection() as HttpURLConnection
+    connection.connectTimeout = EmulatorRest.CONNECT_TIMEOUT_MS
+    // A stalled emulator fails this call, naming it: a blocking call no coroutine timeout can cancel (#1009).
+    connection.readTimeout = caller.readTimeoutMs
+    connection.requestMethod = method
+    connection.setRequestProperty("Content-Type", "application/json")
+    caller.authorization?.let { connection.setRequestProperty("Authorization", it) }
+    connection.doOutput = hasBody
+    return connection
 }
