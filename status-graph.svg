@@ -29,8 +29,8 @@
 <path d="M250 328 H264" class="edge s1" data-from="M2-O3" data-to="M2-45" marker-end="url(#ah1)"/>
 <path d="M250 329 H254 V362 H264" class="edge s1" data-from="M2-O3" data-to="M2-48" marker-end="url(#ah1)"/>
 <path d="M711 618 H724" class="edge s5" data-from="M2-O4" data-to="M2-49" marker-end="url(#ah5)"/>
-<path d="M250 721 H254 V744 H264" class="edge s2" data-from="M6-05.1.1.1.1.1.1.1.1" data-to="M6-FU" marker-end="url(#ah2)"/>
 <path d="M250 750 H264" class="edge s1" data-from="M6-05.1.1.1.1.1.1.1.1.1" data-to="M6-FU" marker-end="url(#ah1)"/>
+<path d="M250 721 H254 V744 H264" class="edge s2" data-from="M6-05.1.1.1.1.1.1.1.1.2" data-to="M6-FU" marker-end="url(#ah2)"/>
 <path d="M250 781 H254 V752 H264" class="edge s2" data-from="M6-05.1.1.4.1" data-to="M6-FU" marker-end="url(#ah2)"/>
 <path d="M250 811 H255 V756 H264" class="edge s3" data-from="M6-05.1.2.2.1.1.1.1.1.1" data-to="M6-FU" marker-end="url(#ah3)"/>
 <path d="M481 973 H485 V1058 H494" class="edge s3" data-from="MO-01" data-to="MO-FU" marker-end="url(#ah3)"/>
@@ -42,7 +42,7 @@
 <path d="M250 972 H264" class="edge s1" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah1)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 342/345 done, 3 open</text>
 <text x="34" y="272" class="fg h">M2 Inventory lists: 182/205 done, 23 open</text>
-<text x="34" y="694" class="fg h">M6 Release: 26/32 done, 6 open</text>
+<text x="34" y="694" class="fg h">M6 Release: 27/33 done, 6 open</text>
 <text x="34" y="886" class="fg h">MO Owner backlog: 17/30 done, 13 open</text>
 <g data-id="M1-FU" data-state="ready"><title>M1-FU: Follow-up burn-down for M1 (ready)</title><rect x="34" y="154" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-FU</text></g>
 <g data-id="M1-138" data-state="parked"><title>M1-138: Java API level check: also look up classes named only in annotations on record components (follo… (parked)</title><rect x="34" y="184" width="216" height="24" rx="4" class="nd-parked"/><rect x="39" y="195" width="10" height="3" class="muted mk-parked"/><text x="54" y="201" class="fg n">M1-138</text></g>
@@ -70,7 +70,7 @@
 <g data-id="M2-39" data-state="blocked"><title>M2-39: R8 milestone quality review for M2 (issue 65 review catalogue) (blocked)</title><rect x="1187" y="444" width="216" height="24" rx="4" class="nd-blocked"/><rect x="1193" y="452" width="8" height="8" class="warn mk-blocked"/><text x="1207" y="461" class="fg n">M2-39</text></g>
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1419" y="476" width="216" height="24" rx="4" class="nd-blocked"/><rect x="1425" y="484" width="8" height="8" class="warn mk-blocked"/><text x="1439" y="493" class="fg n">M2-FU</text></g>
 <g data-id="M2-99.1" data-state="ready"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (ready)</title><rect x="34" y="544" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="556" r="4.5" class="ok mk-ready"/><text x="54" y="561" class="fg n">M2-99.1</text></g>
-<g data-id="M6-05.1.1.1.1.1.1.1.1" data-state="review"><title>M6-05.1.1.1.1.1.1.1.1: ruff format, chunk 7: the smallest still-unformatted files by a fresh whole-tree ranking (issue… (in progress)</title><rect x="34" y="708" width="216" height="24" rx="4" class="nd-review"/><polygon points="39,724 49,724 44,715" class="info mk-progress"/><text x="54" y="725" class="fg n">M6-05.1.1.…</text></g>
+<g data-id="M6-05.1.1.1.1.1.1.1.1.2" data-state="ready"><title>M6-05.1.1.1.1.1.1.1.1.2: ruff format, chunk 8: the smallest still-unformatted files by a fresh whole-tree ranking (issue… (ready)</title><rect x="34" y="708" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="720" r="4.5" class="ok mk-ready"/><text x="54" y="725" class="fg n">M6-05.1.1.…</text></g>
 <g data-id="M6-05.1.1.1.1.1.1.1.1.1" data-state="ready"><title>M6-05.1.1.1.1.1.1.1.1.1: Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) (ready)</title><rect x="34" y="738" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="750" r="4.5" class="ok mk-ready"/><text x="54" y="755" class="fg n">M6-05.1.1.…</text></g>
 <g data-id="M6-05.1.1.4.1" data-state="ready"><title>M6-05.1.1.4.1: ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines) (ready)</title><rect x="34" y="768" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="780" r="4.5" class="ok mk-ready"/><text x="54" y="785" class="fg n">M6-05.1.1.…</text></g>
 <g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="828" width="216" height="24" rx="4" class="nd-parked"/><rect x="39" y="839" width="10" height="3" class="muted mk-parked"/><text x="54" y="845" class="fg n">M6-05.1.1.5</text></g>
@@ -109,5 +109,5 @@
 <text x="24" y="1236" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1256" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1276" class="muted s">21 transitive arrows hidden.</text>
-<text x="24" y="1296" class="muted s">Also not drawn: 713 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1296" class="muted s">Also not drawn: 714 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
