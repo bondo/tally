@@ -1778,6 +1778,56 @@ class KoverFilters(unittest.TestCase):
                 self.assertIn("dagger.internal.DaggerGenerated", bodies[0])
 
 
+class TestInputs(unittest.TestCase):
+    """M2-113 (issue 1202): a test that reads another module's sources through a relative File needs that directory declared as a
+    test task input, or an app-only change leaves :core:domain:test UP-TO-DATE or cached and CI stays green on a real failure."""
+
+    READER = 'class T { fun f() = Rules.violations(File("../../app/src/main")) }\n'
+    DECLARED = (
+        "tasks.test {\n    inputs.dir(isolated.rootProject.projectDirectory.dir(\"app/src/main\"))\n"
+        "        .withPropertyName(\"appSources\").withPathSensitivity(PathSensitivity.RELATIVE)\n}\n"
+    )
+
+    def problems(self, build, reader=READER, extra=None):
+        files = {"core/domain/build.gradle.kts": build, "core/domain/src/test/kotlin/T.kt": reader}
+        files.update(extra or {})
+        return cbg.test_input_problems(tree(files))
+
+    def test_a_declared_input_passes(self):
+        self.assertEqual(self.problems("plugins { }\n" + self.DECLARED), [])
+
+    def test_no_declaration_is_flagged(self):
+        found = self.problems("plugins { }\ntasks.test { dependsOn(\":core:testing:test\") }\n")
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("core/domain/build.gradle.kts", found[0])
+        self.assertIn("app/src/main", found[0])
+
+    def test_a_declaration_in_a_comment_or_string_does_not_count(self):
+        for text in ("// inputs.dir(\"app/src/main\")\n", '/* inputs.dir("app/src/main") */\n', 'val s = "inputs.dir app/src/main"\n'):
+            with self.subTest(text=text):
+                self.assertEqual(len(self.problems(text)), 1)
+
+    def test_a_different_directory_does_not_count(self):
+        self.assertEqual(len(self.problems(self.DECLARED.replace("app/src/main", "app/src/debug"))), 1)
+
+    def test_every_relative_directory_needs_its_own_declaration(self):
+        reader = self.READER + 'class U { val d = File("../../core/data/src/main") }\n'
+        found = self.problems("plugins { }\n" + self.DECLARED, reader)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("core/data/src/main", found[0])
+
+    def test_a_missing_build_file_is_flagged(self):
+        found = cbg.test_input_problems(tree({"core/domain/src/test/kotlin/T.kt": self.READER}))
+        self.assertEqual(len(found), 1, found)
+
+    def test_a_module_that_reads_only_its_own_files_needs_nothing(self):
+        self.assertEqual(self.problems("plugins { }\n", 'class T { val f = File("src/test/resources/x") }\n'), [])
+
+    def test_the_real_repository_declares_the_input_and_the_guard_saw_the_reader(self):
+        self.assertEqual(cbg.test_input_problems(ROOT), [])
+        self.assertGreater(len(cbg.test_input_reads(ROOT)), 0)
+
+
 class Wiring(unittest.TestCase):
     def read(self, *parts):
         with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
