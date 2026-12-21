@@ -18,6 +18,8 @@ write-shape fixture write, offline. The runner is M2-77.3.
 ## Decisions made
 - UIDS moved to M2-77.3 (unused here; eslint no-unused-vars). uncovered checks the group only: the parser already
   refuses an actor outside ACTORS.
+- Self-review verifier: fixed the trace tag (one task id per `trace:` line) and pinned each scenario's key
+  (`groups` exported for its test).
 - Parser errors name the file and the write (`compat-1.json: list.rename: unknown method put`).
 
 ## Open findings
