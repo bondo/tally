@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
 """Install over the previous version (M2-61, #772 F14; docs/milestones/M2.md section 7): the signed-in user stays signed in.
 
-On the emulator suite and one emulator (M2-44's startup.yml job, the benchmark APKs built on the proxy ports): installs the base APK (the
-merge base of a pull request, the parent commit of a push to main), seeds the household owner and signs in through M2-43's route
-(startup_measure.py), reaches the home and leaves the app's local state, then `adb install -r` the head over it and starts it. Passes when,
-within 30 s, the home's tag is on screen with no sign-in, the household name is shown (the household screen behind the home's icon) and
-logcat has no FATAL EXCEPTION for the package.
-
-Exit 0 pass, 1 the upgrade failed (the head lands on sign-in, crashes, shows no home or no name), 2 a setup error: the base was not signed in,
-or the install of the head was refused (a version code not above the base's), which is never a pass. The base and the head being the same
-commit runs and is reported as such. Python standard library only.
-
-Usage: scripts/startup_upgrade.py --apk head.apk --base-apk base.apk --base-rev SHA --head-rev SHA [--proxy-auth-port 19099
-       --proxy-firestore-port 18080] [--out upgrade.json] [--table upgrade.md]
+On M2-44's emulator suite: installs the base APK (the merge base, or the parent commit of a push to main), seeds and signs in through
+startup_measure.py's route, reaches the home, then `adb install -r` the head over it and starts it. Passes when, within 30 s, the home's
+tag is on screen with no sign-in, the household name is shown and logcat has no FATAL EXCEPTION for the package.
+Exit 0 pass, 1 the upgrade failed, 2 a setup error (base not signed in, head install refused, version code not above the base's): never a
+pass. Base and head the same commit runs and is reported as such. Standard library only.
 """
 
 import argparse
@@ -145,9 +138,9 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--apk", required=True, help="the head benchmark APK, installed over the base")
     parser.add_argument("--base-apk", required=True, help="the previous version's APK, with a lower version code")
-    parser.add_argument("--base-rev", required=True, help="the base's commit (equal to --head-rev: reported as the same commit)")
+    parser.add_argument("--base-rev", required=True, help="equal to --head-rev: reported as the same commit")
     parser.add_argument("--head-rev", required=True)
-    parser.add_argument("--proxy-auth-port", type=int, default=None, help="pass-through proxy for the APKs built with M2-42's port properties")
+    parser.add_argument("--proxy-auth-port", type=int, default=None, help="pass-through proxies, as startup_measure.py (both or neither)")
     parser.add_argument("--proxy-firestore-port", type=int, default=None)
     parser.add_argument("--package", default=sm.PACKAGE)
     parser.add_argument("--project", default="demo-tally")
@@ -170,11 +163,6 @@ def parse_args(argv):
     return args
 
 
-def _write(path, text):
-    if path:
-        Path(path).write_text(text)
-
-
 def main(argv=None, adb=None, clock=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
     adb = adb or sm.Adb(sm.subprocess_runner(args.adb, args.serial))
@@ -193,12 +181,10 @@ def main(argv=None, adb=None, clock=None):
         code = 2
     if code:
         print("startup_upgrade: " + result["error"], file=sys.stderr)
-    _write(args.table, markdown(result))
+    if args.table:
+        Path(args.table).write_text(markdown(result))
     text = json.dumps(result, indent=2) + "\n"
-    if args.out:
-        _write(args.out, text)
-    else:
-        sys.stdout.write(text)
+    Path(args.out).write_text(text) if args.out else sys.stdout.write(text)
     return code
 
 
