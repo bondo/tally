@@ -1620,7 +1620,8 @@ class EmulatorInputs(unittest.TestCase):
     def named(self):
         literal = re.compile(rf'"(?:\.\./)*({self.PLACE})"')  # a string literal in a build or emulator test source
         found = {m for p in self.build_files() for m in literal.findall((ROOT / p).read_text(encoding="utf-8"))}
-        job = yaml.dump(yaml.safe_load(ci_text())["jobs"]["ui"], width=10_000)
+        steps = yaml.safe_load(ci_text())["jobs"]["ui"]["steps"]
+        job = yaml.dump([{k: v for k, v in step.items() if k != "name"} for step in steps], width=10_000)  # names are prose
         return found | {m.rstrip(".") for m in re.findall(rf"(?<![\w/.-])({self.PLACE})", job)}
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):

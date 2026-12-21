@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""CI scope (issue 229, see 216): can this pull request affect the slow Gradle gate self-tests?
+"""CI scope (issue 229, see 216): can this pull request affect the slow Gradle gate self-tests, or the emulator tests?
 
 Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no `if:`, see test_ci_scope.py):
     python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   the selftests job (M1-198): runs the Gradle gate self-tests, or none
     python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
+    python3 -I scripts/ci_scope.py emulator                          the ui job (M2-121): prints the step output `emulator=skip|run`,
+                                                                     and for a skip writes why to the job summary
 Used by verify.sh (issue 216, owner decision 7003898899):
     python3 -I scripts/ci_scope.py local-scope                       prints `skip` or `run`
     python3 -I scripts/ci_scope.py local-steps                       prints `skip <steps>` or `run` for hook-tests, prompt-rules-tests,
@@ -62,6 +64,18 @@ RUN_FILES = {
 # Locations that cannot (docs, tooling, firebase) or only via sources the gates never read (module `src` trees).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
 SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
+# M2-121 (review T-04 on #1207): the `ui` job boots the emulator unless every changed path is in one of these places, where no emulator
+# test and no build input lives. A short list on purpose: app, core, gradle, firebase, workflow and unknown paths are not on it.
+EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
+EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
+# Files in those places that the ui job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
+EMULATOR_READS = {
+    "scripts/ci_scope.py",  # makes this decision
+    "scripts/requirements-ci.txt",  # the job installs it
+    "scripts/failing_tests.py",  # the job reads a failed run with it
+    "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
+    "scripts/check_test_results.py",  # named by app/build.gradle.kts
+}
 
 
 def gradle_selftests(paths: list[str] | None) -> str:
@@ -81,6 +95,18 @@ def gradle_selftests(paths: list[str] | None) -> str:
     return "skip"
 
 
+def emulator_scope(paths: list[str] | None) -> str:
+    """`skip` when every path is in a safe place and is no build input, else `run` (fail closed)."""
+    if not paths:
+        return "run"
+    for p in paths:
+        if not (p in EMULATOR_SAFE_FILES or p.startswith(EMULATOR_SAFE_PREFIXES)):
+            return "run"
+        if {"", ".", ".."} & set(p.split("/")) or p in EMULATOR_READS or p.endswith(RUN_SUFFIXES):
+            return "run"
+    return "skip"
+
+
 def changed_paths() -> list[str] | None:
     """Paths of the PR against the base branch tip (first parent of the merge commit), or None when unknown."""
     if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
@@ -90,7 +116,7 @@ def changed_paths() -> list[str] | None:
         if len(parents.stdout.split()) != 3:  # the commit and exactly two parents
             return None
         diff = subprocess.run(["git", "diff", "-z", "--name-only", "--no-renames", "HEAD^1", "HEAD"], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, ValueError, subprocess.CalledProcessError):  # ValueError: a path that is not UTF-8
         return None
     return [p for p in diff.stdout.split("\0") if p]
 
@@ -281,10 +307,32 @@ def selftests(scripts: Sequence[str]) -> int:
     return 1 if failed else 0
 
 
+def emulator() -> int:
+    """The ui job's step output. A skip is also written to the job summary, with why; only safe-list names go into it."""
+    paths = changed_paths()
+    answer = emulator_scope(paths)
+    print(f"emulator={answer}")
+    if answer == "skip" and paths:
+        places = ", ".join(sorted({p.split("/")[0] + "/" if "/" in p else p for p in paths}))
+        text = (
+            "### Emulator tests skipped (M2-121)\n\n"
+            f"The emulator was not started: all {len(paths)} changed path(s) of this pull request are on the safe list in "
+            f"scripts/ci_scope.py ({places}), so no emulator test can be affected. A push to main runs them all.\n"
+        )
+        print(text, file=sys.stderr)
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as f:
+                f.write(text)
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if argv[1:2] == ["gradle-exclude"] and len(argv) == 2:
         print("-x testLicenseeGate" if scope() == "skip" else "")
         return 0
+    if argv[1:] == ["emulator"]:
+        return emulator()
     if argv[1:] == ["local-scope"]:
         print(local_scope())
         return 0
@@ -296,7 +344,7 @@ def main(argv: list[str]) -> int:
             return selftests(SELFTESTS)
         if argv[2] == "--scripts" and len(argv) > 3:
             return selftests(argv[3:])
-    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | local-scope | local-steps", file=sys.stderr)
+    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | emulator | local-scope | local-steps", file=sys.stderr)
     return 2
 
 

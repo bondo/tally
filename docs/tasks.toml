@@ -5890,6 +5890,17 @@ notes = "Bug issue #1167, owner decision 7902166337 item 2. For a row with role 
 # slot 1
 
 [[task]]
+id = "M2-121"
+title = "Tooling: the `ui` job skips the emulator on a PR that cannot affect it (review T-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding T-04 of the tests and CI review on #1207: 147 of 364 finished ui runs on PRs since 2026-12-18 (about 24 minutes each) were for PRs that touch only docs, scripts, prompts and the like. Decided inside the job, as selftests does with scripts/ci_scope.py, so the required check still reports: `ci_scope.py emulator` answers `skip` only when every changed path is in a short list of safe places and none is a file the ui job or the build names (a test keeps that set equal to what they name, the lesson of #1004). Unknown paths, an empty or unreadable file list and every push run the emulator; the job summary says when and why it was skipped. Tooling env (ci.yml). About 250 changed lines"
+
+[[task]]
 id = "MO-O21"
 title = "Record in floor.json the version code of the first Play build that writes compat-1"
 milestone = "MO"
