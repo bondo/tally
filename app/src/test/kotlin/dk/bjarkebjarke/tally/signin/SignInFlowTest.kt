@@ -37,6 +37,8 @@ class SignInFlowTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var checkYourEmail by mutableStateOf(false)
+    private var secondFactorNeeded by mutableStateOf(false)
+    private var shown = 0
 
     private fun show() {
         val connectivity = FakeConnectivity()
@@ -57,6 +59,12 @@ class SignInFlowTest {
                     resetPassword = { onBack -> Text("Reset screen", Modifier.clickable(onClick = onBack)) },
                     checkYourEmail = checkYourEmail,
                     verifyEmail = { Text("Check screen") },
+                    secondFactorNeeded = secondFactorNeeded,
+                    spendSecondFactor = {
+                        shown++
+                        secondFactorNeeded = false
+                    },
+                    secondFactor = { onBack -> Text("Code screen", Modifier.clickable(onClick = onBack)) },
                 )
             }
         }
@@ -189,5 +197,60 @@ class SignInFlowTest {
         compose.runOnIdle { checkYourEmail = true }
         compose.runOnIdle { checkYourEmail = false }
         compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    // M2-49.5.4 (AUTH-09.3): the code step follows a password that was right for an account with two-step verification.
+
+    // trace: M2-49.5.4 AUTH-09.3
+    @Test
+    fun theCodeScreenShowsWhenTheEmailScreenSaysACodeIsNeededAndTheFlagIsSpentOnce() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.onNodeWithText("Code screen").assertExists()
+        compose.onNodeWithText("Email screen").assertDoesNotExist()
+        shown shouldBe 1
+    }
+
+    // trace: M2-49.5.4 AUTH-09.3
+    @Test
+    fun theCodeScreenStaysAfterTheFlagIsSpent() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.waitForIdle()
+        compose.onNodeWithText("Code screen").assertExists()
+    }
+
+    // trace: M2-49.5.4 AUTH-09.3
+    @Test
+    fun backFromTheCodeScreenReturnsToTheEmailScreen() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.onNodeWithText("Code screen").performClick()
+        compose.onNodeWithText("Email screen").assertExists()
+        compose.onNodeWithText("Code screen").assertDoesNotExist()
+    }
+
+    // trace: M2-49.5.4 AUTH-09.3
+    @Test
+    fun systemBackFromTheCodeScreenReturnsToTheEmailScreen() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.waitForIdle()
+        systemBack()
+        compose.onNodeWithText("Email screen").assertExists()
+        compose.onNodeWithText("Code screen").assertDoesNotExist()
+    }
+
+    // trace: M2-49.5.4 AUTH-09.3
+    @Test
+    fun withoutTheFlagNoCodeScreenShows() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Code screen").assertDoesNotExist()
+        shown shouldBe 0
     }
 }

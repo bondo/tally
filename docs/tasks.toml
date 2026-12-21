@@ -4599,8 +4599,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5"]
-notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.5 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
+depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5", "M2-49.5.6"]
+notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.6 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
 
 [[task]]
 id = "M2-49.5.1"
@@ -4648,14 +4648,25 @@ notes = "Split from M2-49.5 (size). TotpTurnOffViewModel on its screen or dialog
 
 [[task]]
 id = "M2-49.5.4"
-title = "TOTP code screen (wireframe 31) and its hosts"
+title = "TOTP code screen (wireframe 31), hosted by sign-in"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.1"]
+notes = "Split from M2-49.5 (size). The code screen over SecondFactorViewModel (AUTH-09.3, AUTH-04.4: wrong code a field error, too many attempts, strings en and da), its ScreenCoverage entry with an androidTest that opens it and its hosting by sign-in (secondFactorShown). Hosting by change password, Delete account and the start's finish of a deletion (these three also call secondFactorDone and secondFactorExpired) split off as M2-49.5.6 (size)"
+
+[[task]]
+id = "M2-49.5.6"
+title = "TOTP code screen: hosts change password, Delete account and the start's finish of a deletion"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.5.1"]
-notes = "Split from M2-49.5 (size). The code screen over SecondFactorViewModel (AUTH-09.3, AUTH-04.4: wrong code a field error, too many attempts, strings en and da), its ScreenCoverage entry with an androidTest that opens it (sign-in is the natural host; split after the sign-in host if the four hosts make it too big) and its hosting by sign-in (secondFactorShown), change password, Delete account and the start's finish of a deletion (these three also call secondFactorDone and secondFactorExpired)"
+depends_on = ["M2-49.5.4"]
+notes = "Split from M2-49.5.4 (size). SecondFactorRoute (merged in M2-49.5.4) hosted by change password, Delete account and the start's finish of a deletion: each shows it when its secondFactorNeeded is set (secondFactorShown spends the flag) and calls secondFactorDone on onDone and secondFactorExpired on onStartAgain; route tests per host, tagged M2-49.5.6 and AUTH-04.4, class A; SecondFactorScreenScreenshotTest (wireframe 31: empty, field error, error line; the pairwise golden set) with its goldens, golden-update label"
 
 [[task]]
 id = "M2-O4"
