@@ -118,6 +118,7 @@ describe("the floor file", () => {
     });
 });
 
+// trace: M2-77.1
 // M2-77.1: the firebase job checks out one commit, so main was missing there and the comparison above passed without
 // comparing. Where CI is set, a base ref that does not exist fails; elsewhere it still skips.
 describe("reading main's floor", () => {
