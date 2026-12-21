@@ -11,7 +11,8 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     WIF_SERVICE_ACCOUNT (no credentials_json, no key), the deploy uses the firebase-tools pinned in firebase/package-lock.json
     (npx --no-install, M1-96), and scripts/rules_readback.py compares the released ruleset with the merged file;
   * before it authenticates, the deploy job checks that the checked-out rules file is still the one on main (a re-run of an older
-    run must not put back stale rules);
+    run must not put back stale rules), and runs scripts/min_version_check.py, which refuses while the live minVersionCode is below
+    the supported floor (M2-78, docs/TESTING.md section 10; no token, the document is world-readable);
   * the file names no secret; no other workflow has a line with `firebase` or `firebase-tools[@x]` and later `deploy` (root
     options may come between; also in each parsed string, so lines YAML or a backslash-newline join count), uses the auth
     action or can get an OIDC token: no
@@ -30,7 +31,8 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     token jobs run frozen, and MO-O12's owner step (the rules service account bound to the firebase-prod subject only, not M1-O19's
     repository-wide principalSet) keeps their tokens from reaching that account;
   * timeouts are 1 to 60 minutes and runs never overlap;
-  * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py and scripts/test_rules_readback.py.
+  * verify.sh and the CI tasks job run this check, scripts/test_rules_deploy.py, scripts/test_rules_readback.py and
+    scripts/test_min_version_check.py.
 SHA pins with version comments are check_ci_hardening.py's rule (every workflow); actionlint and zizmor run on it too.
 Run: python3 -I scripts/check_rules_deploy.py  (exit 1 and one line per problem)."""
 
@@ -63,13 +65,15 @@ AUTH = "google-github-actions/auth@"
 INSTALL = "npm ci --ignore-scripts --silent"
 TESTS = "npm test --silent"
 DEPLOY = 'npx --no-install firebase deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive'
+# M2-78: the live config/app.minVersionCode must not be below the floor's version code (docs/TESTING.md section 10); reads no token.
+MINVERSION = 'python3 -I scripts/min_version_check.py --project "$PROJECT_ID" --floor firebase/test/compat/floor.json'
 READBACK = 'python3 -I scripts/rules_readback.py --project "$PROJECT_ID" --rules firebase/firestore.rules'
 # A re-run of an older run must not put back stale rules: the checked-out file must still be the one on main.
 FRESH = 'test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main" --jq .sha)" = "$(git rev-parse HEAD:firebase/firestore.rules)"'
 PROJECT_ENV = {"PROJECT_ID": "${{ vars.FIREBASE_PROJECT_ID }}"}
 STEPS = {
     "test": ["actions/checkout@", "actions/setup-java@", "actions/setup-node@", INSTALL, TESTS],
-    "deploy": ["actions/checkout@", FRESH, "actions/setup-node@", "actions/setup-python@", INSTALL, AUTH, DEPLOY, READBACK],
+    "deploy": ["actions/checkout@", FRESH, "actions/setup-node@", "actions/setup-python@", MINVERSION, INSTALL, AUTH, DEPLOY, READBACK],
 }
 WITH = {
     "actions/checkout@": {"persist-credentials": False},
@@ -80,6 +84,7 @@ WITH = {
 }
 ENV = {
     FRESH: {"GH_TOKEN": "${{ github.token }}", "REPO": "${{ github.repository }}"},
+    MINVERSION: PROJECT_ENV,
     DEPLOY: PROJECT_ENV,
     READBACK: {**PROJECT_ENV, "RULES_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
 }
@@ -89,7 +94,12 @@ PERMISSIONS = {"test": {"contents": "read"}, "deploy": {"contents": "read", "id-
 JOB_KEYS = {"test": {"name", "if", "runs-on", "timeout-minutes", "permissions", "steps"}}
 JOB_KEYS["deploy"] = JOB_KEYS["test"] | {"needs", "environment"}
 STEP_KEYS = {"name", "id", "uses", "with", "run", "working-directory", "env"}
-COMMANDS = ("python3 -I scripts/test_rules_readback.py", "python3 -I scripts/test_rules_deploy.py", "python3 -I scripts/check_rules_deploy.py")
+COMMANDS = (
+    "python3 -I scripts/test_rules_readback.py",
+    "python3 -I scripts/test_min_version_check.py",
+    "python3 -I scripts/test_rules_deploy.py",
+    "python3 -I scripts/check_rules_deploy.py",
+)
 
 
 def _kind(s: dict[str, Any]) -> Any:

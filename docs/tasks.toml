@@ -4392,12 +4392,23 @@ notes = "Found in M2-77. Risk class A, area security-rules (first reviewer at ma
 id = "M2-78"
 title = "Compat 3: the rules deploy refuses while the live minVersionCode is below the supported floor"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-77"]
 notes = "Owner decision 7577984652 items 1 and 2 (docs/TESTING.md section 10, step 5 of the recipe). Risk class A, area release (second reviewer). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge. Before `firebase deploy`, the deploy job runs a new scripts/min_version_check.py (standard library): it reads config/app from the real project over the Firestore REST API (the document is world-readable; no token needed) and the floor file, and exits 1 when the live minVersionCode is below the floor's version code, the document is missing, the field is not an integer, or the read fails; exit 0 and one line otherwise. A floor without a version code (until MO-O21 records it) passes with a line that says so. A tooling row (TESTING.md section 3): its tests carry the task-only tag `trace: M2-78`, and its integration is the deploy job's run on main, checked by the reviewer. Test first in scripts/test_min_version_check.py with a fake HTTP opener (no network), wired into verify.sh and the ci.yml tasks job, each failing before the code: equal and above pass; negative cases: below, missing document, missing field, a string or float value, an HTTP 403 and a timeout each exit 1 and print no response body. scripts/check_rules_deploy.py's expected job and its tests change test-first in the same PR. About 250 changed lines"
+
+[[task]]
+id = "M2-78.1"
+title = "Compat 3 follow-up: min_version_check.py reads config/app with the deploy's own identity, before App Check is enforced"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-78", "MO-O8", "MO-O22"]
+notes = "R1-02 of PR 1168 (M2-78). M2-78 reads config/app anonymously; once App Check is enforced on Firestore that request has no App Check token and gets a 401 or 403, so every rules deploy refuses until the tooling changes (it fails closed and loudly, no data impact). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge, release area (second reviewer). Waits for the owner step MO-O22 (the rules service account's read on Firestore documents; a request with its OAuth token is not subject to App Check, which the enforcement rollout confirms). Then the step moves after the auth step, scripts/min_version_check.py takes RULES_ACCESS_TOKEN from the environment and sends it as a bearer token (never printed), and scripts/check_rules_deploy.py freezes the new place and env. Test first with the fake opener: the token is sent, absent token exits 1, no body or token in any output. Must land before App Check enforcement is turned on. About 100 changed lines"
 
 [[task]]
 id = "M2-79"
@@ -5987,6 +5998,16 @@ depends_on = []
 notes = "Owner request in orchestrator #177's session (2026-12-21): 58 M1 follow-ups were fixed on main but stayed open, because the orchestrator's manual close after merge (FOLLOW-UPS.md section 7) was skipped; also an approver's posted batch approval went unseen for 80 minutes. (1) scripts/merge_ready.py: after a successful squash merge, close each issue the PR body names as Closes/Fixes/Resolves #N or with `see #N` on a line of its own, when it is open and labelled follow-up, as completed, with a one-line comment naming the PR and merge commit that ends with the Claude Code footer; each close is reported on stdout; a failure to close prints a warning and never undoes or fails the merge. (2) scripts/orch_wake.py Drift section: one line per open follow-up issue that a PR merged since `Inbox since:` names that way. (3) scripts/pr_next.py: a `batch approval:` comment on the current or previous state issue that lists a ready PR at its current head gives `merge: python3 -I scripts/merge_ready.py --wait --approval <id> <N> <sha> owner-batch`, not a wait. Negative cases: a non-follow-up issue is not closed, a closed one is skipped, `see #N` inside a sentence does not count, an approval for an older head gives no merge line. docs/FOLLOW-UPS.md section 7 and docs/ORCHESTRATION.md say the new behaviour. Tooling env; tests first; near 400 counted lines, split above 500"
 
 # slot 2
+
+[[task]]
+id = "MO-O22"
+title = "Grant the rules deploy's service account read on Firestore documents, for the minVersionCode check (S3-01 of PR 1168)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-78"]
+notes = "S3-01 of PR 1168 (M2-78), owner id from orchestrator #178. M2-78's check reads config/app anonymously, which App Check enforcement on Firestore will reject (R1-02); M2-78.1 moves that read behind the deploy's own token (RULES_ACCESS_TOKEN, the service account of vars.WIF_SERVICE_ACCOUNT, bound to the firebase-prod subject as MO-O12 binds its account). Owner step in the Google Cloud console (IAM, Roles, Create role): a custom role holding only datastore.entities.get, granted on the project to that service account. The predefined Datastore and Firestore viewer roles also list and query all documents (datastore.entities.list), so they are too wide: that token is live in the deploy job while firebase deploy runs, and a wide role would let it read every household, member and item silently. Done when the project's IAM page shows that service account with the custom role (permission datastore.entities.get only) and no Datastore or Firestore viewer role; no token is minted to confirm it. Requests made with a service account's OAuth token are not subject to App Check; the enforcement row's rollout confirms it, and the check refuses closed if it is wrong. M2-78.1 waits for this row, and must land before App Check enforcement (docs/milestones/M1.md R5 step 4)"
 
 [[task]]
 id = "M2-102"
