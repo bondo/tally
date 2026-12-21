@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 31/35 (88%) | 4 |
+| M6 | Release | 32/36 (88%) | 4 |
 | MO | Owner backlog | 17/31 (54%) | 14 |
 
 ## M0 Foundation and process
@@ -627,7 +627,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
 | M2-77 | Compat 2a&#58; a supported floor in the repository, and the refusal to lower it | done | M2-76 | implementer |  |
 | M2-77.2 | Compat 2b&#58; the write parser, the seeded world and the scenarios of every write-shape fixture | done | M2-77 | implementer |  |
-| M2-77.3 | Compat 2c&#58; every supported write-shape fixture runs against the current rules | ready | M2-77.2 | implementer |  |
+| M2-77.3 | Compat 2c&#58; every supported write-shape fixture runs against the current rules | in progress | M2-77.2 | implementer | [#1201](https://github.com/bondo/tally/issues/1201) |
 | M2-77.1 | The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there | done | M2-77 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | done | M2-77 | implementer |  |
 | M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | blocked | M2-78, MO-O8, MO-O22 | implementer |  |
@@ -717,7 +717,7 @@ flowchart LR
     n4["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n5["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n6["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n7["M2-77.3 Compat 2c: every supported write-shap… (ready)"]:::ready
+    n7["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
     n8["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
     n9["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n10["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
@@ -803,7 +803,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 31/35 done (88%), 4 open.
+**Progress:** 32/36 done (88%), 4 open.
 
 ### Tasks
 
@@ -838,12 +838,13 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.1.… | mypy --strict, step 2f&#58; the next six modules, one per-module section each (issue 40; about 167 e… | done | M6-05.1.2.2.1.1.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2g&#58; the next six modules, one per-module section each (issue 40; about 204 e… | done | M6-05.1.2.2.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2h&#58; the next six modules, one per-module section each (issue 40; about 224 e… | done | M6-05.1.2.2.1.1.1.1.1 | implementer |  |
-| M6-05.1.2.2.1.… | mypy --strict, step 2i&#58; the next six modules, one per-module section each (issue 40; about 145 e… | in progress | M6-05.1.2.2.1.1.1.1.1.1 | implementer | [#1198](https://github.com/bondo/tally/issues/1198) |
+| M6-05.1.2.2.1.… | mypy --strict, step 2i&#58; the next six modules, one per-module section each (issue 40; about 145 e… | done | M6-05.1.2.2.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.2.2.1.… | mypy --strict, step 2j&#58; the next six modules, one per-module section each (issue 40; about 255 e… | ready | M6-05.1.2.2.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -853,7 +854,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1.2.1 ruff format, chunk 9: the smallest st… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n2["M6-05.1.2.2.1.1.1.1.1.1.1 mypy --strict, step 2i: the next six … (in progress)"]:::progress
+    n2["M6-05.1.2.2.1.1.1.1.1.1.1.1 mypy --strict, step 2j: the next six … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n3
     n2 --> n3
@@ -959,7 +960,7 @@ flowchart LR
 |---|---|---|
 | Class A | 16 | 17 |
 | Class B | 6 | 5 |
-| Class C | 8 | 43 |
+| Class C | 8 | 44 |
 
 Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 
