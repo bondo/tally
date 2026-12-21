@@ -5,13 +5,18 @@ import * as path from "node:path";
 import * as c from "./compat";
 
 // M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10): the supported floor beside the write-shape
-// fixtures, and the refusal to lower it. The runner of the fixtures against the rules is M2-77.3.
-// trace: M2-77
+// fixtures, and the refusal to lower it. M2-77.2: the write parser, and a scenario for every write from the floor up.
+// The runner of the fixtures against the rules is M2-77.3.
+// trace: M2-77, M2-77.2
 const DIR = path.join(__dirname, "compat");
 const ALL = c.loadShapeSets(DIR);
 const FLOOR = c.readFloor(DIR);
 const at = (shapeSet: string, versionCode: number | null): c.Floor => ({ shapeSet, versionCode });
 const set = (n: number): c.ShapeSet => ({ shapeSet: `compat-${String(n)}`, writes: [] });
+const write = (id: string, extra: Partial<c.Write> = {}): c.Write => ({
+    ...{ id, method: "update", path: "lists/{listId}", actor: "creator", batch: null, fields: {} },
+    ...extra,
+});
 
 test("the fixtures load in order and the floor names one that exists", () => {
     expect(ALL.map((s) => s.shapeSet)[0]).toBe("compat-1");
@@ -38,7 +43,7 @@ describe("loading the fixtures", () => {
             fs.writeFileSync(path.join(d, name), body);
         return d;
     };
-    const body = (name: string, writes: unknown[] = [{ id: "a" }]): string =>
+    const body = (name: string, writes: unknown[] = [write("a")]): string =>
         JSON.stringify({ shapeSet: name, writes });
 
     test("returns the shape sets in numeric order, whatever the file order, and ignores floor.json", () => {
@@ -71,6 +76,97 @@ describe("loading the fixtures", () => {
             "writes",
         );
         expect(() => c.loadShapeSets(dir({ "compat-1.json": "[]" }))).toThrow();
+    });
+
+    test("reads each write: its method, path, actor, batch and the type name of each field", () => {
+        const w = { ...write("item.tick", { batch: "item.tick" }), fields: { have: "bool" } };
+        expect(c.loadShapeSets(dir({ "compat-1.json": body("compat-1", [w]) }))[0]?.writes).toEqual(
+            [w],
+        );
+    });
+
+    // M2-77.2 negative cases: each names the write it refuses.
+    test.each([
+        ["an unknown method", { method: "put" }, /list\.rename.*method put/],
+        ["an unknown actor", { actor: "stranger" }, /list\.rename.*actor stranger/],
+        ["a field type that is not a string", { fields: { name: 1 } }, /list\.rename\.name/],
+        ["a missing method", { method: undefined }, /list\.rename.*method/],
+        ["fields that are not an object", { fields: ["name"] }, /list\.rename.*fields/],
+        ["a batch that is neither null nor a string", { batch: 3 }, /list\.rename.*batch/],
+        ["a missing path", { path: undefined }, /list\.rename.*path/],
+    ])("refuses %s, naming the write", (_name, bad, message) => {
+        const w = { ...write("list.rename"), ...bad };
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", [w]) }))).toThrow(
+            message,
+        );
+    });
+
+    test("refuses a write that is not an object or has no id", () => {
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", ["x"]) }))).toThrow(
+            "not an object",
+        );
+        const noId = { ...write("a"), id: undefined };
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", [noId]) }))).toThrow(
+            "id",
+        );
+    });
+});
+
+describe("the scenarios", () => {
+    const SUPPORTED = c.setsFrom(ALL, FLOOR.shapeSet);
+
+    test("every write of every shape set from the floor up has a scenario", () => {
+        expect(SUPPORTED.length).toBeGreaterThan(0);
+        expect(c.uncovered(SUPPORTED)).toEqual([]);
+    });
+
+    test("a write whose group has no scenario is named with its shape set", () => {
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("list.rename"),
+                write("list.archive"),
+                write("item.x", { batch: "item.bulk" }),
+                write("item.y", { batch: "item.tick" }),
+            ],
+        };
+        expect(c.uncovered([s])).toEqual(["compat-9 list.archive", "compat-9 item.x"]);
+    });
+
+    test("every write from the floor up is sent in some scenario, alternatives included", () => {
+        for (const s of SUPPORTED)
+            expect([...new Set(c.sentWrites(s))].sort()).toEqual(s.writes.map((w) => w.id).sort());
+    });
+
+    test("two alternatives for one document go in two scenarios, each with the rest of the group", () => {
+        const item = "lists/{listId}/items/{itemId}";
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("undo.a", { method: "set", path: item, batch: "undo" }),
+                write("undo.b", { method: "set", path: item, batch: "undo" }),
+                write("undo.list", { batch: "undo" }),
+                write("list.rename"),
+            ],
+        };
+        expect(c.sentWrites(s)).toEqual([
+            "undo.a",
+            "undo.list",
+            "undo.b",
+            "undo.list",
+            "list.rename",
+        ]);
+    });
+
+    test("writes to one document with different methods are not alternatives", () => {
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("move.set", { method: "set", batch: "move" }),
+                write("move.delete", { method: "delete", batch: "move" }),
+            ],
+        };
+        expect(c.sentWrites(s)).toEqual(["move.set", "move.delete"]);
     });
 });
 
