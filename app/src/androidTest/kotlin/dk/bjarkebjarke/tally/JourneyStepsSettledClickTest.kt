@@ -12,13 +12,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +46,10 @@ class JourneyStepsSettledClickTest {
     private var clicks = 0
     private var clickedAtOffset = -1
 
+    /** P15: ATF checks run before every action. */
+    @Before
+    fun enableChecks() = compose.enableAccessibilityChecks()
+
     private fun show() =
         compose.setContent {
             Box(
@@ -47,6 +57,7 @@ class JourneyStepsSettledClickTest {
                     .offset(y = offsetDp.dp)
                     .size(48.dp)
                     .testTag(TAG)
+                    .semantics { contentDescription = "Settle target" }
                     .clickable {
                         clicks++
                         clickedAtOffset = offsetDp
@@ -70,6 +81,8 @@ class JourneyStepsSettledClickTest {
         steps.clickWhenSettled(compose.onNodeWithTag(TAG))
         assertEquals(1, clicks)
         assertEquals("clicked after the last move", 8 * 20, clickedAtOffset)
+        // Assertions run no accessibility check; only actions do, so run them on the whole screen.
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
     @Test
