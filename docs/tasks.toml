@@ -4599,8 +4599,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5", "M2-49.5.6"]
-notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.6 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
+depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5", "M2-49.5.6", "M2-49.5.6.1"]
+notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.6 and M2-49.5.6.1 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
 
 [[task]]
 id = "M2-49.5.1"
@@ -4659,14 +4659,25 @@ notes = "Split from M2-49.5 (size). The code screen over SecondFactorViewModel (
 
 [[task]]
 id = "M2-49.5.6"
-title = "TOTP code screen: hosts change password, Delete account and the start's finish of a deletion"
+title = "TOTP code screen: SecondFactorHost and the start's finish of a deletion"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.4"]
+notes = "Split from M2-49.5.4 (size), then split again (714 counted lines): SecondFactorHost (the code screen over a host's screen while its secondFactorNeeded is set; secondFactorShown spends the flag) and the start's finish of a deletion hosting it (secondFactorDone on onDone, secondFactorExpired on onStartAgain; route tests tagged M2-49.5.6 and AUTH-04.4, class A); SecondFactorScreenScreenshotTest (wireframe 31: empty, field error, error line; the pairwise golden set) with its goldens, golden-update label. Change password and Delete account host it in M2-49.5.6.1"
+
+[[task]]
+id = "M2-49.5.6.1"
+title = "TOTP code screen: hosts change password and Delete account"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.5.4"]
-notes = "Split from M2-49.5.4 (size). SecondFactorRoute (merged in M2-49.5.4) hosted by change password, Delete account and the start's finish of a deletion: each shows it when its secondFactorNeeded is set (secondFactorShown spends the flag) and calls secondFactorDone on onDone and secondFactorExpired on onStartAgain; route tests per host, tagged M2-49.5.6 and AUTH-04.4, class A; SecondFactorScreenScreenshotTest (wireframe 31: empty, field error, error line; the pairwise golden set) with its goldens, golden-update label"
+depends_on = ["M2-49.5.6"]
+notes = "Second part of the M2-49.5.6 split (size). Change password and Delete account host SecondFactorHost (merged in M2-49.5.6) in AccountScreens (the two-step view models grouped as TwoStepModels, detekt allows 6 constructor parameters): each shows the code screen when its secondFactorNeeded is set and calls secondFactorDone and secondFactorExpired; AccountSecondFactorHostsTest per host, tagged M2-49.5.6.1 and AUTH-04.4, class A. Wiring: each wraps its route (ChangePasswordRoute, AccountRoute) in SecondFactorHost(needed, shown, done, expired, codeStep) with its view model's secondFactorNeeded, secondFactorShown, secondFactorDone and secondFactorExpired; codeStep is a SecondFactorStep over SecondFactorRoute(twoStep.code, ...); MainActivity passes TwoStepModels(totpEnrolModel, secondFactorModel); idleDeleteAccountViewModel gets a reauthAnswer parameter and AccountScreensTest the new constructor argument. A first version was built from 6e8b823c in the PR for M2-49.5.6"
 
 [[task]]
 id = "M2-O4"
