@@ -1445,6 +1445,7 @@ class GoldenStepTest(Base):
 
     def test_the_profile_line_stays_one_line(self):
         tasks = self.with_notes("goldens")
+        write_review_dir(self.dir)
         code, out, err = self.spawn(*tasks, "--inputs", "x", "--profile")
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(len(out.splitlines()), 1)

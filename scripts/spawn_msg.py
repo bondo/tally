@@ -74,6 +74,7 @@ MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml rev
 ROLES = ROOT / "agents" / "roles.yaml"
 PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
 TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env\b|TALLY_TASK=tooling", re.I)
+GOLDEN_NOTES_RE = re.compile(r"\bgoldens?\b|\bgolden-", re.I)  # M1-269: a task whose notes record screenshot goldens gets the section 8.2 golden block
 NOTES_PROFILE_RE = re.compile(r"\bProfile (implementer-sonnet|implementer)\b")
 HANDLE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
@@ -315,6 +316,20 @@ def git_show_tasks(ref):
     if done.returncode != 0:
         raise Problem(f"--tasks-ref {ref}: `git show {spec}` failed (is the branch fetched?)")
     return done.stdout
+
+
+def golden_task(a):
+    """True when a --task row's notes mention goldens (M1-269); the rows are read again from the same tasks file."""
+    _, _, rows = task_data(a, None)
+    return any(GOLDEN_NOTES_RE.search(str(rows[t].get("notes", ""))) for t in a.task if t in rows)
+
+
+def golden_block(doc):
+    """The second fenced block of section 8.2: what an implementer does when the golden guard refuses its push (M1-269)."""
+    found = blocks(doc, "implementer")
+    if len(found) < 2 or not found[1].strip():
+        raise Problem(f"{doc}: section 8.2 has no golden block (its second fenced block), which a task whose notes mention goldens needs")
+    return found[1]
 
 
 def implementer(a, number, pr, branch):
@@ -617,6 +632,8 @@ def main(argv=None):
                 raise Problem("--profile is not supported for the fixround (its implementer profile follows §7.1 from the task)")
             values = build(a.role, dest, a)
             text = fill(template(a.doc, a.role), values)
+            if a.role == "implementer" and not a.profile and golden_task(a):
+                text += fill(golden_block(a.doc), values)
             if a.profile:
                 text = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dest, values, dests)
     except Problem as e:
