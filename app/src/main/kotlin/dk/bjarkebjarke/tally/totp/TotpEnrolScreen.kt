@@ -79,8 +79,8 @@ fun TotpEnrolRoute(
     onBack: () -> Unit,
     onDone: () -> Unit,
     onStartAgain: () -> Unit,
+    onSignInAgain: () -> Unit,
     modifier: Modifier = Modifier,
-    onSignInAgain: () -> Unit = {},
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
