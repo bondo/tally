@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 342/345 (99%) | 3 |
-| M2 | Inventory lists | 185/207 (89%) | 22 |
+| M2 | Inventory lists | 186/207 (89%) | 21 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -486,7 +486,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 185/207 done (89%), 22 open.
+**Progress:** 186/207 done (89%), 21 open.
 
 ### Tasks
 
@@ -532,7 +532,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-21.1.1 | Domain&#58; count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-2… | done | M2-21, M2-21.1 | implementer |  |
 | M2-21.2 | App&#58; run the list delete's resume at each signed-in start (part 3 of M2-21) | done | M2-21.1 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | done | M2-21, M2-14 | implementer |  |
-| M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | in progress | M2-22, M2-44 | implementer | [#1176](https://github.com/bondo/tally/issues/1176) |
+| M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | done | M2-22, M2-44 | implementer |  |
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | done | M2-40, M2-22 | implementer |  |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | done | M2-12, M2-21, M1-32 | implementer |  |
 | M2-25 | Data&#58; anonymise former members on an open list (M2.md L6, Q1 A), part 1&#58; the planner and Fire… | done | M2-19, M2-13 | implementer |  |
@@ -708,68 +708,64 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-23 Data: list part of Remove member, at… (in progress)"]:::progress
-    n3["M2-61 Old data 2: install over the previous v… (in progress)"]:::progress
-    n4["M2-63 2,000 items 2: frame-time budget for… (ready)"]:::ready
-    n5["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n6["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n7["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n8["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n9["M2-77.2 Compat 2b: the write parser, the seed… (in progress)"]:::progress
-    n10["M2-77.3 Compat 2c: every supported write-shap… (blocked)"]:::blocked
-    n11["M2-77.1 The firebase CI job fetches main, so t… (in progress)"]:::progress
-    n12["M2-78 Compat 3: the rules deploy refuses wh… (in progress)"]:::progress
-    n13["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n14["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n15["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (in progress)"]:::progress
-    n16["M2-49.5.6.1 TOTP code screen: hosts change passwor… (ready)"]:::ready
-    n17["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n18["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n19["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n20["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n21["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n2["M2-61 Old data 2: install over the previous v… (in progress)"]:::progress
+    n3["M2-63 2,000 items 2: frame-time budget for… (ready)"]:::ready
+    n4["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
+    n5["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n6["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n7["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
+    n8["M2-77.2 Compat 2b: the write parser, the seed… (in progress)"]:::progress
+    n9["M2-77.3 Compat 2c: every supported write-shap… (blocked)"]:::blocked
+    n10["M2-77.1 The firebase CI job fetches main, so t… (in progress)"]:::progress
+    n11["M2-78 Compat 3: the rules deploy refuses wh… (in progress)"]:::progress
+    n12["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n13["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n14["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (in progress)"]:::progress
+    n15["M2-49.5.6.1 TOTP code screen: hosts change passwor… (ready)"]:::ready
+    n16["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n17["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n18["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n19["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n20["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n1 --> n4
     n1 --> n5
+    n4 --> n5
     n1 --> n6
     n5 --> n6
-    n2 --> n6
     n1 --> n7
-    n6 --> n7
-    n1 --> n8
-    n9 --> n10
+    n8 --> n9
+    n13 --> n12
+    n16 --> n12
     n14 --> n13
-    n17 --> n13
-    n15 --> n14
-    n16 --> n14
-    n14 --> n17
-    n13 --> n18
+    n15 --> n13
+    n13 --> n16
+    n12 --> n17
+    n17 --> n18
+    n4 --> n18
+    n5 --> n18
+    n6 --> n18
+    n7 --> n18
+    n12 --> n18
+    n2 --> n18
+    n3 --> n18
+    n11 --> n18
     n2 --> n19
-    n18 --> n19
+    n3 --> n19
+    n4 --> n19
     n5 --> n19
     n6 --> n19
     n7 --> n19
     n8 --> n19
-    n13 --> n19
-    n3 --> n19
-    n4 --> n19
+    n9 --> n19
+    n10 --> n19
+    n11 --> n19
     n12 --> n19
-    n2 --> n20
-    n3 --> n20
-    n4 --> n20
-    n5 --> n20
-    n6 --> n20
-    n7 --> n20
-    n8 --> n20
-    n9 --> n20
-    n10 --> n20
-    n11 --> n20
-    n12 --> n20
-    n13 --> n20
-    n14 --> n20
-    n15 --> n20
-    n16 --> n20
-    n18 --> n20
-    n19 --> n20
-    n21 --> n20
+    n13 --> n19
+    n14 --> n19
+    n15 --> n19
+    n17 --> n19
+    n18 --> n19
+    n20 --> n19
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -966,7 +962,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 11 | 17 |
+| Class A | 12 | 17 |
 | Class B | 5 | 5 |
 | Class C | 6 | 39 |
 
@@ -1003,7 +999,4 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1184](https://github.com/bondo/tally/issues/1184): &#91;owner&#93; M2-O3&#58; Decide the #713 startup fixes from the CI before figures
 - **PR to merge** [#1168](https://github.com/bondo/tally/issues/1168): M2-78&#58; the rules deploy refuses while the live minVersionCode is below the supported floor
-- **PR to merge** [#1174](https://github.com/bondo/tally/issues/1174): M2-77.1&#58; the firebase CI job fetches main, so the floor-lowering test runs there
-- **PR to merge** [#1176](https://github.com/bondo/tally/issues/1176): M2-23&#58; list part of Remove member, marker work after the first value (#574)
-- **PR to merge** [#1179](https://github.com/bondo/tally/issues/1179): M2-61&#58; install over the previous version keeps the user signed in
 - **PR to merge** [#1190](https://github.com/bondo/tally/issues/1190): M6-05.1.1.1.1.1.1.1.1.1&#58; run test_ruff_format_chunk6.py in CI (issue 40)
