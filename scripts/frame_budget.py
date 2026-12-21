@@ -285,6 +285,7 @@ def finish(result, ceiling_ms, out, table):
     problems = budget_problems(result["head"]["stats"], base, ceiling_ms * 1000)
     if out:
         Path(out).write_text(json.dumps({"ceiling_ms": ceiling_ms, "problems": problems, **result}, indent=2) + "\n")
+    print(markdown_table(result, problems))  # the log carries the figures too: the summary and the artifact need a browser
     if table:
         with open(table, "a") as handle:
             handle.write("\n" + markdown_table(result, problems))
