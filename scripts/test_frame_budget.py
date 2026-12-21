@@ -1,12 +1,13 @@
 """Tests for scripts/frame_budget.py (M2-63, M2.md section 7 F15): the frame-time budget for scrolling the 2,000-item list.
 
-trace: M2-63
 Run: python3 -I scripts/test_frame_budget.py
 
 Part 1 (M2-63.1): the pure parts, over recorded-shape framestats dumps: the parser, the percentiles, the F15 budget verdict, the table and the
 exit code. The budget cases are the row's negatives: a run over the ceiling, a 21 % regression, a dump with no frames (an error, never a pass).
 The device parts (seeding, the scroll, the CLI) are M2-63's tests.
 """
+
+# trace: M2-63.1
 
 import io
 import json
@@ -36,6 +37,17 @@ def row(index, duration_ns, flags=0, completed=None):
     return "".join(f"{cells.get(name, 0)}," for name in HEADER.split(",") if name)
 
 
+def dump_without_deadline(durations_ns):
+    """A dump of an Android without the FrameDeadline column: janky then falls back to the 60 Hz frame."""
+    names = [name for name in HEADER.split(",") if name and name != "FrameDeadline"]
+    rows = []
+    for index, duration in enumerate(durations_ns):
+        start = 1_000_000_000 + index * VSYNC
+        cells = {"Flags": 0, "IntendedVsync": start, "FrameCompleted": start + duration}
+        rows.append("".join(f"{cells.get(name, 0)}," for name in names))
+    return "---PROFILEDATA---\n" + ",".join(names) + ",\n" + "\n".join(rows) + "\n---PROFILEDATA---\n"
+
+
 def dump(rows, blocks=1):
     body = "\n".join([HEADER, *rows])
     return "Applications Graphics Acceleration Info:\n" + ("---PROFILEDATA---\n" + body + "\n---PROFILEDATA---\n\n") * blocks + "View hierarchy:\n"
@@ -49,6 +61,22 @@ class Parse(unittest.TestCase):
     def test_a_flagged_frame_and_an_unfinished_one_are_skipped(self):
         frames = fb.parse_framestats(dump([row(0, 9_000_000, flags=1), row(1, 0, completed=2**63 - 1), row(2, 8_000_000)]))
         self.assertEqual([f.duration_ns for f in frames], [8_000_000])
+
+    def test_any_nonzero_flag_skips_the_frame(self):
+        frames = fb.parse_framestats(dump([row(0, 9_000_000, flags=2), row(1, 9_000_000, flags=4), row(2, 9_000_000, flags=0)]))
+        self.assertEqual(len(frames), 1)
+
+    def test_a_frame_completed_at_or_before_its_start_is_skipped(self):
+        frames = fb.parse_framestats(dump([row(0, 0, completed=0), row(1, 0), row(2, 5_000_000)]))
+        self.assertEqual([f.duration_ns for f in frames], [5_000_000])
+
+    def test_without_a_deadline_column_a_frame_over_the_60_hz_interval_is_janky(self):
+        frames = fb.parse_framestats(dump_without_deadline([17_000_000, 16_000_000]))
+        self.assertEqual([(f.duration_ns, f.janky) for f in frames], [(17_000_000, True), (16_000_000, False)])
+
+    def test_a_non_numeric_cell_is_a_measure_error_not_a_crash(self):
+        with self.assertRaises(sm.MeasureError):
+            fb.parse_framestats(dump([row(0, 5_000_000).replace("0,", "abc,", 1)]))
 
     def test_every_window_block_counts(self):
         self.assertEqual(len(fb.parse_framestats(dump([row(0, 5_000_000), row(1, 5_000_000)], blocks=2))), 4)
