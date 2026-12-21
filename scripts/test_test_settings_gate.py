@@ -4,6 +4,8 @@ Needs a JDK and the Gradle wrapper, so it is a verify.sh / CI gate self-test (sc
 The convention plugins put every Test task on the JUnit Platform with failOnNoDiscoveredTests on, and register checkTestSettings in
 every module; every Test task depends on it. The check reads the settings each Test task ends up with, so a module (or a later
 configuration block) that turns one off again fails the build, which the guards script's text rule for the move cannot see.
+M2-119 (review T-02): JUnit skips a @Test function that returns a value and only warns, so the same check holds every Test task to
+failing on that warning, and a probe test shows that the build really fails.
 Each bad setting is injected with a Gradle init script (-I) after the module is configured, so no source file changes.
 """
 
@@ -33,7 +35,34 @@ gradle.lifecycle.afterProject { p ->
 }
 """
 
+# M2-119: the lowest severity of a JUnit discovery issue that fails the run.
+CRITICAL = "junit.platform.discovery.issue.severity.critical"
+
+# A probe test class compiled into :core:domain's tests from a temporary directory. %s is the rest of the second function; the
+# first one always runs, as the class in T-02 did: the skipped function alone would not be noticed.
+PROBE = """package probe
+
+import org.junit.jupiter.api.Test
+
+class DiscoveryProbeTest {
+    @Test
+    fun runs() {}
+
+    @Test
+    fun probe()%s
+}
+"""
+PROBE_INIT = """
+gradle.lifecycle.afterProject { p ->
+    if (p.path == ':core:domain') {
+        p.extensions.getByName('kotlin').sourceSets.getByName('test').kotlin.srcDir('%s')
+    }
+}
+"""
+
 BAD = {
+    "discovery-issues-only-errors-fail": (":core:data:testDebugUnitTest", f"systemProperty('{CRITICAL}', 'ERROR')"),
+    "discovery-issues-setting-removed": (":core:testing:test", f"systemProperties.remove('{CRITICAL}')"),
     "fail-on-no-tests-off": (":core:domain:test", "failOnNoDiscoveredTests.set(false)"),
     "junit4-runner-android-app": (":app:testDebugUnitTest", "useJUnit()"),
     "junit4-runner-android-library": (":core:data:testDebugUnitTest", "useJUnit()"),
@@ -43,12 +72,12 @@ BAD = {
 }
 
 
-def gradle(*args: str, init: tuple[str, str] | None = None) -> tuple[int, str]:
+def gradle(*args: str, init: str | None = None) -> tuple[int, str]:
     cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", *DAEMON, *args]
     tmp = None
     if init is not None:
         with tempfile.NamedTemporaryFile("w", suffix=".init.gradle", delete=False) as tmp:
-            tmp.write(INIT % init)
+            tmp.write(init)
         cmd += ["-I", tmp.name]
     try:
         # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
@@ -83,14 +112,29 @@ class TestSettingsGateTest(unittest.TestCase):
 
     def test_broken_injection_is_not_mistaken_for_gate_rejection(self) -> None:
         # An injection that fails on its own (rc != 0, task path in the error) must not satisfy the negative tests.
-        rc, out = gradle(":core:domain:checkTestSettings", init=(":core:domain:test", "failOnNoDiscoveredTests.nope()"))
+        rc, out = gradle(":core:domain:checkTestSettings", init=INIT % (":core:domain:test", "failOnNoDiscoveredTests.nope()"))
         self.assertNotEqual(rc, 0, out)
         self.assertNotIn(GATE_MESSAGE, out)
+
+    def run_probe(self, rest: str) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as src:
+            with open(os.path.join(src, "DiscoveryProbeTest.kt"), "w") as f:
+                f.write(PROBE % rest)
+            return gradle(":core:domain:test", "--tests", "probe.DiscoveryProbeTest", init=PROBE_INIT % src)
+
+    def test_a_test_function_that_returns_a_value_fails_the_build(self) -> None:
+        rc, out = self.run_probe(": Int = 1")
+        self.assertNotEqual(rc, 0, f"the build passed with a test that JUnit skips:\n{out}")
+        self.assertIn("must not return a value", out)
+
+    def test_the_same_probe_without_a_return_value_passes(self) -> None:
+        rc, out = self.run_probe(" {}")
+        self.assertEqual(rc, 0, out)
 
 
 def _make(name: str, task: str, statement: str) -> Callable[[unittest.TestCase], None]:
     def test(self: unittest.TestCase) -> None:
-        rc, out = gradle(module_of(task) + ":checkTestSettings", init=(task, statement))
+        rc, out = gradle(module_of(task) + ":checkTestSettings", init=INIT % (task, statement))
         self.assertNotEqual(rc, 0, f"gate accepted {name}:\n{out}")
         self.assertIn(GATE_MESSAGE, out, f"{name} failed for another reason, the gate did not reject it:\n{out}")
         self.assertIn(task, out)
