@@ -248,6 +248,7 @@ step startup-measure-tests python3 -I scripts/test_startup_measure.py
 step startup-measure-sets-tests python3 -I scripts/test_startup_measure_sets.py
 step startup-measure-prtt-tests python3 -I scripts/test_startup_measure_prtt.py
 step startup-measure-phone-tests python3 -I scripts/test_startup_measure_phone.py
+step startup-upgrade-tests python3 -I scripts/test_startup_upgrade.py
 step frame-budget-tests python3 -I scripts/test_frame_budget.py
 step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py
 step startup-workflow python3 -I scripts/check_startup_workflow.py

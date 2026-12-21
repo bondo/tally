@@ -48,6 +48,8 @@ CHUNK = [
     "test_pr_next",
     "test_session_sweep_script",
     "test_review_block",
+    # M6-05.1.1.4.1 (a process file, owner merge)
+    "test_repo_slug",
 ]
 
 
