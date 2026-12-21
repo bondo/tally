@@ -161,17 +161,26 @@ class Outgoing(unittest.TestCase):
             self.assertIn(f"{kind}: none", out)
 
     def test_merged_prs_after_the_handover_with_titles(self):
-        merged = [{"number": 5, "title": "M1-5: five", "merged_at": "2026-12-01T11:00:00Z"},
-                  {"number": 4, "title": "M1-4: four", "merged_at": "2026-12-01T09:00:00Z"}]
+        merged = [
+            {"number": 5, "title": "M1-5: five", "merged_at": "2026-12-01T11:00:00Z"},
+            {"number": 4, "title": "M1-4: four", "merged_at": "2026-12-01T09:00:00Z"},
+        ]
         out = outgoing(comments=[self.HAND], merged=merged)
         self.assertIn("#5 M1-5: five", out)
         self.assertNotIn("M1-4: four", out)
 
     def test_comment_ids_by_kind_since_the_handover(self):
-        comments = [comment(90, "decision (owner): old"), self.HAND, comment(101, "decision (orchestrator): a"),
-                    comment(102, "golden-update: #5 abc R1"), comment(103, "big-pr: #6 abc R1"),
-                    comment(104, "batch approval: #5@abc"), comment(105, "void: #7"), comment(106, "metrics:pacing\n..."),
-                    comment(107, "decision: b")]
+        comments = [
+            comment(90, "decision (owner): old"),
+            self.HAND,
+            comment(101, "decision (orchestrator): a"),
+            comment(102, "golden-update: #5 abc R1"),
+            comment(103, "big-pr: #6 abc R1"),
+            comment(104, "batch approval: #5@abc"),
+            comment(105, "void: #7"),
+            comment(106, "metrics:pacing\n..."),
+            comment(107, "decision: b"),
+        ]
         out = outgoing(comments=comments)
         self.assertIn("decision: 101, 107", out)
         self.assertIn("golden-update: 102", out)
@@ -196,18 +205,24 @@ class Outgoing(unittest.TestCase):
         self.assertIn(f"\nhandover-metrics: {METRICS}\n", "\n" + out)
 
     def test_unknown_figures_are_accepted(self):
-        self.assertIn("handover-metrics: first_checkin_pct=unknown handover_pct=40 checkin_turns=3",
-                      outgoing(comments=[self.HAND], metrics="first_checkin_pct=unknown handover_pct=40 checkin_turns=3"))
+        self.assertIn(
+            "handover-metrics: first_checkin_pct=unknown handover_pct=40 checkin_turns=3",
+            outgoing(comments=[self.HAND], metrics="first_checkin_pct=unknown handover_pct=40 checkin_turns=3"),
+        )
 
     def test_a_malformed_metrics_line_refuses(self):
-        for bad in ("", "first_checkin_pct=16 handover_pct=47", "handover_pct=1 first_checkin_pct=2 checkin_turns=3",
-                    "first_checkin_pct=16 handover_pct=150 checkin_turns=8", "first_checkin_pct=x handover_pct=1 checkin_turns=2"):
+        for bad in (
+            "",
+            "first_checkin_pct=16 handover_pct=47",
+            "handover_pct=1 first_checkin_pct=2 checkin_turns=3",
+            "first_checkin_pct=16 handover_pct=150 checkin_turns=8",
+            "first_checkin_pct=x handover_pct=1 checkin_turns=2",
+        ):
             with self.subTest(bad=bad), self.assertRaises(handover_check.HandoverError):
                 outgoing(comments=[self.HAND], metrics=bad)
 
     def test_a_pr_that_was_closed_not_merged_is_not_listed(self):
-        merged = [{"number": 7, "title": "closed", "merged_at": None},
-                  {"number": 8, "title": "M1-8: eight", "merged_at": "2026-12-02T00:00:00Z"}]
+        merged = [{"number": 7, "title": "closed", "merged_at": None}, {"number": 8, "title": "M1-8: eight", "merged_at": "2026-12-02T00:00:00Z"}]
         out = outgoing(comments=[self.HAND], merged=merged)
         self.assertIn("#8 M1-8: eight", out)
         self.assertNotIn("closed", out)
@@ -236,8 +251,7 @@ class Cli(unittest.TestCase):
     def test_incoming_prints_only_mismatches_and_exits_0(self):
         with tempfile.TemporaryDirectory() as d:
             self.files(d, state=STATE, sweep=sweep(), remote=f"{FULL}\trefs/heads/{BRANCH}\n", prs="[]", log="")
-            args = ["incoming", "--state", f"{d}/state", "--sweep", f"{d}/sweep", "--ls-remote", f"{d}/remote", "--prs", f"{d}/prs",
-                    "--log", f"{d}/log"]
+            args = ["incoming", "--state", f"{d}/state", "--sweep", f"{d}/sweep", "--ls-remote", f"{d}/remote", "--prs", f"{d}/prs", "--log", f"{d}/log"]
             code, out, err = self.run_main(args)
         self.assertEqual((code, err), (0, ""))
         self.assertIn("not in the sweep", out)
@@ -246,27 +260,44 @@ class Cli(unittest.TestCase):
     def test_incoming_with_nothing_wrong_says_so_on_one_line(self):
         with tempfile.TemporaryDirectory() as d:
             self.files(d, state=STATE, sweep=sweep(line()), remote=f"{FULL}\trefs/heads/{BRANCH}\n", prs="[]", log="")
-            code, out, _ = self.run_main(["incoming", "--state", f"{d}/state", "--sweep", f"{d}/sweep", "--ls-remote", f"{d}/remote",
-                                          "--prs", f"{d}/prs", "--log", f"{d}/log"])
+            code, out, _ = self.run_main(
+                ["incoming", "--state", f"{d}/state", "--sweep", f"{d}/sweep", "--ls-remote", f"{d}/remote", "--prs", f"{d}/prs", "--log", f"{d}/log"]
+            )
         self.assertEqual((code, out), (0, "no mismatches\n"))
 
     def test_outgoing_refuses_a_bad_metrics_line_with_exit_1(self):
         with tempfile.TemporaryDirectory() as d:
             self.files(d, state=STATE, comments=[Outgoing.HAND], merged=[])
-            code, out, err = self.run_main(["outgoing", "--since", "100", "--state", f"{d}/state", "--comments", f"{d}/comments",
-                                            "--merged", f"{d}/merged", "--handover-metrics", "oops"])
+            code, out, err = self.run_main(
+                ["outgoing", "--since", "100", "--state", f"{d}/state", "--comments", f"{d}/comments", "--merged", f"{d}/merged", "--handover-metrics", "oops"]
+            )
         self.assertEqual(code, 1)
         self.assertEqual(out, "")
         self.assertIn("PROBLEM", err)
 
     def test_a_json_input_that_is_not_a_list_is_a_problem(self):
-        for name, files in (("merged", {"comments": [Outgoing.HAND], "merged": {"a": 1}}),
-                            ("comments", {"comments": {"a": 1}, "merged": []}),
-                            ("entry", {"comments": [Outgoing.HAND], "merged": [{"title": "no number", "merged_at": "2026-12-02T00:00:00Z"}]})):
+        for name, files in (
+            ("merged", {"comments": [Outgoing.HAND], "merged": {"a": 1}}),
+            ("comments", {"comments": {"a": 1}, "merged": []}),
+            ("entry", {"comments": [Outgoing.HAND], "merged": [{"title": "no number", "merged_at": "2026-12-02T00:00:00Z"}]}),
+        ):
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
                 self.files(d, state=STATE, **files)
-                code, out, err = self.run_main(["outgoing", "--since", "100", "--state", f"{d}/state", "--comments", f"{d}/comments",
-                                                "--merged", f"{d}/merged", "--handover-metrics", METRICS])
+                code, out, err = self.run_main(
+                    [
+                        "outgoing",
+                        "--since",
+                        "100",
+                        "--state",
+                        f"{d}/state",
+                        "--comments",
+                        f"{d}/comments",
+                        "--merged",
+                        f"{d}/merged",
+                        "--handover-metrics",
+                        METRICS,
+                    ]
+                )
                 self.assertEqual((code, out), (1, ""))
                 self.assertIn("PROBLEM", err)
 
@@ -282,8 +313,7 @@ class Cli(unittest.TestCase):
         self.assertIn("PROBLEM", out)
 
     def test_a_digest_exit_code_is_passed_on(self):
-        with mock.patch.object(handover_check.orch_wake, "digest", return_value=("## State\nfine\n", 3)) as digest, \
-                tempfile.TemporaryDirectory() as d:
+        with mock.patch.object(handover_check.orch_wake, "digest", return_value=("## State\nfine\n", 3)) as digest, tempfile.TemporaryDirectory() as d:
             code, out, _ = self.run_main(self.digest_args(d, "/some/dir"))
         digest.assert_called_once_with("/some/dir")
         self.assertEqual(code, 3)

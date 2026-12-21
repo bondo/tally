@@ -48,6 +48,11 @@ CHUNK = [
     "test_pr_next",
     "test_session_sweep_script",
     "test_review_block",
+    # chunk 8 (M6-05.1.1.1.1.1.1.1.1.2)
+    "test_handover_check",
+    "test_pipeline_e2e",
+    "test_defer",
+    "approve_facts",
     # M6-05.1.1.4.1 (a process file, owner merge)
     "test_repo_slug",
 ]
