@@ -34,14 +34,10 @@ class UpgradeFailed(sm.MeasureError):
     """The head did not keep the user in: the upgrade is broken, not the setup."""
 
 
-def _attrs(xml):
-    for match in re.finditer(r"<node\b[^>]*>", xml):
-        yield dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
-
-
 def find_attr(xml, attr, values):
     """The centre of the first node whose `attr` is one of `values`, or None."""
-    for attrs in _attrs(xml):
+    for match in re.finditer(r"<node\b[^>]*>", xml):
+        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
         bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", attrs.get("bounds", ""))
         if attrs.get(attr) in values and bounds:
             x1, y1, x2, y2 = (int(g) for g in bounds.groups())
