@@ -52,14 +52,16 @@ def archive_comment(pr, rnd, session, glued=False):
 class Fake:
     """Stands in for round_rows.py: `rounds` maps a PR number to the (round, reviewer session) pairs it prints, `fail` to a message."""
 
-    def __init__(self, rounds=None, fail=None, comments=None):
+    def __init__(self, rounds=None, fail=None, comments=None, previous=None):
         self.rounds, self.fail, self.calls, self.gh = rounds or {}, fail or {}, [], []
         self.comments = [{"id": i, "body": b} for i, b in enumerate(comments or [], 1)]
+        self.previous = [{"id": i, "body": b} for i, b in enumerate(previous or [], 101)]
 
     def __call__(self, argv):
         if argv[0] == "gh":  # the state issue's comments: none posted yet
             self.gh.append(argv)
-            return 0, json.dumps(self.comments if "page=1" in argv[-1] else []), ""
+            rows = self.previous if "/issues/9/" in argv[-1] else self.comments
+            return 0, json.dumps(rows if "page=1" in argv[-1] else []), ""
         self.calls.append(argv)
         assert Path(argv[2]).name == "round_rows.py", argv
         pr = argv[argv.index("--pr") + 1]
@@ -354,6 +356,7 @@ def handover(sid, metrics=METRICS, head="handover: orchestrator #175"):
     return f"{head} `{sid}`\n\nWhat changed: much.\n\n{metrics}\n" if metrics else f"{head} `{sid}`\n\nWhat changed: much.\n"
 
 
+# trace: M1-270
 class OrchestratorHandoverTests(Case):
     """M1-270 (#1167): an orchestrator's row carries the three figures of its own handover comment (ORCHESTRATION 5.2 step 7)."""
 
@@ -408,6 +411,47 @@ class OrchestratorHandoverTests(Case):
     def test_a_malformed_or_fenced_metrics_line_refuses(self):
         self.refused_orch(handover("session_o", "handover-metrics: first_checkin_pct=1"), needles=("session_o", "handover-metrics"))
         self.refused_orch(handover("session_o", "```\n" + METRICS + "\n```"), needles=("session_o", "handover-metrics"))
+    def test_r1_01_the_handover_on_the_previous_state_issue_is_read_with_previous_issue(self):
+        row_ = state_text(row("session_o", role="orchestrator", tags=["batch:orchestrator"]))
+        code, out, err = self.plan(row_, run=Fake(previous=[handover("session_o")]), extra=("--date", DATE, "--previous-issue", "9"))
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("--context-pct-handover 33.0", out)
+
+    def test_r1_01_without_the_flag_or_when_the_previous_issue_has_none_it_still_refuses(self):
+        row_ = state_text(row("session_o", role="orchestrator", tags=["batch:orchestrator"]))
+        code, out, err = self.plan(row_, run=Fake(previous=[handover("session_o")]))
+        self.assertEqual((code, out), (1, ""))
+        code, out, err = self.plan(row_, run=Fake(), extra=("--date", DATE, "--previous-issue", "9"))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("session_o", err)
+
+    def test_r1_01_this_issue_wins_over_the_previous_one(self):
+        old = handover("session_o", "handover-metrics: first_checkin_pct=1 handover_pct=2 checkin_turns=3")
+        row_ = state_text(row("session_o", role="orchestrator", tags=["batch:orchestrator"]))
+        code, out, _ = self.plan(row_, run=Fake(comments=[handover("session_o")], previous=[old]), extra=("--date", DATE, "--previous-issue", "9"))
+        self.assertEqual(code, 0)
+        self.assertIn("--checkin-turns 4", out)
+
+    def test_r1_02_a_takeover_naming_the_dead_session_leaves_all_three_flags_out(self):
+        takeover = "takeover: orchestrator #177 `session_n`\n\nthe holder `session_o` is dead (usage limit)\n"
+        code, out, err = self.orch(takeover)
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("--context-pct", out)
+        self.assertNotIn("--checkin-turns", out)
+        self.assertNotIn("context_pct_handover", self.spec()["sessions"][0])
+
+    def test_r1_02_a_takeover_that_names_another_session_or_claims_by_this_one_is_no_excuse(self):
+        self.refused_orch("takeover: orchestrator #177 `session_n`\n\nthe holder `session_p` is dead\n")
+        self.refused_orch("takeover: orchestrator #175 `session_o`\n\nthe holder `session_p` is dead\n")
+
+    def test_r1_02_a_real_handover_wins_over_a_takeover(self):
+        takeover = "takeover: orchestrator #177 `session_n`\n\nthe holder `session_o` is dead\n"
+        code, out, _ = self.orch(takeover, handover("session_o"))
+        self.assertIn("--context-pct-handover 33.0", out)
+
+    def test_r1_02_the_first_session_id_of_the_first_line_is_the_one_that_counts(self):
+        successor = "handover: orchestrator #17 `session_p` hands to `session_o`\n\n" + METRICS + "\n"
+        self.refused_orch(successor)
 
     def test_other_roles_never_read_the_state_comments(self):
         self.assertEqual(self.plan(state_text(row("session_a")))[0], 0)
