@@ -7,6 +7,7 @@ import io
 import json
 import re
 import sys
+import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -91,6 +92,61 @@ def fact(fs, item, label):
     got = [f[2:] for f in fs if f[:2] == (item, label)]
     assert got, f"no fact {item} {label} in {fs}"
     return got[0]
+
+
+class Counting(FakeApi):
+    """FakeApi that counts the state-issue comment reads, and, with a barrier, makes concurrent commit lookups prove they overlap."""
+
+    def __init__(self, data, barrier=None):
+        super().__init__(data)
+        self.reads, self.barrier = [], barrier
+
+    def _gh(self, args):
+        self.reads.append(args[-1])
+        return super()._gh(args)
+
+    def get(self, path):
+        if self.barrier and re.search(r"/commits/[cd]{40}$", path):
+            self.barrier.wait(timeout=10)  # sequential lookups never meet here: BrokenBarrierError
+        return super().get(path)
+
+
+class Fetches(unittest.TestCase):  # #1021
+    STATE_PATHS = (f"/issues/{merge_ready.STATE_ISSUE}/comments?", f"/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments?")
+
+    def state_reads(self, api):
+        return [r for r in api.reads if any(p in r for p in self.STATE_PATHS)]
+
+    def test_the_state_comments_are_read_once_per_issue_for_a_batch_of_prs(self):
+        api, cache = Counting(world()), {}
+        for _ in range(3):
+            approve_facts.facts(api, REPO, 7, HEAD, None, cache=cache)
+        self.assertEqual(len(self.state_reads(api)), 2, api.reads)  # one page for each of the two state issues
+
+    def test_without_a_cache_each_call_reads_again(self):
+        api = Counting(world())
+        for _ in range(2):
+            approve_facts.facts(api, REPO, 7, HEAD, None)
+        self.assertEqual(len(self.state_reads(api)), 4)
+
+    def test_a_cached_read_still_finds_the_veto_of_each_pr(self):
+        veto = {"id": 9, "author_association": "OWNER", "body": "veto #7"}
+        api, cache = Counting(world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [veto]})), {}
+        for _ in range(2):
+            fs = approve_facts.facts(api, REPO, 7, HEAD, None, cache=cache)
+            self.assertEqual(fact(fs, "6", "veto")[0], "FAIL")
+        fs = approve_facts.veto_facts(api, REPO, 8, None, cache)
+        self.assertEqual(fs[0], "PASS")  # a veto for #7 is no veto for #8
+
+    def test_the_commit_lookups_of_one_pr_overlap_and_keep_their_order(self):
+        self.assertEqual(fact(approve_facts.facts(Counting(world(), threading.Barrier(2)), REPO, 7, HEAD, None), "3", "test-first")[0], "PASS")
+        code_first = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},
+                      {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "test"}}]
+        d = world(**{f"repos/{REPO}/pulls/7/commits": code_first, f"repos/{REPO}/commits/{C1}": {"files": [{"filename": "scripts/x.py"}]},
+                     f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/test_x.py"}]}})
+        status, text = fact(approve_facts.facts(Counting(d, threading.Barrier(2)), REPO, 7, HEAD, None), "3", "test-first")
+        self.assertEqual(status, "FAIL", text)  # the order of the commits still decides
+        self.assertIn(C1[:7], text)
 
 
 class Truncated(unittest.TestCase):

@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
@@ -714,6 +716,9 @@ class OnlineFetchTests(unittest.TestCase):
 
     # --- #948: the merged-PR search stays under the search API's cap of 1000 results ---
 
+    OLD = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+        {"body": test_state_body.body(test_state_body.changed("inbox_since", "2020-01-01T00:00:00Z", listing("claude/a"))), "comments": 2})}
+
     def merged_days(self, count, per_day):
         today = datetime.now(UTC).date()
         return [(i + 1, (today - timedelta(days=i // per_day)).isoformat()) for i in range(count)]
@@ -724,14 +729,65 @@ class OnlineFetchTests(unittest.TestCase):
     def merged_queries(self, gh):
         return [a[2:] for c in gh.calls for a in c if a.startswith("q=") and "is:pr is:merged" in a]
 
-    def test_a_merged_set_under_the_cap_is_one_probe_and_one_paged_read_without_a_date(self):
-        gh = self.fetch(SearchGh(self.merged_days(599, 7)))
+    def test_a_merged_set_under_the_cap_is_one_probe_and_one_paged_read_without_a_date(self):  # #1018: a date from the cursor, never an open start
+        gh = self.fetch(SearchGh(self.merged_days(599, 7), answers=self.OLD))
         self.assertEqual(sorted(self.prs_numbers()), list(range(1, 600)))
         self.assertEqual(len(self.merged_queries(gh)), 2)
-        self.assertFalse([q for q in self.merged_queries(gh) if "merged:" in q])
+        self.assertTrue(all(re.search(r"merged:2020-01-01\.\.", q) for q in self.merged_queries(gh)), self.merged_queries(gh))
+
+    # --- #1018: the merged-PR search starts at the `Inbox since:` day; the per-PR calls run in parallel, in a fixed output order ---
+
+    def test_the_merged_search_starts_at_the_inbox_since_day_and_older_merges_are_not_read(self):
+        today = datetime.now(UTC).date()
+        old, new = (today - timedelta(days=400)).isoformat(), today.isoformat()
+        since = f"{(today - timedelta(days=30)).isoformat()}T00:00:00Z"
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+            {"body": test_state_body.body(test_state_body.changed("inbox_since", since, listing("claude/a"))), "comments": 2})}
+        gh = self.fetch(SearchGh([(1, old), (2, new)], answers=state))
+        self.assertEqual(self.prs_numbers(), [2])
+        for q in self.merged_queries(gh):
+            self.assertIn(f"merged:{since[:10]}..", q)
+
+    def test_an_unreadable_cursor_reads_every_merged_pr_as_before(self):
+        today = datetime.now(UTC).date().isoformat()
+        bad = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+            {"body": test_state_body.body(test_state_body.changed("inbox_since", "garbage", listing("claude/a"))), "comments": 2})}
+        gh = SearchGh([(1, "2021-01-01"), (2, today)], answers=bad)
+        orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertEqual(sorted(self.prs_numbers()), [1, 2])
+
+    def test_the_per_pr_calls_of_different_prs_overlap(self):
+        barrier = threading.Barrier(2)
+
+        class Overlap(FakeGh):
+            def __call__(self, argv):
+                if "check-runs" in " ".join(argv):
+                    barrier.wait(timeout=10)  # a sequential run never gets a second caller here: BrokenBarrierError
+                return super().__call__(argv)
+
+        self.fetch(Overlap())
+        self.assertEqual(list(json.loads((self.dir / "pr-checks.json").read_text())), ["319", "331"])
+
+    def test_the_output_order_is_the_pr_order_whichever_call_finishes_first(self):
+        class Slow(FakeGh):
+            def __call__(self, argv):
+                if "pulls/319" in " ".join(argv) or "commits/" + acc.SHA in " ".join(argv):
+                    time.sleep(0.3)  # the first PR answers last
+                return super().__call__(argv)
+
+        self.fetch(Slow())
+        self.assertEqual([p["number"] for p in json.loads((self.dir / "open-prs.json").read_text())], [319, 331])
+        for name in ("pr-checks.json", "pr-branches.json"):
+            self.assertEqual(list(json.loads((self.dir / name).read_text())), ["319", "331"], name)
+        reviews = json.loads((self.dir / "inbox-reviews.json").read_text())
+        self.assertEqual(len(reviews), 2)
+
+    def test_a_failed_per_pr_call_is_still_a_fetch_error_naming_the_call(self):
+        with self.assertRaisesRegex(orch_wake.FetchError, "branches/m1/b"):
+            self.fetch(FakeGh(fail=("branches/m1/b",)))
 
     def test_a_merged_set_over_the_cap_is_read_in_date_windows_and_none_is_lost_or_doubled(self):
-        gh = self.fetch(SearchGh(self.merged_days(2500, 10)))
+        gh = self.fetch(SearchGh(self.merged_days(2500, 10), answers=self.OLD))
         self.assertEqual(sorted(self.prs_numbers()), list(range(1, 2501)))
         paged = [c for c in gh.calls if "--paginate" in c and any("merged:" in a for a in c)]
         self.assertGreaterEqual(len(paged), 3)
@@ -742,7 +798,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_one_day_with_more_than_the_cap_fails_closed(self):
         today = datetime.now(UTC).date().isoformat()
         with self.assertRaisesRegex(orch_wake.FetchError, "1000"):
-            self.fetch(SearchGh([(n, today) for n in range(1, 1102)]))
+            self.fetch(SearchGh([(n, today) for n in range(1, 1102)], answers=self.OLD))
 
     def test_a_probe_without_a_total_count_fails_closed(self):
         class NoTotal(SearchGh):
@@ -753,7 +809,7 @@ class OnlineFetchTests(unittest.TestCase):
                 return p
 
         with self.assertRaisesRegex(orch_wake.FetchError, "total_count"):
-            self.fetch(NoTotal(self.merged_days(5, 5)))
+            self.fetch(NoTotal(self.merged_days(5, 5), answers=self.OLD))
 
     def test_commits_short_of_the_pr_count_fail_closed(self):
         pr = dict(acc.pr(319, "claude/a", acc.SHA), commits=4)
