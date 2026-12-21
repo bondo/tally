@@ -232,7 +232,7 @@ export const uncovered = (sets: ShapeSet[]): string[] =>
 
 // The scenarios of a shape set: one per group, or, where a group holds alternatives for one document (the three
 // item.undo shapes: the same method on the same path), one per alternative with the rest of the group.
-function groups(set: ShapeSet): { name: string; key: string; writes: Write[] }[] {
+export function groups(set: ShapeSet): { name: string; key: string; writes: Write[] }[] {
     const by = new Map<string, Write[]>();
     for (const w of set.writes) by.set(groupOf(w), [...(by.get(groupOf(w)) ?? []), w]);
     return [...by].flatMap(([key, writes]) => {
