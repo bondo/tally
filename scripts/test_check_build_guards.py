@@ -1811,10 +1811,13 @@ class TestInputs(unittest.TestCase):
         self.assertEqual(len(self.problems(self.DECLARED.replace("app/src/main", "app/src/debug"))), 1)
 
     def test_every_relative_directory_needs_its_own_declaration(self):
-        reader = self.READER + 'class U { val d = File("../../core/data/src/main") }\n'
+        reader = self.READER + 'class U { val d = File("../../app/src/debug") }\n'
         found = self.problems("plugins { }\n" + self.DECLARED, reader)
         self.assertEqual(len(found), 1, found)
-        self.assertIn("core/data/src/main", found[0])
+        self.assertIn("app/src/debug", found[0])
+
+    def test_reads_of_other_directories_are_not_this_check(self):
+        self.assertEqual(self.problems("plugins { }\n", 'class T { val f = File("../../firebase/test/compat") }\n'), [])
 
     def test_a_missing_build_file_is_flagged(self):
         found = cbg.test_input_problems(tree({"core/domain/src/test/kotlin/T.kt": self.READER}))

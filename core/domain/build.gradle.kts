@@ -29,6 +29,12 @@ dependencies {
 tasks.test {
     // The shared test-JVM network block has its own tests; running the domain tests runs them too.
     dependsOn(":core:testing:test")
+    // M2-113 (issue 1202): the architecture tests read :app's sources through a relative File, which Gradle cannot see. Declared here, an
+    // app-only change reruns this task and misses the build cache, so CI cannot stay green on a stale result (scripts/check_build_guards.py check 7).
+    inputs
+        .dir(isolated.rootProject.projectDirectory.dir("app/src/main"))
+        .withPropertyName("appMainSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 kover {

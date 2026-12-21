@@ -71,6 +71,9 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    Every module in settings.gradle.kts
    `include(...)` applies exactly one module convention plugin (MODULE_CONVENTION) and does not set again what they own (see OWNED). build-logic/ sets no
    targetSdk (check 1 reads Gradle files only).
+   M2-113 (issue 1202): a Kotlin test source that names a path of :app's sources outside its module (`"../../app/src/main"`) needs that directory (or a parent
+   of it) as a string in an `inputs.dir(...)`/`inputs.files(...)` call of the module's build.gradle.kts; Gradle cannot see a File built at run
+   time, so the test task would stay UP-TO-DATE or cached after a change there.
    No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
    `tallyChecks` by task path (aggregation_problems; M1-68 part B2: each module runs its own checks, the root reads none).
@@ -93,6 +96,7 @@ Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `bui
 """
 
 import os
+import posixpath
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -1143,10 +1147,67 @@ def isolated_projects_problems(root):
     return problems
 
 
+# -- 7. test inputs (M2-113, issue 1202) ---------------------------------------------------------------------------------------------
+
+TEST_READ = re.compile(r'"((?:\.\./)+[^"$\\\n]*)"')  # a string literal that climbs out of the module: "../../app/src/main"
+GUARDED_READS = ("app/src/",)  # the issue 1202 class; sibling reads (whole-repo walks, fixtures) are the follow-up task M2-114
+INPUT_CALL = re.compile(r"\binputs\s*\.\s*(?:dir|files)\s*\(")
+
+
+def test_input_reads(root):
+    """{(module, resolved root-relative path): (file, line)} for every Kotlin test source that names a path outside its module."""
+    reads = {}
+    for rel in walk(root):
+        m = re.match(r"(.+?)/src/test/.*\.kt$", rel)
+        if not m:
+            continue
+        raw = strip(read(root, rel), kotlin=True)
+        for hit in TEST_READ.finditer(raw):
+            target = posixpath.normpath(posixpath.join(m.group(1), hit.group(1)))
+            if target.startswith(GUARDED_READS):
+                reads.setdefault((m.group(1), target), (rel, line_of(raw, hit.start())))
+    return reads
+
+
+def declared_inputs(root, module):
+    """The string literals inside `inputs.dir(...)`/`inputs.files(...)` calls of the module's build file (comments and strings ignored
+    when finding the calls)."""
+    rel = f"{module}/build.gradle.kts"
+    if not os.path.isfile(os.path.join(root, *rel.split("/"))):
+        return None
+    raw = read(root, rel)
+    code, text = strip(raw, blank_strings=True, kotlin=True), strip(raw, kotlin=True)
+    found = []
+    for m in INPUT_CALL.finditer(code):
+        depth, i = 1, m.end()
+        while i < len(code) and depth:
+            depth += {"(": 1, ")": -1}.get(code[i], 0)
+            i += 1
+        found += re.findall(r'"([^"]+)"', text[m.end():i])
+    return found
+
+
+def test_input_problems(root):
+    """A test that reads :app's sources through a relative path must declare that directory as an input of the module's
+    test task: Gradle does not see a File built at run time, so an app-only change leaves the task UP-TO-DATE or cached (issue 1202)."""
+    problems = []
+    for (module, target), (rel, line) in sorted(test_input_reads(root).items()):
+        declared = declared_inputs(root, module)
+        if declared is None:
+            problems.append(f"{rel}:{line}: reads {target}, but {module}/build.gradle.kts is missing to declare it as a test input (M2-113)")
+        elif not any(target == d or target.startswith(d.rstrip("/") + "/") for d in declared):
+            problems.append(
+                f"{rel}:{line}: reads {target} without a declared input; add `inputs.dir(isolated.rootProject.projectDirectory.dir(\"{target}\"))` "
+                f"to the test task in {module}/build.gradle.kts, or an unchanged cache hides a failure there (M2-113, issue 1202)"
+            )
+    return problems
+
+
 def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
     problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
+    problems += test_input_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")
