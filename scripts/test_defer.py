@@ -18,8 +18,14 @@ import findings  # noqa: E402  # justified: must follow the sys.path insert abov
 
 R0, R1, R2 = "bbbbbbb", "1111111", "2222222"
 HEAD = R2 + "0" * 33
-REASONS = ["--not-small", "about 120 lines in two modules", "--criteria-independent", "no acceptance test uses it",
-           "--not-regression", "the code never handled this case"]
+REASONS = [
+    "--not-small",
+    "about 120 lines in two modules",
+    "--criteria-independent",
+    "no acceptance test uses it",
+    "--not-regression",
+    "the code never handled this case",
+]
 TASKS = """milestones = ["M1"]
 
 [[milestone]]
@@ -50,14 +56,28 @@ depends_on = []
 
 
 def finding(fid, severity="minor", status="open", area="general", title="Something wrong"):
-    return {"id": fid, "severity": severity, "status": status, "area": area, "title": title, "file": "scripts/a.py", "line": 42,
-            "detail": "Failing scenario: x", "recommend": "defer", "recommend_reason": "cosmetic"}
+    return {
+        "id": fid,
+        "severity": severity,
+        "status": status,
+        "area": area,
+        "title": title,
+        "file": "scripts/a.py",
+        "line": 42,
+        "detail": "Failing scenario: x",
+        "recommend": "defer",
+        "recommend_reason": "cosmetic",
+    }
 
 
 def comment(cid, rnd, rng, found, verdict="changes_requested"):
     data = {"round": rnd, "reviewed_range": rng, "findings": found, "verdict": verdict}
-    return {"id": cid, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z",
-            "body": "```json\n" + json.dumps(data) + "\n```\n\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_r1\npr: 7\n"}
+    return {
+        "id": cid,
+        "author_association": "OWNER",
+        "created_at": "2026-12-01T10:00:00Z",
+        "body": "```json\n" + json.dumps(data) + "\n```\n\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_r1\npr: 7\n",
+    }
 
 
 def followup(num, fid, pr=7, author="OWNER", reason=None):
@@ -106,8 +126,22 @@ class DeferTest(unittest.TestCase):
             (d / "comments.json").write_text(json.dumps(comments), encoding="utf-8")
             (d / "tasks.toml").write_text(tasks, encoding="utf-8")
             (d / "issues.json").write_text(json.dumps(list(issues)), encoding="utf-8")
-            argv = ["--offline", str(d), "--tasks", str(d / "tasks.toml"), "--repo", "o/r", "--finding", fid, "--target", target,
-                    "--decider", "session_orch", *reasons, *extra]
+            argv = [
+                "--offline",
+                str(d),
+                "--tasks",
+                str(d / "tasks.toml"),
+                "--repo",
+                "o/r",
+                "--finding",
+                fid,
+                "--target",
+                target,
+                "--decider",
+                "session_orch",
+                *reasons,
+                *extra,
+            ]
             out, err = io.StringIO(), io.StringIO()
             with redirect_stdout(out), redirect_stderr(err):
                 code = defer.main(argv, run=gh)
@@ -119,8 +153,14 @@ class DeferTest(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(sorted(gh.created["labels"]), ["follow-up", "severity:minor", "target:M1"])
         self.assertEqual(gh.created["title"], "Follow-up from PR #7: Something wrong")
-        for line in ("**Finding:** R1-02 (minor, area: general)", "**Where:** `scripts/a.py:42`", "**Source:** PR #7, review round 1, batch M1-03",
-                     "about 120 lines in two modules", "**Owner OK:** not required", "**Decided by:** session_orch"):
+        for line in (
+            "**Finding:** R1-02 (minor, area: general)",
+            "**Where:** `scripts/a.py:42`",
+            "**Source:** PR #7, review round 1, batch M1-03",
+            "about 120 lines in two modules",
+            "**Owner OK:** not required",
+            "**Decided by:** session_orch",
+        ):
             self.assertIn(line, gh.created["body"])
         self.assertIn("defer R1-02 -> #52, owner-ok label: no", out)
 
@@ -145,8 +185,10 @@ class DeferTest(unittest.TestCase):
         self.assertIn("blocker", err)
 
     def test_a_major_is_deferrable_a_fixed_major_no_longer_blocks_and_a_later_round_status_wins(self):
-        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-02")]),
-                    comment(2, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")])]
+        comments = [
+            comment(1, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-02")]),
+            comment(2, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")]),
+        ]
         self.assertEqual(self.run_defer(comments)[0], 0)
         self.assertEqual(self.run_defer(comments, fid="R1-01")[0], 1)  # fixed: nothing to defer
 
@@ -206,7 +248,7 @@ class DeferTest(unittest.TestCase):
     def test_each_of_the_three_reasons_is_required_and_not_blank(self):
         comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-02")])]
         for drop in range(0, 6, 2):
-            reasons = REASONS[:drop] + REASONS[drop + 2:]
+            reasons = REASONS[:drop] + REASONS[drop + 2 :]
             with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
                 self.run_defer(comments, reasons=reasons)
             blank = list(REASONS)
@@ -279,8 +321,13 @@ class DeferTest(unittest.TestCase):
 
     def test_online_the_follow_up_issues_of_the_repo_are_read(self):
         comments = [comment(1, 1, f"{R0}..{R2}", [finding("R1-01", "major"), finding("R1-02")])]
-        gh = FakeGh(answers={"repos/o/r/pulls/7": pr_json(), "repos/o/r/issues/7/comments": comments,
-                             "repos/o/r/issues?labels=follow-up&state=all": [followup(51, "R1-01")]})
+        gh = FakeGh(
+            answers={
+                "repos/o/r/pulls/7": pr_json(),
+                "repos/o/r/issues/7/comments": comments,
+                "repos/o/r/issues?labels=follow-up&state=all": [followup(51, "R1-01")],
+            }
+        )
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as out:
             (Path(tmp) / "t.toml").write_text(TASKS, encoding="utf-8")
             argv = ["--pr", "7", "--repo", "o/r", "--tasks", str(Path(tmp) / "t.toml"), "--finding", "R1-02", "--target", "M1"]
@@ -293,8 +340,10 @@ class DeferTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("accepted:", out)
         self.assertIn("no follow-up issue names R1-01", out)
-        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]),
-                    comment(2, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed"), finding("R2-01", "nit")], "ready_nits_only")]
+        comments = [
+            comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]),
+            comment(2, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed"), finding("R2-01", "nit")], "ready_nits_only"),
+        ]
         code, out, _, _ = self.run_defer(comments, fid="R2-01")
         self.assertEqual(code, 0)
         self.assertNotIn("accepted:", out)
@@ -305,14 +354,17 @@ class DeferTest(unittest.TestCase):
 
         def issue(source, finding_line="**Finding:** R1-01 (major, area: general)"):
             return {"number": 51, "author_association": "OWNER", "state_reason": None, "body": f"{finding_line}\n**Source:** {source}\n"}
-        for shape in (issue("PR #7 round 3 (comment 7677842836), batch M1-03"), issue("PR #7, round 1", "**Findings:** R1-03 and R1-01"),
-                      issue("PR #7, round 1", "**Finding:** R1-03, R1-01, R1-04")):
+
+        for shape in (
+            issue("PR #7 round 3 (comment 7677842836), batch M1-03"),
+            issue("PR #7, round 1", "**Findings:** R1-03 and R1-01"),
+            issue("PR #7, round 1", "**Finding:** R1-03, R1-01, R1-04"),
+        ):
             self.assertEqual(self.run_defer(comments, issues=[shape])[0], 0, shape)
             code, out, err, gh = self.run_defer(comments, fid="R1-01", issues=[shape])
             self.assertEqual((code, out, gh.calls), (1, "", []), shape)
             self.assertIn("already deferred to #51", err)
-        self.assertEqual(defer.issue_links([issue("PR #7, round 1", "**Findings:** R1-03 and R1-01 (batch M1-03)")], 7),
-                         {"R1-03": "51", "R1-01": "51"})
+        self.assertEqual(defer.issue_links([issue("PR #7, round 1", "**Findings:** R1-03 and R1-01 (batch M1-03)")], 7), {"R1-03": "51", "R1-01": "51"})
         for other in (issue("PR #70 round 3, batch M1-03"), issue("PR #77, round 1"), issue("PR #7, round 1", "**Finding:** see the review")):
             self.assertEqual(self.run_defer(comments, issues=[other])[0], 1, other)
 
