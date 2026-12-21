@@ -16,7 +16,9 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.boolean
 import io.kotest.property.checkAll
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -82,7 +84,7 @@ private class Phone(
     val firestore = FakeLocalUserData(clearFails = clearFails, steps = steps)
     val names = FakeHouseholdNameStore(HOME, deleteFails = deleteFails, steps = steps)
     val start = RemovedStart()
-    val notices = SelfHealNotices(start, names)
+    val notices = SelfHealNotices(start, names, CoroutineScope(SupervisorJob()))
     val userData = HouseholdLocalUserData(firestore, notices)
 }
 

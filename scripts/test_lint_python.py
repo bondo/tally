@@ -155,6 +155,12 @@ STRICT_MODULES = [
     "release_launch",
     "test_gh_pages",
     "check_rules_deploy",
+    "test_ruff_format_chunk6",
+    "test_check_startup_workflow",
+    "test_design_tokens",
+    "test_guard_hardening5",
+    "ci_scope",
+    "check_nix_shell",
 ]
 
 

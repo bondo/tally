@@ -80,7 +80,7 @@ class SelfHealInvitesEmulatorTest {
         fixture {
             val s = tombstoneWithInvites()
             val order = mutableListOf<String>()
-            val notices = SelfHealNotices(Recording(start, order), names)
+            val notices = SelfHealNotices(Recording(start, order), names, on.appScope)
             assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.pending().first())
             assertEquals(s.bobs + s.others, left(s.home)) // nothing written before the notice was seen
             notices.acknowledge()
@@ -95,7 +95,7 @@ class SelfHealInvitesEmulatorTest {
     fun aCrashBetweenTheInviteDeletesAndTheMemberDocDeleteIsFinishedByTheNextStart() =
         fixture {
             val s = tombstoneWithInvites()
-            val crashed = SelfHealNotices(EndsBeforeTheMemberDelete(start), names)
+            val crashed = SelfHealNotices(EndsBeforeTheMemberDelete(start), names, on.appScope)
             crashed.pending().first()
             crashed.acknowledge()
             assertEquals(s.others, left(s.home))
@@ -103,7 +103,7 @@ class SelfHealInvitesEmulatorTest {
             assertEquals(listOf(s.home), fields("users/${s.bob}", "householdId")) // kept for the next start
             assertEquals(HouseholdNameCopy(s.home, "Home"), names.copy())
 
-            val next = SelfHealNotices(start, names)
+            val next = SelfHealNotices(start, names, on.appScope)
             assertEquals(HouseholdNotice.HouseholdDeleted("Home"), next.pending().first())
             next.acknowledge()
             assertFalse(read("households/${s.home}/members/${s.bob}").exists())
@@ -116,7 +116,7 @@ class SelfHealInvitesEmulatorTest {
             val s = tombstoneWithInvites()
             assertTrue(start.deleteOwnMember(s.bob, s.home)) // an earlier P6 delete whose clear failed
             assertEquals(s.bobs + s.others, left(s.home))
-            val notices = SelfHealNotices(start, names)
+            val notices = SelfHealNotices(start, names, on.appScope)
             assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.pending().first())
             notices.acknowledge()
 

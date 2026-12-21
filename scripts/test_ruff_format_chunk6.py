@@ -47,10 +47,12 @@ CHUNK = [
     "test_pr_next",
     "test_session_sweep_script",
     "test_review_block",
+    # M6-05.1.1.4.1 (a process file, owner merge)
+    "test_repo_slug",
 ]
 
 
-def ruff_format_check(*paths: Path) -> subprocess.CompletedProcess:
+def ruff_format_check(*paths: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["ruff", "format", "--config", str(ROOT / "ruff.toml"), "--check", "--no-cache", *map(str, paths)],
         capture_output=True,
@@ -60,7 +62,7 @@ def ruff_format_check(*paths: Path) -> subprocess.CompletedProcess:
 
 
 class RuffFormatChunk6(unittest.TestCase):
-    def test_every_chunk_file_is_formatted(self):
+    def test_every_chunk_file_is_formatted(self) -> None:
         for name in CHUNK:
             path = ROOT / "scripts" / f"{name}.py"
             with self.subTest(file=name):
@@ -68,19 +70,19 @@ class RuffFormatChunk6(unittest.TestCase):
                 result = ruff_format_check(path)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_the_check_rejects_an_unformatted_file(self):
+    def test_the_check_rejects_an_unformatted_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.py"
             bad.write_text("x = {  'a':1 }\n")
             self.assertNotEqual(ruff_format_check(bad).returncode, 0)
 
-    def test_the_check_accepts_a_formatted_file(self):
+    def test_the_check_accepts_a_formatted_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             good = Path(tmp) / "good.py"
             good.write_text('x = {"a": 1}\n')
             self.assertEqual(ruff_format_check(good).returncode, 0)
 
-    def test_ruff_is_installed(self):
+    def test_ruff_is_installed(self) -> None:
         self.assertIsNotNone(shutil.which("ruff"))
 
 

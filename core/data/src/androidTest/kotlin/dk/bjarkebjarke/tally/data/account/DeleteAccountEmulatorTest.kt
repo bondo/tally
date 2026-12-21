@@ -320,7 +320,7 @@ class DeleteAccountEmulatorTest {
         val signOut =
             SignOut(
                 connectivity = { true },
-                userData = HouseholdLocalUserData(session, SelfHealNotices(start, names)),
+                userData = HouseholdLocalUserData(session, SelfHealNotices(start, names, appScope)),
                 authentication = FirebaseAuthentication(auth),
                 credentials = picker,
                 externalScope = scope,

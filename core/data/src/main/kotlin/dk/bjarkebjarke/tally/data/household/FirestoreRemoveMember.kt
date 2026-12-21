@@ -19,7 +19,7 @@ import kotlinx.coroutines.tasks.await
 /**
  * Remove member (PLAN 3.1, M1-31.3) over Firestore, for [FirestoreHouseholds], on [session]'s instance: as the owner of
  * the live household, read from the server, of a target whose member doc is there; the target's invites beyond
- * [REMOVE_BATCH_INVITES] deleted first in pages, then one batch, then the marker's delete.
+ * [REMOVE_BATCH_INVITES] deleted first in pages, then one batch, then the lists' unshare and the marker's delete.
  */
 internal class FirestoreRemoveMember(
     private val session: FirestoreSession,
@@ -27,9 +27,10 @@ internal class FirestoreRemoveMember(
 ) {
     /**
      * [target] removed from [householdId] by its owner [uid], in [writeTries]: a denied write re-reads the household,
-     * the target and the invites, and tries again. Once removed, the owner deletes the marker; M2 first sets
-     * `sharedWith = null` on the target's lists shared with the household. A marker whose delete failed (or a process
-     * that ended first) is deleted at the owner's next start (SelfHealStep.deleteMarkersIn), so it still ends Removed.
+     * the target and the invites, and tries again. Once removed, the owner sets `sharedWith = null` on the
+     * target's lists shared with the household ([finishRemoval], M2-23), then deletes the marker. A marker whose delete
+     * failed (or a process that ended first) is deleted at the owner's next start (SelfHealStep.deleteMarkersIn), so it
+     * still ends Removed.
      */
     suspend fun remove(
         uid: String,
@@ -37,13 +38,8 @@ internal class FirestoreRemoveMember(
         target: String,
     ): Removal {
         val outcome = writeTries(Removal.Failed) { removeOnce(uid, householdId, target) }
-        if (outcome == Removal.Removed) {
-            try {
-                started { session.firestore().document(marker(householdId, target)).delete() }.await()
-            } catch (expected: FirebaseFirestoreException) {
-                // left for the owner's next start
-            }
-        }
+        // A failed unshare or marker delete (or a process that ended first) is left for the owner's next start.
+        if (outcome == Removal.Removed) finishRemoval(session.firestore(), householdId, target)
         return outcome
     }
 

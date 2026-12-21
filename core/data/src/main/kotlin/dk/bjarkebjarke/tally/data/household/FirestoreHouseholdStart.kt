@@ -85,17 +85,25 @@ class FirestoreHouseholdStart(
         }
 
     /**
-     * The markers listed from the server, which only the owner may (PLAN 3.1 Remove member), deleted in pages
-     * ([deletePaged]). Plain batches, not transactions: a delete queued when the connection drops lands later and
-     * deletes what is already gone or, after a new removal of the same person, comes before that removal's marker
-     * write (one instance sends in order).
+     * The markers listed from the server, which only the owner may (PLAN 3.1 Remove member), each removed member's
+     * lists unshared and then the marker deleted ([finishRemoval], M2-23); the others still run when one fails. Plain
+     * batches, not transactions: a delete queued when the connection drops lands later and deletes what is already
+     * gone or, after a new removal of the same person, comes before that removal's marker write (one instance sends in
+     * order).
      */
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
     ): Boolean =
         AndroidSectionTracer.section("selfHeal:markers") {
-            writesAs(uid) { db -> deletePaged(db) { db.collection("$HOUSEHOLDS/$householdId/$REMOVED") } }
+            if (signedInUid() != uid) return@section false
+            try {
+                val db = session.firestore()
+                val markers = started { db.collection("$HOUSEHOLDS/$householdId/$REMOVED").get(Source.SERVER) }.await()
+                markers.documents.map { finishRemoval(db, householdId, it.id) }.all { it }
+            } catch (expected: FirebaseFirestoreException) {
+                false
+            }
         }
 
     /**
