@@ -94,7 +94,12 @@ PERMISSIONS = {"test": {"contents": "read"}, "deploy": {"contents": "read", "id-
 JOB_KEYS = {"test": {"name", "if", "runs-on", "timeout-minutes", "permissions", "steps"}}
 JOB_KEYS["deploy"] = JOB_KEYS["test"] | {"needs", "environment"}
 STEP_KEYS = {"name", "id", "uses", "with", "run", "working-directory", "env"}
-COMMANDS = ("python3 -I scripts/test_rules_readback.py", "python3 -I scripts/test_min_version_check.py", "python3 -I scripts/test_rules_deploy.py", "python3 -I scripts/check_rules_deploy.py")
+COMMANDS = (
+    "python3 -I scripts/test_rules_readback.py",
+    "python3 -I scripts/test_min_version_check.py",
+    "python3 -I scripts/test_rules_deploy.py",
+    "python3 -I scripts/check_rules_deploy.py",
+)
 
 
 def _kind(s: dict[str, Any]) -> Any:
