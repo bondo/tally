@@ -12,6 +12,7 @@ import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -92,7 +93,12 @@ private class FakeStart(
     ): Boolean {
         calls += "markers $uid $householdId"
         if ("markers" in hangs) awaitCancellation()
-        markerGate?.await()
+        try {
+            markerGate?.await()
+        } catch (cancelled: CancellationException) {
+            calls += "markers cancelled" // R1-03: shows a sign-out's cancel reached the delete
+            throw cancelled
+        }
         return deletesMarkers
     }
 
@@ -320,12 +326,15 @@ class SelfHealTest :
                 runCurrent()
                 notices.forget() shouldBe true // does not wait for the delete
                 names.saved shouldBe null
+                runCurrent()
+                start.calls shouldBe listOf("read $ME", "markers $ME $HOME", "markers cancelled")
                 gate.complete(Unit)
                 runCurrent()
                 start.markerGate = null
                 notices.pending().first() shouldBe null // the next start: read and delete again
                 runCurrent()
-                start.calls shouldBe listOf("read $ME", "markers $ME $HOME", "read $ME", "markers $ME $HOME")
+                start.calls shouldBe
+                    listOf("read $ME", "markers $ME $HOME", "markers cancelled", "read $ME", "markers $ME $HOME")
             }
         }
 
