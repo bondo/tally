@@ -64,6 +64,8 @@ data class TotpEnrolEdits(
     val onContinue: () -> Unit,
     val onCode: (String) -> Unit,
     val onTurnOn: () -> Unit,
+    /** A missing recent sign-in is answered by signing out, to sign in again (M2-49.5.3). */
+    val onSignInAgain: () -> Unit = {},
 )
 
 /**
@@ -78,6 +80,7 @@ fun TotpEnrolRoute(
     onDone: () -> Unit,
     onStartAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    onSignInAgain: () -> Unit = {},
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -102,7 +105,13 @@ fun TotpEnrolRoute(
     TotpEnrolScreen(
         state,
         onBack,
-        TotpEnrolEdits(viewModel::cancelled, viewModel::continueFromWarning, viewModel::codeChanged, viewModel::turnOn),
+        TotpEnrolEdits(
+            viewModel::cancelled,
+            viewModel::continueFromWarning,
+            viewModel::codeChanged,
+            viewModel::turnOn,
+            onSignInAgain,
+        ),
         modifier,
     )
 }
@@ -160,6 +169,7 @@ private fun WarningDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(Spacing.s)) {
                 Text(stringResource(R.string.totp_warning_text))
                 ErrorLine(state.error)
+                if (state.error == TotpEnrolError.RecentLoginRequired) SignInAgainButton(edits.onSignInAgain)
             }
         },
         dismissButton = {
@@ -207,6 +217,7 @@ private fun SetupStep(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
         )
         ErrorLine(state.error, Modifier.fillMaxWidth())
+        if (state.error == TotpEnrolError.RecentLoginRequired) SignInAgainButton(edits.onSignInAgain)
         Button(
             edits.onTurnOn,
             Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(TOTP_TURN_ON_TAG),

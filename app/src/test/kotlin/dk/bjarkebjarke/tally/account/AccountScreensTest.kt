@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -183,7 +184,7 @@ class AccountScreensTest {
         compose.onNodeWithText("Turn on two-step verification").performClick()
         compose.onNodeWithText("Continue").performClick()
         compose.onNodeWithTag(TOTP_CODE_TAG).performTextInput("123456")
-        compose.onNodeWithTag(TOTP_TURN_ON_TAG).performClick()
+        compose.onNodeWithTag(TOTP_TURN_ON_TAG).performScrollTo().performClick()
         compose.waitForIdle()
     }
 
@@ -226,9 +227,9 @@ class AccountScreensTest {
         compose.waitForIdle()
         factor.enrolled shouldBe true
         compose.onNodeWithText("Sign in again, then try once more").assertExists()
-        compose.onNodeWithText("Sign out").assertExists()
+        compose.onNodeWithTag(TOTP_SIGN_IN_AGAIN_TAG).assertExists()
         authentication.steps shouldBe emptyList()
-        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithTag(TOTP_SIGN_IN_AGAIN_TAG).performClick()
         compose.waitForIdle()
         authentication.steps shouldBe listOf("signOut")
     }

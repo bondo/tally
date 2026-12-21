@@ -60,10 +60,11 @@ class AccountViewModel
         fun passwordChangedShown() = state.update { it.copy(passwordChanged = false) }
 
         /** The factor was turned on or off (M2-49.5.3): Account tells it once. */
-        fun twoStepChanged(on: Boolean) = state.update { if (on) it else it }
+        fun twoStepChanged(on: Boolean) =
+            state.update { it.copy(twoStepMessage = if (on) TwoStepMessage.On else TwoStepMessage.Off) }
 
         /** The screen has shown the two-step message: it does not show it again. */
-        fun twoStepMessageShown() = Unit
+        fun twoStepMessageShown() = state.update { it.copy(twoStepMessage = null) }
 
         private fun begin(step: suspend () -> SignOutResult) {
             if (state.value.signingOut) return
