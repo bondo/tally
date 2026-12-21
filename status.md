@@ -993,3 +993,4 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1184](https://github.com/bondo/tally/issues/1184): &#91;owner&#93; M2-O3&#58; Decide the #713 startup fixes from the CI before figures
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **PR to merge** [#1187](https://github.com/bondo/tally/issues/1187): M6-05.1.1.1.1.1.1.1.1.2&#58; ruff format, chunk 8
+- **PR to merge** [#1197](https://github.com/bondo/tally/issues/1197): M2-111&#58; fix the flaky ExportListsTest add-item timeout (Refs #1196)
