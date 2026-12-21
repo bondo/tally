@@ -75,6 +75,11 @@ export const MUTANTS: [string, string, string][] = [
     ["Invite create: an expiry up to 9 days ahead (HH-02)", "value(7, 'd')", "value(9, 'd')"],
     ["Invite cleanup under a tombstone (LIVE)", "time && household.deleted == false", "time"],
     [
+        "Invite list and delete under a tombstone: another's (#281)",
+        "household.deleted == true && invite.createdBy == request.auth.uid",
+        "household.deleted == true",
+    ],
+    [
         "Tombstone cleanup by anyone, not only its owner (O(uid))",
         "return household.deleted == true && household.ownerUid == request.auth.uid;",
         "return household.deleted == true;",

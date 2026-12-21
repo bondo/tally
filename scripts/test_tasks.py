@@ -22,10 +22,14 @@ def milestone_tables(*ids):
 HEADER = 'milestones = ["M0", "M1"]\n\n' + milestone_tables("M0", "M1")
 
 
-def task(tid, milestone="M0", status="todo", assignee="implementer", deps=(), **extra):
+def task(tid, milestone="M0", status="todo", assignee="implementer", deps=(), risk="normal", **extra):
+    if "risk_class" not in extra and assignee == "implementer" and status in ("todo", "parked"):
+        extra["risk_class"] = "A" if risk == "high" else "B"  # M2-71: required on open implementer rows
+    if extra.get("risk_class", 0) is None:  # risk_class=None: leave the field out
+        del extra["risk_class"]
     lines = [
         "[[task]]", f'id = "{tid}"', f'title = "t {tid}"', f'milestone = "{milestone}"',
-        f'status = "{status}"', f'assignee = "{assignee}"', 'risk = "normal"',
+        f'status = "{status}"', f'assignee = "{assignee}"', f'risk = "{risk}"',
         "depends_on = [" + ", ".join(f'"{d}"' for d in deps) + "]",
     ]
     lines += [f"{k} = {json.dumps(v)}" for k, v in extra.items()]
@@ -627,6 +631,86 @@ class FollowUpTest(unittest.TestCase):
         self.assertEqual(notes, {"M0-FU": "open follow-ups: 1 (blocker 0, major 0, minor 1, nit 0)"})
 
 
+def batch(tid, issues, milestone="M0", **kw):
+    """A burn-down batch row (title names its issues, as docs/tasks.toml's M1-FU batch rows do)."""
+    nums = ", ".join(f"#{n}" for n in issues)
+    return task(tid, milestone, **kw).replace(f'title = "t {tid}"', f'title = "{milestone}-FU batch: thing ({nums})"')
+
+
+class BatchOrderTest(unittest.TestCase):
+    """M1-256 (TO3): ready lists the burn-down batches oldest and most severe first and says when two run."""
+
+    PARENT = task("M0-05", status="done")  # derived batch ids need their parent row, directly above them
+
+    def rows(self, text):
+        return self.PARENT + text + task("M0-FU")  # the CLI wants the burn-down row, which a batch title's "M0-FU" hides from run_cli
+
+    def run_ready(self, text, items=(), *args):
+        return CliTest().run_fu(self.rows(text), list(items), *args, "ready")
+
+    def ids(self, out):
+        return [ln.split()[0] for ln in out.splitlines() if ln.startswith("M0-")]
+
+    def test_most_severe_batch_first_then_oldest_issue(self):
+        text = batch("M0-05.1", [30]) + batch("M0-05.2", [40, 41]) + batch("M0-05.3", [20]) + task("M0-01")
+        items = [fu_issue(30, "nit"), fu_issue(40, "nit"), fu_issue(41, "major"), fu_issue(20, "nit")]
+        code, out, _ = self.run_ready(text, items)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.3", "M0-05.1", "M0-01"])  # M0-01 is no batch: its place stays
+
+    def test_equal_severity_goes_by_oldest_issue_number(self):
+        text = batch("M0-05.1", [90]) + batch("M0-05.2", [12, 99]) + batch("M0-05.3", [50])
+        code, out, _ = self.run_ready(text, [fu_issue(90), fu_issue(12), fu_issue(99), fu_issue(50)])
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.3", "M0-05.1"])
+
+    def test_without_followups_file_batches_go_by_oldest_issue(self):
+        text = batch("M0-05.1", [90]) + batch("M0-05.2", [12])
+        code, out, _ = CliTest().run_cli(self.rows(text), "ready")
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.1"])
+
+    def test_issue_with_no_known_severity_sorts_after_known_ones(self):
+        text = batch("M0-05.1", [5]) + batch("M0-05.2", [70])
+        code, out, _ = self.run_ready(text, [fu_issue(70, "nit")])
+        self.assertEqual(self.ids(out), ["M0-05.2", "M0-05.1"])
+
+    def test_says_how_many_batches_run_and_what_starts_next(self):
+        text = batch("M0-05.1", [1]) + batch("M0-05.2", [2]) + batch("M0-05.3", [3])
+        code, out, _ = self.run_cli_claimed(text, "M0-05.1")
+        self.assertEqual(out.splitlines()[-1], "burn-down batches: 1 of 2 running; start M0-05.2 next (TO3)")
+
+    def test_two_running_says_none_starts(self):
+        text = batch("M0-05.1", [1]) + batch("M0-05.2", [2]) + batch("M0-05.3", [3])
+        code, out, _ = self.run_cli_claimed(text, "M0-05.1", "--in-review", "M0-05.2")
+        self.assertEqual(out.splitlines()[-1], "burn-down batches: 2 of 2 running; no batch starts (TO3)")
+
+    def test_no_open_batch_row_prints_no_line(self):
+        text = batch("M0-05.1", [1], status="done")
+        code, out, _ = CliTest().run_cli(self.rows(text), "ready")
+        self.assertNotIn("burn-down batches", out)  # no open batch row, no line
+
+    def test_one_running_and_the_other_blocked_says_no_batch_is_ready(self):  # R1-01
+        text = batch("M0-05.1", [1]) + batch("M0-05.2", [2], deps=["M0-09"]) + task("M0-09")
+        code, out, _ = CliTest().run_cli(self.PARENT + text + task("M0-FU"), "--claimed", "M0-05.1", "ready")
+        self.assertEqual(out.splitlines()[-1], "burn-down batches: 1 of 2 running; no batch is ready (TO3)")
+
+    def test_no_batch_rows_leave_output_unchanged(self):
+        code, out, _ = CliTest().run_cli(task("M0-01"), "ready")
+        self.assertNotIn("burn-down batches", out)
+
+    def test_json_output_stays_a_plain_list_in_batch_order(self):
+        text = batch("M0-05.1", [90]) + batch("M0-05.2", [12])
+        code, out, _ = CliTest().run_cli(self.rows(text), "--json", "ready")
+        self.assertEqual([r["id"] for r in json.loads(out)][:2], ["M0-05.2", "M0-05.1"])
+
+    def test_a_non_batch_title_with_issue_numbers_is_not_reordered(self):
+        text = task("M0-05.1").replace('title = "t M0-05.1"', 'title = "other (#90)"') + batch("M0-05.2", [12])
+        code, out, _ = CliTest().run_cli(self.rows(text), "ready")
+        self.assertEqual(self.ids(out), ["M0-05.1", "M0-05.2"])
+
+    def run_cli_claimed(self, text, claimed, *more):
+        return CliTest().run_cli(self.rows(text), "--claimed", claimed, *more, "ready")
+
+
 class SchemaDocTest(unittest.TestCase):
     """ORCHESTRATION 4.2 lists the statuses the validator accepts, and says what parked means (M1-194)."""
 
@@ -650,6 +734,66 @@ class SchemaDocTest(unittest.TestCase):
 
     def test_the_docs_say_milestone_wide_dependencies_skip_parked_tasks_and_cite_the_decision(self):
         self.assertRegex(self.TEXT, r"(?is)milestone-wide[^\n]*skip[^\n]*parked[^\n]*7436163716")
+
+
+class RiskClassTest(unittest.TestCase):
+    """M2-70: the optional risk_class field (docs/TESTING.md section 3)."""
+
+    def test_each_class_validates(self):
+        self.assertEqual(graph(task("M0-01", risk="high", risk_class="A")).by_id["M0-01"].risk_class, "A")
+        for c in ("B", "C"):
+            self.assertEqual(graph(task("M0-01", risk_class=c)).by_id["M0-01"].risk_class, c)
+
+    def test_a_done_row_without_the_field_validates_with_none(self):
+        self.assertIsNone(graph(task("M0-01", status="done", risk_class=None)).by_id["M0-01"].risk_class)
+
+    def test_an_open_implementer_row_without_the_field_is_an_error_naming_the_row(self):
+        for status in ("todo", "parked"):
+            for risk in ("normal", "high"):
+                with self.subTest(status=status, risk=risk):
+                    e = errors_of(task("M0-01", status=status, risk=risk, risk_class=None))
+                    self.assertIn("M0-01", e)
+                    self.assertIn("risk_class is required on open implementer rows", e)
+
+    def test_done_dropped_and_non_implementer_rows_do_not_need_the_field(self):
+        for status in ("done", "dropped"):
+            graph(task("M0-01", status=status, risk_class=None))
+        for who in ("planner", "process", "retro"):
+            graph(task("M0-01", assignee=who))
+        graph(task("M0-O1", assignee="owner"))
+
+    def test_other_values_are_errors_naming_the_row(self):
+        for bad in ("a", "D", 1, ""):
+            with self.subTest(bad=bad):
+                e = errors_of(task("M0-01", risk_class=bad))
+                self.assertIn("M0-01", e)
+                self.assertIn("risk_class must be one of", e)
+
+    def test_the_field_on_a_non_implementer_row_is_an_error(self):
+        for who in ("planner", "process", "retro"):
+            with self.subTest(who=who):
+                e = errors_of(task("M0-01", assignee=who, risk_class="B"))
+                self.assertIn("M0-01", e)
+                self.assertIn("only on implementer rows", e)
+        self.assertIn("only on implementer rows", errors_of(task("M0-O1", assignee="owner", risk_class="B")))
+
+    def test_class_a_with_risk_normal_is_an_error(self):
+        e = errors_of(task("M0-01", risk_class="A"))
+        self.assertIn("M0-01", e)
+        self.assertIn("class A is exactly risk high", e)
+
+    def test_risk_high_with_class_b_or_c_is_an_error(self):
+        for c in ("B", "C"):
+            with self.subTest(c=c):
+                e = errors_of(task("M0-01", risk="high", risk_class=c))
+                self.assertIn("M0-01", e)
+                self.assertIn("class A is exactly risk high", e)
+
+    def test_json_rows_carry_risk_class_or_null(self):
+        text = task("M0-01", risk="high", risk_class="A") + task("M0-02", status="done", risk_class=None)
+        code, out, _ = CliTest().run_cli(text, "--json", "status")
+        self.assertEqual(code, 0)
+        self.assertEqual({r["id"]: r["risk_class"] for r in json.loads(out) if r["id"] != "M0-FU"}, {"M0-01": "A", "M0-02": None})
 
 
 class CliTest(unittest.TestCase):
@@ -1394,6 +1538,93 @@ class NextIdTest(unittest.TestCase):
         code, _, err = run(self, task("M0-01"), "ready", "M0-01")
         self.assertEqual(code, 1)
         self.assertIn("only next-id takes a task id", err)
+
+
+class ChainLengthTest(unittest.TestCase):
+    """M1-259: the length of the longest path of not-done tasks that transitively depend on a task."""
+
+    def chains(self, *parts):
+        return tasks.chain_lengths(graph(*parts))
+
+    def test_a_chain_of_three_dependants_counts_three(self):
+        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-02"]), task("M0-04", deps=["M0-03"]))
+        self.assertEqual(c, {"M0-01": 3, "M0-02": 2, "M0-03": 1, "M0-04": 0})
+
+    def test_a_diamond_counts_its_longest_path_not_its_task_count(self):
+        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-01"]),
+                        task("M0-04", deps=["M0-02", "M0-03"]))
+        self.assertEqual(c["M0-01"], 2)  # 01 -> 02 -> 04, not 3 dependants
+
+    def test_the_longer_branch_wins(self):
+        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-02"]), task("M0-04", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 2)
+
+    def test_done_and_dropped_tasks_are_not_counted(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="dropped", deps=["M0-01"]), task("M0-04", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 1)
+        c = self.chains(task("M0-01", status="done"), task("M0-02", status="done", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 0)
+
+    def test_a_not_done_task_behind_a_dropped_one_is_not_reached_through_it(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="dropped", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
+        self.assertEqual(c["M0-01"], 0)
+
+    def test_a_parked_dependant_counts_as_not_done(self):
+        c = self.chains(task("M0-01"), task("M0-02", status="parked", deps=["M0-01"]))
+        self.assertEqual(c["M0-01"], 1)
+
+    def test_no_dependants_is_zero(self):
+        self.assertEqual(self.chains(task("M0-01"), task("M0-02")), {"M0-01": 0, "M0-02": 0})
+
+    def test_a_milestone_dependency_counts_as_depending_on_each_task_of_it(self):
+        c = self.chains(task("M0-01"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
+        self.assertEqual(c["M0-01"], 1)
+
+    def test_a_cycle_is_an_error_naming_its_ids(self):
+        g = graph(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-02"]))
+        g.by_id["M0-01"].depends_on.append("M0-03")  # parse refuses a cycle; this is a graph built some other way
+        with self.assertRaises(tasks.TaskFileError) as cm:
+            tasks.chain_lengths(g)
+        for tid in ("M0-01", "M0-02", "M0-03"):
+            self.assertIn(tid, str(cm.exception))
+
+
+class ReadyChainColumnTest(unittest.TestCase):
+    def ready(self, text, *args):
+        return CliTest().run_cli(text, *args, "ready")
+
+    TEXT = task("M0-01") + task("M0-02", deps=["M0-01"]) + task("M0-03", deps=["M0-02"])
+
+    def test_the_line_shows_chain_after_risk_and_keeps_the_id_first(self):
+        code, out, _ = self.ready(self.TEXT)
+        self.assertEqual(code, 0)
+        line = [ln for ln in out.splitlines() if ln.startswith("M0-01")][0]
+        self.assertRegex(line, r"^M0-01 +implementer +normal +chain=\d+ +t M0-01")
+        self.assertEqual(line.split()[0], "M0-01")
+
+    def test_the_burn_down_task_counts_as_the_last_link(self):
+        _, out, _ = self.ready(self.TEXT)  # M0-FU depends on every other M0 task: 01 -> 02 -> 03 -> FU
+        self.assertRegex(out.splitlines()[0], r"M0-01 +implementer +normal +chain=3 ")
+
+    def test_json_gets_a_chain_key(self):
+        _, out, _ = self.ready(self.TEXT, "--json")
+        self.assertEqual({r["id"]: r["chain"] for r in json.loads(out)}, {"M0-01": 3})
+
+    def test_the_ready_order_is_unchanged(self):
+        text = task("M0-01") + task("M0-02") + task("M0-03", deps=["M0-02"])
+        _, out, _ = self.ready(text)
+        self.assertEqual([ln.split()[0] for ln in out.splitlines() if ln.startswith("M0-0")], ["M0-01", "M0-02"])
+
+    def test_status_lines_have_no_chain(self):
+        _, out, _ = CliTest().run_cli(self.TEXT, "status")
+        self.assertNotIn("chain=", out)
+
+    def test_a_cycle_is_an_error_not_a_hang(self):
+        text = task("M0-01", deps=["M0-02"]) + task("M0-02", deps=["M0-01"])
+        code, out, err = self.ready(text)  # tasks.py refuses the file while parsing, naming the ids
+        self.assertNotEqual(code, 0)
+        self.assertIn("M0-01", err)
+        self.assertIn("M0-02", err)
 
 
 if __name__ == "__main__":

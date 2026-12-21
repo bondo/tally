@@ -10,16 +10,19 @@ import * as h from "./harness";
 // M1-95, split from M1-11 (PLAN 3.1 Delete household; #199, #205): the owner's soft delete, which
 // must clear the name and (M2-16, Q1 A) leave createdBy null; no rule deletes a household doc,
 // live or a tombstone; under a tombstone the owner's cleanup (get, list and delete of the members,
-// the removed markers and the household's invites, one rule each) and a member's delete of their
-// own member doc (P6), and no other write.
+// the removed markers and the household's invites, one rule each), a member's delete of their
+// own member doc (P6) and a creator's list and delete of their own invites (#281, M1-35.2), and no
+// other write.
 // Leave and Remove member are M1-11's (leave.test.ts), but for its marker write under a tombstone;
 // the transfer, the join, a member's invite create and the own display name under a tombstone are
 // denied in their own files. Each test seeds its world with rules off; every allow test goes
 // through h.verifiedOnly.
 // No test can isolate these: `deleted == true` on the cleanup paths of the invite get and delete
-// (a live household's invite is anyone's to get and its owner's to revoke), and LIVE on the
-// owner's revoke (the cleanup allows the same delete). On the member reads and the invite list it
-// is isolated only in a world the app never makes (the last describe). Nor on the markers' get,
+// (a live household's invite is anyone's to get and its owner's to revoke), LIVE on the owner's
+// revoke (the cleanup allows the same delete), and since #281 LIVE on the creator's revoke and on
+// a member's invite list (the creator's leftover path allows the same under a tombstone). On the
+// member reads and the invite list, `deleted == true` of the cleanup is isolated only in a world
+// the app never makes (the last describe). Nor on the markers' get,
 // list and delete: the owner of a live household gets, lists and deletes them too (M1-11).
 // trace: M1-95 HH-06.5
 type Fields = Record<string, unknown>;
@@ -258,7 +261,68 @@ describe("P6: a member deletes their own member doc under the tombstone", () => 
     });
 });
 
-// PLAN 3.1: under a tombstone nothing is written but the cleanup deletes and P6; the cleanup only
+// #281: the invites a member created keep their uid and the household's name (P2) after the soft
+// delete clears the household's own. Under the tombstone their creator lists (householdId and
+// createdBy == uid) and deletes them, as P6 deletes their member doc; the self-heal does both before
+// it clears householdId. Neither needs the member doc, so a start after a crash between the two, or
+// after the owner's cleanup deleted it, finishes. The get stays the owner's (invites.test.ts).
+describe("#281: a member lists and deletes the invites they created under the tombstone", () => {
+    const invitesBy = (hid: string, uid: string) => (db: h.Db) =>
+        db
+            .collection("invites")
+            .where("householdId", "==", hid)
+            .where("createdBy", "==", uid)
+            .get();
+
+    test.each<[string, boolean]>([
+        ["", false],
+        [", her member doc already gone", true],
+    ])("verified only: erin lists hers%s", async (_what, gone) => {
+        if (gone) await seed({ [member(TOMB, ERIN)]: null });
+        await h.verifiedOnly(erin, invitesBy(TOMB, ERIN));
+        const got = await invitesBy(TOMB, ERIN)(erin.verified);
+        expect(got.docs.map((d) => d.id)).toEqual([code(TOMB, "e")]);
+    });
+
+    test.each<[string, boolean, string[]]>([
+        ["her open invite, alone", false, [invite(code(TOMB, "e"))]],
+        ["her open invite, her member doc already gone", true, [invite(code(TOMB, "e"))]],
+        [
+            "the self-heal's batch: her invite, then her member doc (P6)",
+            false,
+            [invite(code(TOMB, "e")), member(TOMB, ERIN)],
+        ],
+    ])("verified only: erin deletes %s", async (_what, gone, paths) => {
+        if (gone) await seed({ [member(TOMB, ERIN)]: null });
+        await h.verifiedOnly(erin, (db) => deleteAll(db, paths));
+    });
+
+    // Only her own: not another member's (dan's expired one; the owner's cleanup deletes it), and
+    // nobody else hers; the list path needs deleted == true (a removed member's own invites of a
+    // live household: invites.test.ts).
+    test.each<[string, () => h.Db, Request]>([
+        ["a plain member lists another member's", () => erin.verified, invitesBy(TOMB, DAN)],
+        [
+            "a plain member deletes another member's",
+            () => erin.verified,
+            remove(invite(code(TOMB, "d"))),
+        ],
+        ["a non-member lists a member's", () => frank.verified, invitesBy(TOMB, ERIN)],
+        ["a plain member, signed out, lists hers", () => erin.anonymous, invitesBy(TOMB, ERIN)],
+    ])("denied: %s", async (_what, db, request) => {
+        await assertFails(request(db()));
+    });
+
+    // The accepted residual (PLAN 3.1 Query invites, as P6's delete of no doc): the list needs no
+    // M(uid), so a non-member's query of his own invites of the tombstone gets none, where one of a
+    // live household is denied (invites.test.ts), which tells him the household was deleted.
+    test("verified only: a non-member lists his own of the tombstone and gets none", async () => {
+        await h.verifiedOnly(frank, invitesBy(TOMB, FRANK));
+        expect((await invitesBy(TOMB, FRANK)(frank.verified)).empty).toBe(true);
+    });
+});
+
+// PLAN 3.1: under a tombstone nothing is written but the cleanup deletes, P6 and #281; the cleanup only
 // reads, lists and deletes. LIVE and the missing count (M2-15.1) deny the invite, which names the
 // tombstone's name, and LIVE alone denies Remove member's marker of erin, whose member doc the
 // cleanup deletes in the same batch (M1-11).

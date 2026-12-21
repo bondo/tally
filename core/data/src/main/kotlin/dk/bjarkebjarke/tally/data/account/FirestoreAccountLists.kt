@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.data.account
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
@@ -12,12 +11,15 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.list.ListDeletePass
 import dk.bjarkebjarke.tally.data.list.PassStep
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import kotlinx.coroutines.tasks.await
 
 /**
- * The list calls of AUTH-04 (PLAN 3.1 Account deletion; M2-40) on the session's instance, not called yet (M2-24 adds
- * them to DeleteAccount and AccountDeletion). Each is for the signed-in [uid] only, lists from the server first
+ * The list calls of AUTH-04 (PLAN 3.1 Account deletion; M2-40) on the session's instance, which DeleteAccount makes
+ * through FirebaseAccountDeletion (M2-24). Each is for the signed-in [uid] only, lists from the server first
  * (offline that fails at once), then waits till the server holds this phone's queued writes, so a run again after a
  * process that ended anywhere finds only what is left (P7). Each answers whether nothing is left for this caller to
  * do, goes through every list even after one fails, and throws nothing but `CancellationException`; a write sent as
@@ -30,9 +32,6 @@ class FirestoreAccountLists internal constructor(
     private val beforePage: suspend (listId: String, itemIds: List<String>) -> Unit,
     private val afterStep: suspend (PassStep) -> Unit,
 ) {
-    /** The app's calls: on the default Firebase app's Auth. */
-    constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance(), { _, _ -> }, {})
-
     /**
      * The own-uid anonymise (M2.md L6, the anonymise rule of M2-12): on every list shared with [householdId] that
      * another person created, `createdBy` and `updatedBy` set to null where they are [uid] (one server query on each,
@@ -96,8 +95,7 @@ class FirestoreAccountLists internal constructor(
      * sign-out terminated the flag is a failed task (`started`), so the pass ends [ListDeletion.Left].
      */
     private suspend fun delete(list: DocumentReference): Boolean {
-        val flagged = mapOf(ListDeletePass.DELETING to true, "updatedAt" to FieldValue.serverTimestamp())
-        val flag = started { list.update(flagged) }
+        val flag = started { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
         return ListDeletePass(list, afterStep).run { flag.await() } == ListDeletion.Deleted
     }
@@ -160,8 +158,18 @@ class FirestoreAccountLists internal constructor(
             started {
                 list.firestore
                     .batch()
-                    .apply { page.forEach { (item, keys) -> update(item, keys.associateWith { null }) } }
-                    .commit()
+                    .apply {
+                        page.forEach { (item, keys) ->
+                            update(
+                                item,
+                                ItemPayloads
+                                    .anonymised(
+                                        CREATED_BY in keys,
+                                        UPDATED_BY in keys,
+                                    ).toFirestore(),
+                            )
+                        }
+                    }.commit()
             }.await()
         }
     }

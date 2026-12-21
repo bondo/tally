@@ -6,11 +6,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import dk.bjarkebjarke.tally.TallyApp
+import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
@@ -37,7 +40,7 @@ class CreateListNavigationTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val lists = FakeLists("sam")
-    private val model = CreateListViewModel(lists)
+    private val model = CreateListViewModel(lists, SavedStateHandle())
     private val items = FakeItems("sam")
     private val openModel =
         OpenListViewModel(
@@ -45,17 +48,31 @@ class CreateListNavigationTest {
             FakeLastOpenedStore(),
             FakeCurrentMembership().apply { user = CurrentUser("sam", null) },
             FakeHouseholdDetails(),
+            UpdateRechecks(),
         )
 
     private fun stored() = runBlocking { lists.overview().first() }
 
     private fun show() =
         compose.setContent {
-            TallyApp(
+            TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 onCreateList = model::open,
                 createList = { onCreated -> CreateListRoute(model, onCreated) },
-                openList = { id, onBack -> OpenListRoute(openModel, id, onBack) },
+                openList = {
+                    id,
+                    onBack,
+                    ->
+                    OpenListRoute(
+                        openModel,
+                        id,
+                        ItemSheetViewModel(items, SavedStateHandle()),
+                        onBack,
+                        {},
+                        { _, _ -> },
+                        { _, _ -> },
+                    )
+                },
             )
         }
 

@@ -4,7 +4,7 @@ full-diff review, kept implementer, minors fixed by default, the single escalati
 gates, merge agent, archive sweep, design rounds 3). DOC_RULES also pin CLAUDE.md, REVIEW.md, docs/FOLLOW-UPS.md,
 docs/PLAN.md, docs/ORCHESTRATION.md, docs/DECISIONS.md, docs/COLLABORATING.md, docs/BRANCH-PROTECTION.md, docs/reviews/README.md,
 docs/reviews/collaborator-workflow.md, docs/milestones/M1.md, docs/agent-tuning.md, config/licensee/google-sdk-terms.txt, agents/roles.yaml,
-agents/prompts/orchestrator-card.md and handoff/TEMPLATE.md).
+agents/prompts/orchestrator-card.md, docs/orchestrator-state.md and handoff/TEMPLATE.md).
 
 Usage: python3 -I scripts/prompt_rules.py [--prompts agents/prompts] [--root REPO_ROOT]
 Exit status: 0 ok, 1 a rule is missing (one line per problem on stdout), 2 bad usage.
@@ -97,14 +97,17 @@ STANDING = r"the orchestrator merges " + STANDING_TAIL  # ORCHESTRATION 7.5; the
 # Owner decision on #15, comment 7085221356 (no authorization in a merge agent's own session; it checks the decision comment itself) is retired
 # with the session (M1-193.1): these sentences are stale wording.
 OLD_MERGE_AGENT_AUTH = (r"owner authorizes it there", r"has no owner authorization in its own session", r"authorizing each new merge agent")
-CLASSES_TAIL = (r"as kind `owner-batch` once the owner's batch approval lists it, every other ready pr as kind "
+CLASSES_TAIL = (r"as kind `owner-batch` once the approver's `batch approval:` record \(the owner's own for the owner-retained list, §1\.1\) "
+                r"lists it, every other ready pr as kind "
                 r"`general` \(d3, #15 comment 7007421567\)")
 CLASSES = r"an owner-only pr is merged by the orchestrator " + CLASSES_TAIL
 CLASSES_PROMPT = r"an owner-only pr is merged " + CLASSES_TAIL
-BATCH = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in the orchestrator's session, "
+BATCH = (r"batch approval \(d1\): the approver \(the owner only for the owner-retained list, §1\.1\) posts one ordered list "
+         r"`batch approval: #n@sha, #m@sha` on #15 \(or in the orchestrator's session, "
          r"recorded on #15\); the orchestrator merges the listed prs in that order, one at a time \(update-branch only when "
          r"`merge_ready\.py` refuses, §7\.5 mg4\)")
-BATCH_PROMPT = (r"batch approval \(d1\): the owner posts one ordered list `batch approval: #n@sha, #m@sha` on #15 \(or in your session, "
+BATCH_PROMPT = (r"batch approval \(d1\): the approver \(the owner only for the owner-retained list, §1\.1\) posts one ordered list "
+                r"`batch approval: #n@sha, #m@sha` on #15 \(or in your session, "
                 r"recorded on #15\); you merge the listed prs in that order, one at a time \(update-branch only when "
                 r"`merge_ready\.py` refuses, §7\.5 mg4\)")
 SAME_PATCH = (r"a listed pr may be merged at a head that differs from its approved sha only by update-branch merge commits of `main` whose tree equals "
@@ -500,7 +503,8 @@ _MERGE_RETIRED_ORCH = tuple(re.escape(t) for t in (
     "and rotates no session for merging.",
     "The one standing authorization is 7005366747 (§7.5), under which the orchestrator merges; nothing is relayed.",
     "and the orchestrator merges against it like the owner's own, with no event check.",
-    "owner-only PRs wait for the owner's batch approval (below), the orchestrator merges every other one.",
+    "owner-only PRs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below), "
+    "the orchestrator merges every other one.",
     "it keeps itself and any session still running or with unpushed work",
     "* **Who merges what:** the orchestrator merges every READY PR that is not owner-only under the owner's standing authorization, one at a "
     "time, and an owner-only PR only as kind `owner-batch`.",
@@ -523,7 +527,7 @@ _MERGE_RETIRED_PLAN = tuple(re.escape(t) for t in (
     "| **Merge agent** | The orchestrator's | The orchestrator's own session, no separate session (owner decision 7412178313 item 1)",
 ))
 _MERGE_RETIRED_REVIEW = (re.escape("the orchestrator squash-merges it"),)
-_MERGE_RETIRED_FOLLOWUPS = (re.escape("(the orchestrator merges it; an owner-only PR waits for the owner's approval"),)
+_MERGE_RETIRED_FOLLOWUPS = (re.escape("(the orchestrator merges it; an owner-only PR waits for the approver's `batch approval:` record"),)
 _MERGE_RETIRED_ROLES = (r"approver: model: opus effort: high session: fresh, one per wake",)
 
 _DECISIONS_7368_ORCHESTRATOR = tuple(re.escape(t) for t in (
@@ -548,6 +552,67 @@ _DECISIONS_7368_APPROVER = tuple(re.escape(t) for t in (
     "the batch runs as Sonnet / medium only when every PR in it has `docs/tasks.toml` as its only owner-only path, otherwise as "
     "Opus / high (owner decision 7254118509 item 4)",
 ))
+# M1-40.3 (issue #565): an implementer hands off at about 30% and a fix round may go to a fresh implementer; the hook is the backstop for every session.
+# test_prompt_rules.FuProcessText403Tests lists the phrases.
+_FU403_CLAUDE = (
+    re.escape("implementers hand off at about 30% (`agents/roles.yaml` `context`), the orchestrator at 400k tokens or 80% of its "
+              "window (`docs/orchestration.md` §5)."),
+    re.escape("a hook is the backstop for every session: it reminds once at the step boundary"),
+    re.escape("one implementer holds the branch across review rounds; a fresh implementer takes a fix round from `handoff/<branch>.md` "
+              "when the running one is above 30% (`docs/orchestration.md` §7.2); a fresh reviewer session per round."),
+)
+_FU403_CLAUDE_STALE = (
+    re.escape("- one implementer session per pr, kept across its review rounds"),
+    re.escape("a hook reminds you once at the step boundary"),
+)
+
+_FU403_REVIEW = (
+    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+)
+_FU403_REVIEW_STALE = (
+    re.escape("the author (the same implementer session in every round)"),
+)
+
+_FU403_PLAN = (
+    re.escape("the author (one implementer holds the branch across rounds; a fix round goes to a fresh implementer from "
+              "`handoff/<branch>.md` when the running one is above 30% context, `docs/orchestration.md` §7.2)"),
+    re.escape("* **one implementer session holds a pr across its review rounds (a fresh implementer takes a fix round from "
+              "`handoff/<branch>.md` when the running one is above 30%, `docs/orchestration.md` §7.2); a fresh reviewer session per "
+              "round.**"),
+    re.escape("an implementer hands off at about 30% (`agents/roles.yaml` `context`, owner decision 7153510972 item 2); the "
+              "orchestrator at 400k tokens or 80% of its window (`docs/orchestration.md` §5, `docs/decisions.md` ho1)."),
+    re.escape("at the hook's **step boundary** (60% of a 1m window, 40% of a 200k one; hard stage 70% / 60%), the backstop for every "
+              "session,"),
+    re.escape("the orchestrator hands over by its own thresholds (above), not the implementer's, and it never commits"),
+    re.escape("fresh session per pr, across its review rounds until it hands off at about 30% (§9.3)"),
+)
+_FU403_PLAN_STALE = (
+    re.escape("the author (the same implementer session in every round)"),
+    re.escape("* **one implementer session per pr, kept across its review rounds; a fresh reviewer session per round.**"),
+    re.escape("the orchestrator follows the same rule, but it never commits"),
+    re.escape("fresh session per pr, kept across its review rounds"),
+)
+
+_FU403_IMPLEMENTER = (
+    re.escape("fresh session, one pr; it holds the branch across review rounds until it hands off at about 30% context, then a fix "
+              "round goes to a fresh implementer from your handoff file."),
+    re.escape("you stay on your pr through its review rounds while you are at or below 30% context; above it a fresh implementer takes "
+              "the fix round from your handoff file (`docs/orchestration.md` §7.2); reviewers are fresh each round."),
+)
+_FU403_IMPLEMENTER_STALE = (
+    re.escape("fresh session, one pr, kept across its review rounds."),
+    re.escape("you stay on your pr through every review round"),
+)
+
+_FU403_ROLES = (
+    re.escape("session: fresh, one per pr, kept across review rounds until it hands off at about 30% (a fix round then goes to a fresh "
+              "implementer from handoff/<branch>.md)"),
+)
+_FU403_ROLES_STALE = (
+    r"session: fresh, one per pr, kept across review rounds(?! until)",
+)
+
 _DECISIONS_7368_ROLES = tuple(re.escape(t) for t in (
     "use_when: - every PR in the approver's scope except one whose only owner-only path is docs/tasks.toml (owner decision "
     "7254118509 item 4); every batch with a PR whose owner-only paths go beyond docs/tasks.toml (owner decision 7368963250 item 2)",
@@ -608,7 +673,7 @@ _ALIGN_ORCH = tuple(re.escape(t) for t in (
     'the orchestrator sets the cap on non-m1 worker sessions itself, raising and lowering it from the daily pacing run (`scripts/agent_metrics.py '
     'pacing`: cap = ceil(((b - s)/h - o)/r), aiming at 100 % of the weekly budget at the next `resetsat`, clamped to 1..10 while weekly usage is '
     'below 90 %); there is no owner cap and no recompute at `resetsat` minus 24 h',
-    'the worker cap is set by the orchestrator from the daily pacing run (§7.1), not by the owner',
+    'the orchestrator sets it from the daily pacing run (§7.1, docs/decisions.md pc1), not the owner',
     'branches need not be up to date (docs/decisions.md mg4, owner decision 7541568913 item 4):** "require branches to be up to date before '
     'merging" stays off for good',
     '`scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason',
@@ -996,7 +1061,193 @@ _D5_STALE = (
 _D5_STALE_ORCHESTRATOR = _D5_STALE + (r"owner-only prs need the owner's batch approval",)
 
 
+# M1-257 (owner decision 7812833302 on #1012): the goal is to hit the weekly limit at the reset; a projection under 100 % means start more work, and
+# the 7-day warning is never a reason to hold work back (stage 1 drops extras only, never workers).
+_HIT_DEC = (
+    r"the goal is 100 % of the weekly allowance at `resetsat`; a projection below that means start more work \(up to the cap, and rerun the "
+    r"pacing run to raise the cap by its formula\), never restraint \(7812833302\)",
+    r"a `seven_day` warning alone does not, and is no reason to hold back work \(7812833302\)",
+)
+_HIT_ORCH = (
+    r"the goal is to use 100 % of the weekly allowance at `resetsat` \(owner decision 7812833302 on #1012\): ending under it is not a good "
+    r"outcome and a 7-day warning is no reason to hold work back",
+    r"at each check-in compare the projected spend at `resetsat` with the budget and start ready work when it projects under 100 %, "
+    r"rerunning the pacing run for the cap, never raising it by hand",
+    r"stage 1 never lowers the number of workers",
+)
+_HIT_PROMPT = (
+    r"the goal is to use 100 % of the weekly allowance at `resetsat`",
+    r"with no 5-hour warning and no pause, compare projected spend",
+    r"start ready work when it projects under 100 %",
+    r"stage 1 never lowers the number of workers",
+)
+_HIT_STALE = (r"stays the hard brake",)
+
+# M1-40.1 (#563, #564, #568; owner decision 7379631488 item 2 on #520): the approver approves every owner-only PR merge, the owner's own
+# `batch approval:` is only for the owner-retained list (ORCHESTRATION 1.1). Process texts that still make the owner the default approver, call the
+# rotation pointer PR an owner merge, keep a "not owner-approved until the owner approves" path, or say a hook-bypass major needs owner OK are rejected.
+_APPROVER_WORDING_ORCH = tuple(re.escape(t) for t in (
+    "merges an owner-only pr without the approver's recorded `batch approval:` (the owner's own for the owner-retained list, §1.1)",
+    "the pointer pr goes to the approver like any owner-only pr (§1.1, 7379631488 item 2)",
+    "owner-only prs wait for the approver's `batch approval:` record (the owner's own only for the owner-retained list, §1.1; below)",
+    "docs prs that stay working drafts (kind `working-draft-docs` of `merge_ready.py`)",
+    "until a later owner-only docs pr drops it; the approver approves that pr (7379631488 item 2)",
+    "once the approver's `batch approval:` record (the owner's own for the owner-retained list, §1.1) lists it",
+    "batch approval (d1): the approver (the owner only for the owner-retained list, §1.1) posts one ordered list",
+    "moved by an owner-only pr",
+    "owner-only prs need the approver's `batch approval:` record (the owner's own for the owner-retained list)",
+    "hook-bypass finding is deferred by §7.2.1 (no owner ok, 7325527346; a blocker never)",
+))
+_APPROVER_WORDING_STALE = (
+    r"owner-only prs wait for the owner's batch approval", r"without the owner's recorded approval", r"an \*{0,2}owner merge\b",
+    r"once the owner's batch approval lists it", r"moved by an owner-merged pr", r"owner-only prs need the owner's batch approval",
+    r"until the owner approves them in a later pr", r"batch approval \(d1\): the owner posts one ordered list", r"\(all open\)",
+    r"a major needs owner ok",
+)
+_APPROVER_WORDING_ORCHESTRATOR = tuple(re.escape(t) for t in (
+    "has the pointer pr (`state_issue`, `previous_state_issue` in `scripts/merge_ready.py`, an owner-only pr the approver approves like any other) "
+    "opened",
+    "docs prs that stay working drafts (kind `working-draft-docs`) are merged the same way and carry the status line "
+    "`working draft ...; not owner-approved (see issue #15)` until a later owner-only docs pr drops it (the approver approves that pr)",
+    "once the approver's `batch approval:` record (the owner's own for the owner-retained list, §1.1) lists it",
+    "batch approval (d1): the approver (the owner only for the owner-retained list, §1.1) posts one ordered list",
+))
+_APPROVER_WORDING_ORCHESTRATOR_STALE = (
+    r"an owner merge\)", r"owner approval can wait", r"once the owner's batch approval lists it", r"batch approval \(d1\): the owner posts one ordered list",
+)
+_APPROVER_WORDING_IMPLEMENTER = (
+    re.escape("its own small docs pr (owner-only; the approver approves it, 7379631488)"),
+)
+_APPROVER_WORDING_IMPLEMENTER_STALE = (r"for the owner's batch approval",)
+_APPROVER_WORDING_PLAN = tuple(re.escape(t) for t in (
+    "asks the owner for decisions and, for the owner-retained list only, for batch approvals of owner-only merges",
+    "and of owner-only prs once the approver's `batch approval:` record is on the state issue (the owner's own for the owner-retained list; "
+    "7007421567 d1, d3; 7379631488 item 2)",
+))
+_APPROVER_WORDING_PLAN_STALE = (r"asks the owner for decisions and for batch approvals", r"once the owner's approval is recorded on #15")
+_APPROVER_WORDING_FOLLOWUPS = tuple(re.escape(t) for t in (
+    "an owner-only pr waits for the approver's `batch approval:` record",
+    "when the approver approves an owner-only pr",
+))
+_APPROVER_WORDING_FOLLOWUPS_STALE = (r"waits for the owner's approval", r"when the owner approves an owner-only pr")
+_APPROVER_WORDING_CARD = (
+    re.escape("else, for the owner-retained list only, the owner's own batch approval"),
+)
+_APPROVER_WORDING_CARD_STALE = (r"else the owner's batch approval",)
+
+# M1-40.2 (issues #442, #561, #562, #566): the wording that replaced the 45-minute check-in names, the fixed cap of 10 and the short process-file
+# lists. test_prompt_rules.FuProcessText402Tests lists the phrases.
+_FU402_ORCH = (
+    re.escape("* **concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly usage is below 90 "
+              "%; docs/decisions.md pc1), not a fixed 10: it paces spend to the weekly limit, besides serving pipeline flow."),
+    re.escape("reviewers, approvers and the orchestrator hold no slot (pc3)."),
+    re.escape("when `usage:` is not `paused until …`, the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead of §7.7.4. "
+              "while paused, §7.7.4 does nothing if the newest `paused` comment already has a `resumed` after it"),
+    re.escape("the daily pacing run is recreated by a successor at handover (§5.2 step 3)."),
+    re.escape("* **concurrency:** the worker cap is a spend control: the orchestrator sets it from the daily pacing run (§7.1, "
+              "docs/decisions.md pc1), not the owner; below the cap, flow and file overlap limit the work (§7.1)."),
+    re.escape("the worker cap already paces spend to the weekly limit (§7.1), so beyond it throttle only near a rate limit."),
+    re.escape("a stage lifts, and the limit returns to the §7.1 pacing cap, at the first check-in where its trigger no longer applies"),
+    re.escape("**post-reset wake (owner decision 7402172642).** whenever usage is near a limit (a `seven_day` or 5-hour "
+              "`allowed_warning`) or a limit is reached, keep exactly one `send_later` into your own session at `resetsat` + 5 minutes "
+              "(60 minutes from now if `resetsat` is missing or already past), with the message of §7.7.2 step 1, and record its id in "
+              "the body's `triggers`"),
+    re.escape("it is the same trigger as the §7.7.2 step 1 resume reminder: one trigger, never two."),
+    re.escape("a successor recreates it at handover (§5.2 step 3)."),
+    re.escape("if the post-reset wake of §7.7.1 already exists for this `resetsat`, it is this reminder: make no second."),
+    re.escape("recreate the reminders listed in the handover comment, bound to yourself (the post-reset wake of §7.7.1 included while "
+              "usage is near a limit)"),
+    re.escape("tasks that touch a process file, any path in `protected` of `scripts/hooks/pretooluse_guard.py` (the whole list: "),
+)
+_FU402_ORCH_STALE = (
+    re.escape("(an early resume, §7.7.2 step 6, already ran and the reminder fired late): end the turn. §7.7.4 resumes only while"),
+    re.escape("and fix rounds start without a free slot"),
+    re.escape("approvers, merges and the orchestrator hold no slot"),
+    re.escape("for pipeline flow, not cost (owner decision of 2026-11-18, #15): up to 10 worker and reviewer sessions at once, more "
+              "when independent work exists"),
+    re.escape("a pipeline-flow rule (§7.1), never a cost control"),
+    re.escape("concurrency is limited for flow, not cost (§7.1), so throttle only near a rate limit."),
+    re.escape("and the limit returns to the §7.1 default"),
+    re.escape("`scripts/guards.sh`, `scripts/hooks/`) need the tooling environment"),
+)
+
+_FU402_CARD = (
+    re.escape("(the §7.7.2 reminder when paused, an ordinary wake when not;"),
+    re.escape("on a near-limit or limit-reached reading keep exactly one `send_later` into your own session at `resetsat` + 5 minutes, "
+              "recorded in `triggers` and recreated at handover"),
+    re.escape("worker sessions are limited by the pacing cap (§7.1, `docs/decisions.md` pc1 to pc4; reviewers and approvers "
+              "hold no slot); throttle only near a limit (§7.7.6)."),
+    re.escape("a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, listed in §7.1) "
+              "gets the tooling environment"),
+)
+_FU402_CARD_STALE = (
+    re.escape("reviewers, approvers and merges hold no slot"),
+    re.escape("up to 10 sessions at once, more when independent work exists; throttle only near a limit (§7.7.6)"),
+    re.escape("`scripts/guards.sh` or `scripts/hooks/` gets the tooling environment"),
+)
+
+_FU402_ORCHESTRATOR = (
+    re.escape("when `usage:` is not `paused until …` the reminder is the §7.7.1 post-reset wake: run the normal wake steps instead. "
+              "while paused it does nothing if the newest `paused` comment already has a `resumed` after it"),
+    re.escape("on a near-limit or limit-reached reading keep exactly one `send_later` into your own session for the reset time plus 5 minutes, "
+              "recorded in `triggers` (while paused it is the single resume reminder; owner decision 7402172642, §7.7.1); a successor "
+              "recreates it at handover."),
+    re.escape("the worker cap is the pacing cap of §7.1 (`docs/decisions.md` pc1, pc3, pc4), recomputed by the daily pacing run, not a "
+              "fixed 10; reviewers and approvers hold no slot."),
+    re.escape("a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard.py` (the process files, listed in §7.1) "
+              "gets the tooling environment"),
+)
+_FU402_ORCHESTRATOR_STALE = (
+    re.escape("a successor recreates it at handover. §7.7.4 resumes only while"),
+    re.escape("reviewers, approvers and merges hold no slot"),
+    re.escape("up to 10 worker and reviewer sessions at once, more when independent work exists"),
+    re.escape("`scripts/guards.sh`, `scripts/hooks/`) gets the tooling environment"),
+)
+
+_FU402_CLAUDE = (
+    re.escape("process files are read-only for you: every path in `protected` of `scripts/hooks/pretooluse_guard.py` (the whole list: "),
+)
+_FU402_CLAUDE_STALE = (
+    re.escape("`scripts/guards.sh`, `scripts/hooks/`. only sessions started with `tally_task=tooling`"),
+)
+
+_FU402_PLAN = (
+    re.escape("every path in `protected` of `scripts/hooks/pretooluse_guard.py` (listed in `docs/orchestration.md` §7.1)"),
+)
+_FU402_PLAN_STALE = (
+    re.escape("`.githooks/`, `scripts/guards.sh`, `scripts/hooks/` and `.github/`, unless the session"),
+)
+
+_FU402_REVIEWS_README = (
+    re.escape("every orchestrator wake (the check-in, §1.1 cadence: 3 h idle, 45 min in flight)"),
+    re.escape("protected files (every path in `protected` of `scripts/hooks/pretooluse_guard.py`, listed in `docs/orchestration.md` "
+              "§7.1) change only in the **tooling** environment."),
+)
+_FU402_REVIEWS_README_STALE = (
+    re.escape("protected files (`agents/`, `review.md`, `.github/`, `claude.md`) change only"),
+    re.escape("every orchestrator wake (45 min)"),
+)
+
+_FU402_STATE = (
+    re.escape("re-schedule the check-in on every wake (§1.1 cadence: 3 h idle, 45 min in flight)."),
+    re.escape("\"purpose\": \"check-in (§1.1 cadence)\""),
+)
+_FU402_STATE_STALE = (
+    re.escape("re-schedule the 45-minute check-in on every wake (§1.1)"),
+    re.escape("\"purpose\": \"45-minute check-in\""),
+)
+
+
 RULES = (
+    Rule("fu-40-2-orchestrator", ("orchestrator",), _FU402_ORCHESTRATOR,
+         "the orchestrator prompt: the pacing cap, the post-reset wake and the environment pick (#561, #562, #566; M1-40.2)",
+         forbidden=_FU402_ORCHESTRATOR_STALE),
+    Rule("approver-wording-orchestrator", ("orchestrator",), _APPROVER_WORDING_ORCHESTRATOR,
+         "the orchestrator prompt: the pointer PR and a product-doc working draft go to the approver, a batch approval is the approver's record "
+         "(#563, #564; owner decision 7379631488 item 2 on #520; M1-40.1)", forbidden=_APPROVER_WORDING_ORCHESTRATOR_STALE),
+    Rule("approver-wording-implementer", ("implementer",), _APPROVER_WORDING_IMPLEMENTER,
+         "the implementer prompt: a product-doc docs PR is owner-only and the approver approves it (#564; 7379631488 item 2; M1-40.1)",
+         forbidden=_APPROVER_WORDING_IMPLEMENTER_STALE),
     Rule("decisions-7379-d5-orchestrator", ("orchestrator",), _D5_ORCHESTRATOR,
          "the orchestrator prompt: a collaborator never approves a design, the approver approves the merge, the review-sheet answers stay with the "
          "owner and an owner-only PR needs the approver's record (#520 comment 7379631488; #545 comment 7402060404; M1-189)",
@@ -1279,7 +1530,7 @@ RULES = (
         "lock-takeover", ("orchestrator",),
         (
             r"lock check, first thing on every wake \(§5\.3\)", r"post `lock-lost`", r"the lowest id after the latest `handover`",
-            r"`delete_trigger` the triggers you created", r"post `takeover` with the evidence", r"older than 90 minutes",
+            r"`delete_trigger` the triggers you created", r"post `takeover: <your session id>` first, then the evidence", r"older than 90 minutes",
             r"and `get_session` shows it is not working", r"is stalled, not dead", r"and if nothing follows, ask the owner",
         ),
         "lock check on every wake, lock-lost when another claim wins, takeover only when the holder is presumed dead (§5.3)",
@@ -1302,6 +1553,22 @@ RULES = (
         "UI and docs tasks run verify.sh --fast instead of the full run, for good, and record their local run times (CI's unit job gates); security-rules, "
         "sync-merge, release, core/domain, data and tooling keep the full run (owner decisions 7506807547 and 7541673061, docs/DECISIONS.md MT3)",
         forbidden=(r"a trial measured on minutes from spawn to first push",),
+    ),
+    Rule(
+        "test-strategy-planner", ("planner",),
+        (r"rows carry `risk_class` and name the acceptance line ids they cover \(`docs/testing\.md` sections 3 and 5\)",),
+        "the planner sets risk_class on each row and names the acceptance line ids it covers (owner decision 7576740539, docs/TESTING.md 3 and 5)",
+    ),
+    Rule(
+        "test-strategy-implementer", ("implementer",),
+        (r"tests follow the row's risk class \(`docs/testing\.md` sections 3 and 4\) and carry trace tags \(section 5\)",),
+        "the implementer's tests follow the row's risk class and carry trace tags (owner decision 7576740539, docs/TESTING.md 3 to 5)",
+    ),
+    Rule(
+        "test-strategy-reviewer", ("reviewer",),
+        (r"check the row's risk class, the technique for the finding area and the trace tags as `review\.md` item 16 says "
+         r"\(`docs/testing\.md` sections 3 to 5\)",),
+        "the reviewer checks the risk class, the technique and the trace tags (REVIEW.md item 16, owner decision 7576740539)",
     ),
     Rule(
         "impl-done-on-tasks-ref", ("implementer",),
@@ -1347,6 +1614,7 @@ RULES = (
             r"labels and the state issue's follow-up count stay",
             r"if everything above nit was deferred and no commit followed the reviewed range, "
             r"post `accepted: all findings above nit deferred \(#a, #b\)` \(verdict `ready_deferred`\)",
+            r"post it on the pr \(copy it to the state issue when wanted\): `round_rows\.py` reads the pr's comments only\.",
         ),
         "the orchestrator decides deferral by FOLLOW-UPS 2 and 4: small minors (30 lines) are fixed, never blockers, "
         "majors or protected areas decided with no owner OK (7325527346), no limit per milestone (7325454068)",
@@ -1395,8 +1663,8 @@ RULES = (
         "orch-env-pick", ("orchestrator",),
         (
             r"environment pick \(§7\.1, retro r8\)", r"before every `create_session`",
-            r"a task that touches a process file \(`CLAUDE\.md`, `REVIEW\.md`, `agents/`, `\.claude/`, `\.github/`, `\.githooks/`, "
-            r"`scripts/guards\.sh`, `scripts/hooks/`\) gets the tooling environment \(`TALLY_TASK=tooling`\)",
+            r"a task that touches a path in `protected` of `scripts/hooks/pretooluse_guard\.py` \(the process files, listed in §7\.1\) gets the "
+            r"tooling environment \(`TALLY_TASK=tooling`\)",
             r"every other task gets the normal one", r"the task's `notes` names it", r"a wrong pick blocks the worker",
         ),
         "the environment is picked before create_session: process files need the tooling one, everything else the normal one (§7.1)",
@@ -1582,7 +1850,7 @@ RULES = (
     Rule(
         "impl-kept-across-rounds", ("implementer",),
         (
-            r"you stay on your pr through every review round", r"end every turn with all work committed and pushed",
+            r"you stay on your pr through its review rounds while you are at or below 30% context", r"end every turn with all work committed and pushed",
             r"handoff file current", r"git ls-remote", r"scripts/install-hooks\.sh` again",
             r"anything not on the remote as lost", r"starts a fresh implementer from your handoff file",
         ),
@@ -1689,18 +1957,23 @@ RULES = (
         forbidden=(r"never read child transcripts",),
     ),
     Rule(
+        "hit-limit", ("orchestrator",), _HIT_PROMPT,
+        "the orchestrator aims at 100 % of the weekly allowance at the reset; stage 1 never lowers the workers (M1-257, 7812833302)",
+    ),
+    Rule(
         "orch-throttle", ("orchestrator",),
         (
             r"concurrency and throttle \(§7\.1, §7\.7\.6\)", r"a review starts as soon as its pr is ready, without waiting for a slot",
-            r"pipeline flow, not cost: up to 10 worker and reviewer sessions at once", r"file overlap, owner-merge queue depth and account rate limits",
+            r"the worker cap is the pacing cap of §7\.1 \(`docs/decisions\.md` pc1, pc3, pc4\), recomputed by the daily pacing run, not a fixed 10",
+            r"file overlap, owner-merge queue depth and account rate limits",
             r"a 7-day warning holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15",
             r"\(1\) no optional extras \(recurring reviews r3 and r4,", r"the stages are cumulative",
             r"\(2\) halve the concurrency limit, once per check-in while stage 2 applies, at most twice", r"\(3\) pause new work and finish the open prs",
-            r"a stage lifts, and the limit returns to the §7\.1 default, at the first check-in where its trigger no longer applies",
+            r"a stage lifts, and the limit returns to the §7\.1 pacing cap, at the first check-in where its trigger no longer applies",
             r"never throttled: review rounds, verification of blockers and majors, the second reviewer on security-rules, "
             r"sync-merge and release prs, delta reviews and the r2 usage read",
         ),
-        "concurrency is for pipeline flow (default 10, reviews without a slot); throttle only near a rate limit or in overage (2026-11-18)",
+        "the worker cap is the pacing cap, reviews start without a slot; throttle only near a rate limit or in overage (2026-11-18; M1-40.2)",
         forbidden=(r"cap of [35] workers|at most 5 worker sessions|worker cap 3, then 2|recurring reviews r2|one stage per check-in|§7\.7\.5 forecast says",),
     ),
     Rule(
@@ -1725,14 +1998,14 @@ RULES = (
             r"who merges what \(§7\.5\): you merge every ready pr except the owner-only ones, one at a time",
             OWNER_ONLY,
             r"a pr in the security-rules, sync-merge or release area is marked ready only after the independent second-reviewer pass is clean",
-            r"docs prs whose owner approval can wait are merged the same way and carry the status line "
-            r"`working draft \.\.\.; not owner-approved \(see issue #15\)`",
+            r"docs prs that stay working drafts \(kind `working-draft-docs`\) are merged the same way and carry the status line "
+            r"`working draft \.\.\.; not owner-approved \(see issue #15\)` until a later owner-only docs pr drops it \(the approver approves that pr\)",
             r"the owner-only exception above means not under the standing authorization",
             r"you merge " + STANDING_TAIL, CLASSES_PROMPT, OWNER_HANDS, BATCH_PROMPT, APPROVAL_FORM, SAME_PATCH,
             r"merge order \(#15 comment 7005414860\): merge " + ORDER_TAIL,
             r"you update a pr's branch yourself with `scripts/update-branch\.sh <n> <expected head sha>` \(owner decision, #15 comment 7008033864\)",
         ),
-        "the orchestrator merges general PRs under the standing authorization and owner-only PRs from the owner's batch approval (D1-D3 of #229)",
+        "the orchestrator merges general PRs under the standing authorization and owner-only PRs from the approver's batch approval (D1-D3 of #229)",
         forbidden=_STALE_MERGE_AGENT,
     ),
     Rule(
@@ -1992,11 +2265,50 @@ RULES = (
                    r"this pr's scaling", r"pending owner confirmation", r"pr #408's scaling", r"30% of a 200k",
                    r"i\.e\. the orchestrator's first check-in of the utc day"),
     ),
+    Rule("fu-40-3-implementer", ("implementer",), _FU403_IMPLEMENTER,
+         "the implementer prompt: it hands off at about 30% and a fix round may go to a fresh implementer (#565; M1-40.3)",
+         forbidden=_FU403_IMPLEMENTER_STALE),
 )
 
 
 ORCH = "docs/ORCHESTRATION.md"
 DOC_RULES = (
+    DocRule("fu-40-2-orch", "docs/ORCHESTRATION.md", _FU402_ORCH,
+            "ORCHESTRATION 5.2, 7.1, 7.7.1, 7.7.2, 7.7.5 and 7.7.6: the worker cap is the pacing cap, the post-reset wake, the environment pick names the "
+            "guard's PROTECTED list (#561, #562, #566; M1-40.2)",
+            forbidden=_FU402_ORCH_STALE),
+    DocRule("fu-40-2-card", "agents/prompts/orchestrator-card.md", _FU402_CARD,
+            "orchestrator card: the pacing cap, the post-reset wake and the environment pick (#561, #562, #566; M1-40.2)",
+            forbidden=_FU402_CARD_STALE),
+    DocRule("fu-40-2-claude", "CLAUDE.md", _FU402_CLAUDE,
+            "CLAUDE.md: the process-file list is the guard's PROTECTED list (#566; M1-40.2)",
+            forbidden=_FU402_CLAUDE_STALE),
+    DocRule("fu-40-2-plan", "docs/PLAN.md", _FU402_PLAN,
+            "PLAN 6 item 3: the process-file list is the guard's PROTECTED list (#566; M1-40.2)",
+            forbidden=_FU402_PLAN_STALE),
+    DocRule("fu-40-2-reviews-readme", "docs/reviews/README.md", _FU402_REVIEWS_README,
+            "reviews README: the check-in is named by its 1.1 cadence and protected files are the guard's PROTECTED list (#442, #566; M1-40.2)",
+            forbidden=_FU402_REVIEWS_README_STALE),
+    DocRule("fu-40-2-state", "docs/orchestrator-state.md", _FU402_STATE,
+            "orchestrator-state.md: the check-in is named by its 1.1 cadence (#442; M1-40.2)",
+            forbidden=_FU402_STATE_STALE),
+    DocRule("approver-wording-orch", ORCH, _APPROVER_WORDING_ORCH,
+            "ORCHESTRATION 1, 5.4, 7.5, 7.8 and 9 F18: the approver's record approves an owner-only PR, the pointer PR included; a hook-bypass major "
+            "needs no owner OK (#563, #564, #568; 7379631488 item 2; 7325527346; M1-40.1)", forbidden=_APPROVER_WORDING_STALE),
+    DocRule("approver-wording-plan", "docs/PLAN.md", _APPROVER_WORDING_PLAN,
+            "PLAN 9.1: the orchestrator and merge agent rows name the approver's record (#563; 7379631488 item 2; M1-40.1)",
+            forbidden=_APPROVER_WORDING_PLAN_STALE),
+    DocRule("approver-wording-followups", "docs/FOLLOW-UPS.md", _APPROVER_WORDING_FOLLOWUPS,
+            "FOLLOW-UPS 2: an owner-only PR waits for the approver's record (#563; 7379631488 item 2; M1-40.1)",
+            forbidden=_APPROVER_WORDING_FOLLOWUPS_STALE),
+    DocRule("approver-wording-card", "agents/prompts/orchestrator-card.md", _APPROVER_WORDING_CARD,
+            "orchestrator card: the owner's own batch approval is for the retained list only (#563; 7379631488 item 2; M1-40.1)",
+            forbidden=_APPROVER_WORDING_CARD_STALE),
+    DocRule("hit-limit-dec", "docs/DECISIONS.md", _HIT_DEC,
+            "DECISIONS PC1, PC2, PC5: the goal is 100 % of the weekly allowance at the reset; a 7-day warning is no reason to hold back (M1-257)",
+            forbidden=_HIT_STALE),
+    DocRule("hit-limit-orch", ORCH, _HIT_ORCH,
+            "ORCHESTRATION 7.7: hit the weekly limit at the reset; stage 1 never lowers the workers (M1-257, 7812833302)"),
     DocRule("decisions-7379-d5-orch", ORCH, _D5_ORCH,
             "ORCHESTRATION 1 (role table), 1.1 and 8.5: a collaborator never approves a design; the approver approves the merge of a design PR "
             "(#520 comment 7379631488; M1-189)", forbidden=_D5_STALE),
@@ -2119,6 +2431,28 @@ DOC_RULES = (
         forbidden_sentences=resolve_permissions,
     ),
     DocRule(
+        "test-strategy-review", "REVIEW.md",
+        (
+            r"16\. \*\*test strategy \(owner decision 7576740539, `docs/testing\.md` sections 3 to 5\)\*\*",
+            r"the row's risk class follows `docs/testing\.md` section 3 \(a wrong class is a `minor` finding; "
+            r"a class a row without a test at a required level is a `major` finding\)",
+            r"security-rules: decision table and elementary comparison, an allow and a deny per changed rule, with item 13",
+            r"sync-merge: state transitions and the property or simulation tests", r"release: the system level of `release-smoke`",
+            r"general ui: partitions and boundary values on inputs, goldens on the pairwise set once m2-75 is in",
+            r"process: item 10's negative cases",
+            r"every new or changed test that asserts an acceptance line carries a trace tag naming a real line and its row, "
+            r"and a tag on a test that does not assert its line is a `minor` finding",
+            r"the findings json does not change",
+        ),
+        "REVIEW.md item 16: the row's risk class, the technique per finding area and the trace tags are checked "
+        "(owner decision 7576740539, docs/TESTING.md 3 to 5)",
+    ),
+    DocRule(
+        "test-strategy-claude", "CLAUDE.md",
+        (r"tests name their acceptance lines in trace tags and follow the row's risk class \(`docs/testing\.md`\)",),
+        "CLAUDE.md How to work: tests carry trace tags and follow the row's risk class (owner decision 7576740539, docs/TESTING.md)",
+    ),
+    DocRule(
         "claude-reading", "CLAUDE.md",
         (r"read what you need to understand the change", r"read whole files you edit", r"`explorer` subagent"),
         "CLAUDE.md: read what you need and whole files you edit; no narrow-search rule (rev 46 rows 7, 8)",
@@ -2127,7 +2461,8 @@ DOC_RULES = (
     DocRule(
         "claude-handoff-and-implementer", "CLAUDE.md",
         (
-            r"60% of a 1m window, 40% of a 200k one", r"70% / 60%", r"one implementer session per pr, kept across its review rounds",
+            r"60% of a 1m window, 40% of a 200k one", r"70% / 60%",
+            r"one implementer holds the branch across review rounds", r"a fresh implementer takes a fix round from",
             r"fresh reviewer session per round", r"committed and pushed", r"git ls-remote",
         ),
         "CLAUDE.md: hook thresholds, one implementer per PR kept across rounds, push every turn (rev 46 rows 1, 2)",
@@ -2168,7 +2503,7 @@ DOC_RULES = (
     DocRule(
         "review-minors-and-cap", "REVIEW.md",
         (
-            r"the same implementer session in every round", r"pushes every turn", r"about 30 changed lines or fewer",
+            r"one implementer holds the branch across rounds", r"pushes every turn", r"about 30 changed lines or fewer",
             r"maximum 4 rounds per batch", r"the orchestrator squash-merges it",
         ),
         "REVIEW.md: the implementer is kept across rounds, minors with a small fix are fixed, the 4-round cap stays per batch, the orchestrator merges",
@@ -2214,7 +2549,7 @@ DOC_RULES = (
     DocRule(
         "plan-review-loop", "docs/PLAN.md",
         (
-            r"the same implementer session in every round", r"about 30 changed lines or fewer", r"the whole pr diff",
+            r"one implementer holds the branch across rounds", r"about 30 changed lines or fewer", r"the whole pr diff",
             r"how the fixes interact with the old code", r"one escalation reviewer per pr decides fix, split or owner",
             r"only nits or deferred findings remain", r"deferred findings do not count",
             r"2\. a \*\*fresh claude session\*\* \(no shared context\) reviews the diff against `review\.md` as soon as the author has pushed, "
@@ -2233,7 +2568,7 @@ DOC_RULES = (
     ),
     DocRule(
         "plan-handoff", "docs/PLAN.md",
-        (r"one implementer session per pr, kept across its review rounds", r"60% of a 1m window, 40% of a 200k one", r"context_guard\.py"),
+        (r"one implementer session holds a pr across its review rounds", r"60% of a 1m window, 40% of a 200k one", r"context_guard\.py"),
         "PLAN 9.3 follows CLAUDE.md and the context hook (#129 R1-02)",
         forbidden=(r"at \*\*about 50%\*\*", r"one pr per implementer session\. one review round", r"once 50% is crossed"),
     ),
@@ -2261,12 +2596,12 @@ DOC_RULES = (
     DocRule(
         "followups-accepted-signal", "docs/FOLLOW-UPS.md",
         (
-            r"that is the signal to mark the pr ready \(the orchestrator merges it; an owner-only pr waits for the owner's approval, "
+            r"that is the signal to mark the pr ready \(the orchestrator merges it; an owner-only pr waits for the approver's `batch approval:` record, "
             r"`orchestration\.md` §7\.5\)",
-            r"deferrals are re-checked when the owner approves an owner-only pr",
+            r"deferrals are re-checked when the approver approves an owner-only pr",
         ),
         "FOLLOW-UPS 4: `accepted:` is the signal to mark the PR READY for the orchestrator's merge, "
-        "and the owner re-checks deferrals when approving an owner-only PR (R2-01 of #262)",
+        "and the approver re-checks deferrals when approving an owner-only PR (R2-01 of #262)",
         forbidden=(r"owner's signal to merge", r"re-checked by the owner at merge time"),
     ),
     DocRule(
@@ -2421,15 +2756,14 @@ DOC_RULES = (
     DocRule(
         "orch-parallel", ORCH,
         (
-            r"\* \*\*concurrency\*\* \(§7\.7\.6\): for pipeline flow, not cost \(owner decision of 2026-11-18, #15\): up to 10 worker and "
-            r"reviewer sessions at once, more when independent work exists",
+            r"\* \*\*concurrency\*\* \(§7\.7\.6\): the worker cap is the pacing cap of the next bullet",
             r"the limits are file overlap \(no two implementers on the same files unless merge commits resolve it cheaply\), owner-merge queue "
             r"depth and account rate limits \(§7\.7\.6\)",
             r"a review starts as soon as its pr is ready, without waiting for a slot; subagents do not count",
-            r"\* \*\*concurrency:\*\* a pipeline-flow rule \(§7\.1\), never a cost control",
+            r"\* \*\*concurrency:\*\* the worker cap is a spend control",
             r"no pause, throttle at stage 2 of §7\.7\.6", r"\*\*do not pause\.\*\* throttle per §7\.7\.6",
         ),
-        "ORCHESTRATION 7.1, 7.7.1 and 7.7.5: concurrency is a pipeline-flow rule, default 10, reviews without a slot (owner decision of 2026-11-18)",
+        "ORCHESTRATION 7.1, 7.7.1 and 7.7.5: the worker cap is the pacing cap, reviews without a slot (owner decision of 2026-11-18; M1-40.2)",
         forbidden=(r"at most \*{0,2}[35]\*{0,2} worker sessions", r"the parallelism cap", r"no batched extras"),
     ),
     DocRule(
@@ -2526,8 +2860,9 @@ DOC_RULES = (
             r"one at a time, and an owner-only pr only as kind `owner-batch`",
             OWNER_ONLY,
             r"a pr in the security-rules, sync-merge or release area is marked ready only after the independent second-reviewer pass is clean",
-            r"docs prs whose owner approval can wait are merged the same way and carry the status line "
-            r"`working draft \.\.\.; not owner-approved \(see issue #15\)`",
+            r"docs prs that stay working drafts \(kind `working-draft-docs` of `merge_ready\.py`\) are merged the same way and carry the status line "
+            r"`working draft \.\.\.; not owner-approved \(see issue #15\)` until a later owner-only docs pr drops it; "
+            r"the approver approves that pr \(7379631488 item 2\)",
             STANDING + r", with no authorization in its own session; "
             r"owner-only prs still need a batch approval, `veto #n` still stops a merge and `scripts/merge_ready\.py` still runs every check",
             CLASSES, OWNER_HANDS, BATCH, APPROVAL_FORM, SAME_PATCH,
@@ -2545,7 +2880,7 @@ DOC_RULES = (
             r"a 7-day `allowed_warning` holds at stage 1 and required work goes on; stage 2 applies in overage; stage 3 only on an owner decision in #15",
             r"the stages are cumulative", r"\(3\) pause new work and finish the open prs",
             r"\(2\) halve the concurrency limit, once per check-in while stage 2 applies, at most twice",
-            r"a stage lifts, and the limit returns to the §7\.1 default, at the first check-in where its trigger no longer applies",
+            r"a stage lifts, and the limit returns to the §7\.1 pacing cap, at the first check-in where its trigger no longer applies",
             r"never throttled: review rounds, verification of blockers and majors, the second reviewer on security-rules, "
             r"sync-merge and release prs, delta reviews, and the r2 usage read",
         ),
@@ -2574,7 +2909,8 @@ DOC_RULES = (
     DocRule(
         "orch-spawn-templates", ORCH,
         (
-            r"role: agents/prompts/reviewer\.md\. pr #\{pr\}, round \{round\}, whole diff \{base_sha\}\.\.\{head_sha\}, focus since \{reviewed_through\}",
+            r"role: \{role line\}\. pr #\{pr\}, round \{round\}, whole diff \{base_sha\}\.\.\{head_sha\}, focus since \{reviewed_through\}",
+            r"agents/prompts/reviewer\.md, as the recheck-reviewer of agents/roles\.yaml \(delta re-check: restate every review\.md field",  # M1-265
             r"role:<role>\s+orchestrator \| implementer \| reviewer \| second-reviewer \| escalation-reviewer \| planner \| retro",
         ),
         "ORCHESTRATION 2.1 and 8.3: the reviewer spawn carries the whole diff and a focus point; the role tags name the new reviewers",
@@ -2618,15 +2954,18 @@ DOC_RULES = (
     DocRule(
         "orch-owner-merge-exceptions", ORCH,
         (
-            r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the owner's batch approval \(below\), the orchestrator merges every other one",
+            r"ready prs are `is:open is:pr draft:false`; owner-only prs wait for the approver's `batch approval:` record "
+            r"\(the owner's own only for the owner-retained list, §1\.1; below\), "
+            r"the orchestrator merges every other one",
             r"\*\*before the merge request\*\* \(its own merge, or the batch-approval request for an owner-only pr \(the approver, or the "
             r"owner for the retained list, 7379631488\)\) the orchestrator checks",
             r"the orchestrator runs `scripts/update-branch\.sh` \(above\) only when `merge_ready\.py` refuses for another reason, never as a routine "
             r"step after each merge",
             r"then the orchestrator merges it: a `general` pr under the standing authorization, an owner-only pr as kind `owner-batch` once the "
-            r"owner's batch approval lists it \(§7\.5\)",
+            r"approver's `batch approval:` record \(the owner's own for the owner-retained list, §1\.1\) lists it \(§7\.5\)",
         ),
-        "ORCHESTRATION 7.5, 7.6: the orchestrator merges every READY PR, an owner-only one as owner-batch once the owner's batch approval lists it (issue 147)",
+        "ORCHESTRATION 7.5, 7.6: the orchestrator merges every READY PR, an owner-only one as owner-batch once the approver's batch approval lists it "
+        "(issue 147; M1-40.1)",
         forbidden=(
             r"the owner's queue is `is:open is:pr draft:false`", r"before asking the owner to merge", r"after each owner merge, the \*\*orchestrator\*\*",
             r"because it is mergeable; the owner merges\.", r"after each merge by the owner, the \*\*orchestrator\*\*",
@@ -2750,14 +3089,22 @@ DOC_RULES = (
     ),
     DocRule(
         "review-approver-record", "REVIEW.md",
-        (r"an owner-only pr waits for the owner's approval or, for prs in the approver's scope \(`docs/orchestration\.md` §1\.1\), the approver's record",),
-        "REVIEW.md Loop and cap item 3: an owner-only PR waits for the owner or, for PRs in the approver's scope (ORCHESTRATION 1.1), the approver's record",
+        (r"an owner-only pr waits for the approver's `batch approval:` record \(the owner's own only for the owner-retained list, "
+         r"`docs/orchestration\.md` §1\.1\)",),
+        "REVIEW.md Loop and cap item 3: an owner-only PR waits for the approver's record, the owner's own only for the owner-retained list "
+        "(ORCHESTRATION 1.1; 7379631488 item 2; M1-40.1)",
+        forbidden=(r"an owner-only pr waits for the owner's approval",),
     ),
     DocRule(
         "plan-approver-record", "docs/PLAN.md",
-        (r"an owner-only pr waits for the owner's approval or the approver's record",
-         r"or an owner-only pr waits for the owner or the approver's record"),
-        "PLAN section 6: an owner-only PR waits for the owner or the approver's record (#15 comment 7075812943)",
+        (r"an owner-only pr waits for the approver's `batch approval:` record \(the owner's own only for the owner-retained list, "
+         r"`docs/orchestration\.md` §1\.1, §7\.5\) \|",
+         r"or an owner-only pr waits for the approver's `batch approval:` record \(the owner's own only for the owner-retained list, "
+         r"`docs/orchestration\.md` §1\.1, §7\.5\)"),
+        "PLAN section 6: an owner-only PR waits for the approver's record, the owner's own only for the owner-retained list "
+        "(#15 comment 7075812943; 7379631488 item 2; M1-40.1)",
+        forbidden=(r"an owner-only pr waits for the owner or the approver's record",
+                   r"an owner-only pr waits for the owner's approval or the approver's record"),
     ),
     DocRule(
         "plan-escalation-final", "docs/PLAN.md",
@@ -2837,6 +3184,16 @@ DOC_RULES = (
         "the M1 plan gives max effort only to the first reviewer of a security-rules or sync-merge PR, as PLAN 9.1 does (7153510972)",
         forbidden=(r"both at max for `risk:high`",),
     ),
+    DocRule("fu-40-3-claude", "CLAUDE.md", _FU403_CLAUDE,
+            "CLAUDE.md: the handoff points and the fix-round implementer (#565; M1-40.3)", forbidden=_FU403_CLAUDE_STALE),
+    DocRule("fu-40-3-review", "REVIEW.md", _FU403_REVIEW,
+            "REVIEW.md: the author of a fix round may be a fresh implementer (#565; M1-40.3)", forbidden=_FU403_REVIEW_STALE),
+    DocRule("fu-40-3-plan", "docs/PLAN.md", _FU403_PLAN,
+            "PLAN 6 item 4, 9.1 and 9.3: one implementer holds the branch until it hands off at about 30%, the orchestrator has its own thresholds "
+            "(#565; M1-40.3)", forbidden=_FU403_PLAN_STALE),
+    DocRule("fu-40-3-roles", "agents/roles.yaml", _FU403_ROLES,
+            "roles.yaml: the implementer session is kept across review rounds until it hands off at about 30% (#565; M1-40.3)",
+            forbidden=_FU403_ROLES_STALE),
 )
 
 
@@ -2985,6 +3342,7 @@ _CODE_FENCE = re.compile(r"^```.*?^```[^\n]*$", re.M | re.S)
 # Where the card restates a rule it must keep that rule's conditions (PR #464 review round 1, R1-01 to R1-03).
 # Regexes over the normalized card, case-insensitive.
 CARD_PINS = (
+    *_HIT_PROMPT,  # M1-257 (owner decision 7812833302 on #1012)
     _SESSION_ROW_CARD,
     r"if the body's `orchestrator:` line does not name you and a winning claim names another session",
     r"an ack for your own handover is not a loss: do §5\.1 steps 7 and 8",
@@ -3005,7 +3363,7 @@ CARD_PINS = (
     r"delete the check-in and every extra or post-spawn check",
     r"\(b\), an `\[owner\]` issue closed by a non-owner",
     r"one-line `decision` comment",
-    r"up to 10 sessions at once, more when independent work exists",
+    r"worker sessions are limited by the pacing cap \(§7\.1, `docs/decisions\.md` pc1 to pc4; reviewers and approvers hold no slot\)",
     r"close single dependabot prs once the grouped one has merged, spawn escalation respawns and status-sync sessions",
     r"on collaborator input: tier 0 and tier 1 need no ask; tier 2 \(code, tooling, `docs/tasks\.toml`, settings, new workers, merges, `risk:high`, "
     r"closing owner issues\) needs the owner",

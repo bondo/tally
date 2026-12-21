@@ -1,30 +1,43 @@
 package dk.bjarkebjarke.tally.openlist
 
-import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 /**
  * The open list of [id] (ITEM-04, ITEM-05; M2-31): [model] opens it (filter off, last-opened stamped once, M2-26), and
- * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is. [onAddItem] and
- * [onEditItem] (the id of the tapped row) are the item sheets' entries (M2-32); [onRename] gets the
- * list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and item count
- * when "Delete list" is (LIST-04, M2-30.3).
+ * a list that is gone or no longer readable is left through [onBack] (SYNC-02), as the arrow is. [sheet] holds the
+ * add and edit item sheets (M2-32): Add item opens the add sheet for the list's kind, a row tap the edit sheet with the
+ * item as the loaded rows held it; the sheet gets all the list's items, and closes when the list is gone. [onRename]
+ * gets the list's name when the menu's "Rename list" is chosen (LIST-03, M2-30.2); [onDelete] gets its name and
+ * item count when "Delete list" is (LIST-04, M2-30.3). [banner] shows the offline or waiting bar (SYNC-01).
+ * [onShare] gets the choice of Share or Stop sharing and the household's name (VIS-02, VIS-04, M2-34); [snackbar] is
+ * where the share confirmation's messages show. While [transitionRunning] (the open animation, M2-92, #956) the items
+ * keep the order they were shown in when the animation started (M2-94.6, OrderHold): the cache's and the server's
+ * snapshots follow each other, and a re-order must not show during the animation; an item's name or have shows at once,
+ * an added item shows last and a removed one leaves at once, and the server's order applies once it has finished.
  */
 @Composable
 fun OpenListRoute(
     model: OpenListViewModel,
     id: String,
+    sheet: ItemSheetViewModel,
     onBack: () -> Unit,
-    onAddItem: () -> Unit = {},
-    onEditItem: (String) -> Unit = {},
-    onRename: (String) -> Unit = {},
-    onDelete: (String, Int) -> Unit = { _, _ -> },
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
+    onShare: (ShareKind, String) -> Unit,
+    banner: BannerState = BannerState.None,
+    transitionRunning: Boolean = false,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -32,28 +45,56 @@ fun OpenListRoute(
     // change (rotation, theme, language) recreates the route over the same model: it keeps the list, the filter and the
     // listener, and does not stamp the time again.
     val changing by rememberUpdatedState(changingConfigurations)
-    DisposableEffect(model, id) {
+    DisposableEffect(model, sheet, id) {
         if (!model.shows(id)) model.open(id)
-        onDispose { if (!changing()) model.close() }
+        onDispose {
+            if (!changing()) {
+                model.close()
+                sheet.close() // the next open does not start with this list's sheet
+            }
+        }
     }
     // Leaving twice is harmless (the root's Back only clears what is open); a stable state does not recompose.
     if (state == OpenListUiState.Gone) SideEffect(onBack)
+    val sheetState by sheet.uiState.collectAsStateWithLifecycle()
+    val loaded = state as? OpenListUiState.Loaded
+    val items = loaded?.items
+    SideEffect { if (items != null) sheet.listItems(items) }
+    // Only a list that is gone takes its sheet with it: a Loading (the app back after 5 s in the background) keeps it.
+    SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
+    val notice by model.notice.collectAsStateWithLifecycle()
     OpenListScreen(
-        state,
+        heldOpenItems(state, transitionRunning),
+        notice = notice,
+        onUndo = model::undo,
+        onDismissNotice = model::dismissNotice,
         onBack = onBack,
         onSetHave = model::setHave,
-        onEditItem = onEditItem,
-        onAddItem = onAddItem,
+        onEditItem = { itemId ->
+            loaded?.items?.firstOrNull { it.id == itemId }?.let { sheet.openEdit(id, loaded.kind, it, loaded.items) }
+        },
+        onAddItem = { loaded?.let { sheet.openAdd(id, it.kind, it.items) } },
         onShowOnlyMissing = model::showOnlyMissing,
         onRename = onRename,
         onDelete = onDelete,
+        banner = banner,
+        onShare = onShare,
+        snackbar = snackbar,
     )
-}
-
-/** Whether the activity is being recreated for a configuration change, read when the route leaves the composition. */
-@Composable
-@ReadOnlyComposable
-private fun rememberConfigurationChange(): () -> Boolean {
-    val activity = LocalActivity.current
-    return { activity?.isChangingConfigurations == true }
+    ItemSheetRoute(
+        sheetState,
+        ItemSheetCallbacks(
+            sheet::setName,
+            sheet::setReleaseYear,
+            sheet::setReReleaseYear,
+            sheet::setHave,
+            sheet::add,
+            sheet::save,
+            sheet::close,
+        ) {
+            // Gone at once (ITEM-03.1): the sheet closes and the model deletes the item the sheet was opened for.
+            (sheetState.target as? ItemSheetTarget.Edit)?.let { model.remove(it.opened.id) }
+            sheet.close()
+        },
+    )
 }

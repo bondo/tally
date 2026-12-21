@@ -21,8 +21,10 @@ How a round is counted:
   posted first never names the row. A round with no primary comment (second or design review only)
   falls back to its first comment. verdict: changes_requested when any comment of the round says so,
   else the first comment's verdict.
-* A session value that is no session id is an empty field, like a missing line. Until follow-up #858 lands, a round with undecided
-  findings carries 0 in disputed, withdrawn and deferred and its verdict never shows ready_deferred.
+* A session value that is no session id is an empty field, like a missing line. The LAST round with a finding above nit still open (or
+  disputed) and no deferral link leaves disputed, withdrawn and deferred empty (6.2: never guess; #858 R1-02): a later round, a decision or
+  the fixes decide it. The owner's `accepted: all findings above nit deferred` comment sets the verdict of the latest round before it to
+  ready_deferred (#858 R1-03); cap_reached has no comment and is not read.
 * A round in progress is skipped, a comment of a non-owner is ignored, and a findings block that is malformed is an error naming the comment,
   never a zero row. No findings block at all is an error too.
 
@@ -45,6 +47,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -55,85 +58,111 @@ import repo_slug  # noqa: E402  # justified: must follow the sys.path insert abo
 
 HEADER = agent_metrics.ROUND_REQ
 UNDER_REVIEW = ("changes_requested",)
-PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
+ACCEPTED_RE = re.compile(r"\s*`?accepted:[ \t]*all findings above nit deferred\b", re.I)  # the decider's comment (FOLLOW-UPS 4 step 3)
 
 
-def round_of(fid):
-    return int(findings.FINDING_ID_RE.fullmatch(fid).group(1))
+def accepted_rounds(history: list[Any], comments: list[Any]) -> set[int]:
+    """The rounds the owner's `accepted: all findings above nit deferred` comment decides: for each such comment, the latest round whose
+    findings comment comes before it in the list (#858 R1-03; the round JSON itself never says ready_deferred)."""
+    place = {c.get("id"): i for i, c in enumerate(comments) if isinstance(c, dict)}
+    done: set[int] = set()
+    for i, c in enumerate(comments):
+        if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str) and ACCEPTED_RE.match(c["body"]):
+            before = [r.round for r in history if place.get(r.cid, len(comments)) < i]
+            if before:
+                done.add(max(before))
+    return done
 
 
-def is_primary(e, n):
-    """The comment is the round's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
-    kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
-    return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
-
-
-def collect(pr, comments):
+def collect(pr: dict[str, Any], comments: list[Any]) -> list[dict[str, Any]]:
     """One dict per round (ascending), counted as the module text says."""
-    history = findings.rounds(comments, strict=True)
+    history = findings.rounds(comments, strict=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     if not history:
         raise findings.FindingsError("no findings blocks in the comments (a PR with no finished review round has no round rows)")
-    latest = findings.latest_findings(history)
-    links = findings.deferral_links(pr, comments)
+    latest = findings.latest_findings(history)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    links = findings.deferral_links(pr, comments)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    open_now = findings.open_above_nit(latest, links)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    accepted = accepted_rounds(history, comments)
+    last = max(r.round for r in history)
     out = []
     for n in sorted({r.round for r in history}):
         entries = [r for r in history if r.round == n]
-        own = {f["id"]: f for e in entries for f in e.findings if round_of(f["id"]) == n}
+        own = {f["id"]: f for e in entries for f in e.findings if findings.round_of(f["id"]) == n}  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
         status = {fid: latest[fid]["status"] for fid in own}
-        first = next((e for e in entries if is_primary(e, n)), entries[0])
+        first = next((e for e in entries if findings.is_primary(e, n)), entries[0])  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
         verdicts = [e.verdict for e in entries]
-        out.append({
-            "round": n,
-            "date": entries[0].created_at,
-            "session": first.session,
-            "base": first.base,
-            "head": first.head,
-            "verdict": next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
-            "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
-            "disputed": sum(s == "disputed" for s in status.values()),
-            "withdrawn": sum(s == "withdrawn" for s in status.values()),
-            "fixed": sum(s == "fixed" for s in status.values()),
-            "deferred": [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],
-            "links": links,
-        })
+        # undecided (6.2: leave empty, never guess): the last round with a finding above nit still open and no decision on it
+        undecided = n == last and any(fid in open_now for fid in own)
+        out.append(
+            {
+                "round": n,
+                "date": entries[0].created_at,
+                "session": first.session,
+                "base": first.base,
+                "head": first.head,
+                "verdict": "ready_deferred" if n in accepted else next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
+                "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
+                "disputed": None if undecided else sum(s == "disputed" for s in status.values()),
+                "withdrawn": None if undecided else sum(s == "withdrawn" for s in status.values()),
+                "fixed": sum(s == "fixed" for s in status.values()),
+                "deferred": None if undecided else [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+                "links": links,
+            }
+        )
     return out
 
 
-def rows_text(rounds, number, batch):
+def rows_text(rounds: list[dict[str, Any]], number: int, batch: str) -> str:
     """The `# metrics:round` blocks, each checked with the parser that reads them back (a problem is a FindingsError)."""
     blocks = []
     for r in rounds:
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
         writer.writerow(HEADER)
-        writer.writerow([r["date"], batch, number, r["round"], r["session"], r["base"], r["head"], *r["counts"].values(),
-                         r["disputed"], r["withdrawn"], len(r["deferred"]), r["verdict"]])
+        writer.writerow(
+            [
+                r["date"],
+                batch,
+                number,
+                r["round"],
+                r["session"],
+                r["base"],
+                r["head"],
+                *r["counts"].values(),
+                *("" if v is None else v for v in (r["disputed"], r["withdrawn"], None if r["deferred"] is None else len(r["deferred"]))),
+                r["verdict"],
+            ]
+        )
         blocks.append("# metrics:round\n" + buf.getvalue())
     text = "\n".join(blocks)
-    _, problems = agent_metrics.build([text], ["rows"])
+    _, problems = agent_metrics.build([text], ["rows"])  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
     if problems:
         raise findings.FindingsError("; ".join(re.sub(r"^rows:\d+: ", "", p) for p in problems))
     return text
 
 
-def table_text(rounds):
+def table_text(rounds: list[dict[str, Any]]) -> str:
     lines = ["| Round | Range | Blocker | Major | Minor | Nit | Fixed | Deferred | Verdict |", "|---|---|---|---|---|---|---|---|---|"]
     for r in rounds:
-        deferred = ", ".join(f"{fid} -> #{r['links'][fid]}" if fid in r["links"] else fid for fid in r["deferred"]) or "none"
+        deferred = ", ".join(f"{fid} -> #{r['links'][fid]}" if fid in r["links"] else fid for fid in r["deferred"] or ()) or "none"
         c = r["counts"]
-        lines.append(f"| {r['round']} | {r['base']}..{r['head']} | {c['blocker']} | {c['major']} | {c['minor']} | {c['nit']} | "
-                     f"{r['fixed']} | {deferred} | {r['verdict']} |")
+        lines.append(
+            f"| {r['round']} | {r['base']}..{r['head']} | {c['blocker']} | {c['major']} | {c['minor']} | {c['nit']} | "
+            f"{r['fixed']} | {deferred} | {r['verdict']} |"
+        )
     return "\n".join(lines) + "\n"
 
 
-def fetch(dest, run, slug, number):
+def fetch(dest: str, run: Any, slug: str, number: int) -> None:
     """pr.json and comments.json into dest with REST calls only."""
     call = ["gh", "api", f"repos/{slug}/pulls/{number}"]
-    (Path(dest) / "pr.json").write_text(orch_wake._need(run, call), encoding="utf-8")
-    (Path(dest) / "comments.json").write_text(json.dumps(findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")), encoding="utf-8")
+    pr_text = orch_wake._need(run, call)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+    comments = findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    (Path(dest) / "pr.json").write_text(pr_text, encoding="utf-8")
+    (Path(dest) / "comments.json").write_text(json.dumps(comments), encoding="utf-8")
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Print the metrics:round rows (or the review table) of a PR from its findings comments.")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--offline", metavar="DIR")
@@ -152,7 +181,8 @@ def main(argv=None):
         else:
             with tempfile.TemporaryDirectory(prefix="round-rows-") as tmp:
                 try:
-                    fetch(tmp, orch_wake.make_runner(), repo_slug.resolve(), a.pr)
+                    runner = orch_wake.make_runner()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+                    fetch(tmp, runner, repo_slug.resolve(), a.pr)
                 except (repo_slug.RepoSlugError, findings.FetchError) as e:
                     raise findings.FindingsError(f"FETCH FAILED: {e}") from None
                 text = run_on(Path(tmp), a)
@@ -163,12 +193,13 @@ def main(argv=None):
     return 0
 
 
-def run_on(dest, a):
-    pr = findings.read_json(dest, "pr.json")
+def run_on(dest: Path, a: argparse.Namespace) -> str:
+    pr = findings.read_json(dest, "pr.json")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     number = pr.get("number")
     if isinstance(number, bool) or not isinstance(number, int):
         raise findings.FindingsError("pr.json: number missing or not an integer (the PR data is incomplete)")
-    rounds = collect(pr, findings.read_json(dest, "comments.json", need_list=True))
+    comments = findings.read_json(dest, "comments.json", need_list=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    rounds = collect(pr, comments)
     if a.table:
         return table_text(rounds)
     if a.round is not None:

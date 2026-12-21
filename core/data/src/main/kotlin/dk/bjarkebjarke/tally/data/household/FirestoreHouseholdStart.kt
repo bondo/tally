@@ -10,6 +10,8 @@ import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.UserPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
@@ -48,43 +50,39 @@ class FirestoreHouseholdStart(
      */
     override suspend fun read(uid: String): HouseholdFacts? =
         try {
-            if (signedInUid() == uid) facts(uid) else null
+            if (signedInUid() == uid) FactsReader(session, names).facts(uid) else null
         } catch (expected: FirebaseFirestoreException) {
             null
         }
 
-    private suspend fun facts(uid: String): HouseholdFacts? {
-        val db = session.firestore()
-        val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-        val householdId = user.stringOrNull(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
-        val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
-        return household(db, householdId)?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
-    }
-
-    /** The household doc as the caller may read it; null when the read failed or the doc lacks its fields. */
-    private suspend fun household(
-        db: FirebaseFirestore,
-        householdId: String,
-    ): HouseholdDoc? =
-        try {
-            val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
-            when (val state = names.remember(householdId, stateOf(doc))) {
-                is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
-                HouseholdState.Gone -> doc.stringOrNull(OWNER_UID)?.let(HouseholdDoc::Tombstone)
-                HouseholdState.Failed -> null
-            }
-        } catch (expected: FirebaseFirestoreException) {
-            if (expected.code == PERMISSION_DENIED) HouseholdDoc.Refused else null
-        }
-
     override suspend fun clear(uid: String): Boolean =
-        write(uid, "users/$uid") { transaction, user -> transaction.update(user, HOUSEHOLD_ID, null) }
+        write(
+            uid,
+            "users/$uid",
+        ) { transaction, user -> transaction.update(user, UserPayloads.userHousehold(null).toFirestore()) }
 
     override suspend fun deleteOwnMember(
         uid: String,
         householdId: String,
     ): Boolean =
         write(uid, "$HOUSEHOLDS/$householdId/members/$uid") { transaction, member -> transaction.delete(member) }
+
+    /**
+     * The caller's own invites of the tombstone [householdId], listed from the server on `householdId` and `createdBy`
+     * (the creator's leftovers rule under a tombstone, M1-35.2; needs no member doc), open and expired alike, deleted
+     * in pages ([deletePaged]); the caller's other households' invites are not matched.
+     */
+    override suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ): Boolean =
+        AndroidSectionTracer.section("selfHeal:invites") {
+            writesAs(uid) { db ->
+                deletePaged(db) {
+                    db.collection(INVITES).whereEqualTo(HOUSEHOLD_ID, householdId).whereEqualTo(CREATED_BY, uid)
+                }
+            }
+        }
 
     /**
      * The markers listed from the server, which only the owner may (PLAN 3.1 Remove member), deleted in pages
@@ -156,4 +154,34 @@ class FirestoreHouseholdStart(
     private companion object {
         val ONE_ATTEMPT: TransactionOptions = TransactionOptions.Builder().setMaxAttempts(1).build()
     }
+}
+
+/** The three reads of [FirestoreHouseholdStart.read], on [session]'s instance. */
+private class FactsReader(
+    private val session: FirestoreSession,
+    private val names: HouseholdNameStore,
+) {
+    suspend fun facts(uid: String): HouseholdFacts? {
+        val db = session.firestore()
+        val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
+        val householdId = user.stringOrNull(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
+        val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
+        return household(db, householdId)?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
+    }
+
+    /** The household doc as the caller may read it; null when the read failed or the doc lacks its fields. */
+    private suspend fun household(
+        db: FirebaseFirestore,
+        householdId: String,
+    ): HouseholdDoc? =
+        try {
+            val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+            when (val state = names.remember(householdId, stateOf(doc))) {
+                is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
+                HouseholdState.Gone -> doc.stringOrNull(OWNER_UID)?.let(HouseholdDoc::Tombstone)
+                HouseholdState.Failed -> null
+            }
+        } catch (expected: FirebaseFirestoreException) {
+            if (expected.code == PERMISSION_DENIED) HouseholdDoc.Refused else null
+        }
 }

@@ -7,6 +7,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -80,6 +81,31 @@ class AdminSeedEmulatorTest {
 
         val cause = error.cause as FirebaseFirestoreException
         assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED, cause.code)
+    }
+
+    @Test
+    fun anAdminReadPastTheRulesSeesASeededDocumentAndASeededCollectionAndNothingElse() {
+        val id = UUID.randomUUID().toString()
+        val missing = UUID.randomUUID().toString()
+        EmulatorRest.seedDocument("seededRead/$id/items/a", mapOf("n" to "1"))
+
+        assertEquals(
+            listOf(true, false, listOf("a"), emptyList<String>()),
+            listOf(
+                EmulatorAdminReads.exists("seededRead/$id/items/a"),
+                EmulatorAdminReads.exists("seededRead/$id/items/b"),
+                EmulatorAdminReads.ids("seededRead/$id/items"),
+                EmulatorAdminReads.ids("seededRead/$missing/items"),
+            ),
+        )
+    }
+
+    @Test
+    fun anAdminReadOnAStoppedPortFailsNamingTheService() {
+        val error =
+            assertThrows(AssertionError::class.java) { EmulatorAdminReads.exists("seeded/x", port = UNUSED_PORT) }
+
+        assertTrue(error.message.orEmpty().contains("Firestore emulator is not reachable"))
     }
 
     @Test

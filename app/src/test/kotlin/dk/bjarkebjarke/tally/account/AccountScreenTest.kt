@@ -24,6 +24,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import io.kotest.matchers.shouldBe
@@ -35,6 +37,7 @@ import org.robolectric.annotation.Config
 
 // trace: M1-25 AUTH-03.3 AUTH-03.4
 // trace: M1-48.3 AUTH-10.4
+// trace: M2-49.5.5 AUTH-09.1 AUTH-09.5
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)
@@ -72,9 +75,12 @@ class AccountScreenTest {
                         onChangePassword = { calls += "changePassword" },
                         onPasswordChangedShown = { calls += "passwordChangedShown" },
                         onDeleteAccount = { calls += "deleteAccount" },
+                        onTurnOnTwoStep = { calls += "turnOnTwoStep" },
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
+                    deleteActions = NoOpDeleteActions,
+                    exportActions = NoOpExportActions,
                 )
             }
         }
@@ -132,6 +138,7 @@ class AccountScreenTest {
             listOf(
                 "Your name",
                 "Change password",
+                "Turn on two-step verification",
                 "Sign out",
                 "Export lists",
                 "Send crash reports",
@@ -383,5 +390,33 @@ class AccountScreenTest {
         show(AccountUiState(profile.copy(hasPassword = true), passwordChanged = true))
         compose.onNodeWithText("Skift adgangskode").assertHasClickAction()
         compose.onNodeWithText("Adgangskoden er skiftet").assertExists()
+    }
+
+    /** M2-49.5.5 (AUTH-09.1, wireframe 18): a password account has the entry, a button that opens enrolment. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aPasswordAccountHasTheTurnOnTwoStepRow() {
+        show(AccountUiState(profile.copy(hasPassword = true)))
+        compose
+            .onNodeWithText("Turn on two-step verification")
+            .assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        calls shouldBe listOf("turnOnTwoStep")
+    }
+
+    /** AUTH-09.5: a Google account is not offered the step, so the row is not there. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aGoogleAccountHasNoTurnOnTwoStepRow() {
+        show(AccountUiState(profile.copy(hasPassword = false)))
+        compose.onNodeWithText("Turn on two-step verification").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theTwoStepRowInDanish() {
+        show(AccountUiState(profile.copy(hasPassword = true)))
+        compose.onNodeWithText("Slå totrinsbekræftelse til").assertHasClickAction()
     }
 }

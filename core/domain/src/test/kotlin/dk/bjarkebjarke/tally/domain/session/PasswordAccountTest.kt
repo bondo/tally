@@ -117,6 +117,11 @@ class PasswordAccountTest :
                 PasswordAnswer.TooManyAttempts to PasswordSignInResult.TooManyAttempts,
                 PasswordAnswer.NoConnection to PasswordSignInResult.NeedsConnection,
             )
+            // #599: a disabled or deleted account still reads as a wrong email or password at sign-in (AUTH-10).
+            FakePasswordAuthentication()
+                .apply { signInAnswer = PasswordAnswer.AccountUnavailable }
+                .account()
+                .signIn(EMAIL, PASSWORD) shouldBe PasswordSignInResult.WrongEmailOrPassword
         }
 
         test("AUTH-08, AUTH-10: a reset answers the same whether or not the email has an account") {
@@ -125,6 +130,7 @@ class PasswordAccountTest :
                 PasswordResetResult.Failed,
                 PasswordAnswer.Done to PasswordResetResult.SentIfAccountExists,
                 PasswordAnswer.Refused to PasswordResetResult.SentIfAccountExists,
+                PasswordAnswer.AccountUnavailable to PasswordResetResult.SentIfAccountExists,
                 PasswordAnswer.InvalidEmail to PasswordResetResult.InvalidEmail,
                 PasswordAnswer.TooManyAttempts to PasswordResetResult.TooManyAttempts,
                 PasswordAnswer.NoConnection to PasswordResetResult.NeedsConnection,
@@ -221,6 +227,38 @@ class PasswordAccountTest :
             }
         }
 
+        test("AUTH-04.4, AUTH-09.3: after the code the new password is set without asking for the current one again") {
+            checkAll(passwords) { new ->
+                val firebase = firebase()
+                firebase.account().changePasswordAfterCode(new) shouldBe ChangePasswordResult.Changed
+                firebase.steps shouldBe listOf("updatePassword")
+                firebase.passwords shouldBe listOf(new)
+            }
+        }
+
+        test(
+            "AUTH-11, AUTH-09.3: after the code a short new password, offline and Firebase's answers as for the change",
+        ) {
+            val firebase = firebase()
+            firebase.account().changePasswordAfterCode("short") shouldBe ChangePasswordResult.PasswordTooShort
+            firebase.account(online = false).changePasswordAfterCode(NEW_PASSWORD) shouldBe
+                ChangePasswordResult.NeedsConnection
+            firebase.steps.shouldBeEmpty()
+            PasswordAnswer.entries.forEach { answer ->
+                val failing = FakePasswordAuthentication().apply { updatePasswordAnswer = answer }
+                withClue(answer) {
+                    failing.account().changePasswordAfterCode(NEW_PASSWORD) shouldBe
+                        when (answer) {
+                            PasswordAnswer.Done -> ChangePasswordResult.Changed
+                            PasswordAnswer.WeakPassword -> ChangePasswordResult.PasswordTooShort
+                            PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
+                            PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+                            else -> ChangePasswordResult.Failed
+                        }
+                }
+            }
+        }
+
         test("AUTH-11, M1.md: a failed sign-in again changes nothing; a wrong password is one answer") {
             PasswordAnswer.entries.filter { it != PasswordAnswer.Done }.forEach { answer ->
                 val firebase = FakePasswordAuthentication().apply { reauthenticateAnswer = answer }
@@ -229,9 +267,16 @@ class PasswordAccountTest :
                     result shouldBe
                         when (answer) {
                             PasswordAnswer.Refused -> ChangePasswordResult.WrongPassword
+
+                            // #599: not "wrong"
+                            PasswordAnswer.AccountUnavailable -> ChangePasswordResult.Failed
+
                             PasswordAnswer.TooManyAttempts -> ChangePasswordResult.TooManyAttempts
+
                             PasswordAnswer.NoConnection -> ChangePasswordResult.NeedsConnection
+
                             PasswordAnswer.SecondFactorRequired -> ChangePasswordResult.SecondFactorNeeded
+
                             else -> ChangePasswordResult.Failed
                         }
                     firebase.steps shouldBe listOf("reauthenticate")

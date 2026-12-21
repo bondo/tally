@@ -108,15 +108,28 @@ fun hasDuplicateName(
 }
 
 /**
- * LIST-01 order (OQ-35): most recently used first, where "used" is the last time I opened the list on this device
- * ([lastOpened]), else `updatedAt`. Lists being deleted are hidden. Ties by id.
+ * LIST-01 order. [ListSort.LAST_OPENED] (default, OQ-35): most recently used first, where "used" is the last time I
+ * opened the list on this device ([lastOpened]), else `updatedAt`. [ListSort.NAME]: by name with the item-name rule
+ * (OQ-33: case ignored, æ, ø and å after z), so opened times do not matter. Lists being deleted are hidden. Ties by id.
  */
 fun overviewOrder(
     lists: List<TallyList>,
     lastOpened: Map<String, Instant>,
-): List<TallyList> =
-    lists
-        .filter { !it.deleting }
-        .sortedWith(
-            compareByDescending<TallyList> { lastOpened[it.id] ?: it.updatedAt }.thenBy { it.id },
-        )
+    sort: ListSort = ListSort.LAST_OPENED,
+): List<TallyList> {
+    val visible = lists.filter { !it.deleting }
+    return when (sort) {
+        ListSort.LAST_OPENED -> {
+            visible.sortedWith(compareByDescending<TallyList> { lastOpened[it.id] ?: it.updatedAt }.thenBy { it.id })
+        }
+
+        ListSort.NAME -> {
+            visible
+                .map { it to nameSortKey(it.name) }
+                .sortedWith(
+                    Comparator<Pair<TallyList, List<Int>>> { a, b -> KEY_ORDER.compare(a.second, b.second) }
+                        .thenComparing({ it.first.id }, Comparator.naturalOrder()),
+                ).map { it.first }
+        }
+    }
+}

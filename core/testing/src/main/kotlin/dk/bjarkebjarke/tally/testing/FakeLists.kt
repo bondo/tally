@@ -70,15 +70,27 @@ class FakeLists(
     ): ListRename {
         val invalid = ListValidation.listName(name)
         val list = visible().firstOrNull { it.id == listId }
-        if (invalid != null || list == null) return invalid?.let { ListRename.InvalidName(it) } ?: ListRename.Failed
-        val renamed =
-            list.copy(
-                name = ListValidation.normalizedListName(name),
-                updatedAt = Instant.ofEpochSecond(++tick),
-            )
-        stored.value = stored.value.map { if (it.id == listId) renamed else it }
-        unsent.report(OVERVIEW, true)
-        return ListRename.Renamed
+        return when {
+            invalid != null -> {
+                ListRename.InvalidName(invalid)
+            }
+
+            list == null -> {
+                ListRename.Failed
+            }
+
+            !list.editable -> {
+                ListRename.ReadOnly
+            }
+
+            else -> {
+                val renamed =
+                    list.copy(name = ListValidation.normalizedListName(name), updatedAt = Instant.ofEpochSecond(++tick))
+                stored.value = stored.value.map { if (it.id == listId) renamed else it }
+                unsent.report(OVERVIEW, true)
+                ListRename.Renamed
+            }
+        }
     }
 
     override suspend fun share(listId: String): ListSharing = sharing(listId, share = true)
@@ -90,22 +102,35 @@ class FakeLists(
         listId: String,
         share: Boolean,
     ): ListSharing {
-        val own =
-            stored.value.firstOrNull {
-                it.id == listId && it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share
-            }
+        val mine = stored.value.firstOrNull { it.id == listId && it.createdBy == uid && !it.deleting }
+        val own = mine?.takeIf { (it.sharedWith == null) == share }
         val to = if (share) household.value else null
-        if (own == null || (share && to == null)) return own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
-        val changed = own.copy(sharedWith = to, updatedAt = Instant.ofEpochSecond(++tick))
-        stored.value = stored.value.map { if (it.id == listId) changed else it }
-        return ListSharing.Done
+        return when {
+            mine?.editable == false -> {
+                ListSharing.ReadOnly
+            }
+
+            own == null || (share && to == null) -> {
+                own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+            }
+
+            else -> {
+                val changed = own.copy(sharedWith = to, updatedAt = Instant.ofEpochSecond(++tick))
+                stored.value = stored.value.map { if (it.id == listId) changed else it }
+                ListSharing.Done
+            }
+        }
     }
 
     /** The flag and the whole pass at once, as a phone online whose server answers at once. */
     override suspend fun delete(listId: String): ListDeletion {
-        if (visible().none { it.id == listId }) return ListDeletion.Failed
-        stored.value = stored.value.filterNot { it.id == listId }
-        return ListDeletion.Deleted
+        val list = visible().firstOrNull { it.id == listId }
+        if (list?.editable == true) stored.value = stored.value.filterNot { it.id == listId }
+        return when {
+            list == null -> ListDeletion.Failed
+            list.editable -> ListDeletion.Deleted
+            else -> ListDeletion.ReadOnly
+        }
     }
 
     /** The flagged lists of the two start queries, each finished at once, as a phone online at its start. */

@@ -6,9 +6,13 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -40,7 +44,9 @@ class HomeScreenListsTest {
 
     private fun show(state: ListsUiState) =
         compose.setContent {
-            TallyTheme(false) { HomeScreen(state = state, onCreateList = { created++ }, onOpenList = { opened += it }) }
+            TallyTheme(
+                false,
+            ) { HomeScreenNoOps(state = state, onCreateList = { created++ }, onOpenList = { opened += it }) }
         }
 
     @Test
@@ -125,5 +131,36 @@ class HomeScreenListsTest {
         show(ListsUiState.Loading)
         compose.onNodeWithText("No lists yet").assertDoesNotExist()
         compose.onNodeWithText("Christmas mobiles").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theOfflineBannerShowsOnlyWhileOffline() {
+        compose.setContent {
+            TallyTheme(false) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, banner = BannerState.Offline)) }
+        }
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithText("Christmas mobiles").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun noBannerWhileOnline() {
+        compose.setContent {
+            TallyTheme(false) { HomeScreenNoOps(state = ListsUiState.Loaded(ROWS, banner = BannerState.None)) }
+        }
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theBannerShowsOverTheEmptyStateToo() {
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { HomeScreenNoOps(state = ListsUiState.Loaded(emptyList(), banner = BannerState.Offline)) }
+        }
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithText("No lists yet").assertIsDisplayed()
     }
 }

@@ -1,6 +1,7 @@
 """Tests for scripts/orch_wake.py (M1-156). Run: python3 -I scripts/test_orch_wake.py"""
 
 import io
+import itertools
 import json
 import re
 import subprocess
@@ -8,13 +9,16 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
+import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 import test_accident_check as acc  # noqa: E402  # justified: must follow the sys.path insert above
 import test_state_body  # noqa: E402  # justified: must follow the sys.path insert above
 import test_tasks  # noqa: E402  # justified: must follow the sys.path insert above
@@ -134,9 +138,82 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertRegex(out.split("## Ready")[1], r"(?i)follow-?ups?")
 
     def test_rotate_line_is_reported(self):
-        code, out, _ = self.wake(**{"comments.txt": "300"})
+        code, out, _ = self.wake(**{"comments.txt": "500"})
         self.assertEqual(code, 0, out)
         self.assertRegex(out, r"(?m)^rotate: ")
+
+    def test_just_below_the_rotation_limit_prints_no_rotate_line(self):  # M1-253.2, #1025: 499 comments, not 500
+        code, out, _ = self.wake(**{"comments.txt": "499"})
+        self.assertEqual(code, 0, out)
+        self.assertNotRegex(out, r"(?m)^rotate: ")
+
+    # M1-253.2, #1015: the digest lists only the state comments since the body's Inbox since cursor, one line each, metrics left out
+    def comments_wake(self, *comments, **override):
+        return self.wake(**{"state-comments.json": json.dumps(list(comments)), **override})
+
+    def test_state_comments_since_updated_are_listed_one_line_each(self):
+        code, out, _ = self.comments_wake(
+            api_comment(50, "bondo", 1, "OWNER", "decision (owner): keep the limit\nsecond line stays out", created="2026-11-23T06:30:00Z", issue=15),
+            api_comment(51, "bondo", 1, "OWNER", "veto #44", created="2026-11-23T06:40:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        section = out.split("## State comments\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(section.splitlines(), ["50 decision (owner): keep the limit", "51 veto #44"])
+        self.assertNotIn("second line", out)
+
+    def test_a_metrics_comment_is_left_out_and_counted(self):
+        metrics = "# metrics:session\nsession,role\nsession_X,implementer"
+        fenced = "```\n# metrics:round\nrow\n```"
+        code, out, _ = self.comments_wake(
+            api_comment(50, "bondo", 1, "OWNER", metrics, created="2026-11-23T06:30:00Z", issue=15),
+            api_comment(51, "bondo", 1, "OWNER", fenced, created="2026-11-23T06:31:00Z", issue=15),
+            api_comment(52, "bondo", 1, "OWNER", "decision (owner): x", created="2026-11-23T06:32:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertIn("52 decision (owner): x", out)
+        self.assertNotRegex(out, r"(?m)^5[01] ")
+        self.assertIn("2 metrics comments left out", out)
+
+    def test_a_comment_before_inbox_since_is_not_shown(self):  # the body's Inbox since is 05:27:24Z
+        code, out, _ = self.comments_wake(
+            api_comment(40, "bondo", 1, "OWNER", "decision (owner): old", created="2026-11-23T05:27:23Z", issue=15),
+            api_comment(41, "bondo", 1, "OWNER", "veto #1", created="2026-11-23T05:27:24Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertNotRegex(out, r"(?m)^40 ")
+        self.assertRegex(out, r"(?m)^41 veto #1$")
+        self.assertIn("1 earlier comment not shown", out)
+
+    def test_a_comment_posted_during_the_last_wake_is_shown(self):  # R1-01: after Inbox since, before the body's Updated (06:10Z)
+        code, out, _ = self.comments_wake(
+            api_comment(80, "bondo", 1, "OWNER", "decision (owner): stop M1-20", created="2026-11-23T06:05:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"(?m)^80 decision \(owner\): stop M1-20$")
+        self.assertNotIn("none since", out)
+
+    def test_a_comment_before_the_latest_handover_is_not_shown(self):
+        code, out, _ = self.comments_wake(
+            api_comment(60, "bondo", 1, "OWNER", "veto #9", created="2026-11-23T06:20:00Z", issue=15),
+            api_comment(61, "bondo", 1, "OWNER", "handover: session_AAA", created="2026-11-23T06:21:00Z", issue=15),
+            api_comment(62, "bondo", 1, "OWNER", "veto #10", created="2026-11-23T06:22:00Z", issue=15))
+        self.assertEqual(code, 0, out)
+        self.assertNotRegex(out, r"(?m)^60 ")
+        self.assertRegex(out, r"(?m)^61 handover: session_AAA$")
+        self.assertRegex(out, r"(?m)^62 veto #10$")
+
+    def test_no_new_state_comment_says_so(self):
+        code, out, _ = self.comments_wake()
+        self.assertEqual(code, 0, out)
+        self.assertIn("## State comments\nnone since the body's Inbox since 2026-11-23T05:27:24Z", out)
+
+    def test_a_long_first_line_is_cut(self):
+        code, out, _ = self.comments_wake(api_comment(70, "bondo", 1, "OWNER", "x" * 400, created=LATER, issue=15))
+        self.assertRegex(out, r"(?m)^70 x{150}…$")
+
+    def test_an_unusable_comments_file_is_a_problem_in_the_section_too(self):  # R1-02
+        for text in ("{}", json.dumps([{"id": 1}])):
+            code, out, _ = self.wake(**{"state-comments.json": text})
+            self.assertEqual(code, 1, out)
+            self.assertIn("## State comments\nnot read", out)
+            self.assertNotIn("none since", out)
+        self.assertIn("PROBLEM: state comments not read", out)
 
     def test_fetched_at_caps_the_cursor(self):
         _, out, _ = self.wake(**{"fetched-at.txt": "2026-11-23T06:00:00Z\n"})
@@ -466,14 +543,14 @@ class FakeGh:
         self.exact = {f"gh api repos/{SLUG}": json.dumps({"full_name": SLUG, "owner": {"login": "bondo", "type": "User"}})}
         self.answers = {
             f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-                {"body": test_state_body.body(listing("claude/a")), "comments": 12}),
+                {"body": test_state_body.body(listing("claude/a")), "comments": 2}),
             "search/issues": json.dumps(EMPTY_SEARCH),
-            f"repos/{SLUG}/issues/comments": json.dumps([[api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]]),
-            f"repos/{SLUG}/issues": json.dumps([[]]),
-            f"repos/{SLUG}/pulls/comments": json.dumps([[]]),
-            f"repos/{SLUG}/pulls/319/reviews": json.dumps([[]]),
-            f"repos/{SLUG}/pulls/331/reviews": json.dumps([[]]),
-            f"repos/{SLUG}/pulls": json.dumps([[{"number": 319}, {"number": 331}]]),
+            f"repos/{SLUG}/issues/comments": json.dumps([api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]),
+            f"repos/{SLUG}/issues": json.dumps([]),
+            f"repos/{SLUG}/pulls/comments": json.dumps([]),
+            f"repos/{SLUG}/pulls/319/reviews": json.dumps([]),
+            f"repos/{SLUG}/pulls/331/reviews": json.dumps([]),
+            f"repos/{SLUG}/pulls": json.dumps([{"number": 319}, {"number": 331}]),
             f"repos/{SLUG}/collaborators": json.dumps([[{"id": 7, "login": "carol", "role_name": "write"}]]),
             f"repos/{SLUG}/pulls/319": json.dumps(acc.pr(319, "claude/a", acc.SHA)),
             f"repos/{SLUG}/pulls/331": json.dumps(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked")),
@@ -482,10 +559,11 @@ class FakeGh:
             CLOSED: json.dumps(
                 [{"number": 300, "merged_at": AFTER}, {"number": 301, "merged_at": None}, {"number": 299, "merged_at": "2026-11-01T00:00:00Z"}]),
             f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo")),
-            f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #1")], [acc.note("hello")]]),
-            f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #2, recorded before the rotation")]]),
-            "check-runs": json.dumps([{"total_count": 1, "check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]},
-                                      {"total_count": 1, "check_runs": [{"name": "lint", "status": "in_progress", "conclusion": None}]}]),
+            f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments": json.dumps([acc.note("big-pr on #1"), acc.note("hello")]),
+            f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}": json.dumps({"comments": 1}),
+            f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([acc.note("big-pr on #2, recorded before the rotation")]),
+            "check-runs": json.dumps([{"total_count": 2, "check_runs": [{"name": "build", "status": "completed", "conclusion": "success"}]},
+                                      {"total_count": 2, "check_runs": [{"name": "lint", "status": "in_progress", "conclusion": None}]}]),
             f"repos/{SLUG}/branches/claude/a": json.dumps({"name": "claude/a"}),
             f"repos/{SLUG}/branches/m1/b": json.dumps({"name": "m1/b"}),
             "show origin/main:docs/tasks.toml": TASKS_TOML,
@@ -511,10 +589,42 @@ class FakeGh:
         keys = sorted((k for k in self.answers if k in line), key=len, reverse=True)
         if not keys:
             return subprocess.CompletedProcess(argv, 1, "", f"unexpected call: {line}")
-        return subprocess.CompletedProcess(argv, 0, self.answers[keys[0]], "")
+        answer = self.answers[keys[0]]
+        if keys[0] == "search/issues" and "--paginate" not in line and answer.strip():  # a probe (one page, no slurp): the last page, an object
+            pages = json.loads(answer)
+            answer = json.dumps(pages[-1] if isinstance(pages, list) and pages else pages)
+        return subprocess.CompletedProcess(argv, 0, answer, "")
+
+
+class SearchGh(FakeGh):
+    """FakeGh whose merged-PR search is a real-looking backend: `merged:A..B` windows, total_count, 100 per page, and the API's cap of 1000
+    results for a paged read (HTTP 422 beyond it). `merged` is a list of (number, YYYY-MM-DD)."""
+
+    def __init__(self, merged, **kw):
+        super().__init__(**kw)
+        self.merged = merged
+
+    def __call__(self, argv):
+        line = " ".join(argv)
+        q = next((a[2:] for a in argv if a.startswith("q=")), "")
+        if "search/issues" not in line or "is:pr is:merged" not in q:
+            return super().__call__(argv)
+        self.calls.append(list(argv))
+        window = re.search(r"merged:(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)", q)
+        hits = [n for n, day in self.merged if not window or window.group(1) <= day <= window.group(2)]
+        item = lambda n: {"number": n, "pull_request": {"merged_at": "2026-01-01T00:00:00Z"}}  # noqa: E731  # justified: a tiny local builder
+        if "--paginate" not in line:
+            per = int(re.search(r"per_page=(\d+)", line).group(1))
+            probe = {"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[:per]]}
+            return subprocess.CompletedProcess(argv, 0, json.dumps(probe), "")
+        if len(hits) > 1000:
+            return subprocess.CompletedProcess(argv, 1, "", "gh: Only the first 1000 search results are available (HTTP 422)")
+        pages = [{"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[i:i + 100]]} for i in range(0, max(len(hits), 1), 100)]
+        return subprocess.CompletedProcess(argv, 0, json.dumps(pages), "")
 
 
 class OnlineFetchTests(unittest.TestCase):
+    # M1-253: every paged read is counted against the API's own count and fails closed.
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
@@ -531,8 +641,124 @@ class OnlineFetchTests(unittest.TestCase):
         self.fetch(FakeGh())
         for name in REQUIRED + ("comments.txt", "fetched-at.txt", "collaborators.json", "tasks.py"):
             self.assertTrue((self.dir / name).is_file(), name)
-        self.assertEqual((self.dir / "comments.txt").read_text().strip(), "12")
+        self.assertEqual((self.dir / "comments.txt").read_text().strip(), "2")
         self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
+
+    def test_check_runs_short_of_total_count_fail_closed(self):
+        short = json.dumps([{"total_count": 5, "check_runs": [{"name": "build"}]}])
+        with self.assertRaisesRegex(orch_wake.FetchError, "check_runs|check-runs"):
+            self.fetch(FakeGh({"check-runs": short}))
+
+    def test_a_search_short_of_total_count_fails_closed(self):
+        short = json.dumps([{"total_count": 3, "incomplete_results": False, "items": [{"number": 1}]}])
+        with self.assertRaises(orch_wake.FetchError):
+            self.fetch(FakeGh({"search/issues": short}))
+
+    def test_a_search_with_incomplete_results_fails_closed(self):
+        part = json.dumps([{"total_count": 0, "incomplete_results": True, "items": []}])
+        with self.assertRaises(orch_wake.FetchError):
+            self.fetch(FakeGh({"search/issues": part}))
+
+    # --- #949: the inbox lists and state-comments.json page by page, not `--paginate --slurp` ---
+
+    PAGED_PATHS = ("issues?", "issues/comments?", "pulls/comments?", "pulls?", "pulls/319/reviews?", "pulls/331/reviews?",
+                   f"issues/{merge_ready.STATE_ISSUE}/comments?", f"issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments?")
+
+    def test_the_inbox_lists_and_state_comments_are_read_page_by_page(self):
+        calls = self.lines(self.fetch(FakeGh()))
+        for path in self.PAGED_PATHS:
+            with self.subTest(path=path):
+                hits = [c for c in calls if f"repos/{SLUG}/{path}" in c]
+                self.assertTrue(hits, f"no call for {path}: {calls}")
+                for c in hits:
+                    self.assertNotIn("--paginate", c)
+                    self.assertNotIn("--slurp", c)
+                    self.assertIn("page=1", c)
+                    self.assertIn("per_page=100", c)
+
+    def test_a_full_first_page_asks_for_the_second(self):
+        class TwoPages(FakeGh):
+            def __call__(self, argv):
+                line = " ".join(argv)
+                if f"repos/{SLUG}/issues/comments?" in line:
+                    self.calls.append(list(argv))
+                    page = int(re.search(r"[?&]page=(\d+)", line).group(1))
+                    items = [api_comment(n, "carol", 7, "COLLABORATOR", f"c{n}") for n in range((page - 1) * 100 + 1, min(page * 100, 103) + 1)]
+                    return subprocess.CompletedProcess(argv, 0, json.dumps(items), "")
+                return super().__call__(argv)
+
+        self.fetch(TwoPages())
+        got = [c for page in json.loads((self.dir / "inbox-comments.json").read_text()) for c in page]
+        self.assertEqual([c["id"] for c in got], list(range(1, 104)))
+
+    def test_a_page_that_is_an_api_error_body_fails_closed(self):
+        for key in (f"repos/{SLUG}/issues/comments", f"repos/{SLUG}/pulls", f"repos/{SLUG}/pulls/319/reviews",
+                    f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}/comments"):
+            with self.subTest(key=key), self.assertRaises(orch_wake.FetchError):
+                self.fetch(FakeGh({key: json.dumps({"message": "Server Error"})}))
+
+    def test_state_comments_short_of_or_beyond_the_issues_own_count_fail_closed(self):
+        state = f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}"
+        for name, answers in (
+            ("current issue has more", {state: json.dumps({"body": test_state_body.body(listing("claude/a")), "comments": 3})}),
+            ("current issue has fewer", {state: json.dumps({"body": test_state_body.body(listing("claude/a")), "comments": 1})}),
+            ("previous issue has more", {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}": json.dumps({"comments": 2})}),
+        ):
+            with self.subTest(name), self.assertRaisesRegex(orch_wake.FetchError, "comments"):
+                self.fetch(FakeGh(answers))
+
+    def test_the_state_comments_are_checked_against_the_issues_count_read_in_the_same_run(self):
+        gh = self.fetch(FakeGh())
+        text = "\n".join(self.lines(gh))
+        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}", text)  # the previous issue's own count, for the check
+
+    # --- #948: the merged-PR search stays under the search API's cap of 1000 results ---
+
+    def merged_days(self, count, per_day):
+        today = datetime.now(UTC).date()
+        return [(i + 1, (today - timedelta(days=i // per_day)).isoformat()) for i in range(count)]
+
+    def prs_numbers(self):
+        return [x["number"] for x in gh_pages.flatten(json.loads((self.dir / "prs.json").read_text()), "items")]
+
+    def merged_queries(self, gh):
+        return [a[2:] for c in gh.calls for a in c if a.startswith("q=") and "is:pr is:merged" in a]
+
+    def test_a_merged_set_under_the_cap_is_one_probe_and_one_paged_read_without_a_date(self):
+        gh = self.fetch(SearchGh(self.merged_days(599, 7)))
+        self.assertEqual(sorted(self.prs_numbers()), list(range(1, 600)))
+        self.assertEqual(len(self.merged_queries(gh)), 2)
+        self.assertFalse([q for q in self.merged_queries(gh) if "merged:" in q])
+
+    def test_a_merged_set_over_the_cap_is_read_in_date_windows_and_none_is_lost_or_doubled(self):
+        gh = self.fetch(SearchGh(self.merged_days(2500, 10)))
+        self.assertEqual(sorted(self.prs_numbers()), list(range(1, 2501)))
+        paged = [c for c in gh.calls if "--paginate" in c and any("merged:" in a for a in c)]
+        self.assertGreaterEqual(len(paged), 3)
+        windows = sorted(re.search(r"merged:(\S+)\.\.(\S+)", " ".join(c)).groups() for c in paged)
+        for (_, hi), (lo, _) in itertools.pairwise(windows):
+            self.assertLess(hi, lo)  # disjoint, so no PR is read twice
+
+    def test_one_day_with_more_than_the_cap_fails_closed(self):
+        today = datetime.now(UTC).date().isoformat()
+        with self.assertRaisesRegex(orch_wake.FetchError, "1000"):
+            self.fetch(SearchGh([(n, today) for n in range(1, 1102)]))
+
+    def test_a_probe_without_a_total_count_fails_closed(self):
+        class NoTotal(SearchGh):
+            def __call__(self, argv):
+                p = super().__call__(argv)
+                if "--paginate" not in argv and any("is:pr is:merged" in a for a in argv):
+                    return subprocess.CompletedProcess(argv, 0, json.dumps({"items": []}), "")
+                return p
+
+        with self.assertRaisesRegex(orch_wake.FetchError, "total_count"):
+            self.fetch(NoTotal(self.merged_days(5, 5)))
+
+    def test_commits_short_of_the_pr_count_fail_closed(self):
+        pr = dict(acc.pr(319, "claude/a", acc.SHA), commits=4)
+        with self.assertRaises(orch_wake.FetchError):
+            self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(pr)}))
 
     def test_the_state_issue_number_comes_from_merge_ready(self):
         gh = self.fetch(FakeGh())
@@ -541,7 +767,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_tasks_py_and_the_task_file_come_from_the_tasks_ref_of_the_state(self):
         state = test_state_body.changed("tasks_ref", "claude/orchestration-review")
         gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-            {"body": test_state_body.body(state), "comments": 1}),
+            {"body": test_state_body.body(state), "comments": 2}),
             "show origin/claude/orchestration-review:docs/tasks.toml": TASKS_TOML,
             "show origin/claude/orchestration-review:scripts/tasks.py": "print('from the ref')\n"})
         self.fetch(gh)
@@ -590,7 +816,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertFalse([c for c in self.lines(gh) if "pulls/300/commits" in c])
 
     def test_a_listed_branch_that_is_no_claude_branch_is_fetched_and_an_unlisted_claude_branch_is_not(self):
-        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing("m1/b")), "comments": 12})}
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing("m1/b")), "comments": 2})}
         gh = self.fetch(FakeGh(state))
         self.assertEqual(sorted(json.loads((self.dir / "pr-commits.json").read_text())), ["331"])
         self.assertFalse([c for c in self.lines(gh) if "pulls/319/commits" in c])
@@ -602,7 +828,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertFalse([c for c in self.lines(gh) if "pulls/319/commits" in c])
 
     def test_a_state_body_without_branch_rows_fetches_no_commit_list(self):
-        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing()), "comments": 12})}
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(listing()), "comments": 2})}
         gh = self.fetch(FakeGh(state))
         self.assertEqual(json.loads((self.dir / "pr-commits.json").read_text()), {})
         self.assertFalse([c for c in self.lines(gh) if re.search(r"pulls/\d+/commits", c)])
@@ -621,10 +847,10 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertFalse([c for c in self.lines(gh) if "branches/claude/a" in c])
 
     def test_closed_owner_issues_since_the_cursor_are_fetched_whole(self):
-        listed = [[{"number": 5, "title": "[owner] Decide", "state": "closed", "closed_at": AFTER},
-                   {"number": 6, "title": "Typo", "state": "closed", "closed_at": AFTER},
-                   {"number": 7, "title": "[owner] Old", "state": "closed", "closed_at": "2026-11-01T00:00:00Z"},
-                   {"number": 8, "title": "[owner] Open", "state": "open", "closed_at": None}]]
+        listed = [{"number": 5, "title": "[owner] Decide", "state": "closed", "closed_at": AFTER},
+                  {"number": 6, "title": "Typo", "state": "closed", "closed_at": AFTER},
+                  {"number": 7, "title": "[owner] Old", "state": "closed", "closed_at": "2026-11-01T00:00:00Z"},
+                  {"number": 8, "title": "[owner] Open", "state": "open", "closed_at": None}]
         whole = acc.issue(5, "[owner] Decide", "carol")
         gh = self.fetch(FakeGh({f"repos/{SLUG}/issues": json.dumps(listed), f"repos/{SLUG}/issues/5": json.dumps(whole)}))
         self.assertEqual(json.loads((self.dir / "closed-issues.json").read_text()), [whole])
@@ -657,7 +883,7 @@ class OnlineFetchTests(unittest.TestCase):
             return gh, *run_main()
 
     def test_a_label_recorded_on_the_previous_state_issue_is_no_accident_after_a_rotation(self):
-        previous = {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([[acc.note("big-pr on #319, one concern, round 1")]])}
+        previous = {f"repos/{SLUG}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": json.dumps([acc.note("big-pr on #319, one concern, round 1")])}
         _, code, out, _ = self.labelled_wake(previous)
         self.assertEqual(code, 0, out)
         self.assertNotIn("ACCIDENT", out)
@@ -686,7 +912,7 @@ class OnlineFetchTests(unittest.TestCase):
 
     def test_an_unreadable_cursor_fetches_no_accident_files_either(self):
         state = test_state_body.changed("inbox_since", "yesterday")
-        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(state), "comments": 1})})
+        gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps({"body": test_state_body.body(state), "comments": 2})})
         orch_wake.fetch(self.dir, gh, SLUG)
         self.assertEqual([n for n in ACCIDENT if (self.dir / n).exists()], [])
 
@@ -823,7 +1049,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_a_tasks_ref_that_is_not_a_branch_name_reaches_no_git_call(self):
         state = test_state_body.changed("tasks_ref", "--upload-pack=x")
         gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-            {"body": test_state_body.body(state), "comments": 1})})
+            {"body": test_state_body.body(state), "comments": 2})})
         with self.assertRaises(orch_wake.FetchError) as cm:
             orch_wake.fetch(self.dir, gh, SLUG)
         self.assertIn("tasks_ref", str(cm.exception))
@@ -837,7 +1063,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_an_unreadable_inbox_cursor_fetches_no_inbox(self):
         state = test_state_body.changed("inbox_since", "yesterday")
         gh = FakeGh({f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-            {"body": test_state_body.body(state), "comments": 1})})
+            {"body": test_state_body.body(state), "comments": 2})})
         orch_wake.fetch(self.dir, gh, SLUG)
         self.assertEqual([n for n in INBOX if (self.dir / n).exists()], [])
         self.assertEqual([c for c in gh.calls if "since=" in " ".join(c)], [])
@@ -853,9 +1079,13 @@ def result_text(status="done", role="implementer", session="session_abc", branch
             f"summary: s\nopen_items: none\nneeds_owner: {needs}\nhandoff: none\n")
 
 
-def findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}", verdict="changes_requested", findings=(), prefix=""):
-    block = json.dumps({"round": rnd, "reviewed_range": rng, "verdict": verdict, "findings": list(findings)})
-    return f"{prefix}Round {rnd}\n\n```json\n{block}\n```\n"
+def findings_text(rnd=1, rng=f"aaaaaaa..{HEAD12[:7]}", verdict="changes_requested", findings=(), prefix="", role="reviewer", goldens=None):
+    data = {"round": rnd, "reviewed_range": rng, "verdict": verdict, "findings": list(findings)}
+    if goldens is not None:
+        data["goldens"] = goldens  # M1-256: {"verdict": "intended" | "not_intended", "files": [...]}
+    block = json.dumps(data)
+    tail = f"\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_{role[:3]}\n" if role else ""  # M1-251: only a reviewer's comment carries a round
+    return f"{prefix}Round {rnd}\n\n```json\n{block}\n```\n{tail}"
 
 
 def finding(fid, severity, status="open"):
@@ -900,6 +1130,13 @@ class ResultsLineTests(unittest.TestCase):
         self.assertIn("open blocker=0 major=1 minor=1 nit=1", line)
         self.assertIn("above_nit=R2-01,R2-02", line)
 
+    def test_a_disputed_finding_above_nit_is_open_in_the_counts_and_ids(self):
+        fs = [finding("R2-01", "major", "disputed"), finding("R2-02", "nit", "disputed"), finding("R2-03", "minor", "deferred")]
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="changes_requested", findings=fs))])
+        (line,) = self.results(out)
+        self.assertIn("open blocker=0 major=1 minor=0 nit=1", line)
+        self.assertIn("above_nit=R2-01", line)
+
     def test_a_clean_round_lists_no_ids(self):
         _, out, _ = self.wake([(12, findings_text(verdict="ready", findings=[finding("R1-01", "nit")]))])
         (line,) = self.results(out)
@@ -911,6 +1148,44 @@ class ResultsLineTests(unittest.TestCase):
         (line,) = self.results(out)
         self.assertIn("round=2", line)
         self.assertIn("open blocker=0 major=0", line)
+
+    def test_a_goldens_verdict_prints_with_its_file_names(self):  # M1-256
+        g = {"verdict": "intended", "files": ["app/src/test/screenshots/b.png", "app/src/test/screenshots/a.png"]}
+        _, out, _ = self.wake([(12, findings_text(verdict="ready", goldens=g))])
+        (line,) = self.results(out)
+        self.assertIn("goldens=intended(app/src/test/screenshots/a.png,app/src/test/screenshots/b.png)", line)
+
+    def test_not_intended_goldens_are_shown_as_such(self):  # M1-256
+        g = {"verdict": "not_intended", "files": ["a.png"]}
+        _, out, _ = self.wake([(12, findings_text(goldens=g))])
+        self.assertIn("goldens=not_intended(a.png)", self.results(out)[0])
+
+    def test_no_goldens_key_prints_no_goldens_part(self):  # M1-256
+        _, out, _ = self.wake([(12, findings_text(verdict="ready"))])
+        self.assertNotIn("goldens", self.results(out)[0])
+
+    def test_any_not_intended_verdict_of_the_round_wins_over_an_intended_one(self):  # M1-256
+        a = findings_text(rnd=2, findings=[finding("R2-01", "nit")], goldens={"verdict": "intended", "files": ["a.png"]})
+        b = findings_text(rnd=2, findings=[finding("S2-01", "nit")], goldens={"verdict": "not_intended", "files": ["b.png"]})
+        for order in ((a, b), (b, a)):
+            _, out, _ = self.wake([(12, order[0]), (12, order[1])])
+            self.assertIn("goldens=not_intended(a.png,b.png)", self.results(out)[0])
+
+    def test_only_the_newest_round_counts_for_goldens(self):  # M1-256
+        old = findings_text(rnd=1, goldens={"verdict": "not_intended", "files": ["a.png"]})
+        new = findings_text(rnd=2, verdict="ready", goldens={"verdict": "intended", "files": ["a.png"]})
+        _, out, _ = self.wake([(12, old), (12, new)])
+        self.assertIn("goldens=intended(a.png)", self.results(out)[0])
+        self.assertNotIn("not_intended", self.results(out)[0])
+
+    def test_a_malformed_goldens_block_is_unparsed_never_read_as_intended(self):  # M1-256
+        for bad in ({"verdict": "fine", "files": ["a.png"]}, {"verdict": "intended"}, {"verdict": "intended", "files": "a.png"},
+                    {"verdict": "intended", "files": []}, {"verdict": "intended", "files": [3]}, "intended"):
+            with self.subTest(bad=bad):
+                _, out, _ = self.wake([(12, findings_text(goldens=bad))])
+                (line,) = self.results(out)
+                self.assertIn("UNPARSED", line)
+                self.assertNotIn("goldens=intended", line)
 
     def test_a_round_in_progress_is_flagged_and_its_findings_are_not_read(self):
         _, out, _ = self.wake([(12, findings_text(rnd=1, verdict="ready")),
@@ -950,12 +1225,16 @@ class ResultsLineTests(unittest.TestCase):
         self.assertIn("verdict=S:ready_nits_only", line)
         self.assertNotIn("R:", line)
 
-    def test_a_round_without_ids_takes_the_kind_of_its_worker_result_role_or_a_question_mark(self):  # R2-01
-        clean = findings_text(rnd=2, verdict="ready")
-        _, out, _ = self.wake([(12, clean + result_text(role="second-reviewer"))])
+    def test_a_round_without_ids_takes_the_kind_of_its_worker_result_role(self):  # R2-01
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="ready", role="second-reviewer"))])
         self.assertIn("verdict=S:ready", self.results(out)[0])
-        _, out, _ = self.wake([(12, clean)])
-        self.assertIn("verdict=?:ready", self.results(out)[0])
+        _, out, _ = self.wake([(12, findings_text(rnd=2, verdict="ready", role="recheck-reviewer"))])
+        self.assertIn("verdict=R:ready", self.results(out)[0])
+
+    def test_a_findings_block_from_a_comment_with_no_reviewer_result_is_no_round(self):  # M1-251, #937 M2
+        for text in (findings_text(rnd=2, verdict="ready", role=""), findings_text(rnd=2, verdict="ready", role="implementer")):
+            _, out, _ = self.wake([(12, text)])
+            self.assertNotIn("verdict=", "".join(self.results(out)))
 
     def test_a_finding_listed_in_both_comments_of_a_round_is_counted_once(self):  # R2-02
         both = [finding("S1-01", "minor")]
@@ -1061,6 +1340,661 @@ class ResultsLineTests(unittest.TestCase):
         _, out, _ = self.wake([(12, result_text())])
         self.assertIn("## PR results", out)
 
+
+
+# --- M1-263.1: one NEXT line per open PR, from pr_next.py ---
+
+DOCS = {"filename": "docs/PLAN.md", "additions": 3, "deletions": 1}
+
+
+class FakeApi:
+    """The `follow` api: pages(path) -> the files of a PR, get(path) -> a compare; a value that is an Exception is raised."""
+
+    def __init__(self, files=(DOCS,), compare=None):
+        self.files, self.compare = (files if isinstance(files, Exception) else list(files)), compare
+
+    def pages(self, path, key=None):
+        if isinstance(self.files, Exception):
+            raise self.files
+        return self.files
+
+    def get(self, path):
+        if isinstance(self.compare, Exception):
+            raise self.compare
+        return self.compare
+
+
+def compare(files=(DOCS,), merge=False, status="ahead", total=None):
+    commits = [{"parents": [{}, {}] if merge else [{}]}]
+    return {"status": status, "files": list(files), "commits": commits, "total_commits": total or len(commits)}
+
+
+class DigestFactsTests(unittest.TestCase):
+    """digest_facts(dir, n) (M1-263.2): the FACTS of one open PR from a saved digest directory, for `pr_next.py --digest DIR --pr N`."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def write(self, **override):
+        files = {"open-prs.json": json.dumps([acc.pr(12, draft=False), acc.pr(13, draft=False)]),
+                 "pr-checks.json": json.dumps({"12": [{"status": "completed", "conclusion": "failure"}]})}
+        write_dir(self.dir, **{**files, **override})
+
+    def test_it_carries_exactly_the_keys_pr_next_reads_for_the_asked_pr(self):
+        import pr_next
+        self.write()
+        got = orch_wake.digest_facts(self.dir, 12)
+        self.assertEqual((set(got), got["number"], got["head"], got["ci"]), (set(pr_next.KEYS), 12, HEAD12, "red"))
+
+    def test_it_is_offline_so_files_and_delta_are_unknown(self):
+        self.write()
+        got = orch_wake.digest_facts(self.dir, 12)
+        self.assertEqual((got["files"], got["delta"]), (None, None))
+
+    def test_it_gives_the_step_of_the_digests_own_next_section(self):
+        import pr_next
+        self.write()
+        text, _ = orch_wake.digest(self.dir)
+        line = next(ln for ln in text.splitlines() if ln.startswith("#12 NEXT: "))
+        self.assertEqual("#12 NEXT: " + pr_next.next_step(orch_wake.digest_facts(self.dir, 12)), line)
+
+    def test_a_pr_that_is_not_open_is_an_error_not_a_guess(self):
+        self.write()
+        with self.assertRaisesRegex(ValueError, "99"):
+            orch_wake.digest_facts(self.dir, 99)
+
+    def test_an_unusable_or_missing_input_is_an_error(self):
+        for name in ("open-prs.json", "pr-checks.json", "state-comments.json", "inbox-comments.json", "state.md"):
+            self.write(**{name: None})
+            Path(self.dir, name).unlink(missing_ok=True)
+            with self.assertRaises(ValueError, msg=name):
+                orch_wake.digest_facts(self.dir, 12)
+            self.write(**{name: "{not json"})
+            with self.assertRaises(ValueError, msg=name):
+                orch_wake.digest_facts(self.dir, 12)
+
+    def test_a_directory_that_does_not_exist_is_an_error(self):
+        with self.assertRaises(ValueError):
+            orch_wake.digest_facts(self.dir / "nope", 12)
+
+
+class BatchRoundTests(unittest.TestCase):
+    """M1-263.1.1: the `batch: N` line a reviewer writes in a findings comment is the round's number within its batch (6.2)."""
+
+    def batch_round(self, *texts):
+        comments = [{"id": i, "body": t, "author_association": "OWNER", "created_at": AFTER} for i, t in enumerate(texts, start=10)]
+        return orch_wake.results_parts(acc.pr(12), comments)[1]["batch_round"]
+
+    def open_round(self, rnd, prefix="", suffix=""):
+        return findings_text(rnd=rnd, findings=[finding(f"R{rnd}-01", "major")], prefix=prefix) + suffix
+
+    def test_the_line_in_the_findings_comment_of_the_top_round_is_read(self):
+        self.assertEqual(self.batch_round(self.open_round(6, prefix="batch: 2\n\n")), 2)
+        self.assertEqual(self.batch_round(self.open_round(6, suffix="\nbatch: 2\n")), 2)
+        self.assertEqual(self.batch_round(self.open_round(6, prefix="  `batch: 2`  \n")), 2)
+
+    def test_no_line_is_none(self):
+        self.assertIsNone(self.batch_round(self.open_round(6)))
+        self.assertIsNone(self.batch_round())
+
+    def test_a_line_of_an_older_round_is_not_the_top_rounds(self):
+        self.assertIsNone(self.batch_round(self.open_round(5, prefix="batch: 1\n"), self.open_round(6)))
+
+    def test_a_number_that_cannot_be_a_round_of_the_batch_is_ignored(self):
+        for bad in ("batch: 0", "batch: x", "batch: -1", "batch: 7", "batch: 2.5", "batch: 1 2", "batch:", "the batch: 2 rounds", "batch: 2 done"):
+            with self.subTest(bad=bad):
+                self.assertIsNone(self.batch_round(self.open_round(6, prefix=bad + "\n")))
+
+    def test_two_comments_of_one_round_take_the_higher_batch_round(self):
+        first, second = self.open_round(6, prefix="batch: 2\n"), findings_text(rnd=6, findings=[], prefix="batch: 3\n", role="second-reviewer")
+        self.assertEqual(self.batch_round(first, second), 3)
+        self.assertEqual(self.batch_round(first, findings_text(rnd=6, findings=[], role="second-reviewer")), 2)
+
+    def test_a_comment_that_is_not_findings_is_not_read(self):
+        self.assertIsNone(self.batch_round(self.open_round(6), "batch: 1"))
+
+    def test_a_later_batch_whose_earlier_batch_may_have_escalated_never_escalates_again(self):  # R1-02: the ruling is older than the inbox window
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        step = lambda rnd, prefix="": run.one([self.open_round(rnd, prefix=prefix)])  # noqa: E731  # justified: a one-line test helper
+        self.assertTrue(step(9, "batch: 4\n").startswith("owner:"))  # batch 2's cap, batch 1 reached its own
+        self.assertTrue(step(8, "batch: 4\n").startswith("owner:"))
+        self.assertTrue(step(9, "batch: 1\n").startswith("fix round"))  # a fresh batch is a fix round
+        self.assertTrue(step(7, "batch: 3\n").startswith("fix round"))
+        self.assertTrue(step(7, "batch: 4\n").startswith("escalation reviewer"))  # round 3 of the PR is no earlier batch's cap: the first escalation
+        self.assertTrue(step(8, "batch: 5\n").startswith("owner:"))  # past the cap with no ruling in sight
+
+    def test_the_reviewer_prompt_and_the_cap_section_name_the_line(self):
+        root = Path(__file__).resolve().parent.parent
+        for name in ("agents/prompts/reviewer.md", "docs/ORCHESTRATION.md"):
+            with self.subTest(name=name):
+                text = (root / name).read_text(encoding="utf-8")
+                self.assertRegex(text, r"`batch: N`", name)
+
+    def test_the_pr_cap_counts_from_the_batch_round(self):
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        step = lambda rnd, prefix="": run.one([self.open_round(rnd, prefix=prefix)])  # noqa: E731  # justified: a one-line test helper
+        self.assertTrue(step(5, "batch: 1\n").startswith("fix round"))  # round 5 of the PR is round 1 of a new batch: no escalation, no owner
+        self.assertTrue(step(7, "batch: 4\n").startswith("escalation reviewer"))  # round 4 of the batch
+        self.assertTrue(step(8).startswith("owner:"))  # no marker: the old per-PR count
+        self.assertTrue(step(4).startswith("escalation reviewer"))
+
+
+class PrNextSectionTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def next(self, comments=(), pr=None, runs=({"status": "completed", "conclusion": "success"},), api=None, state=STATE, state_comments=(), **files):
+        pages = [[api_comment(i, "bondo", 1, "OWNER", text, created=f"2026-11-23T06:{i:02d}:00Z", issue=12) for i, text in enumerate(comments, start=10)]]
+        write_dir(self.dir, state, **{"inbox-comments.json": json.dumps(pages), "open-prs.json": json.dumps([pr or acc.pr(12, draft=False)]),
+                                      "pr-checks.json": json.dumps({"12": list(runs)} if runs is not None else {}),
+                                      "state-comments.json": json.dumps([list(state_comments)]), **files})
+        follow = {"api": api, "repo": SLUG} if api else None
+        text, _ = orch_wake.digest(self.dir, follow=follow)
+        section = text.split("## PR next\n")[1].split("\n\n")[0]
+        return section.splitlines()
+
+    def one(self, *a, **kw):
+        (line,) = self.next(*a, **kw)
+        self.assertTrue(line.startswith("#12 NEXT: "), line)
+        return line[len("#12 NEXT: "):]
+
+    def clean(self, rnd=1, nits=(), **kw):
+        return findings_text(rnd=rnd, verdict="ready_nits_only", findings=list(nits), **kw)
+
+    def test_a_pr_without_any_comment_is_a_first_full_reviewer(self):
+        self.assertTrue(self.one().startswith("reviewer (full): round 1"))
+
+    def test_the_facts_carry_exactly_the_keys_pr_next_reads(self):
+        import pr_next
+        prs = [acc.pr(12)]
+        _, facts = orch_wake.results_parts(prs[0], [])
+        self.assertLessEqual(set(facts), set(pr_next.KEYS))
+        self.assertEqual(set(orch_wake.pr_facts(prs[0], [], {"ci": []}, STATE, [], None)), set(pr_next.KEYS))
+
+    def test_a_clean_round_at_the_head_with_green_ci_and_docs_only_merges_as_general(self):
+        out = self.one([self.clean()], api=FakeApi())
+        self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait 12 {HEAD12} general")
+
+    def test_a_draft_is_marked_ready(self):
+        self.assertTrue(self.one([self.clean()], pr=acc.pr(12), api=FakeApi()).startswith("mark ready: scripts/mark-ready.sh 12"))
+
+    def test_without_the_follow_api_the_file_list_is_unknown_so_a_full_reviewer(self):
+        self.assertIn("file list is unavailable", self.one([self.clean()]))
+        self.assertTrue(self.one([self.clean()], api=FakeApi(files=ValueError("x"))).startswith("reviewer (full)"))
+
+    def test_ci_red_pending_and_missing(self):
+        done = {"status": "completed", "conclusion": "success"}
+        bad = {"status": "completed", "conclusion": "failure"}
+        wait = {"status": "in_progress", "conclusion": None}
+        self.assertTrue(self.one([self.clean()], runs=[done, bad, wait], api=FakeApi()).startswith("ci-red-check"))
+        self.assertTrue(self.one([self.clean()], runs=[done, wait], api=FakeApi()).startswith("wait: CI is pending"))
+        self.assertIn("CI state unknown", self.one([self.clean()], runs=[], api=FakeApi()))
+        self.assertIn("CI state unknown", self.one([self.clean()], runs=None, api=FakeApi()))
+
+    def test_open_findings_are_a_fix_round_for_the_running_holder_of_the_branch(self):
+        row = {"name": "claude/work", "holder": test_state_body.S2, "pr": 12, "in_review": ["M1-44"], "reviewed_through": None,
+               "unreviewed_since": None, "disposition": "implementing"}
+        text = findings_text(findings=[finding("R1-01", "major")])
+        out = self.one([text], state=test_state_body.changed("branches", [row]), api=FakeApi())
+        self.assertEqual(out, f"fix round (1 finding(s) above nit open): {test_state_body.S2}")
+        self.assertIn("no session holds the branch", self.one([text], api=FakeApi()))  # a branch row without a holder, or no row
+
+    def test_a_deferral_link_in_an_owner_comment_removes_the_finding_from_the_count(self):
+        text = findings_text(findings=[finding("R1-01", "minor")])
+        out = self.one([text, "defer R1-01 -> #52"], api=FakeApi())
+        self.assertTrue(out.startswith("accept:"), out)
+
+    def test_in_progress_unparsed_and_owner_needs_stop_the_automatic_steps(self):
+        self.assertTrue(self.one([findings_text(prefix="ROUND IN PROGRESS\n")]).startswith("wait: a reviewer round"))
+        self.assertIn("unparsed", self.one([findings_text().replace('"round": 1', '"round": "x"')]))
+        self.assertEqual(self.one([result_text(status="blocked", role="implementer", needs="pick one"), self.clean()], api=FakeApi()), "owner: pick one")
+
+    def test_a_round_that_is_not_at_the_head_is_sized_by_the_compare(self):
+        old = self.clean(rng="aaaaaaa..1111111")
+        small = self.one([old], api=FakeApi(compare=compare()))
+        self.assertEqual(small, f"recheck-reviewer (delta of 4 lines, limit 150): reviewed 1111111..{HEAD12[:7]}")
+        for bad in (compare(merge=True), compare(status="diverged"), compare(total=300), {}, ValueError("x")):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.one([old], api=FakeApi(compare=bad)).startswith("reviewer (full)"))
+        self.assertTrue(self.one([old]).startswith("reviewer (full)"))  # offline: no compare
+
+    def test_two_reviewed_heads_in_one_round_are_an_unknown_reviewed_head(self):
+        a, b = self.clean(rng="aaaaaaa..1111111"), self.clean(rng=f"aaaaaaa..{HEAD12[:7]}")
+        self.assertIn("reviewed head is unknown", self.one([a, b], api=FakeApi(compare=compare())))
+
+    def test_an_owner_only_path_needs_the_batch_approval_record_of_that_head(self):
+        tool = {"filename": "scripts/foo.py"}
+        base = self.one([self.clean()], api=FakeApi(files=[tool]), state_comments=[])
+        self.assertTrue(base.startswith("approver:") or base.startswith("low-risk record:"), base)
+        record = api_comment(77, "bondo", 1, "OWNER", f"batch approval: #12@{HEAD12[:7]} (approver session session_x)", issue=15)
+        stranger = api_comment(78, "mallory", 9, "NONE", f"batch approval: #12@{HEAD12[:7]}", issue=15)
+        other = api_comment(79, "bondo", 1, "OWNER", f"batch approval: #13@{HEAD12[:7]}", issue=15)
+        out = self.one([self.clean()], api=FakeApi(files=[tool]), state_comments=[stranger, other, record])
+        self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait --approval 77 12 {HEAD12} owner-batch")
+
+    def test_the_cap_the_escalation_and_its_ruling(self):
+        opened = [finding("R4-01", "major")]
+        capped = findings_text(rnd=4, findings=opened)
+        self.assertTrue(self.one([capped]).startswith("escalation reviewer"))
+        ruling = result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "ruling: fix\nDone.")
+        self.assertTrue(self.one([capped, ruling]).startswith("fix round"))  # the ruling came after round 4: one more round 5
+        again = findings_text(rnd=5, findings=[finding("R5-01", "major")])
+        self.assertTrue(self.one([capped, ruling, again]).startswith("owner:"))
+        garbled = result_text(role="escalation-reviewer", session="session_esc")
+        self.assertTrue(self.one([capped, garbled]).startswith("owner:"))  # a ruling that cannot be read is never a second escalation
+
+    def test_an_author_dispute_with_a_reason_after_the_round_goes_to_a_fresh_reviewer(self):
+        text = findings_text(findings=[finding("R1-01", "major")])
+        out = self.one([text, "disputed R1-01: the guard is intended, see line 40"], api=FakeApi())
+        self.assertIn("disputed by the author", out)
+        for bad in ("disputed R1-01:", "disputed R1-01", "disputed R9-09: reason"):  # no reason, or not an open finding
+            with self.subTest(bad=bad):
+                self.assertTrue(self.one([text, bad], api=FakeApi()).startswith("fix round"))
+        self.assertTrue(self.one(["disputed R1-01: early reason", text], api=FakeApi()).startswith("fix round"))  # before the round: not read
+
+    def test_an_accepted_comment_naming_the_reviewed_head_marks_a_deferred_pr_ready(self):
+        text = findings_text(findings=[finding("R1-01", "minor", "deferred")])
+        self.assertTrue(self.one([text], api=FakeApi()).startswith("accept:"))
+        row = f"2026-11-23,M1-1,12,1,session_rev,aaaaaaa,{HEAD12[:7]},0,0,1,0,0,0,1,ready_deferred"
+        header = "date,batch,pr,round,reviewer_session,base_sha,head_sha"
+        accepted = f"accepted: all findings above nit deferred (#52)\n\n```\n# metrics:round\n{header}\n{row}\n```\n"
+        self.assertEqual(self.one([text, accepted], api=FakeApi()), f"merge: python3 -I scripts/merge_ready.py --wait 12 {HEAD12} general")
+        self.assertTrue(self.one([text, accepted.replace(HEAD12[:7], "2222222")], api=FakeApi()).startswith("accept:"))
+
+    def test_a_round_above_the_cap_with_no_ruling_in_the_window_is_owner_never_a_second_escalation(self):  # R1-01
+        later = findings_text(rnd=5, findings=[finding("R5-01", "major")])
+        self.assertTrue(self.one([later]).startswith("owner:"))
+        self.assertTrue(self.one([findings_text(rnd=4, findings=[finding("R4-01", "major")])]).startswith("escalation reviewer"))  # round 4 still escalates
+
+    def test_the_rulings_the_escalation_reviewer_really_writes_are_read(self):  # R1-02
+        capped = findings_text(rnd=4, findings=[finding("R4-01", "major")])
+        bold = result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "**Decision: `fix`.**")
+        summary = result_text(role="escalation-reviewer", session="session_esc").replace("summary: s", "summary: Escalation ruling: split.")
+        self.assertTrue(self.one([capped, bold]).startswith("fix round"))
+        self.assertTrue(self.one([capped, summary]).startswith("split:"))
+
+    def test_a_dispute_the_escalation_reviewer_ruled_on_is_a_fix_round_not_a_full_reviewer(self):  # R2-01
+        capped = findings_text(rnd=4, findings=[finding("R4-01", "major")])
+        esc = result_text(role="escalation-reviewer", session="session_esc")
+        dispute = "disputed R4-01: the guard is intended"
+        fixed = esc.replace("Done.", "ruling: fix\nR4-01: fix, the guard is wrong")
+        self.assertTrue(self.one([capped, dispute, fixed]).startswith("fix round"))  # (A) the author disputed, then the ruling
+        own_line = esc.replace("Done.", "ruling: owner\n- R4-01 (disputed by the author): fix, the guard is wrong")
+        self.assertTrue(self.one([capped, own_line]).startswith("fix round"))  # (B) the ruling's own words are no author dispute
+        self.assertTrue(self.one([capped, fixed, dispute]).startswith("fix round"))  # (C) the ruling is final: a dispute after it does not reopen it
+        early = findings_text(rnd=2, findings=[finding("R2-01", "major")])  # no ruling: the dispute still goes to a fresh reviewer
+        self.assertIn("disputed by the author", self.one([early, "disputed R2-01: the guard is intended"]))
+
+    def test_the_dispute_lines_implementers_really_write_are_read(self):  # R1-02
+        text = findings_text(findings=[finding("R1-01", "major"), finding("R1-02", "minor")])
+        for line in ("- R1-01 and R1-02 disputed for this PR, not fixed: the guard is intended", "disputed `R1-01`, `R1-02`: see line 40"):
+            with self.subTest(line=line):
+                self.assertIn("disputed by the author (2)", self.one([text, line], api=FakeApi()))
+        one = self.one([text, "R1-01 disputed: the guard is intended"], api=FakeApi())
+        self.assertTrue(one.startswith("fix round"), one)  # one of two open findings: the other is still a fix
+        self.assertTrue(self.one([text, "R1-01 and R1-02 disputed, not fixed"], api=FakeApi()).startswith("fix round"))  # no reason
+
+    def test_the_prompts_name_the_ruling_and_dispute_lines(self):  # R1-02
+        root = Path(__file__).resolve().parent.parent / "agents/prompts"
+        self.assertIn("ruling: fix|split|owner", (root / "escalation-reviewer.md").read_text(encoding="utf-8"))
+        self.assertIn("disputed R2-01: <reason>", (root / "implementer.md").read_text(encoding="utf-8"))
+
+    def test_goldens_intended_need_the_label_and_its_note(self):
+        g = {"verdict": "intended", "files": ["app/src/test/screenshots/a.png"]}
+        out = self.one([self.clean(goldens=g)], api=FakeApi())
+        self.assertTrue(out.startswith("label golden-update on #12"), out)
+
+    def test_every_open_pr_gets_a_line_and_a_broken_one_a_full_reviewer(self):
+        write_dir(self.dir, **{"open-prs.json": json.dumps([acc.pr(12), acc.pr(13)]), "pr-checks.json": json.dumps({"12": [], "13": []})})
+        text, _ = orch_wake.digest(self.dir)
+        section = text.split("## PR next\n")[1].split("\n\n")[0]
+        self.assertEqual([ln[:4] for ln in section.splitlines()], ["#12 ", "#13 "])
+        out = self.one([self.clean()], api=FakeApi(files=[{}]))  # a file entry with no name must not crash the digest
+        self.assertTrue(out.startswith("reviewer (full)"), out)
+
+    def test_unusable_inputs_print_not_read_never_an_empty_section(self):
+        for name in ("open-prs.json", "inbox-comments.json", "pr-checks.json", "state-comments.json"):
+            with self.subTest(name=name):
+                write_dir(self.dir, **{name: "not json"})
+                text, code = orch_wake.digest(self.dir)
+                self.assertIn("## PR next\nnot read (an input is unusable, see the problems above)", text)
+                self.assertEqual(code, 1)
+
+    def test_the_card_names_the_section_in_the_results_and_review_steps(self):
+        card = (Path(__file__).resolve().parent.parent / "agents/prompts/orchestrator-card.md").read_text(encoding="utf-8")
+        steps = re.split(r"(?m)^(?=\d+\. )", card)
+        for number in ("5", "8"):
+            step = next(s for s in steps if s.startswith(f"{number}. "))
+            self.assertIn("## PR next", step)
+
+
+class LockVerdictTests(unittest.TestCase):
+    """M1-235: `--me SESSION` prints the 5.3 lock verdict and the 1.1 check-in cadence from the state comments it already fetches."""
+
+    ME, OTHER, THIRD = test_state_body.S1, "session_02Other", "session_03Third"
+    NOW = "2026-11-23T08:00:00Z"  # state `Updated:` is 06:10Z: 110 minutes old
+    NOTHING = test_state_body.changed("sessions", [])  # no running row: nothing in flight
+
+    def lock(self, comments, state=STATE, me=None, now=None):
+        data = state_body.load(test_state_body.body(state))
+        return orch_wake.lock_section(me or self.ME, data, comments, datetime.fromisoformat((now or self.NOW).replace("Z", "+00:00")))
+
+    @staticmethod
+    def c(cid, text, assoc="OWNER", created="2026-11-23T07:00:00Z"):
+        return api_comment(cid, "bondo", 1, assoc, text, created=created)
+
+    def verdict(self, comments, **kw):
+        lines, lost = self.lock(comments, **kw)
+        return [x for x in lines if x.startswith("LOCK")], lost
+
+    def test_held_with_no_claims(self):
+        self.assertEqual(self.verdict([]), (["LOCK: held"], False))
+
+    def test_an_ack_for_my_own_handover_is_not_a_loss(self):
+        got = self.verdict([self.c(10, f"handover to {self.OTHER}"), self.c(11, f"handover-ack: {self.OTHER}")])
+        self.assertEqual(got, (["LOCK: held"], False))
+
+    def test_a_takeover_while_my_lease_is_presumed_dead_wins_without_work_in_flight(self):
+        late = self.c(20, f"takeover: {self.OTHER}, last Updated 06:10Z", created="2026-11-23T10:30:00Z")  # 4 h 20 m after 06:10
+        self.assertEqual(self.verdict([late], state=self.NOTHING, now="2026-11-23T11:00:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))
+
+    def test_a_takeover_before_four_hours_without_work_in_flight_does_not_cost_the_lock(self):
+        early = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T09:50:00Z")  # 3 h 40 m
+        self.assertEqual(self.verdict([early], state=self.NOTHING, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))
+
+    def test_work_in_flight_shortens_the_takeover_age_to_90_minutes(self):
+        def t(at):
+            return [self.c(20, f"takeover: {self.OTHER}", created=at)]
+
+        self.assertEqual(self.verdict(t("2026-11-23T07:41:00Z")), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))  # 91 min, a running row
+        self.assertEqual(self.verdict(t("2026-11-23T07:39:00Z")), (["LOCK: held"], False))  # 89 min
+        self.assertEqual(self.verdict(t("2026-11-23T07:41:00Z"), state=self.NOTHING), (["LOCK: held"], False))  # the same age with nothing in flight
+
+    def test_a_takeover_citing_an_owner_decision_wins_at_any_age(self):
+        owner_decision = self.c(500, "decision (owner, given directly): take over from the revived holder")
+        cite = self.c(501, f"takeover: {self.OTHER}, owner decision 500", created="2026-11-23T06:20:00Z")
+        self.assertEqual(self.verdict([owner_decision, cite]), ([f"LOCK: lost to {self.OTHER} (comment 501)"], True))
+
+    def test_a_cited_decision_must_exist_and_be_the_owners(self):
+        cite = self.c(501, f"takeover: {self.OTHER}, owner decision 500", created="2026-11-23T06:20:00Z")
+        self.assertEqual(self.verdict([cite]), (["LOCK: held"], False))  # no comment 500
+        agent = self.c(500, "decision: defer R1-01 -> #920, decided by the orchestrator")  # posted as the owner's account too (R1-06)
+        self.assertEqual(self.verdict([agent, cite]), (["LOCK: held"], False))
+        stranger = self.c(500, "decision (owner, said to be): take over", assoc="COLLABORATOR")
+        self.assertEqual(self.verdict([stranger, cite]), (["LOCK: held"], False))
+        not_a_decision = self.c(500, "metrics:pacing something")
+        self.assertEqual(self.verdict([not_a_decision, cite]), (["LOCK: held"], False))
+
+    def test_a_revived_holder_is_told_it_lost_after_the_taker_wrote_the_body(self):  # R1-03
+        taken = test_state_body.changed("orchestrator.session", self.OTHER)
+        taken = test_state_body.changed("updated.at", "2026-11-23T10:35Z", taken)
+        taken = test_state_body.changed("sessions", [], taken)
+        takeover = self.c(20, f"takeover: {self.OTHER}, holder {self.ME} presumed dead", created="2026-11-23T10:30:00Z")
+        self.assertEqual(self.verdict([takeover], state=taken, now="2026-11-23T11:00:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))
+        self.assertEqual(self.verdict([takeover], state=taken, me=self.OTHER, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))
+
+    def test_an_acked_successor_waits_for_the_release(self):  # R1-04
+        state = test_state_body.changed("orchestrator.session", self.OTHER)
+        waiting = [self.c(10, f"handover to {self.ME}"), self.c(12, f"handover-ack: {self.ME}")]
+        self.assertEqual(self.verdict(waiting, state=state, now="2026-11-23T06:30:00Z"), (["LOCK: claimed (waiting for handover-released)"], False))
+        released = [*waiting, self.c(14, f"handover-released: to {self.ME}")]
+        self.assertEqual(self.verdict(released, state=state, now="2026-11-23T06:30:00Z"), (["LOCK: held"], False))
+        takeover = [self.c(12, f"takeover: {self.ME}", created="2026-11-23T10:30:00Z")]
+        state = test_state_body.changed("sessions", [], state)
+        self.assertEqual(self.verdict(takeover, state=state, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))  # nothing to wait for
+
+    def test_the_claimant_is_the_session_right_after_the_keyword(self):  # R1-05
+        late = "2026-11-23T10:30:00Z"
+        evidence_first = self.c(20, f"takeover: {self.OTHER}, holder {self.ME} presumed dead (idle, Updated 06:10Z)", created=late)
+        self.assertEqual(self.verdict([evidence_first], state=self.NOTHING, now="2026-11-23T11:00:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 20)"], True))
+        taker = test_state_body.changed("orchestrator.session", self.OTHER)
+        self.assertEqual(self.verdict([evidence_first], state=taker, me=self.OTHER, now="2026-11-23T11:00:00Z")[0][0], "LOCK: held")
+        no_claimant = self.c(21, f"takeover by me, holder {self.ME} presumed dead", created=late)
+        lines, lost = self.lock([no_claimant], state=self.NOTHING, now="2026-11-23T11:00:00Z")
+        self.assertFalse(lost)
+        self.assertEqual(lines[0], "LOCK: held")
+        self.assertTrue([x for x in lines if x.startswith("NOTE:") and "comment 21" in x], lines)  # never silently dropped
+
+    REAL_ACK = ("handover-ack: orchestrator #143 `{s}` (lineage depth 3, `get_session`) acks handover 7706742695 from `session_013srDQfdgguRUAv7Q3E9Lzd`.\n\n"
+                "State check (§5.2 step 2): the holder is `session_00Old`.")  # the form on #910, comment 7706803948
+
+    def test_the_real_ack_form_counts_and_the_lowest_id_wins(self):  # R2-02
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(11, self.REAL_ACK.format(s=self.OTHER)), self.c(12, self.REAL_ACK.format(s=self.ME))]
+        self.assertEqual(self.verdict(comments, state=state, now="2026-11-23T06:30:00Z"), ([f"LOCK: lost to {self.OTHER} (comment 11)"], True))
+        waiting = self.verdict(comments, state=state, me=self.OTHER, now="2026-11-23T06:30:00Z")
+        self.assertEqual(waiting, (["LOCK: claimed (waiting for handover-released)"], False))
+
+    def test_text_before_the_session_id_must_stay_on_the_first_line_and_short(self):  # R2-02 negatives
+        late = "2026-11-23T10:30:00Z"
+        for text in (f"takeover:\n{self.OTHER} took over", "takeover: " + "x" * 80 + f" {self.OTHER}"):
+            lines, lost = self.lock([self.c(20, text, created=late)], state=self.NOTHING, now="2026-11-23T11:00:00Z")
+            self.assertFalse(lost, text)
+            self.assertTrue([x for x in lines if x.startswith("NOTE: comment 20")], lines)
+
+    def test_a_takeover_that_names_the_holder_first_makes_the_holder_the_claimant(self):  # R3-01: why the format puts the taker first
+        late = "2026-11-23T10:30:00Z"
+        holder_first = self.c(20, f"takeover: holder {self.ME} presumed dead (idle, Updated 06:10Z); new orchestrator {self.OTHER}", created=late)
+        self.assertEqual(self.verdict([holder_first], me=self.OTHER, state=self.NOTHING, now="2026-11-23T11:00:00Z"),
+                         ([f"LOCK: lost to {self.ME} (comment 20)"], True))  # the taker is told it lost
+        self.assertEqual(self.verdict([holder_first], state=self.NOTHING, now="2026-11-23T11:00:00Z"), (["LOCK: held"], False))  # and the holder keeps the lock
+
+    def test_the_takeover_format_is_stated_where_it_is_posted(self):  # R3-01
+        root = Path(__file__).resolve().parent.parent
+        for path in ("agents/prompts/orchestrator.md", "docs/ORCHESTRATION.md"):
+            text = " ".join((root / path).read_text(encoding="utf-8").split())
+            self.assertIn("`takeover: <your session id>`", text, path)
+
+    LATE = "2026-11-23T10:30:00Z"  # 4 h 20 min after the body's `Updated:` of 06:10Z
+
+    def lease_comments(self, *extra):
+        """T got the lock by a normal handover (R1-03 of the escalation ruling): its own real-form ack and the release, then the extra comments."""
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        return [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack), self.c(12, f"handover-released: to {self.OTHER}"), *extra]
+
+    def test_a_takeover_outranks_the_ack_that_gave_the_holder_its_lock_once_the_taker_wrote_the_body(self):  # scenario A
+        taken = test_state_body.changed("orchestrator.session", self.THIRD)
+        taken = test_state_body.changed("updated.at", "2026-11-23T10:35Z", taken)
+        taken = test_state_body.changed("sessions", [], taken)
+        comments = self.lease_comments(self.c(60, f"takeover: {self.THIRD}, holder {self.OTHER} presumed dead", created=self.LATE))
+        now = "2026-11-23T11:00:00Z"
+        self.assertEqual(self.verdict(comments, state=taken, me=self.OTHER, now=now), ([f"LOCK: lost to {self.THIRD} (comment 60)"], True))
+        self.assertEqual(self.verdict(comments, state=taken, me=self.THIRD, now=now), (["LOCK: held"], False))
+
+    def test_a_takeover_outranks_the_ack_before_the_taker_wrote_the_body(self):  # scenario B: the body still names T, the stale holder
+        stale = test_state_body.changed("orchestrator.session", self.OTHER)
+        stale = test_state_body.changed("sessions", [], stale)
+        comments = self.lease_comments(self.c(60, f"takeover: {self.THIRD}, holder {self.OTHER} presumed dead", created=self.LATE))
+        now = "2026-11-23T11:00:00Z"
+        self.assertEqual(self.verdict(comments, state=stale, me=self.THIRD, now=now), (["LOCK: held"], False))  # a takeover has no release to wait for
+        self.assertEqual(self.verdict(comments, state=stale, me=self.OTHER, now=now), ([f"LOCK: lost to {self.THIRD} (comment 60)"], True))
+
+    def test_a_takeover_that_is_not_valid_does_not_beat_the_ack_holder(self):  # negative
+        stale = test_state_body.changed("orchestrator.session", self.OTHER)
+        early = self.c(60, f"takeover: {self.THIRD}", created="2026-11-23T07:00:00Z")  # 50 min after Updated, a running row: below 90
+        comments = self.lease_comments(early)
+        self.assertEqual(self.verdict(comments, state=stale, me=self.OTHER, now="2026-11-23T07:10:00Z"), (["LOCK: held"], False))
+        self.assertEqual(self.verdict(comments, state=stale, me=self.THIRD, now="2026-11-23T07:10:00Z"),
+                         ([f"LOCK: lost to {self.OTHER} (comment 11)"], True))  # the invalid takeover is no claim; T's ack still wins
+
+    def test_valid_takeovers_of_the_same_lease_compete_by_lowest_id(self):
+        stale = test_state_body.changed("orchestrator.session", self.OTHER)
+        stale = test_state_body.changed("sessions", [], stale)
+        a = self.c(60, f"takeover: {self.THIRD}", created=self.LATE)
+        b = self.c(61, f"takeover: {self.ME}", created=self.LATE)
+        now = "2026-11-23T11:00:00Z"
+        self.assertEqual(self.verdict(self.lease_comments(b, a), state=stale, me=self.ME, now=now), ([f"LOCK: lost to {self.THIRD} (comment 60)"], True))
+        self.assertEqual(self.verdict(self.lease_comments(b, a), state=stale, me=self.THIRD, now=now), (["LOCK: held"], False))
+
+    def test_a_chain_of_takeovers_ends_with_the_last_taker_and_every_older_holder_loses(self):
+        chain = test_state_body.changed("orchestrator.session", self.THIRD)
+        chain = test_state_body.changed("updated.at", "2026-11-23T14:35Z", chain)
+        chain = test_state_body.changed("sessions", [], chain)
+        comments = self.lease_comments(self.c(60, f"takeover: {self.THIRD}", created=self.LATE))
+        comments.append(self.c(70, f"takeover: {self.ME}", created="2026-11-23T14:30:00Z"))  # the body now names V
+        v = test_state_body.changed("orchestrator.session", self.ME, chain)
+        now = "2026-11-23T15:00:00Z"
+        self.assertEqual(self.verdict(comments, state=v, me=self.ME, now=now), (["LOCK: held"], False))
+        self.assertEqual(self.verdict(comments, state=v, me=self.THIRD, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True))
+        self.assertEqual(self.verdict(comments, state=v, me=self.OTHER, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True))
+
+    W = "session_04Wtaker"
+
+    def decision_chain(self, v_wrote):
+        """R5-01: A got the lock by a real ack; W took over per an owner decision and wrote the body; V took over from the dead W."""
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack), self.c(12, f"handover-released: to {self.OTHER}"),
+                    self.c(50, "decision (owner, given directly): take over from A"),
+                    self.c(55, f"takeover: {self.W} per decision 50", created="2026-11-23T07:05:00Z"),
+                    self.c(70, f"takeover: {self.ME}, holder {self.W} presumed dead", created="2026-11-23T11:30:00Z")]
+        state = test_state_body.changed("sessions", [])
+        state = test_state_body.changed("orchestrator.session", self.ME if v_wrote else self.W, state)
+        return comments, test_state_body.changed("updated.at", "2026-11-23T11:35Z" if v_wrote else "2026-11-23T07:10Z", state)
+
+    def test_an_owner_decision_takeover_of_an_older_lease_does_not_beat_the_newer_taker(self):  # R5-01
+        for v_wrote in (True, False):
+            comments, state = self.decision_chain(v_wrote)
+            now = "2026-11-23T12:00:00Z"
+            with self.subTest(v_wrote=v_wrote):
+                self.assertEqual(self.verdict(comments, state=state, me=self.ME, now=now), (["LOCK: held"], False))
+                for old in (self.W, self.OTHER):
+                    self.assertEqual(self.verdict(comments, state=state, me=old, now=now), ([f"LOCK: lost to {self.ME} (comment 70)"], True), old)
+
+    def test_an_owner_decision_takeover_after_the_holders_updated_still_wins(self):  # R5-01 negative
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack), self.c(12, f"handover-released: to {self.OTHER}"),
+                    self.c(50, "decision (owner, given directly): take over from A"),
+                    self.c(55, f"takeover: {self.W} per decision 50", created="2026-11-23T06:20:00Z")]  # after Updated 06:10Z, nothing in flight
+        state = test_state_body.changed("orchestrator.session", self.OTHER, self.NOTHING)
+        self.assertEqual(self.verdict(comments, state=state, me=self.OTHER, now="2026-11-23T06:30:00Z"), ([f"LOCK: lost to {self.W} (comment 55)"], True))
+        self.assertEqual(self.verdict(comments, state=state, me=self.W, now="2026-11-23T06:30:00Z"), (["LOCK: held"], False))
+
+    def test_a_handover_addendum_is_not_a_handover(self):  # R5-02
+        ack = self.REAL_ACK.format(s=self.OTHER)
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        base = [self.c(10, f"handover to {self.OTHER}"), self.c(11, ack),
+                self.c(13, "handover addendum to 10: the sweep lines were left out (the form of #910 comment 7715055906)")]
+        now = "2026-11-23T06:30:00Z"
+        self.assertEqual(self.verdict(base, state=state, me=self.OTHER, now=now), (["LOCK: claimed (waiting for handover-released)"], False))
+        later_ack = [*base, self.c(14, self.REAL_ACK.format(s=self.ME))]
+        self.assertEqual(self.verdict(later_ack, state=state, me=self.ME, now=now), ([f"LOCK: lost to {self.OTHER} (comment 11)"], True))
+        again = [*base, self.c(14, f"handover to {self.ME}")]  # a real later handover still resets the claims
+        self.assertEqual(self.verdict(again, state=state, me=self.OTHER, now=now)[0][0][:15], "LOCK: not named")
+
+    def test_claims_before_the_latest_handover_are_ignored(self):
+        old = self.c(20, f"takeover: {self.OTHER}", created="2026-11-23T06:15:00Z")
+        self.assertEqual(self.verdict([old, self.c(30, f"handover to {self.THIRD}")], state=self.NOTHING, now="2026-11-23T12:00:00Z"), (["LOCK: held"], False))
+
+    def test_not_the_holder_the_lowest_id_claim_after_the_handover_wins(self):
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(13, f"handover-ack: {self.ME}"), self.c(12, f"handover-ack: {self.OTHER}")]
+        self.assertEqual(self.verdict(comments, state=state), ([f"LOCK: lost to {self.OTHER} (comment 12)"], True))
+        self.assertEqual(self.verdict(comments, state=state, me=self.OTHER), (["LOCK: claimed (waiting for handover-released)"], False))
+
+    def test_an_ack_after_the_matching_release_loses(self):
+        state = test_state_body.changed("orchestrator.session", self.THIRD)
+        comments = [self.c(10, f"handover to {self.OTHER}"), self.c(12, f"handover-ack: {self.OTHER}"), self.c(14, f"handover-released: to {self.OTHER}"),
+                    self.c(15, f"handover-ack: {self.ME}")]
+        self.assertEqual(self.verdict(comments, state=state), ([f"LOCK: lost to {self.OTHER} (comment 12)"], True))
+        late_only = [self.c(10, f"handover to {self.THIRD}"), self.c(14, f"handover-released: to {self.THIRD}"), self.c(15, f"handover-ack: {self.OTHER}")]
+        self.assertEqual(self.verdict(late_only), (["LOCK: held"], False))  # the late ack is no claim at all
+
+    def test_no_claim_and_not_named_is_not_a_win(self):
+        state = test_state_body.changed("orchestrator.session", self.OTHER)
+        lines, lost = self.verdict([], state=state, now="2026-11-23T07:00:00Z")
+        self.assertFalse(lost)
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("LOCK: not named"), lines)
+        self.assertIn(self.OTHER, lines[0])
+
+    def test_a_stale_holder_that_is_not_me_prints_the_presumed_dead_age(self):
+        state = test_state_body.changed("orchestrator.session", self.OTHER)
+        stale = self.verdict([], state=state, now="2026-11-23T11:00:00Z")  # 4 h 50 m, a running row
+        self.assertIn(f"LOCK: holder {self.OTHER} presumed dead if not working (Updated 4 h 50 min)", stale[0])
+        fresh = self.verdict([], state=state, now="2026-11-23T07:00:00Z")  # 50 min with work in flight
+        self.assertFalse([x for x in fresh[0] if "presumed dead" in x])
+        self.assertTrue([x for x in self.verdict([], state=state, now="2026-11-23T07:41:00Z")[0] if "presumed dead" in x])  # 91 min, in flight
+        nothing = test_state_body.changed("sessions", [], state)
+        self.assertFalse([x for x in self.verdict([], state=nothing, now="2026-11-23T09:00:00Z")[0] if "presumed dead" in x])  # 170 min, nothing in flight
+
+    def test_check_in_is_45_minutes_with_a_running_row_and_3_hours_without(self):
+        self.assertEqual(self.lock([])[0][-1], "CHECK-IN: 45 min")
+        self.assertEqual(self.lock([], state=self.NOTHING)[0][-1], "CHECK-IN: 3 h")
+        idle = test_state_body.changed("sessions.0.status", "idle-with-result")
+        self.assertEqual(self.lock([], state=idle)[0][-1], "CHECK-IN: 3 h")  # only `running` is in flight
+
+    def test_a_malformed_comment_list_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.lock([{"id": "x", "body": 5}])
+        with self.assertRaises(ValueError):
+            self.lock(["nope"])
+
+
+class CardLockStepTests(unittest.TestCase):  # R2-03: the card says what to do on every verdict line
+    def test_card_step_2_names_every_verdict_and_renews_only_on_held(self):
+        card = (Path(__file__).resolve().parent.parent / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
+        step = " ".join(card.split("2. Lock check")[1].split("3. State")[0].split())
+        for phrase in ("LOCK: lost to", "LOCK: claimed", "handover-released", "not named", "go to §5.3", "only `LOCK: held` renews your lease"):
+            self.assertIn(phrase, step)
+        self.assertLessEqual(len(card.splitlines()), 160)
+
+    def test_card_step_11_names_the_refusal_handler(self):  # M1-263.2
+        card = (Path(__file__).resolve().parent.parent / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
+        step = " ".join(card.split("11. Ready and merge")[1].split("12. Archive")[0].split())
+        self.assertIn("pr_next.py refusal --digest", step)
+        self.assertIn("merge_ready.py", step)
+
+
+class LockVerdictCliTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def wake(self, comments, *args, state=STATE):
+        write_dir(self.dir, state, **{"state-comments.json": json.dumps(comments), "fetched-at.txt": "2026-11-23T08:00:00Z\n"})
+        return run_main("--offline", str(self.dir), *args)
+
+    def test_me_prints_held_and_the_cadence_first(self):
+        code, out, _ = self.wake([], "--me", test_state_body.S1)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines()[2:4], ["LOCK: held", "CHECK-IN: 45 min"])
+
+    def test_a_lost_lock_is_exit_4_and_the_digest_still_prints(self):
+        cite = api_comment(7, "bondo", 1, "OWNER", "takeover: session_02Other, owner decision 6", created="2026-11-23T06:20:00Z")
+        decision = api_comment(6, "bondo", 1, "OWNER", "decision (owner): go", created="2026-11-23T06:15:00Z")
+        code, out, _ = self.wake([decision, cite], "--me", test_state_body.S1)
+        self.assertEqual(code, 4, out)
+        self.assertIn("LOCK: lost to session_02Other (comment 7)", out)
+        self.assertIn("## Ready", out)
+
+    def test_without_me_there_is_no_lock_line(self):
+        _, out, _ = self.wake([])
+        self.assertNotIn("LOCK:", out)
+        self.assertNotIn("CHECK-IN:", out)
+
+    def test_a_bad_session_id_is_a_usage_error(self):
+        err = io.StringIO()
+        with redirect_stderr(err), self.assertRaises(SystemExit) as raised:
+            orch_wake.main(["--offline", str(self.dir), "--me", "sess_1"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--me", err.getvalue())
+
+    def test_unusable_state_comments_give_a_problem_and_no_verdict(self):
+        write_dir(self.dir, STATE, **{"state-comments.json": "[]"})
+        (self.dir / "state-comments.json").write_text('{"a": 1}', encoding="utf-8")
+        code, out, _ = run_main("--offline", str(self.dir), "--me", test_state_body.S1)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("LOCK: held", out)
+        self.assertIn("PROBLEM: LOCK not checked", out)
 
 
 if __name__ == "__main__":

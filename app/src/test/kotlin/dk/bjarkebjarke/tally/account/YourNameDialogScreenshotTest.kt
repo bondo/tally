@@ -2,9 +2,12 @@ package dk.bjarkebjarke.tally.account
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.noOpAccountActions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +49,11 @@ class YourNameDialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("EditName_en_dark_font200.png", dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun messageEnglishLight() = capture("EditNameMessage_en_light.png", dark = false, edit = MESSAGE)
 
     @Test
@@ -65,6 +73,11 @@ class YourNameDialogScreenshotTest {
     fun messageDanishLightAt200PercentFontScale() =
         capture("EditNameMessage_da_light_font200.png", dark = false, fontScale = FONT_SCALE_200, edit = MESSAGE)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun messageEnglishDarkAt200PercentFontScale() =
+        capture("EditNameMessage_en_dark_font200.png", dark = true, fontScale = FONT_SCALE_200, edit = MESSAGE)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
@@ -77,9 +90,11 @@ class YourNameDialogScreenshotTest {
             TallyTheme(dark) {
                 AccountScreen(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com")),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    noOpAccountActions(),
                     YourNameUiState("Sam Jensen", edit),
                     YourNameActions({}, {}, {}, {}),
+                    deleteActions = NoOpDeleteActions,
+                    exportActions = NoOpExportActions,
                 )
             }
         }

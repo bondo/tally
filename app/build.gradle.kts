@@ -143,6 +143,14 @@ apply(
 )
 
 android {
+    // M2-97: androidTest takes :core:testing, whose JUnit and kotest jars each carry a META-INF/LICENSE-notice.md.
+    // The exclude applies to every APK of this module, which is harmless: no runtime code reads those license files.
+    packaging {
+        resources {
+            excludes += "/META-INF/LICENSE*.md"
+        }
+    }
+
     namespace = "dk.bjarkebjarke.tally"
 
     defaultConfig {
@@ -492,6 +500,8 @@ dependencies {
     debugImplementation(libs.firebase.appcheck.debug)
     // M2-42: the benchmark build points Auth at the emulator suite itself (src/benchmark); Firestore goes through core/data.
     "benchmarkImplementation"(libs.firebase.auth)
+    // M2-49.5: the QR code of the TOTP setup (Apache-2.0, owner decision on #733); encoding only, drawn by Compose.
+    implementation(libs.zxing.core)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.tooling)
@@ -520,12 +530,14 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.espresso.intents)
     // M2-50.3: the flow tests' harness, Hilt's test application and the emulator REST helpers (never shipped).
     androidTestImplementation(libs.hilt.android.testing)
     kspAndroidTest(libs.hilt.compiler)
     androidTestImplementation(libs.firebase.auth)
     androidTestImplementation(libs.firebase.firestore)
     androidTestImplementation(project(":core:testing-android"))
+    androidTestImplementation(project(":core:testing"))
 }
 
 kover {

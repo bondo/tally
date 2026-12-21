@@ -17,10 +17,10 @@ renders it and pushes it to the `status` branch (task M0.5-27). The README embed
    ("Outside questions: N"), never with a title, and never feed task states. The workflow's own
    `publish` check run is ignored when judging CI, and an unknown merge state is retried once and then never shown as
    ready to merge.
-2. `scripts/status_visual.py render` turns that JSON plus `docs/tasks.toml` into `status.svg`, a tiny `status.json`, the detail page `status.md` and the graph `status-graph.svg`.
+2. `scripts/status_visual.py render` turns that JSON plus `docs/tasks.toml` into `status.svg`, a tiny `status.json`, the detail page `status.md`, the graph `status-graph.svg` and the coverage donuts `status-tests.svg`.
    It is offline and deterministic. Every title is stripped of control characters, clipped and XML-escaped.
 3. `scripts/status_publish.py` pushes the files to the `status` branch with a plain push (creates the orphan branch
-   if missing, never force-pushes). It makes no commit when the SVG is unchanged apart from the "updated" stamp and the page and the graph are unchanged, so the
+   if missing, never force-pushes). It makes no commit when the SVG is unchanged apart from the "updated" stamp and the page, the graph and the donuts are unchanged, so the
    stamp shows the time of the last change, not of the last check.
 
 Runs: every 30 minutes, on `workflow_dispatch`, on `issues` events and on push to `main`. There is no `pull_request`
@@ -30,6 +30,14 @@ trigger (it would put a status check on every PR and give fork PRs a read-only t
 Dark mode: the SVG follows the viewer's operating-system or browser colour scheme (`prefers-color-scheme` inside an
 `<img>` cannot see GitHub's own theme setting). It has an opaque background in both schemes, so it stays readable on
 a light or a dark GitHub page, but it may not match the page's theme.
+
+## Test coverage donuts (`status-tests.svg`)
+Donut graphs of `scripts/coverage_model.py`'s numbers (task M2-74, `docs/TESTING.md` section 8), drawn by `scripts/status_donuts.py`:
+acceptance lines per milestone (traced, charter-only, untraced), done rows per risk class (covered, not covered), and the system level
+(story areas with and without a system test; stories at system level, only below it, untraced). Written next to the SVG by `render`
+(`--tests` overrides the path) and published by `status_publish.py` like the graph, so the workflow needs no change. Every slice has
+its count and name as text, an empty donut is a grey ring saying "no data", and light and dark follow `prefers-color-scheme`.
+`status.md` has a "Test coverage" section with the image and the same numbers as tables.
 
 ## Dependency graph (`status-graph.svg`)
 A directed graph of every task that is not done, from the same model as `status.svg` (`scripts/status_graph.py`, task M1-70).
@@ -54,7 +62,7 @@ It is written next to the SVG by `status_visual.py render` (`--graph` overrides 
 - **Arrow routing** (task M1-75): arrows are straight horizontal and vertical pieces that run in the gaps between columns and the
   channels between rows, never through a box. A short arrow (to the next column) leaves its source, runs along a track in the gap and
   arrives; a long one also runs along a track in the channel beside its source row. Arrows that share a gap or channel get tracks 4 px
-  apart, and the gaps grow to hold them; arrows on one side of a box leave and arrive at different heights (up to 8 bent arrows per side; with more, heights repeat and arrows run along one line). The same input gives
+  apart, and the gaps grow to hold them; arrows on one side of a box leave and arrive at different heights (up to 8 bent arrows per side on a standard box; with more, the boxes of that row grow 2 px per arrow, so heights never repeat). The same input gives
   the same bytes, and there is no clock in the picture, so the publisher compares it byte for byte and commits only when the graph
   really changed.
 - **Colours and the critical path** (task M1-76): the arrows of one source task share one colour, and so does their arrowhead. The colours are

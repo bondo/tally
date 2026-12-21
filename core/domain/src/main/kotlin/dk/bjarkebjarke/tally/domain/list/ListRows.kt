@@ -8,6 +8,8 @@ data class ListRow(
     val name: String,
     val progress: Progress,
     val sharing: Sharing,
+    /** The list has a newer schemaVersion than this app knows: it opens read-only (M2-80.3). */
+    val readOnly: Boolean = false,
 )
 
 /** Private, or shared with the household; [by] is the creator's display name on someone else's list. */
@@ -31,9 +33,10 @@ object ListRows {
         lastOpened: Map<String, Long>,
         myUid: String,
         memberNames: Map<String, String>,
+        sort: ListSort = ListSort.LAST_OPENED,
     ): List<ListRow> =
-        overviewOrder(lists, lastOpened.mapValues { Instant.ofEpochMilli(it.value) }).map { list ->
-            ListRow(list.id, list.name, progress(list), sharingOf(list, myUid, memberNames))
+        overviewOrder(lists, lastOpened.mapValues { Instant.ofEpochMilli(it.value) }, sort).map { list ->
+            ListRow(list.id, list.name, progress(list), sharingOf(list, myUid, memberNames), !list.editable)
         }
 
     /** [list] as the Lists screen and the open list show it: private, or shared with the creator's name as in [of]. */

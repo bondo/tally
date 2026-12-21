@@ -61,6 +61,9 @@ sealed interface ListSharing {
     /** Share only: the caller is in no household (OQ-20). Nothing written. */
     data object NoHousehold : ListSharing
 
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    data object ReadOnly : ListSharing
+
     /** Signed out, not the caller's own list in the state needed (not deleting), offline, or refused. */
     data object Failed : ListSharing
 }
@@ -72,6 +75,9 @@ sealed interface ListDeletion {
 
     /** The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it. */
     data object Left : ListDeletion
+
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written or deleted. */
+    data object ReadOnly : ListDeletion
 
     /** Signed out, the list not one of the visible ones, or the server refused the flag. Nothing deleted. */
     data object Failed : ListDeletion
@@ -96,6 +102,9 @@ sealed interface ListRename {
     data class InvalidName(
         val error: NameError,
     ) : ListRename
+
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    data object ReadOnly : ListRename
 
     /** Nobody is signed in, or the list is not one of the visible ones. */
     data object Failed : ListRename

@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,6 +58,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
@@ -61,6 +66,8 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -75,22 +82,33 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. Nothing is drawn while [state] is not
  * loaded: the item sheets (M2-32) are another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
- * hides every item says "You have them all".
+ * hides every item says "You have them all". A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
+ * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
+ * [banner] shows the offline or waiting bar above the summary (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpenListScreen(
     state: OpenListUiState,
+    onBack: () -> Unit,
+    onSetHave: (String, Boolean) -> Unit,
+    onEditItem: (String) -> Unit,
+    onAddItem: () -> Unit,
+    onShowOnlyMissing: (Boolean) -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
+    onShare: (ShareKind, String) -> Unit,
+    onUndo: () -> Unit,
+    onDismissNotice: () -> Unit,
     modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-    onSetHave: (String, Boolean) -> Unit = { _, _ -> },
-    onEditItem: (String) -> Unit = {},
-    onAddItem: () -> Unit = {},
-    onShowOnlyMissing: (Boolean) -> Unit = {},
-    onRename: (String) -> Unit = {},
-    onDelete: (String, Int) -> Unit = { _, _ -> },
+    banner: BannerState = BannerState.None,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    notice: OpenListNotice? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
+    // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
+    val notices = remember { SnackbarHostState() }
+    NoticeSnackbar(notices, notice, onUndo, onDismissNotice)
     Scaffold(
         modifier,
         topBar = {
@@ -108,11 +126,12 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu({ onRename(it.name) }, { onDelete(it.name, it.progress.total) }) } },
+                actions = { loaded?.takeIf { !it.readOnly }?.let { ListMenu(it, onRename, onDelete, onShare) } },
             )
         },
+        snackbarHost = { SnackbarHosts(snackbar, notices) },
         floatingActionButton = {
-            if (loaded != null) {
+            if (loaded != null && !loaded.readOnly) {
                 ExtendedFloatingActionButton(onAddItem) {
                     Icon(painterResource(R.drawable.ic_add), null)
                     Spacer(Modifier.width(Spacing.s))
@@ -125,10 +144,14 @@ fun OpenListScreen(
             Box(Modifier.fillMaxSize().padding(padding))
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
+                if (banner != BannerState.None) OfflineBanner(banner)
+                if (loaded.readOnly) ReadOnlyPrompt()
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
-                Header(loaded, onShowOnlyMissing)
+                // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
+                // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
+                Header(loaded, onShowOnlyMissing, Modifier.zIndex(1f))
                 if (loaded.empty) {
-                    EmptyList(loaded.kind, Modifier.weight(1f))
+                    EmptyList(loaded.kind, loaded.readOnly, Modifier.weight(1f))
                 } else if (loaded.rows.isEmpty()) {
                     Message(R.string.open_list_have_all, Modifier.weight(1f))
                 } else {
@@ -137,7 +160,7 @@ fun OpenListScreen(
                         contentPadding = PaddingValues(bottom = Sizes.fab * 2),
                     ) {
                         items(loaded.rows, key = { it.id }) { row ->
-                            ItemRow(row, loaded.kind == ListKind.COLLECTION, onSetHave, onEditItem)
+                            ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
                         }
                     }
                 }
@@ -146,11 +169,16 @@ fun OpenListScreen(
     }
 }
 
-/** The list's menu (wireframe 10): rename and delete here; share comes with M2-34. */
+/**
+ * The list's menu (wireframe 10): rename, Share (disabled with the reason while in no household, OQ-20) or, for the
+ * creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ */
 @Composable
 private fun ListMenu(
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
+    list: OpenListUiState.Loaded,
+    onRename: (String) -> Unit,
+    onDelete: (String, Int) -> Unit,
+    onShare: (ShareKind, String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -162,19 +190,66 @@ private fun ListMenu(
                 { Text(stringResource(R.string.open_list_rename)) },
                 onClick = {
                     open = false
-                    onRename()
+                    onRename(list.name)
                 },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
             )
+            ShareEntries(list) {
+                open = false
+                onShare(it, list.household.orEmpty())
+            }
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_delete), color = MaterialTheme.colorScheme.error) },
                 onClick = {
                     open = false
-                    onDelete()
+                    onDelete(list.name, list.progress.total)
                 },
                 leadingIcon = {
                     Icon(painterResource(R.drawable.ic_delete), null, tint = MaterialTheme.colorScheme.error)
                 },
+            )
+        }
+    }
+}
+
+/** Share, or Stop sharing for the creator of a shared list; [onChoose] gets the kind (the menu closes there). */
+@Composable
+private fun ShareEntries(
+    list: OpenListUiState.Loaded,
+    onChoose: (ShareKind) -> Unit,
+) {
+    Column {
+        val shared = list.sharing is Sharing.Shared
+        if (list.mine && !shared) {
+            val none = list.household == null
+            DropdownMenuItem(
+                {
+                    Column {
+                        Text(stringResource(R.string.open_list_share))
+                        if (none) {
+                            Text(
+                                stringResource(R.string.open_list_need_household),
+                                // Not faded with the disabled entry: the only reason Share is off must stay readable.
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                },
+                onClick = {
+                    onChoose(ShareKind.Share)
+                },
+                enabled = !none,
+                leadingIcon = { Icon(painterResource(R.drawable.ic_group), null) },
+            )
+        }
+        if (list.mine && shared) {
+            DropdownMenuItem(
+                { Text(stringResource(R.string.open_list_stop_sharing)) },
+                onClick = {
+                    onChoose(ShareKind.Stop)
+                },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_lock), null) },
             )
         }
     }
@@ -185,8 +260,9 @@ private fun ListMenu(
 private fun Header(
     state: OpenListUiState.Loaded,
     onShowOnlyMissing: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
+    Column(modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
         val color = MaterialTheme.colorScheme.onSurfaceVariant
         val style = MaterialTheme.typography.bodyLarge
         FlowRow(
@@ -253,10 +329,15 @@ private fun Dot(
 @Composable
 private fun EmptyList(
     kind: ListKind,
+    readOnly: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // scrolls, with the room under it the rows have, so the text stays reachable at 200 % (M2-75, R2-03)
     Column(
-        modifier.fillMaxWidth().padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(start = Spacing.xxl, end = Spacing.xxl, top = Spacing.xl, bottom = Sizes.fab * 2),
         verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -275,20 +356,21 @@ private fun EmptyList(
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        val body =
-            if (kind ==
-                ListKind.COLLECTION
-            ) {
-                R.string.open_list_empty_body_collection
-            } else {
-                R.string.open_list_empty_body_plain
-            }
-        Text(
-            stringResource(body),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
+        // A read-only list has no way to add: it keeps the title and the update prompt above says why (R1-01)
+        if (!readOnly) {
+            val body =
+                if (kind == ListKind.COLLECTION) {
+                    R.string.open_list_empty_body_collection
+                } else {
+                    R.string.open_list_empty_body_plain
+                }
+            Text(
+                stringResource(body),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -312,6 +394,7 @@ private fun Message(
 private fun ItemRow(
     item: ListItem,
     showYears: Boolean,
+    editable: Boolean,
     onSetHave: (String, Boolean) -> Unit,
     onEditItem: (String) -> Unit,
 ) {
@@ -320,11 +403,19 @@ private fun ItemRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.listRowMin)
-            .clickable(onClickLabel = stringResource(R.string.open_list_edit)) { onEditItem(item.id) }
+            .clickable(
+                enabled = editable,
+                onClickLabel = stringResource(R.string.open_list_edit),
+            ) { onEditItem(item.id) }
             .padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(item.have, { onSetHave(item.id, it) }, Modifier.semantics { contentDescription = label })
+        Checkbox(
+            item.have,
+            { onSetHave(item.id, it) },
+            Modifier.semantics { contentDescription = label },
+            enabled = editable,
+        )
         Column(Modifier.weight(1f).padding(vertical = Spacing.s, horizontal = Spacing.s)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge)
             val years = if (showYears) yearsOf(item) else null
@@ -385,6 +476,16 @@ private fun OpenListScreenPreview() {
                 false,
                 false,
             ),
+            onBack = {},
+            onSetHave = { _, _ -> },
+            onEditItem = {},
+            onAddItem = {},
+            onShowOnlyMissing = {},
+            onRename = {},
+            onDelete = { _, _ -> },
+            onShare = { _, _ -> },
+            onUndo = {},
+            onDismissNotice = {},
         )
     }
 }

@@ -22,6 +22,11 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = target.configureAndroidModule("com.android.library")
 }
 
+/** tally.android.test: a self-instrumenting com.android.test module (M2-64); it has no unit tests of its own. */
+class AndroidTestConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = target.configureAndroidModule("com.android.test")
+}
+
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = target.configureAndroidModule("com.android.application")
 }

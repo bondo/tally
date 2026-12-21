@@ -5,19 +5,42 @@ Seeds the slow path (self-heal plus the owner's marker list) through the Auth an
 a verified-email user, the users doc's name, a Live household, the owner's member doc and one leftover removed marker. Also the pure
 parts of a run: TotalTime and `Fully drawn` parsing, and the summary (the first run is the warm-up and is discarded; median, min and
 max of the others, a failed run counted never dropped). Part 3b (M2-43.3) adds adb, the sign-in,
-the owner-path check, set P and the CLI; M2-43.1 (3c) adds the other sets, base and head, the table and phone mode. Python standard library only.
+the owner-path check, set P and the CLI; M2-43.1 (3c) adds set O, base and head and the table. Python standard library only.
 
-Usage: scripts/startup_measure.py --apk app/build/outputs/apk/benchmark/app-benchmark.apk [--out figures.json] [--runs 10] [--serial S]
+Part 3c (M2-43.1) adds the sets P (online) and O (airplane mode), base and head alternating run by run on one emulator, and the markdown
+table. Part 3c-2 (M2-43.4) adds set P-RTT: a fixed delay on the suite traffic by `adb emu network delay`. Part 3c-3 (M2-43.5) adds the
+delaying proxy as the second way: a TCP proxy on loopback in front of the suite ports (--proxy-auth-port and --proxy-firestore-port, which
+M2-42's port properties point the APK at). With those ports the proxies run for the whole run as a pass-through (0 ms), so the one
+APK, built with the proxy ports, reaches the suite in every set, and delays only in P-RTT's proxy way. Each way is checked that it
+reached the traffic (delay_took_effect); if neither did, P-RTT is dropped with both reasons (`dropped` in the JSON, a line under the
+table), never kept. Part 3d (M2-43.2) adds the third way: netem on the runner's loopback (`tc qdisc add dev lo root ... netem delay`), limited
+by filters to the ports the APK is pointed at (the proxy ports when given, else the suite's own) and removed afterwards, also when the set
+fails. A `tc` that is missing or refused (--tc takes the command, e.g. `sudo -n tc`; --no-netem skips the way) is a way that failed, so
+P-RTT is dropped with the reason like the others. Loopback only: an emulator whose traffic leaves the host by another route is not delayed,
+which the delay check then shows.
+
+Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
+on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
+phone may run a build without test tags, so a start on the wrong screen still counts when its Fully drawn line shows.
+
+Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--out figures.json] [--table table.md] [--runs 10]
+       scripts/startup_measure.py --phone [--sets P,O] [--out figures.json] [--table table.md] [--runs 10]
 """
 
 import argparse
+import contextlib
 import json
+import queue
 import re
 import secrets
+import shlex
+import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 PACKAGE = "dk.bjarkebjarke.tally"
@@ -30,6 +53,11 @@ SIGN_IN_TAG = "email_signin_button"
 FULLY_DRAWN_WAIT_S = 30
 MARKER_WAIT_S = 30
 SCREEN_WAIT_S = 30
+PRTT = "P-RTT"
+SETS = ("P", "O", PRTT)
+DEFAULT_DELAY_MS = 100
+PHONE_SETS = ("P", "O")
+PHONE_LABEL = "phone"
 
 
 class MeasureError(Exception):
@@ -38,6 +66,10 @@ class MeasureError(Exception):
 
 class SetFailed(MeasureError):
     """The set did not take the owner path, so its figures would be plausible but wrong (R1-01, R2-01 of PR 714)."""
+
+
+class DelayUnavailable(MeasureError):
+    """A way of delaying the suite traffic that cannot be set up: the next way is tried."""
 
 
 class Seed:
@@ -145,6 +177,19 @@ def subprocess_runner(adb="adb", serial=None):
     return run
 
 
+def tc_runner(command):
+    """`tc` over subprocess: runner(args) -> (returncode, output), args without the command (which may be `sudo -n tc`)."""
+
+    def run(args):
+        try:
+            done = subprocess.run([*command, *args], capture_output=True, text=True, timeout=60, check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return 255, str(error)
+        return done.returncode, done.stdout + done.stderr
+
+    return run
+
+
 def parse_total_time(output):
     match = re.search(r"TotalTime:\s*(\d+)", output)
     return int(match.group(1)) if match else None
@@ -178,7 +223,7 @@ def find_node(adb, tag):
 
 
 def find_in(xml, tag):
-    for match in re.finditer(r'<node\b[^>]*>', xml):
+    for match in re.finditer(r"<node\b[^>]*>", xml):
         attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
         rid = attrs.get("resource-id", "")
         bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", attrs.get("bounds", ""))
@@ -263,12 +308,15 @@ def summarize(runs):
     }
 
 
-def check_owner_path(adb, emulators, seed, sleep, clock):
-    """After the warm-up run: the home's tag is on screen, and the seeded marker is gone within 30 s (the owner's marker work ran)."""
+def check_owner_path(adb, emulators, seed, sleep, clock, check_marker=True):
+    """After the warm-up run: the home's tag is on screen, and the seeded marker is gone within 30 s (the owner's marker work ran;
+    not checked offline, where nothing can reach the suite)."""
     try:
         wait_for(adb, HOME_TAG, sleep, clock, seconds=10)
     except MeasureError as error:
         raise SetFailed("the run did not take the owner path: the home's tag is not on screen") from error
+    if not check_marker:
+        return
     deadline = clock() + MARKER_WAIT_S
     while emulators.marker_exists(seed):
         if clock() >= deadline:
@@ -276,12 +324,16 @@ def check_owner_path(adb, emulators, seed, sleep, clock):
         sleep(1)
 
 
-def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
-    """One set: a clean install, the seed, one sign-in, the marker re-seeded, then `runs` runs with the owner-path check after the first."""
-    adb.run("uninstall", package)
+def _install(adb, apk):
     rc, out = adb.run("install", "-r", "-g", apk)
     if rc != 0:
         raise MeasureError("adb install failed: " + out.strip()[:200])
+
+
+def _prepare(adb, emulators, apk, package, sleep, clock):
+    """A clean install, the seed, one sign-in, and the sign-in's own marker work finished; returns the seed with the app stopped."""
+    adb.run("uninstall", package)
+    _install(adb, apk)
     seed = emulators.seed_owner()
     sign_in(adb, seed, package, sleep, clock)
     # The sign-in's own marker work must be over first, or its delete could land after the re-seed and let check (2) pass without the
@@ -292,18 +344,395 @@ def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
             raise SetFailed(f"the run did not take the owner path: the seeded marker is still there {MARKER_WAIT_S} s after the sign-in")
         sleep(1)
     adb.shell("am", "force-stop", package)
-    emulators.seed_marker(seed)  # before each set: its warm-up run must delete it again
+    return seed
+
+
+def _warm_up(adb, emulators, seed, package, sleep, clock, online):
+    """The first run of an APK: its marker re-seeded first (online), then the owner-path check. Offline nothing can delete the marker."""
+    if online:
+        emulators.seed_marker(seed)
+    result = run_once(adb, package, sleep, clock)
+    check_owner_path(adb, emulators, seed, sleep, clock, check_marker=online)
+    return result
+
+
+def measure_set(adb, emulators, apk, package, name, runs, sleep, clock):
+    """One set: a clean install, the seed, one sign-in, the marker re-seeded, then `runs` runs with the owner-path check after the first."""
+    seed = _prepare(adb, emulators, apk, package, sleep, clock)
     results = []
     for index in range(runs):
-        results.append(run_once(adb, package, sleep, clock))
-        if index == 0:
-            check_owner_path(adb, emulators, seed, sleep, clock)
+        results.append(_warm_up(adb, emulators, seed, package, sleep, clock, True) if index == 0 else run_once(adb, package, sleep, clock))
     return {"set": name, "apk": apk, "runs": results, "summary": summarize(results)}
+
+
+def _entry(apk, results):
+    return {"apk": apk, "runs": results, "summary": summarize(results)}
+
+
+@contextlib.contextmanager
+def airplane_mode(adb):
+    """Offline for the runs; always back online, also when the set fails."""
+    try:
+        rc, out = adb.shell("cmd", "connectivity", "airplane-mode", "enable")
+        if rc != 0:  # the runs would be online starts under the name of the offline set
+            raise SetFailed("the airplane-mode command was refused, so the offline set cannot run: " + out.strip()[:200])
+        yield
+    finally:
+        adb.shell("cmd", "connectivity", "airplane-mode", "disable")
+
+
+def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=False):
+    """One set for one or two APKs (label -> path, base first): the runs alternate base, head, base, head on the same device, so
+    device drift hits both alike. Each APK's first run is its warm-up with its own owner-path check (a faster path must fail the set)."""
+    labels = list(apks)
+    seed = _prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
+    results = {label: [] for label in labels}
+    with airplane_mode(adb) if offline else contextlib.nullcontext():
+        for index in range(runs):
+            for label in labels:
+                if not (index == 0 and label == labels[0]):  # the first APK is still installed from the prepare
+                    _install(adb, apks[label])
+                try:
+                    if index == 0:
+                        results[label].append(_warm_up(adb, emulators, seed, package, sleep, clock, not offline))
+                    else:
+                        results[label].append(run_once(adb, package, sleep, clock))
+                except SetFailed as error:
+                    raise SetFailed(f"{label} APK: {error}") from error
+    return {"set": name, "apks": {label: _entry(apks[label], results[label]) for label in labels}}
+
+
+@contextlib.contextmanager
+def emu_delay(adb, delay_ms):
+    """`adb emu network delay <ms>` for the body, reset to none after it, also when the body fails or the command did not take."""
+    try:
+        rc, out = adb.run("emu", "network", "delay", str(delay_ms))
+        if rc != 0 or "KO" in out:  # the emulator console answers KO with exit code 0
+            raise DelayUnavailable("adb emu network delay refused: " + out.strip()[:200])
+        yield
+    finally:
+        adb.run("emu", "network", "delay", "none")
+
+
+NETEM_DEV = "lo"
+
+
+def _netem_commands(ports, delay_ms):
+    """Root prio qdisc whose unfiltered traffic stays in band 1:1 (no delay); two netem bands, one per direction, that add up to the
+    delay (a round trip waits it whole); a u32 filter per port and direction (to the port: band 1:2, from it: band 1:3)."""
+    to_port = delay_ms // 2
+    dev = ["dev", NETEM_DEV]
+    commands = [
+        ["qdisc", "add", *dev, "root", "handle", "1:", "prio", "bands", "4", "priomap", *["0"] * 16],
+        ["qdisc", "add", *dev, "parent", "1:2", "handle", "20:", "netem", "delay", f"{to_port}ms"],
+        ["qdisc", "add", *dev, "parent", "1:3", "handle", "30:", "netem", "delay", f"{delay_ms - to_port}ms"],
+    ]
+    for port in ports:
+        for end, band in (("dport", "1:2"), ("sport", "1:3")):
+            match = ["u32", "match", "ip", end, str(port), "0xffff", "flowid", band]
+            commands.append(["filter", "add", *dev, "parent", "1:", "protocol", "ip", "prio", "1", *match])
+    return commands
+
+
+@contextlib.contextmanager
+def netem_delay(tc, ports, delay_ms):
+    """The third way: netem on the loopback for the body, limited to `ports`, removed after it, also when the body fails. A command that
+    fails (tc missing, no right to change qdiscs, a root qdisc already there) is DelayUnavailable; a root qdisc that was not added by us
+    is never deleted, and one that cannot be deleted fails the run (MeasureError): the loopback would stay delayed for everything after."""
+    if not ports:
+        raise DelayUnavailable("no ports to delay")
+    first, *rest = _netem_commands(ports, delay_ms)
+    rc, out = tc(first)
+    if rc != 0:
+        raise DelayUnavailable("tc refused: " + out.strip()[:200])
+    try:
+        for command in rest:
+            rc, out = tc(command)
+            if rc != 0:
+                raise DelayUnavailable("tc refused: " + out.strip()[:200])
+        yield
+    finally:
+        rc, out = tc(["qdisc", "del", "dev", NETEM_DEV, "root"])
+        if rc != 0:
+            raise MeasureError(f"the netem qdisc could not be removed from {NETEM_DEV}, the loopback stays delayed: {out.strip()[:200]}")
+
+
+class DelayProxy:
+    """A TCP proxy on loopback: each direction waits half the delay, so a round trip waits the whole delay. A chunk is held until its
+    arrival plus half the delay (not one sleep after another), so chunks keep their order and do not pile up delay. The upstream being
+    unreachable closes the client. `port` is the listening port (the real one after start, when 0 was asked for)."""
+
+    def __init__(self, listen_port, host, port, delay_ms):
+        self.port = listen_port
+        self.upstream = (host, port)
+        self.delay_ms = delay_ms  # may be changed while the proxy runs: each chunk takes the value current when it is written
+        self.server = None
+        self.conns = []
+        self.closed = False
+        self.lock = threading.Lock()
+
+    def start(self):
+        self.server = socket.socket()
+        try:
+            self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self.server.bind(("127.0.0.1", self.port))
+            self.server.listen()
+        except OSError:
+            self.server.close()
+            raise
+        self.port = self.server.getsockname()[1]
+        threading.Thread(target=self._accept, daemon=True).start()
+        return self
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            conns, self.conns = self.conns, []
+        for sock in ([self.server] if self.server else []) + conns:
+            with contextlib.suppress(OSError):
+                sock.shutdown(socket.SHUT_RDWR)  # wakes the thread blocked on it
+            sock.close()
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def _accept(self):
+        while True:
+            try:
+                client, _ = self.server.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(client,), daemon=True).start()
+
+    def _serve(self, client):
+        try:
+            upstream = socket.create_connection(self.upstream, timeout=5)
+        except OSError:
+            client.close()
+            return
+        upstream.settimeout(None)
+        with self.lock:
+            if self.closed:
+                client.close()
+                upstream.close()
+                return
+            self.conns += [client, upstream]
+        open_directions = [2]
+
+        def finished():
+            with self.lock:
+                open_directions[0] -= 1
+                last = open_directions[0] == 0
+            if last:
+                client.close()
+                upstream.close()
+
+        self._relay(client, upstream, finished)
+        self._relay(upstream, client, finished)
+
+    def _relay(self, src, dst, finished):
+        chunks = queue.Queue()
+
+        def read():
+            while True:
+                try:
+                    data = src.recv(65536)
+                except OSError:
+                    data = b""
+                chunks.put((time.monotonic(), data))
+                if not data:
+                    return
+
+        def write():
+            while True:
+                arrived, data = chunks.get()
+                wait = arrived + self.delay_ms / 2000 - time.monotonic()
+                if wait > 0:
+                    time.sleep(wait)
+                try:
+                    if data:
+                        dst.sendall(data)
+                    else:
+                        dst.shutdown(socket.SHUT_WR)
+                except OSError:
+                    data = b""
+                if not data:
+                    finished()
+                    return
+
+        threading.Thread(target=read, daemon=True).start()
+        threading.Thread(target=write, daemon=True).start()
+
+
+class Delay:
+    """What P-RTT needs: the delay (ms), the sequential reads the delay must show (a lower bound on the growth), and the proxies to
+    try second as (listen port, upstream host, upstream port); with a `tc` runner, netem on `netem_ports` is the third."""
+
+    def __init__(self, ms, reads=1, proxies=(), proxy_factory=None, tc=None, netem_ports=()):
+        self.ms = ms
+        self.reads = reads
+        self.proxies = list(proxies)
+        self.proxy_factory = proxy_factory or DelayProxy
+        self.tc = tc
+        self.netem_ports = list(netem_ports)
+
+
+@contextlib.contextmanager
+def passthrough_proxies(delay):
+    """The proxies for the whole run, at 0 ms (a pass-through), so an APK built with the proxy ports reaches the suite in every set.
+    That APK reaches the suite only through them, so a proxy that cannot listen fails the run at once with its reason (MeasureError)."""
+    with contextlib.ExitStack() as stack:
+        try:
+            proxies = [stack.enter_context(delay.proxy_factory(listen_port, host, port, 0)) for listen_port, host, port in delay.proxies]
+        except OSError as error:
+            raise MeasureError(f"the proxies could not listen (the APK built with the proxy ports cannot reach the suite): {error}") from error
+        yield proxies  # outside the try: an OSError of the body is not a proxy that could not listen
+
+
+@contextlib.contextmanager
+def proxy_delay(proxies, delay_ms):
+    """The proxy way: the running proxies delay by delay_ms for the body and are put back to a pass-through after, also on failure."""
+    try:
+        for proxy in proxies:
+            proxy.delay_ms = delay_ms
+        yield
+    finally:
+        for proxy in proxies:
+            proxy.delay_ms = 0
+
+
+def delay_took_effect(online, delayed, delay_ms, reads):
+    """(ok, why): every APK's Fully drawn median in the delayed set grew over the online set's by at least the delay times the
+    sequential reads. A set without figures is no proof."""
+    if not online["apks"]:
+        return False, "no APK in the set"
+    need = delay_ms * reads
+    problems = []
+    for label in online["apks"]:
+        entry = delayed["apks"].get(label)
+        before = online["apks"][label]["summary"]["fully_drawn_ms"]
+        after = entry["summary"]["fully_drawn_ms"] if entry else None
+        if before is None or after is None:
+            problems.append(f"{label}: no figures to compare")
+        elif after["median"] - before["median"] < need:
+            problems.append(f"{label}: Fully drawn grew {after['median'] - before['median']} ms, at least {need} ms needed")
+    return not problems, "; ".join(problems)
+
+
+def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies=()):
+    """P-RTT by the first way that reaches the traffic: (entry, None), or (None, the reason every way failed). A set that fails
+    (SetFailed) is not a way that failed: it propagates, after the delay is put back. `proxies` are the running pass-through proxies
+    (run_sets starts them for the whole run)."""
+    ways = [("emu", lambda: emu_delay(adb, delay.ms))]
+    if delay.proxies:
+        ways.append(("proxy", lambda: proxy_delay(proxies, delay.ms)))
+    if delay.tc:
+        ways.append(("netem", lambda: netem_delay(delay.tc, delay.netem_ports, delay.ms)))
+    reasons = []
+    for method, make in ways:
+        try:
+            with make():
+                entry = measure_pair(adb, emulators, apks, package, PRTT, runs, sleep, clock)
+        except DelayUnavailable as error:
+            reasons.append(f"{method}: {error}")
+            continue
+        ok, why = delay_took_effect(online, entry, delay.ms, delay.reads)
+        if ok:
+            return dict(entry, delay_method=method, delay_ms=delay.ms), None
+        reasons.append(f"{method}: the delay did not reach the traffic ({why})")
+    if not delay.proxies:
+        reasons.append("proxy: no proxy ports given")
+    if not delay.tc:
+        reasons.append("netem: not tried (--no-netem)")
+    return None, "; ".join(reasons)
+
+
+def run_sets(adb, emulators, apks, package, sets, runs, sleep, clock, delay=None):
+    """The sets in order: P (online) and O (offline); P-RTT last, whatever its place in the list, as it is checked against P."""
+    if PRTT in sets and "P" not in sets:
+        raise MeasureError("P-RTT needs set P in the same run: its delay check compares with P")
+    if PRTT in sets and delay is None:
+        raise MeasureError("P-RTT needs a delay")
+    dropped = []
+    with passthrough_proxies(delay) if delay else contextlib.nullcontext([]) as proxies:
+        entries = [measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=name == "O") for name in sets if name != PRTT]
+        if PRTT in sets:
+            online = next(entry for entry in entries if entry["set"] == "P")
+            entry, reason = measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, online, proxies)
+            if entry:
+                entries.append(entry)
+            else:
+                dropped.append({"set": PRTT, "reason": reason})
+    return {"sets": entries, "dropped": dropped}
+
+
+def measure_phone(adb, package, sets, runs, sleep, clock):
+    """The owner's phone: no seeding, install or sign-in (signed in by hand), the app on it as it is. P and O only, no owner-path check."""
+    if any(name not in PHONE_SETS for name in sets):
+        raise MeasureError("phone mode takes the sets " + ", ".join(PHONE_SETS) + " only")
+    entries = []
+    for name in PHONE_SETS:  # O last whatever the order given: after airplane mode goes off the phone needs seconds to be online again
+        if name not in sets:
+            continue
+        with airplane_mode(adb) if name == "O" else contextlib.nullcontext():
+            results = [run_once(adb, package, sleep, clock) for _ in range(runs)]
+        entries.append({"set": name, "apks": {PHONE_LABEL: _entry(None, results)}})
+    return {"sets": entries, "dropped": []}
+
+
+def _cells(stats):
+    return [str(stats[k]) if stats else "n/a" for k in ("median", "min", "max")]
+
+
+def markdown_table(result):
+    """The job summary: per set and APK the median, min and max of Fully drawn and TotalTime (ms) and the failed runs."""
+    lines = [
+        "| Set | APK | Fully drawn median | min | max | TotalTime median | min | max | Failed runs |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for entry in result["sets"]:
+        name = entry["set"] + (f" ({entry['delay_method']} delay {entry['delay_ms']} ms)" if "delay_method" in entry else "")
+        for label, apk in entry["apks"].items():
+            summary = apk["summary"]
+            cells = _cells(summary["fully_drawn_ms"]) + _cells(summary["total_time_ms"])
+            lines.append("| " + " | ".join([name, label, *cells, str(summary["failed_runs"])]) + " |")
+    dropped = [f"{d['set']} dropped: {d['reason']}" for d in result.get("dropped", [])]
+    return "\n".join(lines + (["", *dropped] if dropped else [])) + "\n"
+
+
+def _url_port(url):
+    try:
+        return urllib.parse.urlsplit(url).port
+    except ValueError:  # a port out of range
+        return None
+
+
+def _suite_port(parser, flag, url):
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host, port = parts.hostname, parts.port
+    except ValueError:  # a port out of range
+        host = port = None
+    if not host or not port:
+        parser.error(f"{flag} needs a URL with a host and a valid port, got {url!r}")
+    return host, port
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--apk", required=True, help="the benchmark APK (M2-42)")
+    parser.add_argument("--apk", default=None, help="the head benchmark APK (M2-42); not with --phone")
+    parser.add_argument("--base-apk", default=None, help="the merge base's APK: base and head runs then alternate")
+    parser.add_argument("--sets", default="P", help="comma list of P (online), O (offline) and P-RTT (online with a delay; needs P)")
+    parser.add_argument("--phone", action="store_true", help="the owner's phone over adb: no seeding, install or sign-in; P and O only")
+    parser.add_argument("--delay-ms", type=int, default=DEFAULT_DELAY_MS, help="P-RTT's delay on the suite traffic, positive")
+    parser.add_argument("--sequential-reads", type=int, default=1, help="P-RTT: the round trips the delay must show in Fully drawn, positive")
+    parser.add_argument("--proxy-auth-port", type=int, default=None, help="P-RTT's delaying proxy listens here for the Auth emulator")
+    parser.add_argument("--proxy-firestore-port", type=int, default=None, help="and here for the Firestore emulator (both or neither)")
+    parser.add_argument("--tc", default=None, help="P-RTT's third way: the tc command for netem on loopback (default tc; e.g. 'sudo -n tc')")
+    parser.add_argument("--no-netem", action="store_true", help="never try netem on the loopback")
     parser.add_argument("--package", default=PACKAGE)
     parser.add_argument("--runs", type=int, default=10, help="runs per set, the first discarded (at least 2)")
     parser.add_argument("--project", default="demo-tally")
@@ -312,21 +741,66 @@ def parse_args(argv):
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial", default=None)
     parser.add_argument("--out", default=None, help="write the JSON here (default: stdout)")
+    parser.add_argument("--table", default=None, help="write the markdown table (the job summary) here")
     args = parser.parse_args(argv)
+    args.sets = [name for name in args.sets.split(",") if name]
     if args.runs < 2:
         parser.error("--runs must be at least 2 (the first run is discarded)")
+    if not args.sets or any(name not in SETS for name in args.sets) or len(set(args.sets)) != len(args.sets):
+        parser.error("--sets takes a comma list of " + ", ".join(SETS) + ", each at most once")
+    if args.delay_ms < 1 or args.sequential_reads < 1:
+        parser.error("--delay-ms and --sequential-reads must be positive")
+    if PRTT in args.sets and "P" not in args.sets:
+        parser.error("P-RTT needs P in --sets: its delay check compares with P")
+    ports = (args.proxy_auth_port, args.proxy_firestore_port)
+    if args.tc is not None and (args.no_netem or not shlex.split(args.tc)):
+        parser.error("--tc needs a command, and not with --no-netem")
+    args.tc_command = [] if args.no_netem else shlex.split(args.tc or "tc")
+    if args.phone:
+        if args.apk or args.base_apk:
+            parser.error("--phone measures the app on the phone: no --apk or --base-apk")
+        if PRTT in args.sets:
+            parser.error("P-RTT is refused with --phone (the phone's traffic does not go through the suite)")
+        if any(port is not None for port in ports):
+            parser.error("the proxy ports are refused with --phone (the phone's traffic does not go through the suite)")
+        if args.tc is not None:
+            parser.error("--tc is refused with --phone (the phone's traffic does not go through the loopback)")
+    elif not args.apk:
+        parser.error("--apk is required (except with --phone)")
+    args.proxies = []
+    if (ports[0] is None) != (ports[1] is None):
+        parser.error("--proxy-auth-port and --proxy-firestore-port go together")
+    if ports[0] is not None:
+        upstreams = [_suite_port(parser, "--auth-url", args.auth_url), _suite_port(parser, "--firestore-url", args.firestore_url)]
+        if not all(0 < port < 65536 for port in ports) or ports[0] == ports[1] or {p for _, p in upstreams} & set(ports):
+            parser.error("the proxy ports must be valid, differ from each other and differ from the suite's own ports")
+        args.proxies = [(port, host, upstream_port) for port, (host, upstream_port) in zip(ports, upstreams, strict=True)]
+    # the ports the APK is pointed at: the proxies' when given, else the suite's own
+    args.netem_ports = list(ports) if ports[0] is not None else [p for p in map(_url_port, (args.auth_url, args.firestore_url)) if p]
     return args
 
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
     adb = Adb(subprocess_runner(args.adb, args.serial))
-    emulators = Emulators(args.auth_url, args.firestore_url, args.project)
     try:
-        result = measure_set(adb, emulators, args.apk, args.package, "P", args.runs, time.sleep, time.monotonic)
+        if args.phone:
+            result = measure_phone(adb, args.package, args.sets, args.runs, time.sleep, time.monotonic)
+        else:
+            emulators = Emulators(args.auth_url, args.firestore_url, args.project)
+            apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
+            tc = tc_runner(args.tc_command) if args.tc_command else None
+            delay = Delay(args.delay_ms, args.sequential_reads, args.proxies, tc=tc, netem_ports=args.netem_ports)
+            result = run_sets(adb, emulators, apks, args.package, args.sets, args.runs, time.sleep, time.monotonic, delay=delay)
     except MeasureError as error:
         print("startup_measure: " + str(error), file=sys.stderr)
         return 1
+    for dropped in result["dropped"]:
+        print(f"startup_measure: {dropped['set']} dropped: {dropped['reason']}", file=sys.stderr)
+    for path, text in ((args.table, markdown_table(result)),):
+        if path:
+            with open(path, "w") as handle:
+                handle.write(text)
     text = json.dumps(result, indent=2) + "\n"
     if args.out:
         with open(args.out, "w") as handle:

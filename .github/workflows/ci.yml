@@ -49,6 +49,8 @@ jobs:
         run: python3 -I scripts/check_gradle_wrapper.py
       - name: gitignore keeps secret and key files out (PR 235 R1-04)
         run: python3 -I scripts/test_gitignore_secrets.py
+      - name: gh_pages tests (the page loop and count checks; M1-253)
+        run: python3 -I scripts/test_gh_pages.py
       - name: gradle repos check tests (config and CI wiring)
         run: python3 -I scripts/test_check_gradle_repos.py
       - name: gradle repos (Maven Central mirror first, google() filtered, retries with backoff)
@@ -141,6 +143,10 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
+        run: pip install --require-hashes -r scripts/requirements-ci.txt
       - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: core/domain/build/pit-history
@@ -250,7 +256,18 @@ jobs:
           arch: x86_64
           target: google_apis
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
-          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs ; false)"
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
+      - name: connected test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: connected-test-reports
+          path: |
+            app/build/reports/androidTests
+            core/data/build/reports/androidTests
+            processdeath/build/reports/androidTests
+          if-no-files-found: ignore
+          retention-days: 14
 
   screenshots:
     name: screenshots
@@ -279,12 +296,14 @@ jobs:
           retention-days: 14
 
   # M1-33: the release variant with R8 on must still build. No google-services.json in CI, so it gets the demo-tally stand-in, which
-  # only this job may allow (-Ptally.allowStandInRelease=true, M1-30). Unsigned, nothing published or uploaded. Frozen by
-  # scripts/check_release_smoke.py (EXPECTED_JOB); Baseline and Startup Profiles are M6.
+  # only this job may allow (-Ptally.allowStandInRelease=true, M1-30). The build output stays unsigned. M2-54: a copy signed with a
+  # throwaway key made here is installed and launched on the emulator (scripts/release_launch.py): the sign-in screen must show, online
+  # with no backend (M2.md section 7 F7, F8). No secret, nothing published or uploaded. Frozen by scripts/check_release_smoke.py
+  # (EXPECTED_JOB); Baseline and Startup Profiles are M6.
   release-smoke:
     name: release-smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -292,12 +311,38 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
+        run: pip install --require-hashes -r scripts/requirements-ci.txt
       - name: release build with R8 (demo-tally stand-in config, unsigned; the one build that may pass the stand-in flag, M1-33)
         run: ./gradlew -q --console=plain -Ptally.allowStandInRelease=true :app:assembleRelease
-      - name: R8 ran (mapping file) and the APK is unsigned (nothing is signed, published or uploaded)
+      - name: R8 ran (mapping file) and the build output is unsigned (it stays so)
         run: |
           test -s app/build/outputs/mapping/release/mapping.txt
           ls app/build/outputs/apk/release/*-release-unsigned.apk
+      - name: sign a copy with a throwaway key made here (no secret, nothing uploaded; M2-54)
+        run: |
+          set -eu
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)
+          export SMOKE_KEY_PASSWORD
+          keytool -genkeypair -keystore "$RUNNER_TEMP/smoke.jks" -storepass:env SMOKE_KEY_PASSWORD -alias smoke -keyalg RSA -keysize 2048 -validity 2 -dname CN=tally-release-smoke
+          mkdir -p app/build/release-smoke
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass env:SMOKE_KEY_PASSWORD --out app/build/release-smoke/signed.apk app/build/outputs/apk/release/*-release-unsigned.apk
+          "$tools/apksigner" verify app/build/release-smoke/signed.apk
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: install and launch the signed copy on the emulator (the sign-in screen shows, no crash; M2-54)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk
 
   guards:
     name: guards
@@ -361,6 +406,8 @@ jobs:
         run: python3 -I scripts/test_tasks.py
       - name: state issue body tests (M1-77)
         run: python3 -I scripts/test_state_body.py
+      - name: usage gate tests (M1-239)
+        run: python3 -I scripts/test_usage_gate.py
       - name: verify.sh step runner tests (M1-174, see #512)
         run: python3 -I scripts/test_verify_steps.py
       - name: issue form tests
@@ -379,16 +426,30 @@ jobs:
         run: python3 -I scripts/test_findings.py
       - name: round_rows.py tests (M1-231)
         run: python3 -I scripts/test_round_rows.py
+      - name: handover_check.py tests (M1-236)
+        run: python3 -I scripts/test_handover_check.py
       - name: defer.py tests (M1-232)
         run: python3 -I scripts/test_defer.py
+      - name: pipeline end-to-end test (M1-254)
+        run: python3 -I scripts/test_pipeline_e2e.py
       - name: approve_facts.py tests (M1-233)
         run: python3 -I scripts/test_approve_facts.py
+      - name: pr_size.py tests (M1-237)
+        run: python3 -I scripts/test_pr_size.py
+      - name: pr_next.py tests (M1-263)
+        run: python3 -I scripts/test_pr_next.py
       - name: review_block.py tests (M1-245)
         run: python3 -I scripts/test_review_block.py
       - name: session sweep prompt and wiring tests (M1-207)
         run: python3 -I scripts/test_session_sweep.py
       - name: session_sweep.py formatter tests (M2-82)
         run: python3 -I scripts/test_session_sweep_script.py
+      - name: session_sweep.py plan and post tests (M1-262)
+        run: python3 -I scripts/test_session_sweep_post.py
+      - name: session_sweep.py plan --state tests (M1-262.2)
+        run: python3 -I scripts/test_session_sweep_plan.py
+      - name: orchestrator delegation prompts and wiring tests (M1-255)
+        run: python3 -I scripts/test_orch_delegation.py
       - name: orchestrator skill tests (M1-190)
         run: python3 -I scripts/test_orchestrator_skill.py
       - name: orchestrator skill equals ORCHESTRATION 8.1 (M1-190)
@@ -449,6 +510,10 @@ jobs:
         run: python3 -I scripts/test_trace_check.py
       - name: acceptance lines carry ids (M2-66)
         run: python3 -I scripts/trace_check.py check
+      - name: coverage model tests (M2-73)
+        run: python3 -I scripts/test_coverage_model.py
+      - name: coverage model computes from the repository (M2-73)
+        run: python3 -I scripts/coverage_model.py
       - name: design tokens tests (Petrol decision, theme-swappable roles)
         run: python3 -I scripts/test_design_tokens.py
       - name: design tokens pass WCAG AA in light and dark
@@ -467,6 +532,18 @@ jobs:
         run: python3 -I scripts/check_ui_emulators.py
       - name: startup measurement script tests (M2-43)
         run: python3 -I scripts/test_startup_measure.py
+      - name: startup measurement offline set, base and head, table tests (M2-43.1)
+        run: python3 -I scripts/test_startup_measure_sets.py
+      - name: startup measurement P-RTT set tests (M2-43.4)
+        run: python3 -I scripts/test_startup_measure_prtt.py
+      - name: startup measurement phone mode tests (M2-43.6)
+        run: python3 -I scripts/test_startup_measure_phone.py
+      - name: startup workflow check tests (M2-44)
+        run: python3 -I scripts/test_check_startup_workflow.py
+      - name: startup workflow stays read-only, secret-free, label-gated and on the ui job's emulator (M2-44)
+        run: python3 -I scripts/check_startup_workflow.py
+      - name: release launch script tests (M2-54)
+        run: python3 -I scripts/test_release_launch.py
       - name: release smoke build wiring tests (M1-33)
         run: python3 -I scripts/test_check_release_smoke.py
       - name: release smoke build with R8 stays wired, and the stand-in flag stays in that job only (M1-33)
@@ -517,6 +594,10 @@ jobs:
         run: pip install --require-hashes -r scripts/requirements-ci.txt
       - name: lint tests (deliberate violations must fail; the pinned linters are installed by scripts/install_linters.sh, sha256-checked)
         run: python3 -I scripts/test_lint_workflows.py
+      - name: pinned action shas are the commits of their version tags (offline tests; #494)
+        run: python3 -I scripts/test_check_action_pins.py
+      - name: every pinned action sha is the commit of its version tag in the action's own repository (needs the network; impostor commits, #494)
+        run: python3 -I scripts/check_action_pins.py
       - name: shellcheck (-S warning), actionlint, zizmor (--offline)
         run: ./scripts/lint_workflows.sh
 

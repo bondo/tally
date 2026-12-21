@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.YearError
@@ -22,7 +23,7 @@ import java.time.Instant
 
 /**
  * M2-32.5 goldens of the add sheets and the edit sheet over the open list: the collection add sheet with a year
- * error (wireframe 07), the plain add sheet (23) and the edit sheet (08, without Remove), in light and dark in English
+ * error (wireframe 07), the plain add sheet (23) and the edit sheet (08), in light and dark in English
  * and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -55,6 +56,11 @@ class ItemSheetScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun addCollectionErrorEnglishDark200() =
+        capture("AddItemCollectionError_en_dark_font200.png", true, FONT_200) { CollectionAddSheet() }
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun addPlainEnglishLight() = capture("AddItemPlain_en_light.png", false) { PlainAddSheet() }
 
     @Test
@@ -72,6 +78,10 @@ class ItemSheetScreenshotTest {
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun addPlainDanishLight200() = capture("AddItemPlain_da_light_font200.png", false, FONT_200) { PlainAddSheet() }
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun addPlainEnglishDark200() = capture("AddItemPlain_en_dark_font200.png", true, FONT_200) { PlainAddSheet() }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -93,6 +103,10 @@ class ItemSheetScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun editDanishLight200() = capture("EditItem_da_light_font200.png", false, FONT_200) { EditSheet() }
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun editEnglishDark200() = capture("EditItem_en_dark_font200.png", true, FONT_200) { EditSheet() }
+
     private fun capture(
         fileName: String,
         dark: Boolean,
@@ -103,7 +117,7 @@ class ItemSheetScreenshotTest {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             TallyTheme(dark) {
-                OpenListScreen(list(ListKind.COLLECTION))
+                OpenListScreenNoOps(list(ListKind.COLLECTION))
                 sheet()
             }
         }
@@ -128,21 +142,21 @@ class ItemSheetScreenshotTest {
                 ),
                 listFull = false,
             ),
-            AddItemSheetActions({}, {}, {}, {}, {}),
+            AddItemSheetActions({}, {}, {}, {}, {}, {}),
         )
 
     @Composable
     private fun PlainAddSheet() =
         AddItemSheet(
             AddItemSheetState(fields(ListKind.PLAIN, ItemSheetText("Milk", "", "")), listFull = false),
-            AddItemSheetActions({}, {}, {}, {}, {}),
+            AddItemSheetActions({}, {}, {}, {}, {}, {}),
         )
 
     @Composable
     private fun EditSheet() =
         EditItemSheet(
             EditItemSheetState(fields(ListKind.COLLECTION, ItemSheetText("Star", "1985", "2015")), have = true),
-            EditItemSheetActions({}, {}, {}, {}, {}, {}),
+            EditItemSheetActions({}, {}, {}, {}, {}, {}, {}),
         )
 
     private fun list(kind: ListKind) =

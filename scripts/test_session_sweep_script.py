@@ -312,10 +312,157 @@ class WrapperTests(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertIn(path, err)
 
+    def test_a_list_page_may_have_a_trailing_line_after_the_closing_tag(self):  # M1-261
+        for after in ("More rows exist; pass after_id=session_z for the next page.", "More rows exist.\n\nnext: after_id=session_z"):
+            path = self.f.save(None, raw=wrap([row("session_a")], after=after))
+            self.assertEqual(run("ids", [path]), (0, "session_a\n", ""), after)
+
+    def test_a_trailing_line_never_makes_ids_read_more_than_the_page(self):  # M1-261
+        after = json.dumps([row("session_evil")])
+        path = self.f.save(None, raw=wrap([row("session_a")], after=after))
+        self.assertEqual(run("ids", [path]), (0, "session_a\n", ""))
+
+    def test_a_second_wrapper_after_a_list_page_is_still_an_error(self):  # M1-261
+        path = self.f.save(None, raw=wrap([row("session_a")], after=wrap([row("session_b")])))
+        code, out, err = run("ids", [path])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(path, err)
+
+    def test_a_list_page_with_a_wrong_closing_nonce_is_still_an_error(self):  # M1-261
+        path = self.f.save(None, raw=wrap([row("session_a")], close_nonce="other", after="More rows exist."))
+        code, out, err = run("ids", [path])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(path, err)
+
+    def test_a_get_session_reply_keeps_rejecting_trailing_text(self):  # M1-261
+        path = self.f.save(None, raw=wrap(reply("session_a"), after="More rows exist."))
+        code, out, err = run("lines", [path])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn(path, err)
+
     def test_list_pages_are_unwrapped_by_ids_too(self):
         path = self.f.save(None, raw=wrap([row("session_a")]))
         code, out, _ = run("ids", [path])
         self.assertEqual((code, out), (0, "session_a\n"))
+
+
+def comment(sessions, rounds):
+    return "\n".join(["# metrics:session\nrow\n"] * sessions + ["# metrics:round\nrow\n"] * rounds)
+
+
+class ArchiveCheckTests(unittest.TestCase):
+    """M1-261: archive comment 7861076815 had 1 of 7 requested round blocks; the post is refused when a block is missing."""
+
+    def setUp(self):
+        self.f = Files()
+
+    def check(self, text, *args):
+        return run("check-archive", [self.f.save(None, raw=text), *args])
+
+    def test_all_requested_blocks_present_passes(self):
+        self.assertEqual(self.check(comment(3, 7), "--sessions", "3", "--rounds", "7"), (0, "", ""))
+
+    def test_a_missing_round_block_is_an_error_naming_the_counts(self):
+        code, out, err = self.check(comment(3, 1), "--sessions", "3", "--rounds", "7")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("1 of 7", err)
+        self.assertIn("round", err)
+
+    def test_a_missing_session_block_is_an_error(self):
+        code, out, err = self.check(comment(2, 7), "--sessions", "3", "--rounds", "7")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("2 of 3", err)
+
+    def test_zero_requested_rounds_with_no_round_blocks_passes_and_extra_blocks_fail(self):
+        self.assertEqual(self.check(comment(2, 0), "--sessions", "2", "--rounds", "0")[0], 0)
+        self.assertEqual(self.check(comment(2, 1), "--sessions", "2", "--rounds", "0")[0], 1)
+
+    def test_missing_counts_a_bad_count_and_a_missing_file_are_errors(self):
+        self.assertNotEqual(self.check(comment(1, 1))[0], 0)
+        self.assertNotEqual(self.check(comment(1, 1), "--sessions", "x", "--rounds", "1")[0], 0)
+        self.assertNotEqual(self.check(comment(1, 1), "--sessions", "-1", "--rounds", "1")[0], 0)
+        code, out, err = run("check-archive", ["/nonexistent/c.md", "--sessions", "1", "--rounds", "0"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("/nonexistent/c.md", err)
+
+
+def session_block(sid, cost, tokens="10,20,30,40"):
+    """A valid `# metrics:session` block (the 6.1 columns) for one session."""
+    row = f"2026-12-19,M2-79,1088,M2-79.1,reviewer,{sid},claude-sonnet-5-5,medium,normal,done,{cost},{tokens},0,0,0,,,,,"
+    return f"# metrics:session\n{','.join(ss.agent_metrics.SESSION_ROW_COLUMNS)}\n{row}\n"
+
+
+class ReArchiveCheckTests(unittest.TestCase):
+    """M1-268: the sweep reports a session that already has a posted row (`re-archive: supersedes <comment id>`)."""
+
+    def setUp(self):
+        self.f = Files()
+        self.addCleanup(self.f.dir.cleanup)
+
+    def posted(self, *comments):
+        return self.f.save([{"id": cid, "created_at": at, "body": "Archived.\n" + body} for cid, at, body in comments])
+
+    def check(self, text, *posted, sessions="1"):
+        args = ["--sessions", sessions, "--rounds", "0"]
+        for path in posted:
+            args += ["--posted", path]
+        return run("check-archive", [self.f.save(None, raw=text), *args])
+
+    def test_a_session_with_a_posted_row_is_reported_as_superseding_that_comment(self):
+        old = self.posted((7867434172, "2026-12-19T12:57:00Z", session_block("session_x", "0.33")))
+        code, out, err = self.check(session_block("session_x", "0.58", "11,21,31,41"), old)
+        self.assertEqual((code, out, err), (0, "re-archive: session_x supersedes 7867434172\n", ""))
+
+    def test_the_latest_posted_comment_is_the_one_named(self):
+        both = self.posted((2, "2026-12-19T17:00:00Z", session_block("session_x", "0.58", "11,21,31,41")),
+                           (1, "2026-12-19T12:00:00Z", session_block("session_x", "0.33")))
+        out = self.check(session_block("session_x", "0.90", "12,22,32,42"), both)[1]
+        self.assertEqual(out, "re-archive: session_x supersedes 2\n")
+
+    def test_a_session_with_no_posted_row_prints_nothing_and_several_files_are_read(self):
+        one = self.posted((1, "2026-12-19T12:00:00Z", session_block("session_y", "0.33")))
+        two = self.posted((2, "2026-12-19T13:00:00Z", session_block("session_x", "0.33")))
+        self.assertEqual(self.check(session_block("session_z", "1.00"), one, two), (0, "", ""))
+        self.assertEqual(self.check(session_block("session_x", "0.50"), one, two)[1], "re-archive: session_x supersedes 2\n")
+
+    def test_an_identical_row_is_reported_as_already_posted(self):
+        old = self.posted((5, "2026-12-19T12:00:00Z", session_block("session_x", "0.33")))
+        code, out, _ = self.check(session_block("session_x", "0.33"), old)
+        self.assertEqual((code, out), (0, "re-archive: session_x identical to 5\n"))
+
+    def test_a_lower_row_is_an_error_naming_the_comment_and_prints_nothing(self):
+        old = self.posted((5, "2026-12-19T12:00:00Z", session_block("session_x", "0.58")))
+        code, out, err = self.check(session_block("session_x", "0.33"), old)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("session_x", err)
+        self.assertIn("comment 5", err)
+        self.assertIn("do not post", err)
+
+    def test_a_row_without_a_session_id_is_never_reported(self):
+        blank = session_block("", "0.33")
+        old = self.posted((5, "2026-12-19T12:00:00Z", blank))
+        self.assertEqual(self.check(blank, old), (0, "", ""))
+
+    def test_a_posted_comment_with_a_block_but_no_usable_date_is_an_error(self):
+        old = self.posted((5, "yesterday", session_block("session_x", "0.33")))
+        code, out, err = self.check(session_block("session_x", "0.58"), old)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("created_at", err)
+
+    def test_a_lower_token_count_is_an_error(self):
+        old = self.posted((5, "2026-12-19T12:00:00Z", session_block("session_x", "0.33")))
+        self.assertEqual(self.check(session_block("session_x", "0.58", "10,20,30,39"), old)[0], 1)
+
+    def test_the_block_count_check_still_comes_first_and_a_bad_posted_file_is_an_error(self):
+        old = self.posted((5, "2026-12-19T12:00:00Z", session_block("session_x", "0.33")))
+        code, out, err = self.check(session_block("session_x", "0.58"), old, sessions="2")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("1 of 2", err)
+        code, out, err = self.check(session_block("session_x", "0.58"), "/nonexistent/posted.json")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("/nonexistent/posted.json", err)
+        self.assertNotEqual(run("check-archive", [self.f.save(None, raw=session_block("session_x", "1")), "--sessions", "1",
+                                                  "--rounds", "0", "--posted"])[0], 0)
 
 
 class CommandLineTests(unittest.TestCase):

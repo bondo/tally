@@ -6,8 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -18,24 +20,33 @@ import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.ExportViewModel
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
+import dk.bjarkebjarke.tally.connectivity.OfflineBannerViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
+import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.join.JoinRoute
 import dk.bjarkebjarke.tally.join.JoinViewModel
 import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.DeleteListRoute
 import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
+import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.openlist.ShareListRoute
+import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -54,6 +65,8 @@ import dk.bjarkebjarke.tally.start.NameStepRoute
 import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
+import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.transition.isTransitioning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -63,6 +76,7 @@ class MainActivity : ComponentActivity() {
     private val start: StartViewModel by viewModels()
     private val signInModel: SignInViewModel by viewModels()
     private val emailSignInModel: EmailSignInViewModel by viewModels()
+    private val secondFactorModel: SecondFactorViewModel by viewModels()
     private val createAccountModel: CreateAccountViewModel by viewModels()
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
@@ -72,13 +86,17 @@ class MainActivity : ComponentActivity() {
     private val accountModel: AccountViewModel by viewModels()
     private val yourNameModel: YourNameViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
+    private val totpEnrolModel: TotpEnrolViewModel by viewModels()
     private val deleteAccountModel: DeleteAccountViewModel by viewModels()
     private val exportModel: ExportViewModel by viewModels()
     private val listsModel: ListsViewModel by viewModels()
     private val createListModel: CreateListViewModel by viewModels()
     private val openListModel: OpenListViewModel by viewModels()
+    private val offlineBannerModel: OfflineBannerViewModel by viewModels()
+    private val itemSheetModel: ItemSheetViewModel by viewModels()
     private val renameListModel: RenameListViewModel by viewModels()
     private val deleteListModel: DeleteListViewModel by viewModels()
+    private val shareListModel: ShareListViewModel by viewModels()
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -102,6 +120,13 @@ class MainActivity : ComponentActivity() {
         pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
     }
 
+    private fun cleanUpWhenSignedOut() {
+        lifecycleScope.launch {
+            start.uiState.first { it is StartUiState.Ready }
+            signedOutCleanup.start()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
@@ -117,45 +142,40 @@ class MainActivity : ComponentActivity() {
         // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
         // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
         // sign-out, and then reads again on the new instance once that clear has ended (#407).
-        lifecycleScope.launch {
-            start.uiState.first { it is StartUiState.Ready }
-            signedOutCleanup.start()
-        }
+        cleanUpWhenSignedOut()
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
         val accountScreens =
-            AccountScreens(accountModel, yourNameModel, deleteAccountModel, exportModel, changePasswordModel)
+            AccountScreens(
+                accountModel,
+                yourNameModel,
+                deleteAccountModel,
+                exportModel,
+                changePasswordModel,
+                totpEnrolModel,
+            )
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
+            val banner by offlineBannerModel.banner.collectAsStateWithLifecycle()
+            val listNotice by openListModel.notice.collectAsStateWithLifecycle()
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                onCreateList = createListModel::open,
+                listsActions = ListsActions(createListModel::open, listsModel::sortBy),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
-                // The add and edit sheets are M2-32's: its PR fills these two callbacks.
-                openList = { id, onBack ->
-                    OpenListRoute(
-                        openListModel,
-                        id,
-                        onBack,
-                        onAddItem = {},
-                        onEditItem = {},
-                        onRename = { renameListModel.open(id, it) },
-                        onDelete = { name, count -> deleteListModel.open(id, name, count) },
-                    )
-                    RenameListRoute(renameListModel, id)
-                    DeleteListRoute(deleteListModel, id, onBack)
-                },
+                onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
+                openList = { id, onBack -> OpenListContent(id, onBack, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
-                account = { onBack, onChangePassword, onHousehold ->
-                    accountScreens.Account(onBack, onChangePassword, onHousehold)
+                account = { onBack, onChangePassword, onTurnOnTwoStep, onHousehold ->
+                    accountScreens.Account(onBack, onChangePassword, onTurnOnTwoStep, onHousehold)
                 },
                 changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
+                totpEnrol = { onClose -> accountScreens.TotpEnrol(onClose) },
                 avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->
@@ -168,9 +188,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The open list with the screens it opens over itself: rename, delete and share (M2-30, M2-34). */
+    @Composable
+    private fun OpenListContent(
+        id: String,
+        onBack: () -> Unit,
+        banner: BannerState,
+    ) {
+        val snackbar = remember { SnackbarHostState() }
+        OpenListRoute(
+            openListModel,
+            id,
+            itemSheetModel,
+            onBack,
+            onRename = { renameListModel.open(id, it) },
+            onDelete = { name, count -> deleteListModel.open(id, name, count) },
+            banner = banner,
+            // the open animation: the rows keep their order until it has finished (M2-92, #956)
+            transitionRunning = isTransitioning(),
+            onShare = { kind, household -> shareListModel.open(id, kind, household) },
+            snackbar = snackbar,
+        )
+        RenameListRoute(renameListModel, id)
+        DeleteListRoute(deleteListModel, id, onBack)
+        ShareListRoute(shareListModel, id, snackbar)
+    }
+
     @Composable
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
+        val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
@@ -181,6 +228,12 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
+            secondFactorNeeded = emailSignIn.secondFactorNeeded,
+            spendSecondFactor = emailSignInModel::secondFactorShown,
+            secondFactor = { onBack ->
+                // Done: the session turns signed in and the start gates replace this flow; expired: back to the form.
+                SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onBack)
+            },
             checkYourEmail = created.checkYourEmail,
             verifyEmail = {
                 VerifyEmailRoute(

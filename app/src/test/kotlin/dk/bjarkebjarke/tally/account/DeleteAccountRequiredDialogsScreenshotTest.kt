@@ -78,14 +78,29 @@ class DeleteAccountRequiredDialogsScreenshotTest {
         capture("DeleteRequiredPassword_da_light_font200.png", false, PASSWORD, FONT_SCALE_200)
 
     @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun passwordEnglishDarkAt200PercentFontScale() =
+        capture("DeleteRequiredPassword_en_dark_font200.png", true, PASSWORD, FONT_SCALE_200)
+
+    @Test
     @Config(qualifiers = "da-$DEVICE")
     fun confirmDanishLightAt200PercentFontScale() =
         capture("DeleteRequiredConfirm_da_light_font200.png", false, CONFIRM, FONT_SCALE_200)
 
     @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun confirmEnglishDarkAt200PercentFontScale() =
+        capture("DeleteRequiredConfirm_en_dark_font200.png", true, CONFIRM, FONT_SCALE_200)
+
+    @Test
     @Config(qualifiers = "da-$DEVICE")
     fun errorDanishLightAt200PercentFontScale() =
         capture("DeleteRequiredError_da_light_font200.png", false, ERROR, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun errorEnglishDarkAt200PercentFontScale() =
+        capture("DeleteRequiredError_en_dark_font200.png", true, ERROR, FONT_SCALE_200)
 
     private fun capture(
         fileName: String,

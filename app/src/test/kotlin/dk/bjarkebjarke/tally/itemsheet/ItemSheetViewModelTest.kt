@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.itemsheet
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearError
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
@@ -24,6 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
+// trace: M2-95 ITEM-01.10
 // trace: M2-32.2 ITEM-01.1 ITEM-01.4 ITEM-01.5 ITEM-01.6 ITEM-01.7 ITEM-01.8 ITEM-01.9 ITEM-02.1 ITEM-02.2 ITEM-02.3
 
 private val NOW_2026 = Instant.parse("2026-06-01T00:00:00Z").toEpochMilli()
@@ -52,13 +54,23 @@ class ItemSheetViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model() = ItemSheetViewModel(fake, { NOW_2026 })
+    private fun model() = ItemSheetViewModel(fake, { NOW_2026 }, SavedStateHandle())
 
     private suspend fun stored(): OpenList.Open = fake.open("l1").first() as OpenList.Open
 
     private suspend fun names() = stored().items.map { it.name }
 
     private fun ItemSheetViewModel.state() = uiState.value
+
+    @Test
+    fun theLargestYearForTheYearErrorIsFiftyYearsAheadOfTheClockOnBothSheets() {
+        val m = model()
+        m.state().maxYear shouldBe 2076
+        m.openAdd("l1", ListKind.COLLECTION, emptyList())
+        m.state().maxYear shouldBe 2076
+        m.openEdit("l1", ListKind.COLLECTION, item("1", "Alien"), emptyList())
+        m.state().maxYear shouldBe 2076
+    }
 
     @Test
     fun addWritesAnItemNotHadAndLeavesTheInputOpenAndEmpty() =
@@ -70,6 +82,53 @@ class ItemSheetViewModelTest {
             stored().items.map { it.name to it.have } shouldBe listOf("Milk" to false)
             m.state().target shouldBe ItemSheetTarget.Add("l1", ListKind.PLAIN)
             m.state().name shouldBe ""
+        }
+
+    @Test
+    fun theAddSheetStartsWithTheHaveBoxUnchecked() {
+        val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+        m.state().have shouldBe false
+    }
+
+    @Test
+    fun anItemAddedWithTheHaveBoxTickedIsSavedAsHadAndCountedInTheProgress() =
+        runTest {
+            fake.seed(list())
+            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            m.setName("Milk")
+            m.setHave(true)
+            m.add()
+            val open = stored()
+            open.items.map { it.name to it.have } shouldBe listOf("Milk" to true)
+            open.list.haveCount shouldBe 1
+            open.list.itemCount shouldBe 1
+        }
+
+    @Test
+    fun theHaveBoxResetsToUncheckedForTheNextItemWhileTheSheetStaysOpen() =
+        runTest {
+            fake.seed(list())
+            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            m.setName("Milk")
+            m.setHave(true)
+            m.add()
+            m.state().have shouldBe false
+            m.state().target shouldBe ItemSheetTarget.Add("l1", ListKind.PLAIN)
+            m.setName("Bread")
+            m.add()
+            stored().items.map { it.name to it.have } shouldBe listOf("Milk" to true, "Bread" to false)
+            stored().list.haveCount shouldBe 1
+        }
+
+    @Test
+    fun anInvalidAddWritesNothingAndKeepsTheTickedBox() =
+        runTest {
+            fake.seed(list())
+            val m = model().apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            m.setHave(true)
+            m.add() // empty name: nothing written
+            m.state().have shouldBe true
+            names() shouldBe emptyList()
         }
 
     @Test
@@ -162,6 +221,21 @@ class ItemSheetViewModelTest {
             stored().items.size shouldBe 2_000
             m.setName("One more!")
             m.state().listFull shouldBe false
+        }
+
+    @Test
+    fun aFullListMessageStaysWhenAFieldReportsTheTextItAlreadyHas() =
+        runTest {
+            fake.seed(list(count = 2_000), List(2_000) { item("i$it", "n$it") })
+            val m = model().apply { openAdd("l1", ListKind.COLLECTION, emptyList()) }
+            m.setName("One more")
+            m.add()
+            m.state().listFull shouldBe true
+            // A cursor or composing-region change reports the same text again (R1-01 of PR 987).
+            m.setName("One more")
+            m.setReleaseYear("")
+            m.setReReleaseYear("")
+            m.state().listFull shouldBe true
         }
 
     @Test
@@ -278,7 +352,8 @@ class ItemSheetViewModelTest {
             override suspend fun add(
                 listId: String,
                 fields: ItemFields,
-            ): ItemAdd = gate.await().let { fake.add(listId, fields) }
+                have: Boolean,
+            ): ItemAdd = gate.await().let { fake.add(listId, fields, have) }
         }
 
     @Test
@@ -286,7 +361,10 @@ class ItemSheetViewModelTest {
         runTest {
             fake.seed(list())
             val gate = CompletableDeferred<Unit>()
-            val m = ItemSheetViewModel(gated(gate)) { NOW_2026 }.apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
+            val m =
+                ItemSheetViewModel(gated(gate), {
+                    NOW_2026
+                }, SavedStateHandle()).apply { openAdd("l1", ListKind.PLAIN, emptyList()) }
             m.setName("Milk")
             m.add()
             m.add() // a double tap

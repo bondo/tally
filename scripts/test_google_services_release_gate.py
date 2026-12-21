@@ -15,6 +15,7 @@ import time
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,11 +32,11 @@ EMULATOR_HOST = b"10.0.2.2"
 PLAY_WORKFLOW = ROOT / ".github" / "workflows" / "play-internal.yml"
 
 
-def real_configs():
+def real_configs() -> list[Path]:
     return [p for p in [ROOT / "app/google-services.json", *(ROOT / "app/src").glob("*/google-services.json")] if p.is_file()]
 
 
-def gradle(*args):
+def gradle(*args: str) -> tuple[int, str]:
     cmd = [str(ROOT / "gradlew"), "-q", "--console=plain", *DAEMON, *args]
     for attempt in range(5):
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -48,14 +49,14 @@ def gradle(*args):
     raise AssertionError("unreachable")
 
 
-def planned(*args):
+def planned(*args: str) -> str:
     rc, out = gradle(*args, "--dry-run")
     assert rc == 0, f"dry run of {args} failed:\n{out}"
     return out
 
 
 @contextlib.contextmanager
-def a_real_config():
+def a_real_config() -> Iterator[bool]:
     """The owner's real config if there is one, else a temporary release config with dummy values, removed afterwards."""
     if real_configs():
         yield False
@@ -72,19 +73,19 @@ def a_real_config():
 
 
 class ReleaseGate(unittest.TestCase):
-    def assert_real_config_is_used(self):
+    def assert_real_config_is_used(self) -> None:
         out = planned(":app:assembleRelease", ":app:bundleRelease", ":app:assembleDebug")
         self.assertNotIn("refuseGoogleServicesStandIn", out)
         self.assertNotIn("googleServicesStandIn", out)
         self.assertIn(":app:processReleaseGoogleServices", out)
 
-    def test_with_a_real_config_nothing_is_refused_and_no_stand_in_is_made(self):
+    def test_with_a_real_config_nothing_is_refused_and_no_stand_in_is_made(self) -> None:
         with a_real_config() as temporary:
             self.assert_real_config_is_used()
         if temporary:
             self.assertFalse(TEMP_CONFIG.is_file(), "the temporary config was not removed")
 
-    def test_without_one_release_packaging_is_refused_unless_opted_in_and_debug_is_unaffected(self):
+    def test_without_one_release_packaging_is_refused_unless_opted_in_and_debug_is_unaffected(self) -> None:
         if real_configs():
             self.assert_real_config_is_used()
             return
@@ -110,37 +111,39 @@ class DebugAppCheckNeverInRelease(unittest.TestCase):
     the debug provider to the release classpath with -Ptally.selfTestDebugAppCheckInRelease=true and must fail the check.
     """
 
-    def test_every_release_build_runs_the_check(self):
+    def test_every_release_build_runs_the_check(self) -> None:
         self.assertIn(CHECK, planned(":app:assembleRelease"))
         self.assertIn(CHECK, planned(":app:bundleRelease"))
 
-    def test_it_passes_on_the_real_release_classpath(self):
+    def test_it_passes_on_the_real_release_classpath(self) -> None:
         rc, out = gradle(CHECK)
         self.assertEqual(rc, 0, out)
 
-    def test_it_fails_when_the_debug_provider_is_on_the_release_classpath(self):
+    def test_it_fails_when_the_debug_provider_is_on_the_release_classpath(self) -> None:
         rc, out = gradle(CHECK, "-Ptally.selfTestDebugAppCheckInRelease=true")
         self.assertNotEqual(rc, 0, out)
         self.assertIn("com.google.firebase:firebase-appcheck-debug", out)
 
-    def test_the_debug_build_still_has_the_debug_provider(self):
+    def test_the_debug_build_still_has_the_debug_provider(self) -> None:
         rc, out = gradle(":app:dependencies", "--configuration", "debugRuntimeClasspath")
         self.assertEqual(rc, 0, out)
         self.assertIn("firebase-appcheck-debug", out)
 
 
-def merged_manifest(variant):
+def merged_manifest(variant: str) -> ET.Element:
     found = list((ROOT / "app/build/intermediates/merged_manifests" / variant).rglob("AndroidManifest.xml"))
     assert len(found) == 1, f"AGP's merged {variant} manifest moved: {found}"
-    return ET.parse(found[0]).getroot().find("application")
+    application = ET.parse(found[0]).getroot().find("application")
+    assert application is not None, f"AGP's merged {variant} manifest has no application element"
+    return application
 
 
-def dex(apk):
+def dex(apk: Path) -> bytes:
     with zipfile.ZipFile(apk) as z:
         return b"".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes[0-9]*\.dex", n))
 
 
-def signing_config(report, variant):
+def signing_config(report: str, variant: str) -> str:
     """The `Config:` line of `variant` in :app:signingReport's output ("debug", "none", ...)."""
     m = re.search(rf"^Variant: {variant}\n(?:(?!Variant: ).*\n)*?Config: (\S+)", report, re.M)
     assert m, f"no Config line for {variant} in the signing report:\n{report}"
@@ -151,14 +154,14 @@ class BenchmarkBuildType(unittest.TestCase):
     """M2-42 (M2.md section 6): release-like (R8), debug-signed and profileable, on the emulator suite (demo-tally): always the stand-in,
     never refused. Release still is, and neither bundleRelease nor the Play workflow builds anything of benchmark."""
 
-    def test_benchmark_takes_the_stand_in_without_the_flag_and_beside_a_real_config_too(self):
+    def test_benchmark_takes_the_stand_in_without_the_flag_and_beside_a_real_config_too(self) -> None:
         for config in (contextlib.nullcontext, a_real_config):
             with config():
                 out = planned(":app:assembleBenchmark")
             self.assertIn(":app:googleServicesStandInBenchmark", out, config)
             self.assertNotIn("refuseGoogleServicesStandIn", out, config)
 
-    def test_release_is_still_refused_and_builds_nothing_of_benchmark(self):
+    def test_release_is_still_refused_and_builds_nothing_of_benchmark(self) -> None:
         if not real_configs():
             self.assertIn(REFUSE, planned(":app:assembleRelease"))
             self.assertIn(REFUSE, planned(":app:bundleRelease"))
@@ -168,20 +171,20 @@ class BenchmarkBuildType(unittest.TestCase):
         self.assertIn(":app:bundleRelease", workflow)
         self.assertNotIn("benchmark", workflow.lower())
 
-    def test_benchmark_is_debug_signed_and_release_stays_unsigned(self):
+    def test_benchmark_is_debug_signed_and_release_stays_unsigned(self) -> None:
         rc, report = gradle(":app:signingReport")
         self.assertEqual(rc, 0, report)
         self.assertEqual(signing_config(report, "benchmark"), "debug")
         self.assertEqual(signing_config(report, "release"), "none")
 
-    def test_benchmark_has_neither_app_check_provider_of_debug_or_release(self):
+    def test_benchmark_has_neither_app_check_provider_of_debug_or_release(self) -> None:
         rc, out = gradle(":app:dependencies", "--configuration", "benchmarkRuntimeClasspath")
         self.assertEqual(rc, 0, out)
         self.assertIn("firebase-appcheck", out)
         self.assertNotIn("firebase-appcheck-debug", out)
         self.assertNotIn("firebase-appcheck-playintegrity", out)
 
-    def test_the_emulator_ports_default_to_firebase_json_and_follow_the_properties(self):
+    def test_the_emulator_ports_default_to_firebase_json_and_follow_the_properties(self) -> None:
         """M2-43.1 may put a delaying proxy in front of the suite: the ports are Gradle properties, by default the suite's own."""
         suite = json.loads((ROOT / "firebase/firebase.json").read_text())["emulators"]
         build_config = ROOT / "app/build/generated/source/buildConfig/benchmark/dk/bjarkebjarke/tally/BuildConfig.java"
@@ -193,7 +196,7 @@ class BenchmarkBuildType(unittest.TestCase):
             self.assertIn(f"int AUTH_EMULATOR_PORT = {auth};", text, flags)
             self.assertIn(f"int FIRESTORE_EMULATOR_PORT = {firestore};", text, flags)
 
-    def test_a_port_property_that_is_not_a_port_fails_the_build(self):
+    def test_a_port_property_that_is_not_a_port_fails_the_build(self) -> None:
         for flag in ("authPort=0", "authPort=65536", "authPort=09099", "authPort=", "firestorePort=80a", "firestorePort=-1"):
             with self.subTest(flag=flag):
                 rc, out = gradle(":app:help", f"-Ptally.benchmark.{flag}")
@@ -201,7 +204,7 @@ class BenchmarkBuildType(unittest.TestCase):
                 self.assertIn(f"-Ptally.benchmark.{flag.split('=')[0]}", out)
                 self.assertIn("1 to 65535", out)
 
-    def test_the_benchmark_apk_reaches_the_emulators_and_the_release_apk_does_not(self):
+    def test_the_benchmark_apk_reaches_the_emulators_and_the_release_apk_does_not(self) -> None:
         """Both with R8. The release build passes the stand-in flag as M1-33's smoke job does (the flag is not for scripts/*.sh)."""
         outputs = {v: ROOT / "app/build/outputs/apk" / v for v in ("benchmark", "release")}
         for variant, apks in outputs.items():
@@ -209,8 +212,9 @@ class BenchmarkBuildType(unittest.TestCase):
             shutil.rmtree(ROOT / "app/build/intermediates/merged_manifests" / variant, ignore_errors=True)
         rc, out = gradle(":app:assembleBenchmark", ":app:assembleRelease", STAND_IN_FLAG)
         self.assertEqual(rc, 0, out)
-        apk = {v: next(iter(sorted(d.glob("*.apk"))), None) for v, d in outputs.items()}
-        self.assertTrue(all(apk.values()), apk)
+        found = {v: next(iter(sorted(d.glob("*.apk"))), None) for v, d in outputs.items()}
+        self.assertTrue(all(found.values()), found)
+        apk = {v: p for v, p in found.items() if p is not None}
         for variant in outputs:
             self.assertTrue((ROOT / f"app/build/outputs/mapping/{variant}/mapping.txt").stat().st_size > 0, f"R8 did not run on {variant}")
         # M2-50.3: the flow tests' harness (androidTest: runner, test application, emulator module) and Hilt's test library never ship.
@@ -225,9 +229,12 @@ class BenchmarkBuildType(unittest.TestCase):
         # S2-01 of PR 757: the benchmark graph gives the Firestore session its emulator (and Auth its own); release's, none.
         dagger = "dk/bjarkebjarke/tally/DaggerTallyApplication_HiltComponents_SingletonC.java"
         graph = {v: (ROOT / "app/build/generated/hilt/component_sources" / v / dagger).read_text() for v in outputs}
-        self.assertIn("firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()))", graph["benchmark"])
+        self.assertIn(
+            "firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()), singletonCImpl.applicationScopeProvider.get())",
+            graph["benchmark"],
+        )
         self.assertIn("ImmutableSet.<FirebaseEndpoints>of(EmulatorSuiteModule_AuthEmulatorFactory.authEmulator())", graph["benchmark"])
-        self.assertIn("firestoreSession(Optional.empty())", graph["release"])
+        self.assertIn("firestoreSession(Optional.empty(), singletonCImpl.applicationScopeProvider.get())", graph["release"])
         self.assertNotIn("EmulatorSuiteModule", graph["release"])
         for harness in ("EmulatorSuiteTestModule", "NoNetworkAppCheckModule", "ListTestModule"):
             self.assertNotIn(harness, graph["release"])
@@ -246,7 +253,7 @@ class BenchmarkBuildType(unittest.TestCase):
             for config in ("benchmark_network_security_config", "debug_network_security_config"):
                 self.assertEqual([n for n in z.namelist() if config in n], [], config)
 
-    def test_the_debug_app_reaches_the_emulator_host_by_its_network_security_config_and_release_does_not(self):
+    def test_the_debug_app_reaches_the_emulator_host_by_its_network_security_config_and_release_does_not(self) -> None:
         """M2-50.2 (owner decision 7576210653 item 1, F2): the app process of a flow test uses the app APK's network security config,
         not the test APK's, and the Auth emulator speaks plain HTTP. Debug names it in the manifest, with no blanket cleartext flag;
         the file allows 10.0.2.2 alone; release's merged manifest has no config and no cleartext allowance, whatever debug adds."""
@@ -259,8 +266,10 @@ class BenchmarkBuildType(unittest.TestCase):
             self.assertIsNone(release.get(ANDROID_NS + attribute), attribute)
         config = ET.parse(ROOT / "app/src/debug/res/xml/debug_network_security_config.xml").getroot()
         self.assertEqual([c.tag for c in config], ["domain-config"])
-        self.assertEqual(config.find("domain-config").get("cleartextTrafficPermitted"), "true")
-        self.assertEqual([(d.text.strip(), d.get("includeSubdomains")) for d in config.iter("domain")], [("10.0.2.2", "false")])
+        domain_config = config.find("domain-config")
+        assert domain_config is not None
+        self.assertEqual(domain_config.get("cleartextTrafficPermitted"), "true")
+        self.assertEqual([((d.text or "").strip(), d.get("includeSubdomains")) for d in config.iter("domain")], [("10.0.2.2", "false")])
 
 
 if __name__ == "__main__":

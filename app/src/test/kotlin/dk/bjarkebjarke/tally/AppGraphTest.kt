@@ -10,6 +10,7 @@ import dagger.hilt.internal.GeneratedComponentManagerHolder
 import dk.bjarkebjarke.tally.account.PreferencesDeletionMarker
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
+import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -52,6 +53,7 @@ import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
@@ -65,6 +67,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -177,6 +180,12 @@ class AppGraphTest {
     lateinit var minVersionStore: MinVersionStore
 
     @Inject
+    lateinit var rechecks: UpdateRechecks
+
+    @Inject
+    lateinit var rechecksAgain: Provider<UpdateRechecks>
+
+    @Inject
     lateinit var firebaseEndpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
 
     @Inject
@@ -200,7 +209,11 @@ class AppGraphTest {
     /** M2-42 (R1-01, R2-01 of PR 757): on the benchmark build's emulator, every instance the session makes. */
     @Test
     fun aSessionOnAnEmulatorConnectsEachNewInstanceThere() {
-        val session = SessionModule.firestoreSession(Optional.of(FirestoreEmulator("10.0.2.2", 8080)))
+        val session =
+            SessionModule.firestoreSession(
+                Optional.of(FirestoreEmulator("10.0.2.2", 8080)),
+                CoroutineScope(SupervisorJob()),
+            )
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
     }
@@ -349,12 +362,37 @@ class AppGraphTest {
         field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
     }
 
-    /** M1-32.3: Delete account is built from the app's Firebase classes, over its one Firestore session and picker. */
+    /**
+     * M1-27.1 R1-01: one min-version store (one DataStore on its file) behind every gate; a second one would crash.
+     * M2-79.2: the gate is the min-version gate rechecked by UpdateRechecks.
+     */
+    @Test
+    fun theUpdateGateUsesTheOneMinVersionStore() {
+        hilt.inject()
+        field<MinVersionStore>(field<UpdateGate>(update, "gate"), "store") shouldBeSameInstanceAs minVersionStore
+    }
+
+    /**
+     * M2-79.2 R1-03: the open list asks the one UpdateRechecks the update gate is rechecked through; with two
+     * instances an ask would go to a gate nobody collects.
+     */
+    @Test
+    fun theOpenListAndTheUpdateGateShareTheOneUpdateRechecks() {
+        hilt.inject()
+        rechecksAgain.get() shouldBeSameInstanceAs rechecks
+        field<UpdateRechecks>(update, "this\$0") shouldBeSameInstanceAs rechecks
+    }
+
+    /** M1-32.3, M2-24: Delete account is built from the app's Firebase classes, over its one session and picker. */
     @Test
     fun deleteAccountIsBuiltFromTheAppsFirebaseClasses() {
         hilt.inject()
         accountDeletion.shouldBeInstanceOf<FirebaseAccountDeletion>()
         field<FirestoreSession>(accountDeletion, "session") shouldBeSameInstanceAs firestoreSession
+        // M2-24: the list calls of AUTH-04 on the same session and Auth.
+        val lists = field<FirestoreAccountLists>(accountDeletion, "lists")
+        field<FirestoreSession>(lists, "session") shouldBeSameInstanceAs firestoreSession
+        field<Any>(lists, "auth") shouldBeSameInstanceAs field<Any>(accountDeletion, "auth")
         field<HouseholdStart>(deleteAccount, "start").shouldBeInstanceOf<FirestoreHouseholdStart>()
         field<Households>(deleteAccount, "households").shouldBeInstanceOf<FirestoreHouseholds>()
         field<AccountDeletion>(deleteAccount, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()

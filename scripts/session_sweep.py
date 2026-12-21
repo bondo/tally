@@ -6,15 +6,43 @@ The MCP session tools cannot be called from a script, so the sweep subagent make
   session_sweep.py lines REPLY_JSON...  the sweep lines from the saved get_session replies (completed ones are kept), sorted by
                                         bucket, then the count line
 A file is bare JSON or one <other-session nonce="N"> block around it (#906; the preamble and the closing tag are dropped).
+  session_sweep.py check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...
+                                        the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
+                                        exit 1 naming the counts otherwise (M1-261). With --posted (saved `gh api` comment lists of the
+                                        state issue) it prints `re-archive: <id> supersedes <comment id>` for a session that already has
+                                        a posted row (`identical to` for the same figures) and exits 1 for a lower cost or token count (M1-268.1)
+  session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
+                                        the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
+                                        the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
+                                        `ID | session-row FLAGS [| round_rows FLAGS]` per session (fetch each ID with get_session); a row it
+                                        cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id), the check, one comment on the state issue;
+                                        prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
+                                        `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
+                                        saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
+  session_sweep.py state --dir DIR --archived [ID...]   after archive_session: drops each archived id's state row (M1-262.1)
+                                        with `state_body.py archived`; prints `ID | row posted | archived` (or `| not archived` for a
+                                        posted id missing from --archived, or `| refused: MESSAGE`), then the model notes; exit 1 on a refusal
+A list_sessions page may end with one note after the closing tag ("More rows exist...", dropped); a get_session reply may not.
 A file that is not valid JSON or has not the expected shape is an error naming it: exit 1, nothing printed.
 """
 
+import argparse
+import csv
+import io
+import json
+import re
+import subprocess
 import sys
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 import agent_metrics  # noqa: E402  # justified: must follow the sys.path insert above
+import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
+import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 
 BUCKET_ORDER = ("failed", "blocked", "working", "review_ready", "completed")
 TAG_PREFIXES = ("tally:", "listicles:")
@@ -25,9 +53,9 @@ class SweepError(Exception):
     pass
 
 
-def load(path):
+def load(path, allow_after=False):
     try:
-        return agent_metrics.load_reply(path)
+        return agent_metrics.load_reply(path, allow_after)
     except OSError as e:
         raise SweepError(f"{path}: cannot read ({e.strerror})") from e
     except ValueError as e:
@@ -39,7 +67,7 @@ def unwrap(data):
 
 
 def rows_of(path):
-    data = unwrap(load(path))
+    data = unwrap(load(path, allow_after=True))  # a list_sessions page may end with a 'More rows exist' line
     if isinstance(data, dict):
         data = next((data[k] for k in ("data", "sessions", "items") if k in data), None)
         data = unwrap(data) if isinstance(data, dict) else data
@@ -62,8 +90,13 @@ def ids_main(paths):
     for path in paths:
         for r in rows_of(path):
             sid = r.get("id")
-            if (isinstance(sid, str) and sid and sid not in seen and strip(r.get("status_bucket"), "SESSION_STATUS_BUCKET_") != "completed"
-                    and any(t.startswith(TAG_PREFIXES) for t in tags_of(r))):
+            if (
+                isinstance(sid, str)
+                and sid
+                and sid not in seen
+                and strip(r.get("status_bucket"), "SESSION_STATUS_BUCKET_") != "completed"
+                and any(t.startswith(TAG_PREFIXES) for t in tags_of(r))
+            ):
                 seen.append(sid)
     return "".join(f"{sid}\n" for sid in seen)
 
@@ -116,8 +149,7 @@ def line_of(path):
         raise SweepError(f"{path}: not a get_session reply (no id)")
     role = next((t.removeprefix("role:") for t in tags_of(body) if t.startswith("role:") and t != "role:"), "?")
     bucket = strip(body.get("status_bucket"), "SESSION_STATUS_BUCKET_")
-    fields = [sid, role, strip(body.get("session_status"), "SESSION_STATUS_"), bucket, context_text(body), cost_text(body),
-              action_text(body), needs_text(body)]
+    fields = [sid, role, strip(body.get("session_status"), "SESSION_STATUS_"), bucket, context_text(body), cost_text(body), action_text(body), needs_text(body)]
     return bucket, " | ".join(fields)
 
 
@@ -130,8 +162,449 @@ def lines_main(paths):
     return "".join(f"{line}\n" for _, line in kept) + f"{len(kept)} sessions, {working} working, {bad} blocked or failed\n"
 
 
-def main(argv):
-    commands = {"ids": ids_main, "lines": lines_main}
+def block_problems(text, label, sessions, rounds):
+    problems = []
+    for kind, want in (("session", sessions), ("round", rounds)):
+        have = text.count(f"# metrics:{kind}")
+        if have != want:
+            problems.append(f"{label}: {have} of {want} requested {kind} blocks; do not post it, rerun the missing step and report which")
+    return problems
+
+
+def check_archive_main(args):
+    """check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...: the archive comment holds exactly N session blocks and
+    M round blocks; with --posted, each session that already has a posted row is reported (M1-268.1)."""
+    usage = "check-archive: usage: check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]..."
+    if not args or args[0].startswith("--"):
+        raise SweepError(usage)
+    path, flags = args[0], args[1:]
+    if len(flags) % 2:
+        raise SweepError(usage)
+    want, posted_files = {}, []
+    for name, value in zip(flags[::2], flags[1::2], strict=True):
+        if name == "--posted":
+            posted_files.append(value)
+        elif name not in ("--sessions", "--rounds") or not value.isdigit() or name in want:
+            raise SweepError(f"check-archive: bad argument {name} {value}")
+        else:
+            want[name] = int(value)
+    if set(want) != {"--sessions", "--rounds"}:
+        raise SweepError(usage)
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        raise SweepError(f"{path}: cannot read ({e.strerror})") from e
+    problems = block_problems(text, path, want["--sessions"], want["--rounds"])
+    if problems:
+        raise SweepError("\n".join(problems))
+    return re_archives(path, text, posted_files) if posted_files else ""
+
+
+def re_archives(label, text, posted_files):
+    """The `re-archive:` lines for the session rows of the comment text that a posted comment (saved `gh api` lists) already has.
+    A row with a lower cost or token count than the posted one is an error: do not post it, a re-archive is cumulative (M1-268.1)."""
+    posted, errors = agent_metrics.posted_sessions(posted_files)
+    rows, row_errors = agent_metrics.build([text], [label], only=("session",))
+    errors += row_errors
+    lines = []
+    for row in rows:
+        entry = posted.get(row["session_id"])
+        if entry is None or not row["session_id"]:
+            continue
+        verdict = agent_metrics.rearchive(entry[1], row)
+        if verdict == "lower":
+            errors.append(
+                f"{label}: session {row['session_id']} has a lower cost or token count than its row posted in comment "
+                f"{entry[0]}; do not post it, a re-archive is cumulative"
+            )
+        else:
+            lines.append(f"re-archive: {row['session_id']} " + (f"supersedes {entry[0]}" if verdict == "later" else f"identical to {entry[0]}"))
+    if errors:
+        raise SweepError("\n".join(errors))
+    return "".join(f"{line}\n" for line in lines)
+
+
+# Mode: archive (M1-262): every flag, row and comment is built from the orchestrator's JSON spec and the saved replies, so the agent only saves.
+REQUIRED = ("date", "batch", "role", "result")
+HANDOVER = ("context_pct_first_checkin", "context_pct_handover", "checkin_turns")
+OPTIONAL = ("pr", "tasks", "env", "effort", "handoffs", "verify_fails", "ci_red_runs", "post_cap_commits", "owner_interventions", *HANDOVER)
+ROUND_ROLES = ("reviewer", "recheck-reviewer")
+ID_RE = re.compile(r"[A-Za-z0-9_-]+")
+PY = [sys.executable, "-I"]
+
+
+def run_cmd(argv):
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=300, check=False)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, "", f"{argv[0]}: {e}"
+    return p.returncode, p.stdout, p.stderr
+
+
+def message(text, limit=300):
+    """One line of a command's output, at most `limit` characters (a reply can be a whole page of JSON)."""
+    one = " / ".join(line.strip() for line in text.strip().splitlines()) or "failed without a message"
+    return one if len(one) <= limit else one[:limit] + "..."
+
+
+def session_problems(s, seen):
+    if not isinstance(s, dict):
+        return ["a session entry is not an object"]
+    sid = s.get("id")
+    if not isinstance(sid, str) or not ID_RE.fullmatch(sid):
+        return [f"session id {sid!r}: expected letters, digits, _ and - only"]
+    name, problems = f"{sid}:", []
+    if sid in seen:
+        problems.append(f"{name} listed twice")
+    allowed = ("id", "round", *REQUIRED, *OPTIONAL)
+    problems += [f"{name} unknown key {k}; allowed: {', '.join(allowed)}" for k in s if k not in allowed]
+    problems += [f"{name} missing {k}" for k in REQUIRED if s.get(k) in (None, "")]
+    rnd = s.get("round")
+    if rnd is not None:
+        if not isinstance(rnd, int) or isinstance(rnd, bool) or rnd < 1:
+            problems.append(f"{name} round must be a whole number from 1")
+        if not s.get("pr"):
+            problems.append(f"{name} round needs pr")
+        if s.get("role") not in ROUND_ROLES:
+            problems.append(f"{name} round is for the primary reviewer only (role {' or '.join(ROUND_ROLES)})")
+    return problems
+
+
+def check_spec(spec, path):
+    """The spec `post` reads, checked; a SweepError naming every problem. `plan` checks the one it writes with the same rules."""
+    if not isinstance(spec, dict):
+        raise SweepError(f"{path}: expected a JSON object")
+    problems = [f"{path}: unknown key {k}" for k in spec if k not in ("issue", "repo", "sessions")]
+    issue = spec.get("issue")
+    if not isinstance(issue, int) or isinstance(issue, bool) or issue < 1:
+        problems.append(f"{path}: issue must be the state issue number")
+    if "repo" in spec and not (isinstance(spec["repo"], str) and repo_slug.valid(spec["repo"])):
+        problems.append(f"{path}: repo must be OWNER/NAME")
+    sessions = spec.get("sessions")
+    if not isinstance(sessions, list) or not sessions:
+        problems.append(f"{path}: sessions must be a non-empty list")
+    else:
+        seen = []
+        for s in sessions:
+            problems += session_problems(s, seen)
+            seen.append(s.get("id") if isinstance(s, dict) else None)
+    if problems:
+        raise SweepError("\n".join(problems))
+    return spec
+
+
+def load_spec(path):
+    return check_spec(load(path), path)
+
+
+PLAN_USAGE = "plan: usage: plan --state BODY --dir DIR --issue N [--repo OWNER/NAME] [--date YYYY-MM-DD]"
+RESULTS = {"idle-with-result": "done", "idle-no-result": "no-result", "failed": "failed"}  # the statuses a session can be archived from
+ENVS = ("normal", "tooling")
+
+
+def tag_values(tags, key):
+    return sorted({t.split(":", 1)[1] for t in tags if t.startswith(f"{key}:")})
+
+
+def single_tag(sid, tags, key, problems):
+    values = tag_values(tags, key)
+    if len(values) > 1:
+        problems.append(f"{sid}: {len(values)} different {key}: tags ({', '.join(values)})")
+    return values[0] if len(values) == 1 else None
+
+
+def planned_session(r, date, problems):
+    """One spec entry from a state row: the fields it holds, its tags and its status; every gap or disagreement is a problem."""
+    sid, tags, found = r["id"], r["tags"], len(problems)
+    batch = single_tag(sid, tags, "batch", problems)
+    if batch is None and len(problems) == found:
+        problems.append(f"{sid}: no batch: tag, so no batch column")
+    role_tag = single_tag(sid, tags, "role", problems)
+    if role_tag is not None and role_tag != r["role"]:
+        problems.append(f"{sid}: role: tag {role_tag} disagrees with the row's role {r['role']}")
+    env = single_tag(sid, tags, "env", problems)
+    if env is not None and env not in ENVS:
+        problems.append(f"{sid}: env: tag {env} is not one of {', '.join(ENVS)}")
+    pr_tag = single_tag(sid, tags, "pr", problems)
+    if pr_tag is not None and r.get("pr") is not None and pr_tag != str(r["pr"]):
+        problems.append(f"{sid}: pr: tag {pr_tag} disagrees with the row's pr {r['pr']}")
+    result = RESULTS.get(r["status"])
+    if result is None:
+        problems.append(f"{sid}: status {r['status']} cannot be archived (idle-with-result, idle-no-result or failed)")
+    pr = str(r["pr"]) if r.get("pr") is not None else pr_tag
+    tasks = list(dict.fromkeys([*r["tasks"], *tag_values(tags, "task")]))
+    entry = {"id": sid, "date": date, "batch": batch, "role": r["role"], "result": result}
+    entry.update({k: v for k, v in (("pr", pr), ("tasks", tasks), ("env", env)) if v})
+    return entry
+
+
+def round_records(text):
+    """The rows of every `# metrics:round` block in text, as dicts keyed by the header. A block ends at the first blank line, `#` line
+    or fence (as agent_metrics._parse_block ends it, #1156). A row without a whole-number pr and round (ASCII digits, as
+    agent_metrics.INT) is skipped, never an error."""
+    lines = text.splitlines() if isinstance(text, str) else []
+    for start, line in enumerate(lines):
+        marker = agent_metrics.MARKER.match(line)
+        if not marker or marker.group(1) != "round":
+            continue
+        end = start + 1
+        while end < len(lines) and lines[end].strip() and not lines[end].lstrip().startswith(("```", "#")):
+            end += 1
+        for rec in csv.DictReader(io.StringIO("\n".join(lines[start + 1 : end]))):
+            if all(agent_metrics.INT.match(rec.get(k) or "") for k in ("pr", "round")):
+                yield rec
+
+
+def primary_rounds(pr, batch, run, cache):
+    """{reviewer session: [rounds]} of a PR from round_rows.py, or its error message; one call per PR."""
+    if pr not in cache:
+        code, out, err = run([*PY, str(HERE / "round_rows.py"), "--pr", pr, "--batch", batch])
+        rounds = {}
+        try:
+            for rec in round_records(out) if code == 0 else ():
+                rounds.setdefault(rec["reviewer_session"], []).append(int(rec["round"]))
+            cache[pr] = (None if code == 0 else message(err), rounds)
+        except (KeyError, ValueError):
+            cache[pr] = ("its answer is not metrics:round blocks", {})
+    return cache[pr]
+
+
+def state_comments(repo, issue, run, then):
+    """Every comment of the state issue (REST, 100 a page), or a SweepError that ends with `then`."""
+    comments = []
+    for page in range(1, 101):
+        code, out, err = run(["gh", "api", f"repos/{repo}/issues/{issue}/comments?per_page=100&page={page}"])
+        try:
+            got = json.loads(out) if code == 0 else None
+            if not isinstance(got, list):
+                raise ValueError
+        except ValueError:
+            raise SweepError(f"state issue {issue}: comments page {page} not read ({message(err or out)}); {then}") from None
+        comments += got
+        if len(got) < 100:
+            return comments
+    raise SweepError(f"state issue {issue}: more than 100 pages of comments; {then}")
+
+
+def posted_rounds(repo, issue, run):
+    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
+    round_records skips a row that is not a whole number, so every row it gives is safe for int()."""
+    return {
+        (int(r["pr"]), int(r["round"]))
+        for c in state_comments(repo, issue, run, "plan nothing")
+        for r in round_records(c.get("body") if isinstance(c, dict) else None)
+    }
+
+
+def plan_main(args, run):
+    ap = argparse.ArgumentParser(prog="session_sweep.py plan", add_help=False)
+    ap.add_argument("--state", required=True)
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--issue", required=True, type=int)
+    ap.add_argument("--repo")
+    ap.add_argument("--date", default=datetime.now(UTC).date().isoformat())
+    try:
+        a = ap.parse_args(args)
+        datetime.strptime(a.date, "%Y-%m-%d")
+    except (SystemExit, ValueError):
+        raise SweepError(PLAN_USAGE) from None
+    out_dir = Path(a.dir)
+    if not out_dir.is_dir():
+        raise SweepError(f"{a.dir}: not a directory; make it first")
+    try:
+        text = Path(a.state).read_text(encoding="utf-8")
+    except OSError as e:
+        raise SweepError(f"{a.state}: cannot read ({e.strerror})") from e
+    try:
+        rows = state_body.load(text)["sessions"]
+    except state_body.StateError as e:
+        raise SweepError(f"{a.state}: {e}") from e
+    rows = [r for r in rows if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
+    if not rows:
+        raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
+    problems, sessions, cache, skipped, posted = [], [], {}, {}, None
+    for r in rows:
+        entry = planned_session(r, a.date, problems)
+        if r["role"] in ROUND_ROLES and entry.get("pr") and entry.get("batch"):
+            error, rounds = primary_rounds(entry["pr"], entry["batch"], run, cache)
+            found = rounds.get(r["id"], [])
+            if error:
+                problems.append(f"{r['id']}: round rows for PR {entry['pr']}: {error}")
+            elif len(found) > 1:
+                problems.append(f"{r['id']}: primary reviewer of rounds {', '.join(map(str, found))} of PR {entry['pr']}; post one")
+            elif found:
+                if posted is None:
+                    posted = posted_rounds(state_repo(a.repo), a.issue, run)
+                if (int(entry["pr"]), found[0]) in posted:
+                    skipped[r["id"]] = f"round {found[0]} of PR {entry['pr']} already posted"
+                else:
+                    entry["round"] = found[0]
+        sessions.append(entry)
+    spec = {"issue": a.issue, **({"repo": a.repo} if a.repo else {}), "sessions": sessions}
+    try:
+        check_spec(spec, "plan")
+    except SweepError as e:
+        problems.append(str(e))
+    if problems:
+        raise SweepError("\n".join(dict.fromkeys(problems)))
+    (out_dir / "spec.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
+    lines = []
+    for s in sessions:
+        line = f"{s['id']} | session-row {' '.join(row_flags(s))}"
+        if "round" in s:
+            line += f" | round_rows --pr {s['pr']} --batch {s['batch']} --round {s['round']}"
+        elif s["id"] in skipped:
+            line += f" | {skipped[s['id']]}"
+        lines.append(line + "\n")
+    return "".join(lines)
+
+
+def row_flags(s):
+    text = {k: " ".join(map(str, v)) if isinstance(v, list) else str(v) for k, v in s.items()}
+    return [x for k in (*REQUIRED, *OPTIONAL) if k in s for x in (f"--{k.replace('_', '-')}", text[k])]
+
+
+def state_repo(given):
+    """The repository of the state issue: the one given, else this checkout's (a SweepError naming the way out)."""
+    try:
+        return given or repo_slug.resolve(owner="bondo")
+    except repo_slug.RepoSlugError as e:
+        raise SweepError(f"repo: {e}; give repo in the spec (plan: --repo)") from e
+
+
+def post_main(args, run):
+    ap = argparse.ArgumentParser(prog="session_sweep.py post", add_help=False)
+    ap.add_argument("spec")
+    ap.add_argument("--dir", required=True)
+    try:
+        a = ap.parse_args(args)
+    except SystemExit:
+        raise SweepError("post: usage: post SPEC_JSON --dir DIR") from None
+    spec, out_dir = load_spec(a.spec), Path(a.dir)
+    replies = {s["id"]: out_dir / f"{s['id']}.json" for s in spec["sessions"]}
+    missing = [str(p) for p in replies.values() if not p.is_file()]
+    if missing:
+        raise SweepError("no saved get_session reply for: " + ", ".join(missing) + "; call get_session and save the reply unchanged first")
+    wrong = []
+    for sid, path in replies.items():
+        body = unwrap(load(path))
+        got = body.get("id") if isinstance(body, dict) else None
+        if got != sid:
+            wrong.append(f"{path} holds the reply of {got!r}, not {sid}")
+    if wrong:
+        raise SweepError("; ".join(wrong) + "; save each get_session reply under its own id, unchanged")
+    repo = state_repo(spec.get("repo"))
+    lines, rows, rounds, notes, failures, want = [], [], [], {}, [], 0
+    for s in spec["sessions"]:
+        sid = s["id"]
+        if line_of(replies[sid])[0] == "working":
+            lines.append(f"{sid} | skipped: working")
+            continue
+        code, out, err = run([*PY, str(HERE / "agent_metrics.py"), "session-row", str(replies[sid]), *row_flags(s)])
+        if code != 0:
+            lines.append(f"{sid} | skipped: {message(err)}")
+            continue
+        rows.append((sid, out))
+        notes[sid] = [x.strip() for x in err.splitlines() if x.strip()]
+        if "round" in s:
+            want += 1
+            code, out, err = run([*PY, str(HERE / "round_rows.py"), "--pr", str(s["pr"]), "--batch", str(s["batch"]), "--round", str(s["round"])])
+            if code == 0:
+                rounds.append(out)
+            else:
+                failures.append(f"{sid} | round rows: {message(err)}")
+    comment = "\n".join([out for _, out in rows] + rounds)
+    problems = failures + block_problems(comment, "comment", len(rows), want)
+    if problems:
+        raise SweepError("\n".join(problems))
+    report = "".join(f"{line}\n" for line in lines)
+    if not rows:
+        return report
+    comments = out_dir / "state-comments.json"
+    comments.write_text(json.dumps(state_comments(repo, spec["issue"], run, "post nothing, archive nothing")), encoding="utf-8")
+    report += re_archives("comment", "\n".join(out for _, out in rows), [str(comments)])  # M1-268.1: a lower row refuses the post
+    path = out_dir / "comment.md"
+    path.write_text(comment, encoding="utf-8")
+    code, out, err = run(["gh", "api", f"repos/{repo}/issues/{spec['issue']}/comments", "-F", f"body=@{path}"])
+    try:
+        cid = json.loads(out)["id"] if code == 0 else None
+    except (ValueError, KeyError, TypeError):
+        cid = None
+    if not isinstance(cid, int):
+        raise SweepError(f"the comment was not posted ({message(err or out)}); archive nothing")
+    saved = {"comment": cid, "issue": spec["issue"], "repo": repo, "ids": [sid for sid, _ in rows], "notes": notes}
+    (out_dir / "posted.json").write_text(json.dumps(saved), encoding="utf-8")
+    archive = "".join(f"archive {sid}\n" for sid, _ in rows)
+    return f"{report}comment {cid}\n{archive}" + "".join(f"{sid} | model note: {n}\n" for sid, found in notes.items() for n in found)
+
+
+STATE_USAGE = "state: usage: state --dir DIR --archived ID..."
+
+
+def load_posted(path):
+    """DIR/posted.json as `post` saved it, checked field by field: a hand-made or damaged one is refused, never guessed at."""
+    saved = load(path)
+    ok = (
+        isinstance(saved, dict)
+        and all(isinstance(saved.get(k), int) and not isinstance(saved.get(k), bool) and saved[k] >= 1 for k in ("comment", "issue"))
+        and isinstance(saved.get("repo"), str)
+        and repo_slug.valid(saved["repo"])
+        and isinstance(saved.get("ids"), list)
+        and all(isinstance(i, str) and ID_RE.fullmatch(i) for i in saved["ids"])
+        and isinstance(saved.get("notes", {}), dict)
+    )
+    if not ok:
+        raise SweepError(f"{path}: not what `post` saves (comment, issue, repo, ids); run post again")
+    return saved
+
+
+def state_main(args, run):
+    if len(args) < 3 or args[0] != "--dir" or args[2] != "--archived" or args[1].startswith("--"):
+        raise SweepError(STATE_USAGE)
+    out_dir, archived = Path(args[1]), args[3:]
+    saved = load_posted(out_dir / "posted.json")
+    unposted = [i for i in archived if i not in saved["ids"]]
+    if unposted:
+        raise SweepError("; ".join(f"{i}: no posted row in {out_dir / 'posted.json'}, so no state edit" for i in unposted))
+    lines, failed = [], False
+    for sid in saved["ids"]:
+        if sid not in archived:
+            lines.append(f"{sid} | row posted | not archived")
+            continue
+        argv = [
+            *PY,
+            str(HERE / "state_body.py"),
+            "archived",
+            "--session",
+            sid,
+            "--sweep-comment",
+            str(saved["comment"]),
+            "--issue",
+            str(saved["issue"]),
+            "--repo",
+            saved["repo"],
+        ]
+        code, _, err = run(argv)
+        failed = failed or code != 0
+        lines.append(f"{sid} | row posted | " + ("archived" if code == 0 else f"refused: {message(err)}"))
+    notes = saved.get("notes", {})
+    lines += [f"{sid} | model note: {n}" for sid in saved["ids"] for n in notes.get(sid, [])]
+    out = "".join(f"{line}\n" for line in lines)
+    if failed:
+        sys.stdout.write(out)
+        raise SweepError("state: a state row was not dropped; the lines above name it")
+    return out
+
+
+def main(argv, run=run_cmd):
+    commands = {
+        "ids": ids_main,
+        "lines": lines_main,
+        "check-archive": check_archive_main,
+        "plan": lambda a: plan_main(a, run),
+        "post": lambda a: post_main(a, run),
+        "state": lambda a: state_main(a, run),
+    }
     if not argv or argv[0] not in commands:
         print(__doc__, file=sys.stderr)
         return 2

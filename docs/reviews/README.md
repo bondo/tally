@@ -19,7 +19,7 @@ exceeded, R3 reports it and R4 waits until the next week. Costs below are estima
 | Id | Review | Goals | Cadence / trigger | Runner | Input | Output | Cost | Start |
 |---|---|---|---|---|---|---|---|---|
 | R1 | Code review | 1, 2; 3, 6 on UI PRs | per PR, per round (max 4 per batch) | fresh Opus reviewer | diff, `REVIEW.md`, Android checklist, earlier findings | findings JSON on the PR; CSV round row | $2-3 | now |
-| R2 | Usage + reliability check | 4, 5 | every orchestrator wake (45 min) | orchestrator | `get_session` usage, `rate_limit_info`, failed or stalled sessions | `usage:` line in #15; pause protocol (ORCH 7.7); incident rows | ~0 | now |
+| R2 | Usage + reliability check | 4, 5 | every orchestrator wake (the check-in, §1.1 cadence: 3 h idle, 45 min in flight) | orchestrator | `get_session` usage, `rate_limit_info`, failed or stalled sessions | `usage:` line in #15; pause protocol (ORCH 7.7); incident rows | ~0 | now |
 | R3 | Weekly ops digest | 4, 5, 7, 8; 1 | Mondays, first wake after 10:00 UTC; skipped if nothing merged | orchestrator, inside that wake | `docs/agent-metrics.csv`, `owner-todo` ages, `escaped` and `follow-up` counts | one #15 comment (section 3.1) | $0.3-1 | now |
 | R4 | Dependency triage | 2, 8 | weekly, only if Dependabot PRs are open | Sonnet worker | open Dependabot PRs | one grouped draft PR; licence and verification flags | $0-2 | now |
 | R5 | Design review | 3, 6; 11 | per design PR; max 3 Opus rounds (D-3.2) | Opus design reviewer, then the owner and the collaborator together | review sheet, `design/tokens.json`, wireframes light/dark, rubric | findings on the PR; rubric scores per screen | $2-3 per round | now |
@@ -37,7 +37,7 @@ wake checks catch it; revisit at R6).
 
 ## 2. How each review is run
 
-Protected files (`agents/`, `REVIEW.md`, `.github/`, `CLAUDE.md`) change only in the **tooling** environment.
+Protected files (every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py`, listed in `docs/ORCHESTRATION.md` §7.1) change only in the **tooling** environment.
 
 | Review | Runs as | Instructions live in | Status |
 |---|---|---|---|
@@ -58,8 +58,8 @@ Protected files (`agents/`, `REVIEW.md`, `.github/`, `CLAUDE.md`) change only in
 
 ### 3.1 R3 weekly ops digest (orchestrator, in the wake)
 1. **When:** the first wake on a Monday after 10:00 UTC. Skip it (one line in #15) if nothing merged in the last 7 days.
-   **The first two digests are written by hand** from the CSV (D-4.4); a script may replace that later.
-2. **Read** `docs/agent-metrics.csv` (rows of the last 7 days), open `owner-todo` issues with their age, and the counts of
+   The first two digests were written by hand from the CSV (D-4.4); `python3 -I scripts/agent_metrics.py digest --week YYYY-Www` now prints the body (M1-240).
+2. **Read** `docs/agent-metrics.csv` (rows of the ISO week that ended on the Sunday before the wake), open `owner-todo` issues with their age, and the counts of
    `escaped` and `follow-up` issues opened in the week. No new data source, no transcripts.
 3. **Post one comment on #15**, headed `Weekly ops digest <date>`, with at most 25 lines: cost per role and per PR (sum the
    session rows; never add the `review` rows' `cost_usd`, which repeat a session row); rounds per PR; incidents by kind;

@@ -60,6 +60,11 @@ private class Server :
         householdId: String,
     ) = true
 
+    override suspend fun deleteOwnInvites(
+        uid: String,
+        householdId: String,
+    ) = true
+
     override suspend fun deleteRemovedMarkers(
         uid: String,
         householdId: String,
@@ -85,6 +90,13 @@ private class Server :
         householdId: String,
     ) = othersStay
 
+    override suspend fun anonymiseOwnItems(
+        uid: String,
+        householdId: String,
+    ) = true
+
+    override suspend fun deleteOwnLists(uid: String) = true
+
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"
         gate?.await()
@@ -98,6 +110,7 @@ private class Server :
 }
 
 // trace: M1-32.8 AUTH-04.4
+// trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 
 /** M1-32.8 (AUTH-04): the start finishes a deletion the marker says is unfinished, before the start gates. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -186,6 +199,96 @@ class ResumeDeletionTest {
         resume.submitPassword()
         resume.state() shouldBe ResumeState.Done()
         passwords.passwords shouldBe listOf(PASSWORD)
+    }
+
+    /** A two-step account's deletion at the start, at the code step: the password was right and a code follows. */
+    private fun ResumeDeletion.atTheCodeStep(): ResumeDeletion {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        passwordChanged(PASSWORD)
+        submitPassword()
+        secondFactorShown()
+        server.steps.clear()
+        return this
+    }
+
+    @Test
+    fun theCodeAcceptedFinishesTheDeletionWithoutASignInAgain() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.atTheCodeStep()
+        server.authAnswer = DeletionAnswer.Done
+        resume.secondFactorDone()
+        resume.state() shouldBe ResumeState.Done()
+        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
+        passwords.steps shouldBe listOf("reauthenticate")
+        marker.saved shouldBe null
+    }
+
+    @Test
+    fun aFailedRunAfterTheCodeKeepsThePromptWithItsErrorAndTheMarker() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.atTheCodeStep()
+        server.authAnswer = DeletionAnswer.NoConnection
+        resume.secondFactorDone()
+        resume.state() shouldBe
+            blocked(
+                DeleteAccountUiState(
+                    step = DeleteAccountStep.Password,
+                    password = PASSWORD,
+                    required = true,
+                    error = DeleteAccountError.NeedsConnection,
+                    finishesAtNextStart = true,
+                ),
+            )
+        marker.saved shouldBe ME
+    }
+
+    @Test
+    fun anExpiredCodeShowsItsMessageAndThePromptStays() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.atTheCodeStep()
+        resume.secondFactorExpired()
+        resume.state() shouldBe
+            blocked(
+                DeleteAccountUiState(
+                    step = DeleteAccountStep.Password,
+                    password = PASSWORD,
+                    required = true,
+                    error = DeleteAccountError.SecondFactorExpired,
+                ),
+            )
+        server.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun withNoCodeStepAcceptedChangesNothingAndAnExpiryOnlyShowsItsMessage() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        val before = resume.state()
+        server.steps.clear()
+        resume.secondFactorDone()
+        resume.state() shouldBe before
+        resume.secondFactorExpired()
+        resume.state() shouldBe
+            blocked((before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired))
+        server.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun theCodeIsAcceptedOnceAndAnExpiryWhileItRunsChangesNothing() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.atTheCodeStep()
+        server.gate = CompletableDeferred()
+        resume.secondFactorDone()
+        resume.secondFactorDone()
+        resume.secondFactorExpired()
+        server.steps shouldBe listOf("deleteUserDoc")
+        (resume.state() as ResumeState.Blocked).ui.busy shouldBe true
+        (resume.state() as ResumeState.Blocked).ui.error shouldBe null
+        server.gate?.complete(Unit)
     }
 
     @Test

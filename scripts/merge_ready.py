@@ -23,6 +23,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * every changed file (a rename's old name too) is inside the kind's allowed paths (general: only the allowlist, see owner_only; owner-batch: any).
     For dependabot, a workflow may only
     re-pin the same actions (nothing added or removed) and gradle-wrapper.properties only a services.gradle.org version;
+  * for general and tasks-sync, a docs/tasks.toml change touches only the `status` and `pr` lines of agent tasks, a status only from todo to done
+    (tasks_problems; an owner task's flip is an owner-batch PR, ORCHESTRATION 4.4);
   * for working-draft-docs and general, a new draft, and a file that carried `not owner-approved` at the base, still opens with the status paragraph
     `Status: working draft ...; not owner-approved (see issue #N).` at the head (structural, not a phrase count; R4-02). A diff with no patch, or an
     empty one, cannot be checked and refuses (R5-01).
@@ -64,8 +66,8 @@ GH_STATUS_RE = re.compile(r"\(HTTP (\d{3})\)|^gh: HTTP (\d{3})$", re.M)
 # The state issue that holds owner decisions and batch approvals, and the one before it (None until the first rotation). At a rotation (milestone end,
 # about 250 comments or a 15 KB body, at a handover boundary) the successor opens the new issue and a PR moves this pointer: STATE_ISSUE = the new one,
 # PREVIOUS_STATE_ISSUE = the old one. This file is owner-only, so that PR is an owner merge; until it lands, approvals on the new issue refuse.
-STATE_ISSUE = 910
-PREVIOUS_STATE_ISSUE = 884
+STATE_ISSUE = 1088
+PREVIOUS_STATE_ISSUE = 1012
 WAIT_SECONDS, WAIT_POLL = 900, 30  # --wait: how long to wait for required checks, and the poll interval
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
@@ -361,6 +363,17 @@ def file_problems(kind, files, resolve):
             elif check is pin_only:
                 problems += pin_tag_problems(name, patch, resolve)
     return problems
+
+
+def tasks_base(api, repo, base, sha):
+    """What docs/tasks.toml is compared with: the merge base of the head and main, so that only the PR's own change is judged (R1-01 of PR 1072: a status
+    flip another PR made on main since is not this PR's, and the race check decides whether the merge is still valid). The ref `base` when the compare API
+    gives no readable merge base: stricter, never looser, and race_problems refuses the same unreadable answer."""
+    try:
+        found = ((api.get(f"repos/{repo}/compare/{base}...{sha}") or {}).get("merge_base_commit") or {}).get("sha")
+    except (ApiError, KeyError, TypeError, ValueError, AttributeError):
+        return base
+    return found if isinstance(found, str) and SHA_RE.fullmatch(found) else base
 
 
 def tasks_problems(api, repo, base, sha):
@@ -786,8 +799,8 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, t
             problems.append(f"the API listed {len(got)} {what} but the PR has {pr.get(field)}: list truncated, cannot check them all")
     problems += file_problems(kind, files, resolve)
     problems += sign_off_problems(api, repo, pr["base"]["ref"], sha, kind, files)
-    if kind == "general" and any("docs/tasks.toml" in (f["filename"], f.get("previous_filename")) for f in files):
-        problems += tasks_problems(api, repo, pr["base"]["ref"], sha)
+    if kind in ("general", "tasks-sync") and any("docs/tasks.toml" in (f["filename"], f.get("previous_filename")) for f in files):  # R8-02 (#275)
+        problems += tasks_problems(api, repo, tasks_base(api, repo, pr["base"]["ref"], sha), sha)
     if kind == "general":
         problems += res_xml_problems(api, repo, sha, files)
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above

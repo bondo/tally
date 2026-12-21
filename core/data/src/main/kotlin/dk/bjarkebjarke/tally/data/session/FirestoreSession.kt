@@ -3,8 +3,13 @@ package dk.bjarkebjarke.tally.data.session
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
+import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
+import dk.bjarkebjarke.tally.domain.list.detachUntilSent
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -23,10 +28,13 @@ import kotlinx.coroutines.withContext
  * clear that one works on a new, empty instance; while another runs, on the same one (terminating it again is a no-op).
  */
 class FirestoreSession(
+    private val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
     private val newInstance: () -> FirebaseFirestore,
-) : LocalUserData {
+) : LocalUserData,
+    UnsentUpdates {
     /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
-    constructor(emulator: FirestoreEmulator? = null) : this(
+    constructor(emulator: FirestoreEmulator? = null, settling: CoroutineScope = CoroutineScope(SupervisorJob())) : this(
+        settling,
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
             ?: { FirebaseFirestore.getInstance() },
     )
@@ -63,6 +71,12 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     override fun unsentChangesSeen(): Boolean = unsent.seen
+
+    /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
+    override fun updates(): Flow<Boolean> = unsent.updates
+
+    /** A listener is gone: its pending write counts as unsent until Firestore has sent it (M2-35.1, R1-01). */
+    internal fun detachUnsent(listener: String) = unsent.detachUntilSent(listener, settling) { awaitPendingWrites() }
 
     /**
      * Once started it finishes, also for a cancelled caller, so it never leaves a terminated instance over files it has

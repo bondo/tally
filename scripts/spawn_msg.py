@@ -12,6 +12,8 @@ instead of sending a half-filled message.
 
 Usage:
   python3 -I scripts/spawn_msg.py reviewer --orchestrator SESSION (--pr N | --offline DIR)   (DIR also holds compare.json, comments.json, files.json)
+  python3 -I scripts/spawn_msg.py recheck --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the recheck-reviewer role line (M1-265)
+  python3 -I scripts/spawn_msg.py fixround --orchestrator SESSION (--pr N | --offline DIR)   the §8.8 block: open findings above nit, deferred ones apart
   python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json and comments.json only)
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION (--pr N | --offline DIR) --task ID [--task ID ...] --inputs TEXT [options]
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --branch B --task ID [--task ID ...] [--title TEXT] --inputs TEXT [options]
@@ -29,7 +31,16 @@ Usage:
   --tasks-ref B   implementer: read the task rows from `git show origin/B:docs/tasks.toml` (a branch that adds its own task row, M1-208), instead of
                   --tasks-toml (the two exclude each other); B is checked like --branch, and a ref that is not fetched is an error
   --inputs TEXT   implementer: the `Inputs:` text (required, at most 500 characters, never cut);  --batch NAME: default the task ids joined with `+`
+  --new-batch     reviewer, recheck: this round is the first of a new batch (the implementer started it), so its batch round is 1; without it the
+                  batch round is the last round's `batch: N` line plus 1 (its round number when no round has the line)
   --collab FILE   more collaborator text (data, always quoted in a fence, 7.6)
+  oneoff --role R --task ID [--task ID ...] --branch B --inputs TEXT   the §8.4 message (planner, retro, process review; no PR)
+  design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
+  --profile       print only the one profile line instead of the message (after building it, so a bad argument still fails): the §7.1 profile name, model and
+                  effort from agents/roles.yaml (--roles FILE; reviewer: max for a PR labelled area:security-rules or area:sync-merge,
+                  recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
+                  --pr, --offline, or --changed-path P, repeatable) and the §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
+                  owner-only path of every PR (--pr repeats for a batch)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
 
 The branch, head sha and number come from pr.json. The PR body of a non-owner author and --collab text are collaborator text: quoted in a
@@ -58,11 +69,19 @@ import orch_wake  # noqa: E402  # justified: must follow the sys.path insert abo
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 FetchError = orch_wake.FetchError
-SECTION = {"implementer": "8.2", "reviewer": "8.3", "approver": "8.7"}
+SECTION = {"implementer": "8.2", "reviewer": "8.3", "recheck": "8.3", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
+MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml reviewer.max_effort_when
+ROLES = ROOT / "agents" / "roles.yaml"
+PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
+TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env\b|TALLY_TASK=tooling", re.I)
+# M1-269: notes that record screenshot goldens get the section 8.2 golden block; the label name, idioms and a negation ("no goldens") do not
+GOLDEN_NOTES_RE = re.compile(r"(?<!\bno )(?<!\bnot )(?<!\bnever )(?<!\bwithout )\bgoldens?\b(?!-|\s+(?:path|master|guard|label))", re.I)
+NOTES_PROFILE_RE = re.compile(r"\bProfile (implementer-sonnet|implementer)\b")
+HANDLE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 NO_PR = "none yet \u2014 open a draft PR from your branch on your first push"  # the PR words of the implementer message of a branch without a PR
-SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
+SESSION_RE = findings.SESSION_RE
 TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,30}")
 MAX_INPUTS = 500  # characters; a longer --inputs is an error, never cut (the message would be half-filled)
 PLACEHOLDER_RE = re.compile(r"( ?)\{([^{}]+)\}")
@@ -96,7 +115,8 @@ def field(data, path, name, pattern=None, kind=str):
     return node
 
 
-def template(doc, role):
+def blocks(doc, role):
+    """The fenced blocks of the section of `role` in the doc, in order (the first is the template), or a Problem."""
     number = SECTION[role]
     text = Path(doc).read_text(encoding="utf-8") if Path(doc).is_file() else ""
     m = re.search(rf"^### {re.escape(number)} .*$", text, re.M)
@@ -104,10 +124,23 @@ def template(doc, role):
         raise Problem(f"{doc}: section {number} not found")
     rest = text[m.end() :]
     nxt = re.search(r"^#{1,3} ", rest, re.M)
-    block = re.search(r"^```[^\n]*\n(.*?)^```[ \t]*$", rest[: nxt.start()] if nxt else rest, re.S | re.M)
-    if not block:
+    found = re.findall(r"^```[^\n]*\n(.*?)^```[ \t]*$", rest[: nxt.start()] if nxt else rest, re.S | re.M)
+    if not found:
         raise Problem(f"{doc}: section {number} has no fenced template")
-    return block.group(1)
+    return found
+
+
+def template(doc, role):
+    return blocks(doc, role)[0]
+
+
+def role_line(doc, role):
+    """The `{role line}` of the §8.3 block: the second fenced block of the section for the reviewer, the third for the recheck (M1-265)."""
+    found = blocks(doc, role)
+    index = 2 if role == "recheck" else 1
+    if len(found) <= index or not found[index].strip():
+        raise Problem(f"{doc}: section {SECTION[role]} has no role line block for {role}")
+    return one_line(found[index])
 
 
 def fill(tpl, values):
@@ -191,6 +224,10 @@ def collaborator_text(pr, collab):
 
 
 def build(role, dest, a):
+    if role == "oneoff":
+        return oneoff(a)
+    if role == "design":
+        return design(a, dest)
     if a.branch is not None:
         return implementer(a, None, {}, a.branch)
     pr = findings.read_json(dest, "pr.json")
@@ -208,19 +245,27 @@ def build(role, dest, a):
             "round history": "; ".join(f"round {e.round} ({round_label(e)}): {e.verdict}" for e in history) or "none",
             "deferral records": deferral_records(pr, comments, history),
         }
-    if role == "reviewer":
-        history = findings.rounds(findings.read_json(dest, "comments.json", need_list=True))
+    if role == "fixround":
+        return fixround(pr, findings.read_json(dest, "comments.json", need_list=True), number, branch, head, a)
+    if role in ("reviewer", "recheck"):
+        comments = findings.read_json(dest, "comments.json", need_list=True)
+        history = findings.rounds(comments)
         base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
         done, more = tasks_from_patch(findings.read_json(dest, "files.json", need_list=True))
         latest = findings.latest_findings(history)
         if history and history[-1].head is None:
             raise Problem(f"comments.json: round {history[-1].round} has no readable reviewed_range head (never fall back to an older round)")
+        open_ids = [i for i, f in latest.items() if f.get("status") == "open"]
+        if role == "recheck" and not (history and open_ids):
+            raise Problem("recheck: needs an earlier round with an open finding (use `reviewer` for a full round)")
         values = {
+            "role line": role_line(a.doc, role),
             "pr": str(number),
             "head_sha": head,
             "orchestrator_session": a.orchestrator,
             "base_sha": base,
             "round": str((history[-1].round if history else 0) + 1),
+            "batch round": str(batch_round(a, history, comments)),
             "reviewed_through": history[-1].head if history else base,
             "ids with one line each": "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items() if f.get("status") == "open") or "none",
             "task ids": ", ".join(done) or "none",
@@ -229,6 +274,37 @@ def build(role, dest, a):
             values["task rows"] = ""
         return values
     return implementer(a, number, pr, branch)
+
+
+def batch_round(a, history, comments):
+    """This round's number within its batch (M1-263.1.1): 1 for the first round or with --new-batch, else the last round's `batch: N` plus 1
+    (a PR whose rounds carry no line is one batch so far: its round number)."""
+    if a.new_batch or not history:
+        return 1
+    return (findings.batch_round(comments, history) or history[-1].round) + 1
+
+
+def fixround(pr, comments, number, branch, head, a):
+    """The values of the §8.8 block: the latest findings open above nit that no deferral record covers, and the deferred ids apart."""
+    history = findings.rounds(comments)
+    if not history:
+        raise Problem("fixround: no earlier review round on this PR, nothing to fix")
+    latest = findings.latest_findings(history)
+    links = findings.deferral_links(pr, comments)
+    todo = findings.open_above_nit(latest, links)
+    if not todo:
+        raise Problem("fixround: no finding is open above nit and not deferred, nothing to fix")
+    deferred = [i for i, f in latest.items() if findings.is_deferred(f, i, links)]
+    return {
+        "pr": str(number),
+        "round": str(history[-1].round),
+        "head_sha": head,
+        "branch": branch,
+        "branch_slug": branch.replace("/", "-"),
+        "orchestrator_session": a.orchestrator,
+        "ids with severity and one line each": "; ".join(f"{i} ({f['severity']}) {one_line(f.get('title', ''))}" for i, f in todo.items()),
+        "deferred ids": ", ".join(deferred) or "none",
+    }
 
 
 def git_show_tasks(ref):
@@ -243,17 +319,48 @@ def git_show_tasks(ref):
     return done.stdout
 
 
+def golden_task(a):
+    """True when a --task row's notes mention goldens (M1-269); the rows are read again from the same tasks file."""
+    _, _, rows = task_data(a, None)
+    return any(GOLDEN_NOTES_RE.search(str(rows[t].get("notes", ""))) for t in a.task if t in rows)
+
+
+def golden_block(doc):
+    """The second fenced block of section 8.2: what an implementer does when the golden guard refuses its push (M1-269)."""
+    found = blocks(doc, "implementer")
+    if len(found) < 2 or not found[1].strip():
+        raise Problem(f"{doc}: section 8.2 has no golden block (its second fenced block), which a task whose notes mention goldens needs")
+    return found[1]
+
+
 def implementer(a, number, pr, branch):
     """The values of the implementer block; number is None for a branch without a PR (--branch: pr is then {})."""
+    inputs, titles, _ = task_data(a, number)
+    return {
+        "#N or none yet": f"#{number}" if number is not None else NO_PR,
+        "PR #N or the PR": f"PR #{number}" if number is not None else "the PR",
+        "branch": branch,
+        "branch_slug": branch.replace("/", "-"),
+        "orchestrator_session": a.orchestrator,
+        "batch": a.batch or "+".join(a.task),
+        "task ids with titles": "; ".join(f'{t} "{one_line(titles[t])}"' for t in a.task),
+        "Mx.md section / steps": inputs,
+        "fenced_collaborator_text or none": collaborator_text(pr, a.collab),
+    }
+
+
+def task_data(a, number):
+    """(the --inputs text, the titles of the --task ids, the task rows read) or a Problem; number is None when there is no PR yet."""
     if not a.task or not a.inputs:
-        raise Problem("implementer needs --task and --inputs")
+        raise Problem(f"{a.role} needs --task and --inputs")
     inputs = one_line(a.inputs)
     if len(inputs) > MAX_INPUTS:
         raise Problem(f"--inputs is {len(inputs)} characters, over the {MAX_INPUTS} limit: name the section or steps, not their text")
     source = f"--tasks-ref {a.tasks_ref}" if a.tasks_ref is not None else f"--tasks-toml {a.tasks_toml}"
     try:
         text = git_show_tasks(a.tasks_ref) if a.tasks_ref is not None else Path(a.tasks_toml).read_text(encoding="utf-8")
-        titles = {t["id"]: t["title"] for t in tomllib.loads(text).get("task", [])}
+        rows = {t["id"]: t for t in tomllib.loads(text).get("task", [])}
+        titles = {i: r["title"] for i, r in rows.items()}
     except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError, AttributeError) as e:
         raise Problem(f"{source}: unreadable ({type(e).__name__})") from None
     title = one_line(a.title) if a.title is not None else None
@@ -266,17 +373,165 @@ def implementer(a, number, pr, branch):
             if title is None:
                 raise Problem(f"--task {tid}: not a row of {source[source.index(' ') + 1 :]}" + (" (a new task row needs --title)" if number is None else ""))
             titles[tid] = title
+    return inputs, titles, rows
+
+
+def oneoff(a):
+    """The values of the §8.4 block (no PR): the role must be one of agents/roles.yaml."""
+    if not a.role_name:
+        raise Problem("oneoff needs --role")
+    read_profile(a, a.role_name)
+    if a.branch is None or not SAFE_RE.fullmatch(a.branch):
+        raise Problem("oneoff needs --branch (letters, digits and . _ / - only, 1 to 200 characters)")
+    inputs, titles, _ = task_data(a, None)
     return {
-        "#N or none yet": f"#{number}" if number is not None else NO_PR,
-        "PR #N or the PR": f"PR #{number}" if number is not None else "the PR",
-        "branch": branch,
-        "branch_slug": branch.replace("/", "-"),
+        "role": a.role_name,
+        "task id": ", ".join(a.task),
+        "task": "; ".join(one_line(titles[t]) for t in a.task),
+        "files/issues": inputs,
+        "branch": a.branch,
         "orchestrator_session": a.orchestrator,
-        "batch": a.batch or "+".join(a.task),
-        "task ids with titles": "; ".join(f'{t} "{one_line(titles[t])}"' for t in a.task),
-        "Mx.md section / steps": inputs,
-        "fenced_collaborator_text or none": collaborator_text(pr, a.collab),
+        "fenced_collaborator_text or none": collaborator_text({}, a.collab),
     }
+
+
+def design(a, dest):
+    """The values of the §8.5 block: the reviewer's round, base, head and open findings, plus the handles (never read from a file or a comment)."""
+    if not a.owner_handle or not HANDLE_RE.fullmatch(a.owner_handle) or not HANDLE_RE.fullmatch(a.collaborator_handle):
+        raise Problem("design needs --owner-handle (and --collaborator-handle when given) as a GitHub login: letters, digits and - only, no @")
+    v = build("reviewer", dest, a)
+    return {
+        "pr": v["pr"],
+        "round": v["round"],
+        "base_sha": v["base_sha"],
+        "head_sha": v["head_sha"],
+        "orchestrator_session": a.orchestrator,
+        "ids with one line each or none": v["ids with one line each"],
+        "owner_handle": a.owner_handle,
+        "collaborator_handle or none": a.collaborator_handle,
+        "collaborator_handle": a.collaborator_handle,
+    }
+
+
+def read_roles(path):
+    """{role: {model, effort}} from agents/roles.yaml's `roles:` map (two-space role names, four-space fields; no YAML library needed)."""
+    roles, cur, inside = {}, None, False
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if re.match(r"\S", line) and not line.startswith("#"):
+            inside = line.startswith("roles:")
+        m = re.match(r"  ([a-z][a-z-]*):\s*$", line) if inside else None
+        if m:
+            cur = roles.setdefault(m.group(1), {})
+        f = re.match(r"    (model|effort): *([a-z]+)\s*$", line) if inside and cur is not None else None
+        if f:
+            cur[f.group(1)] = f.group(2)
+    return roles
+
+
+def read_profile(a, name):
+    """The model and effort of role `name` in the roles file, or a Problem."""
+    try:
+        roles = read_roles(a.roles)
+    except OSError as e:
+        raise Problem(f"--roles {a.roles}: unreadable ({e.strerror or e})") from None
+    if set(roles.get(name, {})) != {"model", "effort"}:
+        raise Problem(f"{a.roles}: no role {name} with a model and an effort")
+    return roles[name]
+
+
+def pick_environment(notes, paths):
+    """(`tooling` or `normal`, why): a changed path under a process file forces tooling, else a task's notes naming it (ORCHESTRATION 7.1)."""
+    for path in paths:
+        if PROCESS_RE.fullmatch(path):
+            return "tooling", f"changed path {path}"
+    if any(TOOLING_NOTES_RE.search(n) for n in notes):
+        return "tooling", "task notes name tooling"
+    return "normal", "no process file, notes do not name tooling"
+
+
+def approver_profile(paths_per_pr):
+    """`approver-sonnet` only when docs/tasks.toml is the only owner-only path of every PR (owner decision 7254118509 item 4, 7368963250 item 2)."""
+
+    def owner_only(paths):
+        return {p for p in paths if p == merge_ready.TASKS_TOML or merge_ready.owner_only(p)}
+
+    only_tasks = bool(paths_per_pr) and all(owner_only(paths) == {merge_ready.TASKS_TOML} for paths in paths_per_pr)
+    return "approver-sonnet" if only_tasks else "approver"
+
+
+def changed_paths(dest):
+    """The paths (a rename's old name too) of dest/files.json."""
+    files = findings.read_json(dest, "files.json", need_list=True)
+    return [n for f in files if isinstance(f, dict) for n in (f.get("filename"), f.get("previous_filename")) if isinstance(n, str)]
+
+
+def milestone_tags(ids, rows):
+    """`tally:<milestone>` for each task id: the row's milestone, else the id's prefix (a new row), else `tally:process` (ORCHESTRATION 2.1)."""
+    found = []
+    for t in ids:
+        m = re.match(r"(M[0-9.]+)-", t)
+        found.append(str(rows.get(t, {}).get("milestone") or (m.group(1) if m else "")))
+    return [f"tally:{m}" for m in dict.fromkeys(f for f in found if f)] or ["tally:process"]
+
+
+def pr_numbers(a, dests):
+    """The PR numbers of the profile's PRs, from each pr.json (--offline has no --pr)."""
+    return [str(field(findings.read_json(d, "pr.json"), "number", "pr.json", kind=int)) for d in dests] if dests else []
+
+
+def pr_done_ids(dests):
+    """The task ids the PRs mark done in docs/tasks.toml (their milestones tag a design or approver session); a dir without files.json has none."""
+    return [t for d in dests if (Path(d) / "files.json").is_file() for t in tasks_from_patch(findings.read_json(d, "files.json", need_list=True))[0]]
+
+
+def pr_labels(dest):
+    """The label names of dest/pr.json (a missing or malformed `labels` is a Problem: the effort is never guessed)."""
+    labels = findings.read_json(dest, "pr.json").get("labels")
+    if not isinstance(labels, list) or not all(isinstance(x, dict) and isinstance(x.get("name"), str) for x in labels):
+        raise Problem("pr.json: labels missing or not a list of labels (the PR data is incomplete)")
+    return [x["name"] for x in labels]
+
+
+def profile_line(a, dest, values, dests):
+    """The one `profile:` line: profile name, model, effort, environment and the §2.1 tags (a PR number, round and task rows as the role has them)."""
+    notes, rows = [], {}
+    paths = list(a.changed_path or [])
+    prs = [f"pr:{n}" for n in pr_numbers(a, dests)]
+    if a.role in ("reviewer", "recheck"):
+        name = "recheck-reviewer" if a.role == "recheck" else "reviewer"
+        tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:R{values['round']}"]
+    elif a.role in ("implementer", "oneoff"):
+        _, _, rows = task_data(a, None if a.pr is None else a.pr[0])
+        notes = [str(rows[t].get("notes", "")) for t in a.task if t in rows]
+        base = "implementer" if a.role == "implementer" or a.role_name == "implementer" else a.role_name
+        named = [m.group(1) for m in map(NOTES_PROFILE_RE.search, notes) if m]
+        name = (named[0] if named else "implementer-sonnet") if base == "implementer" else base
+        tags = milestone_tags(a.task, rows) + [f"role:{base}"] + prs
+        tags += ([f"batch:{values['batch']}"] if a.role == "implementer" else []) + [f"task:{t}" for t in a.task]
+    elif a.role == "design":
+        name = "design-reviewer"
+        tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:D{values['round']}"]
+    else:
+        raise Problem(f"--profile is not supported for the {a.role}")
+    if a.role in ("design", "implementer", "reviewer", "recheck") and dest is not None and not paths:
+        paths = changed_paths(dest)
+    env, why = pick_environment(notes, paths)
+    spec = read_profile(a, name)
+    effort = spec["effort"]
+    if name == "reviewer" and set(pr_labels(dest)) & set(MAX_EFFORT_LABELS):
+        effort = "max"  # roles.yaml reviewer.max_effort_when: the first reviewer of a security-rules or sync-merge PR, every round
+    if name == "implementer-sonnet" and (env == "tooling" or any(str(rows[t].get("title", "")).startswith("Tooling") for t in a.task if t in rows)):
+        effort = "high"  # roles.yaml high_effort_when: the task is tooling
+    return f"profile: {name} model={spec['model']} effort={effort} environment={env} tags={','.join(tags)}\n"
+
+
+def approver_profile_line(a, dests):
+    """The profile line of an approver message for one PR or a batch (--pr repeats): the batch decides sonnet, not one PR."""
+    paths = [list(a.changed_path)] if a.changed_path else [changed_paths(d) for d in dests]
+    name = approver_profile(paths)
+    spec = read_profile(a, name)
+    tags = [*milestone_tags(pr_done_ids(dests), {}), "role:approver", *(f"pr:{n}" for n in pr_numbers(a, dests))]
+    return f"profile: {name} model={spec['model']} effort={spec['effort']} environment=normal tags={','.join(tags)}\n"
 
 
 def fetch(dest, run, slug, number):
@@ -299,7 +554,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Print the implementer, reviewer or approver spawn message for a PR.")
     ap.add_argument("role", choices=sorted(SECTION))
     ap.add_argument("--orchestrator", required=True, metavar="SESSION")
-    ap.add_argument("--pr", type=int)
+    ap.add_argument("--pr", type=int, action="append")
+    ap.add_argument("--role", dest="role_name")
+    ap.add_argument("--profile", action="store_true")
+    ap.add_argument("--changed-path", action="append", metavar="P")
+    ap.add_argument("--roles", default=str(ROLES))
+    ap.add_argument("--owner-handle")
+    ap.add_argument("--collaborator-handle", default="none")
     ap.add_argument("--branch", metavar="B")
     ap.add_argument("--title")
     ap.add_argument("--offline", metavar="DIR")
@@ -307,6 +568,7 @@ def main(argv=None):
     ap.add_argument("--task", action="append")
     ap.add_argument("--inputs")
     ap.add_argument("--batch")
+    ap.add_argument("--new-batch", action="store_true")
     ap.add_argument("--collab", metavar="FILE")
     ap.add_argument("--tasks-toml")
     ap.add_argument("--tasks-ref", metavar="B")
@@ -314,6 +576,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.tasks_ref is not None and (a.role != "implementer" or a.tasks_toml is not None):
         ap.error("--tasks-ref is for the implementer only and excludes --tasks-toml")
+    if a.new_batch and a.role not in ("reviewer", "recheck"):
+        ap.error("--new-batch is for the reviewer and recheck only")
     a.tasks_toml = a.tasks_toml if a.tasks_toml is not None else str(ROOT / "docs" / "tasks.toml")
     try:
         if a.tasks_ref is not None and (not SAFE_RE.fullmatch(a.tasks_ref) or a.tasks_ref.startswith("-") or ".." in a.tasks_ref):
@@ -327,29 +591,52 @@ def main(argv=None):
                 raise Problem(f"--collab: cannot read ({e.strerror or e})") from None
             if not a.collab.strip():
                 raise Problem("--collab: empty file")
-        if a.branch is not None:
+        if a.role == "oneoff":
+            if a.branch is None or a.pr is not None or a.offline is not None:
+                ap.error("oneoff needs --branch and excludes --pr and --offline")
+        elif a.role_name is not None:
+            ap.error("--role is for oneoff only")
+        if a.role != "design" and (a.owner_handle is not None or a.collaborator_handle != "none"):
+            ap.error("--owner-handle and --collaborator-handle are for design only")
+        if a.pr is not None and len(a.pr) > 1 and not (a.profile and a.role == "approver"):
+            ap.error("--pr repeats only for the approver's --profile")
+        if a.branch is not None and a.role != "oneoff":
             if a.role != "implementer" or a.pr is not None or a.offline is not None:
                 ap.error("--branch is for the implementer only and excludes --pr and --offline")
             if not SAFE_RE.fullmatch(a.branch):
                 raise Problem("--branch: not a branch name (letters, digits and . _ / - only, 1 to 200 characters)")
         elif a.title is not None:
             ap.error("--title is only for --branch")
+        if a.role == "oneoff" and a.branch is not None and not SAFE_RE.fullmatch(a.branch):
+            raise Problem("--branch: not a branch name (letters, digits and . _ / - only, 1 to 200 characters)")
         with contextlib.ExitStack() as stack:
+            dests = []
             if a.branch is not None:
                 dest = None
             elif a.offline is not None:
                 dest = Path(a.offline)
                 if not dest.is_dir():
                     ap.error(f"--offline {a.offline}: not a directory")
+                dests = [dest]
             else:
                 if a.pr is None:
                     ap.error("--pr is required without --offline")
-                dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="spawn-msg-")))
-                try:
-                    fetch(dest, orch_wake.make_runner(), repo_slug.resolve(), a.pr)
-                except (repo_slug.RepoSlugError, FetchError) as e:
-                    raise Problem(f"FETCH FAILED: {e}") from None
-            text = fill(template(a.doc, a.role), build(a.role, dest, a))
+                for number in a.pr:
+                    dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="spawn-msg-")))
+                    try:
+                        fetch(dest, orch_wake.make_runner(), repo_slug.resolve(), number)
+                    except (repo_slug.RepoSlugError, FetchError) as e:
+                        raise Problem(f"FETCH FAILED: {e}") from None
+                    dests.append(dest)
+                dest = dests[0]
+            if a.profile and a.role == "fixround":
+                raise Problem("--profile is not supported for the fixround (its implementer profile follows §7.1 from the task)")
+            values = build(a.role, dest, a)
+            text = fill(template(a.doc, a.role), values)
+            if a.role == "implementer" and not a.profile and golden_task(a):
+                text += fill(golden_block(a.doc), values)
+            if a.profile:
+                text = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dest, values, dests)
     except Problem as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 1

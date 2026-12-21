@@ -38,7 +38,8 @@ plugins {
 // and detekt (verify.sh and CI) runs it for every module by task path. check_build_guards.py keeps this list equal to
 // the modules in settings.gradle.kts. Part B3: checkJavaApiLevel too, in each JVM library module. Run: ./gradlew
 // checkWarningsAsErrors checkJdkRelease checkJavaApiLevel (every module that has them).
-val tallyModules = listOf(":app", ":core:data", ":core:domain", ":core:testing", ":core:testing-android")
+val tallyModules =
+    listOf(":app", ":core:data", ":core:domain", ":core:testing", ":core:testing-android", ":processdeath")
 tasks.named("detekt") { dependsOn(tallyModules.map { "$it:tallyChecks" }) }
 
 // M1-98: file trees, not "**/..." strings. For such a string Spotless excludes the root's and every subproject's build
@@ -385,9 +386,9 @@ val testLicenseeGate =
         doLast {
             val problems = mutableListOf<String>()
             for (line in cases) {
-                val fields = line.split('|')
-                val (name, deps, approved, expected, message) = fields
-                val licensee = fields[5]
+                val parts = line.split('|')
+                val (name, deps, approved, expected, message) = parts
+                val licensee = parts[5]
                 val passes = expected == "pass"
                 val command =
                     mutableListOf(

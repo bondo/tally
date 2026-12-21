@@ -24,7 +24,7 @@ STATE = {
     "usage": {"state": "ok", "read_at": "2026-11-23T05:25Z"},
     "sessions": [
         {"id": S2, "role": "implementer", "tags": ["batch:M1-14", "pr:319"], "branch": "m1/auth-data-14", "pr": 319, "tasks": ["M1-14"],
-         "spawned": "2026-11-23T01:00Z", "expects": "WORKER-RESULT + push", "checked": "2026-11-23T06:00Z",
+         "spawned": "2026-11-23T01:00Z", "expects": "WORKER-RESULT + push",
          "status": "running", "note": "fixing the conflict"},
     ],
     "branches": [
@@ -161,7 +161,8 @@ class SchemaTest(unittest.TestCase):
         self.assert_error(changed("next", DELETE), "missing field 'next'")
         self.assert_error(changed("branches.0.disposition", DELETE), "branches[0]: missing field 'disposition'")
         self.assert_error(changed("orchestrator.depth", DELETE), "orchestrator: missing field 'depth'")
-        self.assert_error(changed("sessions.0.expects", DELETE), "sessions[0]: missing field 'expects'")
+        row = {k: v for k, v in session_row(1).items() if k != "expects"}
+        self.assert_error(changed("sessions", [row]), "sessions[0]: needs 'expects' or a branch row for its branch or pr")
 
     def test_wrong_types(self):
         self.assert_error(changed("orchestrator.depth", "4"), "orchestrator.depth: expected a whole number")
@@ -254,8 +255,9 @@ class RenderTest(unittest.TestCase):
                      "open follow-ups: 41 (blocker 0, major 0, minor 29, nit 12)",
                      "1. #319 conflict fix, then a new owner approval", "2. #331 fix push, then R2"):
             self.assertIn(line, summary)
-        for part in ("M1-O5", "#291", "#331", "3bb6976", "1 running"):
-            self.assertIn(part, summary)  # a running session is a count, not a row (M1-120)
+        for part in ("M1-O5", "#291", "#331", "1 running", "1 implementer"):
+            self.assertIn(part, summary)  # sessions and branches are counts, not rows (M1-248)
+        self.assertNotIn("3bb6976", summary)
         self.assertNotIn(S2, summary)
         self.assertLessEqual(len(summary.splitlines()), 40)
 
@@ -352,7 +354,7 @@ class LeanTest(unittest.TestCase):
                          {"pr": None, "in_review": [], "reviewed_through": None, "unreviewed_since": None})
 
     def test_the_meaning_stays_required(self):
-        for key in ("id", "role", "spawned", "expects", "checked", "status"):
+        for key in ("id", "role", "spawned", "status"):
             with self.subTest(key=key):
                 self.assertIn(f"sessions[0]: missing field '{key}'", errors(body(changed("sessions", [{k: v for k, v in session_row(1).items() if k != key}]))))
         for key in ("name", "disposition"):
@@ -406,7 +408,12 @@ class LeanTest(unittest.TestCase):
         for gone in ('"tags": []', '"branch": null', '"pr": null', '"tasks": []', '"in_review": []', '"reviewed_through": null',
                      '"unreviewed_since": null', '"holder"'):
             self.assertNotIn(gone, block)
-        self.assertEqual(state_body.load(out), state_body.load(body(data)))
+        want = state_body.load(body(data))
+        for row in want["sessions"]:
+            row.pop("checked")  # render drops the legacy field (M1-248)
+            if state_body.covered(want, row):
+                row.pop("expects")  # and the expects a branch row covers
+        self.assertEqual(state_body.load(out), want)
         self.assertEqual(state_body.render(out), out)
 
     def test_render_keeps_an_explicit_null_holder_when_one_would_be_derived(self):
@@ -415,22 +422,21 @@ class LeanTest(unittest.TestCase):
         self.assertIn('"holder": null', out)
         self.assertIsNone(state_body.load(out)["branches"][0]["holder"])
 
-    def test_the_summary_counts_running_sessions_and_lists_the_others(self):
+    def test_the_summary_counts_sessions_by_role_and_status_and_lists_no_row(self):
         summary = state_body.summary(state_body.load(body(lean_state())))
-        self.assertIn("**Sessions** (15): 12 running, 3 idle-with-result", summary)
-        for sid in ("session_01Imp00", "session_01Imp04", "session_01Imp08"):
-            self.assertIn(sid, summary)
-        for sid in ("session_01Imp01", "session_01Rev00", "session_01Mer00"):
+        self.assertIn("**Sessions** (15): 11 implementer, 3 reviewer, 1 merge-agent; 12 running, 3 idle-with-result", summary)
+        for sid in ("session_01Imp00", "session_01Imp04", "session_01Imp01", "session_01Rev00", "session_01Mer00"):
             self.assertNotIn(sid, summary)
 
-    def test_the_summary_has_one_line_per_branch_without_the_holder(self):
+    def test_the_summary_counts_branches_by_kind_and_names_the_open_prs(self):
         data = lean_state()
+        data["branches"][0]["disposition"] = "superseded; keep"
+        data["branches"][1]["disposition"] = "bug parked (owner 1)"
+        data["branches"][2].pop("pr")
         summary = state_body.summary(state_body.load(body(data)))
-        rows = [ln for ln in summary.splitlines() if ln.startswith("- `m1/task-")]
-        self.assertEqual(len(rows), 11)
-        self.assertIn("**Branches** (11; holder: the branch's implementer unless the block names one)", summary)  # R1-03
-        self.assertIn("- `m1/task-1` PR #301, in review M1-41, reviewed through `abc1234`: R1; owner", rows[1])
-        self.assertNotIn("holder", "\n".join(rows))
+        self.assertIn("**Branches** (11): 8 with PR, 1 without PR, 2 parked/superseded", summary)
+        self.assertIn("**PRs in flight:** #303, #304, #305, #306, #307, #308, #309, #310", summary)
+        self.assertEqual([ln for ln in summary.splitlines() if ln.startswith("- `m1/task-")], [])
 
     def test_the_summary_keeps_the_owner_queue_and_counts_triggers_and_decisions(self):
         summary = state_body.summary(STATE)
@@ -445,6 +451,116 @@ class LeanTest(unittest.TestCase):
         self.assertEqual(lean, old, "render is canonical: a spelled-out body renders to the same bytes")
         self.assertLess(lean, 7000)  # the same shape was about 13 KB before M1-120 (the PR body has the numbers)
 
+
+LIVE = Path(__file__).resolve().parent / "testdata" / "state_body_live.md"
+
+
+class SlimTest(unittest.TestCase):
+    """M1-248 (owner decision 7714596259 on #910): a slimmer body, the 15000-byte limit kept."""
+
+    def test_the_live_body_validates_and_renders_idempotently(self):
+        text = LIVE.read_text(encoding="utf-8")
+        self.assertEqual(errors(text), "")
+        out = state_body.render(text)
+        self.assertEqual(state_body.render(out), out)
+        self.assertEqual(errors(out), "")
+
+    def test_the_live_body_renders_at_least_3_kb_smaller(self):
+        text = LIVE.read_text(encoding="utf-8")
+        before, after = len(text.encode("utf-8")), len(state_body.render(text).encode("utf-8"))
+        self.assertGreaterEqual(before - after, 3000, f"{before} -> {after}")
+
+    def test_the_live_summary_is_counts_and_one_pr_line(self):
+        summary = state_body.summary(state_body.load(LIVE.read_text(encoding="utf-8")))
+        self.assertIn("**Sessions** (17):", summary)
+        self.assertIn("**Branches** (14):", summary)
+        self.assertIn("**PRs in flight:**", summary)
+        self.assertNotIn("session_013srDQh8khJHCGELhjyFaHE", summary)
+        self.assertNotIn("(checked", summary)
+        self.assertIn("**Owner queue** (1)", summary)
+        self.assertIn("**Next**", summary)
+
+    def test_the_summary_cuts_a_long_next_step_and_the_block_keeps_it(self):
+        long = "step " * 100
+        data = changed("next", [long.strip()])
+        summary = state_body.summary(state_body.load(body(data)))
+        self.assertIn("… (full text in the block)", summary)
+        self.assertLess(len(summary), 1200)
+        self.assertIn(long.strip(), state_body.render(body(data)))
+        self.assertEqual(state_body.load(body(data))["next"], [long.strip()])
+
+    def test_a_session_with_a_branch_or_a_pr_may_leave_out_expects_and_checked(self):
+        lean_rows = [{"id": "session_01A", "role": "implementer", "branch": "m1/x", "spawned": "2026-11-24T15:47Z", "status": "running"},
+                     {"id": "session_01B", "role": "approver", "pr": 5, "spawned": "2026-11-24T15:47Z", "status": "running"}]
+        branches = [{"name": "m1/x", "disposition": "d"}, {"name": "m1/y", "pr": 5, "disposition": "d"}]
+        self.assertEqual(errors(body(changed("branches", branches, changed("sessions", lean_rows)))), "")
+
+    def test_a_session_with_neither_branch_pr_nor_expects_is_invalid(self):
+        row = {"id": "session_01A", "role": "implementer", "spawned": "2026-11-24T15:47Z", "status": "running"}
+        self.assertIn("sessions[0]: needs 'expects' or a branch row for its branch or pr", errors(body(changed("sessions", [row]))))
+        self.assertIn("needs 'expects'", errors(body(changed("sessions", [dict(row, tasks=["M1-99"])]))))
+
+    def test_an_old_row_with_expects_and_checked_still_validates(self):
+        self.assertEqual(errors(body(changed("sessions", [session_row(1), session_row(2, branch="m1/x", pr=3)]))), "")
+
+    def test_a_mandatory_field_still_fails_and_a_bad_checked_still_fails(self):
+        row = {"id": "session_01A", "role": "implementer", "branch": "m1/x", "spawned": "2026-11-24T15:47Z", "status": "running"}
+        for key in ("id", "role", "spawned", "status"):
+            self.assertIn(f"missing field '{key}'", errors(body(changed("sessions", [{k: v for k, v in row.items() if k != key}]))))
+        self.assertIn("sessions[0].checked: expected a UTC time", errors(body(changed("sessions", [dict(row, checked="soon")]))))
+
+    def test_render_drops_checked_and_the_expects_a_branch_row_covers(self):
+        covered = session_row(1, branch="m1/x", pr=3)
+        by_pr = session_row(2, "reviewer", pr=3)
+        bare = session_row(3, "orchestrator")
+        data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [covered, by_pr, bare]))
+        out = state_body.render(body(data))
+        rows = [ln for ln in out[out.index("```json"):].splitlines() if ln.strip().startswith('{"id": "session_')]
+        self.assertEqual(len(rows), 3, rows)
+        for row in rows[:2]:
+            self.assertNotIn('"expects"', row)
+            self.assertNotIn('"checked"', row)
+        self.assertIn('"expects": "WR"', rows[2])  # no branch or pr: keeps it
+        self.assertEqual(state_body.render(out), out)
+        self.assertEqual(errors(out), "")
+
+    def test_render_keeps_an_expects_that_starts_with_archive_on_a_covered_row(self):  # R1-01 of #1151 (M1-262.2)
+        mark = session_row(1, branch="m1/x", pr=3, expects="archive: result read")
+        loud = session_row(2, "reviewer", pr=3, expects="Archive")
+        other = session_row(3, "reviewer", pr=3, expects="do not archive yet")
+        data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [mark, loud, other]))
+        out = state_body.render(body(data))
+        rows = [ln for ln in out[out.index("```json"):].splitlines() if ln.strip().startswith('{"id": "session_')]
+        self.assertIn('"expects": "archive: result read"', rows[0])
+        self.assertIn('"expects": "Archive"', rows[1])
+        self.assertNotIn('"expects"', rows[2])  # only a marker that starts with the word survives; the branch row carries the rest
+        self.assertEqual(state_body.render(out), out)
+        self.assertEqual(errors(out), "")
+
+    def test_apply_marking_a_covered_row_for_archive_is_a_change_that_gets_written(self):  # R1-01 of #1151: it said "no change"
+        data = changed("branches", [{"name": "m1/x", "pr": 3, "disposition": "R1 next"}], changed("sessions", [session_row(1, "reviewer", pr=3)]))
+        text = state_body.render(body(data))
+        edit = {"sessions": [{"id": "session_01Rev01", "expects": "archive: round 1 posted"}]}
+        out = state_body.render(state_body.with_block(text, edit))
+        self.assertNotEqual(out, text)
+        self.assertEqual(state_body.load(out)["sessions"][0]["expects"], "archive: round 1 posted")
+
+    def test_render_keeps_expects_when_no_branch_row_covers_the_session(self):
+        data = changed("branches", [{"name": "m1/y", "pr": 4, "disposition": "d"}], changed("sessions", [session_row(1, branch="m1/x", pr=3)]))
+        out = state_body.render(body(data))
+        self.assertIn('"expects": "WR"', out)
+        self.assertEqual(errors(out), "")
+
+    def test_a_row_without_expects_needs_a_branch_row_that_names_its_branch_or_pr(self):  # R1-02
+        row = {"id": "session_01A", "role": "reviewer", "pr": 999, "spawned": "2026-11-24T15:47Z", "status": "running"}
+        other = [{"name": "m1/y", "pr": 331, "disposition": "d"}]
+        msg = errors(body(changed("branches", other, changed("sessions", [row]))))
+        self.assertIn("sessions[0]: needs 'expects' or a branch row for its branch or pr", msg)
+        by_branch = dict(row, branch="m1/y")
+        by_branch.pop("pr")
+        self.assertIn("needs 'expects'", errors(body(changed("branches", [{"name": "m1/z", "disposition": "d"}], changed("sessions", [by_branch])))))
+        for sess, branch in ((dict(row, pr=331), other), (by_branch, other)):
+            self.assertEqual(errors(body(changed("branches", branch, changed("sessions", [sess])))), "")
 
 class CliTest(unittest.TestCase):
     def write(self, text):
@@ -500,7 +616,7 @@ class CliTest(unittest.TestCase):
 
 
 class RotationTest(unittest.TestCase):
-    """M1-78, owner decision #15 7076313976: validate reports when the state issue passes about 250 comments or a body of about 15 KB, so the
+    """M1-78, owner decision #15 7076313976: validate reports when the state issue passes about 500 comments or a body of about 15 KB, so the
     orchestrator rotates at the next handover boundary. A report is not an error: the body stays valid (exit 0)."""
 
     def validate(self, text, *flags):
@@ -521,19 +637,25 @@ class RotationTest(unittest.TestCase):
         self.assertNotIn("rotate", out)
 
     def test_the_body_limit_is_counted_in_utf8_bytes(self):
-        self.assertEqual(state_body.BODY_LIMIT, 15000)
+        self.assertEqual(state_body.BODY_LIMIT, 25000)  # M1-266, owner decision 7862088239 on #1088
         code, out, _ = self.validate(self.padded(state_body.BODY_LIMIT))
         self.assertEqual(code, 0)
         self.assertIn(f"rotate: the body is {state_body.BODY_LIMIT} bytes (limit {state_body.BODY_LIMIT})", out)
         self.assertIn("at the next handover boundary", out)
         self.assertLess(len(self.padded(state_body.BODY_LIMIT)), state_body.BODY_LIMIT, "the multi-byte prose must count as bytes, not characters")
 
+    def test_the_body_limit_boundary_is_25000_bytes(self):
+        """M1-266: 24999 bytes prints no rotate line, 25000 prints one (literal numbers, not the constant)."""
+        self.assertNotIn("rotate", self.validate(self.padded(24999))[1])
+        self.assertIn("rotate: the body is 25000 bytes (limit 25000)", self.validate(self.padded(25000))[1])
+        self.assertNotIn("rotate", self.validate(self.padded(15000))[1])
+
     def test_the_comment_limit(self):
-        self.assertEqual(state_body.COMMENT_LIMIT, 250)
-        code, out, _ = self.validate(body(), "--comments", "250")
+        self.assertEqual(state_body.COMMENT_LIMIT, 500)
+        code, out, _ = self.validate(body(), "--comments", "500")
         self.assertEqual(code, 0)
-        self.assertIn("rotate: the issue has 250 comments (limit 250)", out)
-        self.assertNotIn("rotate", self.validate(body(), "--comments", "249")[1])
+        self.assertIn("rotate: the issue has 500 comments (limit 500)", out)
+        self.assertNotIn("rotate", self.validate(body(), "--comments", "499")[1])
 
     def test_both_limits_passed_gives_two_lines_after_the_ok_line(self):
         code, out, _ = self.validate(self.padded(state_body.BODY_LIMIT + 1), "--comments", "570")
@@ -634,8 +756,8 @@ class ApplyEdit(unittest.TestCase):
 
     def test_session_and_branch_rows_merge_by_key_and_new_rows_are_added(self):
         out = state_body.apply_edit(copy.deepcopy(STATE), {
-            "sessions": [{"id": S2, "tasks": [], "status": "archived"}, {"id": "session_New1", "role": "reviewer"}],
-            "branches": [{"name": "tooling/ci-hardening-44", "in_review": []}]})
+            "sessions": [{"id": S2, "tasks": [], "status": "archived", "replace": True}, {"id": "session_New1", "role": "reviewer"}],
+            "branches": [{"name": "tooling/ci-hardening-44", "in_review": [], "replace": True}]})
         self.assertEqual(out["sessions"][0]["tasks"], [])
         self.assertEqual(out["sessions"][0]["branch"], "m1/auth-data-14", "fields the edit leaves out stay")
         self.assertEqual(out["sessions"][1], {"id": "session_New1", "role": "reviewer"})
@@ -679,7 +801,7 @@ class ApplyEdit(unittest.TestCase):
             ("rows not a list", {"sessions": {"id": S2}}, "sessions: expected a list of rows"),
             ("remove of a row that is not there", {"sessions": [{"id": "session_Gone", "remove": True}]}, "no such session"),
             ("remove with other fields", {"sessions": [{"id": S2, "remove": True, "tasks": []}]}, "remove: true takes no other field"),
-            ("the same row twice", {"sessions": [{"id": S2, "tasks": []}, {"id": S2, "note": "x"}]}, "sessions: session_01XyZ twice"),
+            ("the same row twice", {"sessions": [{"id": S2, "note": "y"}, {"id": S2, "note": "x"}]}, "sessions: session_01XyZ twice"),
             ("object edit on a scalar", {"tasks_ref": {"a": 1}}, "tasks_ref"),
         ):
             with self.subTest(what), self.assertRaises(state_body.StateError) as cm:
@@ -687,17 +809,78 @@ class ApplyEdit(unittest.TestCase):
             self.assertIn(fragment, "\n".join(cm.exception.errors))
 
 
+class ClaimSafe(unittest.TestCase):  # M1-250: a list edit on a row never drops earlier items unless it says replace: true
+    def row(self, rows, key, val):
+        return next(r for r in rows if r[key] == val)
+
+    def edit(self, patch, field="sessions"):
+        return state_body.apply_edit(copy.deepcopy(STATE), {field: [patch]})
+
+    def test_a_list_that_keeps_every_earlier_item_adds(self):
+        old = self.row(STATE["sessions"], "id", S2)["tasks"]
+        out = self.edit({"id": S2, "tasks": [*old, "M1-250"]})
+        self.assertEqual(self.row(out["sessions"], "id", S2)["tasks"], [*old, "M1-250"])
+
+    def test_a_list_that_drops_an_item_is_refused(self):
+        old = self.row(STATE["sessions"], "id", S2)["tasks"]
+        self.assertTrue(old, "fixture: the session claims something")
+        for patch, field in (({"id": S2, "tasks": ["M1-250"]}, "sessions"), ({"id": S2, "tasks": []}, "sessions"),
+                             ({"name": "tooling/ci-hardening-44", "in_review": ["M1-250"]}, "branches")):
+            with self.subTest(patch), self.assertRaises(state_body.StateError) as cm:
+                self.edit(patch, field)
+            msg = "\n".join(cm.exception.errors)
+            self.assertIn("would drop", msg)
+            self.assertIn("replace: true", msg)
+
+    def test_a_null_on_a_row_list_is_a_drop_too(self):  # R1-01
+        for patch, field in (({"id": S2, "tasks": None}, "sessions"), ({"name": "tooling/ci-hardening-44", "in_review": None}, "branches")):
+            with self.subTest(patch), self.assertRaises(state_body.StateError) as cm:
+                self.edit(patch, field)
+            self.assertIn("would drop", "\n".join(cm.exception.errors))
+
+    def test_a_null_with_replace_true_still_clears_and_a_null_on_an_empty_list_is_no_drop(self):
+        out = self.edit({"id": S2, "tasks": None, "replace": True})
+        self.assertNotIn("tasks", self.row(out["sessions"], "id", S2))
+        emptied = self.edit({"id": S2, "tasks": [], "replace": True})
+        out = state_body.apply_edit(emptied, {"sessions": [{"id": S2, "tasks": None}]})  # nothing left to drop
+        self.assertNotIn("tasks", self.row(out["sessions"], "id", S2))
+
+    def test_replace_true_replaces_and_is_not_stored(self):
+        out = self.edit({"id": S2, "tasks": ["M1-250"], "replace": True})
+        row = self.row(out["sessions"], "id", S2)
+        self.assertEqual(row["tasks"], ["M1-250"])
+        self.assertNotIn("replace", row)
+
+    def test_replace_must_be_true_and_stands_with_a_row_to_edit(self):
+        for what, patch in (("false value", {"id": S2, "tasks": [], "replace": False}), ("string", {"id": S2, "replace": "yes"}),
+                            ("remove", {"id": S2, "remove": True, "replace": True}), ("new row", {"id": "session_New1", "role": "reviewer", "replace": True})):
+            with self.subTest(what), self.assertRaises(state_body.StateError):
+                self.edit(patch)
+
+    def test_a_new_row_and_the_same_list_are_not_a_drop(self):
+        out = self.edit({"id": "session_New1", "role": "reviewer", "tasks": ["M1-250"]})
+        self.assertEqual(self.row(out["sessions"], "id", "session_New1")["tasks"], ["M1-250"])
+        old = self.row(STATE["sessions"], "id", S2)["tasks"]
+        self.assertEqual(self.row(self.edit({"id": S2, "tasks": old})["sessions"], "id", S2)["tasks"], old)
+
+    def test_top_level_lists_still_replace(self):
+        self.assertEqual(self.edit_top(), ["a"])
+
+    def edit_top(self):
+        return state_body.apply_edit(copy.deepcopy(STATE), {"next": ["a"]})["next"]
+
+
 class Apply(unittest.TestCase):
     def setUp(self):
         self.gh = FakeGh(body())
 
     def test_a_good_edit_is_validated_and_written_once(self):
-        code, out, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["M1-99"]}], "next": ["one"], "updated": {"after": "claim"}})
+        code, out, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["M1-14", "M1-99"]}], "next": ["one"], "updated": {"after": "claim"}})
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(len(self.gh.patches), 1)
         written = self.gh.patches[0]
         self.assertEqual(errors(written), "")
-        self.assertEqual(state_body.load(written)["sessions"][0]["tasks"], ["M1-99"])
+        self.assertEqual(state_body.load(written)["sessions"][0]["tasks"], ["M1-14", "M1-99"])
         self.assertEqual(state_body.render(written), written, "what is written is already rendered")
         self.assertIn(state_body.BEGIN, written)
         self.assertTrue(written.startswith(PROSE), "the prose stays")
@@ -719,7 +902,7 @@ class Apply(unittest.TestCase):
 
     def test_an_edit_that_fails_validate_writes_nothing(self):
         for what, edit, fragment in (
-            ("bad task id", {"sessions": [{"id": S2, "tasks": ["not-a-task"]}]}, "a task id"),
+            ("bad task id", {"sessions": [{"id": S2, "tasks": ["M1-14", "not-a-task"]}]}, "a task id"),
             ("claimed twice", {"sessions": [{"id": "session_Two", "role": "reviewer", "tasks": ["M1-14"], "spawned": "2026-11-23T06:20Z",
                                              "expects": "x", "checked": "2026-11-23T06:20Z", "status": "running"}]}, "M1-14 is claimed by 2"),
             ("archived keeps its claim", {"sessions": [{"id": S2, "status": "archived"}]}, "release the claim"),
@@ -833,7 +1016,7 @@ class Apply(unittest.TestCase):
         self.assertIn("ok:", out)
 
     def test_dry_run_of_a_failing_edit_still_fails(self):
-        code, _, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["bad"]}]}, "--dry-run")
+        code, _, err = apply_cli(self.gh, {"sessions": [{"id": S2, "tasks": ["M1-14", "bad"]}]}, "--dry-run")
         self.assertEqual(code, 1)
         self.assertIn("a task id", err)
 
@@ -904,6 +1087,168 @@ class Apply(unittest.TestCase):
         self.assertEqual(lines[0], "api repos/o/r/issues/7")
         self.assertEqual(lines[-1], "api -X PATCH repos/o/r/issues/7 --input -")
         self.assertEqual(json.loads(Path(f"{log}.stdin").read_text())["body"].count("```json"), 1)
+
+
+class CommentGh(FakeGh):
+    """FakeGh that also serves issue comments (`comments`: id -> body; a missing id is a 404, as gh reports it)."""
+
+    def __init__(self, text, comments_by_id=None, **kw):
+        super().__init__(text, **kw)
+        self.comments_by_id = comments_by_id or {}
+
+    def __call__(self, args, stdin=None):
+        if len(args) == 2 and "/issues/comments/" in args[1]:
+            self.calls.append(list(args))
+            cid = int(args[1].rsplit("/", 1)[1])
+            if cid not in self.comments_by_id:
+                raise state_body.StateError([f"gh {' '.join(args)} failed (1): Not Found (HTTP 404)"])
+            return json.dumps({"id": cid, "body": self.comments_by_id[cid]})
+        return super().__call__(args, stdin)
+
+
+def verb(gh, *args):
+    """Run an intent verb on issue 7 of o/r; (code, stdout, stderr)."""
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        n = 2 if args[0] == "trigger" else 1  # the options follow the sub-command
+        code = state_body.main([*args[:n], "--repo", "o/r", "--issue", "7", *args[n:]], gh=gh)
+    return code, out.getvalue(), err.getvalue()
+
+
+def metrics(*ids):
+    """A comment as the session sweep posts it: one `# metrics:session` CSV block, a row per session."""
+    return "# metrics:session\ndate,role,session_id,result\n" + "".join(f"2026-12-19,reviewer,{i},done\n" for i in ids)
+
+
+def second_session(**over):
+    row = {"id": "session_Two", "role": "implementer", "branch": "m1/two", "tasks": ["M1-77"], "spawned": "2026-11-23T06:20Z",
+           "expects": "WORKER-RESULT", "status": "running"}
+    return changed("sessions", [*STATE["sessions"], {**row, **over}])["sessions"]
+
+
+class Verbs(unittest.TestCase):  # M1-264: intent verbs build the edit and refuse a bad one up front, naming the cause
+    def written(self, gh):
+        self.assertEqual(len(gh.patches), 1, "one write")
+        text = gh.patches[0]
+        self.assertEqual((errors(text), state_body.render(text) == text), ("", True))
+        return state_body.load(text)
+
+    def refused(self, gh, args, *fragments):
+        code, out, err = verb(gh, *args)
+        self.assertEqual((code, gh.patches, out), (1, [], ""), err)
+        for f in fragments:
+            self.assertIn(f, err)
+
+    def test_claim_adds_the_task_and_keeps_the_earlier_ones(self):
+        gh = FakeGh(body())
+        code, out, err = verb(gh, "claim", "--session", S2, "--task", "M1-99", "--task", "M1-98")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.written(gh)["sessions"][0]["tasks"], ["M1-14", "M1-99", "M1-98"])
+        self.assertIn("written: issue 7", out)
+
+    def test_claim_dry_run_writes_nothing_and_a_repeat_changes_nothing(self):
+        gh = FakeGh(state_body.render(body()))
+        code, out, _ = verb(gh, "claim", "--session", S2, "--task", "M1-99", "--dry-run")
+        self.assertEqual((code, gh.patches), (0, []))
+        self.assertIn("+", out)
+        code, out, _ = verb(gh, "claim", "--session", S2, "--task", "M1-14")
+        self.assertEqual((code, gh.patches), (0, []))
+        self.assertIn("no change", out)
+
+    def test_claim_of_a_task_another_session_holds_names_the_holder(self):
+        gh = FakeGh(body(changed("sessions", second_session())))
+        self.refused(gh, ("claim", "--session", S2, "--task", "M1-77"), "M1-77", "session_Two")
+
+    def test_claim_by_an_unknown_session_lists_the_ids(self):
+        gh = FakeGh(body(changed("sessions", second_session())))
+        self.refused(gh, ("claim", "--session", "session_Nope", "--task", "M1-99"), "session_Nope", S2, "session_Two")
+
+    def test_claim_of_a_malformed_task_id_is_refused(self):
+        self.refused(FakeGh(body()), ("claim", "--session", S2, "--task", "not-a-task"), "not-a-task")
+
+    def test_spawned_adds_a_running_row(self):
+        gh = FakeGh(body())
+        code, _, err = verb(gh, "spawned", "--session", "session_Rev1", "--role", "reviewer", "--expects", "WORKER-RESULT", "--tag", "pr:331",
+                            "--pr", "331", "--task", "M1-44", "--at", "2026-11-23T06:20Z")
+        self.assertEqual((code, err), (0, ""))
+        row = next(s for s in self.written(gh)["sessions"] if s["id"] == "session_Rev1")
+        self.assertEqual((row["status"], row["spawned"], row["tags"], row["pr"], row["tasks"]),
+                         ("running", "2026-11-23T06:20Z", ["pr:331"], 331, ["M1-44"]))
+
+    def test_spawned_defaults_the_time_to_now_in_utc(self):
+        gh = FakeGh(body())
+        self.assertEqual(verb(gh, "spawned", "--session", "session_Rev1", "--role", "reviewer", "--expects", "x")[0], 0)
+        self.assertRegex(self.written(gh)["sessions"][1]["spawned"], r"^\d{4}-\d\d-\d\dT\d\d:\d\dZ$")
+
+    def test_spawned_needs_expects_unless_a_branch_row_covers_it(self):
+        gh = FakeGh(body())
+        self.refused(gh, ("spawned", "--session", "session_New", "--role", "implementer", "--branch", "m1/new"), "session_New", "expects", "branch row")
+        code, _, err = verb(gh, "spawned", "--session", "session_New", "--role", "implementer", "--branch", "tooling/ci-hardening-44")
+        self.assertEqual((code, err), (0, ""), "the branch row's disposition carries the expectation")
+
+    def test_spawned_refuses_a_known_id_and_a_task_held_elsewhere(self):
+        gh = FakeGh(body())
+        self.refused(gh, ("spawned", "--session", S2, "--role", "reviewer", "--expects", "x"), S2, "already")
+        self.refused(gh, ("spawned", "--session", "session_New", "--role", "reviewer", "--expects", "x", "--task", "M1-14"), "M1-14", S2)
+
+    def test_archived_drops_the_row_and_the_holder_that_named_it(self):
+        branch = {"name": "m1/auth-data-14", "holder": S2, "pr": 319, "in_review": [], "reviewed_through": None, "unreviewed_since": None,
+                  "disposition": "merged"}
+        data = changed("branches", [*STATE["branches"], branch])
+        gh = CommentGh(body(data), {55: metrics("session_Other", S2)})
+        code, _, err = verb(gh, "archived", "--session", S2, "--sweep-comment", "55")
+        self.assertEqual((code, err), (0, ""))
+        d = self.written(gh)
+        self.assertEqual(([s["id"] for s in d["sessions"]], d["branches"][1]["holder"]), ([], None))
+
+    def test_archived_needs_the_sweep_comment_to_exist_and_name_the_session(self):
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            verb(CommentGh(body()), "archived", "--session", S2)
+        gh = CommentGh(body(), {55: metrics("session_Other"), 57: f"WORKER-RESULT session: {S2} status: done", 58: metrics(S2 + "x"),
+                                59: f"{S2}\n# metrics:session\ndate,session_id\n"})
+        for cid in (55, 57, 58, 59):  # another session's row, no metrics block, a longer id with the same prefix, the id outside the block
+            self.refused(gh, ("archived", "--session", S2, "--sweep-comment", str(cid)), str(cid), S2, "metrics:session")
+        self.refused(gh, ("archived", "--session", S2, "--sweep-comment", "56"), "56", "not found")
+
+    def test_archived_of_an_unknown_session_lists_the_ids_and_a_firing_trigger_blocks_it(self):
+        gh = CommentGh(body(), {55: metrics(S2, "session_Nope")})
+        self.refused(gh, ("archived", "--session", "session_Nope", "--sweep-comment", "55"), "session_Nope", S2)
+        data = changed("triggers.0.fires_into", S2)
+        gh = CommentGh(body(data), {55: metrics("session_Other", S2)})
+        self.refused(gh, ("archived", "--session", S2, "--sweep-comment", "55"), "trig_01Bak4xL", "trigger drop")
+
+    def test_merged_drops_the_branch_row_and_with_it_in_review(self):
+        gh = FakeGh(body())
+        code, _, err = verb(gh, "merged", "--pr", "331")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.written(gh)["branches"], [])
+
+    def test_merged_of_an_unknown_pr_lists_the_branch_prs(self):
+        self.refused(FakeGh(body()), ("merged", "--pr", "999"), "999", "331")
+
+    def test_merged_does_not_leave_a_session_without_expects_or_branch_row(self):
+        data = changed("sessions.0", {k: v for k, v in STATE["sessions"][0].items() if k != "expects"})
+        branch = {"name": "m1/auth-data-14", "pr": 319, "disposition": "R2 next"}
+        data = changed("branches", [*STATE["branches"], branch], data)
+        gh = FakeGh(body(data))
+        self.refused(gh, ("merged", "--pr", "319"), S2, "expects", "archived")
+
+    def test_trigger_add_and_drop(self):
+        gh = FakeGh(body())
+        args = ("trigger", "add", "--id", "trig_02New", "--fires-into", S1, "--purpose", "3-hour check-in")
+        self.assertEqual(verb(gh, *args, "--next-run", "2026-11-23T09:55Z")[0], 0)
+        self.assertEqual([t["id"] for t in self.written(gh)["triggers"]], ["trig_01Bak4xL", "trig_02New"])
+        gh = FakeGh(body())
+        self.assertEqual(verb(gh, "trigger", "drop", "--id", "trig_01Bak4xL")[0], 0)
+        self.assertEqual(self.written(gh)["triggers"], [])
+
+    def test_trigger_refusals(self):
+        gh = FakeGh(body())
+        base = ("trigger", "add", "--purpose", "p")
+        self.refused(gh, (*base, "--id", "trig_01Bak4xL", "--fires-into", S1), "trig_01Bak4xL", "already")
+        self.refused(gh, (*base, "--id", "trig_02New", "--fires-into", "session_Nope"), "session_Nope", S1, S2)
+        self.refused(gh, ("trigger", "drop", "--id", "trig_Nope"), "trig_Nope", "trig_01Bak4xL")
+        self.refused(gh, (*base, "--id", "bad id", "--fires-into", S1), "bad id")
 
 
 if __name__ == "__main__":

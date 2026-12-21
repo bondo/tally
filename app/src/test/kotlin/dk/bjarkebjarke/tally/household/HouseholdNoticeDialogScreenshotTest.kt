@@ -2,7 +2,7 @@ package dk.bjarkebjarke.tally.household
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
@@ -49,6 +49,11 @@ class HouseholdNoticeDialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun removedEnglishDarkAt200PercentFontScale() =
+        capture("NoticeRemoved_en_dark_font200.png", REMOVED, dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun deletedWithoutANameEnglishLight() = capture("NoticeDeletedNoName_en_light.png", DELETED, dark = false)
 
     @Test
@@ -68,6 +73,11 @@ class HouseholdNoticeDialogScreenshotTest {
     fun deletedWithoutANameDanishLightAt200PercentFontScale() =
         capture("NoticeDeletedNoName_da_light_font200.png", DELETED, dark = false, fontScale = FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun deletedWithoutANameEnglishDarkAt200PercentFontScale() =
+        capture("NoticeDeletedNoName_en_dark_font200.png", DELETED, dark = true, fontScale = FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         notice: HouseholdNotice,
@@ -77,7 +87,7 @@ class HouseholdNoticeDialogScreenshotTest {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyApp(StartUiState.Ready(StartStep.Notice(notice)), darkTheme = dark)
+            TallyAppNoOps(StartUiState.Ready(StartStep.Notice(notice)), darkTheme = dark)
         }
         // Two roots: the home, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)

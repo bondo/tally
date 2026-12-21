@@ -26,7 +26,9 @@ import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.home.HomeScreen
+import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
+import dk.bjarkebjarke.tally.home.heldListRows
 import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
@@ -40,10 +42,21 @@ import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
 
+/** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
+typealias AccountHost =
+    @Composable (
+        onBack: () -> Unit,
+        onChangePassword: () -> Unit,
+        onTurnOnTwoStep: () -> Unit,
+        onHousehold: () -> Unit,
+    ) -> Unit
+
 /** The app root: collects the start-up state of [viewModel] (checklist sections 1 and 2: state hoisted to the root). */
 @Composable
 fun TallyApp(
     viewModel: StartViewModel,
+    onInviteClose: () -> Unit,
+    listsActions: ListsActions,
     modifier: Modifier = Modifier,
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
     verifyEmail: @Composable () -> Unit = { VerifyEmailScreen(VerifyEmailUiState(), NoVerifyEmailActions) },
@@ -51,14 +64,14 @@ fun TallyApp(
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
-    onInviteClose: () -> Unit = {},
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    account: AccountHost? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+    onListNotice: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it.
@@ -68,7 +81,7 @@ fun TallyApp(
     }
     TallyApp(
         state,
-        modifier,
+        modifier = modifier,
         signIn = signIn,
         verifyEmail = verifyEmail,
         enterName = enterName,
@@ -78,14 +91,16 @@ fun TallyApp(
         onInviteClose = onInviteClose,
         account = account,
         changePassword = changePassword,
+        totpEnrol = totpEnrol,
         avatarInitial = avatarInitial,
         lists = lists,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
-        onCreateList = onCreateList,
+        listsActions = listsActions,
         createList = createList,
         openList = openList,
+        onListNotice = onListNotice,
     )
 }
 
@@ -94,9 +109,9 @@ fun TallyApp(
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
  * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
  * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Account pushes
- * [changePassword] (M1-22.3), whose Back returns to Account, or the household screen (wireframe 38's "Go to
- * household", M1-32.6), whose Back returns to the home. Behind a household notice the home shows the avatar too,
- * inert like its household icon, so the top bar does not change on OK.
+ * [changePassword] (M1-22.3) or [totpEnrol] (M2-49.5.5), whose Back returns to Account, or the household screen
+ * (wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a household notice the home
+ * shows the avatar too, inert like its household icon, so the top bar does not change on OK.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
@@ -104,6 +119,11 @@ fun TallyApp(
 @Composable
 fun TallyApp(
     state: StartUiState,
+    onInviteClose: () -> Unit,
+    onAcknowledgeNotice: () -> Unit,
+    onDismissTransferFirst: () -> Unit,
+    listsActions: ListsActions,
+    finishActions: DeleteAccountActions,
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
     signIn: @Composable () -> Unit = { SignInScreen(SignInUiState(), {}, {}, {}) },
@@ -112,17 +132,14 @@ fun TallyApp(
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
-    onInviteClose: () -> Unit = {},
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    account: AccountHost? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onAcknowledgeNotice: () -> Unit = {},
-    finishActions: DeleteAccountActions = NoDeleteAccountActions,
-    onDismissTransferFirst: () -> Unit = {},
-    onCreateList: () -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+    onListNotice: (() -> Unit)? = null,
 ) {
     // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
     // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
@@ -142,12 +159,10 @@ fun TallyApp(
                 fun close(screen: Opened) {
                     if (opened == screen) opened = screen.back
                 }
-                val onHome = state.route is StartStep.Home
-                val invite = pendingInvite?.takeIf { onHome }
+                val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 val backStack = backStackOf(state.route, account != null, opened, openedList, invite)
-                if (state.transferFirst && onHome) {
-                    TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
-                }
+                val transfer = state.transferFirst && state.route is StartStep.Home
+                if (transfer) TransferFirstAfterResume(onDismissTransferFirst) { opened = Opened.Household }
                 NavDisplay(
                     backStack = backStack,
                     onBack = {
@@ -167,26 +182,28 @@ fun TallyApp(
                                 NoticeOverHome(key.notice, lists, avatarInitial(), account != null, onAcknowledgeNotice)
                             }
                             entry<StartStep.Home> {
-                                HomeScreen(
-                                    state = lists,
-                                    onCreateList = onCreateList,
+                                HomeEntry(
+                                    lists,
+                                    listsActions,
+                                    avatarInitial(),
+                                    onOpenList = { id -> openedList = id },
                                     onHousehold = { opened = Opened.Household },
-                                    avatarInitial = avatarInitial(),
                                     onAccount = account?.let { { opened = Opened.Account } },
+                                    onListNotice = onListNotice,
+                                    createList = createList,
                                 )
-                                createList { id -> openedList = id }
                             }
                             entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> {
-                                account?.invoke(
-                                    { close(Opened.Account) },
-                                    { opened = Opened.ChangePassword },
-                                    { opened = Opened.Household },
-                                )
+                                AccountEntry(account, { close(Opened.Account) }) { screen ->
+                                    opened =
+                                        screen
+                                }
                             }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
+                            entry<TotpEnrolKey> { totpEnrol { close(Opened.TotpEnrol) } }
                         },
                 )
             }
@@ -224,6 +241,45 @@ private fun isFullyDrawn(
     return !onHome || lists !is ListsUiState.Loading
 }
 
+/** Account, whose rows [open] the screens above it. */
+@Composable
+private fun AccountEntry(
+    account: AccountHost?,
+    onBack: () -> Unit,
+    open: (Opened) -> Unit,
+) {
+    account?.invoke(
+        onBack,
+        { open(Opened.ChangePassword) },
+        { open(Opened.TotpEnrol) },
+        { open(Opened.Household) },
+    )
+}
+
+/** The home with the create-list screen over it; the open list's stamp moves it up only when no open animation runs. */
+@Composable
+private fun HomeEntry(
+    lists: ListsUiState,
+    actions: ListsActions,
+    avatarInitial: String,
+    onOpenList: (String) -> Unit,
+    onHousehold: () -> Unit,
+    onAccount: (() -> Unit)?,
+    onListNotice: (() -> Unit)?,
+    createList: @Composable (onCreated: (String) -> Unit) -> Unit,
+) {
+    HomeScreen(
+        state = heldListRows(lists),
+        actions = actions,
+        onOpenList = onOpenList,
+        onHousehold = onHousehold,
+        avatarInitial = avatarInitial,
+        onAccount = onAccount,
+        onListNotice = onListNotice,
+    )
+    createList(onOpenList)
+}
+
 /** The home, inert, behind a household notice: its avatar shows when there is an Account screen to open. */
 @Composable
 private fun NoticeOverHome(
@@ -235,6 +291,8 @@ private fun NoticeOverHome(
 ) {
     HomeScreen(
         state = lists,
+        actions = ListsActions({}, {}),
+        onOpenList = {},
         onHousehold = {},
         avatarInitial = avatarInitial,
         onAccount = if (hasAccount) ({}) else null,
@@ -256,9 +314,6 @@ private fun TransferFirstAfterResume(
     DeleteAccountDialogs(DeleteAccountUiState(step = DeleteAccountStep.TransferFirst), actions)
 }
 
-/** The controls of a finish of a deletion that nothing listens to (a preview). */
-private val NoDeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
-
 /** The household screen's place on the back stack above the home (M1-19.3). */
 private data object HouseholdKey
 
@@ -278,6 +333,9 @@ private data object AccountKey
 /** The change password screen's place on the back stack above Account (M1-22.3). */
 private data object ChangePasswordKey
 
+/** The two-step verification enrol screen's place on the back stack above Account (M2-49.5.5). */
+private data object TotpEnrolKey
+
 /** What is open over the home ([keys] on the back stack) and what Back returns to: Account under Change password. */
 private enum class Opened(
     val keys: List<Any>,
@@ -286,14 +344,22 @@ private enum class Opened(
     Household(listOf(HouseholdKey)),
     Account(listOf(AccountKey)),
     ChangePassword(listOf(AccountKey, ChangePasswordKey)),
+    TotpEnrol(listOf(AccountKey, TotpEnrolKey)),
     ;
 
-    val back: Opened get() = if (this == ChangePassword) Account else None
+    val back: Opened get() = if (this == ChangePassword || this == TotpEnrol) Account else None
 }
 
 @Preview(locale = "da")
 @PreviewLightDark
 @Composable
 private fun SignInPreview() {
-    TallyApp(StartUiState.Ready(StartStep.SignIn))
+    TallyApp(
+        StartUiState.Ready(StartStep.SignIn),
+        onInviteClose = {},
+        onAcknowledgeNotice = {},
+        onDismissTransferFirst = {},
+        listsActions = ListsActions({}, {}),
+        finishActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
+    )
 }

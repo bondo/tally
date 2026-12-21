@@ -22,23 +22,23 @@
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/install-hooks.sh\" >/dev/null 2>&1 || true" }] },
-      { "matcher": "compact", "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py\"" }] }
+      { "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/install-hooks.sh\" >/dev/null 2>&1 || true", "timeout": 60 }] },
+      { "matcher": "compact", "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py\"", "timeout": 30 }] }
     ],
     "PreToolUse": [
       {
         "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/pretooluse_guard.py\"" }]
+        "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/pretooluse_guard.py\"", "timeout": 60, "onFailure": "block" }]
       }
     ],
     "PostToolUse": [
-      { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py\"" }] }
+      { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/context_guard.py\"", "timeout": 30 }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/stop_verify_guard.py\"" }] }
+      { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/stop_verify_guard.py\"", "timeout": 30 }] }
     ],
     "SessionEnd": [
-      { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/session_end_metrics.py\"" }] }
+      { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/session_end_metrics.py\"", "timeout": 60 }] }
     ]
   }
 }

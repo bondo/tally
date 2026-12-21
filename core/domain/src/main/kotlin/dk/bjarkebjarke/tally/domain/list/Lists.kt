@@ -8,8 +8,8 @@ enum class ListKind { PLAIN, COLLECTION }
 /**
  * A list as `lists/{lid}` stores it (M2.md L3). [sharedWith] is a household id or null (private); the counts are the
  * stored counters of L2. [deleting] is L4's flag (false when absent): the overview hides such a list and a reader
- * finishes its delete. `schemaVersion` and `countedItem` are write-path fields the model leaves out on purpose
- * (L2); `updatedBy` is not kept (L3).
+ * finishes its delete. [schemaVersion] is the stored version read for the M2-80 gate (null when missing);
+ * `countedItem` is a write-path field the model leaves out on purpose (L2); `updatedBy` is not kept (L3).
  */
 data class TallyList(
     val id: String,
@@ -22,7 +22,11 @@ data class TallyList(
     val itemCount: Int,
     val haveCount: Int,
     val deleting: Boolean = false,
-)
+    val schemaVersion: Long? = null,
+) {
+    /** False when the stored [schemaVersion] is newer than this app knows (M2-80). */
+    val editable: Boolean get() = ListSchema.editable(schemaVersion)
+}
 
 /**
  * An item as `lists/{lid}/items/{iid}` stores it. The years are set only on a [ListKind.COLLECTION] list, each

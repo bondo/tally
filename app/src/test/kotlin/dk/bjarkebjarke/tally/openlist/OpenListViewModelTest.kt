@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -14,6 +15,8 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,6 +29,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
+// trace: M2-34 VIS-04.2 VIS-02.3
 
 private fun list(
     kind: ListKind = ListKind.PLAIN,
@@ -55,7 +59,7 @@ class OpenListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel(now: () -> Long = { 5_000L }) = OpenListViewModel(items, opened, me, details, now)
+    private fun viewModel(now: () -> Long = { 5_000L }) = OpenListViewModel(items, opened, me, details, now = now)
 
     private fun TestScope.states(model: OpenListViewModel): List<OpenListUiState> {
         val seen = mutableListOf<OpenListUiState>()
@@ -66,6 +70,20 @@ class OpenListViewModelTest {
     private fun TestScope.shown(model: OpenListViewModel) = states(model).last() as OpenListUiState.Loaded
 
     private fun names(state: OpenListUiState.Loaded) = state.rows.map { it.name }
+
+    // trace: M2-80.3 LIST-01.8
+    @Test
+    fun aListWithANewerSchemaVersionIsShownReadOnlyAndOthersAreNot() =
+        runTest {
+            val newer = ListSchema.KNOWN_VERSION + 1L
+            items.seed(list().copy(schemaVersion = newer), listOf(item("1", "Brød")))
+            val model = viewModel().apply { open("l1") }
+            shown(model).readOnly shouldBe true
+            items.seed(list().copy(schemaVersion = ListSchema.KNOWN_VERSION.toLong()), listOf(item("1", "Brød")))
+            shown(viewModel().apply { open("l1") }).readOnly shouldBe false
+            items.seed(list(), listOf(item("1", "Brød")))
+            shown(viewModel().apply { open("l1") }).readOnly shouldBe false
+        }
 
     @Test
     fun nothingIsShownBeforeAListIsOpened() = runTest { states(viewModel()).last() shouldBe OpenListUiState.Loading }
@@ -123,6 +141,19 @@ class OpenListViewModelTest {
         }
 
     @Test
+    fun theLoadedStateAlsoHoldsAllTheItemsWhileTheFilterShowsSome() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a", have = true), item("2", "b")))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            model.showOnlyMissing(true)
+            (seen.last() as OpenListUiState.Loaded).let {
+                names(it) shouldBe listOf("b")
+                it.items.map { item -> item.name }.toSet() shouldBe setOf("a", "b")
+            }
+        }
+
+    @Test
     fun theFilterShowsNothingWhenEverythingIsHad() =
         runTest {
             items.seed(list(), listOf(item("1", "a", have = true)))
@@ -158,6 +189,40 @@ class OpenListViewModelTest {
             items.seed(list(by = "anna", shared = "h1"))
             details.members.value = listOf(HouseholdMember("sam", "Sam"), HouseholdMember("anna", "Anna"))
             shown(viewModel().apply { open("l1") }).sharing shouldBe Sharing.Shared("Anna")
+        }
+
+    @Test
+    fun theHouseholdIsNamedForShareAndTheCreatorIsMine() =
+        runTest {
+            items.seed(list())
+            val state = shown(viewModel().apply { open("l1") })
+            state.household shouldBe "Vestergade 12"
+            state.mine shouldBe true
+        }
+
+    @Test
+    fun theRowsShowAtOnceWhileTheHouseholdDocIsNotCached() =
+        runTest {
+            details.scripted.addLast(flow { awaitCancellation() }) // offline, no cached household doc: nothing emitted
+            items.seed(list())
+            val state = shown(viewModel().apply { open("l1") })
+            state.name shouldBe "Indkøb"
+            state.household shouldBe ""
+        }
+
+    @Test
+    fun inNoHouseholdThereIsNoHouseholdName() =
+        runTest {
+            me.user = CurrentUser("sam", null)
+            items.seed(list())
+            shown(viewModel().apply { open("l1") }).household shouldBe null
+        }
+
+    @Test
+    fun aListSomeoneElseCreatedIsNotMine() =
+        runTest {
+            items.seed(list(by = "anna", shared = "h1"))
+            shown(viewModel().apply { open("l1") }).mine shouldBe false
         }
 
     @Test

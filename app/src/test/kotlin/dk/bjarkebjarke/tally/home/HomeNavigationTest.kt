@@ -12,7 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
 import org.junit.Rule
@@ -37,7 +37,7 @@ class HomeNavigationTest {
 
     private fun show(step: StartStep = StartStep.Home) =
         compose.setContent {
-            TallyApp(StartUiState.Ready(step), household = { onBack -> Button(onBack) { Text(HOUSEHOLD) } })
+            TallyAppNoOps(StartUiState.Ready(step), household = { onBack -> Button(onBack) { Text(HOUSEHOLD) } })
         }
 
     @Test
@@ -89,7 +89,9 @@ class HomeNavigationTest {
     fun theHouseholdScreenSurvivesARecreatedActivity() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            TallyApp(StartUiState.Ready(StartStep.Home), household = { onBack -> Button(onBack) { Text(HOUSEHOLD) } })
+            TallyAppNoOps(StartUiState.Ready(StartStep.Home), household = { onBack ->
+                Button(onBack) { Text(HOUSEHOLD) }
+            })
         }
         compose.onNodeWithContentDescription(icon).performClick()
         restoration.emulateSavedInstanceStateRestore()
@@ -100,10 +102,10 @@ class HomeNavigationTest {
     @Test
     fun accountsGoToHouseholdOpensTheHouseholdScreenAndBackReturnsToTheHome() {
         compose.setContent {
-            TallyApp(
+            TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 household = { onBack -> Button(onBack) { Text(HOUSEHOLD) } },
-                account = { _, _, onHousehold -> Button(onHousehold) { Text("go to household stub") } },
+                account = { _, _, _, onHousehold -> Button(onHousehold) { Text("go to household stub") } },
             )
         }
         compose.onNodeWithContentDescription(context.getString(R.string.account_open)).performClick()

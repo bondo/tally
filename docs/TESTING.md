@@ -81,6 +81,13 @@ names its task id, with or without acceptance lines (section 5).
 | Error guessing (CTFL 4.4.1) | a bug fix: the failing test first | `escaped` issues (R8 item 3) |
 | Exploratory testing with charters (CTFL 4.4.2) | what CI cannot reach: real devices, real mail, Google sign-in, touch, felt speed | section 7 |
 
+**Motion (M2-94.1).** A transition, a sheet or a list reorder is asserted per frame, never with a mid-animation golden: goldens
+stay for settled frames. A Robolectric Compose test sets `compose.mainClock.autoAdvance = false` and uses the helper in
+`app/src/test/kotlin/dk/bjarkebjarke/tally/framestep/FrameSamples.kt`. `mainClock.stepFrames(max, read, until)` reads a value on every frame until a condition
+holds (it fails with the frame count if `max` frames pass first), and the samples are checked with `assertNeverChanges()`,
+`assertChangesAtMostOnce()`, `assertMonotone(increasing)` and `assertSettlesWithin(frames)`. The self-tests in `FrameStepTest` show
+each assertion failing on the motion it exists to catch. The real soft keyboard exists only on the emulator (M2-94.5).
+
 ## 5. Traceability: acceptance line to test
 
 * Each Given/When/Then line of `docs/product/stories.md` sections 1 to 7 gets an id and its milestone in an HTML comment at
@@ -193,12 +200,18 @@ section is the write side.
   tester below the floor; (5) the PR that tightens the rules drops the old shape. Its deploy refuses while the live
   `minVersionCode` is below the floor (M2-78). An install that never read the gate can still send the old shape; that write
   is denied and handled as a rejected queued write (M2-79).
-* A rules change that fails a supported fixture fails CI unless the same PR raises the floor (M2-77). Raising the floor is a
+* A rules change that fails a supported fixture fails CI from M2-77.3 unless the same PR raises the floor. Raising the floor is a
   breaking change, so it follows steps 3 to 5.
 
 **Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
-are checked-in fixtures. Every fixture at or above the floor runs against the current rules as the right actor (allow) and
-as the wrong actor (deny). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
+are checked-in fixtures. From M2-77.3, every fixture at or above the floor runs against the current rules as the right actor (allow) and
+as the wrong actors (deny: a non-member, and an unverified token). The floor is
+`firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null until the owner records the first Play build that wrote the shape set, row MO-O21). A floor lower than main's, or a raise of the
+shape set that keeps main's version code, is refused by a test that reads main's file (locally; in CI from M2-77.1). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
+The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` and listed in
+`WriteShapes`, which so far covers the users, household create, join and leave, and invite writes (the rest follow in M2-76.5 and M2-76.6, which also adds the scan that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
+fixture, `TALLY_WRITE_FIXTURE=compat-2 ./gradlew :core:data:testDebugUnitTest --rerun` (it writes the next compat-N file in `firebase/test/compat` from the builders), and keeps
+`compat-1.json` as it was. The path templates in `WriteShapes` are listed by hand, not read from the call sites.
 
 **`schemaVersion` policy: read-only** (owner decision 7578582042, from the options in PR #776). An app that meets a list
 whose `schemaVersion` is newer than it knows opens it read-only, with "Update the app to edit this list" and a Play link,

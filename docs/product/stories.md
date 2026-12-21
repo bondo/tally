@@ -15,8 +15,8 @@ security review, comment 6927207374), and [the plan](../PLAN.md). Decided questi
 * Each story has a "so that" value and acceptance criteria written as **Given / When / Then**, so a test can check them.
 * **Accessibility lines for every START, AUTH and HH screen** (owner decision on #15, comment 7058176190): every
   icon-only button has its own English and Danish label; screen titles are headings; at 200 % font scale in Danish
-  nothing is cut off (one light golden per screen). The item-row checkbox label is
-  decided with ITEM-04 in M2 planning.
+  nothing is cut off (one light golden per screen). The item-row checkbox label is "I have it: <name>" (Danish
+  "Jeg har den: <name>"), one string with a placeholder, so TalkBack tells rows apart (M2 plan L13).
 * **Words used:** *user* = a signed-in person. *Household* = a group of users (PLAN section 1). *Household owner* = the
   one member who manages the household. *List creator* = the user who created a list (not the same as household owner).
   *Private list* = only its creator can see it. *Shared list* = every member of the creator's household can see it and
@@ -231,8 +231,8 @@ lists.
 * Given I confirm leaving, then every list I created goes with me: it stays mine and is private to me, and the other
   members lose the lists I had shared (OQ-5). The confirmation says so and offers "Cancel" and "Leave" (wireframe 34).
   (Household deletion works differently: HH-06.) <!-- ac: HH-05.2 M1 -->
-* Given I added items to lists other members created, then those items stay in those lists, shown as added by a former
-  member (OQ-18). <!-- ac: HH-05.3 M2 -->
+* Given I added items to lists other members created, then those items stay in those lists, and the data keeps no name or account id for the adder once a member opens the list
+  (no adder is shown in v1; OQ-18, M2 plan Q1 A and Q2 A). <!-- ac: HH-05.3 M2 -->
 
 **HH-06 Manage the household (household owner).** As the household owner, I want to remove a member, hand over
 ownership or delete the household, so that the household stays under control.
@@ -267,6 +267,17 @@ ownership or delete the household, so that the household stays under control.
 * Given I have no lists, then I see an empty state that explains lists and offers "Create list". <!-- ac: LIST-01.3 M2 -->
 * Given my lists, then the most recently used is first ("used" = last opened by me, kept on the device only; lists never opened on this device follow their last change: OQ-35), and each shows its progress as
   small text under its name, for example "12 of 30" (OQ-8, OQ-9). There is no search in v1. <!-- ac: LIST-01.4 M2 -->
+* Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->
+* Given the Lists screen, then its top bar has a sort menu with two choices, "Last opened" (the default, LIST-01.4) and
+  "Name"; the current choice is marked. <!-- ac: LIST-01.6 M2 -->
+* Given I choose "Name", then the lists are sorted by name with the item-name rule of ITEM-05.1 (case ignored, æ, ø
+  and å after z, in that order: OQ-33); lists whose names are equal under that rule keep a fixed order. Opening a list
+  does not move it. My choice is kept on this device only (not synced, not in the household), survives a restart, and
+  is not deleted at sign-out; with no choice stored the order is "Last opened" (OQ-8, issue #966). <!-- ac: LIST-01.7 M2 -->
+* Given a list whose stored schemaVersion is newer than this app knows, then it opens read-only: every edit control is
+  hidden or disabled, the screen says "Update the app to edit this list" with the Play link, the Lists screen marks it
+  read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
+  known, an older or no version keeps every control (owner decision 7578582042). <!-- ac: LIST-01.8 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
@@ -293,7 +304,7 @@ lists stay tidy.
 **ITEM-01 Add an item.** As a user, I want to add an item with a name (and its years in a collection list), so that
 my list holds what I collect.
 * Given an open list I can see (mine, or shared with me: OQ-3), when I enter a name and confirm, then the item is in
-  the list and not checked. <!-- ac: ITEM-01.1 M2 -->
+  the list and not checked, unless I ticked "I have it" on the sheet (ITEM-01.10). <!-- ac: ITEM-01.1 M2 -->
 * Given a plain list, then the input asks only for a name; there are no year fields. <!-- ac: ITEM-01.2 M2 -->
 * Given a collection list, then the release year and the re-release year are optional (OQ-6), with the rules below. <!-- ac: ITEM-01.3 M2 -->
 * Given the name is empty, when I confirm, then no item is added. <!-- ac: ITEM-01.4 M2 -->
@@ -304,6 +315,9 @@ my list holds what I collect.
   rule between them, each only has to be in the valid range (OQ-19). <!-- ac: ITEM-01.7 M2 -->
 * Given I add several items in a row, then the input stays open for the next item. <!-- ac: ITEM-01.8 M2 -->
 * Given an item with that name is already in the list, when I add another with the same name, then it is saved; a quiet hint ("Already in this list") shows while typing (OQ-11). <!-- ac: ITEM-01.9 M2 -->
+* Given the add sheet, then it has the "I have it" box (ITEM-04.4), unchecked; when I add an item with it ticked, then the
+  item is saved as checked and counts in the list's progress, and the box is unchecked again for the next item while the
+  sheet stays open (ITEM-01.8). <!-- ac: ITEM-01.10 M2 -->
 
 **ITEM-02 Edit an item.** As a user, I want to fix an item's name (or years), so that a typo doesn't stay.
 * Given an item, when I change its name, or in a collection list its release year or re-release year (same rules as
@@ -382,7 +396,7 @@ bad connection never stops me.
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
 * Given two members have the same shared list open online, when one checks an item, then the other sees it checked
-  without refreshing (PLAN section 7, M2 done-when); time limit for the test: set in M2 planning. <!-- ac: SYNC-02.1 M2 -->
+  without refreshing (PLAN section 7, M2 done-when); time limit for the test: 10 seconds on the CI emulator (M2 plan L16). <!-- ac: SYNC-02.1 M2 -->
 * Given two people change the same field of the same item at about the same time, then the last write wins (PLAN
   section 1, Sync); changes to different fields are both kept (PLAN section 3.2). <!-- ac: SYNC-02.2 M2 -->
 * Given I edited an item offline and another member deleted it meanwhile, when the network returns, then the item stays
@@ -391,6 +405,11 @@ so that we never work on an old copy.
   then I leave it and see a short message. <!-- ac: SYNC-02.4 M2 -->
 * Given I edited a list offline and lost access to it meanwhile (the cases above, or I was removed), when the network
   returns, then my unsent edits to that list are dropped and I see the same short message. <!-- ac: SYNC-02.5 M2 -->
+* Given my phone queued changes offline and the server's rules changed meanwhile so that they refuse them, when the
+  network returns, then each refused change is tried once more and then dropped, the list shows what the server holds,
+  and I see one short message: "1 change could not be saved" ("2 changes could not be saved" for several); the app
+  then checks its required version again, so an app too old for the new rules shows "Update the app" (V4 of
+  docs/TESTING.md section 10). <!-- ac: SYNC-02.6 M2 -->
 
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
 I don't wait for nothing.
@@ -488,7 +507,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. | ITEM-04 |
-| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used; a "show only missing" filter in v1; no search and no manual order. Checked items stay in place. | LIST-01, ITEM-05 |
+| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); a "show only missing" filter in v1; no search and no manual order. Checked items stay in place. | LIST-01, ITEM-05 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |
@@ -497,7 +516,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-14 | **Decided (2026-11-16):** a small banner shows the offline state and that changes wait to be sent. | SYNC-01 |
 | OQ-16 | **Confirmed (2026-11-18, issue #15 comment 6991888410):** a member who joins later sees all lists already shared with the household (sharing is per household, not per person). | VIS-02 |
 | OQ-17 | **Decided (2026-11-16):** when a household is deleted, its shared lists go back to being private to their creators; nothing is lost, creators are notified and may share again later. This is the one exception to the OQ-5 rule: a member who leaves, is removed or deletes their account still takes the lists they created with them. | AUTH-04, HH-05, HH-06 |
-| OQ-18 | **Decided (2026-11-18, issue #15 comment 6992089109):** an item belongs to the list it is in. (a) Items a person added to other people's lists stay there (shown as added by a former member); (b) items others added to that person's shared lists go with those lists. On account deletion the person's name on remaining items is removed (anonymised). **Added (2026-11-19, #15 comment 7000527780):** when another member removes an item and taps Undo, the item keeps its original adder, not the member who pressed Undo. Open, deferred to M2 planning (#15 comment 7000513565): anonymising at leave, removal, stop sharing or household deletion. | AUTH-04, HH-05, HH-06 |
+| OQ-18 | **Decided (2026-11-18, issue #15 comment 6992089109):** an item belongs to the list it is in. (a) Items a person added to other people's lists stay there (shown as added by a former member); (b) items others added to that person's shared lists go with those lists. On account deletion the person's name on remaining items is removed (anonymised). **Added (2026-11-19, #15 comment 7000527780):** when another member removes an item and taps Undo, the item keeps its original adder, not the member who pressed Undo. **Decided (M2 planning, #640 comment 7459231100):** Q1 A, lazy anonymise of former members' uids when a member opens the list, and the soft delete nulls households.createdBy; Q2 A, v1 shows no adder. | AUTH-04, HH-05, HH-06 |
 | OQ-19 | **Decided (2026-11-16):** no rule between the two years: each is optional, either may be set alone and in any order; each only has to be from 1900 to the current year plus 50. Labels: English "re-release year", Danish "Genudgivelsesår". | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-20..22 | **Decided (2026-11-16):** see [flow section 10](flow.md#10-new-open-questions): sharing without a household is disabled; an invite page "install, then tap the link again"; household, invite and sharing actions need a connection. | VIS-02, HH-03, SYNC-03 |
 | OQ-23 | **Decided (2026-11-16):** email and password sign-in is built together with Google in v1 (M1), not later. Google stays the main button. **Amended (2026-11-23, owner decision, #15 comment 7110878938):** Google sign-in does not block v1. v1 ships with email and password only; Google stays in the code behind a build-time switch in :app (M1-86), off in v1, and is turned on after v1 once Tally has a public support email (M3-O1, then M3-O2 and M3-O3, then an app update). While the switch is off, "Continue with Google" is not shown. **Amended (owner decision 7272832415 item 3 on #431, M1-154):** the public support email exists, so Google sign-in is on in v1 and the 2026-11-23 "after v1" part no longer holds; the off state stays a build-time parameter (`-Ptally.googleSignIn=false`, M1-86, M1-139). | AUTH-01, AUTH-05..08, AUTH-10 |

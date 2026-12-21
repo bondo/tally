@@ -54,38 +54,12 @@ import java.util.UUID
  * M1-18, M1-100, M1-101, M1-187, M1-31.1 and M1-31.2 against the Auth and Firestore emulators (`ui` job) with the
  * project's rules: create a household, invite to it, join it, read it, revoke, leave it, and the start-up self-heal
  * over [FirestoreHouseholdStart] (HH-01 to HH-03, HH-05, HH-06, P6, P8, PLAN 3.1 Reads, Leave and users/{uid}) with
- * up to four users, each a Google-style account (a verified email) whose `users/{uid}` holds no household and, unless a
- * test says otherwise, a name (AUTH-12). A user switch starts a new Firestore instance, as the app's sign-out does
- * (M1-14), so no write goes out under the previous user. Its `internal` members are the fixture of
- * [RemoveMemberEmulatorTest], [TransferOwnershipEmulatorTest] and [DeleteHouseholdEmulatorTest] (this class is at
- * detekt's LargeClass limit).
+ * up to four users of [HouseholdsEmulatorFixture], which [RemoveMemberEmulatorTest], [TransferOwnershipEmulatorTest]
+ * and [DeleteHouseholdEmulatorTest] share.
  */
 @RunWith(AndroidJUnit4::class)
-class HouseholdsEmulatorTest {
-    internal lateinit var auth: FirebaseAuth
-    internal lateinit var session: FirestoreSession
-    private val tokens = mutableMapOf<String, String>()
-    private var now = System.currentTimeMillis()
-    internal val names = MemoryNameStore()
-    internal val households by lazy { FirestoreHouseholds(session, auth, names) { now } }
-    private val details by lazy { FirestoreHouseholdDetails(session, auth, names) { now } }
-    internal val start by lazy { FirestoreHouseholdStart(session, auth, names) }
-
-    @Before
-    fun setUp() {
-        EmulatorRest.requireRunning()
-        FirebaseEmulator.restoreProjectRules()
-        val app = FirebaseEmulator.app(InstrumentationRegistry.getInstrumentation().targetContext)
-        auth = FirebaseAuth.getInstance(app)
-        session = FirestoreSession { FirebaseEmulator.firestore(app) }
-    }
-
-    @After
-    fun tearDown() {
-        if (::session.isInitialized) emulatorTest { session.clear() }
-        if (::auth.isInitialized) auth.signOut()
-    }
-
+class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
+    // trace: M2-76
     @Test
     fun theCreatorIsTheOwnerAndOnlyMemberAndInvitesToTheHousehold() =
         emulatorTest {
@@ -590,136 +564,7 @@ class HouseholdsEmulatorTest {
             assertEquals(bobs, invitesOf(home)) // no page went out
         }
 
-    /** The codes of [householdId]'s invites, as its signed-in owner lists them (PLAN 3.1 Query invites). */
-    internal suspend fun invitesOf(householdId: String) =
-        session
-            .firestore()
-            .collection("invites")
-            .whereEqualTo("householdId", householdId)
-            .get(Source.SERVER)
-            .await()
-            .map { it.id }
-            .toSet()
-
-    /**
-     * Remove member's batch (PLAN 3.1), as the signed-in owner: the marker and the member doc's delete; the marker is
-     * left, as by a process that ended before its delete.
-     */
-    internal suspend fun removeMember(
-        householdId: String,
-        uid: String,
-    ) {
-        val db = session.firestore()
-        db
-            .batch()
-            .set(
-                db.document("households/$householdId/removed/$uid"),
-                mapOf("removedAt" to FieldValue.serverTimestamp()),
-            ).delete(db.document("households/$householdId/members/$uid"))
-            .commit()
-            .await()
-    }
-
-    /**
-     * Delete household's soft delete (PLAN 3.1), as the signed-in owner: the tombstone, its name cleared and its
-     * `createdBy` null (Q1 A).
-     */
-    internal suspend fun softDelete(householdId: String) {
-        session
-            .firestore()
-            .document("households/$householdId")
-            .update("deleted", true, "name", "", "createdBy", null)
-            .await()
-    }
-
-    /** Signs [name] in; the first time as a new account whose `users/{uid}` holds no household. */
-    internal suspend fun signIn(
-        name: String,
-        nameSaved: Boolean = true,
-    ): String {
-        check(session.clear())
-        val first = name !in tokens
-        auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken(name), null)).await()
-        val uid = checkNotNull(auth.currentUser).uid
-        if (first) {
-            val user = mapOf("householdId" to null) + if (nameSaved) mapOf("name" to name) else emptyMap()
-            session
-                .firestore()
-                .document("users/$uid")
-                .set(user)
-                .await()
-        }
-        return uid
-    }
-
-    /** [name]'s fake Google ID token, the same at every sign-in (and for the recent sign-in of an account deletion). */
-    internal fun googleToken(name: String) =
-        tokens.getOrPut(name) { googleIdToken("$name-${UUID.randomUUID()}@example.com") }
-
-    private fun codes(invites: List<OpenInvite>?) = checkNotNull(invites).map { it.code }.toSet()
-
-    internal fun member(result: Membership) = checkNotNull((result as? Membership.Member)?.householdId) { "$result" }
-
-    internal suspend fun read(path: String) =
-        session
-            .firestore()
-            .document(path)
-            .get(Source.SERVER)
-            .await()
-
-    private suspend fun fields(
-        path: String,
-        vararg keys: String,
-    ) = read(path).let { doc -> keys.map { doc[it] } }
-
-    /** Each member's role and name, read as the signed-in member (PLAN 3.1 Reads). */
-    internal suspend fun members(householdId: String) =
-        session.firestore().collection("households/$householdId/members").get(Source.SERVER).await().associate {
-            it.id to listOf(it["role"], it["displayName"])
-        }
-
-    /** The Auth emulator takes strict JSON claims as a fake Google ID token; `sub` is the Google account id. */
-    private fun googleIdToken(email: String) =
-        JSONObject()
-            .put("sub", "google-$email")
-            .put("email", email)
-            .put("email_verified", true)
-            .toString()
-
-    /** A hung emulator call fails its test instead of the whole `ui` job. */
-    internal fun emulatorTest(block: suspend CoroutineScope.() -> Unit) {
-        runBlocking { withTimeout(TEST_TIMEOUT_MS, block) }
-    }
-
-    /** [start] in a process that ends before the clear (after P6's delete or the cleanup). */
-    internal class EndsBeforeTheClear(
-        private val start: HouseholdStart,
-    ) : HouseholdStart by start {
-        override suspend fun clear(uid: String) = false
-    }
-
-    /** The app-private store, in memory: one copy for the device, whoever signs in. */
-    internal class MemoryNameStore : HouseholdNameStore {
-        private var saved: HouseholdNameCopy? = null
-
-        /** Runs once, after the next save. */
-        var onSave: (suspend () -> Unit)? = null
-
-        override suspend fun copy() = saved
-
-        override suspend fun save(copy: HouseholdNameCopy) {
-            saved = copy
-            onSave?.also { onSave = null }?.invoke()
-        }
-
-        override suspend fun delete(): Boolean {
-            saved = null
-            return true
-        }
-    }
-
     private companion object {
-        const val TEST_TIMEOUT_MS = 60_000L
         const val DAY_MS = 86_400_000L
         const val OFFLINE_TIMEOUT_MS = 3_000L
 

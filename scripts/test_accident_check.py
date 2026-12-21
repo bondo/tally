@@ -17,13 +17,25 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
 def pr(number, ref="claude/work", sha=SHA, draft=True, labels=(), state="clean", repo="bondo/tally"):
-    return {"number": number, "draft": draft, "mergeable_state": state, "labels": [{"name": n} for n in labels],
-            "head": {"ref": ref, "sha": sha, "repo": {"full_name": repo} if repo else None}, "base": {"repo": {"full_name": "bondo/tally"}}}
+    return {
+        "number": number,
+        "draft": draft,
+        "mergeable_state": state,
+        "commits": 1,
+        "labels": [{"name": n} for n in labels],
+        "head": {"ref": ref, "sha": sha, "repo": {"full_name": repo} if repo else None},
+        "base": {"repo": {"full_name": "bondo/tally"}},
+    }
 
 
 def merged(number, by, at=AFTER, labels=(), sha=SHA):
-    return {"number": number, "merged_at": at, "merged_by": {"login": by} if by else None, "labels": [{"name": n} for n in labels],
-            "head": {"ref": "claude/old", "sha": sha}}
+    return {
+        "number": number,
+        "merged_at": at,
+        "merged_by": {"login": by} if by else None,
+        "labels": [{"name": n} for n in labels],
+        "head": {"ref": "claude/old", "sha": sha},
+    }
 
 
 def issue(number, title, by, at=AFTER):
@@ -32,8 +44,12 @@ def issue(number, title, by, at=AFTER):
 
 def commit(sha, author_login, committer_login="web-flow", name="Someone", email="someone@example.com"):
     who = {"login": author_login} if author_login else None
-    return {"sha": sha, "author": who, "committer": {"login": committer_login},
-            "commit": {"author": {"name": name, "email": email}, "committer": {"name": "GitHub", "email": "noreply@github.com"}}}
+    return {
+        "sha": sha,
+        "author": who,
+        "committer": {"login": committer_login},
+        "commit": {"author": {"name": name, "email": email}, "committer": {"name": "GitHub", "email": "noreply@github.com"}},
+    }
 
 
 AGENT = commit("a" * 40, "claude", "claude", "Claude", "noreply@anthropic.com")
@@ -195,8 +211,13 @@ GOLDEN = "app/src/test/screenshots/AccountScreen_da_dark.png"
 class GoldenFollowTests(unittest.TestCase):
     def run_check(self, commits, head=M1, files=(), table=None, status="behind", note_sha="c2599ec", api=True):
         prs = [merged(777, "bondo", labels=["golden-update"], sha=head)]
-        inp = inputs(**{"merged-prs": prs, "state-comments": [note(f"golden-update on #777, head {note_sha}, round 1")],
-                        "pr-commits": {"12": [AGENT], **({"777": commits} if commits is not None else {})}})
+        inp = inputs(
+            **{
+                "merged-prs": prs,
+                "state-comments": [note(f"golden-update on #777, head {note_sha}, round 1")],
+                "pr-commits": {"12": [AGENT], **({"777": commits} if commits is not None else {})},
+            }
+        )
         tree = merge_tree_of(table if table is not None else {(NOTED, MAIN1): "t1"})
         follow = dict(api=FakeApi(files, status), repo="bondo/tally", base="main", merge_tree=tree) if api else {}
         return accident_check.check(inp, SINCE, **follow)
@@ -269,18 +290,29 @@ class GoldenFollowTests(unittest.TestCase):
 
     def test_merge_tree_for_builds_the_merge_tree_per_pr_number(self):
         seen = []
-        inp = inputs(**{"merged-prs": [merged(777, "bondo", labels=["golden-update"], sha=M1)],
-                        "state-comments": [note("golden-update on #777, head c2599ec")], "pr-commits": {"12": [AGENT], "777": self.chain()}})
-        out = accident_check.check(inp, SINCE, api=FakeApi(), repo="bondo/tally", base="main",
-                                   merge_tree_for=lambda n: seen.append(n) or merge_tree_of({(NOTED, MAIN1): "t1"}))
+        inp = inputs(
+            **{
+                "merged-prs": [merged(777, "bondo", labels=["golden-update"], sha=M1)],
+                "state-comments": [note("golden-update on #777, head c2599ec")],
+                "pr-commits": {"12": [AGENT], "777": self.chain()},
+            }
+        )
+        out = accident_check.check(
+            inp, SINCE, api=FakeApi(), repo="bondo/tally", base="main", merge_tree_for=lambda n: seen.append(n) or merge_tree_of({(NOTED, MAIN1): "t1"})
+        )
         self.assertEqual((out, seen), (([], []), [777]))
 
     def test_an_unreadable_merge_tree_is_a_problem_never_a_pass(self):
         def boom(p1, p2):
             raise accident_check.merge_ready.MergeCheckError("git fetch failed")
 
-        inp = inputs(**{"merged-prs": [merged(777, "bondo", labels=["golden-update"], sha=M1)],
-                        "state-comments": [note("golden-update on #777, head c2599ec")], "pr-commits": {"12": [AGENT], "777": self.chain()}})
+        inp = inputs(
+            **{
+                "merged-prs": [merged(777, "bondo", labels=["golden-update"], sha=M1)],
+                "state-comments": [note("golden-update on #777, head c2599ec")],
+                "pr-commits": {"12": [AGENT], "777": self.chain()},
+            }
+        )
         hits, problems = accident_check.check(inp, SINCE, api=FakeApi(), repo="bondo/tally", base="main", merge_tree=boom)
         self.assertEqual(len(hits), 1)
         self.assertTrue(problems)
@@ -409,9 +441,15 @@ class AgentBranchTests(unittest.TestCase):  # (e): an agent branch is one the st
         self.assertEqual(hits_of(**{"open-prs": [pr(12, ref="carol/fix-typo")], "pr-commits": {}, "agent-branches": [self.TASK]}), ([], []))
 
     def test_only_the_listed_one_of_two_open_prs_is_judged(self):
-        hits, problems = hits_of(**{"open-prs": [pr(12, ref=self.TASK), pr(13, ref="carol/fix-typo")],
-                                    "pr-commits": {"12": [AGENT], "13": [FOREIGN]}, "pr-branches": {"12": 200, "13": 200},
-                                    "pr-checks": {"12": [], "13": []}, "agent-branches": [self.TASK]})
+        hits, problems = hits_of(
+            **{
+                "open-prs": [pr(12, ref=self.TASK), pr(13, ref="carol/fix-typo")],
+                "pr-commits": {"12": [AGENT], "13": [FOREIGN]},
+                "pr-branches": {"12": 200, "13": 200},
+                "pr-checks": {"12": [], "13": []},
+                "agent-branches": [self.TASK],
+            }
+        )
         self.assertEqual((hits, problems), ([], []))
 
     def test_a_fork_pr_whose_branch_name_is_listed_is_not_an_agent_branch(self):
@@ -461,9 +499,19 @@ class UsableTests(unittest.TestCase):
         self.assertEqual((usable, problems), (inputs(), []))
 
     def test_a_wrong_shape_is_dropped_with_a_problem_naming_the_file(self):
-        for name, bad in (("open-prs", {"a": 1}), ("merged-prs", [1, 2]), ("closed-issues", "x"), ("state-comments", {}),
-                          ("pr-checks", [{"a": 1}]), ("pr-commits", {"12": "x"}), ("pr-branches", {"12": "200"}),
-                          ("agent-branches", "claude/work"), ("agent-branches", {"claude/work": 1}), ("agent-branches", [1]), ("agent-branches", ["a", None])):
+        for name, bad in (
+            ("open-prs", {"a": 1}),
+            ("merged-prs", [1, 2]),
+            ("closed-issues", "x"),
+            ("state-comments", {}),
+            ("pr-checks", [{"a": 1}]),
+            ("pr-commits", {"12": "x"}),
+            ("pr-branches", {"12": "200"}),
+            ("agent-branches", "claude/work"),
+            ("agent-branches", {"claude/work": 1}),
+            ("agent-branches", [1]),
+            ("agent-branches", ["a", None]),
+        ):
             with self.subTest(name=name):
                 usable, problems = accident_check.usable(inputs(**{name: bad}))
                 self.assertNotIn(name, usable)
@@ -494,17 +542,19 @@ class NestedFieldTests(unittest.TestCase):
         return entry
 
     def test_an_entry_with_a_missing_or_odd_nested_field_is_dropped_with_a_problem_naming_it(self):
-        cases = [("open-prs", lambda: self.bad(lambda: pr(12), head=None), "head"),
-                 ("open-prs", lambda: self.bad(lambda: pr(12), head={"sha": SHA}), "head.ref"),
-                 ("open-prs", lambda: self.bad(lambda: pr(12), head={"ref": 7, "sha": SHA}), "head.ref"),
-                 ("open-prs", lambda: self.bad(lambda: pr(12), head={"ref": "claude/work"}), "head.sha"),
-                 ("open-prs", lambda: self.bad(lambda: pr(12), number=None), "number"),
-                 ("open-prs", lambda: self.bad(lambda: pr(12), labels=["big-pr"]), "labels"),
-                 ("open-prs", lambda: self.bad(lambda: pr(12), labels=None), "labels"),
-                 ("merged-prs", lambda: self.bad(lambda: merged(10, "carol"), number=None), "number"),
-                 ("merged-prs", lambda: self.bad(lambda: merged(10, "bondo"), labels=None), "labels"),
-                 ("merged-prs", lambda: self.bad(lambda: merged(10, "bondo"), head={}), "head.sha"),
-                 ("closed-issues", lambda: self.bad(lambda: issue(5, "[owner] Decide", "carol"), number=None), "number")]
+        cases = [
+            ("open-prs", lambda: self.bad(lambda: pr(12), head=None), "head"),
+            ("open-prs", lambda: self.bad(lambda: pr(12), head={"sha": SHA}), "head.ref"),
+            ("open-prs", lambda: self.bad(lambda: pr(12), head={"ref": 7, "sha": SHA}), "head.ref"),
+            ("open-prs", lambda: self.bad(lambda: pr(12), head={"ref": "claude/work"}), "head.sha"),
+            ("open-prs", lambda: self.bad(lambda: pr(12), number=None), "number"),
+            ("open-prs", lambda: self.bad(lambda: pr(12), labels=["big-pr"]), "labels"),
+            ("open-prs", lambda: self.bad(lambda: pr(12), labels=None), "labels"),
+            ("merged-prs", lambda: self.bad(lambda: merged(10, "carol"), number=None), "number"),
+            ("merged-prs", lambda: self.bad(lambda: merged(10, "bondo"), labels=None), "labels"),
+            ("merged-prs", lambda: self.bad(lambda: merged(10, "bondo"), head={}), "head.sha"),
+            ("closed-issues", lambda: self.bad(lambda: issue(5, "[owner] Decide", "carol"), number=None), "number"),
+        ]
         for name, make, field in cases:
             with self.subTest(name=name, field=field):
                 usable, problems = accident_check.usable(inputs(**{name: [make()]}))
@@ -516,8 +566,11 @@ class NestedFieldTests(unittest.TestCase):
                 accident_check.states(usable)
 
     def test_a_commit_without_its_nested_author_is_dropped_with_a_problem_not_a_crash(self):
-        for label, bad in (("author null", {"sha": "a" * 40, "commit": {"author": None}}), ("commit not a dict", {"sha": "a" * 40, "commit": "x"}),
-                           ("no commit", {"sha": "a" * 40})):
+        for label, bad in (
+            ("author null", {"sha": "a" * 40, "commit": {"author": None}}),
+            ("commit not a dict", {"sha": "a" * 40, "commit": "x"}),
+            ("no commit", {"sha": "a" * 40}),
+        ):
             with self.subTest(label):
                 usable, problems = accident_check.usable(inputs(**{"pr-commits": {"12": [AGENT, bad]}}))
                 self.assertEqual(usable["pr-commits"]["12"], [AGENT])
@@ -543,9 +596,14 @@ class StateTests(unittest.TestCase):
         return accident_check.states(inputs(**override))
 
     def test_each_open_pr_has_draft_sha_checks_and_mergeable_state(self):
-        lines, problems = self.lines(**{"open-prs": [pr(12, draft=False, state="blocked")],
-                                        "pr-checks": {"12": [{"conclusion": "success"}, {"conclusion": "success"}, {"conclusion": "failure"},
-                                                             {"conclusion": None, "status": "in_progress"}]}})
+        lines, problems = self.lines(
+            **{
+                "open-prs": [pr(12, draft=False, state="blocked")],
+                "pr-checks": {
+                    "12": [{"conclusion": "success"}, {"conclusion": "success"}, {"conclusion": "failure"}, {"conclusion": None, "status": "in_progress"}]
+                },
+            }
+        )
         self.assertEqual(problems, [])
         self.assertEqual(len(lines), 1)
         for part in ("#12", "ready", "0123456", "2 success", "1 failure", "1 pending", "blocked"):

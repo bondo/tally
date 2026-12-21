@@ -1,26 +1,54 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
+import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,12 +56,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
+// trace: M2-79 SYNC-02.6
+// trace: M2-79.2 SYNC-02.6
+// trace: M2-32 ITEM-01.1 ITEM-01.3 ITEM-01.8 ITEM-01.9 ITEM-02.1
 // trace: M2-31 ITEM-04.1 ITEM-05.1 ITEM-05.5 LIST-02.1
 
 private fun list(
     id: String,
     name: String = "Indkøb",
-) = TallyList(id, ListKind.PLAIN, name, "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
+    kind: ListKind = ListKind.PLAIN,
+) = TallyList(id, kind, name, "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
 private fun item(
     id: String,
@@ -41,6 +73,7 @@ private fun item(
 ) = ListItem(id, name, false, null, null, "sam", Instant.ofEpochSecond(1), Instant.EPOCH, "sam")
 
 /** M2-31: the open list's route opens the list it is given, leaves it when it is gone and passes the callbacks on. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class OpenListRouteTest {
@@ -50,22 +83,26 @@ class OpenListRouteTest {
     private val items = FakeItems("sam")
     private val opened = FakeLastOpenedStore()
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails()) { 9_000L }
+    private val rechecks = UpdateRechecks()
+    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), rechecks) { 9_000L }
+
+    private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
     private var backs = 0
-    private val added = mutableListOf<Unit>()
-    private val edited = mutableListOf<String>()
     private var id by mutableStateOf("l1")
 
     private fun show() =
         compose.setContent {
             TallyTheme(false) {
-                OpenListRoute(model, id, onBack = { backs++ }, onAddItem = { added += Unit }, onEditItem = {
-                    edited +=
-                        it
-                })
+                OpenListRoute(model, id, sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> })
             }
         }
+
+    private fun names() = (runBlocking { items.open("l1").first() } as OpenList.Open).items.map { it.name }
 
     @Test
     fun opensTheListItIsGivenAndStoresWhenItWasOpened() {
@@ -118,14 +155,169 @@ class OpenListRouteTest {
     }
 
     @Test
-    fun theCallbacksReachTheCaller() {
+    fun addItemOpensTheAddSheetAndTwoItemsAddedInARowAreBothInTheListWithTheSheetStillOpen() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         show()
         compose.waitForIdle()
         compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Bread")
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Eggs")
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForIdle()
+        names().toSet() shouldBe setOf("Milk", "Bread", "Eggs")
+        compose.onNodeWithText("Done").assertIsDisplayed() // the sheet is still open
+    }
+
+    @Test
+    fun theEmptyStatesAddItemOpensTheAddSheetToo() {
+        items.seed(list("l1"))
+        show()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Add item").onLast().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Done").assertIsDisplayed()
+    }
+
+    @Test
+    fun aCollectionsAddSheetAsksForTheYearsAndAPlainOneDoesNot() {
+        items.seed(list("l1", kind = ListKind.COLLECTION))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Release year").assertIsDisplayed()
+    }
+
+    @Test
+    fun doneClosesTheAddSheetAndWritesNothing() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Bread")
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Done").assertDoesNotExist()
+        names() shouldBe listOf("Milk")
+    }
+
+    @Test
+    fun aRowTapOpensTheEditSheetARenameAndSaveShowTheNewName() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
         compose.onNodeWithText("Milk").performClick()
-        added.size shouldBe 1
-        edited shouldBe listOf("1")
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextReplacement("Oat milk")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Oat milk").assertIsDisplayed()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        names() shouldBe listOf("Oat milk")
+    }
+
+    @Test
+    fun cancelClosesTheEditSheetAndWritesNothing() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextReplacement("Oat milk")
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        names() shouldBe listOf("Milk")
+    }
+
+    @Test
+    fun theHintLooksAtAnItemTheFilterHides() {
+        items.seed(list("l1"), listOf(item("1", "Milk").copy(have = true), item("2", "Bread")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Show only missing").performClick()
+        compose.onNodeWithText("Milk").assertDoesNotExist()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("milk")
+        compose.onNodeWithText("Already in this list").assertIsDisplayed()
+    }
+
+    /** R1-01: a transient Loading (the app back after 5 s in the background) is not Gone: the sheet keeps its text. */
+    @Test
+    fun theSheetKeepsItsTextThroughALoadingAndBackToLoaded() {
+        val gate = MutableStateFlow(false)
+        val flaky =
+            object : Items by items {
+                override fun open(listId: String) =
+                    gate.flatMapLatest { loading -> if (loading) flowOf(OpenList.Loading) else items.open(listId) }
+            }
+        val flakySheet = ItemSheetViewModel(flaky, { 9_000L }, SavedStateHandle())
+        val flakyModel = OpenListViewModel(flaky, opened, me, FakeHouseholdDetails()) { 9_000L }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListRoute(flakyModel, "l1", flakySheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> })
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextInput("Bre")
+        gate.value = true
+        compose.waitForIdle()
+        gate.value = false
+        compose.waitForIdle()
+        flakySheet.uiState.value.name shouldBe "Bre"
+        compose.onNodeWithText("Done").assertIsDisplayed()
+        backs shouldBe 0
+    }
+
+    /** R2-01: leaving the route for real takes its sheet along: the next open of a list does not start with it. */
+    @Test
+    fun leavingTheRouteWithASheetOpenClosesIt() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        var shown by mutableStateOf(true)
+        compose.setContent {
+            TallyTheme(false) {
+                if (shown) {
+                    OpenListRoute(model, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                        _,
+                        _,
+                        ->
+                    }, onShare = { _, _ -> })
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        shown = false
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        sheet.uiState.value.target shouldBe null
+        compose.onNodeWithText("Done").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSheetClosesWhenTheListIsGone() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add item").performClick()
+        compose.waitForIdle()
+        items.seed(list("l1").copy(deleting = true))
+        compose.waitForIdle()
+        sheet.uiState.value.target shouldBe null
     }
 
     @Test
@@ -136,7 +328,7 @@ class OpenListRouteTest {
         compose.onNodeWithContentDescription("I have it: Milk").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("1 of 1").assertIsDisplayed()
-        edited shouldBe emptyList()
+        compose.onNodeWithText("Save").assertDoesNotExist()
     }
 
     /** R1-01: a rotation (or theme or language change) keeps the filter and the open list, and stamps the time once. */
@@ -147,7 +339,15 @@ class OpenListRouteTest {
         val rotating = OpenListViewModel(items, opened, me, FakeHouseholdDetails()) { clock.removeFirst() }
         val tester = StateRestorationTester(compose)
         tester.setContent {
-            TallyTheme(false) { OpenListRoute(rotating, "l1", onBack = { backs++ }, changingConfigurations = { true }) }
+            TallyTheme(
+                false,
+            ) {
+                OpenListRoute(rotating, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> }, changingConfigurations = { true })
+            }
         }
         compose.waitForIdle()
         compose.onNodeWithText("Show only missing").performClick()
@@ -164,7 +364,17 @@ class OpenListRouteTest {
     fun leavingTheRouteForRealClosesTheListSoTheNextOpenStartsAgain() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         var shown by mutableStateOf(true)
-        compose.setContent { TallyTheme(false) { if (shown) OpenListRoute(model, "l1", onBack = { backs++ }) } }
+        compose.setContent {
+            TallyTheme(false) {
+                if (shown) {
+                    OpenListRoute(model, "l1", sheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                        _,
+                        _,
+                        ->
+                    }, onShare = { _, _ -> })
+                }
+            }
+        }
         compose.waitForIdle()
         compose.onNodeWithText("Show only missing").performClick()
         shown = false
@@ -173,5 +383,194 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("Milk").assertIsDisplayed()
         opened.times shouldBe mapOf("l1" to 9_000L)
+    }
+
+    @Test
+    fun theOfflineFlagReachesTheScreenAndTheBannerGoesWithIt() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        var banner by mutableStateOf(BannerState.Offline)
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListRoute(model, "l1", sheet, onBack = {}, onRename = {}, onDelete = {
+                    _,
+                    _,
+                    ->
+                }, onShare = { _, _ -> }, banner = banner)
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        banner = BannerState.None
+        compose.waitForIdle()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun noBannerOnTheOpenListByDefault() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+    }
+
+    // trace: M2-33 ITEM-03.1 SYNC-02.3
+    @Test
+    fun removeFromTheEditSheetShowsUndoAndUndoBringsTheItemBack() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Remove").performClick()
+        compose.waitForIdle()
+        names() shouldBe emptyList()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(60_000) // it stays until acted on
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+        names() shouldBe listOf("Milk")
+        compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
+    }
+
+    @Test
+    fun anItemRemovedByAnotherMemberIsToldInTheSnackbar() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved))
+        compose.waitForIdle()
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFullListIsToldInTheSnackbar() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
+        compose.waitForIdle()
+        compose.onNodeWithText("This list is full").assertIsDisplayed()
+    }
+
+    // M2-79 (V4): changes the live rules rejected again after their resend are told of in one message, and the update
+    // gate is read again: the app may be older than the live minimum.
+    @Test
+    fun changesDroppedAfterTheirResendAreToldInOneSnackbarAndTheUpdateGateIsReadAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk"), item("2", "Eggs")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
+        items.denials.tryEmit(ItemDenial("l1", "2", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("2 changes could not be saved").assertIsDisplayed()
+        compose.onNodeWithText("1 change could not be saved").assertDoesNotExist()
+        reading.cancel()
+        reads shouldBe 3 // the first read and one per dropped change
+    }
+
+    @Test
+    fun aChangeDroppedOnAnotherListIsNotToldHereButTheGateIsReadAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertDoesNotExist()
+        reading.cancel()
+        reads shouldBe 2
+    }
+
+    // M2-79 (V4) negative case: only a rejected change may be an old app, so no other denial reads config/app again.
+    @Test
+    fun denialsThatAreNotRejectedDoNotReadTheUpdateGateAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        compose.waitForIdle()
+        reading.cancel()
+        reads shouldBe 1 // the first read only
+    }
+
+    // SYNC-02.4/02.5 outrank SYNC-02.6: a dropped change that comes with the loss of the list does not hide the loss.
+    @Test
+    fun aDroppedChangeAfterTheListWasLostLeavesTheListGoneMessage() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.ListGone
+    }
+
+    @Test
+    fun aDroppedChangeAfterTheMessageWasDismissedCountsFromOneAgain() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        model.dismissNotice()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
+    }
+
+    @Test
+    fun anAccessLostDenialLeavesTheList() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        compose.waitForIdle()
+        backs shouldBe 1
+    }
+
+    @Test
+    fun dismissingTheUndoSnackbarClearsItWithoutRestoring() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Remove").performClick()
+        compose.waitForIdle()
+        // the Material label carries direction marks around its text
+        compose.onNode(hasContentDescription("Dismiss", substring = true), useUnmergedTree = true).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
+        names() shouldBe emptyList()
+    }
+
+    // trace: M2-33 ITEM-03.1
+    @Test
+    fun aShareMessageShowsOverAPendingUndoWithoutDroppingIt() {
+        val host = SnackbarHostState()
+        val removed = OpenListNotice.Removed(item("1", "Milk"))
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListScreenNoOps(OpenListUiState.Loading, notice = removed, snackbar = host)
+                LaunchedEffect(Unit) { host.showSnackbar("This needs a connection") }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        compose.onNodeWithText("“Milk” removed").assertIsDisplayed()
     }
 }

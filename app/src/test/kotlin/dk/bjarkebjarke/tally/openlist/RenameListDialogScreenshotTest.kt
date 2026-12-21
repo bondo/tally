@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.NameError
@@ -44,6 +45,11 @@ class RenameListDialogScreenshotTest {
     fun danishLightAt200PercentFontScale() =
         capture("RenameList_da_light_font200.png", dark = false, fontScale = FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun englishDarkAt200PercentFontScale() =
+        capture("RenameList_en_dark_font200.png", dark = true, fontScale = FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
@@ -53,7 +59,7 @@ class RenameListDialogScreenshotTest {
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             TallyTheme(dark) {
-                OpenListScreen(OpenListUiState.Loading)
+                OpenListScreenNoOps(OpenListUiState.Loading)
                 RenameListDialog(
                     RenameDraft("", NameError.Empty),
                     RenameListActions({}, {}, {}),

@@ -13,13 +13,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.TallyApp
+import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountError
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.account.IdleServer
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -45,6 +47,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 // trace: M1-32.8 AUTH-04.2 AUTH-04.4
+// trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 
 /** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion before any start gate shows. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,8 +86,10 @@ class StartResumeRoutingTest {
         authAnswer: DeletionAnswer = DeletionAnswer.Done,
         ownerWithMembers: Boolean = false,
         hold: CompletableDeferred<Unit>? = null,
+        reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
     ): StartViewModel {
-        val deleteAccount = idleDeleteAccount(connectivity, ownerWithMembers, marker, authAnswer, hold)
+        val deleteAccount =
+            idleDeleteAccount(connectivity, IdleServer(ownerWithMembers, authAnswer, hold), marker, reauthAnswer)
         val viewModel =
             StartViewModel(
                 FakeUpdateGate(),
@@ -94,7 +99,7 @@ class StartResumeRoutingTest {
                 ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
                 StartListDeletes(FakeLists("me"), scope),
             )
-        compose.setContent { TallyApp(viewModel, household = { Text(householdScreen) }) }
+        compose.setContent { TallyAppNoOps(viewModel, household = { Text(householdScreen) }) }
         return viewModel
     }
 
@@ -185,6 +190,43 @@ class StartResumeRoutingTest {
         compose.onNodeWithText(home).assertExists()
     }
 
+    /** A two-step account at the required prompt: the password was right, so the code step follows (AUTH-04.4). */
+    private fun atTheCodeStep(): StartViewModel {
+        val viewModel = start(DeletionAnswer.RecentSignInRequired, reauthAnswer = PasswordAnswer.SecondFactorRequired)
+        compose.onNode(hasSetTextAction()).performTextInput("secret")
+        compose.onNodeWithText(text(R.string.account_delete)).performClick()
+        compose.waitUntil(AWAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            (viewModel.uiState.value as? StartUiState.FinishDeletion)?.ui?.secondFactorNeeded == true
+        }
+        viewModel.secondFactorShown()
+        compose.waitUntil(AWAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            (viewModel.uiState.value as? StartUiState.FinishDeletion)?.ui?.secondFactorNeeded == false
+        }
+        return viewModel
+    }
+
+    @Test
+    fun theCodeAcceptedAtTheCodeStepFinishesTheDeletionAndGoesOnToTheGates() {
+        val viewModel = atTheCodeStep()
+        viewModel.secondFactorDone()
+        awaitReady(viewModel)
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+    }
+
+    @Test
+    fun anExpiredCodeAtTheCodeStepKeepsThePromptWithItsMessage() {
+        val viewModel = atTheCodeStep()
+        viewModel.secondFactorExpired()
+        compose.waitUntil(AWAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            (viewModel.uiState.value as? StartUiState.FinishDeletion)?.ui?.error != null
+        }
+        (viewModel.uiState.value as StartUiState.FinishDeletion).ui.error shouldBe
+            DeleteAccountError.SecondFactorExpired
+    }
+
     @Test
     fun deleteAccountAtTheGoogleConfirmFinishesTheDeletionAndGoesOnToTheGates() {
         profile = AccountProfile("Sam", "sam@example.com", hasPassword = false)
@@ -200,7 +242,7 @@ class StartResumeRoutingTest {
 
     @Test
     fun wireframe38WaitsForTheHomeAndDoesNotShowOverAnotherGate() {
-        compose.setContent { TallyApp(StartUiState.Ready(StartStep.Update, transferFirst = true)) }
+        compose.setContent { TallyAppNoOps(StartUiState.Ready(StartStep.Update, transferFirst = true)) }
         compose.onNodeWithText(text(R.string.delete_account_transfer_title)).assertDoesNotExist()
     }
 

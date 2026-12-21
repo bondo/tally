@@ -3,9 +3,12 @@ package dk.bjarkebjarke.tally.account
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dk.bjarkebjarke.tally.NoOpDeleteActions
+import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.noOpAccountActions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +51,11 @@ class DeleteAccountDialogsScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun confirmEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountConfirm_en_dark_font200.png", dark = true, CONFIRM, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun transferEnglishLight() = capture("DeleteAccountTransfer_en_light.png", dark = false, TRANSFER)
 
     @Test
@@ -66,6 +74,11 @@ class DeleteAccountDialogsScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun transferDanishLightAt200PercentFontScale() =
         capture("DeleteAccountTransfer_da_light_font200.png", dark = false, TRANSFER, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun transferEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountTransfer_en_dark_font200.png", dark = true, TRANSFER, FONT_SCALE_200)
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -90,6 +103,11 @@ class DeleteAccountDialogsScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun wrongPasswordEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountPasswordWrong_en_dark_font200.png", dark = true, WRONG_PASSWORD, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun failedEnglishLight() = capture("DeleteAccountFailed_en_light.png", dark = false, FAILED)
 
     @Test
@@ -109,6 +127,11 @@ class DeleteAccountDialogsScreenshotTest {
     fun failedDanishLightAt200PercentFontScale() =
         capture("DeleteAccountFailed_da_light_font200.png", dark = false, FAILED, FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun failedEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountFailed_en_dark_font200.png", dark = true, FAILED, FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
@@ -121,10 +144,12 @@ class DeleteAccountDialogsScreenshotTest {
             TallyTheme(dark) {
                 AccountScreen(
                     AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-                    AccountActions({}, {}, {}, {}, {}, {}),
+                    noOpAccountActions(),
                     YourNameUiState("Sam Jensen"),
                     YourNameActions({}, {}, {}, {}),
                     deleting = deleting,
+                    deleteActions = NoOpDeleteActions,
+                    exportActions = NoOpExportActions,
                 )
             }
         }

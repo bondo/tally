@@ -32,8 +32,10 @@ UPLOAD_TIMEOUT = 600  # per socket operation; one simple (uploadType=media) uplo
 EDIT_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 TOKEN = re.compile(r"[\x21-\x7e]+")  # printable ASCII without spaces: safe in a header, nothing to escape
 MESSAGE_MAX = 500
-DRAFT_HINT = (" (the app is still a draft app in Play Console: the API accepts draft releases only until the first manual release on"
-              " the internal track has rolled out, M6-O7; turn the upload on after that, M6-O8)")
+DRAFT_HINT = (
+    " (the app is still a draft app in Play Console: the API accepts draft releases only until the first manual release on"
+    " the internal track has rolled out, M6-O7; turn the upload on after that, M6-O8)"
+)
 
 
 class ApiError(Exception):
@@ -114,8 +116,9 @@ def upload_bundle(client, aab):
     quoted = urllib.parse.quote(edit_id, safe="")
     committing = False
     try:
-        bundle = client.call("upload bundle", "POST", f"{client.edits(client.upload)}/{quoted}/bundles?uploadType=media",
-                             aab, "application/octet-stream", UPLOAD_TIMEOUT)
+        bundle = client.call(
+            "upload bundle", "POST", f"{client.edits(client.upload)}/{quoted}/bundles?uploadType=media", aab, "application/octet-stream", UPLOAD_TIMEOUT
+        )
         code = bundle.get("versionCode") if isinstance(bundle, dict) else None
         if type(code) is not int or not 1 <= code <= MAX_VERSION_CODE:
             raise ApiError(f"upload bundle: no usable versionCode in the answer: {one_line(repr(code), client.token)}")
@@ -130,8 +133,14 @@ def upload_bundle(client, aab):
             problems.append(f"edit {edit_id} deleted, nothing was released")
         except ApiError as d:
             unknown = committing and (e.status is None or e.status >= 500)  # a lost answer or a front-end 5xx: it may have landed
-            problems.append(f"{d} (edit {edit_id} not deleted; " + (f"the commit may have gone through: check Play Console for version code"
-                            f" {code} on the {TRACK} track)" if unknown else "Play drops an uncommitted edit when it expires)"))
+            problems.append(
+                f"{d} (edit {edit_id} not deleted; "
+                + (
+                    f"the commit may have gone through: check Play Console for version code {code} on the {TRACK} track)"
+                    if unknown
+                    else "Play drops an uncommitted edit when it expires)"
+                )
+            )
         return None, problems
     return code, []
 
@@ -156,8 +165,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def main(argv=None, env=os.environ, open_=None, api=API, upload=UPLOAD):
-    parser = Parser(description=__doc__.splitlines()[0],
-                                     epilog=f"The access token is read from the environment variable {TOKEN_ENV} only.")
+    parser = Parser(description=__doc__.splitlines()[0], epilog=f"The access token is read from the environment variable {TOKEN_ENV} only.")
     parser.add_argument("--aab", required=True, help="the signed Android App Bundle to upload")
     args = parser.parse_args(argv)
     token = env.get(TOKEN_ENV, "")

@@ -5,11 +5,13 @@
     diffs when a step failed (a pinned actions/upload-artifact step after the gate), and none of the three
     commands' steps can be skipped (`if:`), allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
-  * the golden set under app/src/test/screenshots is exactly, for every screen found by name, light and dark x en and da
-    plus the 200 % font-scale Danish light golden (valid, small, all different), and TallyApp is always required;
+  * the golden set under app/src/test/screenshots is exactly, for every screen found by name, the pairwise set of GoldenCases.kt
+    (M2-75: light and dark x en and da, Danish light and English dark at 200 %, offline cases on the Lists and open-list screens;
+    valid, small, all different), and TallyApp is always required;
     plus the fixed LauncherIcon_{adaptive,background,foreground,monochrome} set, required whole once any one is present;
   * the Roborazzi build setup compares exactly: no colour distance, shift or changed-pixel tolerance anywhere, and every
     Roborazzi capture call passes ScreenshotOptions.exact;
+  * captureRoboImage in app/src/test is called only on a Bitmap (the fresh frame of GoldenCapture.kt), never on a node or onRoot() (#506);
   * every Compose UI test in androidTest (any rule or runner) turns the ATF accessibility checks on, runs them on the
     screen, and none turns them off (P15).
 Run: python3 -I scripts/check_screenshots.py  (exit 1 and one line per problem).
@@ -26,12 +28,21 @@ GATE_CMD = "./scripts/screenshots.sh verify"
 VERIFY_STEPS = (f"step screenshots-tests {TESTS_CMD}", f"step screenshots-wiring {CHECK_CMD}", f"step screenshots {GATE_CMD}")
 DIFF_PATH = "app/build/outputs/roborazzi"
 GOLDEN_DIR = "app/src/test/screenshots"
-GOLDEN_NAME = re.compile(r"(?P<screen>[A-Za-z][A-Za-z0-9]*)_(?:en|da)_(?:light|dark)(?:_font200)?\.png")
+GOLDEN_NAME = re.compile(r"(?P<screen>[A-Za-z][A-Za-z0-9]*)_(?:en|da)_(?:light|dark)(?:_font200)?(?:_offline)?\.png")
+# M2-75: the screens that show an offline state (the Lists and open-list screens, M2-35's banner)
+OFFLINE_SCREENS = ("ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain")
 
 
-def screen_goldens(screen):
-    """The goldens one screen needs: light and dark in en and da, plus the 200 % font-scale Danish light one (Q3 A, #15 comment 7058176190)."""
-    return tuple(f"{screen}_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")) + (f"{screen}_da_light_font200.png",)
+def screen_goldens(screen: str) -> tuple[str, ...]:
+    """The goldens one screen needs: the pairwise set (M2-75, docs/TESTING.md section 4, GoldenCases.kt).
+
+    Light and dark in en and da at 100 % online, Danish light at 200 % and English dark at 200 %. On an offline screen the
+    English dark 200 % one is taken offline and Danish light at 100 % offline is added (seven cases cover every pair of the four factors).
+    """
+    base = tuple(f"{screen}_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")) + (f"{screen}_da_light_font200.png",)
+    if screen in OFFLINE_SCREENS:
+        return base + (f"{screen}_en_dark_font200_offline.png", f"{screen}_da_light_offline.png")
+    return base + (f"{screen}_en_dark_font200.png",)
 
 
 # M1-131: the launcher icon is no screen, so its goldens are a fixed set of layers (LauncherIconRenderTest). They are
@@ -54,11 +65,11 @@ EXACT_ARGUMENT = re.compile(r"roborazziOptions\s*=\s*ScreenshotOptions\.exact\s*
 PINNED = re.compile(r"uses:\s*actions/upload-artifact@[0-9a-f]{40}(?:\s|$)")
 
 
-def _active_lines(text):
+def _active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def _job_steps(ci, job):
+def _job_steps(ci: str, job: str) -> list[str]:
     """One job of ci.yml as a list of step texts."""
     m = re.search(rf"^  {job}:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", ci, re.S | re.M)
     if m is None:
@@ -66,11 +77,11 @@ def _job_steps(ci, job):
     return [s for s in re.split(r"(?m)^      - ", m.group(1))[1:]]
 
 
-def _runs(step, command):
+def _runs(step: str, command: str) -> bool:
     return any(ln.removeprefix("- ") == f"run: {command}" for ln in _active_lines(step))
 
 
-def _folded(step, command):
+def _folded(step: str, command: str) -> bool:
     """True if the line after `run: <command>` is indented further: YAML folds it into the run value (`|| true`, extra flags)."""
     lines = step.splitlines()
     for i, ln in enumerate(lines[:-1]):
@@ -82,9 +93,9 @@ def _folded(step, command):
     return False
 
 
-def wiring_problems(root):
+def wiring_problems(root: str | Path) -> list[str]:
     root = Path(root)
-    problems = []
+    problems: list[str] = []
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     problems += [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
 
@@ -120,17 +131,17 @@ def wiring_problems(root):
     return problems
 
 
-def golden_problems(root):
+def golden_problems(root: str | Path) -> list[str]:
     folder = Path(root) / GOLDEN_DIR
-    problems = []
-    present = {p.name: p for p in folder.glob("*")} if folder.is_dir() else {}
+    problems: list[str] = []
+    present: dict[str, Path] = {p.name: p for p in folder.glob("*")} if folder.is_dir() else {}
     screens = sorted({m.group("screen") for name in present if (m := GOLDEN_NAME.fullmatch(name))} | {"TallyApp"})
     wanted = [name for screen in screens for name in screen_goldens(screen)]
     if any(name.startswith("LauncherIcon_") for name in present):
         wanted += ICON_GOLDENS
     problems += [f"missing golden {GOLDEN_DIR}/{name}" for name in wanted if name not in present]
     problems += [f"unexpected file {GOLDEN_DIR}/{name}" for name in sorted(present) if name not in wanted]
-    seen = {}
+    seen: dict[bytes, str] = {}
     for name in wanted:
         if name not in present:
             continue
@@ -146,9 +157,9 @@ def golden_problems(root):
     return problems
 
 
-def _calls(text, opener):
+def _calls(text: str, opener: re.Pattern[str]) -> list[str]:
     """The argument text of each call whose opening matches the regex `opener` (up to its balanced closing parenthesis)."""
-    calls = []
+    calls: list[str] = []
     for m in opener.finditer(text):
         depth, i = 1, m.end()
         while i < len(text) and depth:
@@ -158,9 +169,9 @@ def _calls(text, opener):
     return calls
 
 
-def build_problems(root):
+def build_problems(root: str | Path) -> list[str]:
     root = Path(root)
-    problems = []
+    problems: list[str] = []
     if "alias(libs.plugins.roborazzi)" not in (root / "app/build.gradle.kts").read_text():
         problems.append("app/build.gradle.kts does not apply the Roborazzi plugin")
     if not re.search(r"(?m)^roborazzi = \{ id = ", (root / "gradle/libs.versions.toml").read_text()):
@@ -190,9 +201,59 @@ def build_problems(root):
     return problems
 
 
-def accessibility_problems(root):
+CAPTURE_IMAGE = re.compile(r"\bcaptureRoboImage\(")
+BITMAP_RECEIVER = re.compile(r"(?i)^(?:captureFreshFrame|\w*bitmap)$")
+BITMAP_FUN = re.compile(r"fun\s+(?:<[^>]*>\s*)?Bitmap\.")
+
+
+def _receiver_is_bitmap(text: str, call: int) -> bool:
+    """Whether `captureRoboImage(` at index `call` has a Bitmap receiver, judged by name (no type information: a heuristic).
+
+    An explicit receiver counts when its last segment is captureFreshFrame() or a name ending in `bitmap` (goldenBitmap(), bitmap,
+    Bitmap.createBitmap(..)) and no segment of its chain is captureToImage() (R1-01). Without one, the nearest function above must be
+    an extension on Bitmap. Known limits (it reads text, not types): a variable named like a Bitmap is trusted, a receiver-less call in
+    a lambda inside a `fun Bitmap.x()` or in `with(node) { .. }` is judged by the function above it, a `//` inside a string literal
+    hides the rest of its line, and parentheses inside strings count when matching a receiver call.
+    """
+    before = text[:call].rstrip()
+    if before.endswith("."):
+        names: list[str] = []  # the segments of the receiver chain, last first
+        while before.endswith("."):
+            before = before[:-1].rstrip()
+            if before.endswith(")"):
+                depth, i = 0, len(before)
+                while i > 0:
+                    i -= 1
+                    depth += {")": 1, "(": -1}.get(before[i], 0)
+                    if depth == 0:
+                        break
+                before = before[:i].rstrip()
+            name = re.search(r"\w*$", before)
+            names.append(name.group() if name else "")
+            before = before[: name.start()].rstrip() if name else before
+        # captureToImage() copies the window's last frame (the stale frame of #448, #501), whatever it is turned into afterwards
+        return "captureToImage" not in names and bool(BITMAP_RECEIVER.match(names[0]))
+    fun = before.rfind("fun ")
+    return fun >= 0 and bool(BITMAP_FUN.match(before[fun:]))
+
+
+def capture_problems(root: str | Path) -> list[str]:
+    """#506: a golden captured from a node or onRoot() copies the window's stale last frame (#448, #501); only a Bitmap may be captured."""
     root = Path(root)
-    problems = []
+    problems: list[str] = []
+    for source in sorted((root / "app/src/test").rglob("*.kt")):
+        text = re.sub(r"//[^\n]*", "", source.read_text())
+        if any(not _receiver_is_bitmap(text, m.start()) for m in CAPTURE_IMAGE.finditer(text)):
+            problems.append(
+                f"{source.relative_to(root)} calls captureRoboImage on a receiver that is not a Bitmap "
+                "(use captureGolden or goldenBitmap() from GoldenCapture.kt)"
+            )
+    return problems
+
+
+def accessibility_problems(root: str | Path) -> list[str]:
+    root = Path(root)
+    problems: list[str] = []
     if "androidTestImplementation(libs.compose.ui.test.junit4.accessibility)" not in (root / "app/build.gradle.kts").read_text():
         problems.append("app/build.gradle.kts does not add compose.ui.test.junit4.accessibility to androidTestImplementation")
     for source in sorted(root.glob("**/src/androidTest/**/*.kt")):
@@ -207,8 +268,8 @@ def accessibility_problems(root):
     return problems
 
 
-def main(root=ROOT):
-    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + accessibility_problems(root)
+def main(root: str | Path = ROOT) -> int:
+    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + accessibility_problems(root)
     for p in problems:
         print(f"check_screenshots: {p}")
     return 1 if problems else 0

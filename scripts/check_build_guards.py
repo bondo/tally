@@ -17,7 +17,8 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    set is checked. M2-42, M2-50.2: a network security config of :app's `src/benchmark/` or `src/debug/` (the benchmark and debug build
    types, never shipped: bundleRelease builds release only) may permit cleartext only on top-level `<domain-config>`s that name
    10.0.2.2 alone, without subdomains and with no nested `<domain-config>` (it would inherit the permission); their manifests are
-   checked like any other, so `usesCleartextTraffic` stays off.
+   checked like any other, so `usesCleartextTraffic` stays off. M2-64: the same exception covers the network security config in
+   `processdeath/src/main/res/` alone (the test module whose own process seeds the Auth emulator; it is a com.android.test APK, never shipped).
 
 3. Catalog-only coordinates (M1-59, follow-up 3). Libraries and plugins come from gradle/libs.versions.toml as `libs.<name>`. A Gradle file
    fails on: a string literal that starts with a literal `group:artifact` anywhere inside a `dependencies { }` block (so any
@@ -47,13 +48,15 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    `.&project`) and a quoted `project`/`findProject` call. A backticked name counts as the plain one. Kotlin reaches a name at run time
    only through Gradle's property lookup, the Groovy builder and reflection, so those fail as a class (DYNAMIC_API): `withGroovyBuilder`,
    `properties`, the KClass members API, `javaClass`, method lookups (`getMethod`, `methods` and the like), field lookups (`getField(s)`,
-   `getDeclaredField(s)`, a `.fields` or `.declaredFields` member), bean lookups (`Introspector`, `BeanInfo`, `PropertyDescriptor`,
-   `propertyDescriptors`, `readMethod`, `writeMethod`, `Expression`), and the packages `java.beans`, `java.lang.reflect`,
-   `java.lang.invoke` and `kotlin.reflect` by name, and `property`/`findProperty`/`hasProperty` with anything but a plain string literal
-   that is not a denied name. So do the APIs that hand out a Project without naming it: `.project`/`getProject()` on a task or any other
-   receiver and `::getProject`, `findByPath`, `getByPath`, `dependencyProject`, `taskGraph`, and the APIs that hand out another project's
-   tasks: `buildDependencies`, `taskDependencies` and `getDependencies` (PROJECT_GETTERS), and `GroovyObject`, `InvokerHelper`,
-   `asDynamicObject` and `MethodHandles`. Kotlin text is lexed as Kotlin: block comments nest and a backticked name is one token. Groovy
+   `getDeclaredField(s)`, a `.fields` member, a bare `declaredFields`, a bare `fields`, also a local variable; issue 400), bean lookups
+   (`Introspector`, `BeanInfo`, `PropertyDescriptor`, `propertyDescriptors`, `readMethod`, `writeMethod`, `Expression`), and the packages
+   `java.beans`, `java.lang.reflect`, `java.lang.invoke`, `kotlin.reflect`, `org.gradle.internal` and the Groovy runtime (`groovy.lang`,
+   `org.codehaus.groovy`) by name, any identifier ending in `DynamicObject` or starting `invokeMethod` (issue 400), and
+   `property`/`findProperty`/`hasProperty` with anything but a plain string literal that is not a denied name. So do the APIs that hand out
+   a Project without naming it: `.project`/`getProject()` on a task or any other receiver and `::getProject`, `findByPath`, `getByPath`,
+   `dependencyProject`, `taskGraph`, and the APIs that hand out another project's tasks: `buildDependencies`, `taskDependencies` and
+   `getDependencies` (PROJECT_GETTERS), and `GroovyObject`, `InvokerHelper`, `asDynamicObject` and `MethodHandles`.
+   Kotlin text is lexed as Kotlin: block comments nest and a backticked name is one token. Groovy
    resolves every name at run time, so a .gradle file is read by allowlist: it uses only the identifiers in GROOVY_IDENTIFIERS (what the
    licensee policy needs, keywords and the plugins and dependencies DSL), and none of the forms that name something without an identifier:
    a string literal used as a name (after `.`, `.&` or `.@`, called, in command syntax such as `project ':app', { }` or `project':b'`), a
@@ -67,7 +70,8 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    project(':b')` list.
    Every module in settings.gradle.kts
    `include(...)` applies exactly one module convention plugin (MODULE_CONVENTION) and does not set again what they own (see OWNED). build-logic/ sets no
-   targetSdk (check 1 reads Gradle files only). No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
+   targetSdk (check 1 reads Gradle files only).
+   No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
    `tallyChecks` by task path (aggregation_problems; M1-68 part B2: each module runs its own checks, the root reads none).
 
@@ -77,6 +81,13 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    `true`. No other gradle.properties key names the mode (`systemProp.`..., another spelling), and no shell script, gradlew, git hook or
    .github yaml file names it outside a `#` comment line, and no scripts/*.py or *.nix passes it as a Gradle argument (`-D`, `-P`,
    `--project-prop`), so nothing turns it off on the command line. No settings.gradle.kts: skipped.
+
+6. Kover filters (issue 386). The `filters { }` of the `kover { }` block in the root build.gradle.kts, which the aggregate "overall line
+   coverage" rule applies, and in app/build.gradle.kts, which KoverExclusionsTest judges, hold the same code (comments and layout aside): a
+   root filter that is too broad (say `annotatedBy("javax.inject.Singleton")`) leaves out hand-written classes while every gate stays green.
+   A missing filters block fails; no `kover { }` block in either file skips it. Any other way to reach the filters (a dotted
+   `reports.filters`, `kover.reports.filters`, `filtersAppend`, a `configure<...>` block) fails, except the one read in the statement
+   (its lines, by indentation) of app/build.gradle.kts's `val koverFilterSets`.
 
 Run: python3 -I scripts/check_build_guards.py [repo root]   (exit 1 and one `build-guards: ...` line per problem; one line when fine)
 """
@@ -317,7 +328,8 @@ def is_android_test(p):
     return "/src/androidTest/" in "/" + p
 
 
-EMULATOR_SETS = ("app/src/benchmark/res/", "app/src/debug/res/")  # :app's build types that are never shipped and reach the Firebase emulator suite
+# :app's build types that are never shipped and reach the Firebase emulator suite, and (M2-64) the :processdeath test module's own process
+EMULATOR_SETS = ("app/src/benchmark/res/", "app/src/debug/res/", "processdeath/src/main/res/")
 EMULATOR_HOST = "10.0.2.2"  # the host loopback as an Android emulator sees it, where those builds find the Firebase emulator suite
 
 
@@ -628,8 +640,8 @@ OWNED = re.compile(
     r"|useJUnitPlatform|failOnNoDiscoveredTests)\b|(-Xjdk-release)"
     r"|(?<![\w$])testImplementation\s*\(\s*project\s*\(\s*(?:path\s*=\s*)?\":core:testing\""
 )
-# The four module conventions; tally.dependency.floors is not one (it carries none of the module settings; R1-03).
-MODULE_CONVENTION = r"tally\.(?:jvm\.(?:library|testsupport)|android\.(?:library|application))"
+# The five module conventions; tally.dependency.floors is not one (it carries none of the module settings; R1-03).
+MODULE_CONVENTION = r"tally\.(?:jvm\.(?:library|testsupport)|android\.(?:library|application|test))"
 CONVENTION = re.compile(rf"\balias\s*\(\s*libs\.plugins\.{MODULE_CONVENTION}\s*\)|\bid\s*\(\s*\"{MODULE_CONVENTION}\"\s*\)")
 INCLUDE_CALL = re.compile(r"\binclude\s*\(([^)]*)\)")
 
@@ -700,17 +712,24 @@ DENIED_NAMES = {"parent", "getParent", "rootProject", "getRootProject", "allproj
                 "childProjects", "getChildProjects"}
 # Kotlin reaches a name at run time only through Gradle's property lookup, the Groovy builder and reflection (R3 self-review).
 DYNAMIC_API = re.compile(
-    r"(?<![\w$])(?:withGroovyBuilder|invokeMethod|metaClass|getMetaClass|getMetaMethod|javaClass|getMethod|getMethods|getDeclaredMethod"
+    r"(?<![\w$])(?:withGroovyBuilder|invokeMethod[\w$]*|metaClass|getMetaClass|getMetaMethod|javaClass|getMethod|getMethods|getDeclaredMethod"
     r"|getDeclaredMethods|methods|declaredMethods|members|declaredMembers|memberFunctions|memberProperties|declaredMemberFunctions"
     r"|declaredMemberProperties|memberExtensionFunctions|memberExtensionProperties|staticProperties|staticFunctions|functions"
     r"|declaredFunctions|callBy|forName|getAt|evaluate|GroovyShell|Eval|GroovyObject|InvokerHelper|asDynamicObject|getAsDynamicObject"
-    r"|DynamicObject|DynamicObjectAware|MethodHandles|findVirtual|findGetter"
+    r"|[\w$]*DynamicObject|DynamicObjectAware|MethodHandles|findVirtual|findGetter"
     # PR 384 R4-02: bean and field lookups, and the reflective packages by name (an import or a qualified name).
     r"|Introspector|BeanInfo|getBeanInfo|PropertyDescriptor|propertyDescriptors|getPropertyDescriptors|readMethod|getReadMethod"
     r"|writeMethod|getWriteMethod|Expression|getField|getFields|getDeclaredField|getDeclaredFields)(?![\w$])"
-    r"|\.\s*`?(?:fields|declaredFields)`?(?![\w$])"  # a member, not a local `val fields`
-    r"|(?<![\w$])(?:java\s*\.\s*beans|java\s*\.\s*lang\s*\.\s*(?:reflect|invoke)|kotlin\s*\.\s*reflect)(?![\w$])"
+    r"|\.\s*`?fields`?(?![\w$])"  # a member; a bare `fields` is LOCAL_FIELDS
+    # Issue 400 (PR 384 R5-01 to R5-03): a bare declaredFields (an implicit receiver, `it.run { declaredFields }`), the reflective packages
+    # of Gradle's dynamic objects and of Groovy's run-time dispatch (a Kotlin build file has no use for any of them).
+    r"|(?<![\w$])`?declaredFields`?(?![\w$])"
+    r"|(?<![\w$])(?:java\s*\.\s*beans|java\s*\.\s*lang\s*\.\s*(?:reflect|invoke)|kotlin\s*\.\s*reflect"
+    r"|org\s*\.\s*gradle\s*\.\s*internal|org\s*\.\s*codehaus\s*\.\s*groovy|groovy\s*\.\s*lang)(?![\w$])"
 )
+# A bare `fields` (no receiver) may be a field lookup on an implicit receiver, `it.run { fields }`, so it fails wherever it stands, also as
+# a local variable (R1-01 of PR 998: a local `fields` must not switch the deny off for the file); name such a local otherwise.
+BARE_FIELDS = re.compile(r"(?<![\w$.`])`?fields`?(?![\w$`])")
 # A property lookup by name passes only with a plain string literal that is not a denied name: inputs.property("taskCount", x).
 PROPERTY_CALL = re.compile(r"(?<![\w$])(?:property|findProperty|hasProperty|getProperty|setProperty)\s*\(\s*")
 CLASS_ARGUMENT = re.compile(r"[\w.]+\s*::\s*class(?:\s*\.\s*java)?\s*[,)]")  # objects.property(String::class.java)
@@ -788,6 +807,7 @@ def dynamic_lookups(text, lits):
     """Offsets of a run-time name lookup (DYNAMIC_API, or PROPERTY_CALL without a plain, allowed literal); lits maps a literal's
     quote offset to (end, contents)."""
     found = [m.start() for p in (DYNAMIC_API, PROJECT_GETTERS, PROPERTIES_USE) for m in p.finditer(text)]
+    found += [m.start() for m in BARE_FIELDS.finditer(text)]
     for m in PROPERTY_CALL.finditer(text):
         if CLASS_ARGUMENT.match(text, m.end()):
             continue
@@ -924,7 +944,7 @@ def convention_problems(root):
     return problems
 
 
-ROOT_MODULES = re.compile(r"(?m)^val tallyModules = listOf\(([^)]*)\)")
+ROOT_MODULES = re.compile(r"(?m)^val tallyModules =\s*listOf\(([^)]*)\)")
 ROOT_WIRING = re.compile(r'(?m)^tasks\.named\("detekt"\)\s*\{\s*dependsOn\(tallyModules\.map\s*\{\s*"\$it:tallyChecks"\s*\}\)\s*\}')
 
 
@@ -957,6 +977,82 @@ def detekt_type_resolution_problems(root):
     named = set(re.findall(r'"([^"]+)"', strip(read(root, MODULE_CHECKS), kotlin=True)))
     return [f'{MODULE_CHECKS}: tallyChecks does not depend on "{name}" (rules that need type resolution would not run)'
             for name in TYPE_RESOLVED_DETEKT if name not in named]
+
+
+# -- 6. Kover filters of the root and :app (issue 386) ------------------------------------------------------------------------------------
+
+KOVER_BLOCK = re.compile(r"(?<![\w$.])kover\s*\{")
+FILTERS_BLOCK = re.compile(r"(?<![\w$.])filters\s*\{")
+KOVER_FILES = ("build.gradle.kts", "app/build.gradle.kts")
+
+
+def kover_filter_bodies(raw):
+    """The `filters { }` bodies of the `kover { }` blocks of a build file, comments dropped and whitespace removed, so only the code
+    is compared (a commented-out filter is not one). Brace matching reads the text with strings blanked."""
+    code, blank = strip(raw, kotlin=True), strip(raw, blank_strings=True, kotlin=True)
+    bodies = []
+    for kover in KOVER_BLOCK.finditer(blank):
+        end = closer(blank, kover.end() - 1)
+        for m in FILTERS_BLOCK.finditer(blank, kover.end(), end):
+            bodies.append(re.sub(r"\s+", "", code[m.end() : closer(blank, m.end() - 1) - 1]))
+    return bodies
+
+
+FILTERS_TOKEN = re.compile(r"(?<![\w$])`?filters(?:Append)?`?(?![\w$])")  # filtersAppend adds to the same filters (R3-01 of PR 998)
+KOVER_FILTER_SETS = re.compile(r"(?<![\w$])val\s+koverFilterSets\s*=")  # where app/build.gradle.kts reads the filters for KoverExclusionsTest
+
+
+def statement_span_end(blank, start):
+    """The offset where the statement that starts at start ends: its lines, and each following line that is indented deeper (R2-01 of
+    PR 998: not the next block with braces; the code is formatted by spotless, so indentation says; R4-01: a closing bracket in the
+    statement's own column ends it too)."""
+    lines = blank[start:].split("\n")
+    first = blank.rfind("\n", 0, start) + 1
+    indent = start - first
+    end = len(lines[0])
+    for line in lines[1:]:
+        stripped = line.lstrip()
+        if stripped and len(line) - len(stripped) <= indent:
+            break
+        end += 1 + len(line)
+    return start + end
+
+
+def kover_strays(raw, allow_read):
+    """Offsets of a `filters` token that does not open a `filters { }` inside a `kover { }` block (R1-02 of PR 998): a dotted
+    `reports.filters`, `kover.reports.filters`, a `configure<...> { }` block and the like reach the filters another way, which the
+    comparison does not see. With allow_read, the statement `val koverFilterSets = ...` may read them (a read, not a filter)."""
+    blank = strip(raw, blank_strings=True, kotlin=True)
+    opened = set()
+    for kover in KOVER_BLOCK.finditer(blank):
+        opened |= {m.start() for m in FILTERS_BLOCK.finditer(blank, kover.end(), closer(blank, kover.end() - 1))}
+    reads = [(m.start(), statement_span_end(blank, m.start())) for m in KOVER_FILTER_SETS.finditer(blank)] if allow_read else []
+    return [t.start() for t in FILTERS_TOKEN.finditer(blank) if t.start() not in opened and not any(a <= t.start() < b for a, b in reads)]
+
+
+def kover_problems(root):
+    """The aggregate "overall line coverage" rule applies the root build.gradle.kts filters, and KoverExclusionsTest judges :app's: the
+    two files must hold the same filters (a root filter that is too broad leaves out hand-written classes and every gate stays green),
+    and neither reaches them another way. Skipped when neither file has a `kover { }` block."""
+    bodies, has_kover, problems = [], False, []
+    for rel in KOVER_FILES:
+        raw = read(root, rel) if os.path.isfile(os.path.join(root, *rel.split("/"))) else ""
+        has_kover = has_kover or KOVER_BLOCK.search(strip(raw, blank_strings=True, kotlin=True)) is not None
+        bodies.append(kover_filter_bodies(raw))
+        for line in sorted({line_of(raw, offset) for offset in kover_strays(raw, allow_read=rel == KOVER_FILES[1])}):
+            problems.append(
+                f"{rel}:{line}: the Kover filters are reached another way than a `filters {{ }}` block inside `kover {{ }}`; "
+                "check 6 compares only those blocks, so declare the filters there"
+            )
+    if not has_kover:
+        return []
+    if bodies[0] != bodies[1] or not bodies[0]:
+        problems.insert(
+            0,
+            f"kover filters of {KOVER_FILES[0]} and {KOVER_FILES[1]} differ or are missing: the root's decide the aggregate coverage rule, "
+            "KoverExclusionsTest judges :app's, so both must list the same filters",
+        )
+    return problems
 
 
 # -- 5. isolated projects (M1-98) --------------------------------------------------------------------------------------------------
@@ -1050,7 +1146,7 @@ def isolated_projects_problems(root):
 def main(argv):
     root = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     problems = catalog_problems(root) + target_sdk_problems(root) + manifest_problems(root) + convention_problems(root) + aggregation_problems(root)
-    problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root)
+    problems += isolated_projects_problems(root) + detekt_type_resolution_problems(root) + kover_problems(root)
     if problems:
         for p in problems:
             print(f"build-guards: {p}")

@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -16,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.onlyMissing
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.list.sortItems
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +46,7 @@ sealed interface OpenListUiState {
 
     /**
      * [rows] are in the ITEM-05 order, only the unchecked ones while [onlyMissing]; [progress] counts all items.
+     * [items]: all of them, in listener order, for the add and edit sheets' duplicate hint (M2-32).
      * [empty]: the list has no items at all (the filter hiding every item is not empty).
      */
     data class Loaded(
@@ -51,7 +57,39 @@ sealed interface OpenListUiState {
         val rows: List<ListItem>,
         val onlyMissing: Boolean,
         val empty: Boolean,
+        val items: List<ListItem> = rows,
+        /** The signed-in user created the list: only they may stop sharing it (OQ-2). */
+        val mine: Boolean = false,
+        /** The user's household name; null while in none (OQ-20), blank until it is read. */
+        val household: String? = null,
+        /** The list has a newer schemaVersion than this app knows: no edit control, an update prompt (M2-80.3). */
+        val readOnly: Boolean = false,
     ) : OpenListUiState
+}
+
+/** A message over the open list (M2-33): the Undo of a remove, or a SYNC-02 message. */
+sealed interface OpenListNotice {
+    /** [item] was removed from this phone: shown with Undo. */
+    data class Removed(
+        val item: ListItem,
+    ) : OpenListNotice
+
+    /** Another member removed the item an edit, tick or delete of this phone was for (SYNC-02.3). */
+    data object ItemRemoved : OpenListNotice
+
+    /** An add or Undo found the list full (L8). */
+    data object ListFull : OpenListNotice
+
+    /** The list was deleted, unshared or is no longer readable: the screen leaves it (SYNC-02.4, SYNC-02.5). */
+    data object ListGone : OpenListNotice
+
+    /**
+     * Changes of this phone the server's rules rejected again after their resend were dropped (M2-79, V4): [count] of
+     * them while the message showed, one message for all.
+     */
+    data class ChangesDropped(
+        val count: Int,
+    ) : OpenListNotice
 }
 
 /**
@@ -65,6 +103,7 @@ class OpenListViewModel(
     private val lastOpened: LastOpenedStore,
     private val me: CurrentMembership,
     private val details: HouseholdDetails,
+    private val rechecks: UpdateRechecks = UpdateRechecks(),
     private val now: () -> Long,
 ) : ViewModel() {
     @Inject
@@ -73,7 +112,8 @@ class OpenListViewModel(
         lastOpened: LastOpenedStore,
         me: CurrentMembership,
         details: HouseholdDetails,
-    ) : this(items, lastOpened, me, details, System::currentTimeMillis)
+        rechecks: UpdateRechecks,
+    ) : this(items, lastOpened, me, details, rechecks, System::currentTimeMillis)
 
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
@@ -82,15 +122,94 @@ class OpenListViewModel(
     val uiState: StateFlow<OpenListUiState> =
         listState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
 
+    // A SYNC-02 message is shown over a pending Undo and the Undo comes back after it (OQ-39, R1-02).
+    private val undoable = MutableStateFlow<ListItem?>(null)
+    private val info = MutableStateFlow<OpenListNotice?>(null)
+    private val lost = MutableStateFlow<Int?>(null)
+
+    /** The message to show, null for none (M2-33). */
+    val notice: StateFlow<OpenListNotice?> =
+        combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        viewModelScope.launch {
+            items.denials.collect { denial ->
+                // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
+                if (denial.kind == DeniedWrite.Rejected) rechecks.ask()
+                if (denial.listId != request.value?.id) return@collect
+                when (denial.kind) {
+                    DeniedWrite.ItemRemoved -> {
+                        info.value = OpenListNotice.ItemRemoved
+                    }
+
+                    DeniedWrite.ListFull -> {
+                        info.value = OpenListNotice.ListFull
+                    }
+
+                    DeniedWrite.AccessLost -> {
+                        // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
+                        lost.value = request.value?.n
+                        info.value = OpenListNotice.ListGone
+                    }
+
+                    DeniedWrite.Rejected -> {
+                        // Dropped after its resend (SYNC-02.6): one message, counting those that come while it shows;
+                        // a pending ListGone stays, the list is already left (SYNC-02.4, SYNC-02.5)
+                        if (info.value == OpenListNotice.ListGone) return@collect
+                        val shown = (info.value as? OpenListNotice.ChangesDropped)?.count ?: 0
+                        info.value = OpenListNotice.ChangesDropped(shown + 1)
+                    }
+
+                    else -> {
+                        return@collect // benign, stale and the rest show nothing (SYNC-02)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Removes [itemId] at once, no confirmation (ITEM-03.1, OQ-10): the notice then offers [undo] until it is left. */
+    fun remove(itemId: String) {
+        val id = request.value?.id ?: return
+        viewModelScope.launch {
+            val deleted = items.delete(id, itemId)
+            if (deleted is ItemDelete.Deleted && request.value?.id == id) {
+                undoable.value = deleted.item
+            }
+        }
+    }
+
+    /** Puts the removed item back as it was (ITEM-03.1) and clears the notice. */
+    fun undo() {
+        val id = request.value?.id ?: return
+        val removed = undoable.value ?: return
+        undoable.value = null
+        viewModelScope.launch {
+            // ListFull and Failed: the list tells of a full list itself, through the denials or not at all (L8)
+            if (items.undo(id, removed) == ItemUndo.ListFull) info.value = OpenListNotice.ListFull
+        }
+    }
+
+    /** Clears the message shown: a message over an Undo brings the Undo back. */
+    fun dismissNotice() {
+        if (info.value != null) info.value = null else undoable.value = null
+    }
+
     /** Shows [id]'s list with the filter off; every call reads it afresh, also after it ended as Gone. */
     fun open(id: String) {
         missingOnly.value = false
+        undoable.value = null
+        info.value = null
         request.value = Request(id, ++requests)
     }
 
     /** The screen has left the list: nothing is shown until the next [open]. */
     fun close() {
         request.value = null
+        // The Undo goes with the list; the message of a list that is gone outlives its screen (SYNC-02.4)
+        undoable.value = null
+        if (info.value != OpenListNotice.ListGone) info.value = null
     }
 
     /** Whether [id] is the list being shown: a recreated screen keeps it instead of opening it again. */
@@ -120,7 +239,16 @@ class OpenListViewModel(
             ) {
                 flowOf(OpenListUiState.Loading)
             } else {
-                shown(request.id).onStart { emit(OpenListUiState.Loading) }
+                shown(request.id)
+                    .combine(lost) { state, lostRequest ->
+                        if (lostRequest ==
+                            request.n
+                        ) {
+                            OpenListUiState.Gone
+                        } else {
+                            state
+                        }
+                    }.onStart { emit(OpenListUiState.Loading) }
             }
         }
 
@@ -129,6 +257,7 @@ class OpenListViewModel(
         var stamped = false
         val open =
             items.open(id).onEach {
+                if (it == OpenList.AccessLost) info.value = OpenListNotice.ListGone
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
                     viewModelScope.launch { lastOpened.save(id, now()) }
@@ -138,6 +267,14 @@ class OpenListViewModel(
             if (user == null) {
                 flowOf(OpenListUiState.Loading)
             } else {
+                val hid = user.householdId
+                val householdName =
+                    hid?.let {
+                        details
+                            .household(it)
+                            .map { h -> (h as? HouseholdState.Live)?.name.orEmpty() }
+                            .onStart { emit("") } // rows at once (offline, no cached household doc); the name fills in
+                    } ?: flowOf(null)
                 val names =
                     user.householdId?.let { hid ->
                         details
@@ -145,7 +282,9 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
-                combine(open, names, missingOnly) { read, byUid, only -> state(read, user.uid, byUid, only) }
+                combine(open, names, missingOnly, householdName) { read, byUid, only, home ->
+                    state(read, user.uid, byUid, only).withHousehold(read, user.uid, home)
+                }
             }
         }
     }
@@ -175,10 +314,23 @@ class OpenListViewModel(
                     rows = if (only) onlyMissing(sorted) else sorted,
                     onlyMissing = only,
                     empty = read.items.isEmpty(),
+                    items = read.items,
+                    readOnly = !read.list.editable,
                 )
             }
         }
 }
+
+private fun OpenListUiState.withHousehold(
+    read: OpenList,
+    myUid: String,
+    household: String?,
+): OpenListUiState =
+    if (this is OpenListUiState.Loaded && read is OpenList.Open) {
+        copy(mine = read.list.createdBy == myUid, household = household)
+    } else {
+        this
+    }
 
 private const val STOP_TIMEOUT_MS = 5_000L
 

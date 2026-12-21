@@ -17,25 +17,36 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -46,7 +57,11 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.account.SnackbarMessage
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
+import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 
@@ -55,29 +70,35 @@ const val HOME_TAG = "home"
 
 /**
  * The Lists screen (LIST-01; wireframes 02 and 03, M2-29): the lists in [state] (nothing drawn while it loads), the
- * empty state of wireframe 02 when there are none, and "Create list" ([onCreateList]) either way; a tap on a row is
- * [onOpenList] with its id. The top bar is the M1 home's (Q1 A): the household icon (M1-19.3) opens the household
- * screen through [onHousehold]; the avatar (M1-123) shows [avatarInitial] and opens Account through [onAccount];
- * without an Account to open there is no avatar button.
+ * empty state of wireframe 02 when there are none, and "Create list" ([actions]) either way; a tap on a row is
+ * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
+ * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
+ * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
+ * button. While [state] has a banner, the bar shows above the lists (SYNC-01).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    actions: ListsActions,
+    onOpenList: (String) -> Unit,
+    onHousehold: () -> Unit,
     modifier: Modifier = Modifier,
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onCreateList: () -> Unit = {},
-    onOpenList: (String) -> Unit = {},
-    onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
+    onListNotice: (() -> Unit)? = null,
 ) {
     val accountDescription = stringResource(R.string.account_open)
+    val snackbar = remember { SnackbarHostState() }
+    SnackbarMessage(snackbar, onListNotice != null, R.string.open_list_gone) { onListNotice?.invoke() }
     Scaffold(
         modifier.testTag(HOME_TAG),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },
                 actions = {
+                    SortMenu((state as? ListsUiState.Loaded)?.sort ?: ListSort.LAST_OPENED, actions.onSort)
                     IconButton(onHousehold) {
                         Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home_household))
                     }
@@ -100,27 +121,63 @@ fun HomeScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onCreateList) {
+            ExtendedFloatingActionButton(actions.onCreate) {
                 Icon(painterResource(R.drawable.ic_add), null)
                 Spacer(Modifier.width(Spacing.s))
                 Text(stringResource(R.string.lists_create))
             }
         },
     ) { padding ->
-        when (state) {
-            ListsUiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(padding))
-            }
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            (state as? ListsUiState.Loaded)?.banner?.takeIf { it != BannerState.None }?.let { OfflineBanner(it) }
+            Box(Modifier.weight(1f)) {
+                when (state) {
+                    ListsUiState.Loading -> {
+                        Box(Modifier.fillMaxSize())
+                    }
 
-            is ListsUiState.Loaded -> {
-                if (state.rows.isEmpty()) {
-                    EmptyLists(
-                        Modifier.padding(padding),
-                    )
-                } else {
-                    Rows(state.rows, onOpenList, padding)
+                    is ListsUiState.Loaded -> {
+                        if (state.rows.isEmpty()) {
+                            EmptyLists()
+                        } else {
+                            Rows(state.rows, onOpenList, PaddingValues())
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+/** The sort icon and its menu (LIST-01.6): Last opened and Name, the current one marked and selected. */
+@Composable
+private fun SortMenu(
+    current: ListSort,
+    onSort: (ListSort) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    IconButton({ open = true }) {
+        Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.lists_sort))
+    }
+    DropdownMenu(open, { open = false }) {
+        ListSort.entries.forEach { sort ->
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(
+                            if (sort == ListSort.NAME) R.string.lists_sort_name else R.string.lists_sort_last_opened,
+                        ),
+                    )
+                },
+                onClick = {
+                    open = false
+                    onSort(sort)
+                },
+                modifier = Modifier.semantics { selected = sort == current },
+                trailingIcon = {
+                    if (sort == current) Icon(painterResource(R.drawable.ic_check), null)
+                },
+            )
         }
     }
 }
@@ -177,32 +234,46 @@ private fun ListRowCard(
                         style = style,
                     )
                     Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val shared = row.sharing as? Sharing.Shared
-                        val by = shared?.by
-                        Icon(
-                            painterResource(if (shared == null) R.drawable.ic_lock else R.drawable.ic_group),
-                            null,
-                            Modifier.size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
-                            tint = color,
-                        )
-                        Text(
-                            when {
-                                shared == null -> stringResource(R.string.lists_private)
-                                by == null -> stringResource(R.string.lists_shared)
-                                else -> stringResource(R.string.lists_shared_by, by)
-                            },
-                            color = color,
-                            style = style,
-                        )
+                    SharingLabel(row.sharing, color, style)
+                    if (row.readOnly) {
+                        Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
+                        Text(stringResource(R.string.lists_read_only), color = color, style = style)
                     }
                 }
             }
             Icon(painterResource(R.drawable.ic_chevron_right), null)
         }
+    }
+}
+
+/** The lock or group icon with Private, Shared or Shared by (LIST-01, wireframe 03). */
+@Composable
+private fun SharingLabel(
+    sharing: Sharing,
+    color: Color,
+    style: TextStyle,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val shared = sharing as? Sharing.Shared
+        val by = shared?.by
+        Icon(
+            painterResource(if (shared == null) R.drawable.ic_lock else R.drawable.ic_group),
+            null,
+            Modifier.size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
+            tint = color,
+        )
+        Text(
+            when {
+                shared == null -> stringResource(R.string.lists_private)
+                by == null -> stringResource(R.string.lists_shared)
+                else -> stringResource(R.string.lists_shared_by, by)
+            },
+            color = color,
+            style = style,
+        )
     }
 }
 
@@ -245,7 +316,7 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen() }
+    TallyTheme { HomeScreen(actions = ListsActions({}, {}), onOpenList = {}, onHousehold = {}) }
 }
 
 @Preview(locale = "da")
@@ -259,5 +330,12 @@ private fun HomeScreenListsPreview() {
             ListRow("b", "Indk\u00F8b", Progress(2, 11), Sharing.Shared(null)),
             ListRow("c", "Board games", Progress(0, 0), Sharing.Private),
         )
-    TallyTheme { HomeScreen(state = ListsUiState.Loaded(rows)) }
+    TallyTheme {
+        HomeScreen(
+            state = ListsUiState.Loaded(rows),
+            actions = ListsActions({}, {}),
+            onOpenList = {},
+            onHousehold = {},
+        )
+    }
 }

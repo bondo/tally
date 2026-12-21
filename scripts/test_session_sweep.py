@@ -64,21 +64,29 @@ class PromptTests(unittest.TestCase):
             with self.subTest(part=part):
                 self.assertIn(part, text)
 
-    def test_archive_mode_runs_round_rows_for_one_round_only(self):
-        archive = section(read(SWEEP), "## Mode: archive", "## ")
-        self.assertRegex(archive, r"round_rows\.py --pr N --batch B --round K")
-        self.assertRegex(archive, r"(?i)`--round`.*(given|orchestrator)")
-        self.assertRegex(archive, r"(?i)without `--round`.*no round rows|no `--round`.*no round rows")
-        self.assertRegex(archive, r"(?i)gives, per session id:.*`--round`")  # R2-01: the list of what the orchestrator gives names it
-        self.assertRegex(archive, r"(?i)`--round K` for the round's primary reviewer.*recheck-reviewer.*(only|never).*second reviewer")
-        self.assertRegex(archive, r"(?i)once every findings comment of round K is posted")
+    def test_archive_mode_asks_for_one_round_only_for_the_primary_reviewer(self):
+        archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
+        self.assertRegex(archive, r"(?i)`round`.{0,200}primary reviewer.{0,60}recheck-reviewer.{0,80}(only|never).{0,40}second reviewer")
+        self.assertRegex(archive, r"(?i)once every findings comment of that round is posted")
 
     def test_archive_mode_posts_the_rows_before_it_archives(self):
         archive = section(read(SWEEP), "## Mode: archive", "## ")
         self.assertLess(archive.index("session-row"), archive.index("one comment"))
         self.assertLess(archive.index("one comment"), archive.index("archive_session"))
-        self.assertRegex(archive, r"(?i)archive only the ids you were given")
+        self.assertRegex(archive, r"(?i)archive only the ids")
         self.assertRegex(archive, r"(?i)no row, no archive")
+
+    def test_262_archive_mode_is_two_script_runs_around_the_mcp_calls(self):
+        archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
+        plan, post, arch = (archive.index(x) for x in ("session_sweep.py plan", "session_sweep.py post", "`archive_session`"))
+        self.assertLess(plan, archive.index("get_session"))
+        self.assertLess(archive.index("get_session"), post)
+        self.assertLess(post, arch)
+        self.assertRegex(archive, r"(?i)never type, edit or retype a row, flag or number")
+        self.assertNotRegex(archive, r"session-row <file>|--pr N --batch B|check-archive")  # the script builds flags and comment
+        self.assertEqual(archive.count("gh api"), 1)  # the one read of the state body; every row, flag and the comment are the script's
+        self.assertRegex(archive, r"(?i)one `archive <id>` line per session")
+        self.assertRegex(archive, r"(?i)exactly the ids it printed")
 
     def test_the_prompt_does_not_widen_what_the_sweep_may_do(self):
         text = read(SWEEP)
@@ -125,11 +133,27 @@ class ReviewRound1Tests(unittest.TestCase):
 
     def test_r1_04_the_model_note_of_session_row_reaches_the_orchestrator(self):
         archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
-        self.assertRegex(archive, r"(?i)copy any stderr line of `session-row` into that id's report line as `model note: \.\.\.`")
+        self.assertRegex(archive, r"`id \| model note: \.\.\.` lines.{0,700}§6\.3 incident row")
         doc = read("docs/ORCHESTRATION.md")
         for start, end in (("### 6.1 ", "### 6.2"), ("### 7.4 ", "### 7.5")):
             with self.subTest(section=start):
                 self.assertRegex(" ".join(section(doc, start, end).split()), r"model note.{0,200}incident row")
+
+    def test_2622_plan_state_replaces_the_interim_json_spec(self):
+        for path, start, end in (("agents/prompts/session-sweep.md", "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"),
+                                 ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
+            with self.subTest(path=path, start=start):
+                text = " ".join(section(read(path), start, end).split())
+                self.assertNotRegex(text, r"(?i)interim input|one JSON spec")
+                self.assertRegex(text, r"`expects` to text that starts with `archive`")
+                self.assertRegex(text, r"plan --state")
+        tasks = read("docs/tasks.toml")
+
+        def row(tid):
+            return tasks.partition(f'id = "{tid}"')[2].partition("[[task]]")[0]
+        self.assertRegex(row("M1-262"), r'status = "done"\n[\s\S]*depends_on = \["M1-261", "M1-262\.1", "M1-262\.2"\]')
+        self.assertRegex(row("M1-262.1"), r'depends_on = \["M1-264"\]')
+        self.assertRegex(row("M1-262.2"), r'status = "done"\n[\s\S]*depends_on = \["M1-261"\][\s\S]*7861872451[\s\S]*plan --state BODY')
 
     def test_r1_05_no_text_still_has_the_orchestrator_read_workers_itself(self):
         self.assertIn(SWEEP, read("agents/prompts/orchestrator.md"))
@@ -139,7 +163,8 @@ class ReviewRound1Tests(unittest.TestCase):
 
     def test_r1_06_the_saved_reply_has_an_absolute_path_and_is_copied_unchanged(self):
         text = read(SWEEP)
-        self.assertIn("/tmp/sweep-<id>.json", text)
+        self.assertIn("<dir>/<id>.json", section(text, "## Mode: archive", "## "))
+        self.assertNotIn("/tmp/sweep-<id>.json", text)  # M1-262: the archive saves go to the fresh mktemp directory too
         self.assertNotIn("$TMPDIR", text)
         self.assertIn("never edit or round a number", text)
 
@@ -148,6 +173,21 @@ class ReviewRound1Tests(unittest.TestCase):
         self.assertIn("<other-session nonce=", text)
         self.assertRegex(text, r"still saved unchanged.{0,80}because `session_sweep.py` and `agent_metrics.py session-row` unwrap")
         self.assertIn("never strip", text)
+
+    def test_261_the_list_note_is_saved_and_the_post_refuses_a_missing_block_before_it_posts(self):
+        text = " ".join(read(SWEEP).split())
+        self.assertIn("`More rows exist...`", text)
+        post = text.partition("session_sweep.py post")[2].partition("archive_session")[0]
+        self.assertRegex(post, r"checks? that no block is missing")
+        self.assertRegex(post, r"exits 1, post nothing, archive nothing")
+
+    def test_268_the_post_step_flags_a_re_archive_without_editing_old_comments(self):
+        text = " ".join(read(SWEEP).split())
+        post = text.partition("session_sweep.py post")[2].partition("archive_session")[0]
+        self.assertIn("re-archive: <id> supersedes <comment id>", post)
+        self.assertIn("re-archive: <id> identical to <comment id>", post)
+        self.assertRegex(post, r"lower cost or token count.{0,80}exits 1|exits 1.{0,200}lower cost or token count")
+        self.assertIn("never edit an old comment", post)
 
     def test_r1_07_the_bucket_prefix_to_strip_is_the_real_one(self):
         self.assertIn("`SESSION_STATUS_BUCKET_`", read(SWEEP))

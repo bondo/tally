@@ -75,6 +75,9 @@ sealed interface ItemAdd {
     /** The list holds [CountedWrites.MAX_ITEMS] items (M2.md L8). */
     data object ListFull : ItemAdd
 
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    data object ReadOnly : ItemAdd
+
     /** Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). */
     data object Failed : ItemAdd
 }
@@ -94,6 +97,9 @@ sealed interface ItemSave {
     /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
     data object Removed : ItemSave
 
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    data object ReadOnly : ItemSave
+
     /**
      * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
      * sign-out terminated.
@@ -109,6 +115,9 @@ enum class ItemTick {
     /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
     Removed,
 
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    ReadOnly,
+
     /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
     Failed,
 }
@@ -123,6 +132,9 @@ sealed interface ItemDelete {
     /** The phone's copy of the list does not hold the item (deleted meanwhile, also by another phone). */
     data object Removed : ItemDelete
 
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    data object ReadOnly : ItemDelete
+
     /** Nobody is signed in, the list is not in the phone's copy, or the instance a sign-out terminated. */
     data object Failed : ItemDelete
 }
@@ -135,6 +147,9 @@ enum class ItemUndo {
     /** The list holds [CountedWrites.MAX_ITEMS] items (M2.md L8). */
     ListFull,
 
+    /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
+    ReadOnly,
+
     /**
      * Nobody is signed in, the list is not in the phone's copy, the deleted item has no id, or the instance a sign-out
      * terminated.
@@ -144,7 +159,8 @@ enum class ItemUndo {
 
 /**
  * A denied item write the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it): [kind] is [DeniedWrite.ItemRemoved],
- * [DeniedWrite.ListFull] or [DeniedWrite.AccessLost], the kinds [CountedWrites.after] shows, of [itemId] on [listId].
+ * [DeniedWrite.ListFull], [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79), the
+ * kinds [CountedWrites.after] shows, of [itemId] on [listId].
  */
 data class ItemDenial(
     val listId: String,
@@ -194,10 +210,14 @@ interface Items {
      */
     fun open(listId: String): Flow<OpenList>
 
-    /** Adds [fields], not had, as a counted create (M2.md L2) under a new auto-id; queued at once, also offline. */
+    /**
+     * Adds [fields], had when [have] (the add sheet's box, ITEM-01.10), as a counted create (M2.md L2) under a new
+     * auto-id; queued at once, also offline.
+     */
     suspend fun add(
         listId: String,
         fields: ItemFields,
+        have: Boolean = false,
     ): ItemAdd
 
     /**

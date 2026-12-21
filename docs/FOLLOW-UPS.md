@@ -28,7 +28,7 @@ Open means status `open` (not `fixed`, `withdrawn`, `disputed` with the reviewer
 
 | Finding | Deferral |
 |---|---|
-| `nit` | Allowed once no `blocker` or `major` finding is open on the PR. Usually just left as a nit (optional); defer only if the owner wants it tracked. |
+| `nit` | Allowed once no `blocker` or `major` finding is open on the PR. Usually just accepted as a nit with no issue (ORCHESTRATION §7.2.3 item 1); the decider defers it only when it judges it worth tracking. |
 | `minor` | Allowed once no `blocker` or `major` finding is open on the PR, and the conditions below hold. |
 | `major` | Allowed when the conditions below hold, with no owner OK (owner decision 7325527346); the issue carries the `owner-ok` label. |
 | `blocker` | Never. |
@@ -46,7 +46,7 @@ Deferral never changes severity. A deferred finding keeps its ID and severity.
 review, whatever its body looks like (older issues have no `Source:` line). Only issues that a repo-wide (programme) review filed, such as the
 `Repo review (...)` issues under #65, do not count. At M1 planning the planner sorts every
 `target:M1` issue into: before the first M1 code, during M1, move to M2 or later, or close. `tasks.py followups` counts every follow-up issue today, so
-subtract the repo-wide review issues by hand until a label tells them apart (proposed in PR #262).
+subtract the repo-wide review issues by hand (no label tells them apart).
 
 ## 3. Target milestone
 
@@ -73,11 +73,11 @@ Round flow with deferral:
 3. If every finding above `nit` was deferred and no commit followed the reviewed range, the PR is accepted
    **without another review round**: nothing unreviewed exists. The orchestrator sets the round's verdict to
    `ready_deferred` (round row, PR table) and posts `accepted: all findings above nit deferred (#a, #b)`; that is the
-   signal to mark the PR READY (the orchestrator merges it; an owner-only PR waits for the owner's approval, `ORCHESTRATION.md` §7.5). An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
+   signal to mark the PR READY (the orchestrator merges it; an owner-only PR waits for the approver's `batch approval:` record, `ORCHESTRATION.md` §7.5). Post the `accepted:` comment on the PR (copy it to the state issue when wanted): `round_rows.py` reads the PR's comments only, so an `accepted:` posted only on the state issue shows no `ready_deferred`. An implementer deciding without an orchestrator posts the same `accepted:` comment on the PR, with the
    round row (verdict `ready_deferred`) as a `metrics:round` block inside it; it writes nothing to the state issue, and the
    next orchestrator copies the row into the log. If this happens in round 4, `ready_deferred` takes precedence over `cap_reached`. If any fix was committed, `reviewed_through`
    rules apply (`ORCHESTRATION.md` §7.2) and the next round runs as usual. Deferrals are re-checked when the
-   owner approves an owner-only PR (PR review table, `Deferred` column; in a manual loop, from the decision and `accepted:` PR comments, since nobody refreshes the table) and by the next round if one happens.
+   approver approves an owner-only PR (PR review table, `Deferred` column; in a manual loop, from the decision and `accepted:` PR comments, since nobody refreshes the table) and by the next round if one happens.
 4. The **4-round cap** and the **"only nits remain"** test count only unresolved, non-deferred findings.
    Deferred findings are listed in the report to the owner but do not hold a round open.
 5. A deferral that violates section 2, or lacks the issue or decision record, is a finding itself
@@ -121,7 +121,8 @@ When in doubt: `fix-now`.
 1. **Findings comment** stays the reviewer's source (never edited by others). The decider's decision goes in a
    `decision` log comment on the state issue (`defer R9-03 → #52, owner-ok label: no`); an implementer deciding
    without an active orchestrator posts it as a PR comment instead (the only case where a non-orchestrator
-   writes this record).
+   writes this record). A decision comment that lists deferrals of one PR opens with `decision: deferrals of #N` and the `defer R9-03 -> #52` lines below it;
+   `approve_facts.py` counts those lines for PR N only (finding ids repeat across PRs, #917).
 2. **PR review table** (a view: refreshed at batch close, and no later than when the PR is declared ready): one row per round, columns
    `Round | Blocker | Major | Minor | Nit | Deferred | Verdict`, plus a **Deferred** list under it:
    `R9-03 minor → #52 (target M1)`.

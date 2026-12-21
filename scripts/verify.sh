@@ -2,50 +2,72 @@
 # One entrypoint, same steps as CI. Quiet: one line per step, details only on failure.
 # Usage: scripts/verify.sh [--fast]   (--fast skips unit tests and coverage)
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 1
 # M1-162: <git dir>/tally-verify-<pid>.running names this run while it lives, so the Stop hook (scripts/hooks/stop_verify_guard.py)
 # keeps its session from ending the turn. A SIGKILL leaves a marker with a dead pid.
-# Issue 486: HUP, INT and TERM are trapped. Untrapped, a SIGINT that lands while a foreground child exits normally (the marker's
-# mv, or a step that handles it) counts as handled, and the run goes on with its marker. A trap runs only once the foreground
-# command exits (so an in-flight rename finishes first), which is why each step runs in the background under `wait`: a trapped
-# signal ends the wait at once, also one the step never got (sent to this pid alone, or just before the step was forked). The
-# trap removes the marker, sends the signal to every process below this run (one `ps` snapshot: a step's whole tree, and no
-# process outside the run, such as a pipeline peer in its process group), then re-raises it, so the caller sees the run die from it.
-# A step that already got the signal from the group gets it once more.
-if verify_git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null); then
+# Issues 486 and 489: HUP, INT and TERM are trapped first, before the `cd`, the git directory and the clock read, so no startup window
+# is untrapped (an untrapped signal that lands as a foreground child exits normally counts as handled, and the run goes on). Nothing
+# after the traps is a command substitution (R2-01), and every external command runs through `verify_run` or as a step: in the
+# background under `wait`, which a trapped signal ends at once, also one the command never got. In the foreground, bash 5.2 acts on a
+# SIGINT that landed during the child only when it reaps it, so one landing after the child's cleanup is lost (jobs.c). The trap waits
+# for the marker's in-flight rename and removes the marker, sends the signal to every process below this run (one `ps` snapshot: a
+# step's whole tree, no process outside the run, such as a pipeline peer in its process group), then re-raises it, so the caller sees
+# the run die from it. A step that already got the signal from the group gets it once more.
+VERIFY_MARKER=
+LOG_DIR=
+verify_mv_pid=
+verify_on_signal() {
+  local table pid ppid below=" $$ " grew=1 kids=()
+  [ -z "$verify_mv_pid" ] || wait "$verify_mv_pid" 2>/dev/null  # an in-flight rename finishes first, so the rm below is last
+  [ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"
+  [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$" "$LOG_DIR/clock.$$"
+  trap - EXIT HUP INT TERM
+  table=$(ps -A -o pid= -o ppid=)
+  while [ "$grew" = 1 ]; do
+    grew=0
+    while read -r pid ppid; do
+      case "$below" in *" $pid "*) ;; *" $ppid "*) below="$below$pid "; kids+=("$pid"); grew=1 ;; esac
+    done <<<"$table"
+  done
+  [ "${#kids[@]}" = 0 ] || kill -s "$1" "${kids[@]}" 2>/dev/null
+  kill -s "$1" "$$"
+}
+trap '[ -z "$VERIFY_MARKER" ] || rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"; [ -z "$LOG_DIR" ] || rm -f "$LOG_DIR/git-dir.$$" "$LOG_DIR/clock.$$"' EXIT
+trap 'verify_on_signal HUP' HUP
+trap 'verify_on_signal INT' INT
+trap 'verify_on_signal TERM' TERM
+
+# An external command in the background under `wait` (see above); the subshell restores SIGINT and SIGQUIT, which an async command
+# ignores. Its stdin is /dev/null (no job control): redirect at the call (`verify_run cmd >file`), do not pipe into it.
+verify_run() {
+  ( trap - INT QUIT; exec "$@" ) &
+  wait $!
+}
+
+if [[ $0 == */* ]]; then cd -P "${0%/*}/.." || exit 1; else cd -P .. || exit 1; fi
+LOG_DIR="${TMPDIR:-/tmp}/tally-verify"
+verify_run mkdir -p "$LOG_DIR"
+if verify_run git rev-parse --absolute-git-dir >"$LOG_DIR/git-dir.$$" 2>/dev/null && read -r verify_git_dir <"$LOG_DIR/git-dir.$$"; then
+  verify_run rm -f "$LOG_DIR/git-dir.$$"
+  # The clock is read like the git directory, and with `date +%s`, not printf's `%(%s)T` (bash 4.2; macOS has 3.2): R1-06. 0 if it fails.
+  verify_started=0
+  verify_run date +%s >"$LOG_DIR/clock.$$" 2>/dev/null && read -r verify_started <"$LOG_DIR/clock.$$"
+  verify_run rm -f "$LOG_DIR/clock.$$"
   VERIFY_MARKER="$verify_git_dir/tally-verify-$$.running"
-  # R2-01: no command substitution runs once the signal traps are set: bash 5.2 can fail a trap that lands while it expands one,
-  # and the signal is lost (scripts/hooks/test_stop_verify_guard.py checks the rest of this file).
-  verify_root=$(pwd -P)
-  verify_started=$(date +%s)
-  verify_on_signal() {
-    local table pid ppid below=" $$ " grew=1 kids=()
-    rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"
-    trap - EXIT HUP INT TERM
-    table=$(ps -A -o pid= -o ppid=)
-    while [ "$grew" = 1 ]; do
-      grew=0
-      while read -r pid ppid; do
-        case "$below" in *" $pid "*) ;; *" $ppid "*) below="$below$pid "; kids+=("$pid"); grew=1 ;; esac
-      done <<<"$table"
-    done
-    [ "${#kids[@]}" = 0 ] || kill -s "$1" "${kids[@]}" 2>/dev/null
-    kill -s "$1" "$$"
-  }
-  trap 'rm -f "$VERIFY_MARKER" "$VERIFY_MARKER.tmp"' EXIT
-  trap 'verify_on_signal HUP' HUP
-  trap 'verify_on_signal INT' INT
-  trap 'verify_on_signal TERM' TERM
-  printf 'pid=%s\nsession=%s\nroot=%s\nstarted=%s\n' "$$" "${CLAUDE_CODE_SESSION_ID:-}" "$verify_root" "$verify_started" >"$VERIFY_MARKER.tmp" &&
-    mv -f "$VERIFY_MARKER.tmp" "$VERIFY_MARKER"
+  printf 'pid=%s\nsession=%s\nroot=%s\nstarted=%s\n' "$$" "${CLAUDE_CODE_SESSION_ID:-}" "$PWD" "$verify_started" >"$VERIFY_MARKER.tmp" &&
+    {
+      ( trap - INT QUIT; exec mv -f "$VERIFY_MARKER.tmp" "$VERIFY_MARKER" ) &
+      verify_mv_pid=$!
+      wait "$verify_mv_pid"
+      verify_mv_pid=
+    }
+else
+  verify_run rm -f "$LOG_DIR/git-dir.$$"
 fi
 
 FAST=0
 SKIPPED=0
 [ "${1:-}" = "--fast" ] && FAST=1
 fail=0
-LOG_DIR="${TMPDIR:-/tmp}/tally-verify"
-mkdir -p "$LOG_DIR"
 slow_skip=" "
 
 # step-runner:begin
@@ -57,7 +79,7 @@ step_launch() {
   case "$slow_skip" in *" $name "*) return 0 ;; esac  # M1-173: a scoped-out slow step; the slow-scope block below says so once
   local log="$LOG_DIR/${name// /_}.log"
   local start=$SECONDS
-  rm -f "$log.time"
+  : >"$log.time"  # no status yet (an empty file reads as a FAIL, as a missing one does)
   # In the background so a trapped signal need not wait for it (see issue 486 above); an async command would ignore SIGINT and
   # SIGQUIT, so the subshell restores them, and Ctrl-C reaches the step as it would in the foreground. Its stdin is /dev/null.
   ( trap - INT QUIT; "$@"; st=$?; echo "$st $((SECONDS - start))" >"$log.time"; exit "$st" ) >"$log" 2>&1 &
@@ -74,11 +96,13 @@ step_join() {
   # that got the same pid (R1-01). `wait` only reaps; a missing or unreadable status file (a step killed before it wrote one) is a FAIL.
   wait "${!pid}" 2>/dev/null
   read -r st secs <"$log.time" 2>/dev/null
+  secs=${secs:-0}
   [ "$st" = 0 ] || verdict=FAIL
   printf '%-5s %-22s %3ss\n' "$verdict" "$name" "$secs"
   if [ "$verdict" = FAIL ]; then
-    grep -v '^Picked up' "$log" > "$log.f"
-    { grep -E '^guard|FAILED|Error|error:|warning:|Violation|\* What went wrong|^e: |^> ' "$log.f" || tail -25 "$log.f"; } | head -25
+    verify_run grep -v '^Picked up' "$log" >"$log.f"
+    verify_run grep -E '^guard|FAILED|Error|error:|warning:|Violation|\* What went wrong|^e: |^> ' "$log.f" >"$log.g" || verify_run tail -25 "$log.f" >"$log.g"
+    verify_run head -25 "$log.g"
     echo "      full log: $log"
     fail=1
   fi
@@ -94,7 +118,7 @@ gradle() { ./gradlew -q --console=plain "$@"; }
 # merge base with origin/main touches one of their inputs (scripts/ci_scope.py local-steps prints `skip <steps>` or `run`); anything but a
 # clean `skip` runs all three. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
 slow_scope=
-python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope <"$LOG_DIR/ci-steps.out"
+verify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope <"$LOG_DIR/ci-steps.out"
 slow_names=
 case "$slow_scope" in
   "skip "*)
@@ -136,7 +160,7 @@ step verify-steps-tests python3 -I scripts/test_verify_steps.py
 # merge base with origin/main; anything but a clean `skip` from scripts/ci_scope.py runs them. CI on main always runs them.
 gate_exclude=()
 gate_scope=
-python3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && IFS= read -r -d '' gate_scope <"$LOG_DIR/ci-scope.out"
+verify_run python3 -I scripts/ci_scope.py local-scope >"$LOG_DIR/ci-scope.out" 2>/dev/null && IFS= read -r -d '' gate_scope <"$LOG_DIR/ci-scope.out"
 if [ "${gate_scope%$'\n'}" = skip ]; then
   echo "skip  warnings-gate-tests, jdk-release-gate-tests, java-api-level-gate-tests, google-services-release-gate-tests, test-settings-gate-tests, spotless-gate-tests, release-build-gate-tests, testLicenseeGate (no gate input changed since the merge base with origin/main; scripts/ci_scope.py)"
   SKIPPED=1
@@ -155,6 +179,7 @@ step pit-config-tests python3 -I scripts/test_check_pit_config.py
 step pit-config python3 -I scripts/check_pit_config.py
 step tasks-tests python3 -I scripts/test_tasks.py
 step state-body-tests python3 -I scripts/test_state_body.py
+step usage-gate-tests python3 -I scripts/test_usage_gate.py
 step issue-forms-tests python3 -I scripts/test_issue_forms.py
 step issue-forms python3 -I scripts/issue_forms.py
 step collab-inbox-tests python3 -I scripts/test_collab_inbox.py
@@ -162,12 +187,20 @@ step orch-wake-tests python3 -I scripts/test_orch_wake.py
 step accident-check-tests python3 -I scripts/test_accident_check.py
 step spawn-msg-tests python3 -I scripts/test_spawn_msg.py
 step round-rows-tests python3 -I scripts/test_round_rows.py
+step handover-check-tests python3 -I scripts/test_handover_check.py
 step findings-tests python3 -I scripts/test_findings.py
 step defer-tests python3 -I scripts/test_defer.py
+step gh-pages-tests python3 -I scripts/test_gh_pages.py
+step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
+step pr-size-tests python3 -I scripts/test_pr_size.py
+step pr-next-tests python3 -I scripts/test_pr_next.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py
+step session-sweep-post-tests python3 -I scripts/test_session_sweep_post.py
+step session-sweep-plan-tests python3 -I scripts/test_session_sweep_plan.py
+step orch-delegation-tests python3 -I scripts/test_orch_delegation.py
 step orchestrator-skill-tests python3 -I scripts/test_orchestrator_skill.py
 step orchestrator-skill python3 -I scripts/orchestrator_skill.py
 step repo-slug-tests python3 -I scripts/test_repo_slug.py
@@ -196,6 +229,8 @@ step docs-check-tests python3 -I scripts/test_docs_check.py
 step docs-check python3 -I scripts/docs_check.py
 step trace-tests python3 -I scripts/test_trace_check.py
 step trace python3 -I scripts/trace_check.py check
+step coverage-model-tests python3 -I scripts/test_coverage_model.py
+step coverage-model python3 -I scripts/coverage_model.py
 step design-tokens-tests python3 -I scripts/test_design_tokens.py
 step design-tokens python3 -I scripts/design_tokens.py
 step wireframes-safety-tests python3 -I scripts/test_wireframes_safety.py
@@ -210,6 +245,12 @@ step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
+step startup-measure-sets-tests python3 -I scripts/test_startup_measure_sets.py
+step startup-measure-prtt-tests python3 -I scripts/test_startup_measure_prtt.py
+step startup-measure-phone-tests python3 -I scripts/test_startup_measure_phone.py
+step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py
+step startup-workflow python3 -I scripts/check_startup_workflow.py
+step release-launch-tests python3 -I scripts/test_release_launch.py
 step release-smoke-tests python3 -I scripts/test_check_release_smoke.py
 step release-smoke python3 -I scripts/check_release_smoke.py
 step gitignore-secrets-tests python3 -I scripts/test_gitignore_secrets.py
@@ -224,8 +265,11 @@ step nix-shell python3 -I scripts/check_nix_shell.py
 step build-guards-tests python3 -I scripts/test_check_build_guards.py
 step build-guards python3 -I scripts/check_build_guards.py
 step python-lint-tests python3 -I scripts/test_lint_python.py
+step ruff-format-chunk6-tests python3 -I scripts/test_ruff_format_chunk6.py
 step python-lint ./scripts/lint_python.sh
 step workflow-lint-tests python3 -I scripts/test_lint_workflows.py
+# the online pin check, scripts/check_action_pins.py (needs the network), runs in CI only
+step action-pins-tests python3 -I scripts/test_check_action_pins.py
 step workflow-lint ./scripts/lint_workflows.sh
 step spotless gradle spotlessCheck
 step detekt gradle detekt :core:domain:detektMain :core:domain:detektTest :core:testing:detektMain :core:testing:detektTest ${gate_exclude[@]+"${gate_exclude[@]}"}
@@ -237,14 +281,21 @@ if [ "$FAST" = 0 ]; then
   step coverage-xml gradle koverXmlReport
   step coverage-impact python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base origin/main
   # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (the one exception to "details only on failure").
-  grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null && { sed -n '1,12p' "$LOG_DIR/coverage-impact.log" | sed 's/^/      /'; awk 'NR > 12 { exit 1 }' "$LOG_DIR/coverage-impact.log" || echo "      ... more in $LOG_DIR/coverage-impact.log"; }
+  if verify_run grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null; then
+    cov_n=0
+    while IFS= read -r cov_line; do
+      cov_n=$((cov_n + 1))
+      [ "$cov_n" -le 12 ] || { echo "      ... more in $LOG_DIR/coverage-impact.log"; break; }
+      echo "      $cov_line"
+    done <"$LOG_DIR/coverage-impact.log"
+  fi
   step pit-task-tests python3 -I scripts/test_pit_task.py
   step mutation gradle :core:domain:pitest
   step screenshots ./scripts/screenshots.sh verify
 else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
-step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
+step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
 # M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
 step_join prompt-rules-tests

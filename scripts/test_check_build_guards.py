@@ -770,6 +770,45 @@ class Manifest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(len(self.emulator_set_problems(self.EMULATOR_DOMAIN, name)), 1)
 
+    PROCESS_DEATH_NSC = "processdeath/src/main/res/xml/processdeath_network_security_config.xml"
+
+    def test_the_process_death_module_may_allow_cleartext_to_the_emulator_host_only(self):
+        """M2-64: the :processdeath test module's own process seeds the Auth emulator over plain HTTP at 10.0.2.2. Its network security
+        config in src/main gets the same exception as :app's emulator source sets, and nothing wider."""
+        self.assertEqual(self.emulator_set_problems(self.EMULATOR_DOMAIN, self.PROCESS_DEATH_NSC), [])
+        for bad in (
+            '<base-config cleartextTrafficPermitted="true"/>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain>10.0.2.2</domain><domain>example.com</domain></domain-config>',
+            '<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="true">10.0.2.2</domain></domain-config>',
+        ):
+            with self.subTest(bad=bad):
+                found = self.emulator_set_problems(bad, self.PROCESS_DEATH_NSC)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("cleartextTrafficPermitted", found[0])
+
+    def test_the_process_death_exception_covers_that_modules_main_resources_alone(self):
+        for name in (
+            "processdeath/src/release/res/xml/nsc.xml",
+            "processdeath/src/debug/res/xml/nsc.xml",
+            "processdeath/src/androidTestX/res/xml/nsc.xml",
+            "processdeath2/src/main/res/xml/nsc.xml",
+            "other/processdeath/src/main/res/xml/nsc.xml",
+            "app/src/main/res/xml/nsc.xml",
+            "core/data/src/main/res/xml/nsc.xml",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(len(self.emulator_set_problems(self.EMULATOR_DOMAIN, name)), 1)
+
+    def test_the_process_death_manifest_may_not_turn_cleartext_on_itself(self):
+        files = {
+            "app/src/main/AndroidManifest.xml": manifest('android:allowBackup="false"'),
+            "processdeath/src/main/AndroidManifest.xml": manifest('android:allowBackup="false" android:usesCleartextTraffic="true"'),
+        }
+        found = cbg.manifest_problems(tree(files))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("usesCleartextTraffic", found[0])
+
     def test_a_debug_network_security_config_in_any_xml_resource_folder_is_judged_the_same(self):
         self.assertEqual(self.debug_problems(self.EMULATOR_DOMAIN, "app/src/debug/res/xml-v24/x.xml"), [])
         self.assertEqual(len(self.debug_problems('<base-config cleartextTrafficPermitted="true"/>', "app/src/debug/res/xml-v24/x.xml")), 1)
@@ -1097,6 +1136,55 @@ class Conventions(unittest.TestCase):
                 self.assertEqual(len(found), 1, found)
                 self.assertRegex(found[0], r"^build\.gradle\.kts:\d+: reaches other projects")
 
+    def test_gradle_reflection_helpers_groovy_dispatch_and_implicit_receiver_fields_are_flagged(self):
+        # Issue 400 (PR 384 R5-01 to R5-03, each ran in Gradle 8.14.3): three more ways to read a project by a computed name.
+        for code in (
+            # R5-01: Gradle's dynamic-object lookup and reflection helpers, by package and by identifier.
+            "import org.gradle.internal.metaobject.BeanDynamicObject",
+            "import org.gradle.internal.reflect.JavaPropertyReflectionUtil",
+            'val p = org.gradle.internal.reflect.JavaPropertyReflectionUtil.readableProperty(project.javaClass, "x")',
+            "val d = BeanDynamicObject(project)",
+            "val d = ExtensibleDynamicObject(project)",
+            "val d = project.asDynamicObject",
+            # R5-02: Groovy run-time dispatch from Kotlin, by package and by the invokeMethod family.
+            "import groovy.lang.Closure",
+            "import org.codehaus.groovy.runtime.ScriptBytecodeAdapter",
+            'val r = ScriptBytecodeAdapter.invokeMethod0(Foo::class.java, project, "getParent")',
+            'val r = ScriptBytecodeAdapter.invokeMethodN(Foo::class.java, project, "getParent", arrayOf())',
+            'val r = this.invokeMethod0(project, "getParent")',
+            # R5-03: a field lookup with an implicit receiver.
+            "val f = Project::class.java.run { declaredFields }",
+            "val f = project.javaClass.let { it.run { declaredFields } }",
+            "val f = Project::class.java.run { fields }",
+            "val f = with(Project::class.java) { fields.size }",
+            "val f = Project::class.java.run { `fields` }",
+            "val declaredFields = 1",  # fails closed: the name is denied wherever it stands
+            "val fields = 1\nval f = Project::class.java.fields",  # a local fields does not allow the member
+            "val fields = 1\nval f = Project::class.java.run { this.fields }",
+            "val fields = 1\nval f = Project::class.java.run { declaredFields }",
+            # R1-01 of PR 998: a local `fields` must not switch the bare-fields deny off for the whole file.
+            "val fields = 1\nval f = Project::class.java.run { fields }",
+            "var fields = 1\nval f = with(Project::class.java) { fields.size }",
+            'val fields = "a|b".split(\'|\')\nval first = fields[0]',
+            "val `fields` = 1\nval n = `fields`",
+        ):
+            with self.subTest(code=code):
+                found = self.problems({"build.gradle.kts": code + "\n"})
+                self.assertGreaterEqual(len(found), 1, code)
+                for line in found:
+                    self.assertRegex(line, r"^build\.gradle\.kts:\d+: reaches other projects")
+
+    def test_lookalike_names_comments_and_strings_pass(self):
+        for code in (
+            "val myfields = 1\nval fieldsOf = 2\nval declaredFieldsCount = 3\nval x = myfields + fieldsOf\n",
+            "val s = \"fields declaredFields groovy.lang org.gradle.internal invokeMethod0\"\n",
+            "// fields declaredFields org.gradle.internal groovy.lang\nval ok = 1\n",
+            "val internal = 1\nval lang = 2\nval groovyLang = 3\nval dynamicObjectCount = 4\n",
+            "val metaobject = org.gradle.api.Project::class.java.simpleName\n",
+        ):
+            with self.subTest(code=code):
+                self.assertEqual(self.problems({"build.gradle.kts": code}), [])
+
     def test_groovy_command_syntax_and_dynamic_method_names_are_flagged(self):
         # PR 384 R2-01, R2-02: Groovy calls project(...) without parentheses, and by a method name in any kind of string.
         for code in (
@@ -1240,7 +1328,7 @@ class Conventions(unittest.TestCase):
             "dependencies { testImplementation(libs.kotest.property) }\n"
             "val op = objects.property(String::class.java)\nval props = java.util.Properties()\nval home = System.getProperty(\"user.home\")\n"
             "/* a /* nested */ comment */ val own = project.name\nval `my name` = 1\n"
-            "val fields = \"a|b\".split('|')\nval (name, other) = fields\nval first = fields[0]\n"
+            "val parts = \"a|b\".split('|')\nval (name, other) = parts\nval first = parts[0]\n"
             "val d2 = dependencies.project(mapOf(\"path\" to \":x\"))\n"
         )
         groovy = "plugins {\n    id 'com.example'\n}\n"  # a project dependency fails in Groovy (see the Groovy deny cases)
@@ -1275,6 +1363,15 @@ class Conventions(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertEqual([f"core/domain/build.gradle.kts: applies {n} tally convention plugins; apply exactly one (build-logic/)"],
                                  self.problems({"core/domain/build.gradle.kts": text}))
+
+    def test_the_android_test_convention_counts_as_a_module_convention(self):
+        """M2-64: :processdeath applies tally.android.test (a com.android.test module), as one convention plugin."""
+        for text in ('plugins {\n    alias(libs.plugins.tally.android.test)\n}\n', 'plugins {\n    id("tally.android.test")\n}\n'):
+            with self.subTest(text=text):
+                self.assertEqual([], self.problems({"core/domain/build.gradle.kts": text}))
+        two = DOMAIN.replace("}", '    id("tally.android.test")\n}')
+        self.assertEqual(["core/domain/build.gradle.kts: applies 2 tally convention plugins; apply exactly one (build-logic/)"],
+                         self.problems({"core/domain/build.gradle.kts": two}))
 
     def test_the_dependency_floors_plugin_is_not_a_module_convention(self):
         # R1-03 (PR 320): a module with only tally.dependency.floors gets none of the module conventions.
@@ -1329,9 +1426,15 @@ class Conventions(unittest.TestCase):
     def test_no_settings_file_skips_the_module_part(self):
         self.assertEqual(cbg.convention_problems(tree({"app/build.gradle.kts": "android { compileSdk = 37 }\n"})), [])
 
-    def test_the_real_repository_has_five_modules_on_convention_plugins(self):
+    def test_the_real_repository_has_six_modules_on_convention_plugins(self):
         self.assertEqual(cbg.convention_problems(ROOT), [])
-        self.assertEqual(len(cbg.module_paths(ROOT)), 5)
+        self.assertEqual(len(cbg.module_paths(ROOT)), 6)
+
+    def test_the_real_build_files_have_no_bare_fields(self):
+        for path in ("build.gradle.kts", "app/build.gradle.kts", "core/domain/build.gradle.kts", "core/data/build.gradle.kts"):
+            with self.subTest(path=path):
+                text = cbg.strip(cbg.read(ROOT, path), blank_strings=True, templates=True, kotlin=True)
+                self.assertEqual(cbg.BARE_FIELDS.findall(text), [])
 
     def test_the_real_module_build_files_read_the_root_through_isolated_projects(self):
         # M1-84: not vacuous: the module build files and the licensee policy do read root files, through isolated.rootProject.
@@ -1354,6 +1457,10 @@ class Aggregation(unittest.TestCase):
     def test_the_settings_modules_on_detekt_pass(self):
         self.assertEqual(self.problems(), [])
         self.assertEqual(self.problems(ROOT_BUILD.replace('":app", ":core:domain"', '":core:domain",\n    ":app",\n')), [])
+
+    def test_a_list_that_spotless_wraps_after_the_equals_sign_counts(self):
+        """M2-64: the list grew past the line limit, and the formatter puts `listOf(...)` on the next line."""
+        self.assertEqual(self.problems(ROOT_BUILD.replace("modules = ", "modules =\n    ")), [])
 
     def test_a_missing_or_extra_module_is_flagged(self):
         self.assertEqual(self.problems(settings='include(":app", ":core:domain", ":core:data")\n'),
@@ -1547,6 +1654,128 @@ class DetektTypeResolution(unittest.TestCase):
 
     def test_the_real_repository_keeps_it(self):
         self.assertEqual(cbg.detekt_type_resolution_problems(ROOT), [])
+
+
+class KoverFilters(unittest.TestCase):
+    """Issue 386: the root build.gradle.kts copy of the Kover filters decides the aggregate 80% rule, and only :app's copy is judged by
+    KoverExclusionsTest, so the guard ties the two together."""
+
+    FILTERS = (
+        "kover {\n    reports {\n        filters {\n            excludes {\n"
+        '                annotatedBy("androidx.compose.runtime.Composable")\n'
+        '                classes("dk.bjarkebjarke.tally.R$*", "*ComposableSingletons*")\n'
+        '                annotatedBy("dagger.internal.DaggerGenerated")\n'
+        "            }\n        }\n        verify { rule(\"x\") { minBound(80) } }\n    }\n}\n"
+    )
+
+    def problems(self, root=FILTERS, app=FILTERS):
+        files = {"build.gradle.kts": root, "app/build.gradle.kts": app}
+        return cbg.kover_problems(tree({k: v for k, v in files.items() if v is not None}))
+
+    def test_the_same_filters_pass_whatever_the_comments_and_layout(self):
+        spaced = self.FILTERS.replace("            excludes {", "            // Same as app.\n            excludes   {  /* x */").replace(
+            '"dagger.internal.DaggerGenerated")', '\n    "dagger.internal.DaggerGenerated" // justified: generated by Dagger\n)')
+        self.assertEqual(self.problems(spaced, self.FILTERS), [])
+        self.assertEqual(self.problems(self.FILTERS, spaced), [])
+
+    def test_a_root_filter_that_differs_is_flagged(self):
+        for old, new in (
+            ('annotatedBy("dagger.internal.DaggerGenerated")', 'annotatedBy("javax.inject.Singleton")'),
+            ('annotatedBy("dagger.internal.DaggerGenerated")', 'annotatedBy("dagger.hilt.*")'),
+            ('annotatedBy("dagger.internal.DaggerGenerated")', ""),
+            ('"*ComposableSingletons*"', '"*ComposableSingletons"'),
+            ('annotatedBy("dagger.internal.DaggerGenerated")', 'annotatedBy("dagger.internal.DaggerGenerated")\n                classes("x.*")'),
+            ("excludes {", "includes {"),
+        ):
+            with self.subTest(new=new):
+                for root, app in ((self.FILTERS.replace(old, new), self.FILTERS), (self.FILTERS, self.FILTERS.replace(old, new))):
+                    found = self.problems(root, app)
+                    self.assertEqual(len(found), 1, found)
+                    self.assertIn("kover filters of build.gradle.kts and app/build.gradle.kts differ", found[0])
+
+    def test_a_filter_commented_out_in_one_file_makes_them_differ(self):
+        commented = self.FILTERS.replace('annotatedBy("dagger.internal.DaggerGenerated")', '// annotatedBy("dagger.internal.DaggerGenerated")')
+        self.assertEqual(len(self.problems(commented, self.FILTERS)), 1)
+        self.assertEqual(len(self.problems(self.FILTERS, commented)), 1)
+
+    def test_another_reach_of_the_filters_is_flagged(self):
+        # R1-02 of PR 998: only the undotted `filters { }` inside `kover { }` is compared, so any other reach fails.
+        broad = 'annotatedBy("javax.inject.Singleton")'
+        for extra in (
+            "kover {\n    reports.filters { excludes { " + broad + " } }\n}\n",
+            "kover.reports.filters.excludes." + broad + "\n",
+            "kover.reports.total.filters { excludes { " + broad + " } }\n",
+            "configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> { reports { filters { excludes { " + broad + " } } } }\n",
+            "val f = kover.reports.total.filters\nf.excludes." + broad + "\n",
+            # R3-01 of PR 998: Kover's filtersAppend adds to the same filters.
+            "kover {\n    reports {\n        total { filtersAppend { excludes { " + broad + " } } }\n    }\n}\n",
+            "kover.reports.total.filtersAppend { excludes { " + broad + " } }\n",
+            "kover {\n    reports {\n        variant(\"release\") { filtersAppend { excludes { " + broad + " } } }\n    }\n}\n",
+            "kover.reports.total.`filtersAppend` { excludes { " + broad + " } }\n",
+        ):
+            with self.subTest(extra=extra):
+                for root, app in ((self.FILTERS + extra, self.FILTERS), (self.FILTERS, self.FILTERS + extra)):
+                    found = self.problems(root, app)
+                    self.assertEqual(len(found), 1, found)
+                    self.assertIn("another way", found[0])
+
+    def test_the_apps_one_read_of_the_filters_passes_but_not_in_the_root(self):
+        read = (
+            "val koverFilterSets =\n    objects.mapProperty<String, Set<String>>().apply {\n"
+            "        val filters = kover.reports.total.filters\n        put(\"x\", filters.excludes.classes)\n    }\n"
+        )
+        self.assertEqual(self.problems(self.FILTERS, self.FILTERS + read), [])
+        found = self.problems(self.FILTERS + read, self.FILTERS)
+        self.assertGreaterEqual(len(found), 1, found)
+        self.assertTrue(all("another way" in line for line in found), found)
+
+    def test_the_apps_exemption_ends_with_its_statement(self):
+        # R2-01 of PR 998: a one-line `val koverFilterSets = ...` must not exempt the next block that has braces.
+        one_line = (
+            "val koverFilterSets = kover.reports.total.filters.excludes.classes\n"
+            "androidComponents.onVariants(androidComponents.selector().all()) {\n"
+            '    kover.reports.total.filters.excludes.annotatedBy("javax.inject.Singleton")\n}\n'
+        )
+        found = self.problems(self.FILTERS, self.FILTERS + one_line)
+        widened = str(self.FILTERS.count("\n") + 3)  # the line inside the androidComponents block
+        self.assertEqual([line.split(":")[1] for line in found if line.startswith("app/")], [widened], found)
+
+    def test_a_closing_bracket_does_not_extend_the_apps_exemption(self):
+        # R4-01 of PR 998 (escalation ruling 7806195926): code that follows the statement is not part of it, also after a closing bracket.
+        broad = 'kover.reports.total.filtersAppend { excludes { annotatedBy("javax.inject.Singleton") } }'
+        real = (
+            "val koverFilterSets =\n    objects.mapProperty<String, Set<String>>().apply {\n"
+            '        val filters = kover.reports.total.filters\n        put("x", filters.excludes.classes)\n    }\n'
+        )
+        for app in (
+            "run {\n    val koverFilterSets = kover.reports.total.filters.excludes.classes\n}.also { " + broad + " }\n",
+            real + broad + "\n",
+        ):
+            with self.subTest(app=app):
+                found = self.problems(self.FILTERS, self.FILTERS + app)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("another way", found[0])
+
+    def test_a_missing_filters_block_is_flagged(self):
+        no_filters = "kover {\n    reports {\n        verify { rule(\"x\") { minBound(80) } }\n    }\n}\n"
+        for root, app in ((self.FILTERS, no_filters), (no_filters, self.FILTERS), (self.FILTERS, "val x = 1\n"), ("val x = 1\n", self.FILTERS),
+                           (self.FILTERS, None), (None, self.FILTERS)):
+            with self.subTest(root=root, app=app):
+                found = self.problems(root, app)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn("kover filters", found[0])
+
+    def test_no_kover_in_either_file_skips_it(self):
+        self.assertEqual(self.problems("val x = 1\n", "val y = 2\n"), [])
+        self.assertEqual(self.problems(None, None), [])
+
+    def test_the_real_repository_ties_the_root_to_the_app(self):
+        self.assertEqual(cbg.kover_problems(ROOT), [])
+        for path in ("build.gradle.kts", "app/build.gradle.kts"):
+            with self.subTest(path=path):
+                bodies = cbg.kover_filter_bodies(cbg.read(ROOT, path))
+                self.assertEqual(len(bodies), 1)
+                self.assertIn("dagger.internal.DaggerGenerated", bodies[0])
 
 
 class Wiring(unittest.TestCase):

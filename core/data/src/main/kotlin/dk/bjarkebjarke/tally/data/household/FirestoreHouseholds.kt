@@ -2,14 +2,18 @@ package dk.bjarkebjarke.tally.data.household
 
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
-import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.Transaction
 import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
+import dk.bjarkebjarke.tally.data.shape.UserPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
@@ -24,11 +28,11 @@ import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.domain.household.inviteLookup
 import dk.bjarkebjarke.tally.domain.household.leaveRefusal
-import dk.bjarkebjarke.tally.domain.household.membership
+import dk.bjarkebjarke.tally.domain.household.membershipRefusal
 import dk.bjarkebjarke.tally.domain.household.writeTries
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
-import java.util.Date
+import java.time.Instant
 
 /**
  * [Households] over Firestore (M1-18, M1-100, M1-31.2 to M1-31.5): the writes of PLAN 3.1 as the rules accept them
@@ -56,28 +60,26 @@ class FirestoreHouseholds(
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
 
     /**
-     * One batch: the household under a Firestore auto-id (P3), the caller's owner member doc (P1) with the
-     * `displayName` copied from `users/{uid}.name` (P9), and `users/{uid}` set to it (the one-household check), as
-     * [membership] allows.
+     * One transaction over `users/{uid}`: the household under a Firestore auto-id (P3), the caller's owner member doc
+     * (P1) with the `displayName` copied from `users/{uid}.name` (P9), and `users/{uid}` set to it (the one-household
+     * check), as [membershipRefusal] allows.
      */
     override suspend fun create(name: String): Membership {
         val uid = auth.currentUser?.uid ?: return Membership.Failed
         val db = session.firestore()
         return try {
-            val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-            membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
-                val household = db.collection(HOUSEHOLDS).document()
-                val fields = mapOf("createdBy" to uid, "createdAt" to NOW, OWNER_UID to uid, "deleted" to false)
-                val owner = mapOf("role" to "owner", "displayName" to displayName, "joinedAt" to NOW)
-                started {
-                    db
-                        .batch()
-                        .set(household, fields + ("name" to Validation.normalizedName(name)))
-                        .set(household.collection("members").document(uid), owner)
-                        .update(user.reference, HOUSEHOLD_ID, household.id)
-                        .commit()
-                }.await()
-                Membership.Member(household.id)
+            val household = db.collection(HOUSEHOLDS).document()
+            userTransaction(db, uid) { tx, user ->
+                membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) ?: run {
+                    val displayName = checkNotNull(user.stringOrNull("name"))
+                    tx.set(household, HouseholdPayloads.household(uid, Validation.normalizedName(name)).toFirestore())
+                    tx.set(
+                        household.collection("members").document(uid),
+                        HouseholdPayloads.ownerMember(displayName).toFirestore(),
+                    )
+                    tx.update(user.reference, UserPayloads.userHousehold(household.id).toFirestore())
+                    Membership.Member(household.id)
+                }
             }
         } catch (expected: FirebaseFirestoreException) {
             Membership.Failed
@@ -97,9 +99,8 @@ class FirestoreHouseholds(
             val household = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
             names.remember(householdId, stateOf(household)) // a read of the live household doc (HH-06 household name)
             val code = Invites.newCode(householdId, random)
-            val expiresAt = Timestamp(Date(Invites.expiresAt(clock())))
-            val invite = mapOf(HOUSEHOLD_ID to householdId, "createdBy" to uid, "expiresAt" to expiresAt)
-            val fields = invite + mapOf("createdAt" to NOW, "householdName" to household.stringOrNull("name"))
+            val expiresAt = Instant.ofEpochMilli(Invites.expiresAt(clock()))
+            val fields = HouseholdPayloads.invite(householdId, uid, expiresAt, household.stringOrNull("name"))
             val opens = Invites.opensWindow(household.getTimestamp(INVITE_WINDOW)?.toDate()?.time, clock())
             counting.write(householdId, code, fields, opens)
         } catch (expected: FirebaseFirestoreException) {
@@ -133,10 +134,10 @@ class FirestoreHouseholds(
         }
 
     /**
-     * One batch (PLAN 3.1 Join): the caller's member doc (P1) with `viaInvite` the code and the `displayName` copied
-     * from `users/{uid}.name` (P9), the invite's delete (single use), and `users/{uid}` set to its household (the
-     * one-household check), as [membership] allows. The rules deny it for an expired, used, revoked or never-made
-     * invite, one whose creator left, and under a tombstone: then nothing was written.
+     * One transaction (PLAN 3.1 Join): the caller's member doc (P1) with `viaInvite` the code and the `displayName`
+     * copied from `users/{uid}.name` (P9), the invite's delete (single use), and `users/{uid}` set to its household
+     * (the one-household check), as [membershipRefusal] allows. The rules deny it for an expired, used, revoked or
+     * never-made invite, one whose creator left, and under a tombstone: then nothing was written.
      */
     override suspend fun join(code: String): Membership {
         val uid = auth.currentUser?.uid
@@ -154,23 +155,28 @@ class FirestoreHouseholds(
         val db = session.firestore()
         val householdId = Invites.householdId(code)
         return try {
-            val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
-            membership(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) { displayName ->
-                val member = mapOf("role" to "member", "displayName" to displayName, "joinedAt" to NOW)
-                started {
-                    db
-                        .batch()
-                        .set(db.document("$HOUSEHOLDS/$householdId/members/$uid"), member + ("viaInvite" to code))
-                        .delete(db.document("$INVITES/$code"))
-                        .update(user.reference, HOUSEHOLD_ID, householdId)
-                        .commit()
-                }.await()
-                Membership.Member(householdId)
+            userTransaction(db, uid) { tx, user ->
+                membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) ?: run {
+                    val displayName = checkNotNull(user.stringOrNull("name"))
+                    tx.set(
+                        db.document("$HOUSEHOLDS/$householdId/members/$uid"),
+                        HouseholdPayloads.joinMember(displayName, code).toFirestore(),
+                    )
+                    tx.delete(db.document("$INVITES/$code"))
+                    tx.update(user.reference, UserPayloads.userHousehold(householdId).toFirestore())
+                    Membership.Member(householdId)
+                }
             }
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) Membership.InviteUnusable else Membership.Failed
         }
     }
+
+    private suspend fun userTransaction(
+        db: FirebaseFirestore,
+        uid: String,
+        write: (Transaction, DocumentSnapshot) -> Membership,
+    ): Membership = serverTransaction(db, uid) { tx -> write(tx, tx.get(db.document("users/$uid"))) }
 
     /**
      * PLAN 3.1 Leave, in [writeTries]: a denied write re-reads the household and the invites and tries again. Once
@@ -204,7 +210,7 @@ class FirestoreHouseholds(
                     .batch()
                     .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
                     .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
-                    .update(db.document("users/$uid"), HOUSEHOLD_ID, null)
+                    .update(db.document("users/$uid"), UserPayloads.userHousehold(null).toFirestore())
                     .commit()
             }.await()
             Leaving.Left
@@ -229,8 +235,6 @@ class FirestoreHouseholds(
         auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
 }
 
-/** The server's time of the write, which the rules compare with `request.time`. */
-internal val NOW: FieldValue = FieldValue.serverTimestamp()
 internal const val INVITE_WINDOW = "inviteWindow"
 internal const val INVITES_IN_WINDOW = "invitesInWindow"
 internal const val HOUSEHOLDS = "households"
@@ -250,3 +254,27 @@ internal fun <T> started(call: () -> Task<T>): Task<T> =
         val terminated = FirebaseFirestoreException("terminated", FirebaseFirestoreException.Code.ABORTED, expected)
         Tasks.forException(terminated)
     }
+
+/**
+ * [body] as a transaction that reads `users/{uid}`, so a write to that doc between the read and the commit (the same
+ * user's rename or join on another phone, P9) makes Firestore run it again (M1-39.5, #604). A transaction's calls reach
+ * the server whatever `disableNetwork` says and retry about 8 s on no connection, so a server read of the doc comes
+ * first: it fails at once offline. A transaction's writes skip the phone's cache, so the doc is read from the server
+ * again after the commit, which puts it in the cache before the caller goes on (a share right after a create reads
+ * `householdId` from there); that read failing leaves the committed write as it is.
+ */
+internal suspend fun <T> serverTransaction(
+    db: FirebaseFirestore,
+    uid: String,
+    body: (Transaction) -> T,
+): T {
+    val user = db.document("users/$uid")
+    started { user.get(Source.SERVER) }.await()
+    val result = started { db.runTransaction(body) }.await()
+    try {
+        started { user.get(Source.SERVER) }.await()
+    } catch (expected: FirebaseFirestoreException) {
+        // committed; the listener brings the cache up to date once the server answers
+    }
+    return result
+}

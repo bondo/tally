@@ -10,6 +10,9 @@
     <string name="lists_empty_body">Lav en liste over det, du samler på eller mangler, og sæt flueben ved det, du har. En ny liste er privat, indtil du deler den.</string>
     <!-- SYNC-03: shown when an action needs the server and the phone is offline. -->
     <string name="needs_connection">Det kræver internetforbindelse</string>
+    <!-- SYNC-01, OQ-14 (wireframe 06): the offline banner; no count of waiting changes (M2 plan L14). -->
+    <string name="offline_banner">Offline: ændringer sendes, når du er online igen</string>
+    <string name="offline_banner_waiting">Ændringer venter på at blive sendt</string>
     <!-- Start-up gate steps (P10): update screen M1-27 (wireframe 41); placeholders until their screens exist: verify email M1-17, name M1-39 (AUTH-12), household notices M1-21 (HH-06, wireframe 40). -->
     <string name="gate_update_title">Opdater appen</string>
     <string name="gate_update_body">Denne version af Tally er for gammel til at virke. Hent den nye version, og åbn den.</string>
@@ -83,6 +86,7 @@
     <string name="edit_name_failed">Kunne ikke gemme dit navn. Prøv igen.</string>
     <!-- AUTH-11, wireframe 18: rækken for adgangskodekonti og beskeden efter et skift (M1-22.3). -->
     <string name="account_change_password">Skift adgangskode</string>
+    <string name="account_two_step_turn_on">Slå totrinsbekræftelse til</string>
     <string name="account_password_changed">Adgangskoden er skiftet</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
@@ -114,6 +118,15 @@
     <string name="change_password_button">Skift adgangskode</string>
     <string name="change_password_wrong">Forkert adgangskode.</string>
     <string name="change_password_failed">Kunne ikke ændre adgangskoden. Prøv igen.</string>
+    <string name="second_factor_expired_change_password">Totrinsbekræftelsen blev ikke afsluttet, så din adgangskode blev ikke ændret. Prøv igen.</string>
+    <string name="second_factor_expired_delete_account">Totrinsbekræftelsen blev ikke afsluttet, så sletningen fortsatte ikke. Prøv igen.</string>
+    <string name="second_factor_title">Skriv koden</string>
+    <string name="second_factor_note">Åbn din godkendelsesapp, og skriv den 6-cifrede kode til Tally.</string>
+    <string name="second_factor_code_label">Kode</string>
+    <string name="second_factor_code_placeholder">000 000</string>
+    <string name="second_factor_code_wrong">Koden er ikke rigtig</string>
+    <string name="second_factor_verify">Bekræft</string>
+    <string name="second_factor_failed">Koden kunne ikke tjekkes. Prøv igen.</string>
     <!-- AUTH-04, wireframes 18, 19 og 38: Slet konto (M1-32.6, M1-32.6.2). account_delete matcher site/delete-account. -->
     <string name="account_delete">Slet konto</string>
     <string name="delete_account_title">Slet din konto?</string>
@@ -199,11 +212,15 @@
     <string name="join_failed">Du kunne ikke tilmeldes. Prøv igen.</string>
     <string name="join_read_failed">Invitationen kunne ikke læses</string>
     <string name="join_close">Luk</string>
+    <string name="lists_sort">Sortér lister</string>
+    <string name="lists_sort_last_opened">Sidst åbnet</string>
+    <string name="lists_sort_name">Navn</string>
     <string name="lists_create">Opret liste</string>
     <string name="lists_progress">%1$d af %2$d</string>
     <string name="lists_no_items">Ingen ting endnu</string>
     <string name="lists_private">Privat</string>
     <string name="lists_shared">Delt</string>
+    <string name="lists_read_only">Skrivebeskyttet</string>
     <string name="lists_shared_by">Delt af %1$s</string>
     <string name="new_list_title">Ny liste</string>
     <string name="new_list_name">Listens navn</string>
@@ -217,6 +234,7 @@
     <string name="new_list_type_fixed">Typen kan ikke ændres senere.</string>
     <string name="new_list_cancel">Annuller</string>
     <string name="new_list_create">Opret</string>
+    <string name="open_list_read_only">Opdater appen for at redigere denne liste</string>
     <string name="open_list_back">Tilbage</string>
     <string name="open_list_have_it">Jeg har den: %1$s</string>
     <string name="open_list_add_item">Tilføj ting</string>
@@ -238,6 +256,7 @@
     <string name="item_sheet_year_range">Brug et år fra %1$d til %2$d</string>
     <string name="item_sheet_duplicate">Findes allerede på listen</string>
     <string name="item_sheet_full">Listen er fuld</string>
+    <string name="item_sheet_close">Luk arket</string>
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
     <string name="open_list_menu">Listemenu</string>
@@ -251,8 +270,43 @@
     </plurals>
     <string name="delete_list_cancel">Annuller</string>
     <string name="delete_list_confirm">Slet</string>
+    <string name="open_list_share">Del med husstanden</string>
+    <string name="open_list_need_household">Du skal være i en husstand for at dele</string>
+    <string name="open_list_stop_sharing">Stop deling</string>
+    <string name="share_list_title">Del med %1$s?</string>
+    <string name="share_list_title_unnamed">Del med husstanden?</string>
+    <string name="share_list_body">Alle i husstanden kan se og ændre listen. Kun du kan stoppe delingen.</string>
+    <string name="share_list_confirm">Del</string>
+    <string name="share_list_cancel">Annuller</string>
+    <string name="share_list_failed">Delingen kunne ikke ændres. Prøv igen.</string>
+    <string name="stop_sharing_title">Stop deling?</string>
+    <string name="stop_sharing_body">Listen bliver privat for dig igen med alle sine ting. De andre medlemmer kan ikke længere se den.</string>
+    <string name="stop_sharing_confirm">Stop deling</string>
     <string name="item_sheet_edit_title">Rediger ting</string>
     <string name="item_sheet_have_it">Jeg har den</string>
     <string name="item_sheet_cancel">Annuller</string>
+    <string name="item_sheet_remove">Fjern</string>
+    <string name="open_list_item_removed">»%1$s« er fjernet</string>
+    <string name="open_list_undo">Fortryd</string>
+    <string name="open_list_item_gone">Denne ting er fjernet</string>
+    <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
+    <plurals name="open_list_changes_dropped">
+        <item quantity="one">%d ændring kunne ikke gemmes</item>
+        <item quantity="other">%d ændringer kunne ikke gemmes</item>
+    </plurals>
     <string name="item_sheet_save">Gem</string>
+    <string name="totp_warning_title">Slå totrinsbekræftelse til?</string>
+    <string name="totp_warning_text">Hver gang du logger ind med din adgangskode, skal du også skrive en kode fra en godkendelsesapp. Hvis du mister din godkendelsesapp, kan du miste adgangen til din konto.</string>
+    <string name="totp_cancel">Annuller</string>
+    <string name="totp_continue">Fortsæt</string>
+    <string name="totp_title">Totrinsbekræftelse</string>
+    <string name="totp_setup_note">Scan QR-koden med din godkendelsesapp, eller skriv nøglen. Skriv derefter den 6-cifrede kode, som appen viser.</string>
+    <string name="totp_qr_description">QR-kode til din godkendelsesapp</string>
+    <string name="totp_key_label">Nøgle</string>
+    <string name="totp_code_label">Kode</string>
+    <string name="totp_code_wrong">Koden er ikke rigtig</string>
+    <string name="totp_turn_on">Slå til</string>
+    <string name="totp_recent_login_required">Log ind igen, og prøv så en gang til</string>
+    <string name="totp_enrollment_refused">Totrinsbekræftelse kan ikke slås til for denne konto</string>
+    <string name="totp_failed">Kunne ikke slå totrinsbekræftelse til. Prøv igen.</string>
 </resources>

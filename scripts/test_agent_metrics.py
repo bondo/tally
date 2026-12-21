@@ -6,6 +6,7 @@ import io
 import json
 import math
 import random
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -129,8 +130,9 @@ class NegativeTests(unittest.TestCase):
     def test_duplicate_session_ids(self):
         self.assertError([block("session", SESSION_HDR, S1, S1)], "duplicate session_id")
 
-    def test_duplicate_session_ids_across_inputs(self):
-        self.assertError([block("session", SESSION_HDR, S1), block("session", SESSION_HDR, S1)],
+    def test_a_lower_duplicate_session_id_across_inputs(self):
+        lower = S1.replace(",1.25,", ",1.00,")
+        self.assertError([block("session", SESSION_HDR, S1), block("session", SESSION_HDR, lower)],
                          "duplicate session_id")
 
     def test_duplicate_round(self):
@@ -588,7 +590,7 @@ def metrics_comment(cid, created_at, *rows):
 
 
 class PacingTests(unittest.TestCase):
-    """`agent_metrics.py pacing`: the daily pacing cap (ORCHESTRATION 1.1 and 7.7.5) from saved state-issue comments."""
+    """`agent_metrics.py pacing`: the daily pacing cap (ORCHESTRATION 7.1) from saved state-issue comments."""
 
     RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
     NOW = "2026-12-01T00:00:00Z"  # 96 h to the reset
@@ -715,9 +717,9 @@ class PacingTests(unittest.TestCase):
                 self.assertEqual((code, f), (1, {}))
                 self.assertIn("cost_usd", err)
 
-    def test_the_same_session_id_twice_with_different_costs_is_an_error_even_across_files(self):
-        one = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "10.00"))]
-        two = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("s1", "11.00"))]
+    def test_the_same_session_id_twice_with_a_lower_cost_is_an_error_even_across_files(self):
+        one = [metrics_comment(1, "2026-11-29T10:00:00Z", sess("s1", "11.00"))]
+        two = [metrics_comment(2, "2026-11-30T10:00:00Z", sess("s1", "10.00"))]
         code, f, err = self.run_pacing(one, two)
         self.assertEqual((code, f), (1, {}))
         self.assertIn("duplicate session_id 's1'", err)
@@ -789,7 +791,7 @@ class PacingTests(unittest.TestCase):
         with redirect_stdout(out), self.assertRaises(SystemExit):
             am.main(["pacing", "--help"])
         text = " ".join(out.getvalue().split())
-        for cited in ("7.7.5", "1.1", "7140524328", "7159312200", "7541568913", "7541376561"):
+        for cited in ("7.1", "Cap and slots", "7140524328", "7159312200", "7541568913", "7541376561"):
             self.assertIn(cited, text)
 
     def test_help_describes_the_ceiling_and_the_100_percent_target_not_the_old_form(self):
@@ -1978,20 +1980,20 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(self.rows(), {"a": "1.50", "b": "2.00"})
 
-    def test_a_differing_cost_fails_and_leaves_the_file_untouched(self):
+    def test_a_lower_cost_fails_and_leaves_the_file_untouched(self):
         self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50"))])
         before = self.ledger.read_bytes()
-        code, out, err = self.add([metrics_comment(8, "2026-12-02T10:00:00Z", sess("c", "9.00"), sess("a", "1.51"))])
+        code, out, err = self.add([metrics_comment(8, "2026-12-02T10:00:00Z", sess("c", "9.00"), sess("a", "1.49"))])
         self.assertEqual(code, 1)
         self.assertIn("duplicate session_id 'a'", err)
         self.assertIn("1.50", err)
-        self.assertIn("1.51", err)
+        self.assertIn("1.49", err)
         self.assertEqual(self.ledger.read_bytes(), before)  # the good row 'c' of the same run is not written either
 
-    def test_a_differing_cost_inside_one_run_fails(self):
+    def test_a_lower_cost_inside_one_run_fails(self):
         before = self.ledger.read_bytes()
-        code, _, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50")),
-                                 metrics_comment(8, "2026-12-02T10:00:00Z", sess("a", "2.50"))])
+        code, _, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "2.50")),
+                                 metrics_comment(8, "2026-12-02T10:00:00Z", sess("a", "1.50"))])
         self.assertEqual(code, 1)
         self.assertIn("duplicate session_id 'a'", err)
         self.assertEqual(self.ledger.read_bytes(), before)
@@ -2169,9 +2171,9 @@ class LedgerPacingTests(unittest.TestCase):
         code, f, err = self.pace(issues)
         self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "15.00", "2"), err)
 
-    def test_a_chain_row_with_another_cost_than_the_ledger_fails(self):
+    def test_a_chain_row_with_a_lower_cost_than_the_ledger_fails(self):
         self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))
-        code, f, err = self.pace({30: ("State.\n", [metrics_comment(5, "2026-11-30T11:00:00Z", sess("a", "11.00"))])})
+        code, f, err = self.pace({30: ("State.\n", [metrics_comment(5, "2026-11-30T11:00:00Z", sess("a", "9.00"))])})
         self.assertEqual((code, f), (1, {}))
         self.assertIn("duplicate session_id 'a'", err)
 
@@ -2244,6 +2246,275 @@ def reply(sid, status="IDLE", role="implementer", cost="1.25", **extra):
     body = {"id": sid, "session_status": f"SESSION_STATUS_{status}", "tags": ["tally:M1", f"role:{role}"] if role else ["tally:M1"],
             "external_metadata": {"usage": {"cost_usd": cost}} if cost is not None else {}, **extra}
     return {"ccr": body, "lineage": {"depth": 1, "limit": 8}}
+
+
+def resess(session_id, cost, tokens="10,20,30,40"):
+    """A session row with its cost and its four token counts (input,output,cache_read,cache_write) chosen."""
+    return S1.replace("session_a", session_id).replace(",1.25,10,20,30,40,", f",{cost},{tokens},")
+
+
+class RearchiveBuildTests(unittest.TestCase):
+    """M1-268: a re-archived session's later cumulative row replaces the earlier one (CSV build and `--check`)."""
+
+    def rows(self, *texts):
+        rows, errors = run(*texts)
+        return {r["session_id"]: r["cost_usd"] for r in rows}, errors
+
+    def test_the_later_row_replaces_the_earlier_one_across_inputs(self):
+        rows, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.33")), block("session", SESSION_HDR, resess("s", "0.58")))
+        self.assertEqual((rows, errors), ({"s": "0.58"}, []))
+
+    def test_the_later_input_wins_whatever_the_cost_of_the_other_sessions(self):
+        rows, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.33"), resess("t", "5.00")),
+                                 block("session", SESSION_HDR, resess("s", "0.58", "11,21,31,41")))
+        self.assertEqual((rows, errors), ({"s": "0.58", "t": "5.00"}, []))
+
+    def test_an_equal_row_in_a_later_input_counts_once(self):
+        rows, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.33")), block("session", SESSION_HDR, resess("s", "0.33")))
+        self.assertEqual((rows, errors), ({"s": "0.33"}, []))
+
+    def test_a_lower_cost_is_an_error_naming_both_inputs(self):
+        _, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.58")), block("session", SESSION_HDR, resess("s", "0.33")))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("duplicate session_id 's'", errors[0])
+        self.assertIn("input1", errors[0])
+        self.assertIn("input2", errors[0])
+
+    def test_every_token_count_counts_in_the_rule(self):
+        for n in range(4):
+            low = [10, 20, 30, 40]
+            low[n] -= 1
+            with self.subTest(column=n):
+                _, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.33")),
+                                      block("session", SESSION_HDR, resess("s", "0.58", ",".join(map(str, low)))))
+                self.assertTrue(any("duplicate session_id 's'" in e for e in errors), errors)
+
+    def test_a_higher_token_count_alone_replaces_an_equal_cost(self):
+        rows, errors = run(block("session", SESSION_HDR, resess("s", "0.33")), block("session", SESSION_HDR, resess("s", "0.33", "10,20,30,41")))
+        self.assertEqual(([r["cache_write_tokens"] for r in rows], errors), (["41"], []))
+
+    def test_both_comments_in_one_milestone_file_are_a_re_archive_but_two_rows_of_one_block_are_not(self):
+        text = "Archived.\n" + block("session", SESSION_HDR, resess("s", "0.33")) + "\nArchived again.\n" + block("session", SESSION_HDR, resess("s", "0.58"))
+        self.assertEqual(self.rows(text), ({"s": "0.58"}, []))
+        low = text.replace("0.58", "0.20")
+        self.assertTrue(any("duplicate session_id 's'" in e for e in self.rows(low)[1]))
+
+    def test_two_rows_of_one_comment_stay_an_error_even_when_the_second_is_higher(self):
+        _, errors = self.rows(block("session", SESSION_HDR, resess("s", "0.33"), resess("s", "0.58")))
+        self.assertTrue(any("duplicate session_id 's'" in e for e in errors), errors)
+
+    def test_a_decreasing_pair_fails_the_cli_check_and_an_increasing_pair_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, pair, want in (("up", ("0.33", "0.58"), 0), ("down", ("0.58", "0.33"), 1)):
+                paths = []
+                for n, cost in enumerate(pair):
+                    paths.append(str(Path(d, f"{name}{n}.txt")))
+                    Path(paths[-1]).write_text(block("session", SESSION_HDR, resess("s", cost)), encoding="utf-8")
+                out = Path(d, f"{name}.csv")
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    self.assertEqual(am.main(["-o", str(out), *paths]), want, name)
+                if want == 0:
+                    self.assertEqual(list(csv.DictReader(io.StringIO(out.read_text(encoding="utf-8"))))[0]["cost_usd"], "0.58")
+
+
+class RearchivePacingTests(unittest.TestCase):
+    """M1-268: `pacing` counts a re-archived session once, at the cost of the row from the latest comment."""
+
+    RESETS = "2026-12-05T00:00:00Z"
+    NOW = "2026-12-01T00:00:00Z"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.ledger = Path(self.tmp.name, "cost-ledger.txt")
+        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
+
+    def pace(self, *comment_lists, extra=()):
+        paths = []
+        for n, comments in enumerate(comment_lists):
+            paths.append(str(Path(self.tmp.name, f"c{n}.json")))
+            Path(paths[-1]).write_text(json.dumps(comments), encoding="utf-8")
+        argv = ["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910", "--orchestrator-rate", "4",
+                "--worker-rate", "2", *extra, *paths]
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = am.main(argv)
+        return code, dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line), err.getvalue()
+
+    def early(self, cost="0.33", tokens="10,20,30,40"):
+        return metrics_comment(1, "2026-11-29T12:57:00Z", resess("s", cost, tokens), sess("other", "1.00"))
+
+    def late(self, cost="0.58", tokens="11,21,31,41"):
+        return metrics_comment(2, "2026-11-29T17:16:00Z", resess("s", cost, tokens))
+
+    def test_an_increasing_re_archive_counts_once_at_the_later_cost_in_either_file_order(self):
+        for lists in (([self.early()], [self.late()]), ([self.late()], [self.early()]), ([self.early(), self.late()],)):
+            code, f, err = self.pace(*lists)
+            self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "1.58", "2"), err)
+
+    def test_an_equal_duplicate_counts_once(self):
+        code, f, err = self.pace([self.early()], [metrics_comment(2, "2026-11-29T17:16:00Z", resess("s", "0.33"))])
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "1.33", "2"), err)
+
+    def test_a_decreasing_re_archive_fails_naming_both_comments(self):
+        code, f, err = self.pace([self.late()], [metrics_comment(3, "2026-11-30T10:00:00Z", resess("s", "0.33"))])
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("duplicate session_id 's'", err)
+        self.assertIn("#2", err)
+        self.assertIn("#3", err)
+
+    def test_a_higher_cost_with_a_lower_token_count_fails(self):
+        code, f, err = self.pace([self.early()], [self.late(tokens="11,21,31,39")])
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("duplicate session_id 's'", err)
+
+    def test_the_later_comment_wins_by_its_time_not_by_the_order_of_the_files(self):
+        code, f, err = self.pace([self.late(), self.early()])
+        self.assertEqual((code, f["spent_usd"]), (0, "1.58"), err)
+
+    def test_the_re_archive_is_counted_when_the_earlier_row_is_before_the_week_start(self):
+        old = metrics_comment(1, "2026-11-20T12:00:00Z", resess("s", "0.33"))
+        code, f, err = self.pace([old], [self.late()])
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "0.58", "1"), err)
+
+    def test_a_re_archive_across_two_state_issues_of_the_chain_counts_once(self):
+        issues = {30: ("State.\nThis issue replaces #20.\n", [self.late()]),
+                  20: ("State.\n", [self.early()])}
+        out, err = io.StringIO(), io.StringIO()
+        argv = ["pacing", "--state-issue", "30", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                "--orchestrator-rate", "4", "--worker-rate", "2"]
+        with mock.patch.object(am, "fetch_issue", lambda n: issues[n]), mock.patch.object(am, "LEDGER_FILE", self.ledger), \
+                redirect_stdout(out), redirect_stderr(err):
+            code = am.main(argv)
+        figures = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
+        self.assertEqual((code, figures["spent_usd"], figures["sessions_counted"]), (0, "1.58", "2"), err.getvalue())
+
+    def test_a_ledger_holding_both_rows_counts_the_later_one_and_the_chain_replay_changes_nothing(self):
+        paths = [str(Path(self.tmp.name, f"in{n}.json")) for n in range(2)]
+        for path, c in zip(paths, (self.early(), self.late()), strict=True):
+            Path(path).write_text(json.dumps([c]), encoding="utf-8")
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(am.main(["ledger-add", "--ledger", str(self.ledger), path]), 0)
+        issues = {30: ("State.\n", [self.early(), self.late()])}
+        out, err = io.StringIO(), io.StringIO()
+        argv = ["pacing", "--state-issue", "30", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                "--orchestrator-rate", "4", "--worker-rate", "2"]
+        with mock.patch.object(am, "fetch_issue", lambda n: issues[n]), mock.patch.object(am, "LEDGER_FILE", self.ledger), \
+                redirect_stdout(out), redirect_stderr(err):
+            code = am.main(argv)
+        figures = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
+        self.assertEqual((code, figures["spent_usd"], figures["sessions_counted"]), (0, "1.58", "2"), err.getvalue())
+
+    def test_rows_without_a_session_id_are_never_merged_as_one_session(self):  # R1-01
+        one = metrics_comment(1, "2026-11-29T10:00:00Z", resess("", "1.00"))
+        two = metrics_comment(2, "2026-11-29T11:00:00Z", resess("", "2.00"))
+        code, f, err = self.pace([one], [two])
+        self.assertEqual((code, f), (1, {}))
+        self.assertIn("duplicate session_id ''", err)
+        code, f, err = self.pace([one], [metrics_comment(3, "2026-11-29T11:00:00Z", resess("", "1.00"))])
+        self.assertEqual((code, f["spent_usd"]), (0, "1.00"), err)  # an identical row still counts once, as before
+
+    def live(self, cost, sid="s"):
+        path = Path(self.tmp.name, "live.json")
+        path.write_text(json.dumps([{"session_id": sid, "role": "implementer", "cost_usd": cost}]), encoding="utf-8")
+        return ["--live-json", str(path)]
+
+    def test_a_live_cumulative_cost_above_the_posted_row_adds_the_difference(self):  # R1-03
+        code, f, err = self.pace([self.early()], extra=self.live("0.50"))
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "1.50", "2"), err)  # 0.33 + 1.00 posted, + 0.17 live
+        self.assertEqual(self.pace([self.early()], extra=self.live("0.33"))[1]["spent_usd"], "1.33")  # equal: counted once
+        self.assertEqual(self.pace([self.early()], extra=self.live("0.10"))[1]["spent_usd"], "1.33")  # lower: the posted row stands
+        self.assertEqual(self.pace([self.early()], extra=self.live("0.50", "new"))[1]["spent_usd"], "1.83")  # not posted: all of it
+
+    def test_the_ledger_preamble_and_the_csv_text_describe_the_re_archive_rule(self):  # R1-02
+        flat = " ".join(am.LEDGER_PREAMBLE.split())
+        self.assertNotIn("another cost is an error", flat)
+        self.assertIn("re-archive", flat)
+        text = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
+        self.assertNotIn("duplicate `session_id`s and duplicate", " ".join(text.split()))
+
+    def test_calibrate_reads_a_chain_with_a_re_archive(self):
+        reading = usage_comment(9, "2026-12-10T10:00:00Z", usage_row(percent="40", spent="1104.00"))
+        out, err = io.StringIO(), io.StringIO()
+        paths = [str(Path(self.tmp.name, f"k{n}.json")) for n in range(2)]
+        for path, c in zip(paths, ([self.early(), self.late()], [reading]), strict=True):
+            Path(path).write_text(json.dumps(c), encoding="utf-8")
+        with redirect_stdout(out), redirect_stderr(err):
+            code = am.main(["calibrate", "--resets-at", WINDOW, "--budget", "1600", *paths])
+        self.assertEqual((code, err.getvalue()), (0, ""))
+
+
+class RearchiveLedgerTests(unittest.TestCase):
+    """M1-268: `ledger-add` appends a cumulative re-archive and keeps the earlier row; the ledger stays append-only."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.ledger = Path(self.tmp.name, "cost-ledger.txt")
+        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
+
+    def add(self, *comments):
+        path = Path(self.tmp.name, "c.json")
+        path.write_text(json.dumps(list(comments)), encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = am.main(["ledger-add", "--ledger", str(self.ledger), str(path)])
+        return code, out.getvalue(), err.getvalue()
+
+    def costs(self):
+        groups, errors = am.parse_ledger(self.ledger.read_text(encoding="utf-8"), "ledger")
+        self.assertEqual(errors, [])
+        return [r["cost_usd"] for _, _, body in groups for r in am.build([body], ["ledger"], only=("session",))[0]]
+
+    def first(self):
+        return metrics_comment(1, "2026-11-29T12:57:00Z", resess("s", "0.33"))
+
+    def second(self):
+        return metrics_comment(2, "2026-11-29T17:16:00Z", resess("s", "0.58", "11,21,31,41"))
+
+    def test_an_increasing_re_archive_is_appended_and_both_rows_are_kept(self):
+        self.assertEqual(self.add(self.first())[0], 0)
+        before = self.ledger.read_bytes()
+        code, out, err = self.add(self.second())
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("1 added", out)
+        self.assertEqual(self.costs(), ["0.33", "0.58"])
+        self.assertTrue(self.ledger.read_bytes().startswith(before))  # append-only: the old bytes stay as they are
+
+    def test_a_re_archive_in_the_same_run_is_appended_after_the_first_row(self):
+        code, _, err = self.add(self.second(), self.first())
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.costs(), ["0.33", "0.58"])
+
+    def test_an_older_comment_arriving_after_the_later_row_is_skipped_as_superseded(self):
+        self.add(self.second())
+        before = self.ledger.read_bytes()
+        code, out, err = self.add(self.first())
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("0 added", out)
+        self.assertEqual(self.ledger.read_bytes(), before)
+
+    def test_running_it_again_over_both_comments_adds_nothing(self):
+        self.add(self.first(), self.second())
+        before = self.ledger.read_bytes()
+        code, out, err = self.add(self.first(), self.second())
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("0 added", out)
+        self.assertEqual(self.ledger.read_bytes(), before)
+
+    def test_a_lower_re_archive_fails_and_leaves_the_file_untouched(self):
+        self.add(self.second())
+        before = self.ledger.read_bytes()
+        code, _, err = self.add(metrics_comment(3, "2026-11-30T10:00:00Z", resess("s", "0.40", "12,22,32,42")))
+        self.assertEqual(code, 1)
+        self.assertIn("duplicate session_id 's'", err)
+        self.assertEqual(self.ledger.read_bytes(), before)
+
+    def test_a_higher_cost_with_a_lower_token_count_fails(self):
+        self.add(self.first())
+        code, _, err = self.add(metrics_comment(3, "2026-11-30T10:00:00Z", resess("s", "0.58", "10,20,30,39")))
+        self.assertEqual(code, 1)
+        self.assertIn("duplicate session_id 's'", err)
 
 
 class UnrowedTests(unittest.TestCase):
@@ -2397,6 +2668,204 @@ class UnrowedTests(unittest.TestCase):
             am.main(["unrowed", "--help"])
         for word in ("REPLY_JSON", "idle or completed", "running", "cost_usd", "?"):
             self.assertIn(word, out.getvalue())
+
+
+class FetchIssueTests(unittest.TestCase):
+    """fetch_issue reads the issue object, then every comment page through gh_pages, counted against the issue's own `comments` (M1-253)."""
+
+    def run_fetch(self, comments, count):
+        def run(argv, **kw):
+            path = argv[-1]
+            if "/comments" in path:
+                n = int(path.rsplit("page=", 1)[1])
+                return subprocess.CompletedProcess(argv, 0, json.dumps(comments[(n - 1) * 100 : n * 100]), "")
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"body": "the body", "comments": count}), "")
+
+        with mock.patch.object(subprocess, "run", side_effect=run):
+            return am.fetch_issue(5)
+
+    def test_every_page_is_read_and_counted(self):
+        comments = [{"id": i, "body": "x"} for i in range(230)]
+        body, got = self.run_fetch(comments, 230)
+        self.assertEqual((body, got), ("the body", comments))
+
+    def test_a_short_read_is_an_error_not_a_smaller_list(self):
+        with self.assertRaisesRegex(ValueError, "read 3 of 9"):
+            self.run_fetch([{"id": i, "body": "x"} for i in range(3)], 9)
+
+
+class DigestLedgerTests(unittest.TestCase):
+    """`digest --week` and `ledger` (M1-240): the R3 digest body and the review ledger, from the CSV."""
+
+    WEEK = ("2026-12-07", "2026-12-08")  # Monday and Tuesday of 2026-W50
+
+    def csv_file(self, *texts):
+        rows, errors = am.build(list(texts))
+        self.assertEqual(errors, [])
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "metrics.csv"
+        path.write_text(am.render(rows), encoding="utf-8")
+        return str(path)
+
+    def sess(self, date, pr, role, cost, sid):
+        return f"{date},M1-240,{pr},M1-240,{role},{sid},claude-sonnet-5-5,medium,tooling,done,{cost},1,1,1,1,0,0,0,0,0"
+
+    def rnd(self, date, pr, n):
+        return f"{date},M1-240,{pr},{n},rev_{pr}_{n},abc1234,def5678,0,1,2,3,0,0,0,changes_requested"
+
+    def sessions(self, *rows):
+        return block("session", SESSION_HDR, *rows)
+
+    def reviews(self, *rows):
+        return block("review", "date,review_id,run_ref,findings,acted_on,ignored,disputed,deferred,cost_usd,window_end", *rows)
+
+    def call(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                code = am.main(list(argv))
+            except SystemExit as e:  # argparse usage errors
+                code = e.code
+        return code, out.getvalue(), err.getvalue()
+
+    def open_file(self, text):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "open.txt"
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    def test_digest_sums_sessions_per_role_and_per_pr(self):
+        csv_path = self.csv_file(self.sessions(
+            self.sess(self.WEEK[0], 10, "implementer", "1.50", "s1"), self.sess(self.WEEK[1], 10, "reviewer", "0.50", "s2"),
+            self.sess(self.WEEK[1], 11, "implementer", "1.00", "s3")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("implementer $2.50", out)
+        self.assertIn("reviewer $0.50", out)
+        self.assertIn("#10 $2.00", out)
+        self.assertIn("#11 $1.00", out)
+        self.assertIn("$3.00 of the $3 cap", out)
+
+    def test_review_rows_are_never_added_to_cost(self):
+        csv_path = self.csv_file(
+            self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")),
+            self.reviews("2026-12-08,R3,2026-W49,4,2,1,1,0,9.99,2026-12-22"))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("$1.00 of the $3 cap", out)
+        self.assertNotIn("9.99", out)
+        self.assertNotIn("10.99", out)
+
+    def test_rows_outside_the_week_are_left_out(self):
+        csv_path = self.csv_file(self.sessions(
+            self.sess("2026-12-06", 10, "implementer", "5.00", "s1"), self.sess("2026-12-14", 12, "implementer", "7.00", "s2"),
+            self.sess(self.WEEK[0], 11, "implementer", "1.00", "s4")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("$1.00 of the $3 cap", out)
+        self.assertNotIn("#10", out)
+        self.assertNotIn("#12", out)
+
+    def test_an_empty_week_prints_the_skip_line(self):
+        csv_path = self.csv_file(self.sessions(self.sess("2026-12-14", 10, "implementer", "1.00", "s1")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "2026-W50: no session rows in the week, digest skipped")
+
+    def test_a_week_of_rows_on_two_state_issues(self):
+        csv_path = self.csv_file(
+            self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1"), self.sess(self.WEEK[0], 10, "reviewer", "0.25", "s2")),
+            self.sessions(self.sess(self.WEEK[1], 10, "implementer", "0.75", "s3")))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertIn("implementer $1.75", out)
+        self.assertIn("#10 $2.00", out)
+
+    def test_rounds_per_pr_and_incidents_by_kind(self):
+        csv_path = self.csv_file(
+            self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")),
+            block("round", ROUND_HDR, self.rnd(self.WEEK[0], 10, 1), self.rnd(self.WEEK[1], 10, 2), self.rnd(self.WEEK[1], 11, 1)),
+            block("incident", INCIDENT_HDR, f"{self.WEEK[0]},M1-240,s1,dead-session,x,y,z", f"{self.WEEK[1]},M1-240,s1,dead-session,x,y,z",
+                  f"{self.WEEK[1]},M1-240,s1,usage-limit,x,y,z", "2026-11-10,M0-1,s1,usage-limit,x,y,z"))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        rounds = out.split("rounds", 1)[1].splitlines()[0]
+        self.assertIn("#10 2", rounds)
+        self.assertIn("#11 1", rounds)
+        self.assertIn("dead-session 2", out)
+        self.assertIn("usage-limit 1", out)
+
+    def test_the_body_is_at_most_25_lines_however_many_prs(self):
+        rows = [self.sess(self.WEEK[0], 100 + n, "implementer", "0.01", f"s{n}") for n in range(60)]
+        csv_path = self.csv_file(self.sessions(*rows))
+        code, out, _ = self.call("digest", "--week", "2026-W50", "--csv", csv_path)
+        self.assertEqual(code, 0)
+        self.assertLessEqual(len(out.splitlines()), 25)
+        self.assertIn("+54 more", out.split("cost per PR", 1)[1].splitlines()[0])
+
+    def test_a_week_number_the_year_does_not_have_names_the_week(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        code, out, err = self.call("digest", "--week", "2025-W53", "--csv", csv_path)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("2025-W53", err)
+
+    def test_a_bad_week_or_missing_csv_is_an_error(self):
+        for argv in (("digest", "--week", "2026-50"), ("digest", "--week", "2026-W54"), ("digest", "--week", "2026-W00"),
+            ("digest", "--week", "2025-W53"),
+                     ("digest", "--week", "2026-W50", "--csv", "/nonexistent/metrics.csv"), ("digest",)):
+            with self.subTest(argv=argv):
+                code, out, err = self.call(*argv)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(out, "")
+
+    def test_ledger_lists_open_runs_and_those_past_window_end(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        opened = self.open_file("# open review runs\nR3 2026-W49 2026-12-30\nR1 55 2026-12-10\n")
+        code, out, _ = self.call("ledger", "--csv", csv_path, "--open", opened, "--today", "2026-12-16")
+        self.assertEqual(code, 0)
+        self.assertIn("open: R3 2026-W49 window_end 2026-12-30", out)
+        self.assertIn("PAST window_end: R1 55 window_end 2026-12-10", out)
+
+    def test_a_run_with_its_review_row_is_not_listed(self):
+        csv_path = self.csv_file(self.reviews("2026-12-10,R1,55,2,1,1,0,0,,2026-12-10"))
+        opened = self.open_file("R1 55 2026-12-10\n")
+        code, out, _ = self.call("ledger", "--csv", csv_path, "--open", opened, "--today", "2026-12-16")
+        self.assertEqual(code, 0)
+        self.assertNotIn("R1 55", out)
+        self.assertIn("nothing open", out)
+
+    def test_window_end_today_is_still_open(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        opened = self.open_file("R3 2026-W50 2026-12-16\n")
+        code, out, _ = self.call("ledger", "--csv", csv_path, "--open", opened, "--today", "2026-12-16")
+        self.assertIn("open: R3", out)
+        self.assertNotIn("PAST", out)
+
+    def test_ledger_rejects_bad_open_lines(self):
+        csv_path = self.csv_file(self.sessions(self.sess(self.WEEK[0], 10, "implementer", "1.00", "s1")))
+        for bad in ("R2 2026-W49 2026-12-30", "R3 nope 2026-12-30", "R3 2026-W49 2026-02-31", "R3 2026-W49", "R3 2026-W49 2026-12-30 extra"):
+            with self.subTest(bad=bad):
+                code, out, err = self.call("ledger", "--csv", csv_path, "--open", self.open_file(bad + "\n"), "--today", "2026-12-16")
+                self.assertNotEqual(code, 0)
+                self.assertIn(":1:", err)
+                self.assertEqual(out, "")
+
+
+class DigestLedgerDocsTests(unittest.TestCase):
+    def test_the_orchestrator_prompt_names_the_commands(self):
+        text = (ROOT / "agents/prompts/orchestrator.md").read_text(encoding="utf-8")
+        self.assertIn("agent_metrics.py digest --week", text)
+        self.assertIn("agent_metrics.py ledger", text)
+        self.assertNotIn("The first two digests are written by hand", text)
+        self.assertIn("ISO week that ended on the Sunday before the wake", text)  # R1-01: Monday's current week is nearly empty
+        self.assertNotIn("rows of the last 7 days", text)
+
+    def test_the_reviews_readme_names_the_same_week_as_the_prompt(self):  # R2-01
+        text = (ROOT / "docs/reviews/README.md").read_text(encoding="utf-8")
+        self.assertNotIn("rows of the last 7 days", text)
+        self.assertIn("ISO week that ended on the Sunday before the wake", text)
 
 
 if __name__ == "__main__":

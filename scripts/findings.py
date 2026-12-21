@@ -1,7 +1,8 @@
 """The findings parser shared by spawn_msg.py and round_rows.py (M1-231), and by the scripts that follow (M1-232, M1-233, M1-234).
 
 Reads a PR's comment list (REST `issues/N/comments` items) and returns the review rounds in the fenced `json` findings blocks of the
-OWNER's finished round comments (REVIEW.md "Findings format"; a comment that starts `ROUND IN PROGRESS` is skipped, its findings are partial).
+OWNER's finished round comments whose WORKER-RESULT role is reviewer, recheck-reviewer, second-reviewer or design-reviewer (REVIEW.md "Findings format";
+a comment that starts `ROUND IN PROGRESS` is skipped, its findings are partial).
 
 Two modes of `rounds`:
   lenient (default, spawn_msg.py): a block it cannot read is skipped, as a spawn message must still be written.
@@ -24,15 +25,25 @@ RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range
 RANGE_BASE_RE = re.compile(r"\s*([0-9a-f]{7,40})")
 FINDING_ID_RE = re.compile(r"[RSD]([1-9][0-9]*)-[0-9]+")
 SEVERITIES = ("blocker", "major", "minor", "nit")
+ABOVE_NIT = ("blocker", "major", "minor")
+OPEN_STATUSES = ("open", "disputed")
 STATUSES = ("open", "fixed", "disputed", "withdrawn", "deferred")
 SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
-RESULT_ROLE_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?role:[ \t]*([A-Za-z-]+)(?![^ \t;,\n])", re.S | re.M)
-RESULT_SESSION_RE = re.compile(r"^WORKER-RESULT[ \t]*$.*?^(?:[-*][ \t]+)?session:[ \t]*(.*?)[ \t]*$", re.S | re.M)
+RESULT_HEADER_RE = re.compile(r"^WORKER-RESULT[ \t]*$", re.M)
+RESULT_LINE_RE = re.compile(r"(?:[-*][ \t]+)?([a-z_]+):[ \t]*(.*?)[ \t]*")
+RESULT_FIELDS = ("status", "role", "session", "branch", "needs_owner")
+ROLE_RE = re.compile(r"([A-Za-z-]+)(?![^ \t;,])")  # `role: recheck-reviewer; task: M1-244` still reads the role
+PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
+ROUND_ROLES = PRIMARY_ROLES + ("second-reviewer", "design-reviewer")  # the only WORKER-RESULT roles whose comment's round block counts (#937 M2, M1-251)
+# M1-263.1.1: a reviewer's `batch: N` line, N the round's number within its batch
+BATCH_LINE_RE = re.compile(r"^[ \t]*`?batch:[ \t]+([1-9][0-9]*)`?[ \t]*$", re.M)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
 # `[decision:] defer R9-03 -> #52` in a decision comment.
 DEFER_RE = re.compile(r"^[ \t]*(?:[-*][ \t]+)?(?:decision:[ \t]*)?(?:defer[ \t]+)?`?([A-Z]\d+-\d+)`?(?:[ \t]+[a-z]+)?[ \t]*(?:→|->)[ \t]*#(\d+)", re.M)
+# a decision comment's header: `decision: deferrals of #894`
+DECISION_PR_RE = re.compile(r"^[ \t]*(?:decision:[ \t]*)?deferrals?[ \t]+of[ \t]+#(\d+)\b", re.I | re.M)
 DEFERRED_SECTION_RE = re.compile(r"^#{2,4}[ \t]+Deferred follow-ups[ \t]*$(.*?)(?=^#{1,4}[ \t]|\Z)", re.S | re.M)
 
 
@@ -50,6 +61,29 @@ class Round(NamedTuple):
     created_at: str = ""  # the comment's date, YYYY-MM-DD (strict mode only)
     session: str = ""  # the `session:` line of the comment's WORKER-RESULT ("" when it has none)
     role: str = ""  # the `role:` line of the comment's WORKER-RESULT ("" when it has none)
+    goldens: tuple | None = None  # M1-256: (verdict, files) of the block's optional `goldens` key; None when it has none
+
+
+def round_of(fid):
+    return int(FINDING_ID_RE.fullmatch(fid).group(1))
+
+
+def is_primary(e, n):
+    """The comment is round n's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
+    kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
+    return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
+
+
+def batch_marks(body, rnd):
+    """The numbers of the `batch: N` lines of one findings comment of round `rnd`; one above the round cannot be its number in a batch."""
+    return [n for n in map(int, BATCH_LINE_RE.findall(body)) if n <= rnd]
+
+
+def batch_round(comments, history):
+    """The highest `batch: N` of the comments of the last round of `history` (a Round list); None when there is none (a one-batch PR)."""
+    top = history[-1].round if history else 0
+    cids = {r.cid for r in history if r.round == top}
+    return max((n for c in comments if isinstance(c, dict) and c.get("id") in cids for n in batch_marks(str(c.get("body", "")), top)), default=None)
 
 
 def one_line(text):
@@ -67,6 +101,23 @@ def _check_finding(cid, f):
         _fail(cid, f"finding {f['id']} has severity {f.get('severity')!r}, not one of {', '.join(SEVERITIES)}")
     if f.get("status") not in STATUSES:
         _fail(cid, f"finding {f['id']} has status {f.get('status')!r}, not one of {', '.join(STATUSES)}")
+
+
+GOLDENS_VERDICTS = ("intended", "not_intended")
+
+
+def _check_goldens(cid, g):
+    """(verdict, sorted file names) of a block's `goldens` key (M1-256), or a FindingsError: never read as intended when unclear."""
+    ok = (
+        isinstance(g, dict)
+        and g.get("verdict") in GOLDENS_VERDICTS
+        and isinstance(g.get("files"), list)
+        and g["files"]
+        and all(isinstance(f, str) and f.strip() and not re.search(r"[\s,()]", f) for f in g["files"])
+    )
+    if not ok:
+        _fail(cid, 'goldens is not {"verdict": "intended" or "not_intended", "files": [names without spaces, commas or brackets]}')
+    return g["verdict"], tuple(sorted(set(g["files"])))
 
 
 def _strict_round(cid, data, created):
@@ -89,23 +140,31 @@ def _strict_round(cid, data, created):
         _fail(cid, "verdict is missing")
     if not isinstance(created, str) or not re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", created):
         _fail(cid, "created_at is missing or not a date (the row's date is never guessed)")
-    return rnd, head_m.group(1), one_line(verdict), found, base_m.group(1), created[:10]
+    goldens = _check_goldens(cid, data["goldens"]) if "goldens" in data else None
+    return rnd, head_m.group(1), one_line(verdict), found, base_m.group(1), created[:10], goldens
 
 
-def result_session(cid, body, strict):
-    """The `session:` line of the comment's WORKER-RESULT block: "" when there is none or it is no session id."""
-    m = RESULT_SESSION_RE.search(body)
-    if not m:
-        return ""
-    if SESSION_RE.fullmatch(m.group(1)):
-        return m.group(1)
-    return ""  # a value that is no session id is as unknown as a missing line, and is never written (R1-04)
+def result_lines(body):
+    """{field: raw value} of the first WORKER-RESULT block of body (the lines after the header at a line start, so a quoted block never
+    counts); the first line of a field wins and a `- ` bullet counts. {} when there is no header."""
+    m = RESULT_HEADER_RE.search(body)
+    got = {}
+    for ln in body[m.end() :].splitlines() if m else ():
+        line = RESULT_LINE_RE.fullmatch(ln)
+        if line and line.group(1) in RESULT_FIELDS and line.group(1) not in got:
+            got[line.group(1)] = line.group(2)
+    return got
 
 
-def result_role(body):
-    """The `role:` line of the comment's WORKER-RESULT block ("" when there is none)."""
-    m = RESULT_ROLE_RE.search(body)
-    return m.group(1) if m else ""
+def result_fields(body):
+    """result_lines with the role cut to its word ("" when it has none) and a session that is no session id emptied (R1-04: never written)."""
+    got = result_lines(body)
+    if "role" in got:
+        role = ROLE_RE.match(got["role"])
+        got["role"] = role.group(1) if role else ""
+    if "session" in got and not SESSION_RE.fullmatch(got["session"]):
+        got["session"] = ""
+    return got
 
 
 def rounds(comments, strict=False):
@@ -116,6 +175,12 @@ def rounds(comments, strict=False):
             continue
         if c["body"].lstrip().startswith("ROUND IN PROGRESS"):
             continue
+        fields = result_fields(c["body"])
+        role = fields.get("role", "")
+        if role and role not in ROUND_ROLES:
+            continue  # another role's comment (an implementer's reply, an approver's note) carries no round, whatever block it quotes or pastes
+        # no role at all: the block is still checked in strict mode (a reviewer that forgot its WORKER-RESULT is told), but never counted
+        counts = role in ROUND_ROLES
         cid = c.get("id", "?")
         for m in JSON_BLOCK_RE.finditer(c["body"]):
             try:
@@ -125,15 +190,25 @@ def rounds(comments, strict=False):
                     _fail(cid, "the findings block is not valid JSON")
                 continue
             if strict and isinstance(data, dict) and any(k in data for k in ("round", "reviewed_range", "findings")):
-                rnd, head, verdict, found, base, day = _strict_round(cid, data, c.get("created_at"))
-                out.append(Round(rnd, head, verdict, cid, found, base, day, result_session(cid, c["body"], True), result_role(c["body"])))
+                rnd, head, verdict, found, base, day, goldens = _strict_round(cid, data, c.get("created_at"))
+                if counts:
+                    out.append(Round(rnd, head, verdict, cid, found, base, day, fields.get("session", ""), role, goldens))
                 break
-            if not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
+            if not counts or not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
                 continue
             found = [f for f in data["findings"] if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
             head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
-            out.append(Round(data["round"], head.group(1) if head else None, one_line(data.get("verdict", "unknown")), cid, found,
-                             session=result_session(cid, c["body"], False), role=result_role(c["body"])))
+            out.append(
+                Round(
+                    data["round"],
+                    head.group(1) if head else None,
+                    one_line(data.get("verdict", "unknown")),
+                    cid,
+                    found,
+                    session=fields.get("session", ""),
+                    role=role,
+                )
+            )
             break
     return sorted(out, key=lambda r: r.round)
 
@@ -151,10 +226,23 @@ def owner_texts(comments):
     return [c["body"] for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
 
 
-def deferral_links(pr, comments, keep=None):
+def pr_scoped(text, pr):
+    """The parts of a decision comment that are PR `pr`'s: a `decision: deferrals of #N` header scopes the lines below it, up to the next header,
+    to PR N (#917: a state-issue decision for another PR must not link this PR's finding of the same id). Text before the first header, and a
+    text with none, is kept. `pr` None keeps everything."""
+    heads = list(DECISION_PR_RE.finditer(text))
+    if pr is None or not heads:
+        return [text]
+    return [text[: heads[0].start()]] + [
+        text[h.start() : (heads[i + 1].start() if i + 1 < len(heads) else len(text))] for i, h in enumerate(heads) if int(h.group(1)) == pr
+    ]
+
+
+def deferral_links(pr, comments, keep=None, number=None):
     """Finding id -> follow-up issue number, from the PR body's `### Deferred follow-ups` list (an owner-written PR only) and the owner's comments.
-    keep(id, issue), when given, filters each pair before the last one per id wins."""
-    texts = owner_texts(comments)
+    keep(id, issue), when given, filters each pair before the last one per id wins. number, when given, is this PR: a decision comment's
+    `deferrals of #N` header for another PR drops the lines it scopes (pr_scoped)."""
+    texts = [part for t in owner_texts(comments) for part in pr_scoped(t, number)]
     body = pr.get("body")
     section = DEFERRED_SECTION_RE.search(body) if pr.get("author_association") == "OWNER" and isinstance(body, str) else None
     texts += [section.group(1)] if section else []
@@ -165,6 +253,14 @@ def is_deferred(record, fid, links):
     """A finding counts as deferred when its latest round JSON says `deferred`, or says anything but fixed, withdrawn or disputed while a link
     names it (ready_deferred, FOLLOW-UPS 4 step 3: the round JSON stays `open`)."""
     return record.get("status") == "deferred" or (fid in links and record.get("status") not in ("fixed", "withdrawn", "disputed"))
+
+
+def open_above_nit(latest, links=None):
+    """Finding id -> record, for the findings that still block: open or disputed (until the reviewer withdraws it), above nit, not deferred.
+    `latest` is latest_findings(); a link defers an open finding only, never a disputed one (is_deferred). The one rule behind approve_facts,
+    defer and orch_wake (#937 M1)."""
+    links = links or {}
+    return {fid: f for fid, f in latest.items() if f.get("severity") in ABOVE_NIT and f.get("status") in OPEN_STATUSES and not is_deferred(f, fid, links)}
 
 
 def flatten(data):

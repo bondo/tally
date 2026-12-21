@@ -12,7 +12,10 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -58,36 +61,59 @@ class ListDeleteEmulatorTest {
 
     private val db get() = on.session.firestore()
 
+    /** Where the test was when [on]'s timeout hit (#1009): the last [mark]s, so a hang names its await. */
+    private val marks = mutableListOf<String>()
+    private var lastMarkAt = System.nanoTime()
+    private var slowest = ""
+
+    private fun mark(at: String) {
+        val now = System.nanoTime()
+        val ms = (now - lastMarkAt) / NANOS_PER_MS
+        lastMarkAt = now
+        marks += "$at(+${ms}ms)"
+        if (ms > SLOW_MS) slowest += "$at took ${ms}ms; "
+    }
+
+    private fun emulatorTest(block: suspend CoroutineScope.() -> Unit) =
+        on.emulatorTest {
+            try {
+                block()
+            } catch (e: TimeoutCancellationException) {
+                throw AssertionError("timed out after marks=$marks steps=$steps", e)
+            }
+        }
+
     /** Ann's new list with [count] items, all on the server. */
     private suspend fun listWith(count: Int): String {
+        mark("signIn")
         on.signIn("Ann")
+        mark("create")
         val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+        mark("add")
         repeat(count) { items.add(id, ItemFields("Film $it")) }
+        mark("waitForPendingWrites")
         db.waitForPendingWrites().await()
+        mark("listed")
         return id
     }
 
     /** The paths of the items of [listId] on the server. */
-    private suspend fun itemPaths(listId: String) =
-        db
-            .collection("lists/$listId/items")
-            .get(Source.SERVER)
-            .await()
-            .map { "lists/$listId/items/${it.id}" }
+    private fun itemPaths(listId: String) =
+        EmulatorAdminReads.ids("lists/$listId/items").map { "lists/$listId/items/$it" }
 
     /** Neither the list nor any of its items is on the server, read past the rules (an item needs its list). */
-    private suspend fun assertGone(listId: String) {
-        FirebaseEmulator.loadAllowAllRules()
-        try {
-            assertEquals(listOf(false, true), listOf(on.read("lists/$listId").exists(), itemPaths(listId).isEmpty()))
-        } finally {
-            FirebaseEmulator.restoreProjectRules()
-        }
+    private fun assertGone(listId: String) {
+        mark("assertGone")
+        // Read past the rules and the pass's own Firestore: no rules swap, no stream that just saw a denial (#1009).
+        val gone = listOf(EmulatorAdminReads.exists("lists/$listId"), EmulatorAdminReads.ids("lists/$listId/items"))
+        mark("read as administrator")
+        assertEquals(listOf(false, emptyList<String>()), gone)
     }
 
+    // trace: M2-76
     @Test
     fun theFlagThenTheItemsInPagesOfFiveThenTheListAndAnUnknownListIsFailed() =
-        on.emulatorTest {
+        emulatorTest {
             val id = listWith(7)
             assertEquals(ListDeletion.Failed, lists.delete("noSuchList0000000000"))
             assertTrue(steps.isEmpty()) // nothing flagged
@@ -98,7 +124,7 @@ class ListDeleteEmulatorTest {
 
     @Test
     fun offlineTheFlagIsWrittenAndTheListHiddenAtOnceAndThePassRunsOnceOnline() =
-        on.emulatorTest {
+        emulatorTest {
             val id = listWith(3)
             val shown = MutableStateFlow<List<TallyList>?>(null)
             val overview = launch { lists.overview().collect { shown.value = it } }
@@ -120,7 +146,7 @@ class ListDeleteEmulatorTest {
 
     @Test
     fun aDeniedFlagOfAListStillReadableAndNotFlaggedIsFailed() =
-        on.emulatorTest {
+        emulatorTest {
             val id = listWith(1)
             db.disableNetwork().await() // so the flag reaches the server only after the rules change
             atStep = { FirebaseEmulator.loadWritesDeniedRules().also { db.enableNetwork().await() } }
@@ -131,7 +157,7 @@ class ListDeleteEmulatorTest {
 
     @Test
     fun onTheInstanceASignOutTerminatedDeleteShareStopSharingAndRenameFailWithoutThrowing() =
-        on.emulatorTest {
+        emulatorTest {
             val id = listWith(1)
             db.terminate().await()
             assertEquals(ListDeletion.Failed, lists.delete(id))
@@ -142,7 +168,7 @@ class ListDeleteEmulatorTest {
 
     @Test
     fun aSignOutDuringThePassLeavesTheDeleteWithoutThrowing() =
-        on.emulatorTest {
+        emulatorTest {
             val id = listWith(6)
             atStep = { if (it == PassStep.READ) check(on.session.clear()) } // pages on the old instance: Left
             assertEquals(ListDeletion.Left, lists.delete(id))
@@ -151,19 +177,47 @@ class ListDeleteEmulatorTest {
 
     @Test
     fun aPageDeniedBecauseAnotherFinisherDeletedTheListEndsAsDeletedWithoutARetry() =
-        on.emulatorTest {
-            val id = listWith(7)
-            // Another finisher deleted the items and then the list after this pass read its page.
-            atStep = { if (it == PassStep.READ) deleteAsAnotherFinisher(id) }
-            assertEquals(ListDeletion.Deleted, lists.delete(id))
-            assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps) // the page was denied, the re-read too
-            atStep = {}
-            assertGone(id)
+        emulatorTest { pageDeniedBecauseAnotherFinisherDeleted() }
+
+    /** The flake of #1009 (a 60 s timeout on unrelated PRs): the same scenario [REPEATS] times in one test. */
+    @Test
+    fun aPageDeniedByAnotherFinisherOverAndOverNeverHangs() =
+        on.emulatorTest(REPEATS * 10_000L) {
+            repeat(REPEATS) {
+                steps.clear()
+                marks.clear()
+                mark("round $it")
+                try {
+                    pageDeniedBecauseAnotherFinisherDeleted()
+                } catch (e: TimeoutCancellationException) {
+                    throw AssertionError("round $it hung after marks=$marks steps=$steps", e)
+                }
+                // A step that is only slow (a backoff of seconds) is the same cause as a hang of 60 s.
+                assertEquals("round $it: $marks", "", slowest)
+            }
         }
+
+    private suspend fun pageDeniedBecauseAnotherFinisherDeleted() {
+        val id = listWith(7)
+        // Another finisher deleted the items and then the list after this pass read its page.
+        atStep = {
+            if (it == PassStep.READ) {
+                mark("finisher")
+                deleteAsAnotherFinisher(id)
+                mark("finisher done")
+            }
+        }
+        mark("delete")
+        assertEquals(ListDeletion.Deleted, lists.delete(id))
+        mark("deleted")
+        assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps) // the page was denied, the re-read too
+        atStep = {}
+        assertGone(id)
+    }
 
     @Test
     fun aDeniedListDeleteAfterAnotherFinisherDeletedTheListEndsAsDeleted() =
-        on.emulatorTest {
+        emulatorTest {
             val id = listWith(5) // one page; another finisher deletes the list before this pass's last step (M2-21.1)
             atStep = { if (it == PassStep.PAGE) deleteAsAnotherFinisher(id) }
             assertEquals(ListDeletion.Deleted, lists.delete(id))
@@ -174,7 +228,7 @@ class ListDeleteEmulatorTest {
 
     @Test
     fun aDeniedPageOfAListStillFlaggedIsReadAgainAndRetriedAtMostThreeTimes() =
-        on.emulatorTest {
+        emulatorTest {
             val id = listWith(2)
             atStep = { if (it == PassStep.READ) FirebaseEmulator.loadWritesDeniedRules() }
             assertEquals(ListDeletion.Left, lists.delete(id))
@@ -197,12 +251,15 @@ class ListDeleteEmulatorTest {
         }
 
     /** The items of [listId] and then the list deleted past the rules, as another finisher's pass would. */
-    private suspend fun deleteAsAnotherFinisher(listId: String) =
+    private fun deleteAsAnotherFinisher(listId: String) =
         EmulatorRest.commitAsAdmin(*(itemPaths(listId) + "lists/$listId").map(::deletion).toTypedArray())
 
     private fun deletion(path: String) = JSONObject().put("delete", EmulatorRest.document(path))
 
     private companion object {
         const val WAIT_MS = 10_000L
+        const val REPEATS = 40
+        const val SLOW_MS = 5_000L
+        const val NANOS_PER_MS = 1_000_000L
     }
 }

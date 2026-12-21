@@ -250,16 +250,47 @@ class Goldens(unittest.TestCase):
         self.assertEqual(c.golden_problems(ROOT), [])
 
     def test_the_expected_set_is_light_and_dark_in_both_languages_plus_one_font_scale_golden(self):
-        want = [f"TallyApp_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")] + ["TallyApp_da_light_font200.png"]
+        want = [f"TallyApp_{lang}_{mode}.png" for lang in ("en", "da") for mode in ("light", "dark")] + [
+            "TallyApp_da_light_font200.png",
+            "TallyApp_en_dark_font200.png",  # M2-75
+        ]
         self.assertEqual(sorted(c.GOLDENS), sorted(want))
+
+    def test_an_offline_screen_takes_english_dark_200_offline_and_adds_danish_light_offline(self):
+        online = set(c.screen_goldens("Other"))
+        offline = set(c.screen_goldens("ListsScreen"))
+        self.assertEqual(len(online), 6)
+        self.assertEqual(len(offline), 7)
+        renamed = {n.replace("Other", "ListsScreen") for n in online}
+        self.assertEqual(offline - renamed, {"ListsScreen_en_dark_font200_offline.png", "ListsScreen_da_light_offline.png"})
+        self.assertEqual({n.replace("Other", "ListsScreen") for n in online} - offline, {"ListsScreen_en_dark_font200.png"})
+
+    def test_the_offline_screens_are_the_lists_and_the_open_list_screens(self):
+        self.assertEqual(sorted(c.OFFLINE_SCREENS), ["ListsScreen", "OpenListCollection", "OpenListEmpty", "OpenListPlain"])
+
+    def test_an_offline_screen_with_the_online_english_dark_200_golden_is_reported(self):
+        for name in c.screen_goldens("ListsScreen"):
+            (self.dir / name).write_bytes(PNG + name.encode())
+        (self.dir / "ListsScreen_en_dark_font200_offline.png").unlink()
+        (self.dir / "ListsScreen_en_dark_font200.png").write_bytes(PNG + b"online")
+        self.assertEqual(
+            c.golden_problems(self.root),
+            [f"missing golden {c.GOLDEN_DIR}/ListsScreen_en_dark_font200_offline.png", f"unexpected file {c.GOLDEN_DIR}/ListsScreen_en_dark_font200.png"],
+        )
+
+    def test_an_online_screen_with_an_offline_golden_is_reported(self):
+        for name in c.screen_goldens("Other"):
+            (self.dir / name).write_bytes(PNG + name.encode())
+        (self.dir / "Other_da_light_offline.png").write_bytes(PNG + b"x")
+        self.assertEqual(c.golden_problems(self.root), [f"unexpected file {c.GOLDEN_DIR}/Other_da_light_offline.png"])
 
     def test_a_complete_synthetic_set_has_no_problems(self):
         self.assertEqual(c.golden_problems(self.root), [])
 
-    def test_every_screen_needs_the_four_light_dark_en_da_goldens_and_the_200_percent_danish_one(self):
-        for name in c.screen_goldens("Lists")[:-1]:  # all but the font200 golden
+    def test_every_screen_needs_the_four_light_dark_en_da_goldens_and_the_two_200_percent_ones(self):
+        for name in c.screen_goldens("Lists")[:-1]:  # all but the English dark font200 golden
             (self.dir / name).write_bytes(PNG + name.encode())
-        self.assertEqual(c.golden_problems(self.root), [f"missing golden {c.GOLDEN_DIR}/Lists_da_light_font200.png"])
+        self.assertEqual(c.golden_problems(self.root), [f"missing golden {c.GOLDEN_DIR}/Lists_en_dark_font200.png"])
 
     def test_a_second_screen_with_its_full_set_has_no_problems(self):
         for name in c.screen_goldens("Lists"):
@@ -505,6 +536,69 @@ class Accessibility(unittest.TestCase):
         self.assertEqual(got, ["app/build.gradle.kts does not add compose.ui.test.junit4.accessibility to androidTestImplementation"])
 
 
+class CaptureReceiver(unittest.TestCase):
+    """#506: a golden is captured from a fresh-frame Bitmap (GoldenCapture.kt), never from a node or the root (the stale window frame of #448, #501)."""
+
+    TEST = "app/src/test/kotlin/dk/bjarkebjarke/tally/ListsScreenshotTest.kt"
+    FILES = ("app/src/test/kotlin/dk/bjarkebjarke/tally/GoldenCapture.kt", "app/src/test/kotlin/dk/bjarkebjarke/tally/launcher/LauncherIconRenderTest.kt")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for name in self.FILES:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, self.root / name)
+
+    def problems_for(self, source):
+        path = self.root / self.TEST
+        path.write_text(source)
+        return c.capture_problems(self.root)
+
+    def want(self):
+        return [f"{self.TEST} calls captureRoboImage on a receiver that is not a Bitmap (use captureGolden or goldenBitmap() from GoldenCapture.kt)"]
+
+    def test_the_repository_captures_only_from_bitmaps(self):
+        self.assertEqual(c.capture_problems(ROOT), [])
+
+    def test_a_capture_on_a_node_or_the_root_is_reported(self):
+        calls = (
+            'onRoot().captureRoboImage("src/test/screenshots/Lists_en_light.png", roborazziOptions = ScreenshotOptions.exact)',
+            'onNodeWithTag("list").captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)',
+            "node.captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            "composeRule.onRoot()\n    .captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            "captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            "fun SemanticsNodeInteraction.shot() = captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            # R1-01: the window's last frame (captureToImage) turned into a Bitmap is still the stale frame
+            "onRoot().captureToImage().asAndroidBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            'composeRule.onNodeWithTag("list")\n    .captureToImage()\n    .asAndroidBitmap()\n    .captureRoboImage(path)',
+            "node.captureToImage().toBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+        )
+        for call in calls:
+            with self.subTest(call=call):
+                self.assertEqual(self.problems_for(f"fun capture() {{ {call} }}\n"), self.want())
+
+    def test_a_capture_on_a_bitmap_is_accepted(self):
+        calls = (
+            "node.goldenBitmap().captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            "bitmap.captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            "Bitmap.createBitmap(1, 1, config).captureRoboImage(path, roborazziOptions = ScreenshotOptions.exact)",
+            "fun Bitmap.golden(name: String) = captureRoboImage(name, roborazziOptions = ScreenshotOptions.exact)",
+        )
+        for call in calls:
+            with self.subTest(call=call):
+                self.assertEqual(self.problems_for(f"{call}\n"), [])
+
+    def test_a_function_on_a_node_after_a_bitmap_function_is_still_reported(self):
+        source = "fun Bitmap.ok() = captureRoboImage(a, roborazziOptions = ScreenshotOptions.exact)\nfun SemanticsNodeInteraction.bad() = captureRoboImage(b)\n"
+        self.assertEqual(self.problems_for(source), self.want())
+
+    def test_other_text_is_not_a_capture_call(self):
+        for text in ("// onRoot().captureRoboImage(path)", "import com.github.takahirom.roborazzi.captureRoboImage", "val captureRoboImageCount = 1"):
+            with self.subTest(text=text):
+                self.assertEqual(self.problems_for(f"{text}\n"), [])
+
+
 class Main(unittest.TestCase):
     """main(root) is what verify.sh and CI run, and they read only its exit code: it must be 1 with one printed line per problem."""
 
@@ -554,6 +648,13 @@ class Main(unittest.TestCase):
             ),
             "goldens": (f"{c.GOLDEN_DIR}/TallyApp_da_dark.png", None, None, f"missing golden {c.GOLDEN_DIR}/TallyApp_da_dark.png"),
             "build": ("app/build.gradle.kts", "alias(libs.plugins.roborazzi)", "", "app/build.gradle.kts does not apply the Roborazzi plugin"),
+            "capture": (
+                "app/src/test/kotlin/dk/bjarkebjarke/tally/GoldenCapture.kt",
+                "goldenBitmap().captureRoboImage(",
+                "captureRoboImage(",
+                "app/src/test/kotlin/dk/bjarkebjarke/tally/GoldenCapture.kt calls captureRoboImage on a receiver that is not a Bitmap "
+                "(use captureGolden or goldenBitmap() from GoldenCapture.kt)",
+            ),
             "accessibility": (
                 "app/build.gradle.kts",
                 "androidTestImplementation(libs.compose.ui.test.junit4.accessibility)",

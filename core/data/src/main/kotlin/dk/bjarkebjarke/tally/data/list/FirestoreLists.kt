@@ -6,7 +6,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
@@ -14,6 +13,8 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -21,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -92,7 +94,7 @@ class FirestoreLists internal constructor(
                     session.firestore().collection(LISTS),
                 ).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
                     if (snap == null || error != null) {
-                        session.unsent.detach(key)
+                        session.detachUnsent(key)
                         trySend(emptyList())
                     } else {
                         session.unsent.report(key, snap.metadata.hasPendingWrites())
@@ -101,7 +103,7 @@ class FirestoreLists internal constructor(
                 }
             awaitClose {
                 registration.remove()
-                session.unsent.detach(key)
+                session.detachUnsent(key)
             }
         }
 
@@ -113,19 +115,7 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        val fields =
-            mapOf(
-                "kind" to kind.name,
-                "name" to ListValidation.normalizedListName(name),
-                CREATED_BY to uid,
-                SHARED_WITH to null,
-                "schemaVersion" to SCHEMA_VERSION,
-                "createdAt" to FieldValue.serverTimestamp(),
-                UPDATED_AT to FieldValue.serverTimestamp(),
-                "itemCount" to 0,
-                "haveCount" to 0,
-            )
-        document.set(fields)
+        document.set(ListPayloads.list(kind.name, name, uid, ListSchema.KNOWN_VERSION).toFirestore())
         return ListCreation.Created(document.id)
     }
 
@@ -134,10 +124,15 @@ class FirestoreLists internal constructor(
         name: String,
     ): ListRename {
         val invalid = ListValidation.listName(name)
-        val document = if (invalid == null) auth.currentUser?.let { visible(listId) } else null
+        val snapshot = if (invalid == null) auth.currentUser?.let { visible(listId) } else null
+        val document = snapshot?.reference
         return when {
             invalid != null -> {
                 ListRename.InvalidName(invalid)
+            }
+
+            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+                ListRename.ReadOnly // M2-80: nothing queued
             }
 
             document == null -> {
@@ -145,12 +140,7 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                val changes =
-                    mapOf(
-                        "name" to ListValidation.normalizedListName(name),
-                        UPDATED_AT to FieldValue.serverTimestamp(),
-                    )
-                document.update(changes)
+                document.update(ListPayloads.listName(name).toFirestore())
                 ListRename.Renamed
             }
         }
@@ -172,17 +162,10 @@ class FirestoreLists internal constructor(
         return try {
             val read = started { session.list(listId).get(Source.SERVER) }.await()
             val list = ListDocs.toList(read)
-            val own = list?.takeIf { it.createdBy == uid && !it.deleting && (it.sharedWith == null) == share }
-            val to = if (share) membership.current().first()?.householdId else null
-            if (own == null || (to == null && share)) {
-                own?.let { ListSharing.NoHousehold } ?: ListSharing.Failed
+            if (list != null && ListWrites.readOnly(list, uid)) {
+                ListSharing.ReadOnly
             } else {
-                started {
-                    read.reference.update(
-                        mapOf(SHARED_WITH to to, UPDATED_AT to FieldValue.serverTimestamp()),
-                    )
-                }.await()
-                ListSharing.Done
+                ListWrites.shared(membership, read, list, uid, share)
             }
         } catch (expected: FirebaseFirestoreException) {
             ListSharing.Failed // offline, denied, or the instance a sign-out terminated
@@ -190,33 +173,25 @@ class FirestoreLists internal constructor(
     }
 
     override suspend fun delete(listId: String): ListDeletion {
-        val document = auth.currentUser?.let { visible(listId) }
-        val flag = document?.let(::flag)
-        if (document == null || flag == null) return ListDeletion.Failed
-        afterStep(PassStep.FLAG)
-        return ListDeletePass(document, afterStep).run { flag.await() }
+        val snapshot = auth.currentUser?.let { visible(listId) }
+        return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
+            ListDeletion.ReadOnly // M2-80: nothing queued
+        } else {
+            ListWrites.flagged(snapshot?.reference, afterStep)
+        }
     }
 
     override suspend fun finishDeletes(): Map<String, ListDeletion> =
         ListDeleteResume(session, auth, membership, afterStep).run()
 
-    /** Update list shape 4, queued: `deleting` and `updatedAt`; null on the instance a sign-out terminated. */
-    private fun flag(document: DocumentReference): Task<*>? =
-        try {
-            // not a suspend function, so the IllegalStateException is never a CancellationException
-            document.update(mapOf(ListDeletePass.DELETING to true, UPDATED_AT to FieldValue.serverTimestamp()))
-        } catch (expected: IllegalStateException) {
-            null
-        }
-
     /**
-     * [listId] when the phone's copy holds it and it is not being deleted (the overview's listeners put every visible
-     * list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
+     * [listId]'s doc when the phone's copy holds it and it is not being deleted (the overview's listeners put every
+     * visible list there); null otherwise, also on the instance a sign-out terminated (its calls throw, `started`).
      */
-    private suspend fun visible(listId: String): DocumentReference? =
+    private suspend fun visible(listId: String): DocumentSnapshot? =
         try {
             val doc = started { session.list(listId).get(Source.CACHE) }.await()
-            doc.reference.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
+            doc.takeIf { doc.exists() && doc.getBoolean(ListDeletePass.DELETING) != true }
         } catch (expected: FirebaseFirestoreException) {
             null // not in the copy, or the instance was terminated
         }
@@ -225,8 +200,6 @@ class FirestoreLists internal constructor(
         const val LISTS = "lists"
         const val CREATED_BY = "createdBy"
         const val SHARED_WITH = "sharedWith"
-        const val UPDATED_AT = "updatedAt"
-        const val SCHEMA_VERSION = 1
         const val OWN = "overview.own"
         const val SHARED = "overview.shared"
     }
@@ -251,6 +224,7 @@ internal object ListDocs {
                 itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
                 haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
                 deleting = doc.getBoolean("deleting") ?: false,
+                schemaVersion = runCatching { doc.getLong("schemaVersion") }.getOrNull(), // a non-integer reads as none
             )
         }
     }

@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.noOpHouseholdActions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +49,11 @@ class HouseholdManageDialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun removeEnglishDarkAt200PercentFontScale() =
+        capture("ManageRemove_en_dark_font200.png", REMOVE, dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun makeOwnerEnglishLight() = capture("ManageMakeOwner_en_light.png", MAKE_OWNER, dark = false)
 
     @Test
@@ -66,6 +72,11 @@ class HouseholdManageDialogScreenshotTest {
     @Config(qualifiers = "da-$DEVICE")
     fun makeOwnerDanishLightAt200PercentFontScale() =
         capture("ManageMakeOwner_da_light_font200.png", MAKE_OWNER, dark = false, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun makeOwnerEnglishDarkAt200PercentFontScale() =
+        capture("ManageMakeOwner_en_dark_font200.png", MAKE_OWNER, dark = true, fontScale = FONT_SCALE_200)
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -90,6 +101,11 @@ class HouseholdManageDialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
+    fun leaveEnglishDarkAt200PercentFontScale() =
+        capture("ManageLeave_en_dark_font200.png", ManageConfirm.Leave, dark = true, fontScale = FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
     fun deleteEnglishLight() = capture("ManageDelete_en_light.png", ManageConfirm.Delete, dark = false)
 
     @Test
@@ -109,6 +125,11 @@ class HouseholdManageDialogScreenshotTest {
     fun deleteDanishLightAt200PercentFontScale() =
         capture("ManageDelete_da_light_font200.png", ManageConfirm.Delete, dark = false, fontScale = FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun deleteEnglishDarkAt200PercentFontScale() =
+        capture("ManageDelete_en_dark_font200.png", ManageConfirm.Delete, dark = true, fontScale = FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         confirm: ManageConfirm,
@@ -118,7 +139,7 @@ class HouseholdManageDialogScreenshotTest {
         // The dialog is its own window, which ignores a LocalDensity override: the system font scale applies.
         if (fontScale != null) RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
-            TallyTheme(dark) { HouseholdScreen(live(confirm), HouseholdActions({}, {}, {}, {}, {}, {}, {})) }
+            TallyTheme(dark) { HouseholdScreen(live(confirm), noOpHouseholdActions()) }
         }
         // Two roots: the screen, then the dialog's own window; the golden is the dialog.
         compose.onAllNodes(isRoot())[1].captureGolden(fileName)

@@ -12,7 +12,9 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO = "bondo/tally"
@@ -31,23 +33,35 @@ class FakeApi:
 
     def get(self, path):
         if path not in self.data:
+            m = re.fullmatch(r"(.*/issues/\d+)", path)
+            if m and f"{path}/comments" in self.data:  # a state issue object: its own comment count, as GitHub reports it
+                return {"comments": len(self.data[f"{path}/comments"])}
             raise merge_ready.ApiError(path)
+        if path.endswith("/pulls/7"):  # the PR's own comment count, as GitHub reports it, unless a test sets one
+            counts = {"comments": path.replace("pulls", "issues") + "/comments", "commits": path + "/commits", "changed_files": path + "/files"}
+            return {**{k: len(self.data[v]) for k, v in counts.items() if v in self.data}, **self.data[path]}
         return self.data[path]
 
-    def pages(self, path, key=None):
+    def pages(self, path, key=None):  # merge_ready's own checks still read through this
         return self.get(path)
 
+    def _gh(self, args):
+        """One page of a list endpoint as `gh api -X GET path?per_page=N&page=M` answers it."""
+        path, query = args[-1].split("?", 1)
+        q = dict(x.split("=") for x in query.split("&"))
+        size, n = int(q["per_page"]), int(q["page"])
+        return json.dumps(self.get(path)[(n - 1) * size : n * size])
 
-def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only"):
+
+def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only", role="reviewer"):
     data = {"round": rnd, "reviewed_range": rng, "findings": list(found), "verdict": verdict}
     return {"id": cid, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z",
-            "body": "```json\n" + json.dumps(data) + "\n```\nWORKER-RESULT\nstatus: done\nrole: reviewer\nsession: session_r\n"}
+            "body": "```json\n" + json.dumps(data) + f"\n```\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_r\n"}
 
 
 def world(**over):
     """A PR 7 that passes every mechanical item; keyword arguments replace entries."""
-    pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "changed_files": 2,
-          "commits": 2, "author_association": "OWNER"}
+    pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "author_association": "OWNER"}
     d = {
         f"repos/{REPO}/pulls/7": pr,
         f"repos/{REPO}/pulls/7/commits": [
@@ -79,6 +93,37 @@ def fact(fs, item, label):
     return got[0]
 
 
+class Truncated(unittest.TestCase):
+    """A list shorter than the PR's own count (commits, changed_files, comments) is an API problem (exit 2), never a verdict (M1-253)."""
+
+    def run_main(self, data):
+        err = io.StringIO()
+        code = approve_facts.main(["--pr", "7", "--sha", HEAD], api=FakeApi(data), repo=REPO, out=io.StringIO(), err=err)
+        return code, err.getvalue()
+
+    def test_a_complete_read_is_fine(self):
+        self.assertEqual(self.run_main(world())[0], 0)
+
+    def test_each_short_list_is_a_problem(self):
+        for field, path in (("commits", "pulls/7/commits"), ("changed_files", "pulls/7/files"), ("comments", "issues/7/comments")):
+            pr = dict(world()[f"repos/{REPO}/pulls/7"], **{field: 9})
+            code, err = self.run_main(world(**{f"repos/{REPO}/pulls/7": pr}))
+            self.assertEqual(code, 2, field)
+            self.assertIn(f"{path}: read ", err)
+
+    def test_a_short_state_issue_read_never_passes_a_veto(self):  # R1-01: the veto read is counted too
+        for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
+            data = world(**{f"repos/{REPO}/issues/{issue}": {"comments": 3}})
+            code, err = self.run_main(data)
+            self.assertEqual(code, 2, issue)
+            self.assertIn(f"issues/{issue}/comments: read 0 of 3", err)
+
+    def test_more_than_one_page_is_read(self):
+        many = [{"id": i, "author_association": "NONE", "body": "x"} for i in range(2, 252)]
+        comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}"), *many]
+        self.assertEqual(self.run_main(world(**{f"repos/{REPO}/issues/7/comments": comments}))[0], 0)
+
+
 class Items(unittest.TestCase):
     def test_all_pass_and_a_moved_head_fails(self):
         fs = facts(world())
@@ -97,13 +142,11 @@ class Items(unittest.TestCase):
         ok = [{"filename": "a.kt", "additions": 300, "deletions": 200}, {"filename": "x.png", "additions": 9000, "deletions": 0},
               {"filename": "gradle/wrapper/g.jar", "additions": 9, "deletions": 0}, {"filename": "app/a.lock", "additions": 9000, "deletions": 0}]
         self.assertEqual(sized(ok), "PASS")
-        self.assertEqual(fact(facts(world(**{f"repos/{REPO}/pulls/7/files": ok})), "3", "size")[0], "FAIL", "a truncated files list is never counted as small")
+        with self.assertRaises(gh_pages.PageError):  # a files list shorter than changed_files is never counted as small
+            facts(world(**{f"repos/{REPO}/pulls/7": dict(world()[f"repos/{REPO}/pulls/7"], changed_files=9)}))
 
-    def test_size_excludes_match_guards_sh(self):
-        text = (Path(__file__).resolve().parent / "guards.sh").read_text(encoding="utf-8")
-        m = re.search(r'git diff --numstat "\$MB" HEAD -- \. (.*?)\|', text, re.S)
-        self.assertTrue(m, "the diff size line of guards.sh moved: update this test and SIZE_EXCLUDES together")
-        self.assertEqual(set(re.findall(r"':!([^']+)'", m.group(1))), set(approve_facts.SIZE_EXCLUDES))
+    def test_size_excludes_are_pr_sizes(self):  # the one pathspec (M1-237): pr_size.py, which guards.sh runs
+        self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)
 
     def test_test_first(self):
         code_first = [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "code"}},
@@ -181,6 +224,35 @@ class Rounds(unittest.TestCase):
         delta = world(**{f"repos/{REPO}/issues/7/comments": [findings_comment(1, 2, f"{C1[:7]}..{C2[:7]}")]})
         self.assertRegex(fact(facts(delta), "4", "round")[1], r"round 2 \(delta\), .*does not cover head")
 
+    def test_head_coverage_is_the_primary_reviewers_never_a_later_second_reviewers(self):  # M1-251, #937 M2
+        old, new = f"{BASE[:7]}..{C1[:7]}", f"{BASE[:7]}..{HEAD[:7]}"
+        late_second = [findings_comment(1, 1, old), findings_comment(2, 1, new, role="second-reviewer")]
+        text = fact(facts(world(**{f"repos/{REPO}/issues/7/comments": late_second})), "4", "round")[1]
+        self.assertIn("does not cover head", text)
+        self.assertIn(f"range {BASE[:7]}..{C1[:7]}", text)
+        only_second = [findings_comment(1, 1, new, role="second-reviewer")]
+        self.assertIn("no primary reviewer", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": only_second})), "4", "round")[1])
+        implementer = [findings_comment(1, 1, new, role="implementer")]
+        self.assertIn("no finished findings round", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": implementer})), "4", "round")[1])
+
+    def test_a_second_reviewer_labelled_reviewer_is_not_primary_for_head_coverage(self):  # R1-03 of #943: the ids decide, as in round_rows
+        old, new = f"{BASE[:7]}..{C1[:7]}", f"{BASE[:7]}..{HEAD[:7]}"
+        s_find = [{"id": "S1-01", "severity": "nit", "title": "t", "status": "open"}]
+        comments = [findings_comment(1, 1, old), findings_comment(2, 1, new, s_find, role="reviewer")]
+        text = fact(facts(world(**{f"repos/{REPO}/issues/7/comments": comments})), "4", "round")[1]
+        self.assertIn("does not cover head", text)
+        self.assertIn(f"range {old}", text)
+
+    def test_a_design_reviewer_only_last_round_still_gives_head_coverage(self):  # R2-01 of #943: #246 had this shape
+        r1 = findings_comment(1, 1, f"{BASE[:7]}..{C1[:7]}", [{"id": "R1-01", "severity": "minor", "title": "t", "status": "open"}])
+        d2 = findings_comment(2, 2, f"{C1[:7]}..{HEAD[:7]}", [{"id": "R1-01", "severity": "minor", "title": "t", "status": "fixed"}], role="design-reviewer")
+        text = fact(facts(world(**{f"repos/{REPO}/issues/7/comments": [r1, d2]})), "4", "round")[1]
+        self.assertRegex(text, r"last round 2 \(delta\), range .*, covers head")
+        d_only = findings_comment(3, 2, f"{C1[:7]}..{C1[:7]}", role="design-reviewer")
+        self.assertIn("does not cover head", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": [r1, d_only]})), "4", "round")[1])
+        second = findings_comment(3, 2, f"{C1[:7]}..{HEAD[:7]}", role="second-reviewer")
+        self.assertIn("no primary reviewer", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": [r1, second]})), "4", "round")[1])
+
     def test_malformed_block_is_a_fail_not_a_crash(self):
         bad = {"id": 3, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z", "body": '```json\n{"round": "x", "findings": []}\n```'}
         self.assertEqual(next(f[2] for f in facts(world(**{f"repos/{REPO}/issues/7/comments": [bad]})) if f[1] == "round"), "FAIL")
@@ -218,6 +290,50 @@ class Rounds(unittest.TestCase):
         good = deferral_world()
         good[f"repos/{REPO}/issues/7/comments"] = d[f"repos/{REPO}/issues/7/comments"]
         self.assertIn("open above nit: none", fact(facts(good), "4", "round")[1])
+
+    def state_decision(self, header, **finding):
+        """deferral_world with no PR-side link, and the deferral only in a decision comment on the current state issue (#917)."""
+        d = deferral_world(link=False, decision=False, **finding)
+        d[f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments"] = [
+            {"id": 9, "author_association": "OWNER", "body": f"{header}\ndefer R1-01 -> #52\n"}]
+        return d
+
+    def test_a_state_issue_decision_for_another_pr_is_not_this_prs_deferral(self):  # #917: #894's `defer R1-01 -> #897` matched #913's R1-01
+        d = self.state_decision("decision: deferrals of #894 in the parsed FOLLOW-UPS section 2 form (restating 7687102660):", status="open")
+        d[f"repos/{REPO}/issues/52"] = dict(d[f"repos/{REPO}/issues/52"], body="")  # a follow-up with no Source line: only the header says whose it is
+        fs = facts(d)
+        self.assertFalse([f for f in fs if f[1] == "deferral R1-01"], fs)
+        self.assertIn("open above nit: R1-01", fact(fs, "4", "round")[1])
+
+    def test_a_state_issue_decision_for_another_pr_with_an_unreadable_follow_up_gives_no_fail(self):
+        d = self.state_decision("decision: deferrals of #894:", status="open")
+        del d[f"repos/{REPO}/issues/52"]
+        fs = facts(d)
+        self.assertFalse([f for f in fs if f[1] == "deferral R1-01"], fs)
+        self.assertIn("open above nit: R1-01", fact(fs, "4", "round")[1])
+
+    def test_a_state_issue_decision_for_this_pr_is_its_deferral(self):
+        for header in ("decision: deferrals of #7:", "decision: deferrals of #7 in the parsed form (restating 7687102660):", "Decision: Deferrals of #7"):
+            with self.subTest(header):
+                d = self.state_decision(header)
+                d[f"repos/{REPO}/issues/52"] = dict(d[f"repos/{REPO}/issues/52"], body="**Source:** PR #7, review round 1")
+                self.assertEqual(fact(facts(d), "4", "deferral R1-01")[0], "PASS")
+
+    def test_a_header_for_a_longer_pr_number_is_not_this_pr(self):
+        d = self.state_decision("decision: deferrals of #70:", status="open")
+        del d[f"repos/{REPO}/issues/52"]
+        fs = facts(d)
+        self.assertFalse([f for f in fs if f[1] == "deferral R1-01"], fs)
+        self.assertIn("open above nit: R1-01", fact(fs, "4", "round")[1])
+
+    def test_one_comment_with_two_headers_scopes_each_group(self):
+        d = deferral_world(link=False, decision=False)
+        d[f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments"] = [
+            {"id": 9, "author_association": "OWNER",
+             "body": "decision: deferrals of #894:\ndefer R1-01 -> #897\n\ndecision: deferrals of #7:\ndefer R1-01 -> #52\n"}]
+        fs = facts(d)
+        self.assertEqual(fact(fs, "4", "deferral R1-01")[0], "PASS")
+        self.assertIn("-> #52", fact(fs, "4", "deferral R1-01")[1])
 
     def test_deferral_without_decision_comment_issue_link_or_label(self):
         self.assertEqual(fact(facts(deferral_world(decision=False)), "4", "deferral R1-01"), ("FAIL", "no `decision` comment names it"))
@@ -369,6 +485,14 @@ class LowRisk(unittest.TestCase):
                 self.assertEqual(fact(lr(lr_world(comments=comments)), "4", "round")[0], "FAIL")
         nit = [{"id": "R1-01", "severity": "nit", "title": "t", "status": "open"}]
         self.assertEqual(fact(lr(lr_world(comments=[findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", nit)])), "4", "round")[0], "PASS")
+
+    def test_a_disputed_major_blocks_the_low_risk_round_and_is_listed(self):
+        disputed = [{"id": "R1-01", "severity": "major", "title": "t", "status": "disputed"}]
+        comments = [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}", disputed, "changes_requested")]
+        got = fact(lr(lr_world(comments=comments)), "4", "round")
+        self.assertEqual(got[0], "FAIL")
+        self.assertIn("open above nit: R1-01", got[1])
+        self.assertIn("open above nit: R1-01", fact(facts(world(**{f"repos/{REPO}/issues/7/comments": comments})), "4", "round")[1])
 
     def test_goldens_need_the_label_and_the_note_naming_this_pr_and_head(self):
         golden = [entry("app/src/test/screenshots/A_en_light.png")]

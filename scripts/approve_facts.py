@@ -12,7 +12,7 @@ head, findings above nit still open; each deferral: its issue, labels and `decis
 last round) stay with the approver: INFO lines are facts to read, not verdicts, and PASS on every line is not an approval.
 
 Head and checks are merge_ready.py's own functions (imported, not copied). The size is counted with the CI diff guard's
-pathspec (SIZE_EXCLUDES; a test compares it with scripts/guards.sh), over the PR files API (additions + deletions).
+pathspec (SIZE_EXCLUDES is pr_size.EXCLUDES, which guards.sh runs), over the PR files API (additions + deletions).
 
 --low-risk (owner decision 7680868799 item 1, #884): the orchestrator's own record. Items 2 and 4 become PASS/FAIL facts too: every owner-only path is
 low-risk and passes general's content checks, no risk:high or area label, the last round covers the head with nothing above nit open, goldens have
@@ -43,22 +43,28 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import defer  # noqa: E402  # justified: must follow the sys.path insert above
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
+import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 SIZE_LIMIT = 500  # counted lines; the plan is about 400 and a PR above 500 is split before its first review round (REVIEW.md, implementer prompt)
-SIZE_EXCLUDES = ("*.lock", "gradle/wrapper", "gradlew", "gradlew.bat", "gradle/verification-metadata.xml", "*package-lock.json", "*.png", "*.jar")
+SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guards.sh runs (M1-237)
 WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wiring may sit in the test commit
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
-ABOVE_NIT = ("blocker", "major", "minor")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
 
 
 class RecordError(Exception):
     pass
+
+
+def all_pages(api, path, expected=None):
+    """Every item of a list endpoint through the shared page loop; `expected` is the API's own count (M1-253), a mismatch a PageError."""
+    return gh_pages.fetch(api._gh, path, expected=expected)  # noqa: SLF001  # justified: the one raw gh call GhApi offers
 
 
 def excluded(path):
@@ -158,7 +164,7 @@ def veto_facts(api, repo, n, state_issue):
         return "FAIL", str(e), []
     pattern, hits, texts = re.compile(r"[\W_]*veto\W*((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I), [], []  # a veto comment: first line `veto #A, #B`
     for issue in sorted(issues, reverse=True):
-        for c in api.pages(f"repos/{repo}/issues/{issue}/comments"):
+        for c in all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"]):
             texts.append(c)
             if (m := pattern.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
                 hits.append(f"#{issue} comment {c.get('id')}")
@@ -169,7 +175,8 @@ def veto_facts(api, repo, n, state_issue):
 def own_links(api, repo, n, pr, owner_comments):
     """findings.deferral_links, keeping only follow-ups whose `**Source:** PR #n` line names this PR (the follow-up template, defer.SOURCE_RE):
     finding ids repeat across PRs (R1-02 of #919 matched #908, which is PR #904's R1-02). The pairs are filtered before the last one per id wins
-    (R1-02 of #929). An unreadable issue stays linked, so deferral_facts reports it."""
+    (R1-02 of #929). An unreadable issue stays linked, so deferral_facts reports it. A decision comment's `deferrals of #N` header for another
+    PR drops its lines before that (#917: the state issue's `deferrals of #894` lines matched #913's R1-01)."""
     seen = {}
 
     def names_this_pr(_fid, issue):
@@ -180,7 +187,7 @@ def own_links(api, repo, n, pr, owner_comments):
             except merge_ready.ApiError:
                 seen[issue] = True
         return seen[issue]
-    return findings.deferral_links(pr, owner_comments, names_this_pr)
+    return findings.deferral_links(pr, owner_comments, names_this_pr, number=n)
 
 
 def deferral_facts(api, repo, n, pr, history, owner_comments, links):
@@ -221,7 +228,13 @@ def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False)
         return [("4", "round", "FAIL", f"a findings block is malformed: {e}")]
     if not history:
         return [("4", "round", "FAIL" if low_risk else "INFO", "no finished findings round in the PR comments")]
-    last = [r for r in history if r.round == history[-1].round][-1]
+    in_last = [r for r in history if r.round == history[-1].round]
+    primary = [r for r in in_last if findings.is_primary(r, r.round)]  # head coverage is the primary reviewer's (7680868799, #937 M2)
+    primary = primary or [r for r in in_last if r.role == "design-reviewer"]  # a design PR's delta round has no R id of its own (#246)
+    if not primary:
+        roles = ", ".join(sorted({r.role for r in in_last}))
+        return [("4", "round", "FAIL" if low_risk else "INFO", f"round {in_last[-1].round} has no primary reviewer comment (only {roles})")]
+    last = primary[-1]
     try:
         merge_base = api.get(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")["merge_base_commit"]["sha"]
         kind = "whole-diff" if merge_base.startswith(last.base or "-") else "delta"
@@ -229,7 +242,7 @@ def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False)
         kind = "kind unknown (merge base unreadable)"
     covers = "covers head" if sha.startswith(last.head or "-") else f"does not cover head (reviewed up to {last.head})"
     latest, links = findings.latest_findings(history), own_links(api, repo, n, pr, owner_comments)
-    above = sorted(f for f, r in latest.items() if r.get("severity") in ABOVE_NIT and r.get("status") == "open" and not findings.is_deferred(r, f, links))
+    above = sorted(findings.open_above_nit(latest, links))
     text = f"last round {last.round} ({kind}), range {last.base}..{last.head}, {covers}; verdict {last.verdict}; open above nit: {', '.join(above) or 'none'}"
     ok = sha.startswith(last.head or "-") and not above and not kind.startswith("kind unknown")  # 7680868799: reviewed through the head
     return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)
@@ -241,14 +254,13 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     head = pr["head"]["sha"]
     moved = f", not the {sha[:7]} you were given: a later commit needs a new approval"
     out = [("1", "head", "PASS" if head == sha else "FAIL", f"head is {head[:7]}" + ("" if head == sha else moved))]
-    commits, files = api.pages(f"repos/{repo}/pulls/{n}/commits"), api.pages(f"repos/{repo}/pulls/{n}/files")
-    listed = (("commits", commits, "commits"), ("files", files, "changed_files"))
-    short = [f"{what} {len(got)} of {pr.get(key)}" for what, got, key in listed if len(got) != pr.get(key)]
+    commits = all_pages(api, f"repos/{repo}/pulls/{n}/commits", pr["commits"])
+    files = all_pages(api, f"repos/{repo}/pulls/{n}/files", pr["changed_files"])
     veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue)
     count = counted_lines(files)
     big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1), read by the approver too (7710221310)
         c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
-    out.append(("3", "size", "FAIL" if short or count > SIZE_LIMIT and not big else "PASS", f"list truncated ({', '.join(short)})" if short else
+    out.append(("3", "size", "FAIL" if count > SIZE_LIMIT and not big else "PASS",
                 f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400"
                 f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})"))
     status, text = test_first(api, repo, commits, files)
@@ -259,7 +271,7 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
         problems = [f"checks of {sha[:7]} unreadable: {e}"]
     out.append(("5", "checks", "FAIL" if problems else "PASS", "; ".join(problems) or "every required check succeeded on the head"))
     out.append(("6", "veto", veto, veto_text))
-    comments = api.pages(f"repos/{repo}/issues/{n}/comments")
+    comments = all_pages(api, f"repos/{repo}/issues/{n}/comments", pr["comments"])
     rounds = round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk)
     return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 
@@ -297,7 +309,7 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
     try:
         api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve()
         results = [(n, sha, facts(api, repo, n, sha, a.state_issue, a.low_risk)) for n, sha in zip(a.pr, a.sha, strict=True)]
-    except (merge_ready.ApiError, findings.FetchError, KeyError, ValueError) as e:
+    except (merge_ready.ApiError, gh_pages.PageError, findings.FetchError, KeyError, ValueError) as e:
         print(f"PROBLEM: {type(e).__name__}: {e}", file=err)
         return 2
     for n, sha, fs in results:
