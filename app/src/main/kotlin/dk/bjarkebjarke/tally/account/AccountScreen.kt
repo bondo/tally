@@ -68,9 +68,9 @@ fun AccountRoute(
     onChangePassword: () -> Unit,
     onTurnOnTwoStep: () -> Unit,
     onGoToHousehold: () -> Unit,
+    onTurnOffTwoStep: () -> Unit,
     modifier: Modifier = Modifier,
     twoStepOn: Boolean = false,
-    onTurnOffTwoStep: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val name by yourName.uiState.collectAsStateWithLifecycle()
@@ -355,7 +355,7 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),
             DeleteAccountActions({}, {}, {}, {}, {}, {}),

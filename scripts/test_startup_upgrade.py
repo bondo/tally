@@ -163,8 +163,25 @@ class Cli(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def argv(self, suite, tmp, *extra):
-        return ["--apk", "/x/head.apk", "--base-apk", "/x/base.apk", "--base-rev", "aaa", "--head-rev", "bbb", "--auth-url", suite.url,
-                "--firestore-url", suite.url, "--out", f"{tmp}/up.json", "--table", f"{tmp}/up.md", *extra]
+        return [
+            "--apk",
+            "/x/head.apk",
+            "--base-apk",
+            "/x/base.apk",
+            "--base-rev",
+            "aaa",
+            "--head-rev",
+            "bbb",
+            "--auth-url",
+            suite.url,
+            "--firestore-url",
+            suite.url,
+            "--out",
+            f"{tmp}/up.json",
+            "--table",
+            f"{tmp}/up.md",
+            *extra,
+        ]
 
     def test_exit_codes_and_files(self):
         suite = FakeSuite()
@@ -185,8 +202,13 @@ class Cli(unittest.TestCase):
         suite = FakeSuite()
         self.addCleanup(suite.close)
         base = ["--apk", "/x/head.apk", "--base-apk", "/x/base.apk", "--base-rev", "a", "--head-rev", "b"]
-        for bad in (base[2:], base[:2] + base[4:], base[:-2], [*base, "--proxy-auth-port", "19099"],
-                    [*base, "--proxy-auth-port", "9099", "--proxy-firestore-port", "18080", "--auth-url", "http://127.0.0.1:9099"]):
+        for bad in (
+            base[2:],
+            base[:2] + base[4:],
+            base[:-2],
+            [*base, "--proxy-auth-port", "19099"],
+            [*base, "--proxy-auth-port", "9099", "--proxy-firestore-port", "18080", "--auth-url", "http://127.0.0.1:9099"],
+        ):
             with self.subTest(bad=bad), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 su.parse_args(bad)
 

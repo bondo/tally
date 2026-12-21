@@ -3948,7 +3948,7 @@ notes = "Owner decision 7576375018 item 3, its correctness part (M2.md section 7
 id = "M2-63"
 title = "2,000 items 2: frame-time budget for scrolling the 2,000-item list, measured on the runner emulator with the benchmark build"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -4371,7 +4371,7 @@ notes = "Second part of M2-77 (owner decision 7577984652 item 1, docs/TESTING.md
 id = "M2-77.3"
 title = "Compat 2c: every supported write-shape fixture runs against the current rules"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4618,7 +4618,7 @@ notes = "Split from M2-49.4 (size). TotpTurnOffViewModel: the turn-off after a r
 id = "M2-49.5"
 title = "TOTP screens, routes, QR code with ZXing core, strings en and da"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4931,12 +4931,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1 (chunk 7): re-rank the whole tree 
 id = "M6-05.1.1.1.1.1.1.1.1.2.1"
 title = "ruff format, chunk 9: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2 (chunk 8, PR #1187): re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4 and every process file (scripts/hooks/*.py and the process-file test of M6-05.1.1.4.1), take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1"
+title = "ruff format, chunk 10: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1 (chunk 9): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -6065,6 +6076,17 @@ depends_on = []
 notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
 # slot 2
+
+[[task]]
+id = "M2-112"
+title = "Fix main: make the three no-op callback defaults from #1189 required (#1202)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug #1202: NoNoOpActionsDefaultsTest and NoNoOpCallbackDefaultsTest failed on main at AccountActions.kt (onTurnOffTwoStep, onTwoStepMessageShown) and AccountScreen.kt (AccountRoute onTurnOffTwoStep), the `= {}` defaults added by #1189. The failing tests already existed on main. The three parameters are now required and every caller passes them."
 
 [[task]]
 id = "MO-O22"
