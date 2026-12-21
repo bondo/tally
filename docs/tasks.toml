@@ -5997,6 +5997,17 @@ risk_class = "C"
 depends_on = []
 notes = "Owner request in orchestrator #177's session (2026-12-21): 58 M1 follow-ups were fixed on main but stayed open, because the orchestrator's manual close after merge (FOLLOW-UPS.md section 7) was skipped; also an approver's posted batch approval went unseen for 80 minutes. (1) scripts/merge_ready.py: after a successful squash merge, close each issue the PR body names as Closes/Fixes/Resolves #N or with `see #N` on a line of its own, when it is open and labelled follow-up, as completed, with a one-line comment naming the PR and merge commit that ends with the Claude Code footer; each close is reported on stdout; a failure to close prints a warning and never undoes or fails the merge. (2) scripts/orch_wake.py Drift section: one line per open follow-up issue that a PR merged since `Inbox since:` names that way. (3) scripts/pr_next.py: a `batch approval:` comment on the current or previous state issue that lists a ready PR at its current head gives `merge: python3 -I scripts/merge_ready.py --wait --approval <id> <N> <sha> owner-batch`, not a wait. Negative cases: a non-follow-up issue is not closed, a closed one is skipped, `see #N` inside a sentence does not count, an approval for an older head gives no merge line. docs/FOLLOW-UPS.md section 7 and docs/ORCHESTRATION.md say the new behaviour. Tooling env; tests first; near 400 counted lines, split above 500"
 
+[[task]]
+id = "M2-111"
+title = "Fix the flaky ExportListsTest add-item timeout (#1196)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
+
 # slot 2
 
 [[task]]
