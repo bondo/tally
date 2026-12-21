@@ -3951,8 +3951,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
+depends_on = ["M2-44", "M2-31", "M2-63.1"]
+notes = "Owner decision 7576375018 item 3, its frame-time part (M2.md section 7, F15). Tooling env (startup.yml and its check), owner merge. In M2-44's job and with M2-43's seeding and sign-in: seed the same 2,000-item list, open it, reset `dumpsys gfxinfo <pkg> framestats`, scroll top to bottom with fixed `input swipe` steps, read the frames: p50, p90 and p95 frame time and the janky share, for base and head alternately (as S4); job summary table and the startup-figures artifact. Budget (F15): the job fails when the head's p90 is above the absolute ceiling or more than 20 % above the base's in the same run, or the janky share is more than 10 points above the base's; the ceiling is set in this PR from its own base figures (1.5 times their p90) and stated in the PR body. Test first with a fake adb and recorded framestats, negative cases: a run over the ceiling, a 21 % regression, a framestats dump with no frames (an error, never a pass), the list not opened (its tag absent: an error). The CI emulator renders in software, so the figures are CI-relative; M2-43.1's phone mode gives the phone figure. About 350 changed lines. Split before review (ORCHESTRATION 7.1, the branch was 690 counted lines): M2-63.1 holds the pure parts, this row the seeding, the scroll, the CLI, startup.yml and its check, and marks the task done. CEILING_MS in scripts/frame_budget.py is 1000 until one runner run gives the base p90; this row sets it to 1.5 times that, whole ms, and states it in its PR body"
+
+[[task]]
+id = "M2-63.1"
+title = "2,000 items 2a: frame-time statistics and the F15 budget verdict (framestats parser, percentiles, table, exit code)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
 depends_on = ["M2-44", "M2-31"]
-notes = "Owner decision 7576375018 item 3, its frame-time part (M2.md section 7, F15). Tooling env (startup.yml and its check), owner merge. In M2-44's job and with M2-43's seeding and sign-in: seed the same 2,000-item list, open it, reset `dumpsys gfxinfo <pkg> framestats`, scroll top to bottom with fixed `input swipe` steps, read the frames: p50, p90 and p95 frame time and the janky share, for base and head alternately (as S4); job summary table and the startup-figures artifact. Budget (F15): the job fails when the head's p90 is above the absolute ceiling or more than 20 % above the base's in the same run, or the janky share is more than 10 points above the base's; the ceiling is set in this PR from its own base figures (1.5 times their p90) and stated in the PR body. Test first with a fake adb and recorded framestats, negative cases: a run over the ceiling, a 21 % regression, a framestats dump with no frames (an error, never a pass), the list not opened (its tag absent: an error). The CI emulator renders in software, so the figures are CI-relative; M2-43.1's phone mode gives the phone figure. About 350 changed lines"
+notes = "First part of M2-63 (split before review, ORCHESTRATION 7.1). scripts/frame_budget.py with the pure parts only: the `dumpsys gfxinfo <pkg> framestats` parser (columns by name, flagged and unfinished frames skipped, a malformed row an error), whole-number nearest-rank p50, p90 and p95, the janky share, the budget verdict (head p90 above the ceiling, more than 20 % above the base's, janky share more than 10 points above the base's; no base: the ceiling only), the table and the exit code (0, or 2 over the budget with the figures written first). Test first on recorded-shape dumps, in verify.sh and the CI tasks job; ci.yml is a process file, so tooling env and owner merge. About 330 changed lines"
 
 [[task]]
 id = "M2-64"
