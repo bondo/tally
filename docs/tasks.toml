@@ -4348,7 +4348,7 @@ notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk cla
 id = "M2-77.2"
 title = "Compat 2b: the write parser, the seeded world and the scenarios of every write-shape fixture"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4364,7 +4364,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-77.2"]
-notes = "Third part of M2-77 (see M2-77.2). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). runCompat and connectAs of branch m2/compat-runner-77.2 (24b7370), with what only they read (lines 247-325: OVERRIDES, YEARS, valueOf, idsOf, resolve; ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE; the crypto, firebase, rules-unit-testing and harness imports) and the emulator suite: every fixture from the floor up runs as its actor (allowed), as a non-member (on the actor's documents and on its own uid) and as an unverified token (denied). Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test, each naming fixture and write: a dropped field, a dropped membership check (followsList), a dropped null adder and a signedIn() without the email_verified check each fail their row; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a rule opened to everyone fails the deny rows. Runs in the firebase job and the verify.sh firebase-rules step. About 300 changed lines"
+notes = "Third part of M2-77 (see M2-77.2). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). runCompat and connectAs of branch m2/compat-runner-77.2 (24b7370), with what only they read (lines 247-325: OVERRIDES, YEARS, valueOf, idsOf, resolve; UIDS (lines 125-126, typed by the actors; M2-77.2 left it out, since its uncovered no longer reads it), ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE; the crypto, firebase, rules-unit-testing and harness imports) and the emulator suite: every fixture from the floor up runs as its actor (allowed), as a non-member (on the actor's documents and on its own uid) and as an unverified token (denied). Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test, each naming fixture and write: a dropped field, a dropped membership check (followsList), a dropped null adder and a signedIn() without the email_verified check each fail their row; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a rule opened to everyone fails the deny rows. Runs in the firebase job and the verify.sh firebase-rules step. About 300 changed lines"
 
 [[task]]
 id = "M2-77.1"
