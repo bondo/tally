@@ -433,6 +433,22 @@ tasks.withType<Test>().configureEach {
         .files(fileTree("src/test/screenshots"))
         .withPropertyName("screenshotGoldens")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // M2-113 (issue 1207 T-01): ScreenCoverageTest reads the emulator tests and CrashReportingPrivacyTest the other modules' sources through
+    // relative Files Gradle cannot see. scripts/check_build_guards.py check 7 fails a test that reads a path no input names.
+    inputs
+        .files(
+            fileTree(isolated.rootProject.projectDirectory) {
+                include(
+                    "app/src/androidTest/**",
+                    "core/data/src/**",
+                    "core/domain/src/**",
+                    "core/testing/src/**",
+                    "core/testing-android/src/**",
+                    "processdeath/src/**",
+                )
+            },
+        ).withPropertyName("readSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // M1-04: ThemeTokensTest reads design/tokens.json; see TokensArgs. scripts/check_screenshots.py checks this wiring.
     jvmArgumentProviders.add(
         TokensArgs(isolated.rootProject.projectDirectory.file("design/tokens.json")),

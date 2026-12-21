@@ -24,6 +24,15 @@ tasks.configureEach {
     if (name.contains("AndroidTest")) dependsOn(syncFirestoreRulesAsset)
 }
 
+// M2-113 (issue 1207 T-01): WriteShapesTest reads the checked-in write shapes through a relative File Gradle cannot see; without this
+// input an edit to them leaves the test task UP-TO-DATE or cached. scripts/check_build_guards.py check 7 fails a test that reads a path no input names.
+tasks.withType<Test>().configureEach {
+    inputs
+        .files(fileTree(isolated.rootProject.projectDirectory.dir("firebase")) { include("test/compat/**") })
+        .withPropertyName("writeShapes")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 android {
     namespace = "dk.bjarkebjarke.tally.data"
 

@@ -71,8 +71,8 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    Every module in settings.gradle.kts
    `include(...)` applies exactly one module convention plugin (MODULE_CONVENTION) and does not set again what they own (see OWNED). build-logic/ sets no
    targetSdk (check 1 reads Gradle files only).
-   M2-113 (issue 1202): a Kotlin test source that names a path of :app's sources outside its module (`"../../app/src/main"`) needs that directory (or a parent
-   of it) as a string in an `inputs.dir(...)`/`inputs.files(...)` call of the module's build.gradle.kts; Gradle cannot see a File built at run
+   M2-113 (issue 1202): a Kotlin test source that names a path Gradle does not track (outside its module, such as `"../../app/src/main"`, or an own source set other
+   than main and test; a read of `../..` stands for every other module's src) needs that directory (or a parent, or a `dir/**` glob) as a string in an `inputs.dir(...)`/`inputs.files(...)` call of the module's build.gradle.kts; Gradle cannot see a File built at run
    time, so the test task would stay UP-TO-DATE or cached after a change there.
    No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
@@ -1149,23 +1149,42 @@ def isolated_projects_problems(root):
 
 # -- 7. test inputs (M2-113, issue 1202) ---------------------------------------------------------------------------------------------
 
-TEST_READ = re.compile(r'"((?:\.\./)+[^"$\\\n]*)"')  # a string literal that climbs out of the module: "../../app/src/main"
-GUARDED_READS = ("app/src/",)  # the issue 1202 class; sibling reads (whole-repo walks, fixtures) are the follow-up task M2-114
+TEST_READ = re.compile(r'\bFile\(\s*"([^"$\\\n]+)"')  # a File built from one string literal: "../../app/src/main", "src/androidTest/x"
+UNTRACKED_OWN = re.compile(r"src/(?!main(?:/|$)|test(?:/|$))")  # an own source set that is not a task input already
 INPUT_CALL = re.compile(r"\binputs\s*\.\s*(?:dir|files)\s*\(")
 
 
+def modules_with_sources(root):
+    """Modules of the build (build-logic is an included build, no module of the source scans)."""
+    return sorted({m.group(1) for rel in walk(root) if (m := re.match(r"(.+?)/src/", rel))} - {"build-logic"})
+
+
+def covers(declared, module, target):
+    """Whether an input string (root-relative, or relative to the module; a trailing `/**` is a glob over the directory) holds target."""
+    return any(
+        target == base or target.startswith(base + "/")
+        for d in (declared, posixpath.join(module, declared))
+        for base in [posixpath.normpath(d.removesuffix("**")).rstrip("/")]
+    )
+
+
 def test_input_reads(root):
-    """{(module, resolved root-relative path): (file, line)} for every Kotlin test source that names a path outside its module."""
-    reads = {}
+    """{(module, resolved root-relative path): (file, line)} for every Kotlin test source that names a path Gradle does not track: one
+    outside the module, or an own source set other than main and test. A read of the repository root stands for every other module's src."""
+    reads, modules = {}, modules_with_sources(root)
     for rel in walk(root):
         m = re.match(r"(.+?)/src/test/.*\.kt$", rel)
         if not m:
             continue
-        raw = strip(read(root, rel), kotlin=True)
+        module, raw = m.group(1), strip(read(root, rel), kotlin=True)
         for hit in TEST_READ.finditer(raw):
-            target = posixpath.normpath(posixpath.join(m.group(1), hit.group(1)))
-            if target.startswith(GUARDED_READS):
-                reads.setdefault((m.group(1), target), (rel, line_of(raw, hit.start())))
+            target = posixpath.normpath(posixpath.join(module, hit.group(1)))
+            own = target.startswith(module + "/")
+            if own and not UNTRACKED_OWN.match(target[len(module) + 1:]) or target.startswith(".."):
+                continue
+            where = (rel, line_of(raw, hit.start()))
+            for needed in ([f"{o}/src" for o in modules if o != module] if target == "." else [target]):
+                reads.setdefault((module, needed), where)
     return reads
 
 
@@ -1188,14 +1207,14 @@ def declared_inputs(root, module):
 
 
 def test_input_problems(root):
-    """A test that reads :app's sources through a relative path must declare that directory as an input of the module's
+    """A test that reads files Gradle does not track through a relative path must declare that directory as an input of the module's
     test task: Gradle does not see a File built at run time, so an app-only change leaves the task UP-TO-DATE or cached (issue 1202)."""
     problems = []
     for (module, target), (rel, line) in sorted(test_input_reads(root).items()):
         declared = declared_inputs(root, module)
         if declared is None:
             problems.append(f"{rel}:{line}: reads {target}, but {module}/build.gradle.kts is missing to declare it as a test input (M2-113)")
-        elif not any(target == d or target.startswith(d.rstrip("/") + "/") for d in declared):
+        elif not any(covers(d, module, target) for d in declared):
             problems.append(
                 f"{rel}:{line}: reads {target} without a declared input; add `inputs.dir(isolated.rootProject.projectDirectory.dir(\"{target}\"))` "
                 f"to the test task in {module}/build.gradle.kts, or an unchanged cache hides a failure there (M2-113, issue 1202)"
