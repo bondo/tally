@@ -12,6 +12,7 @@ be trusted or the read fails. Never prints a response body. Standard library onl
 Tests: scripts/test_min_version_check.py."""
 
 import argparse
+import http.client
 import json
 import re
 import sys
@@ -55,7 +56,7 @@ def live_code(project: str, opener: Callable[..., Any]) -> int:
     except urllib.error.HTTPError as e:
         e.close()
         raise Refused(f"HTTP {e.code} reading {where}" + (" (no such document)" if e.code == 404 else "")) from None
-    except (urllib.error.URLError, OSError, ValueError) as e:  # a timeout is an OSError; undecodable or malformed JSON a ValueError
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:  # a timeout is an OSError, malformed JSON a ValueError
         raise Refused(f"{type(e).__name__} reading {where}") from None
     fields = document.get("fields") if isinstance(document, dict) else None
     if not isinstance(fields, dict) or FIELD not in fields:
