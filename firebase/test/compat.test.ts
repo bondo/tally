@@ -7,7 +7,7 @@ import * as c from "./compat";
 // M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10): the supported floor beside the write-shape
 // fixtures, and the refusal to lower it. M2-77.2: the write parser, and a scenario for every write from the floor up.
 // The runner of the fixtures against the rules is M2-77.3.
-// trace: M2-77, M2-77.2
+// trace: M2-77
 const DIR = path.join(__dirname, "compat");
 const ALL = c.loadShapeSets(DIR);
 const FLOOR = c.readFloor(DIR);
@@ -78,6 +78,7 @@ describe("loading the fixtures", () => {
         expect(() => c.loadShapeSets(dir({ "compat-1.json": "[]" }))).toThrow();
     });
 
+    // trace: M2-77.2
     test("reads each write: its method, path, actor, batch and the type name of each field", () => {
         const w = { ...write("item.tick", { batch: "item.tick" }), fields: { have: "bool" } };
         expect(c.loadShapeSets(dir({ "compat-1.json": body("compat-1", [w]) }))[0]?.writes).toEqual(
@@ -86,6 +87,7 @@ describe("loading the fixtures", () => {
     });
 
     // M2-77.2 negative cases: each names the write it refuses.
+    // trace: M2-77.2
     test.each([
         ["an unknown method", { method: "put" }, /list\.rename.*method put/],
         ["an unknown actor", { actor: "stranger" }, /list\.rename.*actor stranger/],
@@ -101,6 +103,7 @@ describe("loading the fixtures", () => {
         );
     });
 
+    // trace: M2-77.2
     test("refuses a write that is not an object or has no id", () => {
         expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", ["x"]) }))).toThrow(
             "not an object",
@@ -112,6 +115,7 @@ describe("loading the fixtures", () => {
     });
 });
 
+// trace: M2-77.2
 describe("the scenarios", () => {
     const SUPPORTED = c.setsFrom(ALL, FLOOR.shapeSet);
 
@@ -155,6 +159,12 @@ describe("the scenarios", () => {
             "undo.b",
             "undo.list",
             "list.rename",
+        ]);
+        // Each scenario keeps its group's key, which picks its patch in SCENARIOS.
+        expect(c.groups(s).map((g) => [g.key, g.name])).toEqual([
+            ["undo", "undo.a + undo.list"],
+            ["undo", "undo.b + undo.list"],
+            ["list.rename", "list.rename"],
         ]);
     });
 
