@@ -46,7 +46,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-49.5.5 AUTH-09.1 M2-49.5.3 AUTH-09.4
+// trace: M2-49.5.5 AUTH-09.1
+// trace: M2-49.5.3 AUTH-09.4
 
 /** M1-22.3 (AUTH-11, wireframes 18, 32): Account and Change password with their view models, as the app hosts them. */
 @RunWith(RobolectricTestRunner::class)
@@ -248,6 +249,69 @@ class AccountScreensTest {
         compose.onNodeWithTag(TOTP_SIGN_IN_AGAIN_TAG).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(TOTP_WARNING_TAG).assertDoesNotExist()
+        authentication.steps shouldBe listOf("signOut")
+    }
+
+    /** R1-02: Cancel then reopening shows no error of the earlier attempt, and no sign-in-again offer. */
+    @Test
+    fun reopeningTheTurnOffDialogShowsNoErrorOfTheEarlierAttempt() {
+        factor.enrolled = true
+        factor.unenrollAnswer = TotpAnswer.NoConnection
+        openAccount()
+        compose.onNodeWithText("Turn off two-step verification").performClick()
+        compose.onNodeWithText("Turn off").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("This needs a connection").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Turn off two-step verification").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOTP_TURN_OFF_TAG).assertExists()
+        compose.onNodeWithText("This needs a connection").assertDoesNotExist()
+        factor.unenrollAnswer = TotpAnswer.RecentLoginRequired
+        compose.onNodeWithText("Turn off").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Turn off two-step verification").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOTP_SIGN_IN_AGAIN_TAG).assertDoesNotExist()
+    }
+
+    /** R1-03 (negative): any other error shows its line and no sign-in-again offer; the factor stays on. */
+    @Test
+    fun anotherErrorOfTurningOffOffersNoSignInAgain() {
+        factor.enrolled = true
+        factor.unenrollAnswer = TotpAnswer.Failed
+        openAccount()
+        compose.onNodeWithText("Turn off two-step verification").performClick()
+        compose.onNodeWithText("Turn off").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Two-step verification could not be turned off. Try again.").assertExists()
+        compose.onNodeWithTag(TOTP_SIGN_IN_AGAIN_TAG).assertDoesNotExist()
+        factor.enrolled shouldBe true
+    }
+
+    /** R1-03: nobody signed in any more closes the dialog. */
+    @Test
+    fun aTurnOffWithNobodySignedInClosesTheDialog() {
+        factor.enrolled = true
+        factor.unenrollAnswer = TotpAnswer.NotSignedIn
+        openAccount()
+        compose.onNodeWithText("Turn off two-step verification").performClick()
+        compose.onNodeWithText("Turn off").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOTP_TURN_OFF_TAG).assertDoesNotExist()
+    }
+
+    /** R1-03: a code that Firebase wants a recent sign-in for offers signing in again on the code step too. */
+    @Test
+    fun theCodeStepOffersSigningInAgainWithoutARecentSignIn() {
+        factor.finishAnswer = TotpAnswer.RecentLoginRequired
+        openAccount()
+        enrol()
+        compose.onNodeWithText("Sign in again, then try once more").assertExists()
+        factor.enrolled shouldBe false
+        compose.onNodeWithTag(TOTP_SIGN_IN_AGAIN_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
         authentication.steps shouldBe listOf("signOut")
     }
 }

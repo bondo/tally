@@ -21,7 +21,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-// trace: M1-25 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4 M2-49.5.3 AUTH-09.4
+// trace: M1-25 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4
+// trace: M2-49.5.3 AUTH-09.4
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
