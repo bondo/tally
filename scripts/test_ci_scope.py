@@ -3,8 +3,8 @@
 ci_scope.py decides whether the slow Gradle gate self-tests (warnings gate, JDK release gate, licensee gate) can be
 affected by a pull request. It only ever answers `skip` when every changed path is known to be unrelated, and answers `run`
 for anything else: unknown paths, an empty list, a push, a diff that cannot be computed. The decision is made inside
-ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no condition at all (no `if:`, `needs:` or `paths:`), so every
-required check always runs and reports."""
+ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no job-level condition at all (no `if:`, `needs:` or `paths:`), so every
+required check always runs and reports. The `ui` job's one step condition (`emulator`, M2-121) is pinned by check_ui_emulators.py."""
 
 import importlib.util
 import io
@@ -1504,6 +1504,133 @@ class WarmDaemonWiring(unittest.TestCase):
         for new in cases:
             self.assertNotEqual(self.licensee_problems(build.replace(flags, new, 1)), [], new)
         self.assertIn("no testLicenseeGate", self.licensee_problems("val x = 1\n"))
+
+
+# M2-121 (review T-04 on #1207): the `ui` job skips its emulator only when every changed path is on a short list of safe places.
+EMULATOR_SAFE = ("docs/PLAN.md", "docs/tasks.toml", "handoff/x.md", "agents/prompts/reviewer.md", "scripts/tasks.py", "scripts/verify.sh",
+                 "scripts/hooks/pretooluse_guard.py", ".claude/settings.json", ".githooks/pre-push", "README.md", "CLAUDE.md", "REVIEW.md")
+
+
+class EmulatorScope(unittest.TestCase):
+    def test_docs_scripts_and_prompts_skip_the_emulator(self):
+        for p in EMULATOR_SAFE:
+            self.assertEqual(ci_scope.emulator_scope([p]), "skip", p)
+        self.assertEqual(ci_scope.emulator_scope(list(EMULATOR_SAFE)), "skip")
+
+    def test_app_core_gradle_firebase_and_workflow_paths_run_it(self):
+        for p in ("app/src/main/kotlin/A.kt", "app/src/androidTest/kotlin/A.kt", "app/src/test/kotlin/A.kt", "app/build.gradle.kts",
+                  "app/src/main/res/values-da/strings.xml", "core/domain/src/main/kotlin/A.kt", "core/data/src/androidTest/kotlin/A.kt",
+                  "core/testing-android/src/main/kotlin/A.kt", "processdeath/src/main/kotlin/A.kt", "build-logic/src/main/kotlin/A.kt",
+                  "gradle/libs.versions.toml", "gradle/verification-metadata.xml", "gradlew", "gradlew.bat", "settings.gradle.kts",
+                  "build.gradle.kts", "gradle.properties", "config/detekt/detekt.yml", "config/licensee/policy.gradle", "design/tokens.json",
+                  "firebase/firestore.rules", "firebase/firebase.json", "firebase/package-lock.json", "firebase/test/rules.test.ts",
+                  ".github/workflows/ci.yml", ".github/workflows/startup.yml", ".github/dependabot.yml"):
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
+
+    def test_the_mistake_of_1004_a_module_source_is_not_unrelated(self):
+        # #1004: the selftests scope skips every module `src` change, although one gate test reads app/src/main. The emulator list has no
+        # such rule: module sources are what the emulator tests run.
+        for p in ("app/src/main/kotlin/A.kt", "core/domain/src/main/kotlin/A.kt", "core/data/src/main/kotlin/A.kt"):
+            self.assertEqual(ci_scope.gradle_selftests([p]), "skip", p)  # the rule that must not be reused
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
+
+    def test_a_script_the_job_or_the_build_reads_runs_it(self):
+        for p in ("scripts/ci_scope.py", "scripts/requirements-ci.txt", "scripts/failing_tests.py", "scripts/check_java_api_level.py",
+                  "scripts/check_test_results.py", "scripts/new.gradle.kts", "scripts/x.gradle", "docs/x.properties"):
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
+
+    def test_unknown_and_odd_paths_run_it(self):
+        for p in ("new-folder/x", "new-folder/docs/x.md", "newmodule/src/main/A.kt", "site/index.html", "metrics/x.csv", "Makefile",
+                  ".gitignore", "docs", "docsx/a.md", "Docs/a.md", "docs/../app/A.kt", "docs/./a.md", "/docs/a.md", ""):
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", repr(p))
+
+    def test_an_empty_or_unknown_list_and_one_other_path_among_safe_ones_run_it(self):
+        self.assertEqual(ci_scope.emulator_scope([]), "run")
+        self.assertEqual(ci_scope.emulator_scope(None), "run")
+        for p in ("app/src/main/kotlin/A.kt", "new-folder/x", "scripts/ci_scope.py"):
+            self.assertEqual(ci_scope.emulator_scope(["docs/a.md", p, "handoff/b.md"]), "run", p)
+
+
+def empty_merge_repo():
+    """A pull_request checkout whose merge changes no file."""
+    d = merge_repo("docs/x.md")
+    for args in (("checkout", "-q", "-b", "pr2"), ("commit", "-q", "--allow-empty", "-m", "nothing"), ("checkout", "-q", "main"),
+                 ("merge", "-q", "--no-ff", "-m", "merge", "pr2")):
+        git(d, *args)
+    return d
+
+
+def run_emulator(cwd, event="pull_request"):
+    """(exit code, stdout, job summary) of `ci_scope.py emulator`; the summary goes to a file of its own, never to CI's."""
+    with tempfile.TemporaryDirectory() as tmp:
+        summary = Path(tmp, "summary.md")
+        env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GITHUB_EVENT_NAME")}
+        env["GITHUB_STEP_SUMMARY"] = str(summary)
+        if event is not None:
+            env["GITHUB_EVENT_NAME"] = event
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT), "emulator"], cwd=cwd, env=env, capture_output=True, text=True)
+        return r.returncode, r.stdout, summary.read_text(encoding="utf-8") if summary.exists() else ""
+
+
+class EmulatorCommand(unittest.TestCase):
+    """`emulator` prints the step output `emulator=skip|run` and, for a skip only, says so in the job summary."""
+
+    def test_a_safe_pr_skips_and_the_summary_says_why(self):
+        rc, out, summary = run_emulator(merge_repo("docs/x.md"))
+        self.assertEqual((rc, out), (0, "emulator=skip\n"))
+        for text in ("Emulator tests skipped", "docs/", "scripts/ci_scope.py", "1 changed path"):
+            self.assertIn(text, summary)
+
+    def test_everything_else_runs_the_emulator_and_writes_no_summary(self):
+        single = tempfile.mkdtemp(prefix="ci-scope-")  # HEAD is not a merge commit
+        git(single, "init", "-q", "-b", "main")
+        git(single, "commit", "-q", "--allow-empty", "-m", "only")
+        unreadable = merge_repo("docs/x.md")  # git diff cannot read the trees
+        shutil.rmtree(Path(unreadable, ".git", "objects"))
+        Path(unreadable, ".git", "objects").mkdir()
+        not_utf8 = merge_repo(os.fsdecode(b"docs/\xff.md"))
+        cases = [  # (what, repo, event)
+            ("app PR", merge_repo("app/src/main/kotlin/A.kt"), "pull_request"),
+            ("new unknown folder", merge_repo("new-folder/x.md"), "pull_request"),
+            ("rename out of a safe folder", rename_merge_repo("docs/x.md", "moved.md"), "pull_request"),
+            ("rename into a safe place", rename_merge_repo("Main.kt", "README.md"), "pull_request"),
+            ("no changed file", empty_merge_repo(), "pull_request"),
+            ("a file name that is not UTF-8", not_utf8, "pull_request"),
+            ("unreadable objects", unreadable, "pull_request"),
+            ("push to main", merge_repo("docs/x.md"), "push"),
+            ("no event", merge_repo("docs/x.md"), None),
+            ("not a merge commit", single, "pull_request"),
+            ("not a repository", tempfile.mkdtemp(prefix="ci-scope-nogit-"), "pull_request"),
+        ]
+        for what, repo, event in cases:
+            with self.subTest(what):
+                self.assertEqual(run_emulator(repo, event), (0, "emulator=run\n", ""))
+
+
+class EmulatorInputs(unittest.TestCase):
+    """The exceptions to the safe places are exactly the files there that the `ui` job or the build names (the lesson of #1004)."""
+
+    PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+
+    def build_files(self):
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        sources = re.compile(r"\.gradle(\.kts)?$|^build-logic/src/|/src/androidTest/|^processdeath/src/|^core/testing-android/src/")
+        return [p for p in tracked if p and sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java"))]
+
+    def named(self):
+        literal = re.compile(rf'"(?:\.\./)*({self.PLACE})"')  # a string literal in a build or emulator test source
+        found = {m for p in self.build_files() for m in literal.findall((ROOT / p).read_text(encoding="utf-8"))}
+        job = yaml.dump(yaml.safe_load(ci_text())["jobs"]["ui"], width=10_000)
+        return found | {m.rstrip(".") for m in re.findall(rf"(?<![\w/.-])({self.PLACE})", job)}
+
+    def test_the_scan_reads_the_build_and_the_emulator_tests(self):
+        files = self.build_files()
+        for p in ("settings.gradle.kts", "app/build.gradle.kts", "build-logic/src/main/kotlin/ModuleChecks.kt"):
+            self.assertIn(p, files)
+        self.assertTrue([p for p in files if "/src/androidTest/" in p])
+
+    def test_every_named_file_runs_the_emulator_and_no_exception_is_stale(self):
+        self.assertEqual(self.named(), set(ci_scope.EMULATOR_READS))
 
 
 if __name__ == "__main__":

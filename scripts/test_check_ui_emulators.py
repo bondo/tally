@@ -137,6 +137,27 @@ class Wiring(unittest.TestCase):
                 shutil.copy(ROOT / CI, self.root / CI)
                 self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
 
+    def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self):
+        # M2-121: the scope step decides, the emulator step alone carries the condition, and a missing answer runs it (`!= 'skip'`).
+        condition = "if: steps.scope.outputs.emulator != 'skip'"
+        decide = 'run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"'
+        mutations = {
+            "fails open on a missing answer": (condition, "if: steps.scope.outputs.emulator == 'run'"),
+            "skips on a push": (condition, "if: github.event_name == 'pull_request'"),
+            "no condition": (f"        {condition}\n", ""),
+            "no scope step id": ("        id: scope\n", ""),
+            "answer written elsewhere": (decide, decide.replace("$GITHUB_OUTPUT", "/dev/null")),
+            "the answer is fixed": (decide, 'run: echo emulator=skip >> "$GITHUB_OUTPUT"'),
+            "one-commit checkout": ("fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-java",
+                                    "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java"),
+        }
+        ui = c._job((ROOT / CI).read_text(), "ui")
+        for name, (old, new) in mutations.items():
+            with self.subTest(name):
+                self.assertIn(old, ui, f"the ui job no longer contains {old!r}: update the test")
+                (self.root / CI).write_text((ROOT / CI).read_text().replace(ui, ui.replace(old, new, 1), 1))
+                self.assertEqual(c.problems(self.root), [c.UI_PROBLEM])
+
     def test_verify_sh_must_run_the_check(self):
         got = self.mutated(VERIFY, "step ui-emulators python3 -I scripts/check_ui_emulators.py\n", "")
         self.assertEqual(got, ["verify.sh has no active step: step ui-emulators python3 -I scripts/check_ui_emulators.py"])
