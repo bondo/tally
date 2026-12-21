@@ -359,7 +359,8 @@ class Main(unittest.TestCase):
         with contextlib.ExitStack() as stack:
             for name in ("Adb", "subprocess_runner", "Emulators", "Delay", "passthrough_proxies"):
                 mocks[name] = stack.enter_context(mock.patch.object(sm, name))
-            measure = stack.enter_context(mock.patch.object(fb, "measure_frames", **{"side_effect" if isinstance(outcome, Exception) else "return_value": outcome}))
+            effect = {"side_effect" if isinstance(outcome, Exception) else "return_value": outcome}
+            measure = stack.enter_context(mock.patch.object(fb, "measure_frames", **effect))
             with redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO()):
                 code = fb.main(argv)
         return code, err.getvalue(), measure, mocks
