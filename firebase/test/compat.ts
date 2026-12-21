@@ -227,7 +227,9 @@ const groupOf = (w: Write): string => w.batch ?? w.id;
 // The writes, as "compat-N write.id", whose group has no scenario.
 export const uncovered = (sets: ShapeSet[]): string[] =>
     sets.flatMap((s) =>
-        s.writes.filter((w) => !(groupOf(w) in SCENARIOS)).map((w) => `${s.shapeSet} ${w.id}`),
+        s.writes
+            .filter((w) => !Object.hasOwn(SCENARIOS, groupOf(w)))
+            .map((w) => `${s.shapeSet} ${w.id}`),
     );
 
 // The scenarios of a shape set: one per group, or, where a group holds alternatives for one document (the three
