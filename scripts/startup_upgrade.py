@@ -127,7 +127,7 @@ def run_upgrade(adb, emulators, base_apk, head_apk, package, base_rev, head_rev,
 def markdown(result):
     lines = [f"Upgrade over the previous version: {result['status']} (base {result['base_rev']}, head {result['head_rev']})"]
     lines += ["Base and head are the same commit: a reinstall of the same code, nothing was upgraded."] * bool(result.get("same_commit"))
-    lines += [result["error"]] * bool(result.get("error"))
+    lines += [result.get("error", "")] * bool(result.get("error"))
     return "\n\n".join(lines) + "\n"
 
 
