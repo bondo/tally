@@ -1441,13 +1441,13 @@ class GoldenStepTest(Base):
 
     def test_notes_that_only_name_the_label_or_an_idiom_get_no_sentence(self):
         for note in ("the golden-update label check", "a golden path test", "golden master file", "needs the golden guard changed",
-                     "No goldens in this task unless the owner asks", "never records goldens", "done without goldens"):
+                     "No goldens in this task unless the owner asks", "Not goldens: strings only", "done without goldens"):
             self.assertNotIn(self.MARK, self.message(note), note)
 
     def test_the_sentence_orders_commit_last_push_after_the_label_and_a_pr_first(self):
         tail = self.message("goldens").partition(self.MARK)[2]
         self.assertRegex(tail, r"(?i)push everything else first")
-        self.assertRegex(tail, r"(?i)commit the goldens last")
+        self.assertRegex(tail, r"(?i)commit them last")
         self.assertRegex(tail, r"(?i)draft PR")
         self.assertRegex(tail, r"(?i)handoff/\S+\.md.*and push it, then record")  # the handoff is pushed before the goldens commit (R1-01)
         self.assertRegex(tail, r"(?i)record command")

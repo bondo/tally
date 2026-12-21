@@ -74,8 +74,8 @@ MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml rev
 ROLES = ROOT / "agents" / "roles.yaml"
 PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
 TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env\b|TALLY_TASK=tooling", re.I)
-# M1-269: notes that record screenshot goldens get the section 8.2 golden block; the label name and idioms do not
-GOLDEN_NOTES_RE = re.compile(r"\bgoldens?\b(?!-|\s+(?:path|master|guard|label))", re.I)
+# M1-269: notes that record screenshot goldens get the section 8.2 golden block; the label name, idioms and a negation ("no goldens") do not
+GOLDEN_NOTES_RE = re.compile(r"(?<!\bno )(?<!\bnot )(?<!\bnever )(?<!\bwithout )\bgoldens?\b(?!-|\s+(?:path|master|guard|label))", re.I)
 NOTES_PROFILE_RE = re.compile(r"\bProfile (implementer-sonnet|implementer)\b")
 HANDLE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
