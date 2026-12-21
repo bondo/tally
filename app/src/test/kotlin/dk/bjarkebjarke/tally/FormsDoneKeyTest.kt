@@ -1,9 +1,12 @@
 package dk.bjarkebjarke.tally
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performImeAction
@@ -40,7 +43,8 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * M2-118 (review U-06): the keyboard's Done key does what the main button does, once, and nothing while the form is
- * busy. Each form's submit turns it busy, as its view model does, so the second Done meets a busy form.
+ * busy. Each form's submit turns it busy, as its view model does, so the second Done meets a busy form. The Done that
+ * sends also hides the keyboard, so it does not cover the answer.
  */
 @RunWith(RobolectricTestRunner::class)
 class FormsDoneKeyTest {
@@ -50,12 +54,28 @@ class FormsDoneKeyTest {
     private var busy by mutableStateOf(false)
     private var sent = 0
 
+    private var hidden = 0
+
+    private val keyboard =
+        object : SoftwareKeyboardController {
+            override fun show() = Unit
+
+            override fun hide() {
+                hidden++
+            }
+        }
+
     private val submit = {
         sent++
         busy = true
     }
 
-    private fun show(form: @Composable () -> Unit) = compose.setContent { TallyTheme(false) { form() } }
+    private fun show(form: @Composable () -> Unit) =
+        compose.setContent {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                TallyTheme(false) { form() }
+            }
+        }
 
     private fun pressDone() {
         compose.onNode(hasImeAction(ImeAction.Done)).performImeAction()
@@ -66,6 +86,7 @@ class FormsDoneKeyTest {
         show(form)
         pressDone()
         sent shouldBe 1
+        hidden shouldBe 1
         pressDone()
         sent shouldBe 1
     }
