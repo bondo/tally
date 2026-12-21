@@ -1575,6 +1575,26 @@ class TrialFactsTests(unittest.TestCase):
     def test_a_check_of_an_older_head_does_not_count(self):
         self.assertEqual(self.facts(self.round_("trial: opus-check\n", rng="aaaaaaa..bbbbbbb")), (True, False))
 
+    def test_check_round_says_whether_the_latest_round_is_the_check(self):
+        def check_round(*texts):
+            comments = [{"id": i, "body": t, "author_association": "OWNER", "created_at": AFTER} for i, t in enumerate(texts, start=10)]
+            return orch_wake.results_parts(acc.pr(12), comments)[1]["check_round"]
+
+        check = self.round_("trial: opus-check\n", rnd=2)
+        self.assertTrue(check_round(self.round_("trial: sonnet\n"), check))
+        self.assertFalse(check_round(check, self.round_("trial: sonnet\n", rnd=3)))
+        self.assertFalse(check_round(self.round_("trial: sonnet\n")))
+        self.assertFalse(check_round())
+
+    def test_check_rounds_are_not_read_as_rounds_of_an_earlier_batch(self):
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        major = [finding("R8-01", "major")]
+        later = findings_text(rnd=8, findings=major, prefix="batch: 4\n")
+        self.assertTrue(run.one([self.round_("batch: 3\ntrial: opus-check\n", rnd=4), later]).startswith("escalation reviewer"))
+        self.assertTrue(run.one([later]).startswith("owner:"))  # without a check in sight, the PR-to-batch offset is four earlier rounds
+
     def test_a_mention_a_stranger_and_an_unfinished_check_do_not_count(self):
         for prefix in ("write the line `trial: opus-check` in it\n", "trial: opus-check done\n", "trial:\n", "trial: opus\n"):
             self.assertEqual(self.facts(self.round_(prefix)), (False, False), prefix)

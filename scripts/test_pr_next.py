@@ -50,6 +50,7 @@ def facts(**kw):
         "disputed": 0,
         "trial": False,
         "opus_checked": False,
+        "check_round": False,
     }
     return {**base, **kw}
 
@@ -570,6 +571,21 @@ class SonnetTrialTests(unittest.TestCase):
         self.assertIn("ci-red-check", self.step(ci="red"))
         self.assertTrue(self.step(progress=True).startswith("wait"))
         self.assertTrue(self.step(needs_owner=["x"]).startswith("owner"))
+
+    def test_findings_of_the_check_are_a_normal_fix_round_also_after_round_4(self):
+        cap = {"verdicts": ["R:changes_requested"], "above_nit": 1, "round": 5, "batch_round": pr_next.MAX_ROUNDS, "opus_checked": True}
+        self.assertTrue(self.step(check_round=True, **cap).startswith("fix round"))
+        earlier = {"ruling": "?", "round": 1}
+        self.assertTrue(self.step(check_round=True, escalation=earlier, **cap).startswith("fix round"))
+        self.assertTrue(self.step(check_round=False, **cap).startswith("escalation reviewer"))  # an ordinary round 4 still escalates
+        ruled = {"ruling": "fix", "round": 4}
+        self.assertTrue(self.step(check_round=True, escalation=ruled, **cap).startswith("owner"))  # no rounds after the ruling's one
+
+    def test_the_check_can_be_switched_off_in_one_line(self):
+        with mock.patch.object(pr_next, "OPUS_CHECK", False):
+            self.assertTrue(self.step(draft=True).startswith("mark ready"))
+            self.assertIn("then mark ready", self.step(verdicts=["R:changes_requested"]))
+        self.assertIs(pr_next.OPUS_CHECK, True)
 
     def test_accept_names_the_check_as_the_step_after_it(self):
         kw = {"verdicts": ["R:changes_requested"]}
