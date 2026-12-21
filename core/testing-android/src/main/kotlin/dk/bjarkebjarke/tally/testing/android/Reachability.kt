@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.testing.android
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 
 /** Whether an emulator listens (#1165). The connect is a seam for the tests: the test JVM blocks every socket. */
 internal object Reachability {
@@ -15,12 +16,29 @@ internal object Reachability {
         connect: (String, Int) -> Unit = ::connectOnce,
     ) {
         try {
-            connect(host, port)
+            connectWithRetry(host, port, connect)
         } catch (e: IOException) {
             throw AssertionError(
                 "The $service emulator is not reachable at $host:$port. Run the tests in `firebase emulators:exec`.",
                 e,
             )
+        }
+    }
+
+    /** A timed-out connect is tried again (an emulator under load, #1165); a refused one fails at once. */
+    private fun connectWithRetry(
+        host: String,
+        port: Int,
+        connect: (String, Int) -> Unit,
+    ) {
+        var attempt = 1
+        while (true) {
+            try {
+                return connect(host, port)
+            } catch (e: SocketTimeoutException) {
+                if (attempt >= ATTEMPTS) throw e
+                attempt++
+            }
         }
     }
 

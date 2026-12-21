@@ -7054,6 +7054,16 @@ notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed
 
 # slot 9
 [[task]]
+id = "M2-109"
+title = "Fix the flaky CreateListSurvivalTest Auth emulator connect timeout (#1165)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+depends_on = []
+notes = "Issue #1165 (flaky tests first, outside the caps). CreateListSurvivalTest.openCreateList failed in EmulatorRest.requireReachable: one connect to the Auth emulator timed out after 2000ms (the emulator was up; the re-run passed). Fix: a timed-out connect is tried again, up to 3 attempts in all (Reachability); a refused connection still fails at once; no timeout is raised. Test first in EmulatorRestReachableTest, with negative cases (always timing out, refused, reachable)."
+
+[[task]]
 id = "M2-99"
 title = "Flaky SignUpSmokeTest same-account timeout (#1031): guard test and failure diagnostics"
 milestone = "M2"
