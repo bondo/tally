@@ -18,6 +18,8 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -103,6 +105,24 @@ class OpenListViewModelTest {
             seen.last() shouldBe OpenListUiState.NotOnPhone
             model.close()
             seen.last() shouldBe OpenListUiState.Loading
+        }
+
+    // trace: M2-116 SYNC-01.1
+    @Test
+    fun aListAlreadyShownStaysWhenTheCopyNoLongerAnswersWithIt() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Brød")))
+            val answers = MutableSharedFlow<OpenList>(replay = 1)
+            answers.emit(items.open("l1").first())
+            val forgetful =
+                object : Items by items {
+                    override fun open(listId: String) = answers
+                }
+            val model = OpenListViewModel(forgetful, opened, me, details) { 5_000L }
+            val seen = states(model)
+            model.open("l1")
+            answers.emit(OpenList.Loading)
+            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("Brød")
         }
 
     @Test

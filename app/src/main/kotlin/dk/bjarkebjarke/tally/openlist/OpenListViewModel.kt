@@ -258,7 +258,7 @@ class OpenListViewModel(
                     }.onStart { emit(OpenListUiState.Loading) }
                     // Back after 5 s in the background: what was last shown stays, with its scroll position, until
                     // the list is read again (M2-116)
-                    .filter { it != OpenListUiState.Loading || loaded != request }
+                    .filter { loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone }
                     .onEach { if (it is OpenListUiState.Loaded) loaded = request }
             }
         }
@@ -308,7 +308,7 @@ class OpenListViewModel(
     ): OpenListUiState =
         when (read) {
             OpenList.Loading -> {
-                OpenListUiState.Loading
+                OpenListUiState.NotOnPhone
             }
 
             OpenList.AccessLost -> {

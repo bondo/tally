@@ -6773,6 +6773,18 @@ depends_on = []
 notes = "Issue #1101: run 50444420423 job 155648044776, expected:<[Survival list]> but was:<[]> after rotateAndBack on a PR with no app code. Cause: fieldTexts() reads the screen once with no wait, and right after a rotation the recreated dialog can show no EditText yet (waitForIdle does not wait for the dialog). Fix: the test reads the fields through fieldsAfterRecreate (core/testing-android, JVM-tested, polls until a field shows, no sleep or retry of the assertion). Compare M2-102. Normal env (processdeath and core/testing-android only)"
 
 # slot 6
+
+[[task]]
+id = "M2-116"
+title = "Open list: keeps its place after the background, and says why it is empty offline (review U-01, U-02)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Findings U-01 (major) and U-02 (minor) of the app and UI review, comment 7929277952 on #1207. U-01: after 5 s in the background the list was read again from Loading, which removed the rows and their scroll position; the last loaded list now stays drawn until the read answers. U-02: a list the phone has not read was a blank screen offline; it now shows the offline bar while loading and says the list needs a connection. UI only: no data-layer change. U-04 is not part of this row"
+
 [[task]]
 id = "M2-106"
 title = "Fix the flaky ui failure 'No compose hierarchies found in the app' (#1135)"

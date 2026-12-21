@@ -80,8 +80,9 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
 /**
  * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, "n of m" with Private or
  * Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
- * without opening the item; a tap on the rest of the row is [onEditItem]. Nothing is drawn while [state] is not
- * loaded: the item sheets (M2-32) are another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
+ * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded only the
+ * [banner] is drawn, and offline a list this phone does not hold says so (M2-116). The item sheets (M2-32) are
+ * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that
  * hides every item says "You have them all". A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
  * [banner] shows the offline or waiting bar above the summary (SYNC-01).
@@ -141,7 +142,7 @@ fun OpenListScreen(
         },
     ) { padding ->
         if (loaded == null) {
-            Box(Modifier.fillMaxSize().padding(padding))
+            NotShownYet(state, banner, Modifier.fillMaxSize().padding(padding))
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
@@ -376,7 +377,7 @@ private fun EmptyList(
 
 /** One line in the middle of the space under the summary. */
 @Composable
-private fun Message(
+internal fun Message(
     text: Int,
     modifier: Modifier = Modifier,
 ) {
