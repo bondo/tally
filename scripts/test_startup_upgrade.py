@@ -1,9 +1,7 @@
 """Tests for scripts/startup_upgrade.py (M2-61, #772 F14): install the head over the previous version and stay signed in.
 
-Run: python3 -I scripts/test_startup_upgrade.py
-
-Same fakes as test_startup_measure.py (a fake adb over the argument list, the emulator suite on loopback). The fake device keeps its session
-over `install -r` unless a test says it does not, and answers the household icon, the version code and logcat as a phone would.
+Run: python3 -I scripts/test_startup_upgrade.py. Same fakes as test_startup_measure.py; the fake device keeps its session over `install -r`
+unless a test says it does not.
 """
 
 import io
