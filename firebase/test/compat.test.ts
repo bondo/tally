@@ -5,13 +5,19 @@ import * as path from "node:path";
 import * as c from "./compat";
 
 // M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10): the supported floor beside the write-shape
-// fixtures, and the refusal to lower it. The runner of the fixtures against the rules is M2-77.3.
+// fixtures, and the refusal to lower it. M2-77.2: the write parser, and a scenario for every write from the floor up.
+// The runner of the fixtures against the rules is M2-77.3.
 // trace: M2-77
 const DIR = path.join(__dirname, "compat");
 const ALL = c.loadShapeSets(DIR);
 const FLOOR = c.readFloor(DIR);
 const at = (shapeSet: string, versionCode: number | null): c.Floor => ({ shapeSet, versionCode });
 const set = (n: number): c.ShapeSet => ({ shapeSet: `compat-${String(n)}`, writes: [] });
+const FIRST = ALL[0] ?? { shapeSet: "compat-1", writes: [] };
+const write = (id: string, extra: Partial<c.Write> = {}): c.Write => ({
+    ...{ id, method: "update", path: "lists/{listId}", actor: "creator", batch: null, fields: {} },
+    ...extra,
+});
 
 test("the fixtures load in order and the floor names one that exists", () => {
     expect(ALL.map((s) => s.shapeSet)[0]).toBe("compat-1");
@@ -38,7 +44,7 @@ describe("loading the fixtures", () => {
             fs.writeFileSync(path.join(d, name), body);
         return d;
     };
-    const body = (name: string, writes: unknown[] = [{ id: "a" }]): string =>
+    const body = (name: string, writes: unknown[] = [write("a")]): string =>
         JSON.stringify({ shapeSet: name, writes });
 
     test("returns the shape sets in numeric order, whatever the file order, and ignores floor.json", () => {
@@ -71,6 +77,145 @@ describe("loading the fixtures", () => {
             "writes",
         );
         expect(() => c.loadShapeSets(dir({ "compat-1.json": "[]" }))).toThrow();
+    });
+
+    // trace: M2-77.2
+    test("reads each write: its method, path, actor, batch and the type name of each field", () => {
+        const w = { ...write("item.tick", { batch: "item.tick" }), fields: { have: "bool" } };
+        expect(c.loadShapeSets(dir({ "compat-1.json": body("compat-1", [w]) }))[0]?.writes).toEqual(
+            [w],
+        );
+    });
+
+    // M2-77.2 negative cases: each names the write it refuses.
+    // trace: M2-77.2
+    test.each([
+        ["an unknown method", { method: "put" }, /list\.rename.*method put/],
+        ["an unknown actor", { actor: "stranger" }, /list\.rename.*actor stranger/],
+        ["a field type that is not a string", { fields: { name: 1 } }, /list\.rename\.name/],
+        ["a missing method", { method: undefined }, /list\.rename.*method/],
+        ["fields that are not an object", { fields: ["name"] }, /list\.rename.*fields/],
+        ["a batch that is neither null nor a string", { batch: 3 }, /list\.rename.*batch/],
+        ["a missing batch", { batch: undefined }, /list\.rename.*batch/],
+        ["a missing path", { path: undefined }, /list\.rename.*path/],
+    ])("refuses %s, naming the write", (_name, bad, message) => {
+        const w = { ...write("list.rename"), ...bad };
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", [w]) }))).toThrow(
+            message,
+        );
+    });
+
+    // trace: M2-77.2
+    test("refuses a write that is not an object or has no id", () => {
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", ["x"]) }))).toThrow(
+            "not an object",
+        );
+        const noId = { ...write("a"), id: undefined };
+        expect(() => c.loadShapeSets(dir({ "compat-1.json": body("compat-1", [noId]) }))).toThrow(
+            "id",
+        );
+    });
+});
+
+// trace: M2-77.2
+describe("the scenarios", () => {
+    const SUPPORTED = c.setsFrom(ALL, FLOOR.shapeSet);
+
+    test("every write of every shape set from the floor up has a scenario", () => {
+        expect(SUPPORTED.length).toBeGreaterThan(0);
+        expect(c.uncovered(SUPPORTED)).toEqual([]);
+    });
+
+    test("a write whose group has no scenario is named with its shape set", () => {
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("list.rename"),
+                write("list.archive"),
+                write("item.x", { batch: "item.bulk" }),
+                write("item.y", { batch: "item.tick" }),
+                // Names an Object.prototype member: not a scenario either (R1-03).
+                write("constructor"),
+                write("item.z", { batch: "toString" }),
+            ],
+        };
+        expect(c.uncovered([s])).toEqual([
+            "compat-9 list.archive",
+            "compat-9 item.x",
+            "compat-9 constructor",
+            "compat-9 item.z",
+        ]);
+    });
+
+    test("every write from the floor up is sent in some scenario, alternatives included", () => {
+        for (const s of SUPPORTED)
+            expect([...new Set(c.sentWrites(s))].sort()).toEqual(s.writes.map((w) => w.id).sort());
+    });
+
+    test("two alternatives for one document go in two scenarios, each with the rest of the group", () => {
+        const item = "lists/{listId}/items/{itemId}";
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("undo.a", { method: "set", path: item, batch: "undo" }),
+                write("undo.b", { method: "set", path: item, batch: "undo" }),
+                write("undo.list", { batch: "undo" }),
+                write("list.rename"),
+            ],
+        };
+        expect(c.sentWrites(s)).toEqual([
+            "undo.a",
+            "undo.list",
+            "undo.b",
+            "undo.list",
+            "list.rename",
+        ]);
+        // Each scenario keeps its group's key, which picks its patch in SCENARIOS.
+        expect(c.groups(s).map((g) => [g.key, g.name])).toEqual([
+            ["undo", "undo.a + undo.list"],
+            ["undo", "undo.b + undo.list"],
+            ["list.rename", "list.rename"],
+        ]);
+    });
+
+    test("writes to one document with different methods are not alternatives", () => {
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("move.set", { method: "set", batch: "move" }),
+                write("move.delete", { method: "delete", batch: "move" }),
+            ],
+        };
+        expect(c.sentWrites(s)).toEqual(["move.set", "move.delete"]);
+        // One scenario holding both: sentWrites alone reads the same if they were split in two (R1-04).
+        expect(c.groups(s).map((g) => [g.key, g.name])).toEqual([
+            ["move", "move.set + move.delete"],
+        ]);
+    });
+
+    test("writes of one batch with the same method on different documents stay in one scenario", () => {
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("leave.member", {
+                    method: "delete",
+                    path: "households/{householdId}/members/{uid}",
+                    batch: "leave",
+                }),
+                write("leave.invite", { method: "delete", path: "invites/{code}", batch: "leave" }),
+            ],
+        };
+        expect(c.groups(s).map((g) => [g.key, g.name])).toEqual([
+            ["leave", "leave.member + leave.invite"],
+        ]);
+    });
+
+    test("in compat-1 only item.undo has alternatives: one scenario per other group", () => {
+        const keys = c.groups(FIRST).map((g) => g.key);
+        expect(keys.filter((k) => k === "item.undo")).toHaveLength(3);
+        expect(keys.filter((k) => k !== "item.undo")).toEqual(
+            [...new Set(FIRST.writes.map((w) => w.batch ?? w.id))].filter((k) => k !== "item.undo"),
+        );
     });
 });
 
@@ -112,18 +257,93 @@ describe("the floor file", () => {
     });
 
     test("is not lower than the one on main, where main has one", () => {
-        const base = process.env.GUARD_BASE ?? "origin/main";
-        let source: string;
-        try {
-            source = execFileSync("git", ["show", `${base}:firebase/test/compat/floor.json`], {
-                cwd: __dirname,
-                encoding: "utf8",
-                stdio: ["ignore", "pipe", "ignore"],
-            });
-        } catch {
-            // main has no floor yet (the PR that adds it), or the checkout holds no main to read (M2-77.1).
-            return;
+        const main = c.readBaseFloorFromEnv(process.env, c.gitIn(__dirname));
+        if (main !== null) expect(c.lowered(main, FLOOR)).toBe(false);
+    });
+});
+
+// trace: M2-77.1
+// M2-77.1: the firebase job checks out one commit, so main was missing there and the comparison above passed without
+// comparing. Where CI is set, a base ref that does not exist fails; elsewhere it still skips.
+describe("reading main's floor", () => {
+    const MAIN = '{"shapeSet":"compat-2","versionCode":null}';
+    const fake =
+        (haveRef: boolean, file: string | undefined, calls: string[][] = []): c.Git =>
+        (args) => {
+            calls.push(args);
+            if (args[0] === "rev-parse" && !haveRef) throw new Error("no such ref");
+            if (args[0] !== "show") return "";
+            if (file === undefined) throw new Error("no such path");
+            return file;
+        };
+
+    test("returns the parsed floor of the base ref, read with git show of that ref's floor.json", () => {
+        const calls: string[][] = [];
+        for (const strict of [false, true]) {
+            expect(c.readBaseFloor("origin/main", fake(true, MAIN, calls), strict)).toEqual(
+                at("compat-2", null),
+            );
         }
-        expect(c.lowered(c.parseFloor(source), FLOOR)).toBe(false);
+        expect(
+            calls.some((a) => a.join(" ") === "show origin/main:firebase/test/compat/floor.json"),
+        ).toBe(true);
+    });
+
+    test("a base ref that does not exist is skipped locally and fails where CI is set, naming the ref", () => {
+        expect(c.readBaseFloor("origin/main", fake(false, MAIN), false)).toBeNull();
+        expect(() => c.readBaseFloor("origin/main", fake(false, MAIN), true)).toThrow(
+            "origin/main",
+        );
+        expect(() => c.readBaseFloor("origin/release", fake(false, MAIN), true)).toThrow(
+            "origin/release",
+        );
+    });
+
+    test("from the environment: CI=true makes a missing ref fail, anything else skips it; GUARD_BASE names the ref", () => {
+        const missing = fake(false, MAIN);
+        expect(() => c.readBaseFloorFromEnv({ CI: "true" }, missing)).toThrow("origin/main");
+        expect(() =>
+            c.readBaseFloorFromEnv({ CI: "true", GUARD_BASE: "origin/dev" }, missing),
+        ).toThrow("origin/dev");
+        for (const env of [{}, { CI: "false" }, { CI: "" }, { GUARD_BASE: "origin/dev" }]) {
+            expect(c.readBaseFloorFromEnv(env, missing)).toBeNull();
+        }
+        const calls: string[][] = [];
+        expect(c.readBaseFloorFromEnv({ CI: "true" }, fake(true, MAIN, calls))).toEqual(
+            at("compat-2", null),
+        );
+        expect(
+            c.readBaseFloorFromEnv({ GUARD_BASE: "origin/dev" }, fake(true, MAIN, calls)),
+        ).toEqual(at("compat-2", null));
+        const shown = calls.filter((a) => a[0] === "show").map((a) => a[1]);
+        expect(shown).toEqual([
+            "origin/main:firebase/test/compat/floor.json",
+            "origin/dev:firebase/test/compat/floor.json",
+        ]);
+    });
+
+    test("a base ref without a floor file is the PR that adds it: no floor to compare, in CI too", () => {
+        expect(c.readBaseFloor("origin/main", fake(true, undefined), false)).toBeNull();
+        expect(c.readBaseFloor("origin/main", fake(true, undefined), true)).toBeNull();
+    });
+
+    test("a floor file on main that does not parse fails, in CI or not", () => {
+        for (const strict of [false, true]) {
+            expect(() => c.readBaseFloor("origin/main", fake(true, "not json"), strict)).toThrow();
+            expect(() => c.readBaseFloor("origin/main", fake(true, "{}"), strict)).toThrow(
+                "floor.json",
+            );
+        }
+    });
+
+    test("the real git runner throws for a ref a repository does not have, so CI cannot pass without main", () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), "compat-git-"));
+        try {
+            execFileSync("git", ["init", "--quiet"], { cwd: dir });
+            expect(c.readBaseFloor("origin/main", c.gitIn(dir), false)).toBeNull();
+            expect(() => c.readBaseFloor("origin/main", c.gitIn(dir), true)).toThrow("origin/main");
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 });

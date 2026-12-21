@@ -3410,7 +3410,7 @@ notes = "area:sync-merge. PLAN 3.1 order: Leave unshares the leaver's lists shar
 id = "M2-23"
 title = "Data: list part of Remove member, at removal and at the owner's start (#574)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -3926,7 +3926,7 @@ notes = "Owner decision 7576375018 item 2, its data part (M2.md section 7, F14).
 id = "M2-61"
 title = "Old data 2: install over the previous version on the emulator: the signed-in user stays signed in and reaches the home"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -3951,8 +3951,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
+depends_on = ["M2-44", "M2-31", "M2-63.1"]
+notes = "Owner decision 7576375018 item 3, its frame-time part (M2.md section 7, F15). Tooling env (startup.yml and its check), owner merge. In M2-44's job and with M2-43's seeding and sign-in: seed the same 2,000-item list, open it, reset `dumpsys gfxinfo <pkg> framestats`, scroll top to bottom with fixed `input swipe` steps, read the frames: p50, p90 and p95 frame time and the janky share, for base and head alternately (as S4); job summary table and the startup-figures artifact. Budget (F15): the job fails when the head's p90 is above the absolute ceiling or more than 20 % above the base's in the same run, or the janky share is more than 10 points above the base's; the ceiling is set in this PR from its own base figures (1.5 times their p90) and stated in the PR body. Test first with a fake adb and recorded framestats, negative cases: the list not opened (its tag absent: an error), a dump with no frames in the whole scroll (an error, never a pass), frames lost between two reads; the budget negatives (a run over the ceiling, a 21 % regression) are M2-63.1's tests. The CI emulator renders in software, so the figures are CI-relative; M2-43.6's phone mode gives the phone figure. About 390 changed lines. Split before review (ORCHESTRATION 7.1, the branch was 690 counted lines): M2-63.1 holds the pure parts, this row the seeding, the scroll, the CLI, startup.yml and its check, and marks the task done. CEILING_MS in scripts/frame_budget.py is 1000 until one runner run gives the base p90; this row sets it to 1.5 times that, whole ms, and states it in its PR body"
+
+[[task]]
+id = "M2-63.1"
+title = "2,000 items 2a: frame-time statistics and the F15 budget verdict (framestats parser, percentiles, table, exit code)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
 depends_on = ["M2-44", "M2-31"]
-notes = "Owner decision 7576375018 item 3, its frame-time part (M2.md section 7, F15). Tooling env (startup.yml and its check), owner merge. In M2-44's job and with M2-43's seeding and sign-in: seed the same 2,000-item list, open it, reset `dumpsys gfxinfo <pkg> framestats`, scroll top to bottom with fixed `input swipe` steps, read the frames: p50, p90 and p95 frame time and the janky share, for base and head alternately (as S4); job summary table and the startup-figures artifact. Budget (F15): the job fails when the head's p90 is above the absolute ceiling or more than 20 % above the base's in the same run, or the janky share is more than 10 points above the base's; the ceiling is set in this PR from its own base figures (1.5 times their p90) and stated in the PR body. Test first with a fake adb and recorded framestats, negative cases: a run over the ceiling, a 21 % regression, a framestats dump with no frames (an error, never a pass), the list not opened (its tag absent: an error). The CI emulator renders in software, so the figures are CI-relative; M2-43.1's phone mode gives the phone figure. About 350 changed lines"
+notes = "First part of M2-63 (split before review, ORCHESTRATION 7.1). scripts/frame_budget.py with the pure parts only: the `dumpsys gfxinfo <pkg> framestats` parser (columns by name, flagged and unfinished frames skipped, a malformed row an error), whole-number nearest-rank p50, p90 and p95, the janky share, the budget verdict (head p90 above the ceiling, more than 20 % above the base's, janky share more than 10 points above the base's; no base: the ceiling only), the table and the exit code (0, or 2 over the budget with the figures written first). Test first on recorded-shape dumps, in verify.sh and the CI tasks job; ci.yml is a process file, so tooling env and owner merge. About 300 changed lines"
 
 [[task]]
 id = "M2-64"
@@ -4348,7 +4359,7 @@ notes = "Owner decision 7577984652 item 1 (docs/TESTING.md section 10). Risk cla
 id = "M2-77.2"
 title = "Compat 2b: the write parser, the seeded world and the scenarios of every write-shape fixture"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4364,13 +4375,13 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-77.2"]
-notes = "Third part of M2-77 (see M2-77.2). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). runCompat and connectAs of branch m2/compat-runner-77.2 (24b7370), with what only they read (lines 247-325: OVERRIDES, YEARS, valueOf, idsOf, resolve; ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE; the crypto, firebase, rules-unit-testing and harness imports) and the emulator suite: every fixture from the floor up runs as its actor (allowed), as a non-member (on the actor's documents and on its own uid) and as an unverified token (denied). Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test, each naming fixture and write: a dropped field, a dropped membership check (followsList), a dropped null adder and a signedIn() without the email_verified check each fail their row; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a rule opened to everyone fails the deny rows. Runs in the firebase job and the verify.sh firebase-rules step. About 300 changed lines"
+notes = "Third part of M2-77 (see M2-77.2). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). runCompat and connectAs of branch m2/compat-runner-77.2 (24b7370), with what only they read (lines 247-325: OVERRIDES, YEARS, valueOf, idsOf, resolve; UIDS (lines 125-126, typed by the actors; M2-77.2 left it out, since its uncovered no longer reads it), ZED, NEW_HOME, NEW_LIST, FV and SELF_SERVICE; the crypto, firebase, rules-unit-testing and harness imports) and the emulator suite: every fixture from the floor up runs as its actor (allowed), as a non-member (on the actor's documents and on its own uid) and as an unverified token (denied). Test first: compat-1 passes on today's rules; negative cases on a copy of the rules made in the test, each naming fixture and write: a dropped field, a dropped membership check (followsList), a dropped null adder and a signedIn() without the email_verified check each fail their row; the same copy passes when the floor is above that fixture; a fixture below the floor is not run; a rule opened to everyone fails the deny rows. Runs in the firebase job and the verify.sh firebase-rules step. About 300 changed lines"
 
 [[task]]
 id = "M2-77.1"
 title = "The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4599,8 +4610,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5", "M2-49.5.6"]
-notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.6 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
+depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5", "M2-49.5.6", "M2-49.5.6.1"]
+notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.6 and M2-49.5.6.1 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
 
 [[task]]
 id = "M2-49.5.1"
@@ -4659,14 +4670,25 @@ notes = "Split from M2-49.5 (size). The code screen over SecondFactorViewModel (
 
 [[task]]
 id = "M2-49.5.6"
-title = "TOTP code screen: hosts change password, Delete account and the start's finish of a deletion"
+title = "TOTP code screen: SecondFactorHost and the start's finish of a deletion"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.4"]
+notes = "Split from M2-49.5.4 (size), then split again (714 counted lines): SecondFactorHost (the code screen over a host's screen while its secondFactorNeeded is set; secondFactorShown spends the flag) and the start's finish of a deletion hosting it (secondFactorDone on onDone, secondFactorExpired on onStartAgain; route tests tagged M2-49.5.6 and AUTH-04.4, class A); SecondFactorScreenScreenshotTest (wireframe 31: empty, field error, error line; the pairwise golden set) with its goldens, golden-update label. Change password and Delete account host it in M2-49.5.6.1"
+
+[[task]]
+id = "M2-49.5.6.1"
+title = "TOTP code screen: hosts change password and Delete account"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.5.4"]
-notes = "Split from M2-49.5.4 (size). SecondFactorRoute (merged in M2-49.5.4) hosted by change password, Delete account and the start's finish of a deletion: each shows it when its secondFactorNeeded is set (secondFactorShown spends the flag) and calls secondFactorDone on onDone and secondFactorExpired on onStartAgain; route tests per host, tagged M2-49.5.6 and AUTH-04.4, class A; SecondFactorScreenScreenshotTest (wireframe 31: empty, field error, error line; the pairwise golden set) with its goldens, golden-update label"
+depends_on = ["M2-49.5.6"]
+notes = "Second part of the M2-49.5.6 split (size). Change password and Delete account host SecondFactorHost (merged in M2-49.5.6) in AccountScreens (the two-step view models grouped as TwoStepModels, detekt allows 6 constructor parameters): each shows the code screen when its secondFactorNeeded is set and calls secondFactorDone and secondFactorExpired; AccountSecondFactorHostsTest per host, tagged M2-49.5.6.1 and AUTH-04.4, class A. Wiring: each wraps its route (ChangePasswordRoute, AccountRoute) in SecondFactorHost(needed, shown, done, expired, codeStep) with its view model's secondFactorNeeded, secondFactorShown, secondFactorDone and secondFactorExpired; codeStep is a SecondFactorStep over SecondFactorRoute(twoStep.code, ...); MainActivity passes TwoStepModels(totpEnrolModel, secondFactorModel); idleDeleteAccountViewModel gets a reauthAnswer parameter and AccountScreensTest the new constructor argument. A first version was built from 6e8b823c in the PR for M2-49.5.6"
 
 [[task]]
 id = "M2-O4"
@@ -4941,7 +4963,7 @@ notes = "Found in the M6-05.1.1.1 review (round 3, R3-01). Tooling env (TALLY_TA
 id = "M6-05.1.1.4.1"
 title = "ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -5058,12 +5080,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1.1"
 title = "mypy --strict, step 2h: the next six modules, one per-module section each (issue 40; about 224 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (pr_next 34, test_design_tokens 36, session_sweep 37, hooks/test_guard_hardening5 38, ci_scope 39, check_nix_shell 40); as long as the change stays about 400 lines or less add more. play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1.1.1"
+title = "mypy --strict, step 2i: the next six modules, one per-module section each (issue 40; about 145 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guard_round1 10, hooks/test_guard_hardening3 12, hooks/test_guard_hardening2 15, hooks/test_guard_hardening4 30, hooks/test_guard_wrapper_forms 38, docs_check 40); as long as the change stays about 400 lines or less add more. Step 2h typed test_guard_round1.Base and test_pretooluse_guard.run/repo, so their callers' ignores are gone: type the rest of those two files (the test_pretooluse_guard Guard class and its helpers) when they come up. play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -5820,6 +5853,17 @@ risk_class = "C"
 depends_on = ["M1-245"]
 notes = "Owner decision 7861818371 item 2 on #1088 (cases: #1091 refused at 505 by 7860448505, #1095 at 595 by 7861057312, both after clean rounds). Round 1's findings block carries `counted_lines` (the number scripts/pr_size.py prints); scripts/review_block.py check requires it in the primary reviewer's round 1 (second and design reviewers are exempt), refuses a non-whole number, and refuses ready_nits_only above 500 unless the block says big_pr: true (the big-pr label with its record, as approve_facts item 3 allows). REVIEW.md and agents/prompts/reviewer.md say so. Test-first in scripts/test_review_block.py (already in verify.sh and CI). Tooling env, process files"
 
+[[task]]
+id = "M1-270"
+title = "Tooling: session_sweep.py plan carries a predecessor orchestrator's handover-metrics into its session-row flags (#1167)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug issue #1167, owner decision 7902166337 item 2. For a row with role orchestrator, plan reads the session's own handover comment on the state issue (its first line names the session), parses the handover-metrics line and adds --context-pct-first-checkin, --context-pct-handover and --checkin-turns (unknown leaves a flag out, ORCHESTRATION 5.2 step 7); no comment or no valid line refuses naming the session. Tooling env. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI)"
+
 # slot 1
 
 [[task]]
@@ -5941,6 +5985,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Owner decision 7861818371 item 4 on #1088. Sweep pages were rejected as 'text after the closing </other-session> tag' (a trailing 'More rows exist...' line); archive comment 7861076815 held 1 of 7 requested round blocks (the rest were posted by hand as 7861084095). `session_sweep.py ids` drops one trailing note after a list_sessions page (a second <other-session block after it, a wrong closing nonce and any trailing text on a get_session reply stay errors); new `session_sweep.py check-archive FILE --sessions N --rounds M` exits 1 naming the counts when the comment file lacks a requested block, and agents/prompts/session-sweep.md runs it before the post and stops without posting. Over the cap (PC4, owner asked). Tooling env; tests first in scripts/test_session_sweep_script.py and test_session_sweep.py (both in verify.sh)"
+
+[[task]]
+id = "M1-271"
+title = "Tooling: close follow-ups on merge (merge_ready.py), drift line for the ones a merge missed (orch_wake.py), batch approval merge line (pr_next.py)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner request in orchestrator #177's session (2026-12-21): 58 M1 follow-ups were fixed on main but stayed open, because the orchestrator's manual close after merge (FOLLOW-UPS.md section 7) was skipped; also an approver's posted batch approval went unseen for 80 minutes. (1) scripts/merge_ready.py: after a successful squash merge, close each issue the PR body names as Closes/Fixes/Resolves #N or with `see #N` on a line of its own, when it is open and labelled follow-up, as completed, with a one-line comment naming the PR and merge commit that ends with the Claude Code footer; each close is reported on stdout; a failure to close prints a warning and never undoes or fails the merge. (2) scripts/orch_wake.py Drift section: one line per open follow-up issue that a PR merged since `Inbox since:` names that way. (3) scripts/pr_next.py: a `batch approval:` comment on the current or previous state issue that lists a ready PR at its current head gives `merge: python3 -I scripts/merge_ready.py --wait --approval <id> <N> <sha> owner-batch`, not a wait. Negative cases: a non-follow-up issue is not closed, a closed one is skipped, `see #N` inside a sentence does not count, an approval for an older head gives no merge line. docs/FOLLOW-UPS.md section 7 and docs/ORCHESTRATION.md say the new behaviour. Tooling env; tests first; near 400 counted lines, split above 500"
 
 # slot 2
 

@@ -24,7 +24,7 @@ JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job 
 
 
 class Freeze(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -32,58 +32,65 @@ class Freeze(unittest.TestCase):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
 
-    def mutated(self, name, old, new, count=1):
+    def mutated(self, name: str, old: str, new: str, count: int = 1) -> list[str]:
         path = self.root / name
         text = path.read_text()
         self.assertIn(old, text, f"{name} no longer contains {old!r}: update the test")
         path.write_text(text.replace(old, new, count))
         return c.problems(self.root)
 
-    def assertReported(self, got, fragment):
+    def assertReported(self, got: list[str], fragment: str) -> None:
         self.assertTrue(any(fragment in p for p in got), f"no problem mentions {fragment!r}: {got}")
 
-    def test_the_repository_workflow_is_the_frozen_one(self):
+    def test_the_repository_workflow_is_the_frozen_one(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
 
-    def test_a_missing_workflow_is_reported(self):
+    def test_a_missing_workflow_is_reported(self) -> None:
         (self.root / WORKFLOW).unlink()
         self.assertEqual(c.problems(self.root), ["startup.yml is missing"])
 
-    def test_a_second_job_is_refused(self):
+    def test_a_second_job_is_refused(self) -> None:
         text = (self.root / WORKFLOW).read_text()
         (self.root / WORKFLOW).write_text(text + "  other:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n")
         self.assertReported(c.problems(self.root), "exactly one job")
 
-    def test_cancelling_concurrency_must_not_be_at_the_workflow_level(self):
+    def test_cancelling_concurrency_must_not_be_at_the_workflow_level(self) -> None:
         # R1-01, R2-02: the job keeps its own concurrency, only a workflow-level one is added, and that alone must be refused
         top = "concurrency:\n  group: startup-${{ github.ref }}\n  cancel-in-progress: true\n\nenv:\n  GRADLE_OPTS"
         self.assertReported(self.mutated(WORKFLOW, "env:\n  GRADLE_OPTS", top), "top-level")
 
-    def test_the_base_apk_must_be_built_on_the_proxy_ports_too(self):
+    def test_the_base_apk_must_be_built_on_the_proxy_ports_too(self) -> None:
         text = (self.root / WORKFLOW).read_text()
         flag = "-Ptally.benchmark.firestorePort=18080"
         first = text.index(flag) + len(flag)
         (self.root / WORKFLOW).write_text(text[:first] + text[first:].replace(flag, "", 1))
         self.assertReported(c.problems(self.root), "proxy ports")
 
-    def test_each_defect_is_reported(self):
+    def test_each_defect_is_reported(self) -> None:
         env = "env:\n  GRADLE_OPTS"
         job_concurrency = "    concurrency:\n      group: startup-${{ github.ref }}\n      cancel-in-progress: true\n"
         pinned = "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
-        label = "contains(github.event.pull_request.labels.*.name, 'measure:startup') && "
-        unrelated = " && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup')"
+        label = (
+            "(contains(github.event.pull_request.labels.*.name, 'measure:startup') || contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && "
+        )
+        upgrade_label = " || contains(github.event.pull_request.labels.*.name, 'test:upgrade')"
+        unrelated = " && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup' || github.event.label.name == 'test:upgrade')"
+        upgrade_added = " || github.event.label.name == 'test:upgrade'"
         permissions = "permissions:\n  contents: read\n"
         event = "          EVENT_NAME: ${{ github.event_name }}\n"
         figures = "      - name: startup figures\n        if: always()\n"
         run_check = "        run: python3 -I scripts/check_startup_workflow.py\n"
         run_tests = "        run: python3 -I scripts/test_check_startup_workflow.py\n"
         steps = "python3 -I scripts/check_startup_workflow.py"
+        upgrade_tests = "python3 -I scripts/test_startup_upgrade.py"
         cases = [  # (file, old, new, a fragment of the problem it must produce, replacements)
             # triggers: dispatch, push to main on app/ core/ gradle/, a pull request with the label; nothing else
             (WORKFLOW, "  pull_request:\n", "  pull_request_target:\n", "triggers", 1),
             (WORKFLOW, '["app/**", "core/**", "gradle/**"]', '["app/**", "core/**"]', "triggers", 1),
             (WORKFLOW, label, "", "the label measure:startup", 1),
             (WORKFLOW, unrelated, "", "the label measure:startup", 1),
+            (WORKFLOW, upgrade_label, "", "test:upgrade", 1),  # M2-61: the label that asks for the upgrade check
+            (WORKFLOW, upgrade_added, "", "test:upgrade", 1),
             # permissions and secrets
             (WORKFLOW, permissions, permissions + "  pull-requests: write\n", "permissions", 1),
             (WORKFLOW, permissions + "\n", "", "permissions", 1),
@@ -110,11 +117,21 @@ class Freeze(unittest.TestCase):
             # the figures (S5): startup-figures, 30 days, also after a failed run
             (WORKFLOW, "retention-days: 30", "retention-days: 90", "startup-figures", 1),
             (WORKFLOW, figures, "      - name: startup figures\n", "startup-figures", 1),
+            # M2-61: the upgrade check runs in the same emulator, the head's version code is above the base's, the base is also built on a push
+            (WORKFLOW, " --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev", " --base-rev", JOB_PROBLEM, 1),
+            (WORKFLOW, "python3 -I scripts/startup_upgrade.py", "python3 -I scripts/startup_measure.py", "startup_upgrade.py", 1),
+            (WORKFLOW, " -Ptally.versionCode=1)", ")", "version code", 1),
+            (WORKFLOW, "-Ptally.versionCode=2\n", "\n", "version code", 1),
+            (WORKFLOW, "-Ptally.versionCode=2", "-Ptally.versionCode=1", "version code", 1),
+            (WORKFLOW, "; a=$?; ", "; ", JOB_PROBLEM, 1),  # a failed measurement must not skip the upgrade check
+            (WORKFLOW, 'if [ "$EVENT_NAME" = pull_request ]; then\n', 'if [ "$EVENT_NAME" = push ]; then\n', JOB_PROBLEM, 1),
             # any other step fails the whole-job compare
             (WORKFLOW, "      - name: enable KVM\n", "      - run: echo extra\n      - name: enable KVM\n", JOB_PROBLEM, 1),
             # wiring: verify.sh and ci.yml's tasks job run the check and its tests
             (VERIFY, f"step startup-workflow {steps}\n", "", f"verify.sh has no active step: step startup-workflow {steps}", 1),
             (VERIFY, "step startup-workflow-tests python3", "step startup-workflow-tests echo", "verify.sh has no active step: step startup-workflow-tests", 1),
+            (VERIFY, f"step startup-upgrade-tests {upgrade_tests}\n", "", "verify.sh has no active step: step startup-upgrade-tests", 1),
+            (CI, f"        run: {upgrade_tests}\n", "        run: echo skipped\n", f"ci.yml tasks job has no step running: {upgrade_tests}", 1),
             (CI, run_check, "        run: echo skipped\n", f"ci.yml tasks job has no step running: {steps}", 1),
             (CI, run_tests, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_check_startup_workflow.py", 1),
         ]
