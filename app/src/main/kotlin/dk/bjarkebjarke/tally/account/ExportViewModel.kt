@@ -56,7 +56,8 @@ class ExportViewModel
             if (state.value.working) return
             state.update { it.copy(choosing = false, working = true, message = null, ready = null) }
             viewModelScope.launch {
-                val result = export.prepare(format)
+                // Sorting and serializing every list's items is too much for the main thread.
+                val result = withContext(dispatchers.default) { export.prepare(format) }
                 state.update {
                     when (result) {
                         is ConnectionResult.NeedsConnection -> {
