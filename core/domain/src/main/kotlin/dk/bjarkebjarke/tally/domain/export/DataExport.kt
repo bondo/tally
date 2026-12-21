@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.domain.export
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
+import dk.bjarkebjarke.tally.domain.list.sortItems
 import java.time.Instant
 
 /** The two export formats of the file picker's choice (M2.md L17). */
@@ -47,9 +48,13 @@ class DataExport(
         connectivity.whenOnline {
             when (val read = source.read()) {
                 is ExportRead.Failed -> ExportOutcome.Failed
-                is ExportRead.Lists -> ExportOutcome.Ready(file(format, read.lists))
+                is ExportRead.Lists -> ExportOutcome.Ready(file(format, inAppOrder(read.lists)))
             }
         }
+
+    /** The server answers in no order; each list's items are written as the app shows them (ITEM-05). */
+    private fun inAppOrder(lists: List<ExportedList>): List<ExportedList> =
+        lists.map { it.copy(items = sortItems(it.list.kind, it.items)) }
 
     private fun file(
         format: ExportFormat,
