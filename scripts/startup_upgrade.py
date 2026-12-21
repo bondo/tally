@@ -116,21 +116,18 @@ def run_upgrade(adb, emulators, base_apk, head_apk, package, base_rev, head_rev,
         raise SetupError(f"the head's version code {head_code} is not above the base's {base_code}")
     adb.shell("logcat", "-c")
     adb.shell("am", "start", "-n", f"{package}/{sm.ACTIVITY}")
-    started = clock()
     home = _await_home(adb, package, sleep, clock)
     _household_name_shown(adb, home, HOUSEHOLD_NAME, sleep, clock)
     if crashed(adb, package):
         raise UpgradeFailed("FATAL EXCEPTION for the package after the upgrade")
     return {"status": "pass", "same_commit": same, "base_rev": base_rev, "head_rev": head_rev, "base_version_code": base_code,
-            "head_version_code": head_code, "home_within_s": int(clock() - started)}
+            "head_version_code": head_code}
 
 
 def markdown(result):
     lines = [f"Upgrade over the previous version: {result['status']} (base {result['base_rev']}, head {result['head_rev']})"]
-    if result.get("same_commit"):
-        lines.append("Base and head are the same commit: the install was a reinstall of the same code, nothing was upgraded.")
-    if result.get("error"):
-        lines.append(result["error"])
+    lines += ["Base and head are the same commit: a reinstall of the same code, nothing was upgraded."] * bool(result.get("same_commit"))
+    lines += [result["error"]] * bool(result.get("error"))
     return "\n\n".join(lines) + "\n"
 
 
