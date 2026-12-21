@@ -110,10 +110,20 @@ class Passes(Run):
         self.assertIn("no version code", out)
         self.assertIn("MO-O21", out)
 
-    def test_the_real_floor_file_is_accepted(self):
-        code, out, err = self.run_main(Opener(integer(1)), str(ROOT / "firebase/test/compat/floor.json"))
+    def test_the_real_floor_file_is_accepted_whatever_version_code_it_records(self):
+        """R1-01: the live code is far above any floor, so this keeps passing when MO-O21 records a version code."""
+        real = ROOT / "firebase/test/compat/floor.json"
+        code, out, err = self.run_main(Opener(integer(10**12)), str(real))
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(len(out.splitlines()), 1)
+        recorded = json.loads(real.read_text())["versionCode"]
+        for floor in (None, 1, 57, 10**9):
+            with self.subTest(floor):
+                copy = self.floor({**json.loads(real.read_text()), "versionCode": floor})
+                self.assertEqual(self.run_main(Opener(integer(10**12)), copy)[0], 0)
+        if recorded is not None:
+            self.assertEqual(self.run_main(Opener(integer(recorded)), str(real))[0], 0)
+            self.refused(Opener(integer(recorded - 1)), str(real))
 
 
 class Refuses(Run):
