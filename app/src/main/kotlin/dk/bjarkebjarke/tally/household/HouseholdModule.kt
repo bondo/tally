@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
+import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdDetails
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
@@ -18,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton
 
 /**
@@ -45,7 +47,8 @@ object HouseholdModule {
     fun selfHealNotices(
         session: FirestoreSession,
         names: HouseholdNameStore,
-    ): SelfHealNotices = SelfHealNotices(FirestoreHouseholdStart(session, names), names)
+        @ApplicationScope scope: CoroutineScope,
+    ): SelfHealNotices = SelfHealNotices(FirestoreHouseholdStart(session, names), names, scope)
 
     /** M1-32.3: Delete account's household step reads and writes as the self-heal does, on the same session. */
     @Provides

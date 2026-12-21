@@ -58,7 +58,7 @@ class RemoveMemberEmulatorTest {
             assertFalse(read("households/$home/removed/$bob").exists()) // deleted right after the batch
 
             signIn("Bob") // the removal self-heal, then a rejoin
-            val notices = SelfHealNotices(start, names)
+            val notices = SelfHealNotices(start, names, on.appScope)
             assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
             notices.acknowledge()
             assertEquals(Membership.Member(home), households.join(again))
@@ -84,10 +84,10 @@ class RemoveMemberEmulatorTest {
             removeMember(home, bob) // the batch alone: the process ended before the marker's delete
 
             signIn("Cat") // a plain member: their start leaves the marker, which they may not delete
-            assertNull(SelfHealNotices(start, names).pending().first())
+            assertNull(SelfHealNotices(start, names, on.appScope).pending().first())
             assertFalse(start.deleteRemovedMarkers(cat, home))
             signIn("Bob")
-            val notices = SelfHealNotices(start, names)
+            val notices = SelfHealNotices(start, names, on.appScope)
             assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
             notices.acknowledge()
             assertEquals(Membership.Member(home), households.join(again))
@@ -100,7 +100,8 @@ class RemoveMemberEmulatorTest {
             removeMember(home, cat) // another crash
             assertTrue(read("households/$home/removed/$cat").exists())
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(ann))
-            assertNull(SelfHealNotices(start, names).pending().first()) // the owner's next start
+            assertNull(SelfHealNotices(start, names, on.appScope).pending().first()) // the owner's next start
+            settled() // its marker delete runs after the first value (#574)
             assertFalse(read("households/$home/removed/$cat").exists())
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
         }
@@ -119,7 +120,9 @@ class RemoveMemberEmulatorTest {
             for (uid in gone) removeMember(home, uid) // each batch alone: every marker left
             assertTrue(gone.all { read("households/$home/removed/$it").exists() })
 
-            assertNull(SelfHealNotices(start, names).pending().first()) // the owner's next start: two pages
+            // the owner's next start: two pages
+            assertNull(SelfHealNotices(start, names, on.appScope).pending().first())
+            settled() // its marker delete runs after the first value (#574)
             assertTrue(gone.none { read("households/$home/removed/$it").exists() })
         }
 
