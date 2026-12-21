@@ -1003,4 +1003,7 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1184](https://github.com/bondo/tally/issues/1184): &#91;owner&#93; M2-O3&#58; Decide the #713 startup fixes from the CI before figures
 - **PR to merge** [#1168](https://github.com/bondo/tally/issues/1168): M2-78&#58; the rules deploy refuses while the live minVersionCode is below the supported floor
+- **PR to merge** [#1174](https://github.com/bondo/tally/issues/1174): M2-77.1&#58; the firebase CI job fetches main, so the floor-lowering test runs there
+- **PR to merge** [#1176](https://github.com/bondo/tally/issues/1176): M2-23&#58; list part of Remove member, marker work after the first value (#574)
 - **PR to merge** [#1179](https://github.com/bondo/tally/issues/1179): M2-61&#58; install over the previous version keeps the user signed in
+- **PR to merge** [#1190](https://github.com/bondo/tally/issues/1190): M6-05.1.1.1.1.1.1.1.1.1&#58; run test_ruff_format_chunk6.py in CI (issue 40)
