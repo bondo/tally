@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 28/34 (82%) | 6 |
+| M6 | Release | 29/34 (85%) | 5 |
 | MO | Owner backlog | 17/30 (56%) | 13 |
 
 ## M0 Foundation and process
@@ -801,7 +801,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 28/34 done (82%), 6 open.
+**Progress:** 29/34 done (85%), 5 open.
 
 ### Tasks
 
@@ -823,7 +823,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | in progress | M6-05.1.1.1.1.1.1.1 | implementer | [#1190](https://github.com/bondo/tally/issues/1190) |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
-| M6-05.1.1.4.1 | ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines) | in progress | M6-05.1.1.4 | implementer | [#1188](https://github.com/bondo/tally/issues/1188) |
+| M6-05.1.1.4.1 | ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines) | done | M6-05.1.1.4 | implementer |  |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
@@ -850,14 +850,12 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1.2 ruff format, chunk 8: the smallest st… (in progress)"]:::progress
     n1["M6-05.1.1.1.1.1.1.1.1.1 Run scripts/test_ruff_format_chunk6.py… (in progress)"]:::progress
-    n2["M6-05.1.1.4.1 ruff format scripts/test_repo_slug.py … (in progress)"]:::progress
-    n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n4["M6-05.1.2.2.1.1.1.1.1.1.1 mypy --strict, step 2i: the next six … (ready)"]:::ready
-    n5["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
-    n0 --> n5
-    n1 --> n5
-    n2 --> n5
-    n4 --> n5
+    n2["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
+    n3["M6-05.1.2.2.1.1.1.1.1.1.1 mypy --strict, step 2i: the next six … (ready)"]:::ready
+    n4["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
+    n0 --> n4
+    n1 --> n4
+    n3 --> n4
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -958,7 +956,7 @@ flowchart LR
 |---|---|---|
 | Class A | 14 | 17 |
 | Class B | 6 | 5 |
-| Class C | 7 | 40 |
+| Class C | 7 | 41 |
 
 Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 
