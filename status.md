@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 344/347 (99%) | 3 |
-| M2 | Inventory lists | 193/209 (92%) | 16 |
+| M2 | Inventory lists | 194/209 (92%) | 15 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -488,7 +488,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 193/209 done (92%), 16 open.
+**Progress:** 194/209 done (92%), 15 open.
 
 ### Tasks
 
@@ -498,7 +498,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-01 | Plan M2&#58; docs/milestones/M2.md and PR-sized tasks in this file | done | M2-02 | planner | [#645](https://github.com/bondo/tally/issues/645) |
 | M2-O1 | Answer the M2 planning questions Q1-Q3 (docs/milestones/M2.md section 3) | done | none | owner |  |
 | M2-O2 | R10 device notes for M2 (docs/reviews/README.md 3.5) | owner to-do | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28 | owner |  |
-| M2-O3 | Decide the #713 startup fixes from the CI before figures&#58; gate semantics for fixes 2a and 2b, and… | owner to-do | M2-44 | owner |  |
+| M2-O3 | Decide the #713 startup fixes from the CI before figures&#58; gate semantics for fixes 2a and 2b, and… | done | M2-44 | owner |  |
 | M2-03 | PLAN amendments from the M2 plan&#58; lists data model, names, counters, caps, two-phase delete,… | done | none | implementer | [#646](https://github.com/bondo/tally/issues/646) |
 | M2-04 | Domain&#58; list and item models and validation (list name 1-80, item name 1-200, years 1900 to c… | done | none | implementer |  |
 | M2-05 | Domain&#58; item order per type, show only missing, progress, duplicate-name hint, overview order | done | M2-04 | implementer |  |
@@ -603,10 +603,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-43.6 | Startup measurement 3c-4&#58; phone mode for scripts/startup_measure.py | done | M2-43.4 | implementer |  |
 | M2-43.2 | Startup measurement 3d&#58; netem on the runner's loopback as the last fallback for the P-RTT delay | done | M2-43.5 | implementer |  |
 | M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | done | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
-| M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | blocked | M2-44, M2-O3 | implementer |  |
+| M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | ready | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
-| M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | blocked | M2-44, M2-O3 | implementer |  |
+| M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | ready | M2-44, M2-O3 | implementer |  |
 | M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | done | none | implementer |  |
 | M2-67 | Trace 2&#58; trace tags in test files, the untraced-line check for closed milestones and --milestone,… | done | M2-66 | implementer |  |
 | M2-68 | Trace 3&#58; trace tags on the existing tests of START-01 and the AUTH stories (M1 lines) | done | M2-67 | implementer |  |
@@ -711,54 +711,49 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
-    n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-63 2,000 items 2: frame-time budget for… (in progress)"]:::progress
-    n3["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
-    n4["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n5["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n6["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n7["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
-    n8["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
-    n9["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n10["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
-    n11["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n12["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n13["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n14["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n15["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n16["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n17["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n1 --> n3
-    n1 --> n4
+    n1["M2-63 2,000 items 2: frame-time budget for… (in progress)"]:::progress
+    n2["M2-45 Update gate emits the stored minimu… (ready)"]:::ready
+    n3["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n4["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n5["M2-48 Optional: create the account view mod… (ready)"]:::ready
+    n6["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
+    n7["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
+    n8["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n9["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
+    n10["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n11["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n12["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n13["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n14["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n15["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n16["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n2 --> n3
     n3 --> n4
-    n1 --> n5
-    n4 --> n5
-    n1 --> n6
-    n16 --> n8
-    n17 --> n8
-    n10 --> n9
-    n11 --> n9
-    n10 --> n11
-    n9 --> n12
-    n12 --> n13
+    n15 --> n7
+    n16 --> n7
+    n9 --> n8
+    n10 --> n8
+    n9 --> n10
+    n8 --> n11
+    n11 --> n12
+    n2 --> n12
+    n3 --> n12
+    n4 --> n12
+    n5 --> n12
+    n8 --> n12
+    n1 --> n12
+    n1 --> n13
+    n2 --> n13
     n3 --> n13
     n4 --> n13
     n5 --> n13
     n6 --> n13
+    n7 --> n13
+    n8 --> n13
     n9 --> n13
-    n2 --> n13
-    n2 --> n14
-    n3 --> n14
-    n4 --> n14
-    n5 --> n14
-    n6 --> n14
-    n7 --> n14
-    n8 --> n14
-    n9 --> n14
-    n10 --> n14
-    n12 --> n14
-    n13 --> n14
-    n15 --> n14
+    n11 --> n13
+    n12 --> n13
+    n14 --> n13
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -990,5 +985,4 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
-- **owner to-do** [#1184](https://github.com/bondo/tally/issues/1184): &#91;owner&#93; M2-O3&#58; Decide the #713 startup fixes from the CI before figures
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
