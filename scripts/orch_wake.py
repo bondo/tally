@@ -9,7 +9,7 @@ accident check (a) to (e) (accident_check.py), and a `## PR next` section: one `
 then a full reviewer). It calls those scripts and copies none of their logic. It only reports: no
 revert, no label or branch change. An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
 
-The Drift section also lists, one line per issue, each open follow-up that a PR merged since `Inbox since:` names for closing (M1-271: a closing keyword,
+The Drift section also lists, one line per issue, each open follow-up that a PR merged since `Inbox since:` names for closing (M1-271: `Closes #N` and the like,
 or `see #N` on a line of its own): merge_ready.py closes those at the merge, so a line means the close was skipped or failed.
 
 Usage:
@@ -426,7 +426,7 @@ def run_tasks(dest, script, command, notes):
 
 def missed_closes(texts, since):
     """The drift lines of M1-271: one per open follow-up issue (followups.json) that a PR merged at or after the cursor `since` (merged-prs.json) names for
-    closing (merge_ready.named_issues: a closing keyword, or `see #N` on a line of its own). merge_ready.py closes those at the merge, so a line here
+    closing (merge_ready.named_issues: `Closes #N` and the like, or `see #N` on a line of its own). merge_ready.py closes those at the merge, so a line here
     means the close was skipped or failed. An unusable input gives no line: its own problem is reported already, and nothing is guessed."""
     if since is None or "followups.json" not in texts or "merged-prs.json" not in texts:
         return []
@@ -435,7 +435,7 @@ def missed_closes(texts, since):
         items = gh_pages.flatten(json.loads(texts["followups.json"]), "items")
         merged = json.loads(texts["merged-prs.json"])
         open_ = {i["number"] for i in items if i.get("state") == "open" and "follow-up" in {x.get("name") for x in i.get("labels") or []}}
-        named: dict[int, list[tuple[int, str]]] = {}
+        named = {}
         for pr in sorted(merged, key=lambda p: p["number"]):
             if pr.get("merged_at") and _at_or_after(pr["merged_at"], cutoff):
                 for num in merge_ready.named_issues(pr.get("body") or "", pr["number"]):

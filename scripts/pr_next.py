@@ -9,8 +9,8 @@ range, unknown CI or files) is a full reviewer.
 A merge_ready.py refusal is read the same way (`refusal`): one `NEXT:` line per action, and `NEXT: read the refusal` for a reason it does not know,
 one of another PR, or a mix with an unknown one (M1-263.2).
 
-A `batch approval:` record for the PR's current head (`approvals`) on a ready, non-draft PR whose CI is not red is the merge line even while CI is pending or the
-file list or CI state is unknown (M1-271): merge_ready.py checks those itself. A record for an older head changes nothing.
+A `batch approval:` record for the PR's current head (`approvals`) on a ready, non-draft PR whose CI is not red is the merge line even while CI is
+pending or the file list or CI state is unknown (M1-271): merge_ready.py checks those itself. A record for an older head changes nothing.
 
 Usage:
   python3 -I scripts/pr_next.py next FACTS.json                 prints `NEXT: <step>` (M1-263.1: orch_wake.py prints these in its `## PR next` section)

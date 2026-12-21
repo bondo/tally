@@ -2437,7 +2437,8 @@ class CloseFollowUpsTests(unittest.TestCase):
                 self.assertEqual(err.getvalue(), "")
 
     def test_see_on_a_line_of_its_own_closes_but_inside_a_sentence_does_not(self):
-        api = issue_api("Adds the thing.\n\nsee #12\n  See #13.\nPlease see #14 for the background.\nsee #15 and #16\nWe see #17", {n: FOLLOW_UP for n in range(12, 18)})
+        body = "Adds the thing.\n\nsee #12\n  See #13.\nPlease see #14 for the background.\nsee #15 and #16\nWe see #17"
+        api = issue_api(body, {n: FOLLOW_UP for n in range(12, 18)})
         self.assertEqual(go(api)[0], 0)
         self.assertEqual(self.closed(api), ["12", "13"])
 
