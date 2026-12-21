@@ -98,7 +98,7 @@ class QueuedWritesRulesEmulatorTest {
     fun aRenameSavedWithATickIsToldOfWhileTheTickLands() =
         onSharedList { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG_NAME), true))
-            online { classified(DeniedWrite.Rejected, DeniedWrite.Rejected) }
+            online { classifiedWithBenignTick(DeniedWrite.Rejected, DeniedWrite.Rejected) }
             assertEquals(listOf(ItemDenial(listId, milk.id, DeniedWrite.Rejected)), told.value)
             val server = on.read("lists/$listId/items/${milk.id}")
             assertEquals(listOf<Any?>("Milk", true), listOf(server.getString("name"), server.getBoolean("have")))
@@ -211,6 +211,26 @@ class QueuedWritesRulesEmulatorTest {
         assertEquals(expected.sorted(), got.sorted())
         db.waitForPendingWrites().await()
         assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+    }
+
+    /**
+     * [classified] for a save that ticks too (#1200): the SDK pipelines the rename and the tick on one write stream, so
+     * when the tick is committed before the rename's denial closes it, the tick is sent again and denied, and the
+     * server holds what it wanted: a [DeniedWrite.Benign] answer, not resent nor told of, that may or may not come.
+     * Every other answer must be [expected] (any order), and none more for [QUIET_MS].
+     */
+    private suspend fun classifiedWithBenignTick(vararg expected: DeniedWrite) {
+        val got =
+            withTimeout(WAIT_MS) {
+                buildList {
+                    while (count { it != DeniedWrite.Benign } < expected.size) add(kinds.receive())
+                }
+            }
+        assertEquals(expected.sorted(), got.filter { it != DeniedWrite.Benign }.sorted())
+        db.waitForPendingWrites().await()
+        var more = withTimeoutOrNull(QUIET_MS) { kinds.receive() }
+        while (more == DeniedWrite.Benign) more = withTimeoutOrNull(QUIET_MS) { kinds.receive() }
+        assertNull(more)
     }
 
     /** The phone's copy of the list and its items, with no unsent write left, holds what the server holds. */

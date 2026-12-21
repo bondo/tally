@@ -7174,6 +7174,17 @@ depends_on = ["M1-126"]
 notes = "Owner request, issue #1162 (fix items 1-3), owner decision 7897304614 item 3 (start now, over the cap as M1). Tooling env. Process wording: agents/prompts/implementer.md says what to do when the pre-push golden guard refuses recorded goldens (report in a blocked WORKER-RESULT which goldens changed and why, stop; never add or remove any label); the ORCHESTRATION 4 schema notes and row M2-49.5.5 word the goldens step as committed last and pushed after the orchestrator labels the PR golden-update; scripts/spawn_msg.py implementer appends the second fenced block of ORCHESTRATION 8.2 when a task's notes mention goldens (tests first in scripts/test_spawn_msg.py, already in verify.sh and CI)"
 
 [[task]]
+id = "M2-110"
+title = "Fix the flaky QueuedWritesRulesEmulatorTest rename-with-tick classification (#1200)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1200 (MG8). aRenameSavedWithATickIsToldOfWhileTheTickLands failed once: expected [Rejected, Rejected] but was [Benign, Rejected] (run 50829054683, job 156871215130 on PR #1198, whose diff does not reach the test). Not reproduced here: no emulator in the agent container. Cause from the test: the rename and the tick are pipelined on one write stream; when the tick commits before the rename's denial closes it, the tick is sent again, denied (the item is ticked already) and classified Benign, a legitimate answer that is neither resent nor told of. Fix: the test allows Benign answers beside the two Rejected ones and still fails on any other or any further answer."
+
+[[task]]
 id = "M2-109"
 title = "Fix the flaky CreateListSurvivalTest Auth emulator connect timeout (#1165)"
 milestone = "M2"
