@@ -18,7 +18,6 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
-import dk.bjarkebjarke.tally.domain.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton

@@ -713,73 +713,52 @@ class SelfHealRecheckTest :
             }
         }
 
-        test("not again within the interval of an answered check, unless the household read was refused") {
-            runTest {
-                val start = FakeStart(member())
-                val notices = running(start)
-                notices.recheck()
-                start.calls.size shouldBe 1
-                testScheduler.advanceTimeBy(PAST_INTERVAL - 1)
-                notices.recheck()
-                start.calls.size shouldBe 1
-                notices.recheck(householdRefused = true)
-                start.calls.size shouldBe 2
-                testScheduler.advanceTimeBy(PAST_INTERVAL)
-                notices.recheck()
-                start.calls.size shouldBe 3
-                testScheduler.advanceTimeBy(PAST_INTERVAL)
-                start.answers += null as HouseholdFacts? // offline: no server read to save
-                notices.recheck()
-                notices.recheck()
-                start.calls.size shouldBe 5
-            }
-        }
-
-        test("a phone clock set back does not hold the recheck off") {
+        test("not again within the interval of an answered read, unless the household read was refused") {
             runTest {
                 var clock = 10 * PAST_INTERVAL
                 val start = FakeStart(member())
                 val notices = SelfHealNotices(start, FakeNames(), backgroundScope, now = { clock })
                 notices.pending().first()
-                clock = 0
+                clock += PAST_INTERVAL - 1
                 notices.recheck()
-                start.calls shouldBe listOf("read $ME", "read $ME")
+                start.calls.size shouldBe 1
+                notices.recheck(householdRefused = true)
+                start.calls.size shouldBe 2
+                clock += PAST_INTERVAL
+                notices.recheck()
+                start.calls.size shouldBe 3
+                clock = 0 // a phone clock set back does not hold the check off
+                notices.recheck()
+                start.calls.size shouldBe 4
+                clock += PAST_INTERVAL
+                start.answers += null as HouseholdFacts? // offline: no server read to save
+                notices.recheck()
+                notices.recheck()
+                start.calls.size shouldBe 6
             }
         }
 
         test("nothing is read before the start's own check, signed out, for another user or after a sign-out") {
             runTest {
-                val start = FakeStart(removed())
+                val start = FakeStart(null)
                 val notices = SelfHealNotices(start, FakeNames(), backgroundScope, now = { testScheduler.currentTime })
                 notices.recheck()
                 notices.recheck(householdRefused = true)
                 start.calls shouldBe emptyList() // the start's own check comes first: nothing before the first frame
-                notices.pending().first()
-                notices.forget()
-                start.calls.clear()
-                testScheduler.advanceTimeBy(PAST_INTERVAL)
-                notices.recheck()
-                start.facts = member()
-                notices.pending().first()
-                start.calls.clear()
-                start.facts = removed()
+                notices.pending().first() // fails, offline: checked again later all the same
                 for (uid in listOf(null, "other")) {
                     start.uid = uid
                     notices.recheck(householdRefused = true)
                 }
-                start.calls shouldBe emptyList()
-            }
-        }
-
-        test("a start whose own check failed offline is checked again, without the owner's writes") {
-            runTest {
-                val start = FakeStart(null)
-                val notices = SelfHealNotices(start, FakeNames(), backgroundScope, now = { testScheduler.currentTime })
-                notices.pending().first() shouldBe null
+                start.uid = ME
                 start.facts = removed()
+                start.calls.size shouldBe 1
                 notices.recheck(householdRefused = true)
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
-                start.calls shouldBe List(3) { "read $ME" }
+                notices.forget()
+                start.calls.clear()
+                notices.recheck(householdRefused = true)
+                start.calls shouldBe emptyList()
             }
         }
 

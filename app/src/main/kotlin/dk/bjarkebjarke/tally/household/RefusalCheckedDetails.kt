@@ -1,5 +1,7 @@
-package dk.bjarkebjarke.tally.domain.household
+package dk.bjarkebjarke.tally.household
 
+import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
