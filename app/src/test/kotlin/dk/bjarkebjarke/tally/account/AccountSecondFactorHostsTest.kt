@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.SecondFactor
+import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
@@ -34,6 +35,7 @@ import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,7 +75,10 @@ class AccountSecondFactorHostsTest {
         ChangePasswordViewModel(PasswordAccount(connectivity, passwords, NothingToClear) { 0L })
     private val deleteAccount =
         idleDeleteAccountViewModel(connectivity, reauthAnswer = PasswordAnswer.SecondFactorRequired)
-    private val screens =
+    private val codeModel = SecondFactorViewModel(SecondFactor(connectivity, resolver))
+    private val screens = screensOver(codeModel)
+
+    private fun screensOver(code: SecondFactorViewModel) =
         AccountScreens(
             AccountViewModel(
                 FakeAccountProfiles(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
@@ -94,9 +99,10 @@ class AccountSecondFactorHostsTest {
                 TotpEnrolViewModel(
                     FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com")),
                 ) { AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true) },
-                SecondFactorViewModel(SecondFactor(connectivity, resolver)),
+                code,
             ),
         )
+
     private var closed = 0
 
     @Before
@@ -105,8 +111,8 @@ class AccountSecondFactorHostsTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun showChangePassword() {
-        compose.setContent { TallyTheme(false) { screens.ChangePassword { closed++ } } }
+    private fun showChangePassword(code: SecondFactorViewModel = codeModel) {
+        compose.setContent { TallyTheme(false) { screensOver(code).ChangePassword { closed++ } } }
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("old password 1")
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("a new password 2")
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).performClick()
@@ -180,6 +186,9 @@ class AccountSecondFactorHostsTest {
         showChangePassword()
         enterCode()
         compose.onNodeWithTag(CHANGE_PASSWORD_TITLE_TAG).assertExists()
+        compose
+            .onNodeWithText("Two-step verification was not finished, so your password was not changed. Try again.")
+            .assertExists()
         changePassword.uiState.value.error shouldBe ChangePasswordError.SecondFactorExpired
         passwords.passwords shouldBe listOf("old password 1")
         closed shouldBe 0
@@ -218,7 +227,38 @@ class AccountSecondFactorHostsTest {
         resolver.answer = TotpAnswer.NotSignedIn
         showDeleteAccountPasswordStep()
         enterCode()
+        compose
+            .onNodeWithText("Two-step verification was not finished, so the deletion did not go on. Try again.")
+            .assertExists()
         deleteAccount.uiState.value.error shouldBe DeleteAccountError.SecondFactorExpired
         deleteAccount.uiState.value.step shouldBe DeleteAccountStep.Password
+    }
+
+    @Test
+    fun deleteAccountWrongCodeStaysOnTheCodeScreenAndDeletesNothing() {
+        resolver.answer = TotpAnswer.WrongCode
+        showDeleteAccountPasswordStep()
+        enterCode()
+        compose.onNodeWithText("That code is not right").assertExists()
+        deleteAccount.uiState.value.step shouldBe DeleteAccountStep.Password
+        deleteAccount.uiState.value.busy shouldBe false
+    }
+
+    /** The self-review's finding: a code accepted after Back must not carry over to the next code step. */
+    @Test
+    fun anAnswerThatCameAfterBackDoesNotAnswerTheNextCodeStep() {
+        val gate = CompletableDeferred<TotpAnswer>()
+        val slow = SecondFactorViewModel(SecondFactor(connectivity, SecondFactorResolver { gate.await() }))
+        showChangePassword(slow)
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        gate.complete(TotpAnswer.Done) // the first attempt's code is accepted, with nobody there to take it
+        compose.waitForIdle()
+        compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).performClick() // a new attempt: it needs its own code
+        compose.waitForIdle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+        passwords.passwords shouldBe listOf("old password 1", "old password 1")
+        closed shouldBe 0
     }
 }

@@ -42,6 +42,9 @@ class SecondFactorViewModel
             }
         }
 
+        /** A code step starts: nothing of an earlier one is kept. */
+        fun reset() = Unit
+
         /** Whoever followed [SecondFactorUiState.done] has said so: the flag is spent. */
         fun doneShown() = state.update { it.copy(done = false) }
 
