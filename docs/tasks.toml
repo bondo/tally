@@ -3049,11 +3049,12 @@ notes = "One issue per milestone from M2 (M0.5-25), assigned to the owner, menti
 id = "M2-O3"
 title = "Decide the #713 startup fixes from the CI before figures: gate semantics for fixes 2a and 2b, and whether optional fixes 3 and 5 go ahead"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-44"]
-notes = "Owner decision 7517172417 on #663 and result 7517137672 on #713; docs/milestones/M2.md section 6. After M2-44's first main run posts the before figures on #713, the owner decides: M2-45 (fix 2a, update gate: a below-minimum app with a stale stored minimum can show the home for about one round trip before the Update screen; START-01 and P10 wording), M2-46 (fix 2b, self-heal off the first frame: the removal or deletion notice appears over a home that has already rendered; HH-06 and P10 wording), and whether the optional M2-47 (fix 3, SplashScreen) and M2-48 (fix 5) go ahead; a fix the owner declines is dropped. Fix 2c is M2-23 (#574, owner decision 7325527346). Fix 4 (Baseline and Startup Profiles) stays in M6 (M2-39 notes). The orchestrator opens the owner-todo issue"
+issue = 1184
+notes = "Owner decision 7517172417 on #663 and result 7517137672 on #713; docs/milestones/M2.md section 6. After M2-44's first main run posts the before figures on #713, the owner decides: M2-45 (fix 2a, update gate: a below-minimum app with a stale stored minimum can show the home for about one round trip before the Update screen; START-01 and P10 wording), M2-46 (fix 2b, self-heal off the first frame: the removal or deletion notice appears over a home that has already rendered; HH-06 and P10 wording), and whether the optional M2-47 (fix 3, SplashScreen) and M2-48 (fix 5) go ahead; a fix the owner declines is dropped. Fix 2c is M2-23 (#574, owner decision 7325527346). Fix 4 (Baseline and Startup Profiles) stays in M6 (M2-39 notes). The orchestrator opens the owner-todo issue. Decided 2026-12-21 (decision comment 7927807530 on #713, https://github.com/bondo/tally/issues/713#issuecomment-7927807530): 2a, 2b and 3 go ahead, 5 (M2-48) is dropped"
 
 [[task]]
 id = "M2-03"
@@ -4147,12 +4148,12 @@ notes = "#713 fix 3, optional: M2-O3 decides whether it goes ahead (dropped othe
 id = "M2-48"
 title = "Optional: create the account view models only on the Account screen, and apply the stored crash-report choice off the main thread (#713 fix 5)"
 milestone = "M2"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-44", "M2-O3"]
-notes = "#713 fix 5, optional: M2-O3 decides whether it goes ahead (dropped otherwise). MainActivity creates AccountScreens' four view models (Account, YourName, DeleteAccount, ChangePassword) only inside the Account entry, so YourNameViewModel's listener no longer starts in onCreate; TallyApplication runs crashReports.applyStored() off the main thread, still before any report can be sent (privacy Q3: a test that nothing is sent before the stored choice is applied). Tests first. Measure before and after with the M2-44 startup job; the expected saving is tens of ms, so use a 30-run set or the Perfetto MainActivity.onCreate slice and say if it is within noise; figures in the PR body (owner rule 7517126875). About 150 changed lines"
+notes = "#713 fix 5, optional: M2-O3 decides whether it goes ahead (dropped otherwise). MainActivity creates AccountScreens' four view models (Account, YourName, DeleteAccount, ChangePassword) only inside the Account entry, so YourNameViewModel's listener no longer starts in onCreate; TallyApplication runs crashReports.applyStored() off the main thread, still before any report can be sent (privacy Q3: a test that nothing is sent before the stored choice is applied). Tests first. Measure before and after with the M2-44 startup job; the expected saving is tens of ms, so use a 30-run set or the Perfetto MainActivity.onCreate slice and say if it is within noise; figures in the PR body (owner rule 7517126875). About 150 changed lines. Dropped by the owner 2026-12-21 (M2-O3, decision comment 7927807530 on #713, https://github.com/bondo/tally/issues/713#issuecomment-7927807530)"
 
 [[task]]
 id = "M2-66"
@@ -4370,7 +4371,7 @@ notes = "Second part of M2-77 (owner decision 7577984652 item 1, docs/TESTING.md
 id = "M2-77.3"
 title = "Compat 2c: every supported write-shape fixture runs against the current rules"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4617,7 +4618,7 @@ notes = "Split from M2-49.4 (size). TotpTurnOffViewModel: the turn-off after a r
 id = "M2-49.5"
 title = "TOTP screens, routes, QR code with ZXing core, strings en and da"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4694,7 +4695,7 @@ notes = "Split from M2-49.5.4 (size), then split again (714 counted lines): Seco
 id = "M2-49.5.6.1"
 title = "TOTP code screen: hosts change password and Delete account"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6044,6 +6045,17 @@ depends_on = []
 notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
 # slot 2
+
+[[task]]
+id = "M2-112"
+title = "Fix main: make the three no-op callback defaults from #1189 required (#1202)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug #1202: NoNoOpActionsDefaultsTest and NoNoOpCallbackDefaultsTest failed on main at AccountActions.kt (onTurnOffTwoStep, onTwoStepMessageShown) and AccountScreen.kt (AccountRoute onTurnOffTwoStep), the `= {}` defaults added by #1189. The failing tests already existed on main. The three parameters are now required and every caller passes them."
 
 [[task]]
 id = "MO-O22"
