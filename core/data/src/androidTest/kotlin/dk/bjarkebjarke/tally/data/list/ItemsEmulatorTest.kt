@@ -11,11 +11,15 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
@@ -44,6 +48,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.MILLISECONDS
 
 // trace: M2-19 ITEM-01.1 SYNC-01.2
+// trace: M2-80.4 LIST-01.8
 
 /**
  * M2-19 and M2-19.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreItems]'
@@ -447,6 +452,59 @@ class ItemsEmulatorTest {
             assertEquals(listOf(0L, 0L), listOf(list["itemCount"], list["haveCount"]))
             assertEquals(ItemSave.Removed, items.save(listId, opened, ItemFields("Dune again"), false))
         }
+
+    // trace: M2-80.4 LIST-01.8
+    @Test
+    fun aListWithANewerSchemaVersionRefusesEveryItemWriteBeforeAnyIsSentAndTheKnownVersionKeepsThem() =
+        withOpen { listId, shown ->
+            val kept = (items.add(listId, ItemFields("Dune")) as ItemAdd.Added).id
+            val gone = (items.add(listId, ItemFields("Milk")) as ItemAdd.Added).id
+            shown.until { (it as? OpenList.Open)?.items?.size == 2 }
+            synced()
+            confirmed(listId)
+            val removed = (items.delete(listId, gone) as ItemDelete.Deleted).item
+            synced()
+            shown.until("the list without the removed item") { (it as? OpenList.Open)?.items?.size == 1 }
+            val opened = (shown.value as OpenList.Open).items.single()
+            setSchemaVersion(listId, ListSchema.KNOWN_VERSION + 1L) // a newer app's write: seeded past the rules
+            shown.until("the list read-only") { (it as? OpenList.Open)?.list?.editable == false }
+            val listBefore = on.read("lists/$listId").data
+            val itemBefore = on.read("lists/$listId/items/$kept").data
+
+            assertEquals(ItemAdd.ReadOnly, items.add(listId, ItemFields("Eggs")))
+            assertEquals(ItemSave.ReadOnly, items.save(listId, opened, ItemFields("Dune 2"), false))
+            assertEquals(ItemTick.ReadOnly, items.setHave(listId, kept, true))
+            assertEquals(ItemDelete.ReadOnly, items.delete(listId, kept))
+            assertEquals(ItemUndo.ReadOnly, items.undo(listId, removed))
+
+            synced() // a queued write would reach the server now
+            assertEquals(listBefore, on.read("lists/$listId").data)
+            assertEquals(itemBefore, on.read("lists/$listId/items/$kept").data)
+            assertFalse(on.read("lists/$listId/items/$gone").exists())
+
+            setSchemaVersion(listId, ListSchema.KNOWN_VERSION.toLong())
+            shown.until("the list editable again") { (it as? OpenList.Open)?.list?.editable == true }
+            assertEquals(ItemTick.Queued, items.setHave(listId, kept, true)) // the known version keeps its writes
+            synced()
+            assertEquals(true, on.read("lists/$listId/items/$kept")["have"])
+        }
+
+    private suspend fun setSchemaVersion(
+        listId: String,
+        version: Long,
+    ) {
+        FirebaseEmulator.loadAllowAllRules()
+        try {
+            on.session
+                .firestore()
+                .document("lists/$listId")
+                .update("schemaVersion", version)
+                .await()
+            synced()
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
 
     private companion object {
         val INCLUDE = MetadataChanges.INCLUDE
