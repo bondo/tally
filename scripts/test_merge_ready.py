@@ -2447,6 +2447,12 @@ class CloseFollowUpsTests(unittest.TestCase):
         self.assertEqual(go(api)[0], 0)
         self.assertEqual(self.closed(api), ["30", "31", "32"])
 
+    def test_a_closing_word_inside_a_code_span_or_block_names_nothing(self):  # GitHub does not close for code either (R1-03)
+        for body in ("The digest lists `Closes #12` as drift.", "Example:\n```\nCloses #12\n```\ndone", "```text\nsee #12\n```", "`see #12`"):
+            with self.subTest(body=body):
+                self.assertEqual(merge_ready.named_issues(body, N), [], body)
+        self.assertEqual(merge_ready.named_issues("Uses `x`.\n\nCloses #12\n\nand `y`", N), [12])
+
     def test_a_word_that_only_ends_in_a_keyword_or_a_digit_run_is_not_a_closing_keyword(self):
         api = issue_api("Encloses #40, prefixes #41, closes #42abc, closes\n#43, closes #", {n: FOLLOW_UP for n in range(40, 44)})
         self.assertEqual(go(api)[0], 0)

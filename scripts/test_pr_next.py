@@ -329,7 +329,7 @@ class BatchApprovalMergeTests(unittest.TestCase):
     """M1-271: a `batch approval:` record for a ready PR's current head is the merge line, never a wait or a reviewer (an approval posted for a PR
     whose CI was pending, or whose file list was unknown, went unseen for 80 minutes)."""
 
-    MERGE = f"merge: python3 -I scripts/merge_ready.py --approval 5 7 {HEAD} owner-batch"
+    MERGE = f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch"
     RECORD = [{"id": 5, "head": HEAD[:7]}]
 
     def step(self, **kw):

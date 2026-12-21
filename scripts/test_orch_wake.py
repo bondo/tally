@@ -1649,7 +1649,7 @@ class PrNextSectionTests(unittest.TestCase):
             record = api_comment(77, "bondo", 1, "OWNER", f"batch approval: #12@{HEAD12[:7]} (approver session session_x)", issue=issue)
             old = api_comment(78, "bondo", 1, "OWNER", f"batch approval: #12@{'1' * 7}", issue=issue)
             with self.subTest(issue=issue):
-                want = f"merge: python3 -I scripts/merge_ready.py --approval 77 12 {HEAD12} owner-batch"
+                want = f"merge: python3 -I scripts/merge_ready.py --wait --approval 77 12 {HEAD12} owner-batch"
                 self.assertEqual(self.one([self.clean()], runs=[wait], api=FakeApi(), state_comments=[record]), want)
                 self.assertEqual(self.one([self.clean()], state_comments=[record]), want)  # offline: no file list
                 self.assertTrue(self.one([self.clean()], runs=[wait], api=FakeApi(), state_comments=[old]).startswith("wait: CI is pending"))
