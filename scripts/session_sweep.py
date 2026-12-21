@@ -340,8 +340,9 @@ def planned_session(r, date, problems):
 
 def round_records(text):
     """The rows of every `# metrics:round` block in text, as dicts keyed by the header. A block ends at the first blank line, `#` line
-    or fence (as agent_metrics._parse_block ends it, #1156), and a row without a whole-number pr and round is not counted."""
-    lines = text.splitlines()
+    or fence (as agent_metrics._parse_block ends it, #1156). A row without a whole-number pr and round (ASCII digits, as
+    agent_metrics.INT) is skipped, never an error."""
+    lines = text.splitlines() if isinstance(text, str) else []
     for start, line in enumerate(lines):
         marker = agent_metrics.MARKER.match(line)
         if not marker or marker.group(1) != "round":
@@ -350,7 +351,7 @@ def round_records(text):
         while end < len(lines) and lines[end].strip() and not lines[end].lstrip().startswith(("```", "#")):
             end += 1
         for rec in csv.DictReader(io.StringIO("\n".join(lines[start + 1 : end]))):
-            if all(isinstance(rec.get(k), str) and rec[k].isdecimal() for k in ("pr", "round")):
+            if all(agent_metrics.INT.match(rec.get(k) or "") for k in ("pr", "round")):
                 yield rec
 
 
@@ -386,15 +387,13 @@ def state_comments(repo, issue, run, then):
 
 
 def posted_rounds(repo, issue, run):
-    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError."""
-    seen = set()
-    for c in state_comments(repo, issue, run, "plan nothing"):
-        body = c.get("body") if isinstance(c, dict) else None
-        try:
-            seen |= {(int(r["pr"]), int(r["round"])) for r in round_records(body)} if isinstance(body, str) else set()
-        except (KeyError, ValueError, TypeError):
-            raise SweepError(f"state issue {issue}: a comment holds a round block that is not readable; plan nothing") from None
-    return seen
+    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
+    round_records skips a row that is not a whole number, so every row it gives is safe for int()."""
+    return {
+        (int(r["pr"]), int(r["round"]))
+        for c in state_comments(repo, issue, run, "plan nothing")
+        for r in round_records(c.get("body") if isinstance(c, dict) else None)
+    }
 
 
 def plan_main(args, run):
