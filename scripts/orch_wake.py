@@ -364,10 +364,19 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
         checks[n], branches[n] = checked, status
         if listed is not None:
             commits[n] = listed
-    golden = [p for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8"))  # M1-228: a merged golden-update PR's note may name an earlier head
-              if any(m.get("name") == "golden-update" for m in p.get("labels") or [])]
-    for p, listed in zip(golden, _each(lambda p: _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{p['number']}/commits", *PAGED)), p.get("commits"),
-                                                     f"PR {p['number']} commits"), golden), strict=True):
+    golden = [
+        p
+        for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8"))  # M1-228: a merged golden-update PR's note may name an earlier head
+        if any(m.get("name") == "golden-update" for m in p.get("labels") or [])
+    ]
+    for p, listed in zip(
+        golden,
+        _each(
+            lambda p: _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{p['number']}/commits", *PAGED)), p.get("commits"), f"PR {p['number']} commits"),
+            golden,
+        ),
+        strict=True,
+    ):
         commits[str(p["number"])] = listed
     save("pr-checks.json", checks)
     save("pr-commits.json", commits)
