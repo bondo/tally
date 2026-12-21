@@ -35,6 +35,7 @@ import java.util.UUID
 // trace: M1-121 AUTH-05.3 AUTH-05.4 AUTH-05.5 AUTH-05.6 AUTH-06.2 AUTH-07.2 AUTH-08.1 AUTH-10.1 AUTH-10.2
 // trace: M1-121 AUTH-11.1
 // trace: M1-130 AUTH-10.3
+// trace: M2-49.5.6.1 AUTH-04.4
 
 /**
  * M1-121: email and password (M1.md, M1-15), and M1-129 the email-verified gate, against the Auth emulator with email
@@ -289,6 +290,47 @@ class PasswordEmulatorTest {
             assertEquals(PasswordSignInResult.WrongEmailOrPassword, account.signIn(email, PASSWORD))
             assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, OTHER_PASSWORD))
             assertEquals(uid, auth.currentUser?.uid)
+        }
+
+    /**
+     * M2-49.5.6.1 (AUTH-04.4): once a code step accepted the code the new password is set without the current one;
+     * the emulator does not exercise TOTP itself (owner decision 7626168106 on #808), so the signed-in user here has no
+     * factor, which is the same call.
+     */
+    @Test
+    fun aPasswordSetAfterACodeReplacesTheOldOneAndKeepsTheSession() =
+        emulatorTest {
+            val email = email("after-code")
+            auth.createUserWithEmailAndPassword(email, PASSWORD).await()
+            val uid = checkNotNull(auth.currentUser?.uid)
+
+            assertEquals(ChangePasswordResult.Changed, account.changePasswordAfterCode(OTHER_PASSWORD))
+
+            assertEquals(uid, auth.currentUser?.uid)
+            auth.signOut()
+            assertEquals(PasswordSignInResult.WrongEmailOrPassword, account.signIn(email, PASSWORD))
+            assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, OTHER_PASSWORD))
+        }
+
+    /** M2-49.5.6.1 (AUTH-04.4): a new password that is too short is refused before any write; the old one works. */
+    @Test
+    fun aTooShortPasswordAfterACodeChangesNothing() =
+        emulatorTest {
+            val email = email("after-code-short")
+            auth.createUserWithEmailAndPassword(email, PASSWORD).await()
+
+            assertEquals(ChangePasswordResult.PasswordTooShort, account.changePasswordAfterCode("too short"))
+
+            auth.signOut()
+            assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, PASSWORD))
+        }
+
+    /** M2-49.5.6.1 (AUTH-04.4): nobody signed in (nothing waits for a code): nothing is set, the answer is Failed. */
+    @Test
+    fun aPasswordSetAfterACodeWithNobodySignedInSetsNothing() =
+        emulatorTest {
+            assertEquals(ChangePasswordResult.Failed, account.changePasswordAfterCode(OTHER_PASSWORD))
+            assertNull(auth.currentUser)
         }
 
     /** AUTH-11, M1.md: a wrong current password is refused before any write, so the old password still works. */
