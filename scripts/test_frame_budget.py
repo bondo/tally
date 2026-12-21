@@ -11,6 +11,7 @@ mocked emulator suite (seeding, the scroll, the CLI); the list not opened (its t
 # trace: M2-63.1
 # trace: M2-63
 
+import contextlib
 import io
 import json
 import random
@@ -345,6 +346,48 @@ class Args(unittest.TestCase):
         self.refused("--ceiling-ms", "0")
         self.refused("--runs", "1")
         self.refused("--swipes", "0")
+
+
+class Main(unittest.TestCase):
+    """main() with the device, the suite and the proxies patched out: what it hands to measure_frames and how it maps the outcome to an exit code."""
+
+    ARGS = ["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "18080"]
+
+    def run_main(self, argv, outcome):
+        """(exit code, stderr, the mocks); `outcome` is the result dict measure_frames returns, or the exception it raises."""
+        mocks = {}
+        with contextlib.ExitStack() as stack:
+            for name in ("Adb", "subprocess_runner", "Emulators", "Delay", "passthrough_proxies"):
+                mocks[name] = stack.enter_context(mock.patch.object(sm, name))
+            measure = stack.enter_context(mock.patch.object(fb, "measure_frames", **{"side_effect" if isinstance(outcome, Exception) else "return_value": outcome}))
+            with redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO()):
+                code = fb.main(argv)
+        return code, err.getvalue(), measure, mocks
+
+    def test_the_base_apk_comes_first_then_the_head(self):
+        _, _, measure, _ = self.run_main([*self.ARGS, "--base-apk", "b.apk"], {"head": {"stats": stats(20)}})
+        apks = measure.call_args.args[2]
+        self.assertEqual(list(apks.items()), [("base", "b.apk"), ("head", "h.apk")])  # the base is installed first and is the first warm-up
+
+    def test_without_a_base_apk_only_the_head_is_measured(self):
+        _, _, measure, _ = self.run_main(self.ARGS, {"head": {"stats": stats(20)}})
+        self.assertEqual(list(measure.call_args.args[2].items()), [("head", "h.apk")])
+
+    def test_the_proxies_wrap_the_measurement_on_the_given_ports(self):
+        _, _, _, mocks = self.run_main(self.ARGS, {"head": {"stats": stats(20)}})
+        mocks["Delay"].assert_called_once_with(0, 1, [(19099, "127.0.0.1", 9099), (18080, "127.0.0.1", 8080)])
+        mocks["passthrough_proxies"].assert_called_once_with(mocks["Delay"].return_value)
+
+    def test_a_measurement_error_is_exit_1_with_a_message_and_no_figures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp, "frames.json")
+            code, err, _, _ = self.run_main([*self.ARGS, "--out", str(out)], sm.MeasureError("adb install failed"))
+            self.assertEqual((code, err), (1, "frame_budget: adb install failed\n"))
+            self.assertFalse(out.exists())
+
+    def test_a_head_over_the_ceiling_is_exit_2_and_within_it_exit_0(self):
+        self.assertEqual(self.run_main(self.ARGS, {"head": {"stats": stats(fb.CEILING_MS + 1)}})[0], 2)
+        self.assertEqual(self.run_main(self.ARGS, {"head": {"stats": stats(fb.CEILING_MS)}})[0], 0)
 
 
 if __name__ == "__main__":
