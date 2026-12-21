@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.junit.After
@@ -21,7 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-23 HH-04.1 HH-06.1
+// trace: M2-23 HH-06.1
 
 /**
  * M2-23 against the Auth and Firestore emulators (`ui` job) with the project's rules: the list part of Remove member
@@ -79,8 +80,12 @@ class RemoveMemberListsEmulatorTest {
             signIn("Ann")
             val again = checkNotNull(households.inviteCode(home.id))
             removeMember(home.id, home.bob) // the marker is left
-            signIn("Bob")
+            signIn("Bob") // the removal self-heal (it unshares Bob's lists), then a rejoin and a share again
+            val notices = SelfHealNotices(start, names, appScope)
+            assertTrue(notices.pending().first() is HouseholdNotice.Removed)
+            notices.acknowledge()
             assertEquals(Membership.Member(home.id), households.join(again)) // a member again
+            home.bobs.forEach { assertEquals(ListSharing.Done, lists.share(it)) } // the owner's query lists them
             signIn("Ann")
 
             assertNull(SelfHealNotices(start, names, appScope).pending().first())
