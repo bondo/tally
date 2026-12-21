@@ -140,8 +140,11 @@ class ReviewRound1Tests(unittest.TestCase):
                 self.assertRegex(" ".join(section(doc, start, end).split()), r"model note.{0,200}incident row")
 
     def test_2622_plan_state_replaces_the_interim_json_spec(self):
-        for path, start, end in (("agents/prompts/session-sweep.md", "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"),
-                                 ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
+        for path, start, end in (
+            ("agents/prompts/session-sweep.md", "## Mode: archive", "## "),
+            ("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"),
+            ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5"),
+        ):
             with self.subTest(path=path, start=start):
                 text = " ".join(section(read(path), start, end).split())
                 self.assertNotRegex(text, r"(?i)interim input|one JSON spec")
@@ -151,6 +154,7 @@ class ReviewRound1Tests(unittest.TestCase):
 
         def row(tid):
             return tasks.partition(f'id = "{tid}"')[2].partition("[[task]]")[0]
+
         self.assertRegex(row("M1-262"), r'status = "done"\n[\s\S]*depends_on = \["M1-261", "M1-262\.1", "M1-262\.2"\]')
         self.assertRegex(row("M1-262.1"), r'depends_on = \["M1-264"\]')
         self.assertRegex(row("M1-262.2"), r'status = "done"\n[\s\S]*depends_on = \["M1-261"\][\s\S]*7861872451[\s\S]*plan --state BODY')

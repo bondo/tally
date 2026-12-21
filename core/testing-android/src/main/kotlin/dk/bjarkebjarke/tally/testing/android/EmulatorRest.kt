@@ -5,8 +5,6 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.ConnectException
 import java.net.HttpURLConnection
-import java.net.InetSocketAddress
-import java.net.Socket
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -24,7 +22,7 @@ object EmulatorRest {
     const val AUTH_PORT = 9099
     const val FIRESTORE_PORT = 8080
     const val PROJECT_ID = "demo-tally"
-    private const val CONNECT_TIMEOUT_MS = 2_000
+    internal const val CONNECT_TIMEOUT_MS = 2_000
     private const val READ_TIMEOUT_MS = 20_000
     internal const val ADMIN = "Bearer owner"
     internal const val CLIENT_CLOSED_ATTEMPTS = 3
@@ -37,16 +35,7 @@ object EmulatorRest {
         host: String,
         port: Int,
         service: String,
-    ) {
-        try {
-            Socket().use { it.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS) }
-        } catch (e: IOException) {
-            throw AssertionError(
-                "The $service emulator is not reachable at $host:$port. Run the tests in `firebase emulators:exec`.",
-                e,
-            )
-        }
-    }
+    ) = Reachability.require(host, port, service)
 
     fun requireRunning() {
         requireReachable(HOST, AUTH_PORT, "Auth")

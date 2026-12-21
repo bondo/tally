@@ -3905,7 +3905,7 @@ notes = "Owner decision 7576375018 item 1 (M2.md section 7, F12), so the coverag
 id = "M2-59.1"
 title = "Device coverage 6: the name step and the private dialog roots of the screen coverage list"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -3951,8 +3951,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
+depends_on = ["M2-44", "M2-31", "M2-63.1"]
+notes = "Owner decision 7576375018 item 3, its frame-time part (M2.md section 7, F15). Tooling env (startup.yml and its check), owner merge. In M2-44's job and with M2-43's seeding and sign-in: seed the same 2,000-item list, open it, reset `dumpsys gfxinfo <pkg> framestats`, scroll top to bottom with fixed `input swipe` steps, read the frames: p50, p90 and p95 frame time and the janky share, for base and head alternately (as S4); job summary table and the startup-figures artifact. Budget (F15): the job fails when the head's p90 is above the absolute ceiling or more than 20 % above the base's in the same run, or the janky share is more than 10 points above the base's; the ceiling is set in this PR from its own base figures (1.5 times their p90) and stated in the PR body. Test first with a fake adb and recorded framestats, negative cases: the list not opened (its tag absent: an error), a dump with no frames in the whole scroll (an error, never a pass), frames lost between two reads; the budget negatives (a run over the ceiling, a 21 % regression) are M2-63.1's tests. The CI emulator renders in software, so the figures are CI-relative; M2-43.6's phone mode gives the phone figure. About 390 changed lines. Split before review (ORCHESTRATION 7.1, the branch was 690 counted lines): M2-63.1 holds the pure parts, this row the seeding, the scroll, the CLI, startup.yml and its check, and marks the task done. CEILING_MS in scripts/frame_budget.py is 1000 until one runner run gives the base p90; this row sets it to 1.5 times that, whole ms, and states it in its PR body"
+
+[[task]]
+id = "M2-63.1"
+title = "2,000 items 2a: frame-time statistics and the F15 budget verdict (framestats parser, percentiles, table, exit code)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
 depends_on = ["M2-44", "M2-31"]
-notes = "Owner decision 7576375018 item 3, its frame-time part (M2.md section 7, F15). Tooling env (startup.yml and its check), owner merge. In M2-44's job and with M2-43's seeding and sign-in: seed the same 2,000-item list, open it, reset `dumpsys gfxinfo <pkg> framestats`, scroll top to bottom with fixed `input swipe` steps, read the frames: p50, p90 and p95 frame time and the janky share, for base and head alternately (as S4); job summary table and the startup-figures artifact. Budget (F15): the job fails when the head's p90 is above the absolute ceiling or more than 20 % above the base's in the same run, or the janky share is more than 10 points above the base's; the ceiling is set in this PR from its own base figures (1.5 times their p90) and stated in the PR body. Test first with a fake adb and recorded framestats, negative cases: a run over the ceiling, a 21 % regression, a framestats dump with no frames (an error, never a pass), the list not opened (its tag absent: an error). The CI emulator renders in software, so the figures are CI-relative; M2-43.1's phone mode gives the phone figure. About 350 changed lines"
+notes = "First part of M2-63 (split before review, ORCHESTRATION 7.1). scripts/frame_budget.py with the pure parts only: the `dumpsys gfxinfo <pkg> framestats` parser (columns by name, flagged and unfinished frames skipped, a malformed row an error), whole-number nearest-rank p50, p90 and p95, the janky share, the budget verdict (head p90 above the ceiling, more than 20 % above the base's, janky share more than 10 points above the base's; no base: the ceiling only), the table and the exit code (0, or 2 over the budget with the figures written first). Test first on recorded-shape dumps, in verify.sh and the CI tasks job; ci.yml is a process file, so tooling env and owner merge. About 300 changed lines"
 
 [[task]]
 id = "M2-64"
@@ -4425,7 +4436,7 @@ notes = "Split from M2-79 before review (section 7.1; orchestrator #159); stays 
 id = "M2-80"
 title = "Read-only lists: a list whose schemaVersion is newer than the app knows opens read-only with an update prompt"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4469,7 +4480,7 @@ notes = "Open list of a read-only list hides or disables add, edit, remove, chec
 id = "M2-80.4"
 title = "Read-only lists, step 5: emulator test for the item writes, and closing M2-80"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4599,8 +4610,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5", "M2-49.5.6"]
-notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.6 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
+depends_on = ["M2-49.4", "M2-49.5.1", "M2-49.5.2", "M2-49.5.3", "M2-49.5.4", "M2-49.5.5", "M2-49.5.6", "M2-49.5.6.1"]
+notes = "Split from M2-49 (size), then split again (609 counted lines before the first push): closes when M2-49.5.1 to M2-49.5.6 and M2-49.5.6.1 are all done. Screens of wireframes 29, 30 and 31, their routes and the Account entry (wireframe 31 is hosted by sign-in, change password, Delete account and the start's finish of a deletion: sign-in calls secondFactorShown; the other three also call secondFactorDone and secondFactorExpired), the QR code rendered with com.google.zxing:core (Apache-2.0, owner decision on #733; added to gradle/libs.versions.toml in M2-49.5.1 and nowhere earlier), strings en and da, Compose tests; goldens may split off"
 
 [[task]]
 id = "M2-49.5.1"
@@ -4659,14 +4670,25 @@ notes = "Split from M2-49.5 (size). The code screen over SecondFactorViewModel (
 
 [[task]]
 id = "M2-49.5.6"
-title = "TOTP code screen: hosts change password, Delete account and the start's finish of a deletion"
+title = "TOTP code screen: SecondFactorHost and the start's finish of a deletion"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-49.5.4"]
+notes = "Split from M2-49.5.4 (size), then split again (714 counted lines): SecondFactorHost (the code screen over a host's screen while its secondFactorNeeded is set; secondFactorShown spends the flag) and the start's finish of a deletion hosting it (secondFactorDone on onDone, secondFactorExpired on onStartAgain; route tests tagged M2-49.5.6 and AUTH-04.4, class A); SecondFactorScreenScreenshotTest (wireframe 31: empty, field error, error line; the pairwise golden set) with its goldens, golden-update label. Change password and Delete account host it in M2-49.5.6.1"
+
+[[task]]
+id = "M2-49.5.6.1"
+title = "TOTP code screen: hosts change password and Delete account"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-49.5.4"]
-notes = "Split from M2-49.5.4 (size). SecondFactorRoute (merged in M2-49.5.4) hosted by change password, Delete account and the start's finish of a deletion: each shows it when its secondFactorNeeded is set (secondFactorShown spends the flag) and calls secondFactorDone on onDone and secondFactorExpired on onStartAgain; route tests per host, tagged M2-49.5.6 and AUTH-04.4, class A; SecondFactorScreenScreenshotTest (wireframe 31: empty, field error, error line; the pairwise golden set) with its goldens, golden-update label"
+depends_on = ["M2-49.5.6"]
+notes = "Second part of the M2-49.5.6 split (size). Change password and Delete account host SecondFactorHost (merged in M2-49.5.6) in AccountScreens (the two-step view models grouped as TwoStepModels, detekt allows 6 constructor parameters): each shows the code screen when its secondFactorNeeded is set and calls secondFactorDone and secondFactorExpired; AccountSecondFactorHostsTest per host, tagged M2-49.5.6.1 and AUTH-04.4, class A. Wiring: each wraps its route (ChangePasswordRoute, AccountRoute) in SecondFactorHost(needed, shown, done, expired, codeStep) with its view model's secondFactorNeeded, secondFactorShown, secondFactorDone and secondFactorExpired; codeStep is a SecondFactorStep over SecondFactorRoute(twoStep.code, ...); MainActivity passes TwoStepModels(totpEnrolModel, secondFactorModel); idleDeleteAccountViewModel gets a reauthAnswer parameter and AccountScreensTest the new constructor argument. A first version was built from 6e8b823c in the PR for M2-49.5.6"
 
 [[task]]
 id = "M2-O4"
@@ -4875,12 +4897,23 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 id = "M6-05.1.1.1.1.1.1.1.1"
 title = "ruff format, chunk 7: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1"]
 notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 6 added scripts/test_ruff_format_chunk6.py to verify.sh; its CI wiring is M6-05.1.1.1.1.1.1.1.1.1), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts). Leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and every process file, which a PreToolUse hook blocks for a non-tooling session: scripts/hooks/*.py (so scripts/hooks/test_prepush_hook.py, test_guard_hardening6.py and test_settings_hooks.py, which drifted, wait for a tooling-env chunk that must land before the whole-tree check row) and scripts/test_repo_slug.py (PROTECTED, with or after M6-05.1.1.4). Take the smallest remaining files up to about 320 changed lines, so the PR stays near 400 counted lines with the check: do not add a test file per chunk, extend the file list of scripts/test_ruff_format_chunk6.py and keep its file name, because the CI row M6-05.1.1.1.1.1.1.1.1.1 wires that name and can land first. Commit the extended check first, failing, then the format commit. Check the tests still pass. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2"
+title = "ruff format, chunk 8: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1 (chunk 7): re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4 and every process file (scripts/hooks/*.py and the process-file test of M6-05.1.1.4.1), take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. The PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -7085,6 +7118,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M1-126"]
 notes = "Owner request, issue #1162 (fix items 1-3), owner decision 7897304614 item 3 (start now, over the cap as M1). Tooling env. Process wording: agents/prompts/implementer.md says what to do when the pre-push golden guard refuses recorded goldens (report in a blocked WORKER-RESULT which goldens changed and why, stop; never add or remove any label); the ORCHESTRATION 4 schema notes and row M2-49.5.5 word the goldens step as committed last and pushed after the orchestrator labels the PR golden-update; scripts/spawn_msg.py implementer appends the second fenced block of ORCHESTRATION 8.2 when a task's notes mention goldens (tests first in scripts/test_spawn_msg.py, already in verify.sh and CI)"
+
+[[task]]
+id = "M2-109"
+title = "Fix the flaky CreateListSurvivalTest Auth emulator connect timeout (#1165)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1165 (flaky tests first, outside the caps). CreateListSurvivalTest.openCreateList failed in EmulatorRest.requireReachable: one connect to the Auth emulator timed out after 2000ms (the emulator was up; the re-run passed). Fix: a timed-out connect is tried again, up to 3 attempts in all (Reachability); a refused connection still fails at once; no timeout is raised. Test first in EmulatorRestReachableTest, with negative cases (always timing out, refused, reachable)."
 
 [[task]]
 id = "M2-99"

@@ -141,8 +141,10 @@ def _coverage(cov, model):
     alt = "Test coverage donuts: acceptance lines per milestone, done rows per risk class, system-level coverage"
     out = ["", "## Test coverage", "", f"![{alt}](status-tests.svg)", ""]
     out += ["### Acceptance lines by milestone", ""]
-    out += _table(["Milestone", "Traced", "Charter-only", "Untraced", "Name"],
-                  [(cell(k, 16), v["traced"], v["charter_only"], v["untraced"], cell(titles.get(k, ""), 60)) for k, v in cov["milestones"].items()])
+    out += _table(
+        ["Milestone", "Traced", "Charter-only", "Untraced", "Name"],
+        [(cell(k, 16), v["traced"], v["charter_only"], v["untraced"], cell(titles.get(k, ""), 60)) for k, v in cov["milestones"].items()],
+    )
     out += ["### Done rows by risk class", ""]
     out += _table(["Class", "Covered", "Not covered"], [(f"Class {k}", v["covered"], v["not_covered"]) for k, v in cov["classes"].items()])
     out += [f"Apart, in no slice: {len(cov['unclassed'])} done rows without a class, {len(cov['docs_only'])} docs-only rows.", ""]
