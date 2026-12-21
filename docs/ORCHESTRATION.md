@@ -475,7 +475,7 @@ successor takes them over only after the outgoing one has released them.
    and repeat it every 15 minutes until the lease is presumed dead (§5.3: `Updated:` older than 4 hours while nothing is in flight, 90 minutes while work is in flight; owner decision 7259231377) or the owner answers.
 6. Child-session failure events go to the session that **spawned** a worker, so a predecessor's
    workers will not wake you. Schedule a check-in (`send_later`) for each one that is still running.
-7. Archive sweep (§7.4), once you hold the lock. The predecessor's row carries the three figures of its `handover-metrics:` line (§6.1: `--context-pct-first-checkin`, `--context-pct-handover`, `--checkin-turns`, copied as written; `unknown` means leave the flag out).
+7. Archive sweep (§7.4), once you hold the lock. The predecessor's row carries the three figures of its `handover-metrics:` line (§6.1: `--context-pct-first-checkin`, `--context-pct-handover`, `--checkin-turns`, copied as written; `unknown` means leave the flag out). `session_sweep.py plan` reads them from the `handover` comment of that session (its first line names it first) and refuses when there is none; after a state-issue rotation (§5.4) pass `--previous-issue <old issue>` so the comment on the old issue is found; a predecessor that died has no handover, and a `takeover` comment that names it as dead (§5.3) lets `plan` leave all three figures out (M1-270).
 
 ### 5.3 Lease, arbitration and recovery
 
