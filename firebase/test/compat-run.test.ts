@@ -126,3 +126,24 @@ test(
     },
     h.SETUP_TIMEOUT,
 );
+
+test(
+    "a rule that opens the create of an item to everyone fails the row of that write sent alone",
+    async () => {
+        const rules = h.RULES.replace(
+            "allow create: if signedIn() && createsItem(lid, iid);",
+            "allow create: if true;",
+        );
+        expect(rules).not.toBe(h.RULES);
+        const failures = await c.runCompat(rules, FIRST, { only: ["item.create"] });
+        expect(failures.join("\n")).toMatch(
+            /item\.create \[alone: item\.create\] as a non-member on its own uid: expected denied/,
+        );
+    },
+    h.SETUP_TIMEOUT,
+);
+
+test("a stranger may join with the code, so its own-uid row is skipped, and the stranger has a users doc", () => {
+    expect(c.SELF_SERVICE.has("household.join")).toBe(true);
+    expect(c.BASE["users/zed"]).toEqual({ householdId: null });
+});
