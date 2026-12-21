@@ -7,7 +7,9 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -22,7 +24,15 @@ import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.domain.session.SecondFactor
+import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_CODE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
@@ -30,6 +40,7 @@ import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeNameState
+import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
@@ -48,6 +59,7 @@ import org.robolectric.Shadows.shadowOf
 
 // trace: M1-32.8 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
+// trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
 
 /** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion before any start gate shows. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,6 +77,8 @@ class StartResumeRoutingTest {
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     private val home = context.getString(R.string.lists_empty_title)
     private val householdScreen = "the household screen"
+    private val resolver = FakeSecondFactorResolver()
+    private val secondFactor = SecondFactorViewModel(SecondFactor(connectivity, resolver))
 
     @After
     fun endTheScope() {
@@ -99,7 +113,28 @@ class StartResumeRoutingTest {
                 ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
                 StartListDeletes(FakeLists("me"), scope),
             )
-        compose.setContent { TallyAppNoOps(viewModel, household = { Text(householdScreen) }) }
+        compose.setContent {
+            TallyAppNoOps(
+                viewModel,
+                household = { Text(householdScreen) },
+                finishSecondFactor = { needed, content ->
+                    SecondFactorHost(
+                        needed,
+                        viewModel::secondFactorShown,
+                        viewModel::secondFactorDone,
+                        viewModel::secondFactorExpired,
+                        {
+                            onBack,
+                            onDone,
+                            onStartAgain,
+                            ->
+                            SecondFactorRoute(secondFactor, onBack, onDone, onStartAgain)
+                        },
+                        content,
+                    )
+                },
+            )
+        }
         return viewModel
     }
 
@@ -195,14 +230,10 @@ class StartResumeRoutingTest {
         val viewModel = start(DeletionAnswer.RecentSignInRequired, reauthAnswer = PasswordAnswer.SecondFactorRequired)
         compose.onNode(hasSetTextAction()).performTextInput("secret")
         compose.onNodeWithText(text(R.string.account_delete)).performClick()
+        // the host shows the code screen and spends the flag
         compose.waitUntil(AWAIT_MS) {
             shadowOf(Looper.getMainLooper()).idle()
-            (viewModel.uiState.value as? StartUiState.FinishDeletion)?.ui?.secondFactorNeeded == true
-        }
-        viewModel.secondFactorShown()
-        compose.waitUntil(AWAIT_MS) {
-            shadowOf(Looper.getMainLooper()).idle()
-            (viewModel.uiState.value as? StartUiState.FinishDeletion)?.ui?.secondFactorNeeded == false
+            compose.onAllNodesWithTag(SECOND_FACTOR_TITLE_TAG).fetchSemanticsNodes().isNotEmpty()
         }
         return viewModel
     }
@@ -225,6 +256,45 @@ class StartResumeRoutingTest {
         }
         (viewModel.uiState.value as StartUiState.FinishDeletion).ui.error shouldBe
             DeleteAccountError.SecondFactorExpired
+    }
+
+    @Test
+    fun theFinishShowsTheCodeScreenInsteadOfThePromptAndFinishesNothingYet() {
+        atTheCodeStep()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertDoesNotExist()
+        marker.saved shouldBe "me"
+    }
+
+    @Test
+    fun anAcceptedCodeOnTheCodeScreenFinishesTheDeletionAndGoesOnToTheGates() {
+        val viewModel = atTheCodeStep()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        awaitReady(viewModel)
+        resolver.codes shouldBe listOf("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        compose.onNodeWithText(home).assertExists()
+    }
+
+    @Test
+    fun anExpiredCodeOnTheCodeScreenReturnsToThePromptWithItsMessage() {
+        resolver.answer = TotpAnswer.NotSignedIn
+        atTheCodeStep()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.second_factor_expired_delete_account)).assertExists()
+    }
+
+    @Test
+    fun backOnTheCodeScreenReturnsToThePromptWhichCannotBeCancelled() {
+        atTheCodeStep()
+        compose.onNodeWithContentDescription(text(R.string.account_back)).performClick()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertExists()
+        compose.onNodeWithText(text(R.string.delete_account_cancel)).assertDoesNotExist()
     }
 
     @Test
