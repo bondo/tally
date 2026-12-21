@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 344/347 (99%) | 3 |
-| M2 | Inventory lists | 189/207 (91%) | 18 |
+| M2 | Inventory lists | 190/207 (91%) | 17 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -488,7 +488,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 189/207 done (91%), 18 open.
+**Progress:** 190/207 done (91%), 17 open.
 
 ### Tasks
 
@@ -653,7 +653,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
 | M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
 | M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | done | M2-49.5.2 | implementer |  |
-| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | in progress | M2-49.5.2, M2-49.5.5 | implementer | [#1189](https://github.com/bondo/tally/issues/1189) |
+| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | done | M2-49.5.2, M2-49.5.5 | implementer |  |
 | M2-49.5.4 | TOTP code screen (wireframe 31), hosted by sign-in | done | M2-49.5.1 | implementer |  |
 | M2-49.5.6 | TOTP code screen&#58; SecondFactorHost and the start's finish of a deletion | done | M2-49.5.4 | implementer |  |
 | M2-49.5.6.1 | TOTP code screen&#58; hosts change password and Delete account | in progress | M2-49.5.6 | implementer | [#1194](https://github.com/bondo/tally/issues/1194) |
@@ -719,13 +719,12 @@ flowchart LR
     n8["M2-78 Compat 3: the rules deploy refuses wh… (in progress)"]:::progress
     n9["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n10["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n11["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (in progress)"]:::progress
-    n12["M2-49.5.6.1 TOTP code screen: hosts change passwor… (in progress)"]:::progress
-    n13["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n14["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n15["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n16["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n17["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n11["M2-49.5.6.1 TOTP code screen: hosts change passwor… (in progress)"]:::progress
+    n12["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n13["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n14["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n15["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n16["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n1 --> n3
     n1 --> n4
     n3 --> n4
@@ -733,33 +732,31 @@ flowchart LR
     n4 --> n5
     n1 --> n6
     n10 --> n9
-    n13 --> n9
+    n12 --> n9
     n11 --> n10
-    n12 --> n10
-    n10 --> n13
+    n10 --> n12
+    n9 --> n13
+    n13 --> n14
+    n3 --> n14
+    n4 --> n14
+    n5 --> n14
+    n6 --> n14
     n9 --> n14
-    n14 --> n15
+    n2 --> n14
+    n8 --> n14
+    n2 --> n15
     n3 --> n15
     n4 --> n15
     n5 --> n15
     n6 --> n15
-    n9 --> n15
-    n2 --> n15
+    n7 --> n15
     n8 --> n15
-    n2 --> n16
-    n3 --> n16
-    n4 --> n16
-    n5 --> n16
-    n6 --> n16
-    n7 --> n16
-    n8 --> n16
-    n9 --> n16
-    n10 --> n16
-    n11 --> n16
-    n12 --> n16
-    n14 --> n16
-    n15 --> n16
-    n17 --> n16
+    n9 --> n15
+    n10 --> n15
+    n11 --> n15
+    n13 --> n15
+    n14 --> n15
+    n16 --> n15
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -952,7 +949,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 14 | 17 |
+| Class A | 15 | 17 |
 | Class B | 6 | 5 |
 | Class C | 7 | 42 |
 
@@ -973,7 +970,7 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 1 | 35 | 1 |
+| Stories | 2 | 34 | 1 |
 
 ## Blockers
 
