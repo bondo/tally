@@ -117,8 +117,8 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, "retention-days: 30", "retention-days: 90", "startup-figures", 1),
             (WORKFLOW, figures, "      - name: startup figures\n", "startup-figures", 1),
             # M2-61: the upgrade check runs in the same emulator, the head's version code is above the base's, the base is also built on a push
-            (WORKFLOW, " --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev", " --base-rev", "startup_upgrade.py", 1),
-            (WORKFLOW, "scripts/startup_upgrade.py", "scripts/startup_measure.py", "startup_upgrade.py", 1),
+            (WORKFLOW, " --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev", " --base-rev", JOB_PROBLEM, 1),
+            (WORKFLOW, "python3 -I scripts/startup_upgrade.py", "python3 -I scripts/startup_measure.py", "startup_upgrade.py", 1),
             (WORKFLOW, " -Ptally.versionCode=1)", ")", "version code", 1),
             (WORKFLOW, "-Ptally.versionCode=2\n", "\n", "version code", 1),
             (WORKFLOW, "-Ptally.versionCode=2", "-Ptally.versionCode=1", "version code", 1),

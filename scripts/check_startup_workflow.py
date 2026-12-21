@@ -24,11 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/startup.yml"
 CI = ".github/workflows/ci.yml"
 LABEL = "measure:startup"
+UPGRADE_LABEL = "test:upgrade"  # M2-61: the label PLAN 3.1 asks a stored-shape PR to carry
 CONCURRENCY = {"group": "startup-${{ github.ref }}", "cancel-in-progress": True}  # the job's: a skipped run must not cancel a measurement
 ENV = {"GRADLE_OPTS": "-Dorg.gradle.daemon=false"}
 IF = (
-    "github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'measure:startup') && "
-    "(github.event.action != 'labeled' || github.event.label.name == 'measure:startup'))"
+    "github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'measure:startup') || "
+    "contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && (github.event.action != 'labeled' || "
+    "github.event.label.name == 'measure:startup' || github.event.label.name == 'test:upgrade'))"
 )
 ON = {
     "workflow_dispatch": None,
@@ -42,20 +44,30 @@ SETS = "--sets P,O,P-RTT"
 APK_DIR = "app/build/outputs/apk/benchmark/app-benchmark.apk"
 PORT_FLAGS = (r"-Ptally\.benchmark\.authPort=", r"-Ptally\.benchmark\.firestorePort=", r"--proxy-auth-port ", r"--proxy-firestore-port ")
 GRADLE = "./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080"
+# M2-61: the head's version code is above the base's, so `adb install -r` of the head over the base is an upgrade; the base is the merge base
+# on a pull request and the parent commit otherwise, built on every event (the upgrade check runs on a push to main too).
 EXPECTED_BUILD_RUN = (
     'mkdir -p "$RUNNER_TEMP/startup"\n'
-    f"{GRADLE}\n"
+    f"{GRADLE} -Ptally.versionCode=2\n"
     f'cp {APK_DIR} "$RUNNER_TEMP/startup/head.apk"\n'
     'if [ "$EVENT_NAME" = pull_request ]; then\n'
-    '  git worktree add --detach "$RUNNER_TEMP/base" "$(git merge-base origin/main HEAD)"\n'
-    f'  (cd "$RUNNER_TEMP/base" && {GRADLE})\n'
-    f'  cp "$RUNNER_TEMP/base/{APK_DIR}" "$RUNNER_TEMP/startup/base.apk"\n'
+    '  BASE_REV="$(git merge-base origin/main HEAD)"\n'
+    "else\n"
+    '  BASE_REV="$(git rev-parse HEAD^)"\n'
     "fi\n"
+    'echo "BASE_REV=$BASE_REV" >> "$GITHUB_ENV"\n'
+    'echo "HEAD_REV=$(git rev-parse HEAD)" >> "$GITHUB_ENV"\n'
+    'git worktree add --detach "$RUNNER_TEMP/base" "$BASE_REV"\n'
+    f'(cd "$RUNNER_TEMP/base" && {GRADLE} -Ptally.versionCode=1)\n'
+    f'cp "$RUNNER_TEMP/base/{APK_DIR}" "$RUNNER_TEMP/startup/base.apk"\n'
 )
 EXPECTED_SCRIPT = (
     f'cd firebase && npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
     f"{SETS} --proxy-auth-port 19099 --proxy-firestore-port 18080{TC} --out $RUNNER_TEMP/startup/startup.json "
-    '--table $RUNNER_TEMP/startup/table.md"'
+    '--table $RUNNER_TEMP/startup/table.md"\n'
+    f'cd firebase && npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk '
+    "--base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 "
+    '--out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"\n'
 )
 EXPECTED_SUMMARY_RUN = (
     'if [ -f "$RUNNER_TEMP/startup/table.md" ]; then\n'
@@ -63,16 +75,25 @@ EXPECTED_SUMMARY_RUN = (
     "else\n"
     '  echo "No figures: the measurement failed before it wrote its table (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
     "fi\n"
+    'if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then\n'
+    '  cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"\n'
+    "else\n"
+    '  echo "No upgrade result: the upgrade check did not run or stopped before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
+    "fi\n"
 )
 BASE_APK_ARGS = "${{ github.event_name == 'pull_request' && format('--base-apk {0}/startup/base.apk', runner.temp) || '' }}"
-BUILD_NAME = "build the benchmark APKs on the proxy ports (the head, and on a pull request its merge base with main)"
+BUILD_NAME = "build the benchmark APKs on the proxy ports (the head, and its previous version, the merge base on a pull request or else the parent commit)"
 NPM_NAME = "install the Firebase CLI (the Auth and Firestore emulators the benchmark build talks to)"
-ARTIFACT_PATH = "${{ runner.temp }}/startup/startup.json\n${{ runner.temp }}/startup/table.md\n"
+ARTIFACT_PATH = (
+    "${{ runner.temp }}/startup/startup.json\n${{ runner.temp }}/startup/table.md\n"
+    "${{ runner.temp }}/startup/upgrade.json\n${{ runner.temp }}/startup/upgrade.md\n"
+)
 VERIFY_STEPS = (
+    "step startup-upgrade-tests python3 -I scripts/test_startup_upgrade.py",
     "step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py",
     "step startup-workflow python3 -I scripts/check_startup_workflow.py",
 )
-CI_COMMANDS = ("python3 -I scripts/test_check_startup_workflow.py", "python3 -I scripts/check_startup_workflow.py")
+CI_COMMANDS = ("python3 -I scripts/test_startup_upgrade.py", "python3 -I scripts/test_check_startup_workflow.py", "python3 -I scripts/check_startup_workflow.py")
 JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job in check_startup_workflow.py"
 
 
@@ -139,12 +160,12 @@ def _step_of(job: dict[str, Any], prefix: str) -> dict[str, Any]:
 def _proxy_port_problems(text: str) -> list[str]:
     ports: list[set[str]] = [set(re.findall(flag + r"(\S+?)(?=\s|\"|\)|$)", text)) for flag in PORT_FLAGS]
     counts = [len(re.findall(flag, text)) for flag in PORT_FLAGS]
-    consistent = counts == [2, 2, 1, 1] and ports[0] == ports[2] and ports[1] == ports[3] and all(len(p) == 1 for p in ports)
+    consistent = counts == [2, 2, 2, 2] and ports[0] == ports[2] and ports[1] == ports[3] and all(len(p) == 1 for p in ports)
     numeric = all(p.isdigit() for group in ports for p in group)
     if not (consistent and numeric) or {int(p) for group in ports for p in group} & SUITE_PORTS or ports[0] == ports[1]:
         return [
             "startup.yml: the proxy ports must be the same four times (-Ptally.benchmark.authPort and firestorePort for the head and the base "
-            "APK, --proxy-auth-port and --proxy-firestore-port for the script), two distinct ports, none of the suite's own (9099, 8080)"
+            "APK, --proxy-auth-port and --proxy-firestore-port for the measurement and the upgrade script), two distinct ports, none of the suite's own (9099, 8080)"
         ]
     return []
 
@@ -176,7 +197,7 @@ def workflow_problems(root: Path) -> list[str]:
     if re.search(r"\bsecrets\b|github\.token|GITHUB_TOKEN", _no_comments(text)):
         out.append("startup.yml names a secret or the token (no secret, and the figures are no PR comment)")
     if job.get("if") != IF:
-        out.append(f"startup.yml: the job must run for a pull request only with the label {LABEL} (and not for another label added to it)")
+        out.append(f"startup.yml: the job must run for a pull request only with the label {LABEL} or {UPGRADE_LABEL} (and not for another label added to it)")
     emulator = _step_of(job, "reactivecircus/android-emulator-runner@")
     image = {k: (emulator.get("with") or {}).get(k) for k in ("api-level", "arch", "target")}
     if image != {k: (ui["emulator"].get("with") or {}).get(k) for k in image}:
@@ -184,12 +205,16 @@ def workflow_problems(root: Path) -> list[str]:
     if emulator.get("uses") != ui["emulator"].get("uses"):
         out.append("startup.yml: reactivecircus/android-emulator-runner must be pinned at the ui job's sha in ci.yml")
     script = str((emulator.get("with") or {}).get("script", ""))
-    if f"npx --no-install {EXEC} " not in script:
-        out.append(f"startup.yml: the script must run inside `{EXEC}`, as the ui job does")
+    if script.count(f"npx --no-install {EXEC} ") != 2:  # the measurement and the upgrade check, each in its own emulator suite
+        out.append(f"startup.yml: both script lines (the measurement and the upgrade check) must run inside `{EXEC}`, as the ui job does")
     if TC not in script:
         out.append(f"startup.yml: the script must pass{TC} (netem needs root; M2-43.2)")
     if SETS not in script:
         out.append(f"startup.yml: the script must measure {SETS}")
+    if "scripts/startup_upgrade.py" not in script:
+        out.append("startup.yml: the script must also run scripts/startup_upgrade.py in the same emulator (M2-61)")
+    if len(re.findall(r"-Ptally\.versionCode=", _no_comments(text))) != 2 or "-Ptally.versionCode=2\n" not in text or "-Ptally.versionCode=1)" not in text:
+        out.append("startup.yml: the version code of the head must be 2 and the base's 1 (-Ptally.versionCode), so the install over it is an upgrade (M2-61)")
     out += _proxy_port_problems(_no_comments(text))
     upload = _step_of(job, "actions/upload-artifact@")
     figures = upload.get("with") or {}
