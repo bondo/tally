@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SYSTEMS = ("x86_64-linux", "aarch64-linux", "x86_64-darwin", "aarch64-darwin")
@@ -32,11 +33,11 @@ VERIFY_STEPS = (
 CI_RUNS = ("scripts/test_check_nix_shell.py", "scripts/check_nix_shell.py", "scripts/check_nix_shell.py --live")
 
 
-def active(text):
+def active(text: str) -> str:
     return "\n".join(ln for ln in text.splitlines() if not ln.strip().startswith(("//", "#")))
 
 
-def pinned_version(package_lock):
+def pinned_version(package_lock: str) -> str | None:
     """firebase-tools version in firebase/package-lock.json; None when the file or the entry cannot be read."""
     try:
         version = json.loads(package_lock)["packages"]["node_modules/firebase-tools"]["version"]
@@ -45,19 +46,19 @@ def pinned_version(package_lock):
     return version if isinstance(version, str) and VERSION.match(version) else None
 
 
-def input_url(flake):
+def input_url(flake: str) -> str | None:
     m = re.search(r'inputs\.nixpkgs\.url\s*=\s*"([^"]+)"', flake)
     return m.group(1) if m else None
 
 
-def lock_problems(flake, lock):
+def lock_problems(flake: str, lock: str) -> list[str]:
     try:
         nodes = json.loads(lock)["nodes"]
         entry = nodes["nixpkgs"]
         locked, original = entry["locked"], entry["original"]
     except (ValueError, KeyError, TypeError):
         return ["flake.lock is missing, unreadable or has no locked nixpkgs input (run `nix flake lock`)"]
-    out = []
+    out: list[str] = []
     if not str(locked.get("narHash", "")).startswith("sha256-"):
         out.append("flake.lock: nixpkgs has no sha256 narHash")
     url = input_url(flake)
@@ -70,11 +71,11 @@ def lock_problems(flake, lock):
     return out
 
 
-def pin_problems(name, text, pinned):
+def pin_problems(name: str, text: str, pinned: str | None) -> list[str]:
     return [f"{name} pins firebase-tools {v} but firebase/package-lock.json pins {pinned}: drop the second pin" for v in PIN.findall(text) if v != pinned]
 
 
-def shell_problems(shell, pinned):
+def shell_problems(shell: str, pinned: str | None) -> list[str]:
     sh = active(shell)
     out = pin_problems("shell.nix", sh, pinned)
     if not re.search(r"pkgs\.nodejs_\d+\b", sh):
@@ -92,7 +93,7 @@ def shell_problems(shell, pinned):
 LIVE_JOB = "firebase-tooling"
 
 
-def live_job_problems(ci):
+def live_job_problems(ci: str) -> list[str]:
     """M1-213.6 (check-speed item 7): the live check runs in LIVE_JOB and in no other job, so the rules tests of the `firebase` job never
     wait for the Nix install."""
     jobs = re.split(r"(?m)^  (?=[A-Za-z][\w-]*:\n)", active(ci).split("\njobs:\n", 1)[-1])
@@ -102,13 +103,13 @@ def live_job_problems(ci):
     return [f"ci.yml: `check_nix_shell.py --live` must run in the {LIVE_JOB} job only, not in: {', '.join(holders) or 'no job'}"]
 
 
-def installer_problems(ci):
+def installer_problems(ci: str) -> list[str]:
     """The CI step that downloads the Nix release tarball and runs its installer (M1-96 review R1-01)."""
     steps = re.split(r"(?m)^\s*- (?=\w+:)", active(ci))
     step = next((t for t in steps if "/nix/nix-" in t and "install" in t), None)
     if step is None:
         return ["ci.yml has no step that installs Nix from the pinned release tarball (releases.nixos.org/nix/nix-X.Y.Z/...)"]
-    out = []
+    out: list[str] = []
     m = re.search(r"curl\b[^\n]*", step)
     curl = m.group(0) if m else ""
     if not re.search(r"https://releases\.nixos\.org/nix/nix-(\d+\.\d+\.\d+)/", curl):
@@ -135,9 +136,9 @@ def installer_problems(ci):
     return out
 
 
-def deploy_docs_problems(m1, firebaserc_exists):
+def deploy_docs_problems(m1: str, firebaserc_exists: bool) -> list[str]:
     """docs/milestones/M1.md R7 (M1-96 review R1-02): firebase/.firebaserc names only the demo project, so the project is always passed."""
-    out = []
+    out: list[str] = []
     if "--project tally-c1a15" not in m1:
         out.append("docs/milestones/M1.md: the deploy command must pass --project tally-c1a15")
     if firebaserc_exists:
@@ -148,8 +149,8 @@ def deploy_docs_problems(m1, firebaserc_exists):
     return out
 
 
-def problems(flake, shell, lock, package_lock, verify, ci):
-    out = []
+def problems(flake: str, shell: str, lock: str, package_lock: str, verify: str, ci: str) -> list[str]:
+    out: list[str] = []
     pinned = pinned_version(package_lock)
     if pinned is None:
         out.append("firebase/package-lock.json has no readable firebase-tools version (packages[node_modules/firebase-tools])")
@@ -172,9 +173,9 @@ def problems(flake, shell, lock, package_lock, verify, ci):
     return out + live_job_problems(ci) + installer_problems(ci)
 
 
-def live_problems(pinned, run):
+def live_problems(pinned: str, run: Callable[[list[str]], tuple[int, str, str]]) -> list[str]:
     """run(cmd) -> (returncode, stdout, stderr); a missing nix is a problem, never a skip."""
-    out = []
+    out: list[str] = []
     for cmd in LIVE_CMDS:
         label = "nix develop" if "develop" in cmd else "nix-shell"
         try:
@@ -189,17 +190,17 @@ def live_problems(pinned, run):
     return out
 
 
-def run_command(cmd):
+def run_command(cmd: list[str]) -> tuple[int, str, str]:
     p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
     return p.returncode, p.stdout, p.stderr
 
 
-def read(*parts):
+def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     if argv not in ([], ["--live"]):
         print("usage: check_nix_shell.py [--live]", file=sys.stderr)
         return 2
