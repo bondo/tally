@@ -14,6 +14,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import startup_measure as sm  # noqa: E402  # justified: must follow the sys.path insert above
@@ -34,10 +35,10 @@ class Frame:
     janky: bool
 
 
-def parse_framestats(dump):
+def parse_framestats(dump: str) -> list[Frame]:
     """The finished frames of a `dumpsys gfxinfo <pkg> framestats` dump. Columns are read by name; a frame with flags set (the window layout
     changed) or one that never completed is not a measurement and is skipped; a malformed header or row is an error."""
-    frames = []
+    frames: list[Frame] = []
     for block in dump.split("---PROFILEDATA---")[1::2]:
         lines = [line.strip() for line in block.strip().splitlines() if line.strip()]
         if not lines:
@@ -59,12 +60,12 @@ def parse_framestats(dump):
     return frames
 
 
-def percentile(ordered, pct):
+def percentile(ordered: list[int], pct: int) -> int:
     """Nearest rank (whole numbers) over an ascending list."""
     return ordered[max(0, (pct * len(ordered) + 99) // 100 - 1)]
 
 
-def frame_stats(frames):
+def frame_stats(frames: list[Frame]) -> dict[str, int]:
     if not frames:
         raise MeasureError("no frames to take figures from")
     ordered = sorted(f.duration_ns // 1000 for f in frames)
@@ -77,18 +78,18 @@ def frame_stats(frames):
     }
 
 
-def _ms(us):
+def _ms(us: int) -> str:
     return f"{us // 1000}.{us % 1000 // 100}"
 
 
-def _share(stats):
+def _share(stats: dict[str, int]) -> str:
     per_mille = stats["janky"] * 1000 // stats["frames"]
     return f"{per_mille // 10}.{per_mille % 10}"
 
 
-def budget_problems(head, base, ceiling_us):
+def budget_problems(head: dict[str, int], base: dict[str, int] | None, ceiling_us: int) -> list[str]:
     """Every way the head is over the budget, as sentences; [] when it is within it. `base` is None when there is no base run."""
-    problems = []
+    problems: list[str] = []
     if head["p90_us"] > ceiling_us:
         problems.append(f"head p90 {_ms(head['p90_us'])} ms is above the ceiling {_ms(ceiling_us)} ms")
     if base:
@@ -99,7 +100,7 @@ def budget_problems(head, base, ceiling_us):
     return problems
 
 
-def markdown_table(result, problems):
+def markdown_table(result: dict[str, dict[str, Any]], problems: list[str]) -> str:
     lines = [
         "### Scrolling the 2,000-item list (M2-63): frame time, ms",
         "",
@@ -113,7 +114,7 @@ def markdown_table(result, problems):
     return "\n".join(lines + verdict) + "\n"
 
 
-def finish(result, ceiling_ms, out, table):
+def finish(result: dict[str, dict[str, Any]], ceiling_ms: int, out: str | None, table: str | None) -> int:
     """Write the figures (the JSON `out`, and the table appended to `table`, below the startup table), then 0 within the budget or 2 over it."""
     base = result.get("base", {}).get("stats")
     problems = budget_problems(result["head"]["stats"], base, ceiling_ms * 1000)
