@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,6 +65,11 @@ class RemoveMemberListsEmulatorTest {
             val home = withBob(bobShares = 2)
             signIn("Ann")
             removeMember(home.id, home.bob) // the batch alone: the process ended before the unshare
+            val db = session.firestore().apply { disableNetwork().await() } // the unshare's query fails UNAVAILABLE
+            // R2-02: false at once; a marker delete sent first, or after any failure, would wait for the server
+            assertEquals(false, withTimeoutOrNull(3_000) { finishRemoval(db, home.id, home.bob) })
+            db.enableNetwork().await()
+            db.waitForPendingWrites().await()
             assertTrue(read("households/${home.id}/removed/${home.bob}").exists())
             assertTrue(home.bobs.all { readable(it) }) // still shared
 
