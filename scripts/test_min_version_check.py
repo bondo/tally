@@ -5,6 +5,7 @@ Runs against a fake HTTP opener; nothing leaves the machine. Run: python3 -I scr
 # trace: M2-78
 
 import email.message
+import http.client
 import io
 import json
 import sys
@@ -160,7 +161,7 @@ class Refuses(Run):
 
     def test_a_timeout_or_a_network_error(self):
         errors = (TimeoutError(SECRET), OSError(SECRET), urllib.error.URLError(TimeoutError(SECRET)), urllib.error.URLError(SECRET),
-                  ConnectionResetError(SECRET))
+                  ConnectionResetError(SECRET), http.client.IncompleteRead(SECRET.encode()), http.client.BadStatusLine(SECRET))
         for error in errors:
             with self.subTest(type(error).__name__):
                 self.refused(Opener(error=error))
