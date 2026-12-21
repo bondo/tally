@@ -62,14 +62,14 @@ class TotpEnrolScreenTest {
                 account = { onBack, _, onTurnOnTwoStep, _ ->
                     AccountScreen(
                         AccountUiState(AccountProfile("Ann", "ann@example.com", true)),
-                        AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, onTurnOnTwoStep),
+                        AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, onTurnOnTwoStep, {}, {}),
                         YourNameUiState(),
                         YourNameActions({}, {}, {}, {}),
                         DeleteAccountActions({}, {}, {}, {}, {}, {}),
                         ExportActions({}, {}, {}, {}),
                     )
                 },
-                totpEnrol = { onClose -> TotpEnrolRoute(viewModel, onClose, onClose, onClose) },
+                totpEnrol = { onClose -> TotpEnrolRoute(viewModel, onClose, onClose, onClose, {}) },
             )
         }
         compose.onNodeWithContentDescription(context(R.string.account_open)).performClick()

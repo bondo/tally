@@ -67,6 +67,7 @@ class AccountRouteTest {
                         {},
                         {},
                         {},
+                        {},
                     )
                 }
             }
@@ -86,7 +87,7 @@ class AccountRouteTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}, {}) }
+            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}, {}, {}) }
         }
         deleteAccount.uiState.value.step shouldBe DeleteAccountStep.None
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
@@ -100,7 +101,7 @@ class AccountRouteTest {
         compose.setContent {
             TallyTheme(
                 false,
-            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}, {}) }
+            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}, {}, {}) }
         }
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.waitForIdle()
@@ -118,7 +119,17 @@ class AccountRouteTest {
         var opened = 0
         compose.setContent {
             TallyTheme(false) {
-                AccountRoute(account, yourName, transfer, idleExportViewModel(connectivity), {}, {}, {}, { opened++ })
+                AccountRoute(
+                    account,
+                    yourName,
+                    transfer,
+                    idleExportViewModel(connectivity),
+                    {},
+                    {},
+                    {},
+                    { opened++ },
+                    {},
+                )
             }
         }
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
