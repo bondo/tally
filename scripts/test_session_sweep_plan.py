@@ -213,6 +213,12 @@ class AlreadyPostedTests(Case):
         self.assertNotIn("round", by_id["session_r"])  # round 1 of PR 7 is in the comment
         self.assertEqual(by_id["session_q"]["round"], 2)
 
+    def test_a_round_row_that_is_not_ascii_digits_is_skipped_so_the_round_is_still_planned(self):
+        # round_records drops what is not a whole number (agent_metrics.INT), so no row reaches int() and posted_rounds has no refusal of its own
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        self.assertEqual(self.plan(text, run=self.comments(round_block("\uff17", 1, "session_x")))[0], 0)
+        self.assertEqual(self.spec()["sessions"][0]["round"], 1)
+
     def test_a_page_that_is_not_a_list_refuses_with_a_bounded_message(self):
         text = state_text(row("session_r", role="reviewer", pr=7))
 
@@ -243,6 +249,11 @@ class RoundRecordsTests(unittest.TestCase):
         self.assertEqual(self.pairs(short), [])
         self.assertEqual(self.pairs(round_block("x", 1, "s")), [])
         self.assertEqual(self.pairs("no block here\n# metrics:session\nheader\nrow\n"), [])
+
+    def test_only_ascii_digits_count_as_a_whole_number_like_agent_metrics_int(self):
+        for pr in ("\uff17", "\u0667", "07", "-7", "7.0", " 7"):
+            self.assertEqual(self.pairs(round_block(pr, 1, "s")), [], pr)
+        self.assertEqual(self.pairs(round_block(0, 0, "s")), [("0", "0")])
 
     def test_a_marker_inside_a_line_of_prose_starts_nothing(self):
         self.assertEqual(self.pairs("see # metrics:round below\nheader\n7,1\n"), [])
