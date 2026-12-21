@@ -112,8 +112,7 @@ describe("the floor file", () => {
     });
 
     test("is not lower than the one on main, where main has one", () => {
-        const base = process.env.GUARD_BASE ?? "origin/main";
-        const main = c.readBaseFloor(base, c.gitIn(__dirname), process.env.CI === "true");
+        const main = c.readBaseFloorFromEnv(process.env, c.gitIn(__dirname));
         if (main !== null) expect(c.lowered(main, FLOOR)).toBe(false);
     });
 });
@@ -153,6 +152,29 @@ describe("reading main's floor", () => {
         expect(() => c.readBaseFloor("origin/release", fake(false, MAIN), true)).toThrow(
             "origin/release",
         );
+    });
+
+    test("from the environment: CI=true makes a missing ref fail, anything else skips it; GUARD_BASE names the ref", () => {
+        const missing = fake(false, MAIN);
+        expect(() => c.readBaseFloorFromEnv({ CI: "true" }, missing)).toThrow("origin/main");
+        expect(() =>
+            c.readBaseFloorFromEnv({ CI: "true", GUARD_BASE: "origin/dev" }, missing),
+        ).toThrow("origin/dev");
+        for (const env of [{}, { CI: "false" }, { CI: "" }, { GUARD_BASE: "origin/dev" }]) {
+            expect(c.readBaseFloorFromEnv(env, missing)).toBeNull();
+        }
+        const calls: string[][] = [];
+        expect(c.readBaseFloorFromEnv({ CI: "true" }, fake(true, MAIN, calls))).toEqual(
+            at("compat-2", null),
+        );
+        expect(
+            c.readBaseFloorFromEnv({ GUARD_BASE: "origin/dev" }, fake(true, MAIN, calls)),
+        ).toEqual(at("compat-2", null));
+        const shown = calls.filter((a) => a[0] === "show").map((a) => a[1]);
+        expect(shown).toEqual([
+            "origin/main:firebase/test/compat/floor.json",
+            "origin/dev:firebase/test/compat/floor.json",
+        ]);
     });
 
     test("a base ref without a floor file is the PR that adds it: no floor to compare, in CI too", () => {
