@@ -19,12 +19,12 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 CALL = f"scripts/update-branch.sh 12 {SHA}"
 
 
-def read_bytes(path):
+def read_bytes(path: str) -> bytes:
     with open(path, "rb") as f:
         return f.read()
 
 
-def fresh(content=None):
+def fresh(content: bytes | None = None) -> str:
     d = repo()
     os.makedirs(os.path.join(d, "app", "scripts"))
     os.makedirs(os.path.join(d, "scripts"), exist_ok=True)
@@ -33,7 +33,7 @@ def fresh(content=None):
     return d
 
 
-def joined_name_forms(name, args):
+def joined_name_forms(name: str, args: str) -> list[str]:
     """R2-01 of #237: a quote or `$''` before the backslash-newline, or inside the name, still makes bash run `scripts/<name>12`, a file nobody protects."""
     stem, rest = name[:-4], name[-4:]
     return [f'scripts/{name}""\\\n{args}', f"scripts/{name}''\\\n{args}", f"scripts/{name}$''\\\n{args}", f"scripts/{name}\"\"\\\r\n{args}",
@@ -42,19 +42,21 @@ def joined_name_forms(name, args):
 
 
 class UpdateBranchGuard(unittest.TestCase):
+    d: str
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.d = fresh()
 
-    def bash(self, c, cwd=None, env=None):
+    def bash(self, c: str, cwd: str | None = None, env: dict[str, str] | None = None) -> int:
         return run("Bash", {"command": c}, cwd or self.d, env)
 
-    def test_exact_call_from_the_project_root_is_allowed(self):
+    def test_exact_call_from_the_project_root_is_allowed(self) -> None:
         for c in (CALL, CALL + "\n", " " + CALL + " ", f"scripts/update-branch.sh 1 {'f' * 40}"):
             self.assertEqual(self.bash(c), 0, c)
             self.assertEqual(self.bash(c, env=TOOLING), 0, c + " (tooling)")
 
-    def test_every_other_form_is_denied_even_in_a_tooling_session(self):
+    def test_every_other_form_is_denied_even_in_a_tooling_session(self) -> None:
         cp = "cp /tmp/x/update-branch.sh scripts/"
         forms = [
             "scripts/update-branch.sh", "scripts/update-branch.sh 12", f"scripts/update-branch.sh 0 {SHA}", f"scripts/update-branch.sh 012 {SHA}",
@@ -75,7 +77,7 @@ class UpdateBranchGuard(unittest.TestCase):
             self.assertEqual(self.bash(c, env=TOOLING), 2, c + " (tooling)")
         self.assertEqual(self.bash(CALL, os.path.join(self.d, "app")), 2, "from a subdirectory")
 
-    def test_writes_to_any_file_of_that_name_are_denied_unless_tooling(self):
+    def test_writes_to_any_file_of_that_name_are_denied_unless_tooling(self) -> None:
         for c in ("echo x > scripts/update-branch.sh", "cp /tmp/x app/scripts/update-branch.sh", "sed -i s/a/b/ scripts/update-branch.sh",
                   "rm scripts/update-branch.sh", "printf x > 'scripts/update-branch.sh 1'", "tee scripts/update-branch.sh < /tmp/x"):
             self.assertEqual(self.bash(c), 2, c)
@@ -84,13 +86,13 @@ class UpdateBranchGuard(unittest.TestCase):
             self.assertEqual(run(tool, {"file_path": "app/scripts/update-branch.sh"}, self.d), 2, tool)
             self.assertEqual(run(tool, {"file_path": "app/scripts/update-branch.sh"}, self.d, TOOLING), 0, tool)
 
-    def test_harmless_mentions_stay_allowed(self):
+    def test_harmless_mentions_stay_allowed(self) -> None:
         for c in ("cat scripts/update-branch.sh", "git add scripts/update-branch.sh", "bash -n scripts/update-branch.sh", "ls scripts"):
             self.assertEqual(self.bash(c), 0, c)
         for p in ("scripts/update-branch.sh.md", "scripts/xupdate-branch.sh", "docs/update-branch.md", "scripts/mark-ready.shx"):
             self.assertEqual(run("Write", {"file_path": p}, self.d), 0, p)
 
-    def test_content_pin(self):
+    def test_content_pin(self) -> None:
         pin = getattr(pretooluse_guard, "UPDATE_BRANCH_SHA256", "")
         self.assertRegex(pin, r"^[0-9a-f]{64}$")
         self.assertEqual(pin, hashlib.sha256(read_bytes(REAL)).hexdigest(), "a legitimate edit of the wrapper updates the pin in the same PR")
@@ -103,8 +105,11 @@ class UpdateBranchGuard(unittest.TestCase):
             self.assertEqual(run("Bash", {"command": CALL}, d, TOOLING), 2, name + " (tooling)")
         self.assertEqual(run("Bash", {"command": CALL}, repo()), 2, "missing wrapper")
 
-    def test_a_symlinked_wrapper_directory_or_scripts_dir_is_denied_even_with_the_exact_content(self):  # R3-01 as for mark-ready.sh
-        call = lambda d: run("Bash", {"command": CALL}, d)  # noqa: E731  # justified: one-use local helper
+    def test_a_symlinked_wrapper_directory_or_scripts_dir_is_denied_even_with_the_exact_content(self) -> None:  # R3-01 as for mark-ready.sh
+
+        def call(d: str) -> int:
+            return run("Bash", {"command": CALL}, d)
+
         d = fresh()  # a symlink to a copy with the exact pinned content
         copy = os.path.join(d, "copy.sh")
         shutil.copy(os.path.join(d, "scripts", "update-branch.sh"), copy)
@@ -119,7 +124,7 @@ class UpdateBranchGuard(unittest.TestCase):
         os.makedirs(os.path.join(d, "scripts", "update-branch.sh"))
         self.assertEqual(call(d), 2, "directory")
 
-    def test_the_mark_ready_wrapper_is_not_confused_with_it(self):
+    def test_the_mark_ready_wrapper_is_not_confused_with_it(self) -> None:
         self.assertEqual(self.bash("scripts/mark-ready.sh 12"), 2, "no mark-ready.sh in this repo copy: denied by its own pin, not allowed by this one")
         self.assertEqual(self.bash(f"scripts/mark-ready.sh 12 {SHA}"), 2)
 
