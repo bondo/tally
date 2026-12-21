@@ -65,6 +65,10 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
+      - name: the live minVersionCode is not below the supported floor (M2-78, docs/TESTING.md section 10)
+        env:
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: python3 -I scripts/min_version_check.py --project "$PROJECT_ID" --floor firebase/test/compat/floor.json
       - name: install (firebase-tools pinned in firebase/package-lock.json, M1-96)
         working-directory: firebase
         run: npm ci --ignore-scripts --silent
