@@ -325,6 +325,58 @@ def refusal(*reasons, n=7):
 RACE = "main changed since this PR's base abc1234 2 files this PR also changes: docs/a.md, scripts/b.py; merge main into the PR and let CI run"
 
 
+class BatchApprovalMergeTests(unittest.TestCase):
+    """M1-271: a `batch approval:` record for a ready PR's current head is the merge line, never a wait or a reviewer (an approval posted for a PR
+    whose CI was pending, or whose file list was unknown, went unseen for 80 minutes)."""
+
+    MERGE = f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch"
+    RECORD = [{"id": 5, "head": HEAD[:7]}]
+
+    def step(self, **kw):
+        return pr_next.next_step(facts(approvals=kw.pop("approvals", self.RECORD), **kw))
+
+    def test_a_record_for_the_head_beats_a_pending_unknown_or_missing_state(self):
+        for why, kw in (
+            ("ci pending", {"ci": "pending"}),
+            ("ci unknown", {"ci": None}),
+            ("no file list", {"files": None}),
+            ("a tooling path with ci pending", {"ci": "pending", "files": [TOOLING]}),
+        ):
+            with self.subTest(why=why):
+                self.assertEqual(self.step(**kw), self.MERGE)
+
+    def test_a_full_head_sha_in_the_record_matches_too(self):
+        self.assertEqual(self.step(ci="pending", approvals=[{"id": 5, "head": HEAD}]), self.MERGE)
+
+    def test_a_record_for_an_older_head_changes_nothing(self):
+        old = [{"id": 5, "head": OLD[:7]}]
+        self.assertTrue(self.step(ci="pending", approvals=old).startswith("wait: CI is pending"))
+        self.assertTrue(self.step(files=None, approvals=old).startswith("reviewer (full)"))
+        self.assertTrue(self.step(ci=None, approvals=old).startswith("reviewer (full)"))
+
+    def test_a_record_for_another_pr_is_not_this_prs_record(self):  # the facts carry only the records that name this PR; none gives the old steps
+        self.assertTrue(self.step(ci="pending", approvals=[]).startswith("wait: CI is pending"))
+
+    def test_the_record_never_overrides_a_review_state_or_a_red_check(self):
+        for why, kw, start in (
+            ("red check", {"ci": "red"}, "ci-red-check"),
+            ("draft", {"draft": True}, "mark ready"),
+            ("draft, ci pending", {"draft": True, "ci": "pending"}, "wait: CI is pending"),
+            ("open finding", {"above_nit": 1, "ci": "pending"}, "fix round"),
+            ("round in progress", {"progress": True}, "wait: a reviewer round"),
+            ("needs the owner", {"needs_owner": ["a question"]}, "owner:"),
+            ("head moved past the reviewed one", {"reviewed": OLD, "delta": delta(5), "ci": "pending"}, "recheck-reviewer"),
+            ("no round yet", {"round": None, "verdicts": [], "reviewed": None}, "reviewer (full)"),
+        ):
+            with self.subTest(why=why):
+                got = self.step(**kw)
+                self.assertTrue(got.startswith(start), got)
+
+    def test_the_green_flow_keeps_its_wait_flag_and_a_record_free_pr_is_unchanged(self):
+        self.assertEqual(self.step(ci="green", files=[TOOLING]), f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch")
+        self.assertEqual(pr_next.next_step(facts()), f"merge: python3 -I scripts/merge_ready.py --wait 7 {HEAD} general")
+
+
 class RefusalTests(unittest.TestCase):
     """merge_ready.py refusals (7.5, MG4, MG7) map to the next step; a reason it does not know is `NEXT: read the refusal`."""
 

@@ -17,7 +17,7 @@ WRAPPERS = (("update-branch.sh", f"12 {SHA}"), ("mark-ready.sh", "12"))
 ESC = "\\"
 
 
-def forms(name, args):
+def forms(name: str, args: str) -> list[str]:
     call = f"scripts/{name} {args}"
     out = [f"noglob {call}", f"stdbuf --output L {call}", f"stdbuf --input L {call}", f"stdbuf --error 0 {call}"]  # R3-01
     out += [f"{pre} {call}" for pre in ("timeout 5", "time", "nice", "nohup", "stdbuf -oL", "command", "builtin", "xargs")]  # the documented strip list
@@ -25,7 +25,7 @@ def forms(name, args):
     return out
 
 
-def dirty_repo():
+def dirty_repo() -> str:
     d = repo()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
     with open(os.path.join(d, "f"), "w") as fh:
@@ -38,28 +38,30 @@ def dirty_repo():
 
 
 class WrapperForms(unittest.TestCase):
+    d: str
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.d = repo()
         os.makedirs(os.path.join(cls.d, "scripts"))
         for name, _ in WRAPPERS:
             shutil.copy(os.path.join(ROOT, "scripts", name), os.path.join(cls.d, "scripts", name))
 
-    def bash(self, c, env=None):
+    def bash(self, c: str, env: dict[str, str] | None = None) -> int:
         return run("Bash", {"command": c}, self.d, env)
 
-    def test_the_exact_calls_stay_allowed(self):
+    def test_the_exact_calls_stay_allowed(self) -> None:
         for name, args in WRAPPERS:
             self.assertEqual(self.bash(f"scripts/{name} {args}"), 0, name)
 
-    def test_every_form_is_denied_for_both_wrappers_also_in_tooling_sessions(self):
+    def test_every_form_is_denied_for_both_wrappers_also_in_tooling_sessions(self) -> None:
         for name, args in WRAPPERS:
             for c in forms(name, args):
                 with self.subTest(c=c):
                     self.assertEqual(self.bash(c), 2)
                     self.assertEqual(self.bash(c, TOOLING), 2, "tooling")
 
-    def test_a_plain_name_plus_equals_or_indexed_statement_keeps_the_tracked_value(self):  # R4-01: behave as main does
+    def test_a_plain_name_plus_equals_or_indexed_statement_keeps_the_tracked_value(self) -> None:  # R4-01: behave as main does
         dirty = dirty_repo()
         cases = (
             (self.d, "FOO=--force; FOO+=; git push $FOO origin work"),
@@ -76,20 +78,20 @@ class WrapperForms(unittest.TestCase):
                     self.assertEqual(run("Bash", {"command": c}, d, env), 2)
         self.assertEqual(self.bash("FOO=ok; FOO+=1; git push $FOO origin work"), 0)  # a harmless value stays allowed
 
-    def test_the_lexer_failure_fallback_sees_a_wrapper_name_hidden_by_quotes_or_written_without_scripts_slash(self):  # R4-02
+    def test_the_lexer_failure_fallback_sees_a_wrapper_name_hidden_by_quotes_or_written_without_scripts_slash(self) -> None:  # R4-02
         for name, args in WRAPPERS:
             hidden = (f'scrip""ts/{name[:3]}""{name[3:]} {args} \'x', f"cd scripts && ./{name} {args} 'x")
             for c in hidden:
                 with self.subTest(c=c):
                     with self.assertRaises(ValueError, msg="the test must reach the fallback"):
-                        pretooluse_guard.lex(c)
+                        pretooluse_guard.lex(c)  # type: ignore[no-untyped-call]  # justified: pretooluse_guard is not typed yet
                     self.assertEqual(self.bash(c), 2)
                     self.assertEqual(self.bash(c, TOOLING), 2, "tooling")
         with self.assertRaises(ValueError):
-            pretooluse_guard.lex("echo 'unterminated")
+            pretooluse_guard.lex("echo 'unterminated")  # type: ignore[no-untyped-call]  # justified: pretooluse_guard is not typed yet
         self.assertEqual(self.bash("echo 'unterminated"), 0)
 
-    def test_a_translated_string_word_is_still_an_expansion_the_guard_cannot_read(self):  # R5-01: main's behaviour, the $" branch is reverted
+    def test_a_translated_string_word_is_still_an_expansion_the_guard_cannot_read(self) -> None:  # R5-01: main's behaviour, the $" branch is reverted
         dirty = dirty_repo()
         cases = [(dirty, c) for c in ('git reset $"x"', 'X=$"x"; git reset $X', 'git checkout $"x"', 'git clean $"x"', 'git restore --staged $"x"')]
         cases += [
@@ -108,7 +110,7 @@ class WrapperForms(unittest.TestCase):
                 with self.subTest(c=c, env=env):
                     self.assertEqual(run("Bash", {"command": c}, d, env), 2)
 
-    def test_a_quoted_or_escaped_name_plus_equals_word_is_a_command_not_an_assignment(self):  # R5-02: main's behaviour, bash runs it as a path
+    def test_a_quoted_or_escaped_name_plus_equals_word_is_a_command_not_an_assignment(self) -> None:  # R5-02: main's behaviour, bash runs it as a path
         git = "/usr/bin/git"
         cases = [
             (self.d, c)
@@ -131,9 +133,9 @@ class WrapperForms(unittest.TestCase):
             self.assertEqual(self.bash(c), 2, c)
         self.assertEqual(self.bash('echo "FOO+=1"'), 0)
 
-    def test_ansi_c_follows_bash_for_every_escape(self):  # R3-03: the lexer must fail only where bash fails
+    def test_ansi_c_follows_bash_for_every_escape(self) -> None:  # R3-03: the lexer must fail only where bash fails
         for src, want in ((r"\E", "\x1b"), (r"\v", "\v"), (r"\f", "\f"), (r"\?", "?"), (r"\cA", "\x01"), (r"\8", "\\8"), (r"\q", "\\q"), (r"\n", "\n")):
-            self.assertEqual(pretooluse_guard.ansi_c(src), want, src)
+            self.assertEqual(pretooluse_guard.ansi_c(src), want, src)  # type: ignore[no-untyped-call]  # justified: pretooluse_guard is not typed yet
 
 
 if __name__ == "__main__":

@@ -20,23 +20,50 @@ OLD = "bondo/listicles2"  # fixtures only: the scripts never name the repository
 NEW = "octo-org/renamed.repo"
 
 PARSED = {
-    "https://github.com/bondo/listicles2": OLD, "https://github.com/bondo/listicles2.git": OLD, "https://github.com/bondo/listicles2/": OLD,
-    "http://github.com/bondo/listicles2": OLD, "https://www.github.com/bondo/listicles2": OLD,
+    "https://github.com/bondo/listicles2": OLD,
+    "https://github.com/bondo/listicles2.git": OLD,
+    "https://github.com/bondo/listicles2/": OLD,
+    "http://github.com/bondo/listicles2": OLD,
+    "https://www.github.com/bondo/listicles2": OLD,
     "https://x-access-token:t0k@github.com/bondo/listicles2.git": OLD,
-    "git@github.com:bondo/listicles2.git": OLD, "git@github.com:bondo/listicles2": OLD, "ssh://git@github.com/bondo/listicles2.git": OLD,
-    "ssh://git@github.com:22/bondo/listicles2": OLD, "http://local_proxy@127.0.0.1:43123/git/bondo/listicles2": OLD,
-    "http://local_proxy@127.0.0.1:43123/git/bondo/listicles2.git": OLD, "http://localhost:8080/git/bondo/listicles2": OLD,
+    "git@github.com:bondo/listicles2.git": OLD,
+    "git@github.com:bondo/listicles2": OLD,
+    "ssh://git@github.com/bondo/listicles2.git": OLD,
+    "ssh://git@github.com:22/bondo/listicles2": OLD,
+    "http://local_proxy@127.0.0.1:43123/git/bondo/listicles2": OLD,
+    "http://local_proxy@127.0.0.1:43123/git/bondo/listicles2.git": OLD,
+    "http://localhost:8080/git/bondo/listicles2": OLD,
     "https://a\u00a0b@github.com/bondo/x": "bondo/x",  # \s is ASCII here (re.ASCII), as [:space:] is in the wrappers (LC_ALL=C)
-    "https://github.com/octo-org/renamed.repo": NEW, "git@github.com:octo-org/renamed.repo.git": NEW, "https://github.com/a/b_c-d.e": "a/b_c-d.e",
+    "https://github.com/octo-org/renamed.repo": NEW,
+    "git@github.com:octo-org/renamed.repo.git": NEW,
+    "https://github.com/a/b_c-d.e": "a/b_c-d.e",
 }
 UNPARSABLE = [
-    "", "bondo/listicles2", "https://gitlab.com/bondo/listicles2", "https://github.com/bondo", "https://github.com/bondo/listicles2/tree/main",
-    "https://github.com/bondo/listicles2?x=1", "https://github.com/bondo/listicles2#x", "https://github.com/-bondo/listicles2",
-    "https://github.com/bondo/..", "https://github.com/bondo/.", "https://github.com/bondo/.git", "https://github.com.evil.example/bondo/listicles2",
-    "https://evil.example/github.com/bondo/listicles2", "http://127.0.0.1:1/bondo/listicles2", "http://evil.example/git/bondo/listicles2",
-    "file:///srv/git/listicles2.git", "/srv/git/listicles2.git", "https://github.com/bondo/listicles2\n", " https://github.com/bondo/listicles2",
-    "https://github.com/bon do/listicles2", "https://github.com/bondo/list icles2", "https://github.com//listicles2", "git@gitlab.com:bondo/listicles2.git",
-    "host:x@github.com:bondo/listicles2", "ssh://git@github.com:\u0662\u0662/bondo/x",  # an Arabic-Indic port: \d is ASCII only
+    "",
+    "bondo/listicles2",
+    "https://gitlab.com/bondo/listicles2",
+    "https://github.com/bondo",
+    "https://github.com/bondo/listicles2/tree/main",
+    "https://github.com/bondo/listicles2?x=1",
+    "https://github.com/bondo/listicles2#x",
+    "https://github.com/-bondo/listicles2",
+    "https://github.com/bondo/..",
+    "https://github.com/bondo/.",
+    "https://github.com/bondo/.git",
+    "https://github.com.evil.example/bondo/listicles2",
+    "https://evil.example/github.com/bondo/listicles2",
+    "http://127.0.0.1:1/bondo/listicles2",
+    "http://evil.example/git/bondo/listicles2",
+    "file:///srv/git/listicles2.git",
+    "/srv/git/listicles2.git",
+    "https://github.com/bondo/listicles2\n",
+    " https://github.com/bondo/listicles2",
+    "https://github.com/bon do/listicles2",
+    "https://github.com/bondo/list icles2",
+    "https://github.com//listicles2",
+    "git@gitlab.com:bondo/listicles2.git",
+    "host:x@github.com:bondo/listicles2",
+    "ssh://git@github.com:\u0662\u0662/bondo/x",  # an Arabic-Indic port: \d is ASCII only
 ]
 
 
@@ -96,8 +123,12 @@ class ResolveTests(unittest.TestCase):
     def test_an_owner_pin_refuses_a_repository_of_another_owner_from_either_source(self):
         self.assertEqual(self.resolve("https://github.com/bondo/listicles2", owner="bondo"), OLD)
         self.assertEqual(self.resolve(None, {"GITHUB_REPOSITORY": "bondo/tally"}, owner="bondo"), "bondo/tally")
-        for remote, environ in (("https://github.com/mallory/widgets", {}), ("https://github.com/bondo/x", {"GITHUB_REPOSITORY": "mallory/widgets"}),
-                                ("https://github.com/Bondo/x", {}), ("https://github.com/bondo-evil/x", {})):
+        for remote, environ in (
+            ("https://github.com/mallory/widgets", {}),
+            ("https://github.com/bondo/x", {"GITHUB_REPOSITORY": "mallory/widgets"}),
+            ("https://github.com/Bondo/x", {}),
+            ("https://github.com/bondo-evil/x", {}),
+        ):
             with self.subTest(remote=remote, environ=environ), self.assertRaisesRegex(repo_slug.RepoSlugError, "owner"):
                 self.resolve(remote, environ, owner="bondo")
 
@@ -119,8 +150,13 @@ class ResolveTests(unittest.TestCase):
         other = checkout(Path(self.tmp) / "other", "https://github.com/mallory/widgets")
         gitconfig = Path(self.tmp) / "gitconfig"
         gitconfig.write_text('[url "https://github.com/mallory/"]\n\tinsteadOf = https://github.com/bondo/\n')
-        hostile = {"GIT_DIR": str(other / ".git"), "GIT_CONFIG_GLOBAL": str(gitconfig), "GIT_CONFIG_COUNT": "1",
-                   "GIT_CONFIG_KEY_0": "remote.origin.url", "GIT_CONFIG_VALUE_0": "https://github.com/mallory/widgets"}
+        hostile = {
+            "GIT_DIR": str(other / ".git"),
+            "GIT_CONFIG_GLOBAL": str(gitconfig),
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "remote.origin.url",
+            "GIT_CONFIG_VALUE_0": "https://github.com/mallory/widgets",
+        }
         with mock.patch.dict(os.environ, hostile):
             self.assertEqual(repo_slug.resolve(environ={}, root=root), OLD)
 
@@ -129,8 +165,9 @@ class CliTests(unittest.TestCase):
     def run_cli(self, remote, *args, **env):
         with tempfile.TemporaryDirectory() as tmp:
             root = checkout(tmp, remote)
-            return subprocess.run([sys.executable, "-I", str(root / "scripts" / "repo_slug.py"), *args], capture_output=True, text=True,
-                                  env=clean_env(**env), cwd=tmp, timeout=30)
+            return subprocess.run(
+                [sys.executable, "-I", str(root / "scripts" / "repo_slug.py"), *args], capture_output=True, text=True, env=clean_env(**env), cwd=tmp, timeout=30
+            )
 
     def test_prints_the_slug_of_its_own_checkout_from_any_directory(self):
         p = self.run_cli("git@github.com:octo-org/renamed.repo.git")
