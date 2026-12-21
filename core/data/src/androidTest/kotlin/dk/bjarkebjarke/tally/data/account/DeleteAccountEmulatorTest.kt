@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.account.RecentSignIn
@@ -346,7 +347,12 @@ class DeleteAccountEmulatorTest {
         val signOut =
             SignOut(
                 connectivity = { true },
-                userData = HouseholdLocalUserData(session, SelfHealNotices(start, names, appScope)),
+                // As the app wires it: a sign-out's clear also deletes the deletion marker (M1-32.4).
+                userData =
+                    DeletionMarkerLocalUserData(
+                        HouseholdLocalUserData(session, SelfHealNotices(start, names, appScope)),
+                        marker,
+                    ),
                 authentication = FirebaseAuthentication(auth),
                 credentials = picker,
                 externalScope = scope,
