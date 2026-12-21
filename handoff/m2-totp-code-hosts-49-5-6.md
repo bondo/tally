@@ -3,14 +3,15 @@
 Delete this file in the PR's final commit.
 
 ## Goal
-Host the code screen (`SecondFactorRoute`, merged in #1163) in change password, Delete account and the start's finish of a deletion (docs/tasks.toml M2-49.5.6). Set the row to done in the finishing PR.
+M2-49.5.6 part 1 (this PR): SecondFactorHost, the start's finish of a deletion hosting it, SecondFactorScreenScreenshotTest + goldens. Part 2 is row M2-49.5.6.1 (not in this PR).
 
 ## Done
-- SecondFactorHost (slot-based, no ViewModel forwarding), wired in change password, Delete account (AccountScreens, with TwoStepModels) and the start's finish (TallyApp FinishDeletion + MainActivity); tests: SecondFactorHostTest, AccountSecondFactorHostsTest, 4 new StartResumeRoutingTest cases (green locally); SecondFactorScreenScreenshotTest written; tasks.toml set to done.
+- Part 1 code and tests pushed; part 2 cut out (orchestrator decision: split at 714 counted lines).
 
 ## Next (in order)
-1. Push everything (done before goldens), then `scripts/screenshots.sh record`, commit the goldens LAST and push; if the guard refuses (golden-update label), post WORKER-RESULT blocked naming the goldens and stop.
-2. Delete this file in the final commit; PR body with verify --fast times; WORKER-RESULT on the PR.
+1. Goldens (patch-round flow, owner decision 7897304614): the goldens commit stays local until the orchestrator sends the push step; re-record with `scripts/screenshots.sh record` if it is gone.
+2. Delete this file in the final commit.
+3. Part 2 (M2-49.5.6.1, branch from main after this merges): AccountScreens gets `TwoStepModels(enrol, code)` instead of the `totpEnrol` parameter (detekt: max 6 constructor parameters) and wraps `ChangePasswordRoute` and `AccountRoute` in `SecondFactorHost(needed, shown, done, expired, codeStep) { ... }` with the change password and Delete account view models' `secondFactorNeeded`/`secondFactorShown`/`secondFactorDone`/`secondFactorExpired`; `codeStep` is a `SecondFactorStep` lambda over `SecondFactorRoute(twoStep.code, ...)`; MainActivity passes `TwoStepModels(totpEnrolModel, secondFactorModel)`; tests: `AccountSecondFactorHostsTest` (change password and Delete account: shows, accepted, back, expired; `idleDeleteAccountViewModel(..., reauthAnswer)`), AccountScreensTest updated. A first version exists in the first container's local branch `parked-part2` only; redo from this text.
 
 ## Facts that save time
 - Container had Maven Central 429 for Gradle: the pre-commit hook (spotless/detekt) could not run, so nothing Kotlin was committed.

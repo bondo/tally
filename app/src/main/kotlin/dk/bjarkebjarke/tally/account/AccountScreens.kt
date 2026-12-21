@@ -6,18 +6,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
-import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
-import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
-import dk.bjarkebjarke.tally.secondfactor.SecondFactorStep
-import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
-
-/** The two-step verification screens' view models: turning it on, and the code screen the hosts share. */
-class TwoStepModels(
-    val enrol: TotpEnrolViewModel,
-    val code: SecondFactorViewModel,
-)
 
 /**
  * Account and Change password as the app hosts them (M1-22.3): a change, also one answered after Back, is told on
@@ -29,7 +19,7 @@ class AccountScreens(
     private val deleteAccount: DeleteAccountViewModel,
     private val export: ExportViewModel,
     private val changePassword: ChangePasswordViewModel,
-    private val twoStep: TwoStepModels,
+    private val totpEnrol: TotpEnrolViewModel,
 ) {
     @Composable
     internal fun Account(
@@ -45,59 +35,35 @@ class AccountScreens(
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
-        val deleting = deleteAccount.uiState.collectAsStateWithLifecycle().value
-        SecondFactorHost(
-            deleting.secondFactorNeeded,
-            deleteAccount::secondFactorShown,
-            deleteAccount::secondFactorDone,
-            deleteAccount::secondFactorExpired,
-            codeStep,
-        ) {
-            AccountRoute(
-                account,
-                yourName,
-                deleteAccount,
-                export,
-                onBack,
-                onChangePassword,
-                {
-                    // R1-01: the enrol model was built before a sign-in in this activity: it reads the account now.
-                    twoStep.enrol.opened()
-                    onTurnOnTwoStep()
-                },
-                onGoToHousehold,
-            )
-        }
+        AccountRoute(
+            account,
+            yourName,
+            deleteAccount,
+            export,
+            onBack,
+            onChangePassword,
+            {
+                // R1-01: the enrol model was built before a sign-in in this activity: it reads the account now.
+                totpEnrol.opened()
+                onTurnOnTwoStep()
+            },
+            onGoToHousehold,
+        )
     }
 
-    /** Change password; its code step (AUTH-09.3, M2-49.5.6) shows instead of the form while a code is needed. */
     @Composable
-    internal fun ChangePassword(onClose: () -> Unit) {
-        val form = changePassword.uiState.collectAsStateWithLifecycle().value
-        SecondFactorHost(
-            form.secondFactorNeeded,
-            changePassword::secondFactorShown,
-            changePassword::secondFactorDone,
-            changePassword::secondFactorExpired,
-            codeStep,
-        ) {
-            ChangePasswordRoute(changePassword, onClose, {
-                changed()
-                onClose()
-            })
-        }
-    }
+    internal fun ChangePassword(onClose: () -> Unit) =
+        ChangePasswordRoute(changePassword, onClose, {
+            changed()
+            onClose()
+        })
 
     /**
      * Turning two-step verification on (M2-49.5.5): [onClose] on Back, once the factor is on and when nobody is signed
      * in any more (the start then moves to sign-in and the stack with it). The message on Account is M2-49.5.3's.
      */
     @Composable
-    internal fun TotpEnrol(onClose: () -> Unit) = TotpEnrolRoute(twoStep.enrol, onClose, onClose, onClose)
-
-    private val codeStep: SecondFactorStep = { onBack, onDone, onStartAgain ->
-        SecondFactorRoute(twoStep.code, onBack, onDone, onStartAgain)
-    }
+    internal fun TotpEnrol(onClose: () -> Unit) = TotpEnrolRoute(totpEnrol, onClose, onClose, onClose)
 
     private fun changed() {
         changePassword.changedShown()
