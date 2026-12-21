@@ -453,7 +453,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-218 | Join has the race of #724&#58; listen again to household, members and invites when the join is done | done | M1-214 | implementer |  |
 | M1-258 | Decisions-only PR&#58; write the pending standing owner decisions into docs/DECISIONS.md | done | none | implementer |  |
 | M1-268 | Tooling&#58; a re-archived session's later cumulative metrics&#58;session row replaces the earlier one (… | done | M1-224, M1-226 | implementer |  |
-| M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | in progress | M1-268, M1-261 | implementer | [#1159](https://github.com/bondo/tally/issues/1159) |
+| M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | ready | M1-268, M1-261 | implementer |  |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
 | M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | done | M1-234, M1-235, M1-236 | implementer |  |
@@ -472,7 +472,7 @@ flowchart LR
     n0["M1-FU Follow-up burn-down for M1 (blocked)"]:::blocked
     n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
     n2["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
-    n3["M1-268.1 Tooling: the archive sweep flags a re-… (in progress)"]:::progress
+    n3["M1-268.1 Tooling: the archive sweep flags a re-… (ready)"]:::ready
     n3 --> n0
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -651,7 +651,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
 | M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | in progress | M2-49.5.2 | implementer | [#1161](https://github.com/bondo/tally/issues/1161) |
 | M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | blocked | M2-49.5.2, M2-49.5.5 | implementer |  |
-| M2-49.5.4 | TOTP code screen (wireframe 31) and its hosts | ready | M2-49.5.1 | implementer |  |
+| M2-49.5.4 | TOTP code screen (wireframe 31) and its hosts | in progress | M2-49.5.1 | implementer | [#1163](https://github.com/bondo/tally/issues/1163) |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
@@ -722,7 +722,7 @@ flowchart LR
     n17["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
     n18["M2-49.5.5 TOTP enrol: Account entry, navigation r… (in progress)"]:::progress
     n19["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (blocked)"]:::blocked
-    n20["M2-49.5.4 TOTP code screen (wireframe 31) and i… (ready)"]:::ready
+    n20["M2-49.5.4 TOTP code screen (wireframe 31) and i… (in progress)"]:::progress
     n21["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n22["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n23["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
