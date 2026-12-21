@@ -1431,10 +1431,24 @@ class GoldenStepTest(Base):
             self.assertNotIn(self.MARK, out, notes)
             self.assertNotIn("Never add or remove any label", out, notes)
 
-    def test_the_message_without_goldens_is_the_old_message(self):
+    def test_the_block_comes_last_and_the_rest_is_the_plain_message(self):
         _, plain, _ = self.spawn(*ARGS)
-        self.assertNotIn(self.MARK, plain)
-        self.assertEqual(plain, self.message("plain notes").replace("M1-50 \"Tooling: row 0\"", 'M1-9 "Tooling: the nine"').replace("batch M1-50", "batch M1-9"))
+        out = self.message("goldens")
+        head, mark, block = out.partition(self.MARK)
+        self.assertTrue(head.endswith(ROUTINE_LINE + "\n"), head[-200:])
+        self.assertEqual(block.count("\n"), 1)  # one line, ends the message
+        self.assertEqual(len(head.splitlines()), len(plain.splitlines()))
+
+    def test_notes_that_only_name_the_label_or_an_idiom_get_no_sentence(self):
+        for note in ("the golden-update label check", "a golden path test", "golden master file", "needs the golden guard changed"):
+            self.assertNotIn(self.MARK, self.message(note), note)
+
+    def test_the_sentence_orders_commit_last_push_after_the_label_and_a_pr_first(self):
+        tail = self.message("goldens").partition(self.MARK)[2]
+        self.assertRegex(tail, r"(?i)push everything else first")
+        self.assertRegex(tail, r"(?i)commit the goldens last")
+        self.assertRegex(tail, r"(?i)draft PR")
+        self.assertRegex(tail, r"(?i)handoff")
 
     def test_a_branch_without_a_pr_gets_it_too(self):
         tasks = self.with_notes("goldens")
