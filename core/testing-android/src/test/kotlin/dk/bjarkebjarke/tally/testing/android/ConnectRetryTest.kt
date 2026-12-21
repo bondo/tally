@@ -1,11 +1,14 @@
 package dk.bjarkebjarke.tally.testing.android
 
+import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -28,6 +31,7 @@ class ConnectRetryTest {
         var attempts = 0
         var answers = 0
         var disconnects = 0
+        val sent = ByteArrayOutputStream()
         val logged = mutableListOf<String>()
 
         private inner class Connection(
@@ -51,10 +55,19 @@ class ConnectRetryTest {
                 return answer()
             }
 
+            override fun getOutputStream(): OutputStream {
+                connect()
+                return sent
+            }
+
             override fun getInputStream() = ByteArrayInputStream("{}".toByteArray())
         }
 
-        fun call(retryClientClosed: Boolean = false): String {
+        fun call(
+            retryClientClosed: Boolean = false,
+            notFoundIsEmpty: Boolean = false,
+            body: JSONObject? = null,
+        ): String {
             val handler =
                 object : URLStreamHandler() {
                     override fun openConnection(url: URL): URLConnection = Connection(url)
@@ -63,10 +76,13 @@ class ConnectRetryTest {
                 EmulatorRest.Caller(
                     "Firestore",
                     EmulatorRest.ADMIN,
+                    notFoundIsEmpty = notFoundIsEmpty,
                     retryClientClosed = retryClientClosed,
                     log = { logged += it },
                 )
-            return EmulatorRest.send("GET", URL(null, "http://emulator.test/call", handler), null, "Reading x", caller)
+            val method = if (body == null) "GET" else "POST"
+            val url = URL(null, "http://emulator.test/call", handler)
+            return EmulatorRest.send(method, url, body, "Reading x", caller)
         }
     }
 
@@ -116,6 +132,7 @@ class ConnectRetryTest {
         assertEquals(ConnectRetry.ATTEMPTS, server.attempts)
         assertEquals(0, server.answers, "nothing was sent")
         assertTrue(error.message.orEmpty().contains("could not connect"), error.message)
+        assertTrue(error.message.orEmpty().contains("${ConnectRetry.ATTEMPTS} attempts"), error.message)
         assertTrue(error.message.orEmpty().contains("Reading x"), error.message)
         assertTrue(error.message.orEmpty().contains("Firestore"), error.message)
         assertTrue(error.cause is SocketTimeoutException)
@@ -168,6 +185,41 @@ class ConnectRetryTest {
         assertTrue(error.message.orEmpty().contains("unexpected end of stream"), error.message)
     }
 
+    // Android's JSONObject is a stub on the JVM: only its text is needed here.
+    private val body =
+        object : JSONObject() {
+            override fun toString() = BODY
+        }
+
+    @Test
+    fun aBodyIsWrittenOnceAfterTheConnectionOpened() {
+        val server = Server(connects = { if (it < ConnectRetry.ATTEMPTS) timedOut() })
+
+        server.call(body = body)
+
+        assertEquals(BODY, server.sent.toString())
+    }
+
+    @Test
+    fun aBodyIsNotSentAgainWhenTheAnswerTimesOut() {
+        val server = Server(answer = { throw SocketTimeoutException("Read timed out") })
+
+        assertThrows(AssertionError::class.java) { server.call(body = body) }
+
+        assertEquals(BODY, server.sent.toString())
+        assertEquals(1, server.attempts)
+    }
+
+    @Test
+    fun aMissingDocumentIsEmptyOnlyForACallThatSaysSoAndOtherErrorsStillFail() {
+        assertEquals("", Server(answer = { HttpURLConnection.HTTP_NOT_FOUND }).call(notFoundIsEmpty = true))
+        listOf(HttpURLConnection.HTTP_FORBIDDEN, HttpURLConnection.HTTP_INTERNAL_ERROR).forEach { code ->
+            val server = Server(answer = { code })
+
+            assertThrows(IllegalStateException::class.java) { server.call(notFoundIsEmpty = true) }
+        }
+    }
+
     @Test
     fun theRetryOfA499IsLoggedToo() {
         var calls = 0
@@ -191,5 +243,6 @@ class ConnectRetryTest {
 
     private companion object {
         const val CLIENT_CLOSED = 499
+        const val BODY = "{\"a\":1}"
     }
 }
