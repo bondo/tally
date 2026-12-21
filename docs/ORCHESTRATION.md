@@ -327,6 +327,8 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
   `status` shows every task with its derived state (`done | dropped | parked | claimed | in-review | ready | blocked`)
   and what it waits on.
 * Batch rows (`Mx-FU batch` titles) are reordered among their places by worst severity of their issues, then the oldest issue (TO3, M1-256). The line before the follow-up count is `burn-down batches: N of 2 running; ...`.
+* `scripts/orch_wake.py` reads `prs.json` only from the `Inbox since:` day on (#1018), so its ready and drift lists do not cover an owner task whose `pr` merged
+  before that day and whose status is still `todo`; the CI gate `check_owner_drift.sh` reads every merge and still reports it.
 * The last line is the open follow-up count by severity, and a ready `Mx-FU` line shows its own milestone's count.
   Copy the count to the block's `follow_ups` field. `--json` output of `ready` is unchanged;
   `tasks.py --followups … followups` lists the issues by severity.

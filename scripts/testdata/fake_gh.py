@@ -6,6 +6,7 @@ World keys: pr, commits, files, comments (the PR's), issue_comments {issue: [..]
 compare, check_runs, rules, statuses, commit_files {sha: [..]}, tasks_toml {ref: text}."""
 
 import base64
+import fcntl
 import json
 import os
 import sys
@@ -118,14 +119,18 @@ def serve(w: dict[str, Any], method: str, fields: dict[str, str], path: str, pag
 
 def main() -> None:
     method, fields, path, paginate, payload = parse(sys.argv[1:])
-    with open(WORLD, encoding="utf-8") as fh:
-        w = json.load(fh)
     if path is None:
         fail("fake gh: no API path given")
-    answer = serve(w, method, fields, path, paginate, payload)
-    w.setdefault("log", []).append([method, path, fields])
-    with open(WORLD, "w", encoding="utf-8") as fh:
-        json.dump(w, fh)
+    with open(WORLD + ".lock", "w", encoding="utf-8") as lock:  # R1-01 of #1193: calls may overlap (approve_facts reads the commits side by side)
+        fcntl.flock(lock, fcntl.LOCK_EX)  # one read-modify-write at a time, released when the lock file closes
+        with open(WORLD, encoding="utf-8") as fh:
+            w = json.load(fh)
+        answer = serve(w, method, fields, path, paginate, payload)
+        w.setdefault("log", []).append([method, path, fields])
+        tmp = f"{WORLD}.{os.getpid()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(w, fh)
+        os.replace(tmp, WORLD)
     if answer is None:
         fail(f"gh: Not Found (HTTP 404) [{method} {path}]")
     print(json.dumps(answer))
