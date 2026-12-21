@@ -7,7 +7,6 @@ import dk.bjarkebjarke.tally.testing.FakeMinVersionRemote
 import dk.bjarkebjarke.tally.testing.FakeMinVersionStore
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,22 +16,23 @@ import org.robolectric.RobolectricTestRunner
 
 // trace: M2-79.2
 // trace: M1-27 START-01.1 START-01.2
+// trace: M2-45 START-01.5
 
 /** R1-04: the real update gate compares the minimum with this build's version code (app/build.gradle.kts). */
 @RunWith(RobolectricTestRunner::class)
 class GateModuleTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    /** The gate's answer once the fetched minimum is in: the fakes answer at once. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun required(min: Long?) =
         runBlocking {
-            GateModule
-                .updateGate(
-                    context,
-                    FakeMinVersionRemote(min),
-                    FakeMinVersionStore(),
-                    UpdateRechecks(),
-                ).updateRequired()
-                .first()
+            val gate =
+                GateModule.updateGate(context, FakeMinVersionRemote(min), FakeMinVersionStore(), UpdateRechecks())
+            val seen = mutableListOf<Boolean>()
+            val reading = launch(UnconfinedTestDispatcher()) { gate.updateRequired().collect { seen += it } }
+            reading.cancel()
+            seen.last()
         }
 
     @Test
