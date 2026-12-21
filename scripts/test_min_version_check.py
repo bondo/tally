@@ -63,7 +63,7 @@ class Run(unittest.TestCase):
         floor = floor if floor is not None else self.floor({"shapeSet": "compat-1", "versionCode": 42})
         out, err = io.StringIO(), io.StringIO()
         with unittest.mock.patch("sys.stdout", out), unittest.mock.patch("sys.stderr", err):
-            code = m.main(["--project", project, "--floor", floor], opener)
+            code = m.main([f"--project={project}", f"--floor={floor}"], opener)
         return code, out.getvalue(), err.getvalue()
 
     def refused(self, opener, floor=None, project=PROJECT):
@@ -159,7 +159,9 @@ class Refuses(Run):
                 self.assertIn(str(code), self.refused(Opener(error=http_error(code))))
 
     def test_a_timeout_or_a_network_error(self):
-        for error in (TimeoutError(SECRET), OSError(SECRET), urllib.error.URLError(TimeoutError(SECRET)), urllib.error.URLError(SECRET), ConnectionResetError(SECRET)):
+        errors = (TimeoutError(SECRET), OSError(SECRET), urllib.error.URLError(TimeoutError(SECRET)), urllib.error.URLError(SECRET),
+                  ConnectionResetError(SECRET))
+        for error in errors:
             with self.subTest(type(error).__name__):
                 self.refused(Opener(error=error))
 
