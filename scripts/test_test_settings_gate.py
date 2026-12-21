@@ -9,6 +9,7 @@ failing on that warning, and a probe test shows that the build really fails.
 Each bad setting is injected with a Gradle init script (-I) after the module is configured, so no source file changes.
 """
 
+import glob
 import os
 import subprocess
 import tempfile
@@ -35,8 +36,22 @@ gradle.lifecycle.afterProject { p ->
 }
 """
 
+BAD = {
+    "fail-on-no-tests-off": (":core:domain:test", "failOnNoDiscoveredTests.set(false)"),
+    "junit4-runner-android-app": (":app:testDebugUnitTest", "useJUnit()"),
+    "junit4-runner-android-library": (":core:data:testDebugUnitTest", "useJUnit()"),
+    "testng-runner": (":core:testing:test", "useTestNG()"),
+    "fail-on-no-tests-off-android-app": (":app:testDebugUnitTest", "failOnNoDiscoveredTests.value(false)"),
+    "junit4-runner-jvm-library": (":core:domain:test", "useJUnit()"),
+}
+
 # M2-119: the lowest severity of a JUnit discovery issue that fails the run.
 CRITICAL = "junit.platform.discovery.issue.severity.critical"
+DISCOVERY_MESSAGE = "must fail on JUnit discovery warnings"
+LENIENT = {
+    "discovery-issues-only-errors-fail": (":core:data:testDebugUnitTest", f"systemProperty('{CRITICAL}', 'ERROR')"),
+    "discovery-issues-setting-removed": (":core:testing:test", f"systemProperties.remove('{CRITICAL}')"),
+}
 
 # A probe test class compiled into :core:domain's tests from a temporary directory. %s is the rest of the second function; the
 # first one always runs, as the class in T-02 did: the skipped function alone would not be noticed.
@@ -60,24 +75,15 @@ gradle.lifecycle.afterProject { p ->
 }
 """
 
-BAD = {
-    "discovery-issues-only-errors-fail": (":core:data:testDebugUnitTest", f"systemProperty('{CRITICAL}', 'ERROR')"),
-    "discovery-issues-setting-removed": (":core:testing:test", f"systemProperties.remove('{CRITICAL}')"),
-    "fail-on-no-tests-off": (":core:domain:test", "failOnNoDiscoveredTests.set(false)"),
-    "junit4-runner-android-app": (":app:testDebugUnitTest", "useJUnit()"),
-    "junit4-runner-android-library": (":core:data:testDebugUnitTest", "useJUnit()"),
-    "testng-runner": (":core:testing:test", "useTestNG()"),
-    "fail-on-no-tests-off-android-app": (":app:testDebugUnitTest", "failOnNoDiscoveredTests.value(false)"),
-    "junit4-runner-jvm-library": (":core:domain:test", "useJUnit()"),
-}
 
-
-def gradle(*args: str, init: str | None = None) -> tuple[int, str]:
+def gradle(*args: str, init: tuple[str, str] | None = None, script: str | None = None) -> tuple[int, str]:
     cmd = [os.path.join(ROOT, "gradlew"), "-q", "--console=plain", *DAEMON, *args]
     tmp = None
     if init is not None:
+        script = INIT % init
+    if script is not None:
         with tempfile.NamedTemporaryFile("w", suffix=".init.gradle", delete=False) as tmp:
-            tmp.write(init)
+            tmp.write(script)
         cmd += ["-I", tmp.name]
     try:
         # Retry only Maven/Gradle 429 (rate limit) so a throttled download is not read as a test failure.
@@ -92,6 +98,15 @@ def gradle(*args: str, init: str | None = None) -> tuple[int, str]:
     finally:
         if tmp is not None:
             os.unlink(tmp.name)
+
+
+def domain_reports() -> str:
+    """The :core:domain result files: JUnit writes why discovery failed there, not to Gradle's quiet output."""
+    text = ""
+    for path in glob.glob(os.path.join(ROOT, "core", "domain", "build", "test-results", "test", "*.xml")):
+        with open(path) as f:
+            text += f.read()
+    return text
 
 
 def module_of(task: str) -> str:
@@ -112,31 +127,32 @@ class TestSettingsGateTest(unittest.TestCase):
 
     def test_broken_injection_is_not_mistaken_for_gate_rejection(self) -> None:
         # An injection that fails on its own (rc != 0, task path in the error) must not satisfy the negative tests.
-        rc, out = gradle(":core:domain:checkTestSettings", init=INIT % (":core:domain:test", "failOnNoDiscoveredTests.nope()"))
+        rc, out = gradle(":core:domain:checkTestSettings", init=(":core:domain:test", "failOnNoDiscoveredTests.nope()"))
         self.assertNotEqual(rc, 0, out)
         self.assertNotIn(GATE_MESSAGE, out)
+        self.assertNotIn(DISCOVERY_MESSAGE, out)
 
     def run_probe(self, rest: str) -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as src:
             with open(os.path.join(src, "DiscoveryProbeTest.kt"), "w") as f:
                 f.write(PROBE % rest)
-            return gradle(":core:domain:test", "--tests", "probe.DiscoveryProbeTest", init=PROBE_INIT % src)
+            return gradle(":core:domain:test", "--tests", "probe.DiscoveryProbeTest", script=PROBE_INIT % src)
 
     def test_a_test_function_that_returns_a_value_fails_the_build(self) -> None:
         rc, out = self.run_probe(": Int = 1")
         self.assertNotEqual(rc, 0, f"the build passed with a test that JUnit skips:\n{out}")
-        self.assertIn("must not return a value", out)
+        self.assertIn("must not return a value", domain_reports(), out)
 
     def test_the_same_probe_without_a_return_value_passes(self) -> None:
         rc, out = self.run_probe(" {}")
         self.assertEqual(rc, 0, out)
 
 
-def _make(name: str, task: str, statement: str) -> Callable[[unittest.TestCase], None]:
+def _make(name: str, task: str, statement: str, message: str = GATE_MESSAGE) -> Callable[[unittest.TestCase], None]:
     def test(self: unittest.TestCase) -> None:
-        rc, out = gradle(module_of(task) + ":checkTestSettings", init=INIT % (task, statement))
+        rc, out = gradle(module_of(task) + ":checkTestSettings", init=(task, statement))
         self.assertNotEqual(rc, 0, f"gate accepted {name}:\n{out}")
-        self.assertIn(GATE_MESSAGE, out, f"{name} failed for another reason, the gate did not reject it:\n{out}")
+        self.assertIn(message, out, f"{name} failed for another reason, the gate did not reject it:\n{out}")
         self.assertIn(task, out)
 
     return test
@@ -144,6 +160,8 @@ def _make(name: str, task: str, statement: str) -> Callable[[unittest.TestCase],
 
 for _name, (_task, _stmt) in BAD.items():
     setattr(TestSettingsGateTest, "test_fails_on_" + _name.replace("-", "_"), _make(_name, _task, _stmt))
+for _name, (_task, _stmt) in LENIENT.items():
+    setattr(TestSettingsGateTest, "test_fails_on_" + _name.replace("-", "_"), _make(_name, _task, _stmt, DISCOVERY_MESSAGE))
 
 if __name__ == "__main__":
     unittest.main()

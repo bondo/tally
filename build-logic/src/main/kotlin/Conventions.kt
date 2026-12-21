@@ -26,12 +26,12 @@ private const val JDK_RELEASE = 17
 private const val TEST_SUPPORT = ":core:testing"
 private const val SPI = "-Djava.nio.channels.spi"
 private const val BLOCKING = "dk.bjarkebjarke.tally.testing.Blocking"
+private const val TEST_SETTINGS = "must run on the JUnit Platform with failOnNoDiscoveredTests on (M1-68)"
 
 // M2-119: JUnit only warns about a test it skips (a @Test function that returns a value) unless warnings are critical.
 private const val CRITICAL_SEVERITY = "junit.platform.discovery.issue.severity.critical"
 private const val SEVERITY = "WARNING"
-private const val TEST_SETTINGS =
-    "must run on the JUnit Platform with failOnNoDiscoveredTests on (M1-68) and fail on JUnit discovery warnings (M2-119)"
+private const val DISCOVERY_SETTINGS = "must fail on JUnit discovery warnings (M2-119)"
 
 /**
  * The test-support modules: they run only on the host JDK (21), never on Android, and use its newer API on purpose
@@ -90,21 +90,27 @@ private fun Project.registerTestSettingsCheck() {
         provider {
             tasks
                 .withType<Test>()
-                .filter {
-                    it.options !is JUnitPlatformOptions ||
-                        !it.failOnNoDiscoveredTests.getOrElse(false) ||
-                        it.systemProperties[CRITICAL_SEVERITY] != SEVERITY
-                }.map { it.path }
+                .filter { it.options !is JUnitPlatformOptions || !it.failOnNoDiscoveredTests.getOrElse(false) }
+                .map { it.path }
+        }
+    val lenient =
+        provider {
+            tasks
+                .withType<Test>()
+                .filter { it.systemProperties[CRITICAL_SEVERITY] != SEVERITY }
+                .map { it.path }
         }
     val check =
         tasks.register("checkTestSettings") {
             group = "verification"
-            description = "Fails if a Test task here could pass while running no tests, or while JUnit skips one."
+            description = "Fails if a Test task here is not on the JUnit Platform with failOnNoDiscoveredTests on."
             inputs.property("testTasks", testTasks)
             inputs.property("offenders", offenders)
+            inputs.property("lenient", lenient)
             doLast {
                 check(testTasks.get().isNotEmpty()) { "checkTestSettings found no Test tasks; the check is broken" }
                 check(offenders.get().isEmpty()) { "Test tasks $TEST_SETTINGS: ${offenders.get().joinToString()}" }
+                check(lenient.get().isEmpty()) { "Test tasks $DISCOVERY_SETTINGS: ${lenient.get().joinToString()}" }
             }
         }
     tasks.withType<Test>().configureEach { dependsOn(check) }
