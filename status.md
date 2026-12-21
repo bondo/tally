@@ -998,6 +998,8 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
+- **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
+- **owner to-do** [#1184](https://github.com/bondo/tally/issues/1184): &#91;owner&#93; M2-O3&#58; Decide the #713 startup fixes from the CI before figures
 - **PR to merge** [#1171](https://github.com/bondo/tally/issues/1171): M1-FU&#58; spawn_msg.py second-reviewer brief (#1005), close #1006 #1007
 - **PR to merge** [#1173](https://github.com/bondo/tally/issues/1173): M6-05.1.1.1.1.1.1.1.1&#58; ruff format, chunk 7
 - **PR to merge** [#1175](https://github.com/bondo/tally/issues/1175): M6-05.1.2.2.1.1.1.1.1.1&#58; mypy --strict, step 2h (six modules)

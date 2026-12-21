@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2444" viewBox="0 0 880 2444" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 342/345; M2 Inventory lists 182/205; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 26/32; MO Owner backlog 17/30), 10 PRs waiting, 12 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2444" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2488" viewBox="0 0 880 2488" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 342/345; M2 Inventory lists 182/205; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 26/32; MO Owner backlog 17/30), 10 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2488" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-21 08:02 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-21 08:22 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 141. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -233,7 +233,7 @@
 <text x="856" y="2020" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2042" class="fg h">#935</text>
 <text x="80" y="2042" class="fg">Bump the npm-minor-patch group across 1 directory with …</text>
-<text x="856" y="2042" class="bad" text-anchor="end">CI failing</text>
+<text x="856" y="2042" class="warn" text-anchor="end">CI pending</text>
 <text x="24" y="2064" class="fg h">#936</text>
 <text x="80" y="2064" class="fg">Bump the gradle-minor-patch group across 1 directory wit…</text>
 <text x="856" y="2064" class="bad" text-anchor="end">CI failing</text>
@@ -242,7 +242,7 @@
 <text x="856" y="2086" class="ok" text-anchor="end">CI passing</text>
 <text x="24" y="2108" class="muted">+2 more</text>
 <text x="24" y="2142" class="fg h">BLOCKERS</text>
-<text x="856" y="2142" class="muted s" text-anchor="end">12 open</text>
+<text x="856" y="2142" class="muted s" text-anchor="end">14 open</text>
 <line x1="24" y1="2150" x2="856" y2="2150" class="rule"/>
 <text x="24" y="2174" class="bad">owner to-do</text>
 <text x="120" y="2174" class="fg h">#688</text>
@@ -280,13 +280,21 @@
 <text x="120" y="2350" class="fg h">#1140</text>
 <text x="190" y="2350" class="fg">[owner] MO-O21: Record the version code of the first Play…</text>
 <text x="856" y="2350" class="muted" text-anchor="end">1d</text>
-<text x="24" y="2372" class="info">PR to merge</text>
-<text x="120" y="2372" class="fg h">#1171</text>
-<text x="190" y="2372" class="fg">M1-FU: spawn_msg.py second-reviewer brief (#1005), clos…</text>
-<text x="24" y="2394" class="info">PR to merge</text>
-<text x="120" y="2394" class="fg h">#1173</text>
-<text x="190" y="2394" class="fg">M6-05.1.1.1.1.1.1.1.1: ruff format, chunk 7</text>
+<text x="24" y="2372" class="bad">owner to-do</text>
+<text x="120" y="2372" class="fg h">#1183</text>
+<text x="190" y="2372" class="fg">[owner] M2-O2: Write the R10 device notes for M2</text>
+<text x="856" y="2372" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2394" class="bad">owner to-do</text>
+<text x="120" y="2394" class="fg h">#1184</text>
+<text x="190" y="2394" class="fg">[owner] M2-O3: Decide the #713 startup fixes from the CI…</text>
+<text x="856" y="2394" class="muted" text-anchor="end">0d</text>
 <text x="24" y="2416" class="info">PR to merge</text>
-<text x="120" y="2416" class="fg h">#1175</text>
-<text x="190" y="2416" class="fg">M6-05.1.2.2.1.1.1.1.1.1: mypy --strict, step 2h (six mod…</text>
+<text x="120" y="2416" class="fg h">#1171</text>
+<text x="190" y="2416" class="fg">M1-FU: spawn_msg.py second-reviewer brief (#1005), clos…</text>
+<text x="24" y="2438" class="info">PR to merge</text>
+<text x="120" y="2438" class="fg h">#1173</text>
+<text x="190" y="2438" class="fg">M6-05.1.1.1.1.1.1.1.1: ruff format, chunk 7</text>
+<text x="24" y="2460" class="info">PR to merge</text>
+<text x="120" y="2460" class="fg h">#1175</text>
+<text x="190" y="2460" class="fg">M6-05.1.2.2.1.1.1.1.1.1: mypy --strict, step 2h (six mod…</text>
 </svg>
