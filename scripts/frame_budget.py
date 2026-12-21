@@ -34,7 +34,7 @@ LAST_ITEM = f"Item {ITEMS - 1:04d}"  # no years, so L12's order is the name orde
 ITEMS_TAG = "open_list_items"  # OPEN_LIST_ITEMS_TAG in OpenListScreen.kt
 COMMIT_BATCH = 400
 RUNS = 4
-SWIPES = 150  # at most; the scroll stops at the check that shows the last item
+SWIPES = 300  # at most; the scroll stops at the check that shows the last item
 CHECK_EVERY = 10
 SWIPE_MS = 150
 RING = 120  # frames the framestats ring buffer keeps
@@ -167,6 +167,12 @@ def find_text(xml, text):
     return None
 
 
+def last_item_seen(xml):
+    """The highest seeded item name on the screen, or None (it says how far a scroll that fell short got)."""
+    names = re.findall(r'text="(Item \d{4})"', xml)
+    return max(names) if names else None
+
+
 def _wait_text(adb, text, sleep, clock):
     deadline = clock() + sm.SCREEN_WAIT_S
     while True:
@@ -221,16 +227,20 @@ def scroll_once(adb, package, swipes, sleep, clock):
     read = f"dumpsys gfxinfo {package} framestats"
     adb.shell("dumpsys", "gfxinfo", package, "reset")
     log = FrameLog()
+    seen = None
     for step in range(1, swipes + 1):
         log.add(adb.shell(f"{swipe}; {read}")[1])
         if step % CHECK_EVERY == 0 or step == swipes:
             sleep(2)  # the fling settles; its last frames are read before the screen dump costs any
             log.add(adb.shell(read)[1])
             xml = sm.dump_screen(adb)
+            seen = (xml and last_item_seen(xml)) or seen
             if xml and LAST_ITEM in xml:
                 break
     else:
-        raise MeasureError(f"the scroll did not reach the last item ({LAST_ITEM}) in {swipes} swipes")
+        raise MeasureError(
+            f"the scroll did not reach the last item ({LAST_ITEM}) in {swipes} swipes: the last item seen was {seen or 'none'} (screen {width}x{height})"
+        )
     frames = log.frames()
     if not frames:
         raise MeasureError("the framestats of the whole scroll held no frames")
