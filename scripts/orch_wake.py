@@ -489,7 +489,7 @@ def results_line(pr, comments):
 def results_parts(pr, comments):
     """(line, facts) of one open PR: the M1-234 line of its owner comments since the cursor (oldest first), None when none says anything,
     and the comment-side facts pr_next.py reads (M1-263.1: round, verdicts, above_nit without deferred findings, progress, unparsed, reviewed,
-    goldens, needs_owner, escalation, accepted, disputed, batch_round, trial, opus_checked). The three that have no
+    goldens, needs_owner, escalation, accepted, disputed, batch_round, trial, opus_checked, check_round). The three that have no
     findings JSON: `escalation` is the comment of a WORKER-RESULT `role: escalation-reviewer` (its `ruling: fix|split|owner` line, `?` when
     none; round = the highest findings round before it), `disputed` the open findings above nit named by an author line
     `disputed R2-01: <reason>` (every id on a line with a dispute word before its colon and a reason after it, as in `- R1-01 and R1-02
@@ -548,6 +548,7 @@ def results_parts(pr, comments):
         "disputed": 0,
         "trial": False,
         "opus_checked": False,
+        "check_round": False,
     }
     if not (results or rounds or progress or unparsed):
         return None, facts
@@ -581,11 +582,13 @@ def results_parts(pr, comments):
         facts.update(
             round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None, disputed=len(disputes & set(blocking))
         )
+        trial = {r.cid: findings.TRIAL_LINE_RE.findall(bodies.get(r.cid, "")) for r in rounds}  # M1-274, the Sonnet review trial
+        checks = {r.round for r in rounds if "opus-check" in trial[r.cid]}  # they take no round of a batch (7.2.4)
         marks = [n for r in cur for n in findings.batch_marks(bodies.get(r.cid, ""), top)]
         facts["batch_round"] = brd = max(marks, default=None)
         # a ruling older than the inbox window is not seen: never a second escalation (R1-01). In a later batch it is the earlier batch's
         # (top - brd rounds before this one, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
-        if esc is None and brd and top - brd >= pr_next.MAX_ROUNDS:
+        if esc is None and brd and top - brd - len(checks) >= pr_next.MAX_ROUNDS:
             facts["escalation"] = {"ruling": "?", "round": top - brd}
         elif esc is None and (brd or top) > pr_next.MAX_ROUNDS:
             facts["escalation"] = {"ruling": "?", "round": None}
@@ -599,9 +602,9 @@ def results_parts(pr, comments):
             facts["goldens"] = verdict
             parts.append(f"goldens={verdict}({','.join(sorted({f for m in marks for f in m[1]}))})")
         head = str((pr.get("head") or {}).get("sha", ""))
-        trial = [(findings.TRIAL_LINE_RE.findall(bodies.get(r.cid, "")), r.head) for r in rounds]  # M1-274: any round, the check of this head only
-        facts["trial"] = any(marks for marks, _ in trial)
-        facts["opus_checked"] = any("opus-check" in marks and reviewed and head.startswith(reviewed) for marks, reviewed in trial)
+        facts["trial"] = any(trial.values())
+        facts["opus_checked"] = any(r.round in checks and r.head and head.startswith(r.head) for r in rounds)  # a check of this head only
+        facts["check_round"] = top in checks
         moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
         if moved:
             parts.append(f"HEAD MOVED after reviewed {','.join(sorted(set(moved)))}")

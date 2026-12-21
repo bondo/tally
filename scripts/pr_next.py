@@ -23,8 +23,9 @@ Exit status: 0, 2 for unreadable facts or bad usage.
 FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|null), round (null when no round comment is in the
 window), verdicts (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
-needs_owner (list), trial (a round comment carries a `trial:` line, ORCHESTRATION
-7.2.4), opus_checked (one of the current head carries `trial: opus-check`), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
+needs_owner (list), trial (a round comment
+carries a `trial:` line, ORCHESTRATION 7.2.4), opus_checked (a comment of the current head carries `trial: opus-check`), check_round (the latest
+round is that check), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
 cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
@@ -43,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
+OPUS_CHECK = True  # the Sonnet review trial's Opus check (ORCHESTRATION 7.2.4): False ends it, after the tenth trial PR
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
 KEYS = (
@@ -69,6 +71,7 @@ KEYS = (
     "disputed",
     "trial",
     "opus_checked",
+    "check_round",
 )
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
@@ -108,7 +111,7 @@ def _delta_step(f):
 
 def _needs_opus_check(f):
     """The Sonnet review trial (M1-274, ORCHESTRATION 7.2.4): a trial PR outside the three areas whose head has no Opus check yet."""
-    return f["trial"] and not f["opus_checked"] and not SENSITIVE & set(f["labels"])
+    return OPUS_CHECK and f["trial"] and not f["opus_checked"] and not SENSITIVE & set(f["labels"])
 
 
 def _approved(f):
@@ -136,12 +139,13 @@ def _owner_step(f):
 def _open_step(f):
     """Findings above nit are open on the reviewed head: the fix round, the one escalation per PR, or the owner (REVIEW.md Loop and cap item 4)."""
     esc, rnd = f["escalation"], f["batch_round"] or f["round"]
+    capped = rnd >= MAX_ROUNDS and not f["check_round"]  # what the trial's Opus check finds gets a normal fix round first (7.2.4)
     owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
     if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < f["round"] - rnd + 1:  # a ruling of an earlier batch: fresh 4 (6.2)
-        if rnd >= MAX_ROUNDS:
+        if capped:
             return owner
     elif esc is None:
-        if rnd >= MAX_ROUNDS:  # the cap is per batch (6.2)
+        if capped:  # the cap is per batch (6.2)
             return f"escalation reviewer: round {rnd} of the batch still has findings above nit (7.2.2)"
     elif esc.get("ruling") == "split":
         return "split: the escalation reviewer ruled split, the work moves to a new PR from main with merge commits (7.2.2)"
