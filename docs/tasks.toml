@@ -5887,6 +5887,28 @@ risk_class = "C"
 depends_on = []
 notes = "Bug issue #1167, owner decision 7902166337 item 2. For a row with role orchestrator, plan reads the session's own handover comment on the state issue (its first line names the session), parses the handover-metrics line and adds --context-pct-first-checkin, --context-pct-handover and --checkin-turns (unknown leaves a flag out, ORCHESTRATION 5.2 step 7); no comment or no valid line refuses naming the session. Tooling env. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI)"
 
+[[task]]
+id = "M2-120"
+title = "Emulator tests retry a connection that could not be opened, in one shared place (review T-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), first step. core/testing-android ConnectRetry tries only a timed-out connect again, up to 3 attempts, as nothing was sent; a refused connection, a wrong or missing answer and a broken connection fail at once. Every retry is printed with the prefix EmulatorRetry: (logcat on the phone). The five copies of the REST code in :app's tests and :processdeath use the shared helpers. Test first in ConnectRetryTest, with negative cases."
+
+[[task]]
+id = "M2-120.1"
+title = "Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failure rate (review T-03 step 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-120"]
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. Also count the retries of M2-120: they are only in logcat, which the uploaded connected-test-reports artifact does not hold, so the ui job must keep or print the EmulatorRetry: lines. Tooling env, process files (.github/workflows/ci.yml)"
+
 # slot 1
 
 [[task]]
