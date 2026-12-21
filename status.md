@@ -532,7 +532,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-21.1.1 | Domain&#58; count the list delete's pass and its start-time resume in ReadEstimate (part 4 of M2-2… | done | M2-21, M2-21.1 | implementer |  |
 | M2-21.2 | App&#58; run the list delete's resume at each signed-in start (part 3 of M2-21) | done | M2-21.1 | implementer |  |
 | M2-22 | Data&#58; list parts of Leave and the self-heal (unshare own lists before the batch or the clear) | done | M2-21, M2-14 | implementer |  |
-| M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | ready | M2-22, M2-44 | implementer |  |
+| M2-23 | Data&#58; list part of Remove member, at removal and at the owner's start (#574) | in progress | M2-22, M2-44 | implementer | [#1176](https://github.com/bondo/tally/issues/1176) |
 | M2-24 | Account deletion&#58; the AUTH-04 list steps in DeleteAccount's order, bound in the app graph, with th… | done | M2-40, M2-22 | implementer |  |
 | M2-40 | Data&#58; the AUTH-04 list calls over Firebase with emulator tests, not yet called by the account del… | done | M2-12, M2-21, M1-32 | implementer |  |
 | M2-25 | Data&#58; anonymise former members on an open list (M2.md L6, Q1 A), part 1&#58; the planner and Fire… | done | M2-19, M2-13 | implementer |  |
@@ -583,7 +583,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-59 | Device coverage 5&#58; a JVM check that every screen of the app is opened by at least one emulator te… | done | M2-36, M2-51, M2-52, M2-55, M2-56, M2-57, M2-58, M2-64, M2-65 | implementer |  |
 | M2-59.1 | Device coverage 6&#58; the name step and the private dialog roots of the screen coverage list | in progress | M2-59 | implementer | [#1172](https://github.com/bondo/tally/issues/1172) |
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | done | none | implementer |  |
-| M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | ready | M2-44 | implementer |  |
+| M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | in progress | M2-44 | implementer | [#1179](https://github.com/bondo/tally/issues/1179) |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | done | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
 | M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | ready | M2-44, M2-31 | implementer |  |
 | M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | done | M2-50, M2-50.4, M2-50.2 | implementer |  |
@@ -706,9 +706,9 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
     n1["M2-O3 Decide the #35;713 startup fixes from the… (owner to-do)"]:::owner
-    n2["M2-23 Data: list part of Remove member, at… (ready)"]:::ready
+    n2["M2-23 Data: list part of Remove member, at… (in progress)"]:::progress
     n3["M2-59.1 Device coverage 6: the name step and t… (in progress)"]:::progress
-    n4["M2-61 Old data 2: install over the previous v… (ready)"]:::ready
+    n4["M2-61 Old data 2: install over the previous v… (in progress)"]:::progress
     n5["M2-63 2,000 items 2: frame-time budget for… (ready)"]:::ready
     n6["M2-45 Update gate emits the stored minimu… (blocked)"]:::blocked
     n7["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
@@ -998,3 +998,6 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#845](https://github.com/bondo/tally/issues/845): &#91;owner&#93; MO-O18&#58; trim the Android API key's API restrictions
 - **owner to-do** [#846](https://github.com/bondo/tally/issues/846): &#91;owner&#93; MO-O20&#58; restrict the Browser API key by referrer and to Identity Toolkit
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
+- **PR to merge** [#1171](https://github.com/bondo/tally/issues/1171): M1-FU&#58; spawn_msg.py second-reviewer brief (#1005), close #1006 #1007
+- **PR to merge** [#1173](https://github.com/bondo/tally/issues/1173): M6-05.1.1.1.1.1.1.1.1&#58; ruff format, chunk 7
+- **PR to merge** [#1175](https://github.com/bondo/tally/issues/1175): M6-05.1.2.2.1.1.1.1.1.1&#58; mypy --strict, step 2h (six modules)
