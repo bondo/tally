@@ -489,7 +489,7 @@ def results_line(pr, comments):
 def results_parts(pr, comments):
     """(line, facts) of one open PR: the M1-234 line of its owner comments since the cursor (oldest first), None when none says anything,
     and the comment-side facts pr_next.py reads (M1-263.1: round, verdicts, above_nit without deferred findings, progress, unparsed, reviewed,
-    goldens, needs_owner, escalation, accepted, disputed, batch_round). The three that have no
+    goldens, needs_owner, escalation, accepted, disputed, batch_round, trial, opus_checked). The three that have no
     findings JSON: `escalation` is the comment of a WORKER-RESULT `role: escalation-reviewer` (its `ruling: fix|split|owner` line, `?` when
     none; round = the highest findings round before it), `disputed` the open findings above nit named by an author line
     `disputed R2-01: <reason>` (every id on a line with a dispute word before its colon and a reason after it, as in `- R1-01 and R1-02
@@ -546,6 +546,8 @@ def results_parts(pr, comments):
         "escalation": None,
         "accepted": accepted,
         "disputed": 0,
+        "trial": False,
+        "opus_checked": False,
     }
     if not (results or rounds or progress or unparsed):
         return None, facts
@@ -597,6 +599,9 @@ def results_parts(pr, comments):
             facts["goldens"] = verdict
             parts.append(f"goldens={verdict}({','.join(sorted({f for m in marks for f in m[1]}))})")
         head = str((pr.get("head") or {}).get("sha", ""))
+        trial = [(findings.TRIAL_LINE_RE.findall(bodies.get(r.cid, "")), r.head) for r in rounds]  # M1-274: any round, the check of this head only
+        facts["trial"] = any(marks for marks, _ in trial)
+        facts["opus_checked"] = any("opus-check" in marks and reviewed and head.startswith(reviewed) for marks, reviewed in trial)
         moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
         if moved:
             parts.append(f"HEAD MOVED after reviewed {','.join(sorted(set(moved)))}")

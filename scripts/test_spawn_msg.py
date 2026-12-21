@@ -1655,8 +1655,9 @@ class SonnetTrialTest(Base):
         self.assertIn("labels", err)
 
     def test_roles_yaml_has_the_two_reviewer_profiles(self):
-        text = (HERE.parent / "agents" / "roles.yaml").read_text(encoding="utf-8")
-        roles = spawn_msg.read_roles(HERE.parent / "agents" / "roles.yaml")
+        path = Path(__file__).resolve().parent.parent / "agents" / "roles.yaml"
+        text = path.read_text(encoding="utf-8")
+        roles = spawn_msg.read_roles(path)
         self.assertEqual(roles.get("reviewer-sonnet"), {"model": "sonnet", "effort": "high"})
         self.assertEqual(roles.get("reviewer"), {"model": "opus", "effort": "high"})
         blocks = {name: text.split(f"\n  {name}:\n")[1].split("\n  #")[0] for name in ("reviewer", "reviewer-sonnet")}

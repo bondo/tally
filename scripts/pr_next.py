@@ -23,7 +23,8 @@ Exit status: 0, 2 for unreadable facts or bad usage.
 FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|null), round (null when no round comment is in the
 window), verdicts (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
-needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
+needs_owner (list), trial (a round comment carries a `trial:` line, ORCHESTRATION
+7.2.4), opus_checked (one of the current head carries `trial: opus-check`), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
 cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
@@ -66,6 +67,8 @@ KEYS = (
     "escalation",
     "accepted",
     "disputed",
+    "trial",
+    "opus_checked",
 )
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
@@ -101,6 +104,11 @@ def _delta_step(f):
     if d["lines"] <= limit:
         return f"recheck-reviewer (delta of {d['lines']} lines, limit {limit}): reviewed {f['reviewed'][:7]}..{f['head'][:7]}"
     return _full(f"reviewed..head is {d['lines']} lines, above the {limit} a recheck-reviewer takes")
+
+
+def _needs_opus_check(f):
+    """The Sonnet review trial (M1-274, ORCHESTRATION 7.2.4): a trial PR outside the three areas whose head has no Opus check yet."""
+    return f["trial"] and not f["opus_checked"] and not SENSITIVE & set(f["labels"])
 
 
 def _approved(f):
@@ -170,10 +178,15 @@ def next_step(f):
     if "changes_requested" in kinds and not accepted:  # nothing open: every finding above nit was deferred, the decider accepts (7.2.1)
         return (
             f"accept: every finding above nit of round {f['round']} is deferred; post `accepted: all findings above nit deferred (#a, #b)` "
-            "for the reviewed head, then mark ready"
+            f"for the reviewed head, then {'the Opus check (7.2.4)' if _needs_opus_check(f) else 'mark ready'}"
         )
     if f["labels"] and SENSITIVE & set(f["labels"]) and not any(v.startswith("S:") for v in f["verdicts"]):
         return "second-reviewer: a security-rules, sync-merge or release PR needs the second pass before ready (7.2.2)"
+    if _needs_opus_check(f) and f["ci"] != "red":  # a red check moves the head first
+        return (
+            f"reviewer (opus check): the Sonnet round is clean and this head has no Opus check; python3 -I scripts/spawn_msg.py opus-check "
+            f"--pr {f['number']} (first 10 trial PRs only, 7.2.4)"
+        )
     if f["goldens"] == "intended" and "golden-update" not in f["labels"]:
         return f'label golden-update on #{f["number"]} with the note "#{f["number"]}@{f["head"][:7]}, round {f["round"]}, goldens intended"'
     record = _approved(f)
