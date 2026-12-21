@@ -11,10 +11,10 @@ from test_pretooluse_guard import TOOLING, repo, run
 
 
 class Hardening5(Base):
-    def edit_denied(self, path, env=None):
+    def edit_denied(self, path: str, env: dict[str, str] | None = None) -> int:
         return run("Edit", {"file_path": path}, self.d, env)
 
-    def test_home_claude_dir_is_never_writable(self):
+    def test_home_claude_dir_is_never_writable(self) -> None:
         home = tempfile.mkdtemp()
         env = {"HOME": home}
         cmds = [
@@ -42,7 +42,7 @@ class Hardening5(Base):
                 self.assertEqual(self.bash(c, env), 0)
         self.assertEqual(run("Edit", {"file_path": f"{home}/notes.txt"}, self.d, env), 0)
 
-    def test_config_worktree_is_never_writable(self):
+    def test_config_worktree_is_never_writable(self) -> None:
         cmds = [
             "echo x > .git/config.worktree",
             "touch .git/config.worktree",
@@ -58,7 +58,7 @@ class Hardening5(Base):
                 self.assertEqual(self.edit_denied(f"{self.d}/.git/worktrees/w/config.worktree", env), 2)
         self.allow(["cat .git/config.worktree", "echo x > .git/info/exclude", "echo x > config.worktree.md"])
 
-    def test_extensions_and_hookspath_in_any_config(self):
+    def test_extensions_and_hookspath_in_any_config(self) -> None:
         env_forms = [
             "GIT_CONFIG_PARAMETERS=\"'extensions.worktreeConfig'='true'\" git status",
             "env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=extensions.worktreeConfig GIT_CONFIG_VALUE_0=true git status",
@@ -88,7 +88,7 @@ class Hardening5(Base):
         )
         self.allow(["git config --get extensions.worktreeConfig", "git config user.name", "git -c user.name=t status", "git config --list"])
 
-    def test_send_pack_is_denied_because_it_skips_the_pre_push_hook(self):
+    def test_send_pack_is_denied_because_it_skips_the_pre_push_hook(self) -> None:
         self.deny(
             [
                 "git send-pack origin work",
@@ -106,7 +106,7 @@ class Hardening5(Base):
             ]
         )
 
-    def test_checkout_index_force_loses_work(self):
+    def test_checkout_index_force_loses_work(self) -> None:
         self.deny(
             [
                 "git checkout-index -f -a",
@@ -124,7 +124,7 @@ class Hardening5(Base):
         self.allow(["git checkout-index -a", "git checkout-index f.txt", "git checkout-index -f -a"], d=repo())  # nothing to lose in a clean tree
         self.allow(["git checkout-index -a", "git checkout-index --prefix=/tmp/x/ f.txt"], d=self.dirty)
 
-    def test_worktree_remove_force_is_denied(self):
+    def test_worktree_remove_force_is_denied(self) -> None:
         self.deny(
             [
                 "git worktree remove --force ../w",
@@ -138,7 +138,7 @@ class Hardening5(Base):
         )
         self.allow(["git worktree remove ../w", "git worktree list", "git worktree add ../w", "git worktree prune"])
 
-    def test_the_branch_after_a_switch_or_checkout_on_the_same_line(self):
+    def test_the_branch_after_a_switch_or_checkout_on_the_same_line(self) -> None:
         self.deny(
             [
                 "git switch main && git push",
