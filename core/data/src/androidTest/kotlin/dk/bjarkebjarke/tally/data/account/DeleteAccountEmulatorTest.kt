@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.account.RecentSignIn
@@ -53,6 +54,7 @@ import org.junit.runner.RunWith
 
 // trace: M1-32.3 AUTH-04.1 AUTH-04.2 AUTH-04.3
 // trace: M2-24 AUTH-04.1
+// trace: M2-49.5.6.1 AUTH-04.4
 
 /**
  * M1-32.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete account (AUTH-04, PLAN
@@ -117,6 +119,31 @@ class DeleteAccountEmulatorTest {
                     listOf("deleted", "name", "createdBy", "ownerUid").map { read("households/$eves")[it] }
                 },
             )
+        }
+
+    /** M2-49.5.6.1 (AUTH-04.4): the run after an accepted code needs no recent sign-in and ends as any run does. */
+    @Test
+    fun theRunAfterACodeDeletesTheSignedInAccountWithNoSignInAskedForAgain() =
+        fixture {
+            val dan = signIn("Dan") // no household; the picker is never asked (its answer stays Cancelled)
+
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Deleted, true, false), deleting().afterCode())
+
+            assertGone(dan)
+            assertNull(marker.uid())
+        }
+
+    /** M2-49.5.6.1 (AUTH-04.4): nothing waits for a code and nobody is signed in: nothing is written or marked. */
+    @Test
+    fun theRunAfterACodeWithNobodySignedInWritesNothingAndMarksNothing() =
+        fixture {
+            val dan = signIn("Dan")
+            auth.signOut()
+
+            assertEquals(DeleteAccountRun(DeleteAccountResult.Failed, false, false), deleting().afterCode())
+
+            assertTrue(AuthEmulator.accountExists(dan))
+            assertNull(marker.uid())
         }
 
     @Test
@@ -320,7 +347,12 @@ class DeleteAccountEmulatorTest {
         val signOut =
             SignOut(
                 connectivity = { true },
-                userData = HouseholdLocalUserData(session, SelfHealNotices(start, names, appScope)),
+                // As the app wires it: a sign-out's clear also deletes the deletion marker (M1-32.4).
+                userData =
+                    DeletionMarkerLocalUserData(
+                        HouseholdLocalUserData(session, SelfHealNotices(start, names, appScope)),
+                        marker,
+                    ),
                 authentication = FirebaseAuthentication(auth),
                 credentials = picker,
                 externalScope = scope,

@@ -134,8 +134,9 @@ fun idleDeleteAccount(
 fun idleDeleteAccountViewModel(
     connectivity: FakeConnectivity = FakeConnectivity(),
     ownerWithMembers: Boolean = false,
+    reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
 ): DeleteAccountViewModel =
     DeleteAccountViewModel(
-        idleDeleteAccount(connectivity, IdleServer(ownerWithMembers)),
+        idleDeleteAccount(connectivity, IdleServer(ownerWithMembers), reauthAnswer = reauthAnswer),
         FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
     )

@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
                 deleteAccountModel,
                 exportModel,
                 changePasswordModel,
-                TwoStepModels(totpEnrolModel, totpTurnOffModel),
+                TwoStepModels(totpEnrolModel, totpTurnOffModel, secondFactorModel),
             )
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
