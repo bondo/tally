@@ -359,6 +359,69 @@ class OfflineDigestTests(unittest.TestCase):
                 self.assertIn("#527: follow-up has no severity:<level> label", out.split("## Drift")[1].split("\n## ")[0])
                 self.assertNotIn("tasks.py drift failed", out)
 
+    # --- M1-271: a follow-up that a merged PR names is still open ---
+
+    def merged_naming(self, number, body, at=AFTER):
+        return {**acc.merged(number, "bondo", at=at), "body": body}
+
+    def labelled_followup(self):  # tasks.py drift has nothing to say about it
+        pages = json.loads(self.bare_followup())
+        pages[0]["items"][0]["labels"] += [{"name": "severity:minor"}]
+        return json.dumps(pages)
+
+    def missed(self, body="Closes #527", at=AFTER, followups=None, number=10, **extra):
+        files = {"followups.json": followups or self.labelled_followup(), "merged-prs.json": json.dumps([self.merged_naming(number, body, at)]), **extra}
+        code, out, _ = self.wake(**files)
+        return code, out, out.split("## Drift")[1].split("\n## ")[0]
+
+    def test_an_open_follow_up_that_a_merged_pr_names_is_a_drift_line(self):
+        for body in ("Closes #527", "Fixes #527 and more", "resolves #527", "Does it.\n\nsee #527\n"):
+            with self.subTest(body=body):
+                code, out, drift = self.missed(body)
+                self.assertEqual(code, 0, out)  # a drift line is no problem and no accident
+                self.assertRegex(drift, r"(?m)^#527: open follow-up named by merged PR #10 \(merged 2026-11-23T06:00:00Z\)")
+                self.assertNotIn("no drift", drift)
+
+    def test_one_line_per_issue_even_when_two_merged_prs_name_it(self):
+        prs = [self.merged_naming(10, "Closes #527"), self.merged_naming(11, "see #527")]
+        code, out, _ = self.wake(**{"followups.json": self.labelled_followup(), "merged-prs.json": json.dumps(prs)})
+        drift = out.split("## Drift")[1].split("\n## ")[0]
+        self.assertEqual((code, len([ln for ln in drift.splitlines() if ln.startswith("#527:")])), (0, 1), out)
+        self.assertIn("#10", drift)
+        self.assertIn("#11", drift)
+
+    def test_nothing_is_said_for_a_pr_merged_before_the_cursor_or_a_name_that_is_not_a_closing_one(self):
+        for why, kwargs in (("merged before Inbox since", {"at": "2026-11-23T05:00:00Z"}),
+                            ("see inside a sentence", {"body": "Please see #527 for details"}),
+                            ("another issue", {"body": "Closes #528"}),
+                            ("no body", {"body": None}),
+                            ("the PR itself", {"body": "Closes #10", "number": 527})):
+            with self.subTest(why=why):
+                code, out, drift = self.missed(**kwargs)
+                self.assertEqual(code, 0, out)
+                self.assertNotIn("open follow-up named by", drift)
+                self.assertIn("no drift", drift)
+
+    def test_only_an_open_follow_up_counts(self):
+        closed = json.loads(self.labelled_followup())
+        closed[0]["items"][0]["state"] = "closed"
+        plain = json.loads(self.labelled_followup())
+        plain[0]["items"][0]["labels"] = [{"name": "bug"}]
+        for why, followups in (("closed", closed), ("not labelled follow-up", plain), ("none", EMPTY_SEARCH)):
+            with self.subTest(why=why):
+                _, _, drift = self.missed(followups=json.dumps(followups))
+                self.assertNotIn("open follow-up named by", drift)
+
+    def test_drift_lines_from_tasks_py_stay_next_to_the_missed_close_line(self):
+        _, _, drift = self.missed(followups=self.bare_followup())  # no severity label: tasks.py drift says so too
+        self.assertIn("#527: follow-up has no severity:<level> label", drift)
+        self.assertIn("#527: open follow-up named by merged PR #10", drift)
+
+    def test_an_unusable_merged_prs_file_is_a_problem_of_its_own_and_adds_no_line(self):
+        code, out, _ = self.wake(**{"followups.json": self.bare_followup(), "merged-prs.json": json.dumps({"a": 1})})
+        self.assertNotEqual(code, 0, out)
+        self.assertNotIn("open follow-up named by", out)
+
     def test_drift_is_not_run_when_an_input_is_missing(self):
         code, out, _ = self.wake(**{"prs.json": None})
         self.assertNotEqual(code, 0, out)
