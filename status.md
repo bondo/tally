@@ -650,7 +650,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | done | M2-49.2, M2-49.3, M2-49.4.1, M2-49.4.2 | implementer |  |
 | M2-49.4.1 | TOTP enrol view model (wireframes 29 and 30) | done | M2-49.2, M2-49.3 | implementer |  |
 | M2-49.4.2 | TOTP turn-off view model (wireframe 29) | done | M2-49.4.1 | implementer |  |
-| M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | ready | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-49.5.5, M2-49.5.6, M2-49.5.6.1 | implementer |  |
+| M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | in progress | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-49.5.5, M2-49.5.6, M2-49.5.6.1 | implementer | [#1206](https://github.com/bondo/tally/issues/1206) |
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
 | M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
 | M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | done | M2-49.5.2 | implementer |  |
@@ -719,7 +719,7 @@ flowchart LR
     n6["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
     n7["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
     n8["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n9["M2-49.5 TOTP screens, routes, QR code with ZXi… (ready)"]:::ready
+    n9["M2-49.5 TOTP screens, routes, QR code with ZXi… (in progress)"]:::progress
     n10["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n11["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n12["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2352" viewBox="0 0 880 2352" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 344/347; M2 Inventory lists 194/209; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 32/36; MO Owner backlog 17/31), 7 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2352" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2374" viewBox="0 0 880 2374" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 344/347; M2 Inventory lists 194/209; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 32/36; MO Owner backlog 17/31), 8 PRs waiting, 11 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2374" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-21 22:00 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-21 22:34 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 84. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -89,8 +89,8 @@
 <text x="180" y="810" class="fg h">M2-49</text>
 <text x="262" y="810" class="fg">Optional TOTP two-step verification (AUTH-09)</text>
 <text x="262" y="824" class="bad s">waits on M2-49.5, M2-O4 (owner)</text>
-<circle cx="44" cy="840" r="4.5" class="ok mk-ready"/>
-<text x="60" y="844" class="ok">ready</text>
+<polygon points="39,844 49,844 44,835" class="info mk-progress"/>
+<text x="60" y="844" class="info">in progress #1206</text>
 <text x="180" y="844" class="fg h">M2-49.5</text>
 <text x="262" y="844" class="fg">TOTP screens, routes, QR code with ZXing core, strings en and da</text>
 <polygon points="39,860 44,855 49,860 44,865" class="bad mk-owner"/>
@@ -229,52 +229,55 @@
 <text x="856" y="2016" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2038" class="fg h">#1203</text>
 <text x="80" y="2038" class="fg">Fix main: make the three no-op callback defaults from #1…</text>
-<text x="856" y="2038" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2072" class="fg h">BLOCKERS</text>
-<text x="856" y="2072" class="muted s" text-anchor="end">11 open</text>
-<line x1="24" y1="2080" x2="856" y2="2080" class="rule"/>
-<text x="24" y="2104" class="bad">owner to-do</text>
-<text x="120" y="2104" class="fg h">#688</text>
-<text x="190" y="2104" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
-<text x="856" y="2104" class="muted" text-anchor="end">14d</text>
+<text x="856" y="2038" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2060" class="fg h">#1205</text>
+<text x="80" y="2060" class="fg">Status sync: M2-O3 done, M2-48 dropped</text>
+<text x="856" y="2060" class="warn" text-anchor="end">CI pending</text>
+<text x="24" y="2094" class="fg h">BLOCKERS</text>
+<text x="856" y="2094" class="muted s" text-anchor="end">11 open</text>
+<line x1="24" y1="2102" x2="856" y2="2102" class="rule"/>
 <text x="24" y="2126" class="bad">owner to-do</text>
-<text x="120" y="2126" class="fg h">#689</text>
-<text x="190" y="2126" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
+<text x="120" y="2126" class="fg h">#688</text>
+<text x="190" y="2126" class="fg">[owner] MO-O5: Check once with a real Google sign-in wh…</text>
 <text x="856" y="2126" class="muted" text-anchor="end">14d</text>
 <text x="24" y="2148" class="bad">owner to-do</text>
-<text x="120" y="2148" class="fg h">#690</text>
-<text x="190" y="2148" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="120" y="2148" class="fg h">#689</text>
+<text x="190" y="2148" class="fg">[owner] MO-O3: Check once in the real project what the e…</text>
 <text x="856" y="2148" class="muted" text-anchor="end">14d</text>
 <text x="24" y="2170" class="bad">owner to-do</text>
-<text x="120" y="2170" class="fg h">#716</text>
-<text x="190" y="2170" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
-<text x="856" y="2170" class="muted" text-anchor="end">13d</text>
+<text x="120" y="2170" class="fg h">#690</text>
+<text x="190" y="2170" class="fg">[owner] MO-O4: Check once in the real project, with Goog…</text>
+<text x="856" y="2170" class="muted" text-anchor="end">14d</text>
 <text x="24" y="2192" class="bad">owner to-do</text>
-<text x="120" y="2192" class="fg h">#758</text>
-<text x="190" y="2192" class="fg">[owner] M1-217: delete the unused test-key secrets, OAuth…</text>
-<text x="856" y="2192" class="muted" text-anchor="end">12d</text>
+<text x="120" y="2192" class="fg h">#716</text>
+<text x="190" y="2192" class="fg">[owner] MO-O8: Register App Check (Play Integrity, device…</text>
+<text x="856" y="2192" class="muted" text-anchor="end">13d</text>
 <text x="24" y="2214" class="bad">owner to-do</text>
-<text x="120" y="2214" class="fg h">#844</text>
-<text x="190" y="2214" class="fg">[owner] MO-O15: approve section 10 of the privacy text (u…</text>
-<text x="856" y="2214" class="muted" text-anchor="end">9d</text>
+<text x="120" y="2214" class="fg h">#758</text>
+<text x="190" y="2214" class="fg">[owner] M1-217: delete the unused test-key secrets, OAuth…</text>
+<text x="856" y="2214" class="muted" text-anchor="end">12d</text>
 <text x="24" y="2236" class="bad">owner to-do</text>
-<text x="120" y="2236" class="fg h">#845</text>
-<text x="190" y="2236" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
+<text x="120" y="2236" class="fg h">#844</text>
+<text x="190" y="2236" class="fg">[owner] MO-O15: approve section 10 of the privacy text (u…</text>
 <text x="856" y="2236" class="muted" text-anchor="end">9d</text>
 <text x="24" y="2258" class="bad">owner to-do</text>
-<text x="120" y="2258" class="fg h">#846</text>
-<text x="190" y="2258" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
+<text x="120" y="2258" class="fg h">#845</text>
+<text x="190" y="2258" class="fg">[owner] MO-O18: trim the Android API key&apos;s API restricti…</text>
 <text x="856" y="2258" class="muted" text-anchor="end">9d</text>
 <text x="24" y="2280" class="bad">owner to-do</text>
-<text x="120" y="2280" class="fg h">#1140</text>
-<text x="190" y="2280" class="fg">[owner] MO-O21: Record the version code of the first Play…</text>
-<text x="856" y="2280" class="muted" text-anchor="end">1d</text>
+<text x="120" y="2280" class="fg h">#846</text>
+<text x="190" y="2280" class="fg">[owner] MO-O20: restrict the Browser API key by referrer…</text>
+<text x="856" y="2280" class="muted" text-anchor="end">9d</text>
 <text x="24" y="2302" class="bad">owner to-do</text>
-<text x="120" y="2302" class="fg h">#1183</text>
-<text x="190" y="2302" class="fg">[owner] M2-O2: Write the R10 device notes for M2</text>
-<text x="856" y="2302" class="muted" text-anchor="end">0d</text>
+<text x="120" y="2302" class="fg h">#1140</text>
+<text x="190" y="2302" class="fg">[owner] MO-O21: Record the version code of the first Play…</text>
+<text x="856" y="2302" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2324" class="bad">owner to-do</text>
-<text x="120" y="2324" class="fg h">#1199</text>
-<text x="190" y="2324" class="fg">[owner] MO-O22: grant the rules deploy service account a …</text>
+<text x="120" y="2324" class="fg h">#1183</text>
+<text x="190" y="2324" class="fg">[owner] M2-O2: Write the R10 device notes for M2</text>
 <text x="856" y="2324" class="muted" text-anchor="end">0d</text>
+<text x="24" y="2346" class="bad">owner to-do</text>
+<text x="120" y="2346" class="fg h">#1199</text>
+<text x="190" y="2346" class="fg">[owner] MO-O22: grant the rules deploy service account a …</text>
+<text x="856" y="2346" class="muted" text-anchor="end">0d</text>
 </svg>
