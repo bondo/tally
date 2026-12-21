@@ -3,6 +3,8 @@ name: Startup measurement
 # M2-44 (#713, docs/milestones/M2.md section 6): the cold start of the benchmark build (M2-42) on a runner emulator, measured by
 # scripts/startup_measure.py. On a pull request the merge base and the head alternate on one emulator. Not a required check; no secrets,
 # a read-only token and no PR comment: the figures are the job summary and the artifact. scripts/check_startup_workflow.py freezes this file.
+# M2-63 adds the scroll frame-time budget (scripts/frame_budget.py) as the emulator step's second line: its table goes below the startup
+# table, its JSON beside startup.json, and the step fails when the head is over the budget.
 on:
   workflow_dispatch:
   push:
@@ -70,7 +72,9 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"
+          script: |
+            cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"
+            cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/frame_budget.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json --table $RUNNER_TEMP/startup/table.md"
       - name: job summary (the figures table, or the reason there is none)
         if: always()
         run: |
@@ -86,6 +90,7 @@ jobs:
           name: startup-figures
           path: |
             ${{ runner.temp }}/startup/startup.json
+            ${{ runner.temp }}/startup/frames.json
             ${{ runner.temp }}/startup/table.md
           if-no-files-found: warn
           retention-days: 30

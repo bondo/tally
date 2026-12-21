@@ -78,6 +78,7 @@ class Freeze(unittest.TestCase):
         figures = "      - name: startup figures\n        if: always()\n"
         run_check = "        run: python3 -I scripts/check_startup_workflow.py\n"
         run_tests = "        run: python3 -I scripts/test_check_startup_workflow.py\n"
+        run_frames = "        run: python3 -I scripts/test_frame_budget.py\n"
         steps = "python3 -I scripts/check_startup_workflow.py"
         cases = [  # (file, old, new, a fragment of the problem it must produce, replacements)
             # triggers: dispatch, push to main on app/ core/ gradle/, a pull request with the label; nothing else
@@ -102,12 +103,18 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, "target: google_apis", "target: default", "api-level, arch and target", 1),
             (WORKFLOW, pinned, "reactivecircus/android-emulator-runner@v2", "reactivecircus/android-emulator-runner", 1),
             (WORKFLOW, "--only auth,firestore --project", "--only auth --project", "firebase emulators:exec --only auth,firestore --project demo-tally", 1),
+            (WORKFLOW, "--only auth,firestore --project", "--only auth --project", "firebase emulators:exec --only auth,firestore --project demo-tally", -1),
             # the script: the proxy ports (M2-43.5), netem through sudo (M2-43.2), the three sets
             (WORKFLOW, "-Ptally.benchmark.authPort=19099", "-Ptally.benchmark.authPort=9099", "proxy ports", 1),
             (WORKFLOW, "--proxy-firestore-port 18080", "--proxy-firestore-port 18081", "proxy ports", 1),
             (WORKFLOW, "19099", "9099", "proxy ports", -1),  # the suite's own port, consistently
             (WORKFLOW, " --tc 'sudo -n tc'", "", "--tc 'sudo -n tc'", 1),
             (WORKFLOW, "--sets P,O,P-RTT", "--sets P,O", "--sets P,O,P-RTT", 1),
+            # M2-63: the frame-time budget is the step's second line, on the same ports, and its JSON is in the artifact
+            (WORKFLOW, "python3 -I scripts/frame_budget.py", "python3 -I scripts/other.py", "must also run scripts/frame_budget.py", 1),
+            (WORKFLOW, "18080 --out $RUNNER_TEMP/startup/frames.json", "18081 --out $RUNNER_TEMP/startup/frames.json", "proxy ports", 1),
+            (WORKFLOW, " --out $RUNNER_TEMP/startup/frames.json", " --ceiling-ms 100000 --out $RUNNER_TEMP/startup/frames.json", JOB_PROBLEM, 1),
+            (WORKFLOW, "            ${{ runner.temp }}/startup/frames.json\n", "", JOB_PROBLEM, 1),
             # the figures (S5): startup-figures, 30 days, also after a failed run
             (WORKFLOW, "retention-days: 30", "retention-days: 90", "startup-figures", 1),
             (WORKFLOW, figures, "      - name: startup figures\n", "startup-figures", 1),
@@ -116,8 +123,10 @@ class Freeze(unittest.TestCase):
             # wiring: verify.sh and ci.yml's tasks job run the check and its tests
             (VERIFY, f"step startup-workflow {steps}\n", "", f"verify.sh has no active step: step startup-workflow {steps}", 1),
             (VERIFY, "step startup-workflow-tests python3", "step startup-workflow-tests echo", "verify.sh has no active step: step startup-workflow-tests", 1),
+            (VERIFY, "step frame-budget-tests python3", "step frame-budget-tests echo", "verify.sh has no active step: step frame-budget-tests", 1),
             (CI, run_check, "        run: echo skipped\n", f"ci.yml tasks job has no step running: {steps}", 1),
             (CI, run_tests, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_check_startup_workflow.py", 1),
+            (CI, run_frames, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_frame_budget.py", 1),
         ]
         for name, old, new, fragment, count in cases:
             with self.subTest(fragment=fragment, old=old[:40]):
