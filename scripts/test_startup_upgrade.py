@@ -99,6 +99,8 @@ class Upgrade(unittest.TestCase):
         self.assertIn(["install", "-r", "-g", "/x/head.apk"], device.calls)  # over the base, never an uninstall in between
         self.assertEqual([c for c in device.calls if c[:1] == ["uninstall"]], [["uninstall", PKG]])  # once, before the base
         self.assertEqual(len(self.suite.users), 1)  # one seeded user, signed in once, on the base
+        text = su.markdown(result)
+        self.assertTrue(all(part in text for part in ("aaa", "bbb", "pass")) and "same commit" not in text)
 
     def test_the_head_on_the_sign_in_screen_fails(self):
         with self.assertRaisesRegex(su.UpgradeFailed, "sign-in"):
@@ -151,12 +153,6 @@ class Upgrade(unittest.TestCase):
     def test_the_same_commit_may_keep_its_version_code_but_a_different_one_may_not(self):
         same = UpgradeDevice(self.suite, codes={"base.apk": 2, "head.apk": 2})
         self.assertEqual(self.upgrade(same, base_rev="abc", head_rev="abc")["status"], "pass")
-
-    def test_the_table_names_both_commits_and_the_result(self):
-        text = su.markdown(self.upgrade(UpgradeDevice(self.suite), base_rev="aaa1111", head_rev="bbb2222"))
-        for part in ("aaa1111", "bbb2222", "pass"):
-            self.assertIn(part, text)
-        self.assertNotIn("same commit", text)
 
 
 class Cli(unittest.TestCase):

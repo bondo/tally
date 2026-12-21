@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/startup.yml"
 CI = ".github/workflows/ci.yml"
 LABEL = "measure:startup"
-UPGRADE_LABEL = "test:upgrade"  # M2-61: the label PLAN 3.1 asks a stored-shape PR to carry
+UPGRADE_LABEL = "test:upgrade"  # PLAN 3.1: a stored-shape PR carries it
 CONCURRENCY = {"group": "startup-${{ github.ref }}", "cancel-in-progress": True}  # the job's: a skipped run must not cancel a measurement
 ENV = {"GRADLE_OPTS": "-Dorg.gradle.daemon=false"}
 IF = (
@@ -44,8 +44,7 @@ SETS = "--sets P,O,P-RTT"
 APK_DIR = "app/build/outputs/apk/benchmark/app-benchmark.apk"
 PORT_FLAGS = (r"-Ptally\.benchmark\.authPort=", r"-Ptally\.benchmark\.firestorePort=", r"--proxy-auth-port ", r"--proxy-firestore-port ")
 GRADLE = "./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080"
-# M2-61: the head's version code is above the base's, so `adb install -r` of the head over the base is an upgrade; the base is the merge base
-# on a pull request and the parent commit otherwise, built on every event (the upgrade check runs on a push to main too).
+# M2-61: head version code 2 over the base's 1; the base (merge base, else the parent commit) is built on every event.
 EXPECTED_BUILD_RUN = (
     'mkdir -p "$RUNNER_TEMP/startup"\n'
     f"{GRADLE} -Ptally.versionCode=2\n"
