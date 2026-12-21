@@ -28,6 +28,17 @@ const LATER: c.ShapeSet = {
     ),
 };
 const CREATE = ["item.create"];
+const DENY_ROWS = [
+    "as a non-member on the actor's documents",
+    "as a non-member on its own uid",
+    "as an unverified token",
+];
+// Each of the three deny rows of one write, and nothing else, failed.
+const expectDenyRows = (failures: string[], write: string): void => {
+    expect(failures).toHaveLength(DENY_ROWS.length);
+    for (const [i, row] of DENY_ROWS.entries())
+        expect(failures[i]).toContain(`${write} ${row}: expected denied`);
+};
 
 test("the dropped-field copy of the rules differs from the real rules", () => {
     expect(DROPPED).not.toBe(h.RULES);
@@ -87,7 +98,7 @@ test(
         );
         expect(open).not.toBe(h.RULES);
         const failures = await c.runCompat(open, ALL.slice(0, 1), { only: ["list.rename"] });
-        expect(failures.join("\n")).toMatch(/list\.rename.*(non-member|unverified).*denied/s);
+        expectDenyRows(failures, "list.rename");
     },
     h.SETUP_TIMEOUT,
 );
@@ -111,7 +122,9 @@ test(
         const rules = h.RULES.replace("uid == null || ", "");
         expect(rules).not.toBe(h.RULES);
         const failures = await c.runCompat(rules, FIRST, { only: ["item.undo"] });
-        expect(failures.join("\n")).toContain("item.undo.noAdder");
+        expect(failures.join("\n")).toMatch(
+            /item\.undo\.noAdder \+ item\.undo\.list as its actor: expected allowed/,
+        );
     },
     h.SETUP_TIMEOUT,
 );
@@ -136,9 +149,7 @@ test(
         );
         expect(rules).not.toBe(h.RULES);
         const failures = await c.runCompat(rules, FIRST, { only: ["item.create"] });
-        expect(failures.join("\n")).toMatch(
-            /item\.create \+ item\.create\.list \[alone: item\.create\] as a non-member on its own uid: expected denied/,
-        );
+        expectDenyRows(failures, "item.create + item.create.list [alone: item.create]");
     },
     h.SETUP_TIMEOUT,
 );
@@ -147,3 +158,50 @@ test("a stranger may join with the code, so its own-uid row is skipped, and the 
     expect(c.SELF_SERVICE.has("household.join")).toBe(true);
     expect(c.BASE["users/zed"]).toEqual({ householdId: null });
 });
+
+test(
+    "an invite goes out with the expiry the app sends, so a tighter bound fails both invite creates",
+    async () => {
+        const rules = h.RULES.replace("duration.value(7, 'd')", "duration.value(1, 'd')");
+        expect(rules).not.toBe(h.RULES);
+        const only = ["invite.create.window", "invite.create.counted"];
+        const failures = (await c.runCompat(rules, FIRST, { only })).join("\n");
+        expect(failures).toMatch(/invite\.create \+ invite\.create\.window as its actor/);
+        expect(failures).toMatch(
+            /invite\.createCounted \+ invite\.createCounted\.household as its actor/,
+        );
+    },
+    h.SETUP_TIMEOUT,
+);
+
+test(
+    "an item edit changes the year, so a rule that only lets an edit clear it fails",
+    async () => {
+        const rules = h.RULES.replace(
+            "&& validItem(item)\n        && ((!flips",
+            "&& validItem(item)\n        && (!changed.hasAny(['releaseYear']) || !('releaseYear' in item))\n        && ((!flips",
+        );
+        expect(rules).not.toBe(h.RULES);
+        const failures = await c.runCompat(rules, FIRST, { only: ["item.edit"] });
+        expect(failures.join("\n")).toMatch(/item\.edit as its actor: expected allowed/);
+    },
+    h.SETUP_TIMEOUT,
+);
+
+test(
+    "a shape set that retypes an overridden field is refused, naming the write and the field",
+    async () => {
+        const retyped: c.ShapeSet = {
+            shapeSet: "compat-2",
+            writes: FIRST.flatMap((x) => x.writes).map((w) =>
+                w.id === "list.flagDeleting"
+                    ? { ...w, fields: { ...w.fields, deleting: "serverTimestamp" } }
+                    : w,
+            ),
+        };
+        await expect(
+            c.runCompat(h.RULES, [retyped], { only: ["list.flagDeleting"] }),
+        ).rejects.toThrow("list.flagDeleting.deleting");
+    },
+    h.SETUP_TIMEOUT,
+);
