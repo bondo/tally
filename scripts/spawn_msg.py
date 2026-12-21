@@ -136,7 +136,8 @@ def template(doc, role):
 
 
 def role_line(doc, role):
-    """The `{role line}` of the §8.3 block: the second fenced block of the section for the reviewer, the third for the recheck (M1-265), the fourth for the second reviewer (#1005)."""
+    """The `{role line}` of the §8.3 block: the second fenced block of the section for the reviewer, the third for the recheck (M1-265),
+    the fourth for the second reviewer (#1005)."""
     found = blocks(doc, role)
     index = {"recheck": 2, "second": 3}.get(role, 1)
     if len(found) <= index or not found[index].strip():
