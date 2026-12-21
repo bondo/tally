@@ -1,9 +1,10 @@
 package dk.bjarkebjarke.tally.secondfactor
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,15 +29,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-49.5.4 AUTH-09.3 AUTH-04.4
+// trace: M2-49.5.4 AUTH-09.3
 
-/** M2-49.5.4 (AUTH-09.3, AUTH-04.4, wireframe 31, class A): the real view model over a fake resolver, on the screen. */
+/** M2-49.5.4 (AUTH-09.3, wireframe 31, class A): the real view model over a fake resolver, on the screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class SecondFactorRouteTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val connectivity = FakeConnectivity()
     private val resolver = FakeSecondFactorResolver()
@@ -149,5 +150,18 @@ class SecondFactorRouteTest {
         compose.onNodeWithContentDescription("Back").performClick()
         calls shouldBe listOf("back")
         viewModel.uiState.value.code shouldBe ""
+    }
+
+    // R1-01: system Back leaves the step the same way as the top bar's arrow.
+    @Test
+    fun systemBackEmptiesTheCodeAndItsErrorAndGoesBack() {
+        resolver.answer = TotpAnswer.WrongCode
+        show()
+        verify("111111")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        calls shouldBe listOf("back")
+        viewModel.uiState.value.code shouldBe ""
+        viewModel.uiState.value.codeWrong shouldBe false
     }
 }
