@@ -92,6 +92,10 @@ export function readBaseFloor(base: string, git: Git, strict: boolean): Floor | 
     return parseFloor(source);
 }
 
+// The floor on $GUARD_BASE (default origin/main); CI=true (GitHub sets it) makes a missing base ref fail (M2-77.1).
+export const readBaseFloorFromEnv = (env: NodeJS.ProcessEnv, git: Git): Floor | null =>
+    readBaseFloor(env.GUARD_BASE ?? "origin/main", git, env.CI === "true");
+
 // The shape sets from the floor up; a floor that names no shape set throws, so it cannot silently run nothing.
 export function setsFrom(all: ShapeSet[], floor: string): ShapeSet[] {
     if (!all.some((s) => s.shapeSet === floor)) {
