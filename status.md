@@ -980,3 +980,5 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1201](https://github.com/bondo/tally/issues/1201): M2-77.3&#58; Compat 2c&#58; every supported write-shape fixture runs against the current rules
+- **PR to merge** [#1208](https://github.com/bondo/tally/issues/1208): M6-05.1.1.1.1.1.1.1.1.2.1&#58; ruff format, chunk 9
