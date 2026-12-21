@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 343/346 (99%) | 3 |
-| M2 | Inventory lists | 186/207 (89%) | 21 |
+| M2 | Inventory lists | 187/207 (90%) | 20 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -487,7 +487,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 186/207 done (89%), 21 open.
+**Progress:** 187/207 done (90%), 20 open.
 
 ### Tasks
 
@@ -625,8 +625,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.5 | Compat 1, part 2c&#58; member removal, ownership transfer, household delete and cleanup write sha… | done | M2-76.4 | implementer |  |
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
 | M2-77 | Compat 2a&#58; a supported floor in the repository, and the refusal to lower it | done | M2-76 | implementer |  |
-| M2-77.2 | Compat 2b&#58; the write parser, the seeded world and the scenarios of every write-shape fixture | in progress | M2-77 | implementer | [#1185](https://github.com/bondo/tally/issues/1185) |
-| M2-77.3 | Compat 2c&#58; every supported write-shape fixture runs against the current rules | blocked | M2-77.2 | implementer |  |
+| M2-77.2 | Compat 2b&#58; the write parser, the seeded world and the scenarios of every write-shape fixture | done | M2-77 | implementer |  |
+| M2-77.3 | Compat 2c&#58; every supported write-shape fixture runs against the current rules | ready | M2-77.2 | implementer |  |
 | M2-77.1 | The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there | in progress | M2-77 | implementer | [#1174](https://github.com/bondo/tally/issues/1174) |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | in progress | M2-77 | implementer | [#1168](https://github.com/bondo/tally/issues/1168) |
 | M2-79 | Queued offline writes rejected after a rules change&#58; an emulator test and what the user sees | done | M2-20.2, M2-33 | implementer |  |
@@ -715,58 +715,55 @@ flowchart LR
     n5["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n6["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
     n7["M2-48 Optional: create the account view mod… (blocked)"]:::blocked
-    n8["M2-77.2 Compat 2b: the write parser, the seed… (in progress)"]:::progress
-    n9["M2-77.3 Compat 2c: every supported write-shap… (blocked)"]:::blocked
-    n10["M2-77.1 The firebase CI job fetches main, so t… (in progress)"]:::progress
-    n11["M2-78 Compat 3: the rules deploy refuses wh… (in progress)"]:::progress
-    n12["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n13["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n14["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (in progress)"]:::progress
-    n15["M2-49.5.6.1 TOTP code screen: hosts change passwor… (in progress)"]:::progress
-    n16["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n17["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n18["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n19["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n20["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n8["M2-77.3 Compat 2c: every supported write-shap… (ready)"]:::ready
+    n9["M2-77.1 The firebase CI job fetches main, so t… (in progress)"]:::progress
+    n10["M2-78 Compat 3: the rules deploy refuses wh… (in progress)"]:::progress
+    n11["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n12["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
+    n13["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (in progress)"]:::progress
+    n14["M2-49.5.6.1 TOTP code screen: hosts change passwor… (in progress)"]:::progress
+    n15["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n16["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n17["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n18["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n19["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n1 --> n4
     n1 --> n5
     n4 --> n5
     n1 --> n6
     n5 --> n6
     n1 --> n7
-    n8 --> n9
+    n12 --> n11
+    n15 --> n11
     n13 --> n12
-    n16 --> n12
-    n14 --> n13
-    n15 --> n13
-    n13 --> n16
-    n12 --> n17
-    n17 --> n18
+    n14 --> n12
+    n12 --> n15
+    n11 --> n16
+    n16 --> n17
+    n4 --> n17
+    n5 --> n17
+    n6 --> n17
+    n7 --> n17
+    n11 --> n17
+    n2 --> n17
+    n3 --> n17
+    n10 --> n17
+    n2 --> n18
+    n3 --> n18
     n4 --> n18
     n5 --> n18
     n6 --> n18
     n7 --> n18
-    n12 --> n18
-    n2 --> n18
-    n3 --> n18
+    n8 --> n18
+    n9 --> n18
+    n10 --> n18
     n11 --> n18
-    n2 --> n19
-    n3 --> n19
-    n4 --> n19
-    n5 --> n19
-    n6 --> n19
-    n7 --> n19
-    n8 --> n19
-    n9 --> n19
-    n10 --> n19
-    n11 --> n19
-    n12 --> n19
-    n13 --> n19
-    n14 --> n19
-    n15 --> n19
-    n17 --> n19
-    n18 --> n19
-    n20 --> n19
+    n12 --> n18
+    n13 --> n18
+    n14 --> n18
+    n16 --> n18
+    n17 --> n18
+    n19 --> n18
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -963,7 +960,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 12 | 17 |
+| Class A | 13 | 17 |
 | Class B | 5 | 5 |
 | Class C | 6 | 40 |
 
@@ -1000,5 +997,6 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1184](https://github.com/bondo/tally/issues/1184): &#91;owner&#93; M2-O3&#58; Decide the #713 startup fixes from the CI before figures
 - **PR to merge** [#1168](https://github.com/bondo/tally/issues/1168): M2-78&#58; the rules deploy refuses while the live minVersionCode is below the supported floor
-- **PR to merge** [#1185](https://github.com/bondo/tally/issues/1185): M2-77.2&#58; Compat 2b&#58; the write parser, the seeded world and the scenarios
+- **PR to merge** [#1178](https://github.com/bondo/tally/issues/1178): M1-270&#58; session_sweep plan carries an orchestrator's handover-metrics (#1167)
+- **PR to merge** [#1188](https://github.com/bondo/tally/issues/1188): M6-05.1.1.4.1&#58; ruff format scripts/test_repo_slug.py
 - **PR to merge** [#1190](https://github.com/bondo/tally/issues/1190): M6-05.1.1.1.1.1.1.1.1.1&#58; run test_ruff_format_chunk6.py in CI (issue 40)
