@@ -78,7 +78,7 @@ EXPECTED_SUMMARY_RUN = (
     'if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then\n'
     '  cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"\n'
     "else\n"
-    '  echo "No upgrade result: the upgrade check did not run or stopped before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
+    '  echo "No upgrade result: the check did not run or stopped before it wrote one (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
     "fi\n"
 )
 BASE_APK_ARGS = "${{ github.event_name == 'pull_request' && format('--base-apk {0}/startup/base.apk', runner.temp) || '' }}"
@@ -93,7 +93,11 @@ VERIFY_STEPS = (
     "step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py",
     "step startup-workflow python3 -I scripts/check_startup_workflow.py",
 )
-CI_COMMANDS = ("python3 -I scripts/test_startup_upgrade.py", "python3 -I scripts/test_check_startup_workflow.py", "python3 -I scripts/check_startup_workflow.py")
+CI_COMMANDS = (
+    "python3 -I scripts/test_startup_upgrade.py",
+    "python3 -I scripts/test_check_startup_workflow.py",
+    "python3 -I scripts/check_startup_workflow.py",
+)
 JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job in check_startup_workflow.py"
 
 
@@ -165,7 +169,8 @@ def _proxy_port_problems(text: str) -> list[str]:
     if not (consistent and numeric) or {int(p) for group in ports for p in group} & SUITE_PORTS or ports[0] == ports[1]:
         return [
             "startup.yml: the proxy ports must be the same four times (-Ptally.benchmark.authPort and firestorePort for the head and the base "
-            "APK, --proxy-auth-port and --proxy-firestore-port for the measurement and the upgrade script), two distinct ports, none of the suite's own (9099, 8080)"
+            "APK, --proxy-auth-port and --proxy-firestore-port for the measurement and the upgrade script), two distinct ports, "
+            "none of the suite's own (9099, 8080)"
         ]
     return []
 

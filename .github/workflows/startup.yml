@@ -92,7 +92,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then
             cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "No upgrade result: the upgrade check did not run or stopped before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
+            echo "No upgrade result: the check did not run or stopped before it wrote one (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: startup figures
         if: always()

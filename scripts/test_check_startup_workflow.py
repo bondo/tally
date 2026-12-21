@@ -71,17 +71,20 @@ class Freeze(unittest.TestCase):
         env = "env:\n  GRADLE_OPTS"
         job_concurrency = "    concurrency:\n      group: startup-${{ github.ref }}\n      cancel-in-progress: true\n"
         pinned = "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
-        label = "(contains(github.event.pull_request.labels.*.name, 'measure:startup') || contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && "
+        label = (
+            "(contains(github.event.pull_request.labels.*.name, 'measure:startup') || "
+            "contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && "
+        )
         upgrade_label = " || contains(github.event.pull_request.labels.*.name, 'test:upgrade')"
         unrelated = " && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup' || github.event.label.name == 'test:upgrade')"
         upgrade_added = " || github.event.label.name == 'test:upgrade'"
-        base_code = "  (cd \"$RUNNER_TEMP/base\" && ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080 -Ptally.versionCode=1)\n"
         permissions = "permissions:\n  contents: read\n"
         event = "          EVENT_NAME: ${{ github.event_name }}\n"
         figures = "      - name: startup figures\n        if: always()\n"
         run_check = "        run: python3 -I scripts/check_startup_workflow.py\n"
         run_tests = "        run: python3 -I scripts/test_check_startup_workflow.py\n"
         steps = "python3 -I scripts/check_startup_workflow.py"
+        upgrade_tests = "python3 -I scripts/test_startup_upgrade.py"
         cases = [  # (file, old, new, a fragment of the problem it must produce, replacements)
             # triggers: dispatch, push to main on app/ core/ gradle/, a pull request with the label; nothing else
             (WORKFLOW, "  pull_request:\n", "  pull_request_target:\n", "triggers", 1),
@@ -128,8 +131,8 @@ class Freeze(unittest.TestCase):
             # wiring: verify.sh and ci.yml's tasks job run the check and its tests
             (VERIFY, f"step startup-workflow {steps}\n", "", f"verify.sh has no active step: step startup-workflow {steps}", 1),
             (VERIFY, "step startup-workflow-tests python3", "step startup-workflow-tests echo", "verify.sh has no active step: step startup-workflow-tests", 1),
-            (VERIFY, "step startup-upgrade-tests python3 -I scripts/test_startup_upgrade.py\n", "", "verify.sh has no active step: step startup-upgrade-tests", 1),
-            (CI, "        run: python3 -I scripts/test_startup_upgrade.py\n", "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_startup_upgrade.py", 1),
+            (VERIFY, f"step startup-upgrade-tests {upgrade_tests}\n", "", "verify.sh has no active step: step startup-upgrade-tests", 1),
+            (CI, f"        run: {upgrade_tests}\n", "        run: echo skipped\n", f"ci.yml tasks job has no step running: {upgrade_tests}", 1),
             (CI, run_check, "        run: echo skipped\n", f"ci.yml tasks job has no step running: {steps}", 1),
             (CI, run_tests, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_check_startup_workflow.py", 1),
         ]
