@@ -411,6 +411,7 @@ class OrchestratorHandoverTests(Case):
     def test_a_malformed_or_fenced_metrics_line_refuses(self):
         self.refused_orch(handover("session_o", "handover-metrics: first_checkin_pct=1"), needles=("session_o", "handover-metrics"))
         self.refused_orch(handover("session_o", "```\n" + METRICS + "\n```"), needles=("session_o", "handover-metrics"))
+
     def test_r1_01_the_handover_on_the_previous_state_issue_is_read_with_previous_issue(self):
         row_ = state_text(row("session_o", role="orchestrator", tags=["batch:orchestrator"]))
         code, out, err = self.plan(row_, run=Fake(previous=[handover("session_o")]), extra=("--date", DATE, "--previous-issue", "9"))
