@@ -1816,8 +1816,37 @@ class TestInputs(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assertIn("app/src/debug", found[0])
 
-    def test_reads_of_other_directories_are_not_this_check(self):
-        self.assertEqual(self.problems("plugins { }\n", 'class T { val f = File("../../firebase/test/compat") }\n'), [])
+    def test_a_fixture_directory_outside_the_module_needs_a_declaration(self):
+        reader = 'class T { val f = File("../../firebase/test/compat") }\n'
+        self.assertEqual(len(self.problems("plugins { }\n", reader)), 1)
+        declared = self.DECLARED.replace("app/src/main", "firebase/test/compat")
+        self.assertEqual(self.problems("plugins { }\n" + declared, reader), [])
+
+    def test_a_glob_under_a_declared_directory_counts(self):
+        glob = self.DECLARED.replace('dir(\"app/src/main\")', 'dir(\"app\")')
+        self.assertEqual(self.problems("plugins { }\n" + glob), [])
+
+    def test_another_source_set_of_the_own_module_needs_a_declaration(self):
+        reader = 'class T { val l = File("src/androidTest/kotlin/dk/X.kt") }\n'
+        found = self.problems("plugins { }\n", reader)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("core/domain/src/androidTest", found[0])
+        declared = self.DECLARED.replace("app/src/main", "src/androidTest")
+        self.assertEqual(self.problems("plugins { }\n" + declared, reader), [])
+
+    def test_the_own_main_and_test_source_sets_need_nothing(self):
+        reader = 'class T { val a = File("src/main/kotlin"); val b = File("src/test/screenshots") }\n'
+        self.assertEqual(self.problems("plugins { }\n", reader), [])
+
+    def test_a_read_of_the_whole_repository_needs_every_other_modules_sources(self):
+        reader = 'class T { val r = DataSourceRules.uiSourceDirs(File("../..")) }\n'
+        extra = {f"{m}/src/main/kotlin/A.kt": "class A\n" for m in ("app", "core/data", "processdeath")}
+        found = self.problems("plugins { }\n", reader, extra)
+        self.assertEqual(len(found), 3, found)
+        some = self.DECLARED.replace("app/src/main", "app/src")
+        self.assertEqual(len(self.problems("plugins { }\n" + some, reader, extra)), 2)
+        every = "tasks.test {\n    inputs.files(fileTree(d) { include(\"app/src/**\", \"core/data/src/**\", \"processdeath/src/**\") })\n}\n"
+        self.assertEqual(self.problems("plugins { }\n" + every, reader, extra), [])
 
     def test_a_missing_build_file_is_flagged(self):
         found = cbg.test_input_problems(tree({"core/domain/src/test/kotlin/T.kt": self.READER}))
