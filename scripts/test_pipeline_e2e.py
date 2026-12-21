@@ -34,30 +34,68 @@ def block(rnd, found, role="reviewer", head=HEAD, verdict="changes_requested", s
 
 
 def finding(fid="R1-01", severity="major", status="open"):
-    return {"id": fid, "severity": severity, "status": status, "area": "general", "title": "Missing check", "file": "app/src/main/kotlin/x/Y.kt",
-            "line": 3, "detail": "Failing scenario: an empty list", "recommend": "defer", "recommend_reason": "larger than the PR"}
+    return {
+        "id": fid,
+        "severity": severity,
+        "status": status,
+        "area": "general",
+        "title": "Missing check",
+        "file": "app/src/main/kotlin/x/Y.kt",
+        "line": 3,
+        "detail": "Failing scenario: an empty list",
+        "recommend": "defer",
+        "recommend_reason": "larger than the PR",
+    }
 
 
 def comment(cid, body, assoc="OWNER", login="bondo"):
-    return {"id": cid, "body": body, "author_association": assoc, "user": {"login": login}, "created_at": "2026-12-01T10:00:00Z",
-            "updated_at": "2026-12-01T10:00:00Z"}
+    return {
+        "id": cid,
+        "body": body,
+        "author_association": assoc,
+        "user": {"login": login},
+        "created_at": "2026-12-01T10:00:00Z",
+        "updated_at": "2026-12-01T10:00:00Z",
+    }
 
 
 def make_world(comments, labels=()):
-    pr = {"number": 7, "title": "M1-254: a thing", "body": "Scope", "author_association": "OWNER", "state": "open", "merged": False,
-          "base": {"ref": "main", "sha": BASE}, "head": {"ref": "m1/thing-7", "sha": HEAD}, "mergeable_state": "clean", "changed_files": 2,
-          "commits": 2, "labels": [{"name": x} for x in labels]}
+    pr = {
+        "number": 7,
+        "title": "M1-254: a thing",
+        "body": "Scope",
+        "author_association": "OWNER",
+        "state": "open",
+        "merged": False,
+        "base": {"ref": "main", "sha": BASE},
+        "head": {"ref": "m1/thing-7", "sha": HEAD},
+        "mergeable_state": "clean",
+        "changed_files": 2,
+        "commits": 2,
+        "labels": [{"name": x} for x in labels],
+    }
     run = {"id": 1, "name": "unit", "status": "completed", "conclusion": "success", "app": {"id": 1, "slug": "github-actions"}}
     return {
-        "pr": pr, "comments": comments, "issue_comments": {str(STATE): [], str(merge_ready.PREVIOUS_STATE_ISSUE): []}, "comment_by_id": {},
-        "issues": {}, "next_issue": 100, "tasks_toml": {}, "check_runs": [run], "statuses": [],
+        "pr": pr,
+        "comments": comments,
+        "issue_comments": {str(STATE): [], str(merge_ready.PREVIOUS_STATE_ISSUE): []},
+        "comment_by_id": {},
+        "issues": {},
+        "next_issue": 100,
+        "tasks_toml": {},
+        "check_runs": [run],
+        "statuses": [],
         "rules": [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "unit"}]}}],
         "compare": {"status": "ahead", "merge_base_commit": {"sha": BASE}, "base_commit": {"sha": BASE}},
-        "commits": [{"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "test first"}},
-                    {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "code"}}],
+        "commits": [
+            {"sha": C1, "parents": [{"sha": BASE}], "commit": {"message": "test first"}},
+            {"sha": HEAD, "parents": [{"sha": C1}], "commit": {"message": "code"}},
+        ],
         "commit_files": {C1: ["app/src/test/kotlin/x/YTest.kt"], HEAD: ["app/src/main/kotlin/x/Y.kt"]},
-        "files": [{"filename": "app/src/test/kotlin/x/YTest.kt", "status": "added", "additions": 40, "deletions": 0, "patch": "@@ -0,0 +1 @@\n+test"},
-                  {"filename": "app/src/main/kotlin/x/Y.kt", "status": "added", "additions": 30, "deletions": 0, "patch": "@@ -0,0 +1 @@\n+code"}],
+        "files": [
+            {"filename": "app/src/test/kotlin/x/YTest.kt", "status": "added", "additions": 40, "deletions": 0, "patch": "@@ -0,0 +1 @@\n+test"},
+            {"filename": "app/src/main/kotlin/x/Y.kt", "status": "added", "additions": 30, "deletions": 0, "patch": "@@ -0,0 +1 @@\n+code"},
+        ],
     }
 
 
@@ -100,9 +138,25 @@ class World(unittest.TestCase):
         self.edit(lambda w: w["comment_by_id"].update({APPROVAL_ID: {**record, "issue_url": f"https://api.github.com/repos/{SLUG}/issues/{STATE}"}}))
 
     def defer(self):
-        return self.run_script("defer.py", "--pr", "7", "--finding", "R1-01", "--target", "M1", "--decider", ORCH, "--task", "M1-254",
-                               "--not-small", "about 120 lines in two modules", "--criteria-independent", "no acceptance test uses it",
-                               "--not-regression", "the code never handled this case")
+        return self.run_script(
+            "defer.py",
+            "--pr",
+            "7",
+            "--finding",
+            "R1-01",
+            "--target",
+            "M1",
+            "--decider",
+            ORCH,
+            "--task",
+            "M1-254",
+            "--not-small",
+            "about 120 lines in two modules",
+            "--criteria-independent",
+            "no acceptance test uses it",
+            "--not-regression",
+            "the code never handled this case",
+        )
 
 
 class Pipeline(World):

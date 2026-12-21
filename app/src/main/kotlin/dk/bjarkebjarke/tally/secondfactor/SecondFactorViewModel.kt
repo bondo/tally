@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.session.SecondFactor
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResult
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +30,7 @@ class SecondFactorViewModel
     ) : ViewModel() {
         private val state = MutableStateFlow(SecondFactorUiState())
         val uiState: StateFlow<SecondFactorUiState> = state.asStateFlow()
+        private var check: Job? = null
 
         fun codeChanged(code: String) = state.update { it.copy(code = code, codeWrong = false, error = null) }
 
@@ -36,10 +38,21 @@ class SecondFactorViewModel
             val submitted = state.value
             if (submitted.busy) return
             state.update { it.copy(busy = true, codeWrong = false, error = null) }
-            viewModelScope.launch {
-                val result = secondFactor.submit(submitted.code)
-                state.update { it.finished(result, submitted) }
-            }
+            check =
+                viewModelScope.launch {
+                    val result = secondFactor.submit(submitted.code)
+                    state.update { it.finished(result, submitted) }
+                }
+        }
+
+        /**
+         * A code step starts: what an earlier one left (an answer that came after Back, a check that still runs) is
+         * dropped, so it cannot answer this step, also on another host.
+         */
+        fun reset() {
+            check?.cancel()
+            check = null
+            state.value = SecondFactorUiState()
         }
 
         /** Whoever followed [SecondFactorUiState.done] has said so: the flag is spent. */

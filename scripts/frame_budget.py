@@ -23,11 +23,17 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Callable
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import startup_measure as sm  # noqa: E402  # justified: must follow the sys.path insert above
 
 MeasureError = sm.MeasureError
+# startup_measure.py is not under strict typing yet, so its untyped helpers are reached through Any; the arguments and results here are typed.
+_sm: Any = sm  # justified: startup_measure has no annotations yet (M6-05 types it in its own step)
+Sleep = Callable[[float], None]
+Clock = Callable[[], float]
 LIST_NAME = "Big collection"
 ITEMS = 2000
 LAST_ITEM = f"Item {ITEMS - 1:04d}"  # no years, so L12's order is the name order and this is the last row
@@ -53,10 +59,10 @@ class Frame:
     janky: bool
 
 
-def parse_framestats(dump):
+def parse_framestats(dump: str) -> list[Frame]:
     """The finished frames of a `dumpsys gfxinfo <pkg> framestats` dump. Columns are read by name; a frame with flags set (the window layout
     changed) or one that never completed is not a measurement and is skipped; a malformed header or row is an error."""
-    frames = []
+    frames: list[Frame] = []
     for block in dump.split("---PROFILEDATA---")[1::2]:
         lines = [line.strip() for line in block.strip().splitlines() if line.strip()]
         if not lines:
@@ -78,12 +84,12 @@ def parse_framestats(dump):
     return frames
 
 
-def percentile(ordered, pct):
+def percentile(ordered: list[int], pct: int) -> int:
     """Nearest rank (whole numbers) over an ascending list."""
     return ordered[max(0, (pct * len(ordered) + 99) // 100 - 1)]
 
 
-def frame_stats(frames):
+def frame_stats(frames: list[Frame]) -> dict[str, int]:
     if not frames:
         raise MeasureError("no frames to take figures from")
     ordered = sorted(f.duration_ns // 1000 for f in frames)
@@ -96,18 +102,18 @@ def frame_stats(frames):
     }
 
 
-def _ms(us):
+def _ms(us: int) -> str:
     return f"{us // 1000}.{us % 1000 // 100}"
 
 
-def _share(stats):
+def _share(stats: dict[str, int]) -> str:
     per_mille = stats["janky"] * 1000 // stats["frames"]
     return f"{per_mille // 10}.{per_mille % 10}"
 
 
-def budget_problems(head, base, ceiling_us):
+def budget_problems(head: dict[str, int], base: dict[str, int] | None, ceiling_us: int) -> list[str]:
     """Every way the head is over the budget, as sentences; [] when it is within it. `base` is None when there is no base run."""
-    problems = []
+    problems: list[str] = []
     if head["p90_us"] > ceiling_us:
         problems.append(f"head p90 {_ms(head['p90_us'])} ms is above the ceiling {_ms(ceiling_us)} ms")
     if base:
@@ -118,17 +124,17 @@ def budget_problems(head, base, ceiling_us):
     return problems
 
 
-def _field(value):
+def _field(value: str) -> dict[str, str]:
     return {"stringValue": value}
 
 
-def seed_list(emulators, seed, count=ITEMS):
+def seed_list(emulators: Any, seed: Any, count: int = ITEMS) -> str:
     """The collection list of `count` items for the seeded owner (the item cap, M2-62's shape), by admin batch commits; its id."""
     list_id = "li" + secrets.token_hex(6)
-    stamp = {"timestampValue": "2026-01-01T00:00:00Z"}
+    stamp: dict[str, Any] = {"timestampValue": "2026-01-01T00:00:00Z"}
     root = f"projects/{emulators.project}/databases/(default)/documents/lists/{list_id}"
     have = [i % 3 == 0 for i in range(count)]
-    list_doc = {
+    list_doc: dict[str, Any] = {
         "kind": _field("COLLECTION"),
         "name": _field(LIST_NAME),
         "createdBy": _field(seed.uid),
@@ -139,9 +145,9 @@ def seed_list(emulators, seed, count=ITEMS):
         "itemCount": {"integerValue": str(count)},
         "haveCount": {"integerValue": str(sum(have))},
     }
-    writes = [{"update": {"name": root, "fields": list_doc}}]
+    writes: list[dict[str, Any]] = [{"update": {"name": root, "fields": list_doc}}]
     for i in range(count):
-        fields = {
+        fields: dict[str, Any] = {
             "name": _field(f"Item {i:04d}"),
             "have": {"booleanValue": have[i]},
             "createdBy": _field(seed.uid),
@@ -156,7 +162,7 @@ def seed_list(emulators, seed, count=ITEMS):
     return list_id
 
 
-def find_text(xml, text):
+def find_text(xml: str, text: str) -> tuple[int, int] | None:
     """The centre of the node whose text is `text`, or None."""
     for match in re.finditer(r"<node\b[^>]*>", xml):
         attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
@@ -167,16 +173,16 @@ def find_text(xml, text):
     return None
 
 
-def last_item_seen(xml):
+def last_item_seen(xml: str) -> str | None:
     """The highest seeded item name on the screen, or None (it says how far a scroll that fell short got)."""
     names = re.findall(r'text="(Item \d{4})"', xml)
     return max(names) if names else None
 
 
-def _wait_text(adb, text, sleep, clock):
+def _wait_text(adb: Any, text: str, sleep: Sleep, clock: Clock) -> tuple[int, int]:
     deadline = clock() + sm.SCREEN_WAIT_S
     while True:
-        xml = sm.dump_screen(adb)
+        xml = _sm.dump_screen(adb)
         found = find_text(xml, text) if xml else None
         if found:
             return found
@@ -188,21 +194,21 @@ def _wait_text(adb, text, sleep, clock):
 class FrameLog:
     """The frames of one scroll, read once each: a dump is the ring buffer, so a frame is counted by its vsync the first time it shows."""
 
-    def __init__(self):
-        self.seen = {}
+    def __init__(self) -> None:
+        self.seen: dict[int, Frame] = {}
 
-    def add(self, dump):
+    def add(self, dump: str) -> None:
         frames = parse_framestats(dump)
         if self.seen and frames and not any(f.vsync in self.seen for f in frames):
             raise MeasureError(f"framestats frames were lost between two reads (more than the ring's {RING} frames in one step)")
         for frame in frames:
             self.seen.setdefault(frame.vsync, frame)
 
-    def frames(self):
+    def frames(self) -> list[Frame]:
         return list(self.seen.values())
 
 
-def _screen_size(adb):
+def _screen_size(adb: Any) -> tuple[int, int]:
     _, out = adb.shell("wm", "size")
     sizes = re.findall(r"(\d+)x(\d+)", out)
     if not sizes:
@@ -210,16 +216,16 @@ def _screen_size(adb):
     return int(sizes[-1][0]), int(sizes[-1][1])
 
 
-def scroll_once(adb, package, swipes, sleep, clock):
+def scroll_once(adb: Any, package: str, swipes: int, sleep: Sleep, clock: Clock) -> list[Frame]:
     """One cold start, the list opened, then fixed swipes from 80 % to 20 % of the screen height with the frames read after each, until the
     last item is on screen (checked every CHECK_EVERY swipes, after the fling settled) or `swipes` is spent (an error). The frames."""
     adb.shell("am", "force-stop", package)
     adb.shell("am", "start", "-n", f"{package}/{sm.ACTIVITY}")
-    sm.wait_for(adb, sm.HOME_TAG, sleep, clock)
+    _sm.wait_for(adb, sm.HOME_TAG, sleep, clock)
     x, y = _wait_text(adb, LIST_NAME, sleep, clock)
     adb.shell("input", "tap", str(x), str(y))
     try:
-        sm.wait_for(adb, ITEMS_TAG, sleep, clock)
+        _sm.wait_for(adb, ITEMS_TAG, sleep, clock)
     except MeasureError as error:
         raise MeasureError(f"the list was not opened: {error}") from error
     width, height = _screen_size(adb)
@@ -233,7 +239,7 @@ def scroll_once(adb, package, swipes, sleep, clock):
         if step % CHECK_EVERY == 0 or step == swipes:
             sleep(2)  # the fling settles; its last frames are read before the screen dump costs any
             log.add(adb.shell(read)[1])
-            xml = sm.dump_screen(adb)
+            xml = _sm.dump_screen(adb)
             seen = (xml and last_item_seen(xml)) or seen
             if xml and LAST_ITEM in xml:
                 break
@@ -247,17 +253,19 @@ def scroll_once(adb, package, swipes, sleep, clock):
     return frames
 
 
-def measure_frames(adb, emulators, apks, package, runs, swipes, sleep, clock):
+def measure_frames(
+    adb: Any, emulators: Any, apks: dict[str, str], package: str, runs: int, swipes: int, sleep: Sleep, clock: Clock
+) -> dict[str, dict[str, Any]]:
     """{label: {"runs": per-run stats, "stats": the pooled stats of every run after the first}} for base and head alternating."""
     labels = list(apks)
-    seed = sm._prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
+    seed = _sm._prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
     seed_list(emulators, seed)
-    runs_of = {label: [] for label in labels}
-    pooled = {label: [] for label in labels}
+    runs_of: dict[str, list[dict[str, int]]] = {label: [] for label in labels}
+    pooled: dict[str, list[Frame]] = {label: [] for label in labels}
     for index in range(runs):
         for label in labels:
             if not (index == 0 and label == labels[0]):  # the first APK is still installed from the prepare
-                sm._install(adb, apks[label])
+                _sm._install(adb, apks[label])
             frames = scroll_once(adb, package, swipes, sleep, clock)
             runs_of[label].append(frame_stats(frames))
             if index > 0:
@@ -265,7 +273,7 @@ def measure_frames(adb, emulators, apks, package, runs, swipes, sleep, clock):
     return {label: {"runs": runs_of[label], "stats": frame_stats(pooled[label])} for label in labels}
 
 
-def markdown_table(result, problems):
+def markdown_table(result: dict[str, dict[str, Any]], problems: list[str]) -> str:
     lines = [
         "### Scrolling the 2,000-item list (M2-63): frame time, ms",
         "",
@@ -279,7 +287,7 @@ def markdown_table(result, problems):
     return "\n".join(lines + verdict) + "\n"
 
 
-def finish(result, ceiling_ms, out, table):
+def finish(result: dict[str, dict[str, Any]], ceiling_ms: int, out: str | None, table: str | None) -> int:
     """Write the figures (the JSON `out`, and the table appended to `table`, below the startup table), then 0 within the budget or 2 over it."""
     base = result.get("base", {}).get("stats")
     problems = budget_problems(result["head"]["stats"], base, ceiling_ms * 1000)
@@ -294,13 +302,13 @@ def finish(result, ceiling_ms, out, table):
     return 2 if problems else 0
 
 
-def _positive(parser, args, *names):
+def _positive(parser: argparse.ArgumentParser, args: argparse.Namespace, *names: str) -> None:
     for name in names:
         if getattr(args, name) < 1:
             parser.error(f"--{name.replace('_', '-')} must be positive")
 
 
-def parse_args(argv):
+def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--apk", required=True, help="the head benchmark APK (M2-42), built on the proxy ports")
     parser.add_argument("--base-apk", default=None, help="the merge base's APK: base and head runs then alternate")
@@ -321,7 +329,7 @@ def parse_args(argv):
     _positive(parser, args, "ceiling_ms", "swipes")
     if args.runs < 2:
         parser.error("--runs must be at least 2 (the first run is discarded)")
-    upstreams = [sm._suite_port(parser, flag, url) for flag, url in (("--auth-url", args.auth_url), ("--firestore-url", args.firestore_url))]
+    upstreams = [_sm._suite_port(parser, flag, url) for flag, url in (("--auth-url", args.auth_url), ("--firestore-url", args.firestore_url))]
     ports = [args.proxy_auth_port, args.proxy_firestore_port]
     if not all(0 < port < 65536 for port in ports) or ports[0] == ports[1] or {p for _, p in upstreams} & set(ports):
         parser.error("the proxy ports must be valid, differ from each other and differ from the suite's own ports")
@@ -329,13 +337,13 @@ def parse_args(argv):
     return args
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    adb = sm.Adb(sm.subprocess_runner(args.adb, args.serial))
+    adb = _sm.Adb(_sm.subprocess_runner(args.adb, args.serial))
     try:
-        emulators = sm.Emulators(args.auth_url, args.firestore_url, args.project)
+        emulators = _sm.Emulators(args.auth_url, args.firestore_url, args.project)
         apks = ({"base": args.base_apk} if args.base_apk else {}) | {"head": args.apk}
-        with sm.passthrough_proxies(sm.Delay(0, 1, args.proxies)):  # the APK reaches the suite only through its proxies
+        with _sm.passthrough_proxies(_sm.Delay(0, 1, args.proxies)):  # the APK reaches the suite only through its proxies
             result = measure_frames(adb, emulators, apks, args.package, args.runs, args.swipes, time.sleep, time.monotonic)
     except MeasureError as error:
         print("frame_budget: " + str(error), file=sys.stderr)

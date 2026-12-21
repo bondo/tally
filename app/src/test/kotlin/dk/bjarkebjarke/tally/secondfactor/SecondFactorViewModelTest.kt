@@ -147,6 +147,28 @@ class SecondFactorViewModelTest {
         viewModel.state() shouldBe SecondFactorUiState(code = OTHER)
     }
 
+    @Test
+    fun resetEmptiesWhatAnEarlierStepLeftBehind() {
+        val accepted = viewModel()
+        accepted.verify()
+        accepted.reset()
+        accepted.state() shouldBe SecondFactorUiState()
+        val expired = viewModel(resolver = FakeSecondFactorResolver(TotpAnswer.NotSignedIn))
+        expired.verify()
+        expired.reset()
+        expired.state() shouldBe SecondFactorUiState()
+    }
+
+    @Test
+    fun resetEndsACheckThatStillRunsSoItsAnswerIsNotKept() {
+        val gate = CompletableDeferred<TotpAnswer>()
+        val viewModel = viewModel(resolver = SecondFactorResolver { gate.await() })
+        viewModel.verify()
+        viewModel.reset()
+        gate.complete(TotpAnswer.Done)
+        viewModel.state() shouldBe SecondFactorUiState()
+    }
+
     private companion object {
         const val CODE = "123456"
         const val OTHER = "654321"

@@ -4694,7 +4694,7 @@ notes = "Split from M2-49.5.4 (size), then split again (714 counted lines): Seco
 id = "M2-49.5.6.1"
 title = "TOTP code screen: hosts change password and Delete account"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4919,12 +4919,23 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 id = "M6-05.1.1.1.1.1.1.1.1.2"
 title = "ruff format, chunk 8: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1 (chunk 7): re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4 and every process file (scripts/hooks/*.py and the process-file test of M6-05.1.1.4.1), take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. The PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1"
+title = "ruff format, chunk 9: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2 (chunk 8, PR #1187): re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4 and every process file (scripts/hooks/*.py and the process-file test of M6-05.1.1.4.1), take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -5091,12 +5102,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1.1.1"
 title = "mypy --strict, step 2i: the next six modules, one per-module section each (issue 40; about 145 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guard_round1 10, hooks/test_guard_hardening3 12, hooks/test_guard_hardening2 15, hooks/test_guard_hardening4 30, hooks/test_guard_wrapper_forms 38, docs_check 40); as long as the change stays about 400 lines or less add more. Step 2h typed test_guard_round1.Base and test_pretooluse_guard.run/repo, so their callers' ignores are gone: type the rest of those two files (the test_pretooluse_guard Guard class and its helpers) when they come up. play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1.1.1.1"
+title = "mypy --strict, step 2j: the next six modules, one per-module section each (issue 40; about 255 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (docs_check 40, hooks/test_guard_update_branch 40, hooks/test_guards_mentions 40, defer 43, test_check_ui_emulators 43, accident_check 44; hooks/test_guard_unevaluated 44 and hooks/test_mark_ready 44 follow); as long as the change stays about 400 lines or less add more. Step 2i left the pretooluse_guard calls in the hooks tests on `# type: ignore[no-untyped-call]` (pretooluse_guard has about 458 errors of its own, so it is its own late step). play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -5996,6 +6018,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Owner request in orchestrator #177's session (2026-12-21): 58 M1 follow-ups were fixed on main but stayed open, because the orchestrator's manual close after merge (FOLLOW-UPS.md section 7) was skipped; also an approver's posted batch approval went unseen for 80 minutes. (1) scripts/merge_ready.py: after a successful squash merge, close each issue the PR body names as Closes/Fixes/Resolves #N or with `see #N` on a line of its own, when it is open and labelled follow-up, as completed, with a one-line comment naming the PR and merge commit that ends with the Claude Code footer; each close is reported on stdout; a failure to close prints a warning and never undoes or fails the merge. (2) scripts/orch_wake.py Drift section: one line per open follow-up issue that a PR merged since `Inbox since:` names that way. (3) scripts/pr_next.py: a `batch approval:` comment on the current or previous state issue that lists a ready PR at its current head gives `merge: python3 -I scripts/merge_ready.py --wait --approval <id> <N> <sha> owner-batch`, not a wait. Negative cases: a non-follow-up issue is not closed, a closed one is skipped, `see #N` inside a sentence does not count, an approval for an older head gives no merge line. docs/FOLLOW-UPS.md section 7 and docs/ORCHESTRATION.md say the new behaviour. Tooling env; tests first; near 400 counted lines, split above 500"
+
+[[task]]
+id = "M2-111"
+title = "Fix the flaky ExportListsTest add-item timeout (#1196)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
 # slot 2
 
