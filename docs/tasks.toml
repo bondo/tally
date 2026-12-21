@@ -4396,8 +4396,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-78", "MO-O8"]
-notes = "R1-02 of PR 1168 (M2-78). M2-78 reads config/app anonymously; once App Check is enforced on Firestore that request has no App Check token and gets a 401 or 403, so every rules deploy refuses until the tooling changes (it fails closed and loudly, no data impact). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge, release area (second reviewer). Needs an owner step first: grant the rules service account read on Firestore documents (an IAM role on the project, bound to the firebase-prod subject as MO-O12 does), and confirm that a request with its OAuth token is not rejected by enforcement. Then the step moves after the auth step, scripts/min_version_check.py takes RULES_ACCESS_TOKEN from the environment and sends it as a bearer token (never printed), and scripts/check_rules_deploy.py freezes the new place and env. Test first with the fake opener: the token is sent, absent token exits 1, no body or token in any output. Must land before App Check enforcement is turned on. About 100 changed lines"
+depends_on = ["M2-78", "MO-O8", "MO-O22"]
+notes = "R1-02 of PR 1168 (M2-78). M2-78 reads config/app anonymously; once App Check is enforced on Firestore that request has no App Check token and gets a 401 or 403, so every rules deploy refuses until the tooling changes (it fails closed and loudly, no data impact). Tooling env (TALLY_TASK=tooling: .github/workflows/rules-deploy.yml), owner merge, release area (second reviewer). Waits for the owner step MO-O22 (the rules service account's read on Firestore documents; a request with its OAuth token is not subject to App Check, which the enforcement rollout confirms). Then the step moves after the auth step, scripts/min_version_check.py takes RULES_ACCESS_TOKEN from the environment and sends it as a bearer token (never printed), and scripts/check_rules_deploy.py freezes the new place and env. Test first with the fake opener: the token is sent, absent token exits 1, no body or token in any output. Must land before App Check enforcement is turned on. About 100 changed lines"
 
 [[task]]
 id = "M2-79"
@@ -5932,6 +5932,16 @@ depends_on = []
 notes = "Owner decision 7861818371 item 4 on #1088. Sweep pages were rejected as 'text after the closing </other-session> tag' (a trailing 'More rows exist...' line); archive comment 7861076815 held 1 of 7 requested round blocks (the rest were posted by hand as 7861084095). `session_sweep.py ids` drops one trailing note after a list_sessions page (a second <other-session block after it, a wrong closing nonce and any trailing text on a get_session reply stay errors); new `session_sweep.py check-archive FILE --sessions N --rounds M` exits 1 naming the counts when the comment file lacks a requested block, and agents/prompts/session-sweep.md runs it before the post and stops without posting. Over the cap (PC4, owner asked). Tooling env; tests first in scripts/test_session_sweep_script.py and test_session_sweep.py (both in verify.sh)"
 
 # slot 2
+
+[[task]]
+id = "MO-O22"
+title = "Grant the rules deploy's service account read on Firestore documents, for the minVersionCode check (S3-01 of PR 1168)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-78"]
+notes = "S3-01 of PR 1168 (M2-78), owner id from orchestrator #178. M2-78's check reads config/app anonymously, which App Check enforcement on Firestore will reject (R1-02); M2-78.1 moves that read behind the deploy's own token (RULES_ACCESS_TOKEN, the service account of vars.WIF_SERVICE_ACCOUNT, bound to the firebase-prod subject as MO-O12 binds its account). Owner step in the Google Cloud console: give that service account a role that includes datastore.entities.get on the Firebase project (for example Cloud Datastore Viewer) and nothing wider. Done when a request to https://firestore.googleapis.com/v1/projects/<project>/databases/(default)/documents/config/app with that account's access token returns the document. Requests made with a service account's OAuth token are not subject to App Check; the enforcement row's rollout confirms it, and the check refuses closed if it is wrong. M2-78.1 waits for this row, and must land before App Check enforcement (docs/milestones/M1.md R5 step 4)"
 
 [[task]]
 id = "M2-102"
