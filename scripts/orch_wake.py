@@ -232,8 +232,9 @@ def _merged_prs_text(run, gh, slug, today, since_day=None):
     """prs.json: the search results of every merged PR as a list of pages (`--paginate --slurp` shape). One paged read while the count is within
     the search cap; beyond it the date windows `merged:A..B` that split the count in halves until each is within the cap, each checked against its
     own total_count (#948). A single day over the cap is a FetchError (never a silent 1000). With `since_day` (#1018) only the merges from that
-    day on are read, always as `merged:A..B` windows; no merge since then is one empty page. The wake's ready and drift lists therefore miss an owner task whose PR merged
-    before that day and whose status is still todo (R1-02 of #1193); scripts/check_owner_drift.sh reads every merge."""
+    day on are read, always as `merged:A..B` windows; no merge since then is one empty page.
+    The wake's ready and drift lists therefore miss an owner task whose PR merged before that day and whose status is still todo
+    (R1-02 of #1193); scripts/check_owner_drift.sh reads every merge."""
     search = [*gh, "-X", "GET", "search/issues"]
     query = f"repo:{slug} is:pr is:merged"
 
