@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 344/347 (99%) | 3 |
-| M2 | Inventory lists | 194/209 (92%) | 15 |
+| M2 | Inventory lists | 195/209 (93%) | 14 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -488,7 +488,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 194/209 done (92%), 15 open.
+**Progress:** 195/209 done (93%), 14 open.
 
 ### Tasks
 
@@ -606,7 +606,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | ready | M2-44, M2-O3 | implementer |  |
 | M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | blocked | M2-44, M2-O3, M2-45, M2-23 | implementer |  |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
-| M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | ready | M2-44, M2-O3 | implementer |  |
+| M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | dropped | M2-44, M2-O3 | implementer |  |
 | M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | done | none | implementer |  |
 | M2-67 | Trace 2&#58; trace tags in test files, the untraced-line check for closed milestones and --milestone,… | done | M2-66 | implementer |  |
 | M2-68 | Trace 3&#58; trace tags on the existing tests of START-01 and the AUTH stories (M1 lines) | done | M2-67 | implementer |  |
@@ -715,45 +715,42 @@ flowchart LR
     n2["M2-45 Update gate emits the stored minimu… (ready)"]:::ready
     n3["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n4["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n5["M2-48 Optional: create the account view mod… (ready)"]:::ready
-    n6["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
-    n7["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
-    n8["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n9["M2-49.5 TOTP screens, routes, QR code with ZXi… (in progress)"]:::progress
-    n10["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n11["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n12["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n13["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n14["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n15["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n16["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n5["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
+    n6["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
+    n7["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n8["M2-49.5 TOTP screens, routes, QR code with ZXi… (in progress)"]:::progress
+    n9["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n10["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n11["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n12["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n13["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n14["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n15["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n2 --> n3
     n3 --> n4
-    n15 --> n7
-    n16 --> n7
-    n9 --> n8
-    n10 --> n8
-    n9 --> n10
-    n8 --> n11
-    n11 --> n12
+    n14 --> n6
+    n15 --> n6
+    n8 --> n7
+    n9 --> n7
+    n8 --> n9
+    n7 --> n10
+    n10 --> n11
+    n2 --> n11
+    n3 --> n11
+    n4 --> n11
+    n7 --> n11
+    n1 --> n11
+    n1 --> n12
     n2 --> n12
     n3 --> n12
     n4 --> n12
     n5 --> n12
+    n6 --> n12
+    n7 --> n12
     n8 --> n12
-    n1 --> n12
-    n1 --> n13
-    n2 --> n13
-    n3 --> n13
-    n4 --> n13
-    n5 --> n13
-    n6 --> n13
-    n7 --> n13
-    n8 --> n13
-    n9 --> n13
-    n11 --> n13
-    n12 --> n13
-    n14 --> n13
+    n10 --> n12
+    n11 --> n12
+    n13 --> n12
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -814,7 +811,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 7&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 8&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 9&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | ready | M6-05.1.1.1.1.1.1.1.1.2 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 9&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | in progress | M6-05.1.1.1.1.1.1.1.1.2 | implementer | [#1208](https://github.com/bondo/tally/issues/1208) |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
@@ -844,7 +841,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1.1.2.1 ruff format, chunk 9: the smallest st… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1.1.1.2.1 ruff format, chunk 9: the smallest st… (in progress)"]:::progress
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n2["M6-05.1.2.2.1.1.1.1.1.1.1.1 mypy --strict, step 2j: the next six … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
