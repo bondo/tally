@@ -5080,12 +5080,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1.1.1"
 title = "mypy --strict, step 2i: the next six modules, one per-module section each (issue 40; about 145 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guard_round1 10, hooks/test_guard_hardening3 12, hooks/test_guard_hardening2 15, hooks/test_guard_hardening4 30, hooks/test_guard_wrapper_forms 38, docs_check 40); as long as the change stays about 400 lines or less add more. Step 2h typed test_guard_round1.Base and test_pretooluse_guard.run/repo, so their callers' ignores are gone: type the rest of those two files (the test_pretooluse_guard Guard class and its helpers) when they come up. play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1.1.1.1"
+title = "mypy --strict, step 2j: the next six modules, one per-module section each (issue 40; about 255 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (docs_check 40, hooks/test_guard_update_branch 40, hooks/test_guards_mentions 40, defer 43, test_check_ui_emulators 43, accident_check 44; hooks/test_guard_unevaluated 44 and hooks/test_mark_ready 44 follow); as long as the change stays about 400 lines or less add more. Step 2i left the pretooluse_guard calls in the hooks tests on `# type: ignore[no-untyped-call]` (pretooluse_guard has about 458 errors of its own, so it is its own late step). play_upload (27) still waits for M6-05.1.1.3, which reformats it and changes its PLAY_SCRIPT_SHA256 pin: take it only after M6-05.1.1.3 is merged, and annotating it changes that pin too, so do it in its own change with the pin. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
