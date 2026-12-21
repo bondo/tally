@@ -106,6 +106,30 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: step(w, "deploy", c.FRESH).update(env={"GH_TOKEN": "${{ secrets.PAT }}", "REPO": "${{ github.repository }}"}), "env")
         self.flagged(lambda w: step(w, "deploy", c.FRESH).update(run=c.FRESH.replace("ref=main", "ref=${{ github.ref }}")), "steps")
 
+    def test_the_deploy_job_refuses_while_the_live_min_version_is_below_the_floor(self):
+        """M2-78: scripts/min_version_check.py runs before the job authenticates or deploys, from the one frozen command line."""
+        # trace: M2-78
+        self.assertIn("scripts/min_version_check.py", c.MINVERSION)
+        self.assertIn("firebase/test/compat/floor.json", c.MINVERSION)
+        self.assertIn("python3 -I scripts/test_min_version_check.py", c.COMMANDS)
+        self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.MINVERSION)), "steps")
+        for target in (c.INSTALL, c.AUTH, c.DEPLOY, c.READBACK):
+            def move(w, t=target):
+                s = w["jobs"]["deploy"]["steps"]
+                s.insert(s.index(step(w, "deploy", t)) + 1, s.pop(s.index(step(w, "deploy", c.MINVERSION))))
+            with self.subTest(target):
+                self.flagged(move, "steps")
+        for run in (c.MINVERSION + " || true", c.MINVERSION.replace("python3 -I ", "python3 "), c.MINVERSION.replace("floor.json", "floor.json.bak"),
+                    c.MINVERSION.replace('"$PROJECT_ID"', "tally-prod-1"), c.MINVERSION.replace("min_version_check", "check")):
+            with self.subTest(run):
+                self.flagged(lambda w, x=run: step(w, "deploy", c.MINVERSION).update(run=x), "steps")
+        self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update(env={"PROJECT_ID": "${{ secrets.PROJECT }}"}), "env")
+        self.flagged(lambda w: step(w, "deploy", c.MINVERSION)["env"].update(RULES_ACCESS_TOKEN="x"), "env")
+        self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update({"continue-on-error": True}), "keys")
+        self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update({"if": "false"}), "keys")
+        self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update({"working-directory": "firebase"}), "working-directory")
+        self.flagged(lambda w: w["jobs"]["test"]["steps"].append(copy.deepcopy(step(w, "deploy", c.MINVERSION))), "steps")
+
     def test_steps_keep_their_order(self):
         def swap(w, a, b):
             s = w["jobs"]["deploy"]["steps"]

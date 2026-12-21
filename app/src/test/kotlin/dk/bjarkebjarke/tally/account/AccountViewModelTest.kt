@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 
 // trace: M1-25 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4
+// trace: M2-49.5.3 AUTH-09.4
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -159,5 +160,18 @@ class AccountViewModelTest {
         crashReports.setSending(false)
         viewModel.opened()
         viewModel.uiState.value.sendCrashReports shouldBe false
+    }
+
+    /** M2-49.5.3: each change of the factor is told once on Account, as the message of what it now is. */
+    @Test
+    fun aChangedFactorIsToldOnceAsOnOrOff() {
+        val viewModel = viewModel()
+        viewModel.uiState.value.twoStepMessage shouldBe null
+        viewModel.twoStepChanged(true)
+        viewModel.uiState.value.twoStepMessage shouldBe TwoStepMessage.On
+        viewModel.twoStepMessageShown()
+        viewModel.uiState.value.twoStepMessage shouldBe null
+        viewModel.twoStepChanged(false)
+        viewModel.uiState.value.twoStepMessage shouldBe TwoStepMessage.Off
     }
 }
