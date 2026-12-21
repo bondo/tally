@@ -75,8 +75,12 @@ EXPECTED_SCRIPT = (
 EXPECTED_SUMMARY_RUN = (
     'if [ -f "$RUNNER_TEMP/startup/table.md" ]; then\n'
     '  cat "$RUNNER_TEMP/startup/table.md" >> "$GITHUB_STEP_SUMMARY"\n'
-    "else\n"
-    '  echo "No figures: the measurement failed before it wrote its table (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
+    "fi\n"
+    'if [ ! -f "$RUNNER_TEMP/startup/startup.json" ]; then\n'
+    '  echo "No startup figures: the measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
+    "fi\n"
+    'if [ ! -f "$RUNNER_TEMP/startup/frames.json" ]; then\n'
+    '  echo "No frame figures: the scroll measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
     "fi\n"
     'if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then\n'
     '  cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"\n'
