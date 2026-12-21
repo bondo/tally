@@ -106,7 +106,7 @@ class Counting(FakeApi):
         return super()._gh(args)
 
     def get(self, path):
-        if self.barrier and re.search(r"/commits/[cd]{40}$", path):
+        if self.barrier and re.search(r"/commits/[acd]{40}$", path):
             self.barrier.wait(timeout=10)  # sequential lookups never meet here: BrokenBarrierError
         return super().get(path)
 

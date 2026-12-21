@@ -717,7 +717,8 @@ class OnlineFetchTests(unittest.TestCase):
     # --- #948: the merged-PR search stays under the search API's cap of 1000 results ---
 
     OLD = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
-        {"body": test_state_body.body(test_state_body.changed("inbox_since", "2020-01-01T00:00:00Z", listing("claude/a"))), "comments": 2})}
+        {"body": test_state_body.body(test_state_body.changed("inbox_since", "2020-01-01T00:00:00Z", listing("claude/a"))), "comments": 2}),
+        f"repos/{SLUG}/pulls/299": json.dumps(acc.merged(299, "bondo"))}  # an old cursor also reaches the PR merged on 2026-11-01
 
     def merged_days(self, count, per_day):
         today = datetime.now(UTC).date()

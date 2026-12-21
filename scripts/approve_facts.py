@@ -37,6 +37,7 @@ import os
 import re
 import sys
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,6 +56,7 @@ TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".te
 TEST_DIRS = {"test", "tests", "androidTest"}
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
+WORKERS = 8  # concurrent commit lookups of one PR
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
 
 
@@ -140,7 +142,8 @@ def test_first(api, repo, commits, files):
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
     own = [c for c in commits if len(c.get("parents", [])) <= 1]
-    names = [[f["filename"] for f in api.get(f"repos/{repo}/commits/{c['sha']}").get("files", [])] for c in own]
+    with ThreadPoolExecutor(max_workers=min(WORKERS, len(own) or 1)) as pool:  # #1021: one GET per commit, side by side, in commit order
+        names = list(pool.map(lambda c: [f["filename"] for f in api.get(f"repos/{repo}/commits/{c['sha']}").get("files", [])], own))
     kinds = [{kind_of(n) for n in ns} for ns in names]
     seen_test = False
     for i, c in enumerate(own):
@@ -156,15 +159,18 @@ def test_first(api, repo, commits, files):
     return "FAIL", "no commit changes code or tests the files list shows"
 
 
-def veto_facts(api, repo, n, state_issue):
-    """(status, text, comments of each searched issue)."""
+def veto_facts(api, repo, n, state_issue, cache=None):
+    """(status, text, comments of each searched issue). `cache` (a dict kept for the run, #1021) holds each state issue's comments once read."""
+    cache = {} if cache is None else cache
     try:
         issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())
     except ValueError as e:
         return "FAIL", str(e), []
     pattern, hits, texts = re.compile(r"[\W_]*veto\W*((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I), [], []  # a veto comment: first line `veto #A, #B`
     for issue in sorted(issues, reverse=True):
-        for c in all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"]):
+        if issue not in cache:
+            cache[issue] = all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"])
+        for c in cache[issue]:
             texts.append(c)
             if (m := pattern.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
                 hits.append(f"#{issue} comment {c.get('id')}")
@@ -248,7 +254,7 @@ def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False)
     return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)
 
 
-def facts(api, repo, n, sha, state_issue, low_risk=False):
+def facts(api, repo, n, sha, state_issue, low_risk=False, cache=None):
     """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver (or, with low_risk, the orchestrator) was given."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     head = pr["head"]["sha"]
@@ -256,7 +262,7 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     out = [("1", "head", "PASS" if head == sha else "FAIL", f"head is {head[:7]}" + ("" if head == sha else moved))]
     commits = all_pages(api, f"repos/{repo}/pulls/{n}/commits", pr["commits"])
     files = all_pages(api, f"repos/{repo}/pulls/{n}/files", pr["changed_files"])
-    veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue)
+    veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue, cache)
     count = counted_lines(files)
     big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1), read by the approver too (7710221310)
         c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
@@ -308,7 +314,8 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
         return 2
     try:
         api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve()
-        results = [(n, sha, facts(api, repo, n, sha, a.state_issue, a.low_risk)) for n, sha in zip(a.pr, a.sha, strict=True)]
+        cache = {}  # the state issues' comments, read once for the whole run (#1021)
+        results = [(n, sha, facts(api, repo, n, sha, a.state_issue, a.low_risk, cache)) for n, sha in zip(a.pr, a.sha, strict=True)]
     except (merge_ready.ApiError, gh_pages.PageError, findings.FetchError, KeyError, ValueError) as e:
         print(f"PROBLEM: {type(e).__name__}: {e}", file=err)
         return 2
