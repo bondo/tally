@@ -31,6 +31,7 @@ RULES = [
     Rule("npm", "@grpc/grpc-js", "GHSA-m9gg-hp2v-232j", (("0", "1.13.6"), ("1.14.0", "1.14.5"))),
     Rule("npm", "minimatch", "GHSA-g3hv-75wg-m249", (("7.0.0", "11.0.1"),)),
     Rule("npm", "uuid", "GHSA-w5hq-g745-h8pq", (("0", "11.1.1"), ("12.0.0", "12.0.1"), ("13.0.0", "13.0.1"))),
+    Rule("npm", "tar", "GHSA-7c32-79xj-j3jp", (("0", "8.0.2"),)),
     Rule("gradle", "org.freemarker:freemarker", "GHSA-27j2-h3m2-8237", (("2.2.0", "2.3.35"),)),
     Rule("gradle", "org.bouncycastle:bcprov-jdk18on", "GHSA-9pwp-9qqc-pr26", (("0", "1.85"),)),
     Rule("gradle", "org.bouncycastle:bcpkix-jdk18on", "GHSA-wg6q-6289-32hp", (("1.49", "1.84"),)),
@@ -40,6 +41,7 @@ RULES = [
     Rule("gradle", "org.jdom:jdom2", "GHSA-2363-cqg2-863c", (("0", "2.0.6.1"),)),
     Rule("gradle", "org.apache.commons:commons-lang3", "GHSA-j288-q9x7-2f5v", (("3.0", "3.18.0"),)),
     Rule("gradle", "org.apache.httpcomponents:httpclient", "GHSA-7r82-7xv7-xcpj", (("0", "4.5.13"), ("5.0.0", "5.0.3"))),
+    Rule("gradle", "org.jsoup:jsoup", "GHSA-65r4-943x-97jj", (("0", "1.23.2"),)),
 ]
 
 
