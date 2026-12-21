@@ -284,8 +284,12 @@ class FakeGhConcurrency(World):  # R1-01 of #1193: approve_facts asks for the co
         self.put(make_world([]))
         path = f"repos/{SLUG}/commits/{HEAD}"
         calls = 24
-        procs = [subprocess.Popen([sys.executable, "-I", str(FAKE), "api", "-X", "GET", path], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                  text=True) for _ in range(calls)]
+        procs = [
+            subprocess.Popen(
+                [sys.executable, "-I", str(FAKE), "api", "-X", "GET", path], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            )
+            for _ in range(calls)
+        ]
         results = [(p.communicate(timeout=60), p.returncode) for p in procs]
         failed = [(err, code) for (_, err), code in results if code != 0]
         self.assertEqual(failed, [])
