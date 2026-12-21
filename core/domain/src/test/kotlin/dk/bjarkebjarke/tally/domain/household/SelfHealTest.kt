@@ -146,6 +146,7 @@ private fun tombstone(
 ) = HouseholdFacts.InHousehold(HOME, ownMemberDoc, HouseholdDoc.Tombstone(ownerUid))
 
 // trace: M2-22 HH-06.1 HH-06.6
+// trace: M2-23
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SelfHealTest :
