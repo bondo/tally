@@ -3963,7 +3963,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-44", "M2-31"]
-notes = "First part of M2-63 (split before review, ORCHESTRATION 7.1). scripts/frame_budget.py with the pure parts only: the `dumpsys gfxinfo <pkg> framestats` parser (columns by name, flagged and unfinished frames skipped, a malformed row an error), whole-number nearest-rank p50, p90 and p95, the janky share, the budget verdict (head p90 above the ceiling, more than 20 % above the base's, janky share more than 10 points above the base's; no base: the ceiling only), the table and the exit code (0, or 2 over the budget with the figures written first). Test first on recorded-shape dumps, in verify.sh and the CI tasks job; ci.yml is a process file, so tooling env and owner merge. About 330 changed lines"
+notes = "First part of M2-63 (split before review, ORCHESTRATION 7.1). scripts/frame_budget.py with the pure parts only: the `dumpsys gfxinfo <pkg> framestats` parser (columns by name, flagged and unfinished frames skipped, a malformed row an error), whole-number nearest-rank p50, p90 and p95, the janky share, the budget verdict (head p90 above the ceiling, more than 20 % above the base's, janky share more than 10 points above the base's; no base: the ceiling only), the table and the exit code (0, or 2 over the budget with the figures written first). Test first on recorded-shape dumps, in verify.sh and the CI tasks job; ci.yml is a process file, so tooling env and owner merge. About 300 changed lines"
 
 [[task]]
 id = "M2-64"
