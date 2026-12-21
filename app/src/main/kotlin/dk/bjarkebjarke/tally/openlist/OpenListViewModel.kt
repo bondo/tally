@@ -42,6 +42,9 @@ sealed interface OpenListUiState {
     /** Nothing read yet, or no list chosen. */
     data object Loading : OpenListUiState
 
+    /** A read answered that this phone does not hold the list: it needs the server (M2-116). */
+    data object NotOnPhone : OpenListUiState
+
     /** The list is gone or no longer readable (SYNC-02): the screen leaves it. */
     data object Gone : OpenListUiState
 

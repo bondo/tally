@@ -311,12 +311,56 @@ class OpenListScreenTest {
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
     }
 
+    // trace: M2-116 SYNC-01.4
     @Test
-    fun noBannerOverAListThatIsNotShownYet() {
+    @Config(qualifiers = "en")
+    fun theOfflineBannerShowsWhileTheListIsStillLoadingWithNothingClaimedAboutIt() {
         show(OpenListUiState.Loading, banner = BannerState.Offline)
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithText(NOT_ON_PHONE_EN).assertDoesNotExist()
+    }
+
+    // trace: M2-116 SYNC-01.1
+    @Test
+    @Config(qualifiers = "en")
+    fun offlineAListThisPhoneHasNotReadSaysItNeedsAConnection() {
+        show(OpenListUiState.NotOnPhone, banner = BannerState.Offline)
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithText(NOT_ON_PHONE_EN).assertIsDisplayed()
+        compose.onNodeWithText("Add item").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").performClick()
+        backs shouldBe 1
+    }
+
+    // trace: M2-116 SYNC-01.1
+    @Test
+    @Config(qualifiers = "da")
+    fun itSaysSoInDanishToo() {
+        show(OpenListUiState.NotOnPhone, banner = BannerState.Offline)
+        compose.onNodeWithText(NOT_ON_PHONE_DA).assertIsDisplayed()
+    }
+
+    // trace: M2-116 SYNC-01.1
+    @Test
+    @Config(qualifiers = "en")
+    fun onlineAListNotReadYetIsBlankWhileItArrives() {
+        show(OpenListUiState.NotOnPhone, banner = BannerState.None)
         compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+        compose.onNodeWithText(NOT_ON_PHONE_EN).assertDoesNotExist()
+    }
+
+    // trace: M2-116 SYNC-01.4
+    @Test
+    @Config(qualifiers = "en")
+    fun whileOnlineWithChangesWaitingAListNotReadYetDoesNotAskForAConnection() {
+        show(OpenListUiState.NotOnPhone, banner = BannerState.Waiting)
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithText(NOT_ON_PHONE_EN).assertDoesNotExist()
     }
 }
 
+private const val NOT_ON_PHONE_EN = "This list has not been opened on this phone yet. It needs a connection."
+private const val NOT_ON_PHONE_DA =
+    "Listen har ikke været åbnet på denne telefon før. Det kræver internetforbindelse."
 private const val LONG_EN = "Angel with trumpet and two small stars, gold-plated, hand-painted, from the 1989 box"
 private const val LONG_DA = "Engel med trompet og to sm\u00E5 stjerner, forgyldt, h\u00E5ndmalet, fra kassen fra 1989"

@@ -2,9 +2,11 @@ package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSchema
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -17,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -83,6 +86,23 @@ class OpenListViewModelTest {
             shown(viewModel().apply { open("l1") }).readOnly shouldBe false
             items.seed(list(), listOf(item("1", "Brød")))
             shown(viewModel().apply { open("l1") }).readOnly shouldBe false
+        }
+
+    // trace: M2-116 SYNC-01.1
+    @Test
+    fun aListTheCopyDoesNotHoldIsToldApartFromOneNotAskedForYet() =
+        runTest {
+            val unread =
+                object : Items by items {
+                    override fun open(listId: String) = flowOf<OpenList>(OpenList.Loading)
+                }
+            val model = OpenListViewModel(unread, opened, me, details) { 5_000L }
+            val seen = states(model)
+            seen.last() shouldBe OpenListUiState.Loading
+            model.open("l1")
+            seen.last() shouldBe OpenListUiState.NotOnPhone
+            model.close()
+            seen.last() shouldBe OpenListUiState.Loading
         }
 
     @Test
