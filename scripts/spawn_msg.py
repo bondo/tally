@@ -13,6 +13,7 @@ instead of sending a half-filled message.
 Usage:
   python3 -I scripts/spawn_msg.py reviewer --orchestrator SESSION (--pr N | --offline DIR)   (DIR also holds compare.json, comments.json, files.json)
   python3 -I scripts/spawn_msg.py recheck --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the recheck-reviewer role line (M1-265)
+  python3 -I scripts/spawn_msg.py second --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the second-reviewer role line (S ids, #1005)
   python3 -I scripts/spawn_msg.py fixround --orchestrator SESSION (--pr N | --offline DIR)   the §8.8 block: open findings above nit, deferred ones apart
   python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json and comments.json only)
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION (--pr N | --offline DIR) --task ID [--task ID ...] --inputs TEXT [options]
@@ -69,7 +70,7 @@ import orch_wake  # noqa: E402  # justified: must follow the sys.path insert abo
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 FetchError = orch_wake.FetchError
-SECTION = {"implementer": "8.2", "reviewer": "8.3", "recheck": "8.3", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
+SECTION = {"implementer": "8.2", "reviewer": "8.3", "recheck": "8.3", "second": "8.3", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
 MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml reviewer.max_effort_when
 ROLES = ROOT / "agents" / "roles.yaml"
 PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
@@ -135,9 +136,9 @@ def template(doc, role):
 
 
 def role_line(doc, role):
-    """The `{role line}` of the §8.3 block: the second fenced block of the section for the reviewer, the third for the recheck (M1-265)."""
+    """The `{role line}` of the §8.3 block: the second fenced block of the section for the reviewer, the third for the recheck (M1-265), the fourth for the second reviewer (#1005)."""
     found = blocks(doc, role)
-    index = 2 if role == "recheck" else 1
+    index = {"recheck": 2, "second": 3}.get(role, 1)
     if len(found) <= index or not found[index].strip():
         raise Problem(f"{doc}: section {SECTION[role]} has no role line block for {role}")
     return one_line(found[index])
@@ -247,7 +248,7 @@ def build(role, dest, a):
         }
     if role == "fixround":
         return fixround(pr, findings.read_json(dest, "comments.json", need_list=True), number, branch, head, a)
-    if role in ("reviewer", "recheck"):
+    if role in ("reviewer", "recheck", "second"):
         comments = findings.read_json(dest, "comments.json", need_list=True)
         history = findings.rounds(comments)
         base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
@@ -497,8 +498,8 @@ def profile_line(a, dest, values, dests):
     notes, rows = [], {}
     paths = list(a.changed_path or [])
     prs = [f"pr:{n}" for n in pr_numbers(a, dests)]
-    if a.role in ("reviewer", "recheck"):
-        name = "recheck-reviewer" if a.role == "recheck" else "reviewer"
+    if a.role in ("reviewer", "recheck", "second"):
+        name = {"recheck": "recheck-reviewer", "second": "second-reviewer"}.get(a.role, "reviewer")
         tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:R{values['round']}"]
     elif a.role in ("implementer", "oneoff"):
         _, _, rows = task_data(a, None if a.pr is None else a.pr[0])
@@ -513,7 +514,7 @@ def profile_line(a, dest, values, dests):
         tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:D{values['round']}"]
     else:
         raise Problem(f"--profile is not supported for the {a.role}")
-    if a.role in ("design", "implementer", "reviewer", "recheck") and dest is not None and not paths:
+    if a.role in ("design", "implementer", "reviewer", "recheck", "second") and dest is not None and not paths:
         paths = changed_paths(dest)
     env, why = pick_environment(notes, paths)
     spec = read_profile(a, name)
@@ -576,7 +577,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.tasks_ref is not None and (a.role != "implementer" or a.tasks_toml is not None):
         ap.error("--tasks-ref is for the implementer only and excludes --tasks-toml")
-    if a.new_batch and a.role not in ("reviewer", "recheck"):
+    if a.new_batch and a.role not in ("reviewer", "recheck", "second"):
         ap.error("--new-batch is for the reviewer and recheck only")
     a.tasks_toml = a.tasks_toml if a.tasks_toml is not None else str(ROOT / "docs" / "tasks.toml")
     try:

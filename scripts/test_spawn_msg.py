@@ -1430,9 +1430,12 @@ class SecondReviewerTest(Base):
             self.assertEqual(cm.exception.code, 2)
 
     def test_the_profile_is_the_second_reviewer_one(self):
-        code, out, err = self.go("--profile", labels=("area:security-rules",))
+        write_review_dir(self.dir)
+        pr = dict(pr_json(), labels=[{"name": "area:security-rules"}])
+        (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
+        code, out, err = run("second", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
         self.assertEqual((code, err), (0, ""), out)
-        self.assertTrue(out.startswith("profile: second-reviewer "), out)
+        self.assertEqual(out, "profile: second-reviewer model=opus effort=high environment=normal tags=tally:M1,role:second-reviewer,pr:7,round:R1\n")
         self.assertIn("role:second-reviewer", out)
 
 
