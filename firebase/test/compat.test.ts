@@ -257,18 +257,93 @@ describe("the floor file", () => {
     });
 
     test("is not lower than the one on main, where main has one", () => {
-        const base = process.env.GUARD_BASE ?? "origin/main";
-        let source: string;
-        try {
-            source = execFileSync("git", ["show", `${base}:firebase/test/compat/floor.json`], {
-                cwd: __dirname,
-                encoding: "utf8",
-                stdio: ["ignore", "pipe", "ignore"],
-            });
-        } catch {
-            // main has no floor yet (the PR that adds it), or the checkout holds no main to read (M2-77.1).
-            return;
+        const main = c.readBaseFloorFromEnv(process.env, c.gitIn(__dirname));
+        if (main !== null) expect(c.lowered(main, FLOOR)).toBe(false);
+    });
+});
+
+// trace: M2-77.1
+// M2-77.1: the firebase job checks out one commit, so main was missing there and the comparison above passed without
+// comparing. Where CI is set, a base ref that does not exist fails; elsewhere it still skips.
+describe("reading main's floor", () => {
+    const MAIN = '{"shapeSet":"compat-2","versionCode":null}';
+    const fake =
+        (haveRef: boolean, file: string | undefined, calls: string[][] = []): c.Git =>
+        (args) => {
+            calls.push(args);
+            if (args[0] === "rev-parse" && !haveRef) throw new Error("no such ref");
+            if (args[0] !== "show") return "";
+            if (file === undefined) throw new Error("no such path");
+            return file;
+        };
+
+    test("returns the parsed floor of the base ref, read with git show of that ref's floor.json", () => {
+        const calls: string[][] = [];
+        for (const strict of [false, true]) {
+            expect(c.readBaseFloor("origin/main", fake(true, MAIN, calls), strict)).toEqual(
+                at("compat-2", null),
+            );
         }
-        expect(c.lowered(c.parseFloor(source), FLOOR)).toBe(false);
+        expect(
+            calls.some((a) => a.join(" ") === "show origin/main:firebase/test/compat/floor.json"),
+        ).toBe(true);
+    });
+
+    test("a base ref that does not exist is skipped locally and fails where CI is set, naming the ref", () => {
+        expect(c.readBaseFloor("origin/main", fake(false, MAIN), false)).toBeNull();
+        expect(() => c.readBaseFloor("origin/main", fake(false, MAIN), true)).toThrow(
+            "origin/main",
+        );
+        expect(() => c.readBaseFloor("origin/release", fake(false, MAIN), true)).toThrow(
+            "origin/release",
+        );
+    });
+
+    test("from the environment: CI=true makes a missing ref fail, anything else skips it; GUARD_BASE names the ref", () => {
+        const missing = fake(false, MAIN);
+        expect(() => c.readBaseFloorFromEnv({ CI: "true" }, missing)).toThrow("origin/main");
+        expect(() =>
+            c.readBaseFloorFromEnv({ CI: "true", GUARD_BASE: "origin/dev" }, missing),
+        ).toThrow("origin/dev");
+        for (const env of [{}, { CI: "false" }, { CI: "" }, { GUARD_BASE: "origin/dev" }]) {
+            expect(c.readBaseFloorFromEnv(env, missing)).toBeNull();
+        }
+        const calls: string[][] = [];
+        expect(c.readBaseFloorFromEnv({ CI: "true" }, fake(true, MAIN, calls))).toEqual(
+            at("compat-2", null),
+        );
+        expect(
+            c.readBaseFloorFromEnv({ GUARD_BASE: "origin/dev" }, fake(true, MAIN, calls)),
+        ).toEqual(at("compat-2", null));
+        const shown = calls.filter((a) => a[0] === "show").map((a) => a[1]);
+        expect(shown).toEqual([
+            "origin/main:firebase/test/compat/floor.json",
+            "origin/dev:firebase/test/compat/floor.json",
+        ]);
+    });
+
+    test("a base ref without a floor file is the PR that adds it: no floor to compare, in CI too", () => {
+        expect(c.readBaseFloor("origin/main", fake(true, undefined), false)).toBeNull();
+        expect(c.readBaseFloor("origin/main", fake(true, undefined), true)).toBeNull();
+    });
+
+    test("a floor file on main that does not parse fails, in CI or not", () => {
+        for (const strict of [false, true]) {
+            expect(() => c.readBaseFloor("origin/main", fake(true, "not json"), strict)).toThrow();
+            expect(() => c.readBaseFloor("origin/main", fake(true, "{}"), strict)).toThrow(
+                "floor.json",
+            );
+        }
+    });
+
+    test("the real git runner throws for a ref a repository does not have, so CI cannot pass without main", () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), "compat-git-"));
+        try {
+            execFileSync("git", ["init", "--quiet"], { cwd: dir });
+            expect(c.readBaseFloor("origin/main", c.gitIn(dir), false)).toBeNull();
+            expect(() => c.readBaseFloor("origin/main", c.gitIn(dir), true)).toThrow("origin/main");
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 });

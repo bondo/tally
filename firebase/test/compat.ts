@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 // M2-77 (docs/TESTING.md section 10): the checked-in write-shape sets (compat-N.json, from M2-76) and the supported
@@ -94,6 +95,41 @@ export function parseFloor(source: string): Floor {
 
 export const readFloor = (dir: string): Floor =>
     parseFloor(fs.readFileSync(path.join(dir, "floor.json"), "utf8"));
+
+// Runs git with these arguments and returns its output; throws when git exits non-zero.
+export type Git = (args: string[]) => string;
+
+export const gitIn =
+    (cwd: string): Git =>
+    (args) =>
+        execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+
+// The floor on `base` (default origin/main), or null when there is nothing to compare with: the base has no floor file
+// yet (the PR that adds it), or the checkout has no such ref. A missing ref is only skipped outside CI (M2-77.1): the
+// firebase job must have fetched main, or the comparison would pass without comparing.
+export function readBaseFloor(base: string, git: Git, strict: boolean): Floor | null {
+    try {
+        git(["rev-parse", "--verify", "--quiet", `${base}^{commit}`]);
+    } catch {
+        if (strict) {
+            throw new Error(
+                `floor.json: the base ref ${base} is not in this checkout, so the floor cannot be compared with it; fetch it (fetch-depth: 0) or set GUARD_BASE`,
+            );
+        }
+        return null;
+    }
+    let source: string;
+    try {
+        source = git(["show", `${base}:firebase/test/compat/floor.json`]);
+    } catch {
+        return null;
+    }
+    return parseFloor(source);
+}
+
+// The floor on $GUARD_BASE (default origin/main); CI=true (GitHub sets it) makes a missing base ref fail (M2-77.1).
+export const readBaseFloorFromEnv = (env: NodeJS.ProcessEnv, git: Git): Floor | null =>
+    readBaseFloor(env.GUARD_BASE ?? "origin/main", git, env.CI === "true");
 
 // The shape sets from the floor up; a floor that names no shape set throws, so it cannot silently run nothing.
 export function setsFrom(all: ShapeSet[], floor: string): ShapeSet[] {
