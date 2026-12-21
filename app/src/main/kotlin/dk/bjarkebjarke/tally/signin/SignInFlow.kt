@@ -26,6 +26,9 @@ fun SignInFlow(
     resetPassword: @Composable (onBack: () -> Unit) -> Unit,
     checkYourEmail: Boolean = false,
     verifyEmail: @Composable () -> Unit = {},
+    secondFactorNeeded: Boolean = false,
+    spendSecondFactor: () -> Unit = {},
+    secondFactor: @Composable (onBack: () -> Unit) -> Unit = {},
 ) {
     // 0: sign-in, 1: email sign-in, 2: create account, 3: reset password. One back handler: no handler swap.
     var stage by rememberSaveable { mutableIntStateOf(0) }
@@ -33,6 +36,11 @@ fun SignInFlow(
     // R3-01: an email that has an account signs nobody in, so the screen is only this flag, in memory (a cold start
     // opens sign-in). The stage goes back to sign-in when the flag is set, so that Sign out from the screen lands on
     // the same screen whether or not the email had an account (AUTH-10), and Back is not the flow's meanwhile.
+    if (secondFactorNeeded) {
+        spendSecondFactor()
+        secondFactor {}
+        return
+    }
     SideEffect(checkYourEmail) { if (checkYourEmail) stage = 0 }
     if (checkYourEmail) {
         verifyEmail()
