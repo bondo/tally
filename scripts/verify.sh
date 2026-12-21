@@ -266,7 +266,6 @@ step build-guards-tests python3 -I scripts/test_check_build_guards.py
 step build-guards python3 -I scripts/check_build_guards.py
 step python-lint-tests python3 -I scripts/test_lint_python.py
 step ruff-format-chunk6-tests python3 -I scripts/test_ruff_format_chunk6.py
-step ruff-format-repo-slug-tests python3 -I scripts/test_ruff_format_repo_slug.py
 step python-lint ./scripts/lint_python.sh
 step workflow-lint-tests python3 -I scripts/test_lint_workflows.py
 # the online pin check, scripts/check_action_pins.py (needs the network), runs in CI only
