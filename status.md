@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 344/347 (99%) | 3 |
-| M2 | Inventory lists | 196/209 (93%) | 13 |
+| M2 | Inventory lists | 197/209 (94%) | 12 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -488,7 +488,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 196/209 done (93%), 13 open.
+**Progress:** 197/209 done (94%), 12 open.
 
 ### Tasks
 
@@ -627,7 +627,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
 | M2-77 | Compat 2a&#58; a supported floor in the repository, and the refusal to lower it | done | M2-76 | implementer |  |
 | M2-77.2 | Compat 2b&#58; the write parser, the seeded world and the scenarios of every write-shape fixture | done | M2-77 | implementer |  |
-| M2-77.3 | Compat 2c&#58; every supported write-shape fixture runs against the current rules | in progress | M2-77.2 | implementer | [#1201](https://github.com/bondo/tally/issues/1201) |
+| M2-77.3 | Compat 2c&#58; every supported write-shape fixture runs against the current rules | done | M2-77.2 | implementer |  |
 | M2-77.1 | The firebase CI job fetches main, so the floor-lowering test of M2-77 runs there | done | M2-77 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | done | M2-77 | implementer |  |
 | M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | blocked | M2-78, MO-O8, MO-O22 | implementer |  |
@@ -715,38 +715,36 @@ flowchart LR
     n2["M2-45 Update gate emits the stored minimu… (ready)"]:::ready
     n3["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
     n4["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n5["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
-    n6["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
-    n7["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n8["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n9["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n10["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n11["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n12["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n13["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n14["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n5["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
+    n6["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n7["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n8["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n9["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n10["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n11["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n12["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n13["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n2 --> n3
     n3 --> n4
-    n13 --> n6
-    n14 --> n6
-    n8 --> n7
-    n7 --> n9
-    n9 --> n10
+    n12 --> n5
+    n13 --> n5
+    n7 --> n6
+    n6 --> n8
+    n8 --> n9
+    n2 --> n9
+    n3 --> n9
+    n4 --> n9
+    n6 --> n9
+    n1 --> n9
+    n1 --> n10
     n2 --> n10
     n3 --> n10
     n4 --> n10
-    n7 --> n10
-    n1 --> n10
-    n1 --> n11
-    n2 --> n11
-    n3 --> n11
-    n4 --> n11
-    n5 --> n11
-    n6 --> n11
-    n7 --> n11
-    n9 --> n11
-    n10 --> n11
-    n12 --> n11
+    n5 --> n10
+    n6 --> n10
+    n8 --> n10
+    n9 --> n10
+    n11 --> n10
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -943,7 +941,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 17 | 18 |
+| Class A | 18 | 18 |
 | Class B | 6 | 5 |
 | Class C | 8 | 44 |
 
@@ -980,5 +978,4 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **PR to merge** [#1201](https://github.com/bondo/tally/issues/1201): M2-77.3&#58; Compat 2c&#58; every supported write-shape fixture runs against the current rules
 - **PR to merge** [#1208](https://github.com/bondo/tally/issues/1208): M6-05.1.1.1.1.1.1.1.1.2.1&#58; ruff format, chunk 9
