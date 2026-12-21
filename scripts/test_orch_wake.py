@@ -1548,6 +1548,41 @@ class BatchRoundTests(unittest.TestCase):
         self.assertTrue(step(4).startswith("escalation reviewer"))
 
 
+class TrialFactsTests(unittest.TestCase):
+    """M1-274: the `trial:` line of a findings comment makes `trial` and, at the current head only, `opus_checked`."""
+
+    def facts(self, *texts, assoc="OWNER"):
+        comments = [{"id": i, "body": t, "author_association": assoc, "created_at": AFTER} for i, t in enumerate(texts, start=10)]
+        got = orch_wake.results_parts(acc.pr(12), comments)[1]
+        return got["trial"], got["opus_checked"]
+
+    def round_(self, prefix, rnd=1, **kw):
+        return findings_text(rnd=rnd, verdict="ready_nits_only", prefix=prefix, **kw)
+
+    def test_no_line_is_no_trial(self):
+        self.assertEqual(self.facts(), (False, False))
+        self.assertEqual(self.facts(self.round_("")), (False, False))
+
+    def test_a_sonnet_round_is_a_trial_pr_not_yet_checked(self):
+        for prefix in ("trial: sonnet\n", "  `trial: sonnet`  \n"):
+            self.assertEqual(self.facts(self.round_(prefix)), (True, False), prefix)
+
+    def test_a_check_of_the_head_counts_also_after_a_later_round(self):
+        check = self.round_("trial: opus-check\n", rnd=2)
+        self.assertEqual(self.facts(self.round_("trial: sonnet\n"), check), (True, True))
+        self.assertEqual(self.facts(self.round_("trial: sonnet\n"), check, self.round_("trial: sonnet\n", rnd=3)), (True, True))
+
+    def test_a_check_of_an_older_head_does_not_count(self):
+        self.assertEqual(self.facts(self.round_("trial: opus-check\n", rng="aaaaaaa..bbbbbbb")), (True, False))
+
+    def test_a_mention_a_stranger_and_an_unfinished_check_do_not_count(self):
+        for prefix in ("write the line `trial: opus-check` in it\n", "trial: opus-check done\n", "trial:\n", "trial: opus\n"):
+            self.assertEqual(self.facts(self.round_(prefix)), (False, False), prefix)
+        self.assertEqual(self.facts(self.round_("trial: opus-check\n"), assoc="NONE"), (False, False))
+        self.assertEqual(self.facts(self.round_("ROUND IN PROGRESS\ntrial: opus-check\n")), (False, False))
+        self.assertEqual(self.facts("trial: opus-check"), (False, False))
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()

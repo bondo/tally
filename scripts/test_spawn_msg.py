@@ -37,7 +37,7 @@ ARGS = ("--task", "M1-9", "--inputs", "x")
 
 
 def pr_json(body="Scope text", assoc="OWNER"):
-    return {"number": 7, "title": "M1-9: nine", "body": body, "author_association": assoc,
+    return {"number": 7, "title": "M1-9: nine", "body": body, "author_association": assoc, "labels": [],
             "head": {"ref": "m1/nine-9", "sha": HEAD}, "base": {"ref": "main", "sha": BASE}}
 
 
@@ -1085,7 +1085,7 @@ class ProfileTest(Base):
 
     def test_the_real_roles_file_has_every_profile_the_script_can_pick(self):
         roles = spawn_msg.read_roles(spawn_msg.ROLES)
-        for name in ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro", "reviewer", "recheck-reviewer"):
+        for name in ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro", "reviewer", "reviewer-sonnet", "recheck-reviewer"):
             self.assertIn(name, roles)
             self.assertEqual(set(roles[name]), {"model", "effort"})
 
@@ -1342,12 +1342,12 @@ class ReviewerProfileTest(Base):
         (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
         return run(role, "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
 
-    def test_the_default_reviewer_is_opus_high(self):
+    def test_an_ordinary_pr_gets_the_sonnet_reviewer_at_high_with_the_reviewer_tag(self):  # M1-274
         code, out, err = self.go()
         self.assertEqual((code, err), (0, ""), out)
-        self.assertEqual(out, "profile: reviewer model=opus effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R1\n")
+        self.assertEqual(out, "profile: reviewer-sonnet model=sonnet effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R1\n")
         code, out, _ = self.go(comments=self.R1)
-        self.assertIn("effort=high", out)
+        self.assertIn("profile: reviewer-sonnet model=sonnet effort=high ", out)
         self.assertTrue(out.endswith("pr:7,round:R2\n"), out)
 
     def test_the_first_reviewer_of_a_security_or_sync_pr_runs_at_max_in_every_round(self):
@@ -1357,9 +1357,13 @@ class ReviewerProfileTest(Base):
                 self.assertEqual(code, 0)
                 self.assertIn("profile: reviewer model=opus effort=max ", out, (label, comments))
 
-    def test_other_area_labels_stay_at_high(self):
-        code, out, _ = self.go(labels=("area:release", "area:sync-merge-docs", "area:security"))
-        self.assertIn("effort=high", out)
+    def test_a_release_pr_is_the_opus_reviewer_at_high(self):
+        code, out, _ = self.go(labels=("area:release",))
+        self.assertIn("profile: reviewer model=opus effort=high ", out)
+
+    def test_a_label_that_only_looks_like_one_of_the_three_areas_is_ordinary(self):
+        code, out, _ = self.go(labels=("area:sync-merge-docs", "area:security", "release", "risk:high"))
+        self.assertIn("profile: reviewer-sonnet model=sonnet effort=high ", out)
 
     def test_a_recheck_is_sonnet_medium_even_on_a_security_pr(self):
         code, out, err = self.go(role="recheck", labels=("area:security-rules",), comments=self.R1)
@@ -1374,7 +1378,10 @@ class ReviewerProfileTest(Base):
         self.assertIn("environment=normal", out)
 
     def test_a_pr_without_labels_is_an_error_never_a_guess(self):
-        write_review_dir(self.dir)  # pr.json without a labels field
+        write_review_dir(self.dir)
+        pr = pr_json()
+        del pr["labels"]
+        (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
         code, out, err = run("reviewer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("labels", err)
@@ -1546,6 +1553,120 @@ class GoldenStepTest(Base):
         source = Path(spawn_msg.__file__).read_text(encoding="utf-8")
         self.assertNotIn("Never add or remove any label", source)
         self.assertNotIn("which goldens changed", source)
+
+
+SONNET_LINE = "Write the line `trial: sonnet`"
+CHECK_LINE = "Write the line `trial: opus-check`"
+AREAS = ("area:security-rules", "area:sync-merge", "area:release")
+
+
+class SonnetTrialTest(Base):
+    """M1-274 (owner decision 7928611659 on #1088): ordinary full rounds run on Sonnet, an Opus check on a trial PR."""
+
+    def go(self, role="reviewer", comments=(), labels=(), extra=()):
+        write_review_dir(self.dir, comments=comments)
+        (self.dir / "pr.json").write_text(json.dumps(dict(pr_json(), labels=[{"name": n} for n in labels])), encoding="utf-8")
+        return run(role, "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def out(self, *a, **kw):
+        code, out, err = self.go(*a, **kw)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertNotRegex(out, r"[{}]")
+        return out
+
+    def rounds(self, prefix, finds=(), head=MID, cid=11, rnd=1, **kw):
+        return comment(cid, rnd, findings=finds, head=head, prefix=prefix, **kw)
+
+    def test_round_1_of_an_ordinary_pr_is_told_to_mark_itself_a_trial_round(self):
+        self.assertIn(SONNET_LINE, self.out())
+
+    def test_a_pr_in_one_of_the_three_areas_is_not_in_the_trial(self):
+        for label in AREAS:
+            self.assertNotIn("trial:", self.out(labels=(label,)), label)
+
+    def test_later_rounds_and_rechecks_of_a_trial_pr_keep_the_line(self):
+        r1 = [self.rounds("trial: sonnet", [finding("R1-01")])]
+        self.assertIn(SONNET_LINE, self.out(comments=r1))
+        self.assertIn(SONNET_LINE, self.out(role="recheck", comments=r1))
+
+    def test_a_pr_whose_round_1_did_not_run_on_sonnet_stays_out(self):
+        for prefix in ("ROUND", "the line `trial: sonnet` is missing", "trial: sonnet-ish"):
+            r1 = [self.rounds(prefix, [finding("R1-01")])]
+            self.assertNotIn("trial:", self.out(comments=r1), prefix)
+            self.assertNotIn("trial:", self.out(role="recheck", comments=r1), prefix)
+
+    def test_a_strangers_comment_cannot_put_a_pr_in_the_trial(self):
+        r1 = [self.rounds("ROUND", [finding("R1-01")]), self.rounds("trial: sonnet", assoc="NONE", cid=12)]
+        self.assertNotIn("trial:", self.out(comments=r1))
+
+    def test_the_second_reviewer_and_design_messages_carry_no_trial_line(self):
+        self.assertNotIn("trial:", self.out(role="second"))
+        write_review_dir(self.dir)
+        code, out, err = run("design", "--offline", str(self.dir), "--orchestrator", ORCH, "--owner-handle", "bondo")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertNotIn("trial:", out)
+
+    def test_the_opus_check_message_is_the_reviewer_message_with_the_opus_check_line(self):
+        r1 = [self.rounds("batch: 1\ntrial: sonnet", head=HEAD, verdict="ready_nits_only")]
+        out = self.out(role="opus-check", comments=r1)
+        self.assertIn(f"Role: agents/prompts/reviewer.md. PR #7, round 2, whole diff {BASE}..{HEAD}, focus since {HEAD}.", out)
+        self.assertIn(CHECK_LINE, out)
+        self.assertNotIn(SONNET_LINE, out)
+
+    def test_the_opus_check_takes_no_round_of_the_batch(self):
+        r = [self.rounds("batch: 1\ntrial: sonnet", [finding("R1-01", "fixed")]),
+             self.rounds("batch: 2\ntrial: sonnet", cid=12, rnd=2, head=HEAD, verdict="ready_nits_only")]
+        self.assertIn("Batch round: 2. Write the line `batch: 2`", self.out(role="opus-check", comments=r))
+        self.assertIn("Batch round: 3. ", self.out(comments=r))  # an ordinary round counts
+        checked = [*r, self.rounds("batch: 2\ntrial: opus-check", [finding("R3-01")], cid=13, rnd=3, head=HEAD)]
+        self.assertIn("Batch round: 3. ", self.out(role="recheck", comments=checked))  # the fix re-check after it is round 3, not 4
+
+    def test_a_one_batch_pr_without_batch_lines_keeps_its_round_number(self):
+        r1 = [self.rounds("trial: sonnet", head=HEAD)]
+        self.assertIn("round 2, ", self.out(role="opus-check", comments=r1))
+        self.assertIn("Batch round: 1. ", self.out(role="opus-check", comments=r1))
+
+    def test_an_opus_check_needs_an_earlier_round_and_an_ordinary_pr(self):
+        code, out, err = self.go(role="opus-check")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("earlier round", err)
+        for label in AREAS:
+            code, out, err = self.go(role="opus-check", comments=[self.rounds("trial: sonnet")], labels=(label,))
+            self.assertEqual((code, out), (1, ""), label)
+            self.assertIn("opus-check", err)
+
+    def test_an_opus_check_never_starts_a_batch(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
+            self.go(role="opus-check", comments=[self.rounds("trial: sonnet")], extra=("--new-batch",))
+        self.assertEqual(stop.exception.code, 2)
+
+    def test_the_opus_check_profile_is_the_opus_reviewer_at_high_with_the_reviewer_tag(self):
+        r1 = [self.rounds("trial: sonnet", head=HEAD)]
+        out = self.out(role="opus-check", comments=r1, extra=("--profile",))
+        self.assertEqual(out, "profile: reviewer model=opus effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R2\n")
+
+    def test_a_reviewer_message_without_labels_is_an_error_never_a_guess(self):
+        write_review_dir(self.dir)
+        pr = pr_json()
+        del pr["labels"]
+        (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
+        code, out, err = run("reviewer", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("labels", err)
+
+    def test_roles_yaml_has_the_two_reviewer_profiles(self):
+        text = (HERE.parent / "agents" / "roles.yaml").read_text(encoding="utf-8")
+        roles = spawn_msg.read_roles(HERE.parent / "agents" / "roles.yaml")
+        self.assertEqual(roles.get("reviewer-sonnet"), {"model": "sonnet", "effort": "high"})
+        self.assertEqual(roles.get("reviewer"), {"model": "opus", "effort": "high"})
+        blocks = {name: text.split(f"\n  {name}:\n")[1].split("\n  #")[0] for name in ("reviewer", "reviewer-sonnet")}
+        for name, block in blocks.items():
+            self.assertIn("session: fresh, one per review round", block, name)
+            self.assertIn("prompt: agents/prompts/reviewer.md", block, name)
+            self.assertIn("use_when:", block, name)
+            self.assertIn("7928611659", block, name)
+        self.assertIn("max_effort_when:", blocks["reviewer"])
+        self.assertNotIn("max_effort_when:", blocks["reviewer-sonnet"])
 
 
 if __name__ == "__main__":
