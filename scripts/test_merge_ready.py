@@ -2457,6 +2457,18 @@ class CloseFollowUpsTests(unittest.TestCase):
         self.assertEqual(go(api)[0], 0)
         self.assertEqual(api.sent, [])
 
+    def test_an_owner_titled_issue_is_never_closed_even_with_the_label(self):  # owner request: GitHub auto-close is off on purpose; never an [owner] issue
+        for title in ("[owner] decide the thing", "[Owner] decide the thing", "  [OWNER] x"):
+            with self.subTest(title=title):
+                api = issue_api("Closes #12", {12: {**FOLLOW_UP, "title": title}})
+                self.assertEqual((go(api)[0], api.sent), (0, []))
+
+    def test_a_reference_to_another_repository_is_not_closed(self):
+        body = "Closes other/repo#12\nFixes bondo/tally#13\nsee other/repo#14\nResolves https://github.com/other/repo/issues/15"
+        api = issue_api(body, {n: FOLLOW_UP for n in range(12, 16)})
+        self.assertEqual((go(api)[0], api.sent), (0, []))
+        self.assertFalse([p for p in api.requested if "/issues/" in p])
+
     def test_an_already_closed_issue_is_skipped_without_a_comment(self):
         api = issue_api("Closes #12", {12: {**FOLLOW_UP, "state": "closed"}})
         code, text = go(api)
