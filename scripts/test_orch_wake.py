@@ -1643,6 +1643,18 @@ class PrNextSectionTests(unittest.TestCase):
         out = self.one([self.clean()], api=FakeApi(files=[tool]), state_comments=[stranger, other, record])
         self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait --approval 77 12 {HEAD12} owner-batch")
 
+    def test_an_approval_on_either_state_issue_is_the_merge_line_while_ci_is_pending_or_the_file_list_unknown(self):  # M1-271
+        wait = {"status": "in_progress", "conclusion": None}
+        for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
+            record = api_comment(77, "bondo", 1, "OWNER", f"batch approval: #12@{HEAD12[:7]} (approver session session_x)", issue=issue)
+            old = api_comment(78, "bondo", 1, "OWNER", f"batch approval: #12@{'1' * 7}", issue=issue)
+            with self.subTest(issue=issue):
+                want = f"merge: python3 -I scripts/merge_ready.py --approval 77 12 {HEAD12} owner-batch"
+                self.assertEqual(self.one([self.clean()], runs=[wait], api=FakeApi(), state_comments=[record]), want)
+                self.assertEqual(self.one([self.clean()], state_comments=[record]), want)  # offline: no file list
+                self.assertTrue(self.one([self.clean()], runs=[wait], api=FakeApi(), state_comments=[old]).startswith("wait: CI is pending"))
+                self.assertTrue(self.one([self.clean()], state_comments=[old]).startswith("reviewer (full)"))
+
     def test_the_cap_the_escalation_and_its_ruling(self):
         opened = [finding("R4-01", "major")]
         capped = findings_text(rnd=4, findings=opened)
