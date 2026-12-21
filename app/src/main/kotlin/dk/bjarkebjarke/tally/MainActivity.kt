@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.account.AccountViewModel
 import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
 import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.ExportViewModel
+import dk.bjarkebjarke.tally.account.TwoStepModels
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.connectivity.OfflineBannerViewModel
@@ -167,7 +168,7 @@ class MainActivity : ComponentActivity() {
                 deleteAccountModel,
                 exportModel,
                 changePasswordModel,
-                totpEnrolModel,
+                TwoStepModels(totpEnrolModel, secondFactorModel),
             )
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()

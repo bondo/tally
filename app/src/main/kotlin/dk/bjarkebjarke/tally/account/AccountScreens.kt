@@ -6,8 +6,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+
+/** The two-step view models the account screens share (M2-49.5.6.1): turning it on, and the code screen. */
+class TwoStepModels(
+    val totpEnrol: TotpEnrolViewModel,
+    val code: SecondFactorViewModel,
+)
 
 /**
  * Account and Change password as the app hosts them (M1-22.3): a change, also one answered after Back, is told on
@@ -19,7 +26,7 @@ class AccountScreens(
     private val deleteAccount: DeleteAccountViewModel,
     private val export: ExportViewModel,
     private val changePassword: ChangePasswordViewModel,
-    private val totpEnrol: TotpEnrolViewModel,
+    private val twoStep: TwoStepModels,
 ) {
     @Composable
     internal fun Account(
@@ -44,7 +51,7 @@ class AccountScreens(
             onChangePassword,
             {
                 // R1-01: the enrol model was built before a sign-in in this activity: it reads the account now.
-                totpEnrol.opened()
+                twoStep.totpEnrol.opened()
                 onTurnOnTwoStep()
             },
             onGoToHousehold,
@@ -63,7 +70,7 @@ class AccountScreens(
      * in any more (the start then moves to sign-in and the stack with it). The message on Account is M2-49.5.3's.
      */
     @Composable
-    internal fun TotpEnrol(onClose: () -> Unit) = TotpEnrolRoute(totpEnrol, onClose, onClose, onClose)
+    internal fun TotpEnrol(onClose: () -> Unit) = TotpEnrolRoute(twoStep.totpEnrol, onClose, onClose, onClose)
 
     private fun changed() {
         changePassword.changedShown()
