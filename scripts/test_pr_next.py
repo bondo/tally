@@ -336,8 +336,12 @@ class BatchApprovalMergeTests(unittest.TestCase):
         return pr_next.next_step(facts(approvals=kw.pop("approvals", self.RECORD), **kw))
 
     def test_a_record_for_the_head_beats_a_pending_unknown_or_missing_state(self):
-        for why, kw in (("ci pending", {"ci": "pending"}), ("ci unknown", {"ci": None}), ("no file list", {"files": None}),
-                        ("a tooling path with ci pending", {"ci": "pending", "files": [TOOLING]})):
+        for why, kw in (
+            ("ci pending", {"ci": "pending"}),
+            ("ci unknown", {"ci": None}),
+            ("no file list", {"files": None}),
+            ("a tooling path with ci pending", {"ci": "pending", "files": [TOOLING]}),
+        ):
             with self.subTest(why=why):
                 self.assertEqual(self.step(**kw), self.MERGE)
 
@@ -354,14 +358,16 @@ class BatchApprovalMergeTests(unittest.TestCase):
         self.assertTrue(self.step(ci="pending", approvals=[]).startswith("wait: CI is pending"))
 
     def test_the_record_never_overrides_a_review_state_or_a_red_check(self):
-        for why, kw, start in (("red check", {"ci": "red"}, "ci-red-check"),
-                               ("draft", {"draft": True}, "mark ready"),
-                               ("draft, ci pending", {"draft": True, "ci": "pending"}, "wait: CI is pending"),
-                               ("open finding", {"above_nit": 1, "ci": "pending"}, "fix round"),
-                               ("round in progress", {"progress": True}, "wait: a reviewer round"),
-                               ("needs the owner", {"needs_owner": ["a question"]}, "owner:"),
-                               ("head moved past the reviewed one", {"reviewed": OLD, "delta": delta(5), "ci": "pending"}, "recheck-reviewer"),
-                               ("no round yet", {"round": None, "verdicts": [], "reviewed": None}, "reviewer (full)")):
+        for why, kw, start in (
+            ("red check", {"ci": "red"}, "ci-red-check"),
+            ("draft", {"draft": True}, "mark ready"),
+            ("draft, ci pending", {"draft": True, "ci": "pending"}, "wait: CI is pending"),
+            ("open finding", {"above_nit": 1, "ci": "pending"}, "fix round"),
+            ("round in progress", {"progress": True}, "wait: a reviewer round"),
+            ("needs the owner", {"needs_owner": ["a question"]}, "owner:"),
+            ("head moved past the reviewed one", {"reviewed": OLD, "delta": delta(5), "ci": "pending"}, "recheck-reviewer"),
+            ("no round yet", {"round": None, "verdicts": [], "reviewed": None}, "reviewer (full)"),
+        ):
             with self.subTest(why=why):
                 got = self.step(**kw)
                 self.assertTrue(got.startswith(start), got)
