@@ -26,7 +26,12 @@ private const val JDK_RELEASE = 17
 private const val TEST_SUPPORT = ":core:testing"
 private const val SPI = "-Djava.nio.channels.spi"
 private const val BLOCKING = "dk.bjarkebjarke.tally.testing.Blocking"
-private const val TEST_SETTINGS = "must run on the JUnit Platform with failOnNoDiscoveredTests on (M1-68)"
+
+// M2-119: JUnit only warns about a test it skips (a @Test function that returns a value) unless warnings are critical.
+private const val CRITICAL_SEVERITY = "junit.platform.discovery.issue.severity.critical"
+private const val SEVERITY = "WARNING"
+private const val TEST_SETTINGS =
+    "must run on the JUnit Platform with failOnNoDiscoveredTests on (M1-68) and fail on JUnit discovery warnings (M2-119)"
 
 /**
  * The test-support modules: they run only on the host JDK (21), never on Android, and use its newer API on purpose
@@ -54,6 +59,7 @@ internal fun Project.configureKotlinModule(
         // The :core:testing network block is a JUnit Platform listener; a test task that discovers zero tests fails.
         useJUnitPlatform()
         failOnNoDiscoveredTests.set(true)
+        systemProperty(CRITICAL_SEVERITY, SEVERITY)
         jvmArgs(
             "--add-exports=java.base/sun.nio.ch=ALL-UNNAMED",
             "$SPI.SelectorProvider=${BLOCKING}SelectorProvider",
@@ -84,13 +90,16 @@ private fun Project.registerTestSettingsCheck() {
         provider {
             tasks
                 .withType<Test>()
-                .filter { it.options !is JUnitPlatformOptions || !it.failOnNoDiscoveredTests.getOrElse(false) }
-                .map { it.path }
+                .filter {
+                    it.options !is JUnitPlatformOptions ||
+                        !it.failOnNoDiscoveredTests.getOrElse(false) ||
+                        it.systemProperties[CRITICAL_SEVERITY] != SEVERITY
+                }.map { it.path }
         }
     val check =
         tasks.register("checkTestSettings") {
             group = "verification"
-            description = "Fails if a Test task here is not on the JUnit Platform with failOnNoDiscoveredTests on."
+            description = "Fails if a Test task here could pass while running no tests, or while JUnit skips one."
             inputs.property("testTasks", testTasks)
             inputs.property("offenders", offenders)
             doLast {
