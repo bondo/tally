@@ -71,8 +71,7 @@ class Freeze(unittest.TestCase):
         job_concurrency = "    concurrency:\n      group: startup-${{ github.ref }}\n      cancel-in-progress: true\n"
         pinned = "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
         label = (
-            "(contains(github.event.pull_request.labels.*.name, 'measure:startup') || "
-            "contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && "
+            "(contains(github.event.pull_request.labels.*.name, 'measure:startup') || contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && "
         )
         upgrade_label = " || contains(github.event.pull_request.labels.*.name, 'test:upgrade')"
         unrelated = " && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup' || github.event.label.name == 'test:upgrade')"
