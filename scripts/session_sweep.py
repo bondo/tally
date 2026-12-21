@@ -15,7 +15,9 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
                                         the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
                                         `ID | session-row FLAGS [| round_rows FLAGS]` per session (fetch each ID with get_session); a row it
-                                        cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan
+                                        cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan;
+                                        an orchestrator row also takes the figures of the `handover-metrics:` line of its own `handover` comment
+                                        on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167)
   session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id), the check, one comment on the state issue;
                                         prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
                                         `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
@@ -396,6 +398,23 @@ def posted_rounds(repo, issue, run):
     }
 
 
+HANDOVER_HEAD = re.compile(r"\s*`?handover(?![\w-])(?!\s+addendum\b)")  # a `handover` comment; an addendum is none (as orch_wake.py)
+
+
+def handover_figures(session, comments):
+    """{flag key: figure} from the `handover-metrics:` line of `session`'s own handover comment (its first line names the session); `unknown`
+    is left out. A SweepError naming the session when there is no such comment or its line is missing or malformed (#1167)."""
+    own = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(session)}(?![A-Za-z0-9_-])")
+    for c in reversed(comments):
+        body = c.get("body") if isinstance(c, dict) else None
+        if isinstance(body, str) and HANDOVER_HEAD.match(body) and own.search(body.split("\n", 1)[0]):
+            figures, error = agent_metrics.handover_figures(body)
+            if error:
+                raise SweepError(f"{session}: its handover comment {c.get('id')}: {error}")
+            return {k: figures[k] for k in HANDOVER if figures.get(k)}
+    raise SweepError(f"{session}: no handover comment on the state issue names this session on its first line; an orchestrator row needs its handover-metrics")
+
+
 def plan_main(args, run):
     ap = argparse.ArgumentParser(prog="session_sweep.py plan", add_help=False)
     ap.add_argument("--state", required=True)
@@ -422,9 +441,16 @@ def plan_main(args, run):
     rows = [r for r in rows if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
     if not rows:
         raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
-    problems, sessions, cache, skipped, posted = [], [], {}, {}, None
+    problems, sessions, cache, skipped, posted, state_log = [], [], {}, {}, None, None
     for r in rows:
         entry = planned_session(r, a.date, problems)
+        if r["role"] == "orchestrator":
+            try:
+                if state_log is None:
+                    state_log = state_comments(state_repo(a.repo), a.issue, run, "plan nothing")
+                entry.update(handover_figures(r["id"], state_log))
+            except SweepError as e:
+                problems.append(str(e))
         if r["role"] in ROUND_ROLES and entry.get("pr") and entry.get("batch"):
             error, rounds = primary_rounds(entry["pr"], entry["batch"], run, cache)
             found = rounds.get(r["id"], [])
