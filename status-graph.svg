@@ -17,7 +17,7 @@
 <path d="M941 650 H954" class="edge s3" data-from="M2-49" data-to="M2-38" marker-end="url(#ah3)"/>
 <path d="M481 650 H494" class="edge s4" data-from="M2-49.5" data-to="M2-O4" marker-end="url(#ah4)"/>
 <path d="M250 650 H264" class="edge s0" data-from="M2-49.5.3" data-to="M2-49.5" marker-end="url(#ah0)"/>
-<path d="M250 681 H254 V652 H264" class="edge s1" data-from="M2-49.5.4" data-to="M2-49.5" marker-end="url(#ah1)"/>
+<path d="M250 681 H254 V652 H264" class="edge s1" data-from="M2-49.5.6" data-to="M2-49.5" marker-end="url(#ah1)"/>
 <path d="M250 393 H254 V408 H1408 V482 H1419" class="edge s2" data-from="M2-59.1" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M250 425 H254 V440 H1177 V484 H1187" class="edge s3" data-from="M2-61" data-to="M2-39" marker-end="url(#ah3)"/>
 <path d="M250 457 H254 V472 H1178 V490 H1187" class="edge s2" data-from="M2-63" data-to="M2-39" marker-end="url(#ah2)"/>
@@ -43,7 +43,7 @@
 <path d="M250 1125 H254 V1096 H264" class="edge s1" data-from="MO-O20" data-to="MO-07" marker-end="url(#ah1)"/>
 <path d="M250 1004 H264" class="edge s3" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah3)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 342/345 done, 3 open</text>
-<text x="34" y="272" class="fg h">M2 Inventory lists: 178/203 done, 25 open</text>
+<text x="34" y="272" class="fg h">M2 Inventory lists: 179/204 done, 25 open</text>
 <text x="34" y="726" class="fg h">M6 Release: 26/32 done, 6 open</text>
 <text x="34" y="918" class="fg h">MO Owner backlog: 17/30 done, 13 open</text>
 <g data-id="M1-FU" data-state="ready"><title>M1-FU: Follow-up burn-down for M1 (ready)</title><rect x="34" y="154" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-FU</text></g>
@@ -68,7 +68,7 @@
 <g data-id="M2-49" data-state="blocked"><title>M2-49: Optional TOTP two-step verification (AUTH-09) (blocked)</title><rect x="725" y="638" width="216" height="24" rx="4" class="nd-blocked"/><rect x="731" y="646" width="8" height="8" class="warn mk-blocked"/><text x="745" y="655" class="fg n">M2-49</text></g>
 <g data-id="M2-49.5" data-state="blocked"><title>M2-49.5: TOTP screens, routes, QR code with ZXing core, strings en and da (blocked)</title><rect x="265" y="638" width="216" height="24" rx="4" class="nd-blocked"/><rect x="271" y="646" width="8" height="8" class="warn mk-blocked"/><text x="285" y="655" class="fg n">M2-49.5</text></g>
 <g data-id="M2-49.5.3" data-state="ready"><title>M2-49.5.3: TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) (ready)</title><rect x="34" y="638" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="650" r="4.5" class="ok mk-ready"/><text x="54" y="655" class="fg n">M2-49.5.3</text></g>
-<g data-id="M2-49.5.4" data-state="review"><title>M2-49.5.4: TOTP code screen (wireframe 31) and its hosts (in progress)</title><rect x="34" y="668" width="216" height="24" rx="4" class="nd-review"/><polygon points="39,684 49,684 44,675" class="info mk-progress"/><text x="54" y="685" class="fg n">M2-49.5.4</text></g>
+<g data-id="M2-49.5.6" data-state="ready"><title>M2-49.5.6: TOTP code screen: hosts change password, Delete account and the start's finish of a deletion (ready)</title><rect x="34" y="668" width="216" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="680" r="4.5" class="ok mk-ready"/><text x="54" y="685" class="fg n">M2-49.5.6</text></g>
 <g data-id="M2-O4" data-state="owner"><title>M2-O4: Owner try-out of TOTP on a device with the real project, before release (owner to-do)</title><rect x="495" y="638" width="216" height="24" rx="4" class="nd-owner"/><polygon points="500,650 505,645 510,650 505,655" class="bad mk-owner"/><text x="515" y="655" class="fg n">M2-O4</text></g>
 <g data-id="M2-38" data-state="blocked"><title>M2-38: R12 screens vs wireframes for M2 (issue 65 review catalogue) (blocked)</title><rect x="955" y="638" width="216" height="24" rx="4" class="nd-blocked"/><rect x="961" y="646" width="8" height="8" class="warn mk-blocked"/><text x="975" y="655" class="fg n">M2-38</text></g>
 <g data-id="M2-39" data-state="blocked"><title>M2-39: R8 milestone quality review for M2 (issue 65 review catalogue) (blocked)</title><rect x="1188" y="476" width="216" height="24" rx="4" class="nd-blocked"/><rect x="1194" y="484" width="8" height="8" class="warn mk-blocked"/><text x="1208" y="493" class="fg n">M2-39</text></g>
@@ -113,5 +113,5 @@
 <text x="24" y="1268" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1288" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1308" class="muted s">23 transitive arrows hidden.</text>
-<text x="24" y="1328" class="muted s">Also not drawn: 717 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1328" class="muted s">Also not drawn: 719 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
