@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dk.bjarkebjarke.tally.account.CHANGE_PASSWORD_BUTTON_TAG
+import dk.bjarkebjarke.tally.account.DELETE_ACCOUNT_PASSWORD_TAG
 import dk.bjarkebjarke.tally.signin.SEND_LINK_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
@@ -159,6 +160,7 @@ class AccountFlowTest {
         steps.awaitText(R.string.delete_account_title)
         account.dialogButton(R.string.account_delete).performClick()
         // An account with a password asks for it first (wireframe 18).
+        steps.awaitTag(DELETE_ACCOUNT_PASSWORD_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { account.dialogHas(R.string.delete_account_password_note) }
         account.replaceInDialog(R.string.change_password_current, PASSWORD)
         account.dialogButton(R.string.account_delete).performClick()
