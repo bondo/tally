@@ -13,6 +13,7 @@ const ALL = c.loadShapeSets(DIR);
 const FLOOR = c.readFloor(DIR);
 const at = (shapeSet: string, versionCode: number | null): c.Floor => ({ shapeSet, versionCode });
 const set = (n: number): c.ShapeSet => ({ shapeSet: `compat-${String(n)}`, writes: [] });
+const FIRST = ALL[0] ?? { shapeSet: "compat-1", writes: [] };
 const write = (id: string, extra: Partial<c.Write> = {}): c.Write => ({
     ...{ id, method: "update", path: "lists/{listId}", actor: "creator", batch: null, fields: {} },
     ...extra,
@@ -95,6 +96,7 @@ describe("loading the fixtures", () => {
         ["a missing method", { method: undefined }, /list\.rename.*method/],
         ["fields that are not an object", { fields: ["name"] }, /list\.rename.*fields/],
         ["a batch that is neither null nor a string", { batch: 3 }, /list\.rename.*batch/],
+        ["a missing batch", { batch: undefined }, /list\.rename.*batch/],
         ["a missing path", { path: undefined }, /list\.rename.*path/],
     ])("refuses %s, naming the write", (_name, bad, message) => {
         const w = { ...write("list.rename"), ...bad };
@@ -132,9 +134,17 @@ describe("the scenarios", () => {
                 write("list.archive"),
                 write("item.x", { batch: "item.bulk" }),
                 write("item.y", { batch: "item.tick" }),
+                // Names an Object.prototype member: not a scenario either (R1-03).
+                write("constructor"),
+                write("item.z", { batch: "toString" }),
             ],
         };
-        expect(c.uncovered([s])).toEqual(["compat-9 list.archive", "compat-9 item.x"]);
+        expect(c.uncovered([s])).toEqual([
+            "compat-9 list.archive",
+            "compat-9 item.x",
+            "compat-9 constructor",
+            "compat-9 item.z",
+        ]);
     });
 
     test("every write from the floor up is sent in some scenario, alternatives included", () => {
@@ -177,6 +187,35 @@ describe("the scenarios", () => {
             ],
         };
         expect(c.sentWrites(s)).toEqual(["move.set", "move.delete"]);
+        // One scenario holding both: sentWrites alone reads the same if they were split in two (R1-04).
+        expect(c.groups(s).map((g) => [g.key, g.name])).toEqual([
+            ["move", "move.set + move.delete"],
+        ]);
+    });
+
+    test("writes of one batch with the same method on different documents stay in one scenario", () => {
+        const s: c.ShapeSet = {
+            shapeSet: "compat-9",
+            writes: [
+                write("leave.member", {
+                    method: "delete",
+                    path: "households/{householdId}/members/{uid}",
+                    batch: "leave",
+                }),
+                write("leave.invite", { method: "delete", path: "invites/{code}", batch: "leave" }),
+            ],
+        };
+        expect(c.groups(s).map((g) => [g.key, g.name])).toEqual([
+            ["leave", "leave.member + leave.invite"],
+        ]);
+    });
+
+    test("in compat-1 only item.undo has alternatives: one scenario per other group", () => {
+        const keys = c.groups(FIRST).map((g) => g.key);
+        expect(keys.filter((k) => k === "item.undo")).toHaveLength(3);
+        expect(keys.filter((k) => k !== "item.undo")).toEqual(
+            [...new Set(FIRST.writes.map((w) => w.batch ?? w.id))].filter((k) => k !== "item.undo"),
+        );
     });
 });
 
