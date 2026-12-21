@@ -1389,5 +1389,94 @@ class ReviewerProfileTest(Base):
         self.assertIn("recheck", err)
 
 
+class GoldenStepTest(Base):
+    """M1-269 (#1162, owner decision 7897304614 item 3): an implementer whose task records screenshot goldens is told what to do when the pre-push guard
+    refuses the push. The sentence lives in the second fenced block of section 8.2; the script only decides when to append it."""
+    MARK = "Goldens:"
+
+    def with_notes(self, *notes):
+        rows = "".join(
+            f'\n[[task]]\nid = "M1-{50 + i}"\ntitle = "Tooling: row {i}"\nmilestone = "M1"\nstatus = "todo"\nnotes = "{n}"\n' for i, n in enumerate(notes)
+        )
+        (self.dir / "tasks.toml").write_text(TASKS_TOML + rows, encoding="utf-8")
+        return [x for i in range(len(notes)) for x in ("--task", f"M1-{50 + i}")]
+
+    def message(self, *notes, extra=()):
+        tasks = self.with_notes(*notes)
+        code, out, err = self.spawn(*tasks, "--inputs", "x", *extra)
+        self.assertEqual((code, err), (0, ""), out)
+        return out
+
+    def test_notes_that_mention_goldens_append_the_sentence_once(self):
+        for note in ("screenshot goldens recorded with gradlew", "Golden files", "goldens may split off", "needs the golden-update label"):
+            out = self.message(note)
+            self.assertEqual(out.count(self.MARK), 1, note)
+            self.assertIn("Never add or remove any label", out)
+            self.assertIn("WORKER-RESULT", out.partition(self.MARK)[2])
+
+    def test_the_sentence_says_report_and_stop_not_add_the_label(self):
+        tail = self.message("goldens").partition(self.MARK)[2]
+        self.assertIn("screenshot references changed without the golden-update label", tail)
+        self.assertRegex(tail, r"(?i)which goldens changed and why")
+        self.assertRegex(tail, r"(?i)stop")
+        self.assertRegex(tail, r"(?i)orchestrator.*adds the label")
+
+    def test_one_goldens_row_among_several_appends_it_once(self):
+        out = self.message("plain notes", "goldens here", "goldens again")
+        self.assertEqual(out.count(self.MARK), 1)
+
+    def test_notes_that_do_not_mention_goldens_get_no_sentence(self):
+        for notes in (("plain notes",), ("Strings only.", "a goldenrod colour token"), ("",)):
+            out = self.message(*notes)
+            self.assertNotIn(self.MARK, out, notes)
+            self.assertNotIn("Never add or remove any label", out, notes)
+
+    def test_the_message_without_goldens_is_the_old_message(self):
+        _, plain, _ = self.spawn(*ARGS)
+        self.assertNotIn(self.MARK, plain)
+        self.assertEqual(plain, self.message("plain notes").replace("M1-50 \"Tooling: row 0\"", 'M1-9 "Tooling: the nine"').replace("batch M1-50", "batch M1-9"))
+
+    def test_a_branch_without_a_pr_gets_it_too(self):
+        tasks = self.with_notes("goldens")
+        code, out, err = run("implementer", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), "--branch", "m1/new-1", *tasks, "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(out.count(self.MARK), 1)
+        self.assertNotRegex(out, r"[{}]")
+
+    def test_the_profile_line_stays_one_line(self):
+        tasks = self.with_notes("goldens")
+        code, out, err = self.spawn(*tasks, "--inputs", "x", "--profile")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(len(out.splitlines()), 1)
+        self.assertNotIn(self.MARK, out)
+
+    def test_a_doc_without_the_block_is_an_error_when_the_notes_need_it(self):
+        doc = self.dir / "doc.md"
+        doc.write_text("### 8.2 Implementer\n\n```\nRole: x PR {#N or none yet}\n```\n", encoding="utf-8")
+        tasks = self.with_notes("goldens")
+        code, out, err = self.spawn(*tasks, "--inputs", "x", "--doc", str(doc))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("8.2", err)
+        self.assertIn("golden", err)
+        tasks = self.with_notes("plain")
+        self.assertEqual(self.spawn(*tasks, "--inputs", "x", "--doc", str(doc))[0], 0)
+
+    def test_the_block_is_filled_so_a_stray_placeholder_is_an_error(self):
+        doc = self.dir / "doc.md"
+        doc.write_text("### 8.2 Implementer\n\n```\nRole: x\n```\n\n```\nGoldens: {surprise}\n```\n", encoding="utf-8")
+        code, out, err = self.spawn(*self.with_notes("goldens"), "--inputs", "x", "--doc", str(doc))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("surprise", err)
+
+    def test_the_real_section_has_the_block_and_the_script_copies_none_of_it(self):
+        doc = REAL_DOC.read_text(encoding="utf-8")
+        s82 = doc.partition("### 8.2")[2].partition("### 8.3")[0]
+        self.assertEqual(s82.count("```") // 2, 2)
+        self.assertIn("Never add or remove any label (`golden-update`, `big-pr` or any other)", s82)
+        source = Path(spawn_msg.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("Never add or remove any label", source)
+        self.assertNotIn("which goldens changed", source)
+
+
 if __name__ == "__main__":
     unittest.main()
