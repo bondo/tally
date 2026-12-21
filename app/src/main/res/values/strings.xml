@@ -86,6 +86,7 @@
     <string name="edit_name_failed">Could not save your name. Try again.</string>
     <!-- AUTH-11, wireframe 18: the row for password accounts and the message after a change (M1-22.3). -->
     <string name="account_change_password">Change password</string>
+    <string name="account_two_step_turn_on">Turn on two-step verification</string>
     <string name="account_password_changed">Password changed</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>

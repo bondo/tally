@@ -20,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 
 // trace: M2-49.4.1 AUTH-09.1 AUTH-09.2 AUTH-09.5
+// trace: M2-49.5.5 AUTH-09.5
 
 /** M2-49.4.1 (AUTH-09.1, AUTH-09.2, AUTH-09.5): wireframes 29 and 30 over a fake [FakeTotpMultiFactor]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,6 +70,30 @@ class TotpEnrolViewModelTest {
     @Test
     fun startsOnTheWarningAndAsksFirebaseNothing() {
         viewModel().state() shouldBe TotpEnrolUiState()
+        factor.steps shouldBe emptyList()
+    }
+
+    /** R1-01: the view model outlives a sign-in in the activity; opening reads the account signed in now. */
+    @Test
+    fun anAccountThatSignedInAfterTheViewModelWasBuiltIsOfferedOnOpening() {
+        var profile = AccountProfile(null, null)
+        val viewModel = TotpEnrolViewModel(factor) { profile }
+        viewModel.state().offered shouldBe false
+        profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
+        viewModel.opened()
+        viewModel.state() shouldBe TotpEnrolUiState()
+        viewModel.continueFromWarning()
+        factor.steps.isEmpty() shouldBe false
+    }
+
+    @Test
+    fun aGoogleAccountThatSignedInAfterAPasswordOneIsNotOfferedOnOpening() {
+        var profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
+        val viewModel = TotpEnrolViewModel(factor) { profile }
+        profile = AccountProfile("Ann", "ann@gmail.com", hasPassword = false)
+        viewModel.opened()
+        viewModel.state().offered shouldBe false
+        viewModel.continueFromWarning()
         factor.steps shouldBe emptyList()
     }
 

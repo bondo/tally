@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
@@ -28,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 // trace: M2-49.5.2 AUTH-09.1 AUTH-09.2 AUTH-09.5
 
@@ -158,5 +160,18 @@ class TotpEnrolRouteTest {
         compose.onNodeWithText("Continue").assertDoesNotExist()
         calls shouldBe listOf("back")
         factor.steps shouldBe emptyList()
+    }
+
+    /** R2-02: at 200 % font on a small phone the warning text does not fit; it scrolls to be reached. */
+    @Test
+    fun theWarningTextScrollsAtTwiceTheFontSizeOnASmallPhone() {
+        RuntimeEnvironment.setQualifiers("+da-w360dp-h640dp-xhdpi")
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        compose
+            .onNodeWithText(
+                RuntimeEnvironment.getApplication().getString(R.string.totp_warning_text),
+            ).performScrollTo()
+            .assertIsDisplayed()
     }
 }

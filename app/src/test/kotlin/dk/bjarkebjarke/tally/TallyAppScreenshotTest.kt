@@ -31,28 +31,28 @@ class TallyAppScreenshotTest {
     @Config(qualifiers = "en-$DEVICE")
     fun englishLight() =
         capture("TallyApp_en_light.png") {
-            TallyAppNoOps(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _ -> })
+            TallyAppNoOps(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _, _ -> })
         }
 
     @Test
     @Config(qualifiers = "en-$DEVICE")
     fun englishDark() =
         capture("TallyApp_en_dark.png") {
-            TallyAppNoOps(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _ -> })
+            TallyAppNoOps(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _, _ -> })
         }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun danishLight() =
         capture("TallyApp_da_light.png") {
-            TallyAppNoOps(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _ -> })
+            TallyAppNoOps(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _, _ -> })
         }
 
     @Test
     @Config(qualifiers = "da-$DEVICE")
     fun danishDark() =
         capture("TallyApp_da_dark.png") {
-            TallyAppNoOps(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _ -> })
+            TallyAppNoOps(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _, _ -> })
         }
 
     @Test
@@ -62,7 +62,7 @@ class TallyAppScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyAppNoOps(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _ -> })
+                TallyAppNoOps(HOME, darkTheme = false, avatarInitial = { "S" }, account = { _, _, _, _ -> })
             }
         }
 
@@ -73,7 +73,7 @@ class TallyAppScreenshotTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, fontScale = FONT_SCALE_200),
             ) {
-                TallyAppNoOps(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _ -> })
+                TallyAppNoOps(HOME, darkTheme = true, avatarInitial = { "S" }, account = { _, _, _, _ -> })
             }
         }
 

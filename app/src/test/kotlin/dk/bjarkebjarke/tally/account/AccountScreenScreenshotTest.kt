@@ -76,7 +76,7 @@ class AccountScreenScreenshotTest {
                 TallyAppNoOps(
                     StartUiState.Ready(StartStep.Home),
                     darkTheme = dark,
-                    account = { onBack, _, _ ->
+                    account = { onBack, _, _, _ ->
                         AccountScreen(
                             AccountUiState(PROFILE),
                             noOpAccountActions(onBack),
