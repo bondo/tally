@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpMultiFactor
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,4 +87,11 @@ data class TotpTurnOffUiState(
     val turnedOff: Boolean = false,
     /** Nobody is signed in any more: the user starts again from the start. */
     val expired: Boolean = false,
+)
+
+/** The view models of two-step verification that the account screens host: turning it on and off, the code screen. */
+class TwoStepModels(
+    val enrol: TotpEnrolViewModel,
+    val turnOff: TotpTurnOffViewModel,
+    val code: SecondFactorViewModel,
 )

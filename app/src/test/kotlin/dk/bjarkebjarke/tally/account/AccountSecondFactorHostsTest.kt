@@ -34,6 +34,8 @@ import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
+import dk.bjarkebjarke.tally.totp.TwoStepModels
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -75,6 +77,8 @@ class AccountSecondFactorHostsTest {
         ChangePasswordViewModel(PasswordAccount(connectivity, passwords, NothingToClear) { 0L })
     private val deleteAccount =
         idleDeleteAccountViewModel(connectivity, reauthAnswer = PasswordAnswer.SecondFactorRequired)
+    private val profile = AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)
+    private val factor = FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com"))
     private val codeModel = SecondFactorViewModel(SecondFactor(connectivity, resolver))
     private val screens = screensOver(codeModel)
 
@@ -96,9 +100,8 @@ class AccountSecondFactorHostsTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(
-                    FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com")),
-                ) { AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true) },
+                TotpEnrolViewModel(factor) { profile },
+                TotpTurnOffViewModel(factor) { profile },
                 code,
             ),
         )

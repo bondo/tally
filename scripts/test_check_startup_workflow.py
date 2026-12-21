@@ -70,20 +70,27 @@ class Freeze(unittest.TestCase):
         env = "env:\n  GRADLE_OPTS"
         job_concurrency = "    concurrency:\n      group: startup-${{ github.ref }}\n      cancel-in-progress: true\n"
         pinned = "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
-        label = "contains(github.event.pull_request.labels.*.name, 'measure:startup') && "
-        unrelated = " && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup')"
+        label = (
+            "(contains(github.event.pull_request.labels.*.name, 'measure:startup') || contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && "
+        )
+        upgrade_label = " || contains(github.event.pull_request.labels.*.name, 'test:upgrade')"
+        unrelated = " && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup' || github.event.label.name == 'test:upgrade')"
+        upgrade_added = " || github.event.label.name == 'test:upgrade'"
         permissions = "permissions:\n  contents: read\n"
         event = "          EVENT_NAME: ${{ github.event_name }}\n"
         figures = "      - name: startup figures\n        if: always()\n"
         run_check = "        run: python3 -I scripts/check_startup_workflow.py\n"
         run_tests = "        run: python3 -I scripts/test_check_startup_workflow.py\n"
         steps = "python3 -I scripts/check_startup_workflow.py"
+        upgrade_tests = "python3 -I scripts/test_startup_upgrade.py"
         cases = [  # (file, old, new, a fragment of the problem it must produce, replacements)
             # triggers: dispatch, push to main on app/ core/ gradle/, a pull request with the label; nothing else
             (WORKFLOW, "  pull_request:\n", "  pull_request_target:\n", "triggers", 1),
             (WORKFLOW, '["app/**", "core/**", "gradle/**"]', '["app/**", "core/**"]', "triggers", 1),
             (WORKFLOW, label, "", "the label measure:startup", 1),
             (WORKFLOW, unrelated, "", "the label measure:startup", 1),
+            (WORKFLOW, upgrade_label, "", "test:upgrade", 1),  # M2-61: the label that asks for the upgrade check
+            (WORKFLOW, upgrade_added, "", "test:upgrade", 1),
             # permissions and secrets
             (WORKFLOW, permissions, permissions + "  pull-requests: write\n", "permissions", 1),
             (WORKFLOW, permissions + "\n", "", "permissions", 1),
@@ -110,11 +117,21 @@ class Freeze(unittest.TestCase):
             # the figures (S5): startup-figures, 30 days, also after a failed run
             (WORKFLOW, "retention-days: 30", "retention-days: 90", "startup-figures", 1),
             (WORKFLOW, figures, "      - name: startup figures\n", "startup-figures", 1),
+            # M2-61: the upgrade check runs in the same emulator, the head's version code is above the base's, the base is also built on a push
+            (WORKFLOW, " --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev", " --base-rev", JOB_PROBLEM, 1),
+            (WORKFLOW, "python3 -I scripts/startup_upgrade.py", "python3 -I scripts/startup_measure.py", "startup_upgrade.py", 1),
+            (WORKFLOW, " -Ptally.versionCode=1)", ")", "version code", 1),
+            (WORKFLOW, "-Ptally.versionCode=2\n", "\n", "version code", 1),
+            (WORKFLOW, "-Ptally.versionCode=2", "-Ptally.versionCode=1", "version code", 1),
+            (WORKFLOW, "; a=$?; ", "; ", JOB_PROBLEM, 1),  # a failed measurement must not skip the upgrade check
+            (WORKFLOW, 'if [ "$EVENT_NAME" = pull_request ]; then\n', 'if [ "$EVENT_NAME" = push ]; then\n', JOB_PROBLEM, 1),
             # any other step fails the whole-job compare
             (WORKFLOW, "      - name: enable KVM\n", "      - run: echo extra\n      - name: enable KVM\n", JOB_PROBLEM, 1),
             # wiring: verify.sh and ci.yml's tasks job run the check and its tests
             (VERIFY, f"step startup-workflow {steps}\n", "", f"verify.sh has no active step: step startup-workflow {steps}", 1),
             (VERIFY, "step startup-workflow-tests python3", "step startup-workflow-tests echo", "verify.sh has no active step: step startup-workflow-tests", 1),
+            (VERIFY, f"step startup-upgrade-tests {upgrade_tests}\n", "", "verify.sh has no active step: step startup-upgrade-tests", 1),
+            (CI, f"        run: {upgrade_tests}\n", "        run: echo skipped\n", f"ci.yml tasks job has no step running: {upgrade_tests}", 1),
             (CI, run_check, "        run: echo skipped\n", f"ci.yml tasks job has no step running: {steps}", 1),
             (CI, run_tests, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_check_startup_workflow.py", 1),
         ]

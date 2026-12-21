@@ -107,6 +107,11 @@ val SCREEN_COVERAGE =
             "AccountFlowTest#cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn",
         ),
         ScreenCoverage(
+            "TotpTurnOffDialog",
+            "totp_turn_off",
+            "TotpTurnOffDialogTest#theQuestionAndTheSignInAgainAnswerOpen",
+        ),
+        ScreenCoverage(
             "WarningDialog",
             "totp_warning",
             "TotpEnrolScreenTest#theWarningThenTheSetupStepWithTheQrCodeOpen",

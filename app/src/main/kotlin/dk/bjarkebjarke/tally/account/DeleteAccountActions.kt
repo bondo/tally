@@ -9,3 +9,18 @@ data class DeleteAccountActions(
     val onTogglePassword: () -> Unit,
     val onGoToHousehold: () -> Unit,
 )
+
+internal fun deleteActionsOf(
+    deleteAccount: DeleteAccountViewModel,
+    onGoToHousehold: () -> Unit,
+) = DeleteAccountActions(
+    deleteAccount::cancel,
+    deleteAccount::confirm,
+    deleteAccount::passwordChanged,
+    deleteAccount::submitPassword,
+    deleteAccount::togglePasswordShown,
+    {
+        deleteAccount.cancel()
+        onGoToHousehold()
+    },
+)
