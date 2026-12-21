@@ -5931,6 +5931,17 @@ risk_class = "C"
 depends_on = []
 notes = "Owner decision 7861818371 item 4 on #1088. Sweep pages were rejected as 'text after the closing </other-session> tag' (a trailing 'More rows exist...' line); archive comment 7861076815 held 1 of 7 requested round blocks (the rest were posted by hand as 7861084095). `session_sweep.py ids` drops one trailing note after a list_sessions page (a second <other-session block after it, a wrong closing nonce and any trailing text on a get_session reply stay errors); new `session_sweep.py check-archive FILE --sessions N --rounds M` exits 1 naming the counts when the comment file lacks a requested block, and agents/prompts/session-sweep.md runs it before the post and stops without posting. Over the cap (PC4, owner asked). Tooling env; tests first in scripts/test_session_sweep_script.py and test_session_sweep.py (both in verify.sh)"
 
+[[task]]
+id = "M1-271"
+title = "Tooling: close follow-ups on merge (merge_ready.py), drift line for the ones a merge missed (orch_wake.py), batch approval merge line (pr_next.py)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner request in orchestrator #177's session (2026-12-21): 58 M1 follow-ups were fixed on main but stayed open, because the orchestrator's manual close after merge (FOLLOW-UPS.md section 7) was skipped; also an approver's posted batch approval went unseen for 80 minutes. (1) scripts/merge_ready.py: after a successful squash merge, close each issue the PR body names with a closing keyword (Closes/Fixes/Resolves #N) or with `see #N` on a line of its own, when it is open and labelled follow-up, as completed, with a one-line comment naming the PR and merge commit that ends with the Claude Code footer; each close is reported on stdout; a failure to close prints a warning and never undoes or fails the merge. (2) scripts/orch_wake.py Drift section: one line per open follow-up issue that a PR merged since `Inbox since:` names that way. (3) scripts/pr_next.py: a `batch approval:` comment on the current or previous state issue that lists a ready PR at its current head gives `merge: python3 -I scripts/merge_ready.py --approval <id> <N> <sha> owner-batch`, not a wait. Negative cases: a non-follow-up issue is not closed, a closed one is skipped, `see #N` inside a sentence does not count, an approval for an older head gives no merge line. docs/FOLLOW-UPS.md section 7 and docs/ORCHESTRATION.md say the new behaviour. Tooling env; tests first; near 400 counted lines, split above 500"
+
 # slot 2
 
 [[task]]
