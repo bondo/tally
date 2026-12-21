@@ -308,7 +308,12 @@ export const sentWrites = (set: ShapeSet): string[] =>
     groups(set).flatMap((g) => g.writes.map((w) => w.id));
 
 // ---- the values of a write ----
+// What the app sends, not the oldest value: an invite expires in under 7 days, and an edit changes the year.
+const EXPIRES = new Date(Date.now() + 7 * 86_400_000 - 3_600_000);
 const OVERRIDES: Record<string, Fields> = {
+    "invite.create": { expiresAt: EXPIRES },
+    "invite.createCounted": { expiresAt: EXPIRES },
+    "item.edit": { releaseYear: 1999 },
     "household.create.member": { role: "owner" },
     "household.transfer.household": { ownerUid: BOB },
     "household.transfer.oldOwner": { role: "member" },
@@ -327,9 +332,26 @@ const OVERRIDES: Record<string, Fields> = {
 };
 const YEARS: Fields = { releaseYear: 2000, reReleaseYear: 2001 };
 
+// The fixture type name of an override value; the only FieldValue overrides are increments.
+function typeOf(v: unknown): string {
+    if (v === null) return "null";
+    if (v instanceof Date) return "timestamp";
+    if (v instanceof FV)
+        return [1, -1].some((n) => FV.increment(n).isEqual(v)) ? "increment" : "FieldValue";
+    return typeof v === "boolean" ? "bool" : typeof v === "number" ? "int" : typeof v;
+}
+
 function valueOf(w: Write, field: string, type: string, ids: Record<string, string>): unknown {
     const override = OVERRIDES[w.id];
-    if (override !== undefined && field in override) return override[field];
+    if (override !== undefined && field in override) {
+        const value = override[field];
+        // Refused, not skipped: a fixture that retypes the field must not be sent the old type.
+        if (typeOf(value) !== type)
+            throw new Error(
+                `${w.id}.${field}: the fixture says ${type}, the override is ${typeOf(value)}`,
+            );
+        return value;
+    }
     const uid = ids.uid;
     switch (type) {
         case "null":
