@@ -7,6 +7,7 @@ unreported: the parsed job is compared whole, so a defect no targeted message co
 """
 
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -81,6 +82,7 @@ class Freeze(unittest.TestCase):
         figures = "      - name: startup figures\n        if: always()\n"
         run_check = "        run: python3 -I scripts/check_startup_workflow.py\n"
         run_tests = "        run: python3 -I scripts/test_check_startup_workflow.py\n"
+        run_frames = "        run: python3 -I scripts/test_frame_budget.py\n"
         steps = "python3 -I scripts/check_startup_workflow.py"
         upgrade_tests = "python3 -I scripts/test_startup_upgrade.py"
         cases = [  # (file, old, new, a fragment of the problem it must produce, replacements)
@@ -108,12 +110,18 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, "target: google_apis", "target: default", "api-level, arch and target", 1),
             (WORKFLOW, pinned, "reactivecircus/android-emulator-runner@v2", "reactivecircus/android-emulator-runner", 1),
             (WORKFLOW, "--only auth,firestore --project", "--only auth --project", "firebase emulators:exec --only auth,firestore --project demo-tally", 1),
+            (WORKFLOW, "--only auth,firestore --project", "--only auth --project", "firebase emulators:exec --only auth,firestore --project demo-tally", -1),
             # the script: the proxy ports (M2-43.5), netem through sudo (M2-43.2), the three sets
             (WORKFLOW, "-Ptally.benchmark.authPort=19099", "-Ptally.benchmark.authPort=9099", "proxy ports", 1),
             (WORKFLOW, "--proxy-firestore-port 18080", "--proxy-firestore-port 18081", "proxy ports", 1),
             (WORKFLOW, "19099", "9099", "proxy ports", -1),  # the suite's own port, consistently
             (WORKFLOW, " --tc 'sudo -n tc'", "", "--tc 'sudo -n tc'", 1),
             (WORKFLOW, "--sets P,O,P-RTT", "--sets P,O", "--sets P,O,P-RTT", 1),
+            # M2-63: the frame-time budget is the step's second line, on the same ports, and its JSON is in the artifact
+            (WORKFLOW, "python3 -I scripts/frame_budget.py", "python3 -I scripts/other.py", "must also run scripts/frame_budget.py", 1),
+            (WORKFLOW, "18080 --out $RUNNER_TEMP/startup/frames.json", "18081 --out $RUNNER_TEMP/startup/frames.json", "proxy ports", 1),
+            (WORKFLOW, " --out $RUNNER_TEMP/startup/frames.json", " --ceiling-ms 100000 --out $RUNNER_TEMP/startup/frames.json", JOB_PROBLEM, 1),
+            (WORKFLOW, "            ${{ runner.temp }}/startup/frames.json\n", "", JOB_PROBLEM, 1),
             # the figures (S5): startup-figures, 30 days, also after a failed run
             (WORKFLOW, "retention-days: 30", "retention-days: 90", "startup-figures", 1),
             (WORKFLOW, figures, "      - name: startup figures\n", "startup-figures", 1),
@@ -130,15 +138,54 @@ class Freeze(unittest.TestCase):
             # wiring: verify.sh and ci.yml's tasks job run the check and its tests
             (VERIFY, f"step startup-workflow {steps}\n", "", f"verify.sh has no active step: step startup-workflow {steps}", 1),
             (VERIFY, "step startup-workflow-tests python3", "step startup-workflow-tests echo", "verify.sh has no active step: step startup-workflow-tests", 1),
+            (VERIFY, "step frame-budget-tests python3", "step frame-budget-tests echo", "verify.sh has no active step: step frame-budget-tests", 1),
             (VERIFY, f"step startup-upgrade-tests {upgrade_tests}\n", "", "verify.sh has no active step: step startup-upgrade-tests", 1),
             (CI, f"        run: {upgrade_tests}\n", "        run: echo skipped\n", f"ci.yml tasks job has no step running: {upgrade_tests}", 1),
+            # R3-02: the summary names each measurement that wrote no result, by its own JSON (frame_budget.py also appends to table.md)
+            (WORKFLOW, 'if [ ! -f "$RUNNER_TEMP/startup/startup.json" ]; then', "if false; then", JOB_PROBLEM, 1),
+            (WORKFLOW, 'if [ ! -f "$RUNNER_TEMP/startup/frames.json" ]; then', "if false; then", JOB_PROBLEM, 1),
             (CI, run_check, "        run: echo skipped\n", f"ci.yml tasks job has no step running: {steps}", 1),
             (CI, run_tests, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_check_startup_workflow.py", 1),
+            (CI, run_frames, "        run: echo skipped\n", "ci.yml tasks job has no step running: python3 -I scripts/test_frame_budget.py", 1),
         ]
         for name, old, new, fragment, count in cases:
             with self.subTest(fragment=fragment, old=old[:40]):
                 self.setUp()
                 self.assertReported(self.mutated(name, old, new, count), fragment)
+
+
+class Summary(unittest.TestCase):
+    """The job summary step, run for real over a temp dir: it must say which measurement left no result, whatever table.md holds."""
+
+    def summary(self, *written: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            startup = Path(tmp, "startup")
+            startup.mkdir()
+            for name in written:
+                (startup / name).write_text("x\n")
+            out = Path(tmp, "summary.md")
+            env = {"RUNNER_TEMP": tmp, "GITHUB_STEP_SUMMARY": str(out), "PATH": "/usr/bin:/bin"}
+            subprocess.run(["bash", "-e", "-c", c.EXPECTED_SUMMARY_RUN], env=env, check=True)
+            return out.read_text() if out.exists() else ""
+
+    def test_all_results_present_says_nothing_is_missing(self) -> None:
+        text = self.summary("table.md", "startup.json", "frames.json", "upgrade.md")
+        self.assertNotIn("No ", text)
+
+    def test_a_failed_startup_measurement_is_named_even_when_the_frame_budget_wrote_the_table(self) -> None:
+        text = self.summary("table.md", "frames.json", "upgrade.md")  # frame_budget.py created table.md in append mode
+        self.assertIn("No startup figures", text)
+        self.assertNotIn("No frame figures", text)
+
+    def test_a_failed_frame_budget_is_named_even_when_the_startup_table_is_there(self) -> None:
+        text = self.summary("table.md", "startup.json", "upgrade.md")
+        self.assertIn("No frame figures", text)
+        self.assertNotIn("No startup figures", text)
+
+    def test_nothing_written_names_every_missing_result(self) -> None:
+        text = self.summary()
+        for line in ("No startup figures", "No frame figures", "No upgrade result"):
+            self.assertIn(line, text)
 
 
 if __name__ == "__main__":
