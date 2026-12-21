@@ -9,6 +9,10 @@ range, unknown CI or files) is a full reviewer.
 A merge_ready.py refusal is read the same way (`refusal`): one `NEXT:` line per action, and `NEXT: read the refusal` for a reason it does not know,
 one of another PR, or a mix with an unknown one (M1-263.2).
 
+A `batch approval:` record for the PR's current head (`approvals`) on a ready, non-draft PR whose CI is not red is the merge line even while CI is
+pending or the file list or CI state is unknown (M1-271): with `--wait` merge_ready.py waits for a pending check and checks the rest
+itself. A record for an older head changes nothing.
+
 Usage:
   python3 -I scripts/pr_next.py next FACTS.json                 prints `NEXT: <step>` (M1-263.1: orch_wake.py prints these in its `## PR next` section)
   python3 -I scripts/pr_next.py refusal FACTS.json STDERR|-     prints one `NEXT:` line per action for the stderr of a refused merge_ready.py call
@@ -40,8 +44,29 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
-KEYS = ("number", "head", "draft", "labels", "ci", "round", "verdicts", "above_nit", "progress", "unparsed", "reviewed", "goldens", "holder",
-        "needs_owner", "files", "delta", "approvals", "batch_round", "escalation", "accepted", "disputed")
+KEYS = (
+    "number",
+    "head",
+    "draft",
+    "labels",
+    "ci",
+    "round",
+    "verdicts",
+    "above_nit",
+    "progress",
+    "unparsed",
+    "reviewed",
+    "goldens",
+    "holder",
+    "needs_owner",
+    "files",
+    "delta",
+    "approvals",
+    "batch_round",
+    "escalation",
+    "accepted",
+    "disputed",
+)
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
 
@@ -93,8 +118,10 @@ def _owner_step(f):
     if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
     if not merge_ready.low_risk_scope(f["files"], f["labels"]):
-        return (f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "
-                "post its line on the state issue only when every fact passes, else the approver")
+        return (
+            f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "
+            "post its line on the state issue only when every fact passes, else the approver"
+        )
     return "approver: owner-only paths beyond the low-risk scope (7680868799), or a risk:high or area label"
 
 
@@ -141,12 +168,19 @@ def next_step(f):
         return _open_step(f)
     accepted = f["accepted"] and _same(f["reviewed"], f["accepted"])
     if "changes_requested" in kinds and not accepted:  # nothing open: every finding above nit was deferred, the decider accepts (7.2.1)
-        return (f"accept: every finding above nit of round {f['round']} is deferred; post `accepted: all findings above nit deferred (#a, #b)` "
-                "for the reviewed head, then mark ready")
+        return (
+            f"accept: every finding above nit of round {f['round']} is deferred; post `accepted: all findings above nit deferred (#a, #b)` "
+            "for the reviewed head, then mark ready"
+        )
     if f["labels"] and SENSITIVE & set(f["labels"]) and not any(v.startswith("S:") for v in f["verdicts"]):
         return "second-reviewer: a security-rules, sync-merge or release PR needs the second pass before ready (7.2.2)"
     if f["goldens"] == "intended" and "golden-update" not in f["labels"]:
-        return f"label golden-update on #{f['number']} with the note \"#{f['number']}@{f['head'][:7]}, round {f['round']}, goldens intended\""
+        return f'label golden-update on #{f["number"]} with the note "#{f["number"]}@{f["head"][:7]}, round {f["round"]}, goldens intended"'
+    record = _approved(f)
+    if record is not None and not f["draft"] and f["ci"] != "red" and (f["ci"] != "green" or f["files"] is None):
+        # M1-271: a ready PR with a `batch approval:` for this head is merged now; merge_ready.py checks CI, the file list and the paths itself and refuses
+        # (its refusal has its own NEXT line) where this is too early. Otherwise a pending CI or an unknown file list hid the approval for 80 minutes.
+        return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
     if f["ci"] not in ("green", "red", "pending"):
         return _full("CI state unknown")
     if f["files"] is None:
@@ -179,8 +213,10 @@ def _moved(f, reason):
     parts = [f"head moved to {actual}: rerun orch_wake.py and follow its NEXT line for #{f['number']}"]
     record = next((a["id"] for a in f["approvals"] if len(a["head"]) >= 7 and asked.startswith(a["head"][:7])), None)
     if record is not None:
-        parts.append(f"approval {record} names {asked}: it stands only if the new head is that commit plus update-branch merges of main "
-                     "(merge_ready.py checks it, D2), else a fresh approver")
+        parts.append(
+            f"approval {record} names {asked}: it stands only if the new head is that commit plus update-branch merges of main "
+            "(merge_ready.py checks it, D2), else a fresh approver"
+        )
     if "golden-update" in f["labels"]:
         parts.append("re-note golden-update at the new head after the re-check round (MG7)")
     return "NEXT: " + "; ".join(parts)
@@ -246,7 +282,7 @@ def digest_facts(dest, number):
     return orch_wake.digest_facts(dest, number)
 
 
-USAGE = ("usage: pr_next.py next (FACTS.json | --digest DIR --pr N) | pr_next.py refusal (FACTS.json | --digest DIR --pr N) STDERR|-")
+USAGE = "usage: pr_next.py next (FACTS.json | --digest DIR --pr N) | pr_next.py refusal (FACTS.json | --digest DIR --pr N) STDERR|-"
 
 
 def parse(argv):

@@ -20,6 +20,7 @@ import importlib.util
 import os
 import subprocess
 import sys
+from collections.abc import Sequence
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The slow self-tests, about 20 cold Gradle builds each; the licensee gate's are excluded from detekt by gradle-exclude.
@@ -63,7 +64,7 @@ SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".gith
 SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 
 
-def gradle_selftests(paths):
+def gradle_selftests(paths: list[str] | None) -> str:
     """`skip` when every path is known to be unrelated to the Gradle gates, else `run` (fail closed)."""
     if not paths:
         return "run"
@@ -80,7 +81,7 @@ def gradle_selftests(paths):
     return "skip"
 
 
-def changed_paths():
+def changed_paths() -> list[str] | None:
     """Paths of the PR against the base branch tip (first parent of the merge commit), or None when unknown."""
     if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
         return None
@@ -94,12 +95,12 @@ def changed_paths():
     return [p for p in diff.stdout.split("\0") if p]
 
 
-def git_lines(top, *args):
+def git_lines(top: str | None, *args: str) -> list[str]:
     r = subprocess.run(["git", *args], cwd=top, capture_output=True, text=True, check=True)
     return [p for p in r.stdout.split("\0" if "-z" in args else "\n") if p]
 
 
-def is_ancestor(top, commit, tip):
+def is_ancestor(top: str, commit: str, tip: str) -> bool:
     """`git merge-base --is-ancestor`: True (exit 0), False (exit 1); anything else (e.g. 128, an unreadable object) is an error."""
     code = subprocess.run(["git", "merge-base", "--is-ancestor", commit, tip], cwd=top, capture_output=True).returncode
     if code not in (0, 1):
@@ -107,7 +108,7 @@ def is_ancestor(top, commit, tip):
     return code == 0
 
 
-def history_complete(top, base):
+def history_complete(top: str, base: str) -> bool:
     """True unless the clone is shallow and a cut-off commit that HEAD or origin/main reaches is not an ancestor of `base`.
     A cut that neither tip reaches (owner decision on #455, rule 7060652618 amended) cannot change the merge base or the diff;
     it is ignored only when `--is-ancestor` exits 1 for the base and for both tips. Any other exit code raises (fail closed).
@@ -127,7 +128,7 @@ def history_complete(top, base):
     return True
 
 
-def local_paths():
+def local_paths() -> list[str] | None:
     """Paths changed since the merge base with origin/main, including the uncommitted ones; None when unknown."""
     try:
         top = git_lines(None, "rev-parse", "--show-toplevel")[0]
@@ -142,7 +143,7 @@ def local_paths():
         return None
 
 
-def local_scope():
+def local_scope() -> str:
     paths = local_paths()
     return gradle_selftests(paths) if paths is not None else "run"
 
@@ -222,19 +223,22 @@ PROMPT_RULES_FILES = {
 }
 
 
-def hook_suite_reads(paths):
+def hook_suite_reads(paths: list[str]) -> bool:
     """True when a path can affect the hook suite: the list of the pre-push scope (scripts/hooks/prepush_scope.py, one list for both,
     whose own tests check it against the hook code). Fail closed: a module that does not load means true."""
     try:
         spec = importlib.util.spec_from_file_location("prepush_scope", os.path.join(ROOT, "scripts", "hooks", "prepush_scope.py"))
+        if spec is None or spec.loader is None:
+            return True
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        return module.hook_tests_scope(paths) != "skip"
+        verdict: str = module.hook_tests_scope(paths)
+        return verdict != "skip"
     except Exception:  # any failure to load the list means the step runs
         return True
 
 
-def slow_steps_to_skip(paths):
+def slow_steps_to_skip(paths: list[str] | None) -> list[str]:
     """The slow verify.sh steps (in verify.sh order) that none of `paths` can affect; none for no paths, an odd path or an unknown location."""
     if not paths:
         return []
@@ -249,7 +253,7 @@ def slow_steps_to_skip(paths):
     return [step for step in SLOW_STEPS if not reads[step]]
 
 
-def local_steps():
+def local_steps() -> str:
     """`skip <steps>` when the change since the merge base leaves some slow steps' inputs alone, else `run`. CI never skips."""
     if os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"):
         return "run"
@@ -258,12 +262,12 @@ def local_steps():
     return "skip " + " ".join(skip) if skip else "run"
 
 
-def scope():
+def scope() -> str:
     paths = changed_paths()
     return gradle_selftests(paths) if paths is not None else "run"
 
 
-def selftests(scripts):
+def selftests(scripts: Sequence[str]) -> int:
     if scope() == "skip":
         print("gradle gate self-tests skipped: this PR changes nothing they inspect (see scripts/ci_scope.py)")
         return 0
@@ -277,7 +281,7 @@ def selftests(scripts):
     return 1 if failed else 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     if argv[1:2] == ["gradle-exclude"] and len(argv) == 2:
         print("-x testLicenseeGate" if scope() == "skip" else "")
         return 0
