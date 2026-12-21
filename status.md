@@ -9,11 +9,11 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 344/347 (99%) | 3 |
-| M2 | Inventory lists | 198/210 (94%) | 12 |
+| M2 | Inventory lists | 199/210 (94%) | 11 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 32/36 (88%) | 4 |
+| M6 | Release | 33/37 (89%) | 4 |
 | MO | Owner backlog | 17/31 (54%) | 14 |
 
 ## M0 Foundation and process
@@ -488,7 +488,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 198/210 done (94%), 12 open.
+**Progress:** 199/210 done (94%), 11 open.
 
 ### Tasks
 
@@ -587,7 +587,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | done | none | implementer |  |
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | done | M2-44 | implementer |  |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | done | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
-| M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | in progress | M2-44, M2-31, M2-63.1 | implementer | [#1192](https://github.com/bondo/tally/issues/1192) |
+| M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | done | M2-44, M2-31, M2-63.1 | implementer |  |
 | M2-63.1 | 2,000 items 2a&#58; frame-time statistics and the F15 budget verdict (framestats parser, percentile… | done | M2-44, M2-31 | implementer |  |
 | M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | done | M2-50, M2-50.4, M2-50.2 | implementer |  |
 | M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | done | M2-64, M2-30.1, M2-32 | implementer |  |
@@ -712,40 +712,37 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
-    n1["M2-63 2,000 items 2: frame-time budget for… (in progress)"]:::progress
-    n2["M2-45 Update gate emits the stored minimu… (ready)"]:::ready
-    n3["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
-    n4["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
-    n5["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
-    n6["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n7["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n8["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n9["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n10["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n11["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n12["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n13["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n1["M2-45 Update gate emits the stored minimu… (ready)"]:::ready
+    n2["M2-46 Self-heal off the first frame: pending… (blocked)"]:::blocked
+    n3["M2-47 Optional: SplashScreen over the Loading… (blocked)"]:::blocked
+    n4["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
+    n5["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n6["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n7["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n8["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n9["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n10["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n11["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n1 --> n2
     n2 --> n3
-    n3 --> n4
-    n12 --> n5
-    n13 --> n5
-    n7 --> n6
-    n6 --> n8
-    n8 --> n9
+    n11 --> n4
+    n12 --> n4
+    n6 --> n5
+    n5 --> n7
+    n7 --> n8
+    n1 --> n8
+    n2 --> n8
+    n3 --> n8
+    n5 --> n8
+    n1 --> n9
     n2 --> n9
     n3 --> n9
     n4 --> n9
-    n6 --> n9
-    n1 --> n9
-    n1 --> n10
-    n2 --> n10
-    n3 --> n10
-    n4 --> n10
-    n5 --> n10
-    n6 --> n10
-    n8 --> n10
-    n9 --> n10
-    n11 --> n10
+    n5 --> n9
+    n7 --> n9
+    n8 --> n9
+    n10 --> n9
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -787,7 +784,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 32/36 done (88%), 4 open.
+**Progress:** 33/37 done (89%), 4 open.
 
 ### Tasks
 
@@ -806,7 +803,8 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 7&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 8&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 9&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | in progress | M6-05.1.1.1.1.1.1.1.1.2 | implementer | [#1208](https://github.com/bondo/tally/issues/1208) |
+| M6-05.1.1.1.1.… | ruff format, chunk 9&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1.1.1.2 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 10&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | ready | M6-05.1.1.1.1.1.1.1.1.2.1 | implementer |  |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
@@ -828,7 +826,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -836,7 +834,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1.1.2.1 ruff format, chunk 9: the smallest st… (in progress)"]:::progress
+    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1 ruff format, chunk 10: the smallest s… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n2["M6-05.1.2.2.1.1.1.1.1.1.1.1 mypy --strict, step 2j: the next six … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -944,7 +942,7 @@ flowchart LR
 |---|---|---|
 | Class A | 18 | 18 |
 | Class B | 6 | 5 |
-| Class C | 8 | 45 |
+| Class C | 9 | 46 |
 
 Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 
@@ -979,5 +977,3 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **PR to merge** [#1192](https://github.com/bondo/tally/issues/1192): M2-63&#58; frame-time budget for scrolling the 2,000-item list (device part)
-- **PR to merge** [#1208](https://github.com/bondo/tally/issues/1208): M6-05.1.1.1.1.1.1.1.1.2.1&#58; ruff format, chunk 9
