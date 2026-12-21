@@ -102,7 +102,7 @@ fun AccountRoute(
     val file = exporting.ready
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(file?.mimeType ?: JSON_MIME)) { uri ->
-            export.picked(uri?.let { { context.contentResolver.openOutputStream(it) } })
+            export.picked(uri?.let { { openForExport(context.contentResolver, it) } })
         }
     SideEffect(file) {
         if (file != null) {
