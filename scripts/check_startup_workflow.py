@@ -44,7 +44,6 @@ SETS = "--sets P,O,P-RTT"
 APK_DIR = "app/build/outputs/apk/benchmark/app-benchmark.apk"
 PORT_FLAGS = (r"-Ptally\.benchmark\.authPort=", r"-Ptally\.benchmark\.firestorePort=", r"--proxy-auth-port ", r"--proxy-firestore-port ")
 GRADLE = "./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080"
-# M2-61: head version code 2 over the base's 1; the base (merge base, else the parent commit) is built on every event.
 EXPECTED_BUILD_RUN = (
     'mkdir -p "$RUNNER_TEMP/startup"\n'
     f"{GRADLE} -Ptally.versionCode=2\n"
@@ -63,7 +62,7 @@ EXPECTED_BUILD_RUN = (
 EXPECTED_SCRIPT = (
     f'cd firebase && {{ npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
     f"{SETS} --proxy-auth-port 19099 --proxy-firestore-port 18080{TC} --out $RUNNER_TEMP/startup/startup.json "
-    f'--table $RUNNER_TEMP/startup/table.md"; a=$?; '  # both run, whichever fails; one exit code for the step
+    f'--table $RUNNER_TEMP/startup/table.md"; a=$?; '
     f'npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk '
     "--base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 "
     '--out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b)); }\n'
