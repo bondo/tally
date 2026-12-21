@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
 
-/** M2-49.5.6 (AUTH-04.4, AUTH-09.3, class A): the code step over a host's screen, for the three hosts that share it. */
+/** M2-49.5.6 (AUTH-04.4, AUTH-09.3, class A): the code step over a host's screen, for the hosts that share it. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
