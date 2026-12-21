@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 342/345 (99%) | 3 |
-| M2 | Inventory lists | 184/206 (89%) | 22 |
+| M2 | Inventory lists | 185/207 (89%) | 22 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -486,7 +486,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 184/206 done (89%), 22 open.
+**Progress:** 185/207 done (89%), 22 open.
 
 ### Tasks
 
@@ -585,7 +585,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-60 | Old data 1&#58; older Firestore document shapes are read by today's app and accept today's first writ… | done | none | implementer |  |
 | M2-61 | Old data 2&#58; install over the previous version on the emulator&#58; the signed-in user stays signed in … | in progress | M2-44 | implementer | [#1179](https://github.com/bondo/tally/issues/1179) |
 | M2-62 | 2,000 items 1&#58; a list at the item cap opens, scrolls to its last item and stays correct on the e… | done | M2-50.3, M2-50.4, M2-20, M2-32 | implementer |  |
-| M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | ready | M2-44, M2-31 | implementer |  |
+| M2-63 | 2,000 items 2&#58; frame-time budget for scrolling the 2,000-item list, measured on the runner em… | ready | M2-44, M2-31, M2-63.1 | implementer |  |
+| M2-63.1 | 2,000 items 2a&#58; frame-time statistics and the F15 budget verdict (framestats parser, percentile… | done | M2-44, M2-31 | implementer |  |
 | M2-64 | Process death and rotation 1&#58; a device test module that kills the app's process for real; sign-up … | done | M2-50, M2-50.4, M2-50.2 | implementer |  |
 | M2-65 | Process death and rotation 2&#58; create list and the item edit sheet survive rotation and process dea… | done | M2-64, M2-30.1, M2-32 | implementer |  |
 | M2-36 | Done-when&#58; two-client sync UI test (SYNC-02) | done | M2-31, M2-50.3 | implementer |  |
@@ -650,14 +651,14 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
 | M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
 | M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | done | M2-49.5.2 | implementer |  |
-| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | ready | M2-49.5.2, M2-49.5.5 | implementer |  |
+| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | in progress | M2-49.5.2, M2-49.5.5 | implementer | [#1189](https://github.com/bondo/tally/issues/1189) |
 | M2-49.5.4 | TOTP code screen (wireframe 31), hosted by sign-in | done | M2-49.5.1 | implementer |  |
 | M2-49.5.6 | TOTP code screen&#58; SecondFactorHost and the start's finish of a deletion | done | M2-49.5.4 | implementer |  |
 | M2-49.5.6.1 | TOTP code screen&#58; hosts change password and Delete account | ready | M2-49.5.6 | implementer |  |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-100, M2-90, M2-101, M2-91, M2-81, M2-102, M2-102.1, M2-92, M2-82, M2-103, M2-93, M2-93.1, M2-83, M2-104, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-105, M2-106, M2-86, M2-96, M2-96.2, M2-107, M2-107.1, M2-97, M2-87, M2-88, M2-98, M2-108, M2-109, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-100, M2-90, M2-101, M2-91, M2-81, M2-102, M2-102.1, M2-92, M2-82, M2-103, M2-93, M2-93.1, M2-83, M2-104, M2-94, M2-94.1, M2-94.2, M2-94.3, M2-94.4, M2-94.5, M2-94.6, M2-95, M2-85, M2-105, M2-106, M2-86, M2-96, M2-96.2, M2-107, M2-107.1, M2-97, M2-87, M2-88, M2-98, M2-108, M2-109, M2-99, M2-99.1, M2-89, M2-89.1 | implementer |  |
 | M2-100 | Fix the flaky CreateAccountSurvivalTest StaleObjectException in returnThroughRecents (#1052) | done | M2-64 | implementer |  |
 | M2-90 | LIST-01.5 in the stories&#58; a tap on a list opens it, and Back returns to the Lists screen (bug #945)… | done | none | implementer |  |
 | M2-101 | Bug #1051&#58; a second household invite shows invite failed although the invite was written | done | M2-15, M2-56 | implementer |  |
@@ -720,7 +721,7 @@ flowchart LR
     n12["M2-78 Compat 3: the rules deploy refuses wh… (in progress)"]:::progress
     n13["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n14["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n15["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (ready)"]:::ready
+    n15["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (in progress)"]:::progress
     n16["M2-49.5.6.1 TOTP code screen: hosts change passwor… (ready)"]:::ready
     n17["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n18["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
@@ -828,11 +829,11 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | ruff format, chunk 5&#58; the next-smallest unformatted files in scripts (issue 40; about 359 change… | done | M6-05.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 6&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 7&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 8&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | ready | M6-05.1.1.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 8&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issue… | in progress | M6-05.1.1.1.1.1.1.1.1 | implementer | [#1187](https://github.com/bondo/tally/issues/1187) |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | ready | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
-| M6-05.1.1.4.1 | ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines) | ready | M6-05.1.1.4 | implementer |  |
+| M6-05.1.1.4.1 | ruff format scripts/test_repo_slug.py (a process file, issue 40; about 75 changed lines) | in progress | M6-05.1.1.4 | implementer | [#1188](https://github.com/bondo/tally/issues/1188) |
 | M6-05.1.1.5 | ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… | parked | M6-05.1.1 | implementer |  |
 | M6-05.1.1.2 | ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture li… | done | M6-05.1.1, M1-205 | implementer |  |
 | M6-05.1.2 | mypy --strict, step 1&#58; the twelve modules with the fewest errors, one per-module section each… | done | none | implementer |  |
@@ -856,9 +857,9 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1.1.2 ruff format, chunk 8: the smallest st… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1.1.1.2 ruff format, chunk 8: the smallest st… (in progress)"]:::progress
     n1["M6-05.1.1.1.1.1.1.1.1.1 Run scripts/test_ruff_format_chunk6.py… (ready)"]:::ready
-    n2["M6-05.1.1.4.1 ruff format scripts/test_repo_slug.py … (ready)"]:::ready
+    n2["M6-05.1.1.4.1 ruff format scripts/test_repo_slug.py … (in progress)"]:::progress
     n3["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n4["M6-05.1.2.2.1.1.1.1.1.1 mypy --strict, step 2h: the next six … (in progress)"]:::progress
     n5["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -966,7 +967,7 @@ flowchart LR
 |---|---|---|
 | Class A | 11 | 17 |
 | Class B | 5 | 5 |
-| Class C | 5 | 38 |
+| Class C | 6 | 38 |
 
 Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 
@@ -1000,7 +1001,5 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1184](https://github.com/bondo/tally/issues/1184): &#91;owner&#93; M2-O3&#58; Decide the #713 startup fixes from the CI before figures
-- **PR to merge** [#1168](https://github.com/bondo/tally/issues/1168): M2-78&#58; the rules deploy refuses while the live minVersionCode is below the supported floor
 - **PR to merge** [#1175](https://github.com/bondo/tally/issues/1175): M6-05.1.2.2.1.1.1.1.1.1&#58; mypy --strict, step 2h (six modules)
-- **PR to merge** [#1177](https://github.com/bondo/tally/issues/1177): M2-63.1&#58; frame-time statistics and the F15 budget verdict (pure parts of M2-63)
 - **PR to merge** [#1179](https://github.com/bondo/tally/issues/1179): M2-61&#58; install over the previous version keeps the user signed in
