@@ -81,6 +81,7 @@ class UpgradeDevice(FakeDevice):
 
 
 class Upgrade(unittest.TestCase):
+    # trace: M2-61
     def setUp(self):
         self.suite = FakeSuite()
         self.addCleanup(self.suite.close)
@@ -156,6 +157,7 @@ class Upgrade(unittest.TestCase):
 
 
 class Cli(unittest.TestCase):
+    # trace: M2-61
     def run_main(self, argv, device):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
