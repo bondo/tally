@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 344/347 (99%) | 3 |
-| M2 | Inventory lists | 195/209 (93%) | 14 |
+| M2 | Inventory lists | 196/209 (93%) | 13 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -488,7 +488,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 195/209 done (93%), 14 open.
+**Progress:** 196/209 done (93%), 13 open.
 
 ### Tasks
 
@@ -650,7 +650,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.4 | TOTP enrol and turn-off view models (wireframes 29 and 30) | done | M2-49.2, M2-49.3, M2-49.4.1, M2-49.4.2 | implementer |  |
 | M2-49.4.1 | TOTP enrol view model (wireframes 29 and 30) | done | M2-49.2, M2-49.3 | implementer |  |
 | M2-49.4.2 | TOTP turn-off view model (wireframe 29) | done | M2-49.4.1 | implementer |  |
-| M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | in progress | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-49.5.5, M2-49.5.6, M2-49.5.6.1 | implementer | [#1206](https://github.com/bondo/tally/issues/1206) |
+| M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | done | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-49.5.5, M2-49.5.6, M2-49.5.6.1 | implementer |  |
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
 | M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
 | M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | done | M2-49.5.2 | implementer |  |
@@ -718,39 +718,35 @@ flowchart LR
     n5["M2-77.3 Compat 2c: every supported write-shap… (in progress)"]:::progress
     n6["M2-78.1 Compat 3 follow-up: min_version_chec… (blocked)"]:::blocked
     n7["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n8["M2-49.5 TOTP screens, routes, QR code with ZXi… (in progress)"]:::progress
-    n9["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n10["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n11["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n12["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n13["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n14["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n15["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n8["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n9["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n10["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n11["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n12["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n13["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n14["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n2 --> n3
     n3 --> n4
+    n13 --> n6
     n14 --> n6
-    n15 --> n6
     n8 --> n7
-    n9 --> n7
-    n8 --> n9
+    n7 --> n9
+    n9 --> n10
+    n2 --> n10
+    n3 --> n10
+    n4 --> n10
     n7 --> n10
-    n10 --> n11
+    n1 --> n10
+    n1 --> n11
     n2 --> n11
     n3 --> n11
     n4 --> n11
+    n5 --> n11
+    n6 --> n11
     n7 --> n11
-    n1 --> n11
-    n1 --> n12
-    n2 --> n12
-    n3 --> n12
-    n4 --> n12
-    n5 --> n12
-    n6 --> n12
-    n7 --> n12
-    n8 --> n12
-    n10 --> n12
-    n11 --> n12
-    n13 --> n12
+    n9 --> n11
+    n10 --> n11
+    n12 --> n11
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -947,7 +943,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 17 | 17 |
+| Class A | 17 | 18 |
 | Class B | 6 | 5 |
 | Class C | 8 | 44 |
 
@@ -983,3 +979,4 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1140](https://github.com/bondo/tally/issues/1140): &#91;owner&#93; MO-O21&#58; Record the version code of the first Play build that writes compat-1 in floor.j…
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
+- **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
