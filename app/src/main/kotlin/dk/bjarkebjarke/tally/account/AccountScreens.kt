@@ -54,7 +54,7 @@ class AccountScreens(
         // The password prompt of Delete account answers that a code is needed: the code screen shows over Account.
         SecondFactorHost(
             deleting.secondFactorNeeded,
-            deleteAccount::secondFactorShown,
+            { shown(deleteAccount::secondFactorShown) },
             deleteAccount::secondFactorDone,
             deleteAccount::secondFactorExpired,
             codeStep,
@@ -83,7 +83,7 @@ class AccountScreens(
         // form, which keeps what was typed; an accepted code sets the new password (AUTH-04.4).
         SecondFactorHost(
             form.secondFactorNeeded,
-            changePassword::secondFactorShown,
+            { shown(changePassword::secondFactorShown) },
             changePassword::secondFactorDone,
             changePassword::secondFactorExpired,
             codeStep,
@@ -101,6 +101,12 @@ class AccountScreens(
      */
     @Composable
     internal fun TotpEnrol(onClose: () -> Unit) = TotpEnrolRoute(twoStep.totpEnrol, onClose, onClose, onClose)
+
+    /** A code step starts for a host: the code model drops what an earlier step left, then the host's flag is spent. */
+    private fun shown(spend: () -> Unit) {
+        twoStep.code.reset()
+        spend()
+    }
 
     private fun changed() {
         changePassword.changedShown()
