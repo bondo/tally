@@ -69,6 +69,25 @@ class UpdateRechecksTest :
             }
         }
 
+        // M2-45: the rechecked gate is the one the app waits on.
+        test("the rechecked gate's first read is the gate's own") {
+            runTest {
+                val ended = CompletableDeferred<Unit>()
+                val inner =
+                    object : UpdateGate {
+                        override fun updateRequired() = flow { emit(false) }
+
+                        override suspend fun firstRead() = ended.await()
+                    }
+                val waiting = launch { UpdateRechecks().rechecked(inner).firstRead() }
+                runCurrent()
+                waiting.isCompleted shouldBe false
+                ended.complete(Unit)
+                runCurrent()
+                waiting.isCompleted shouldBe true
+            }
+        }
+
         test("an ask while no gate is read is not kept") {
             runTest {
                 var reads = 0

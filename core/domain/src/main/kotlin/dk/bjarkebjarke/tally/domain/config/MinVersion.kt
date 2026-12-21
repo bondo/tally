@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.config
 
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
@@ -40,6 +41,10 @@ class MinVersionGate(
     private val store: MinVersionStore,
     private val installedVersionCode: Long,
 ) : UpdateGate {
+    private val read = CompletableDeferred<Unit>()
+
+    override suspend fun firstRead() = read.await()
+
     override fun updateRequired(): Flow<Boolean> =
         flow {
             val last = store.last()
@@ -51,6 +56,7 @@ class MinVersionGate(
                 } else {
                     last
                 }
+            read.complete(Unit)
             emit(updateRequired(installedVersionCode, min))
         }
 }

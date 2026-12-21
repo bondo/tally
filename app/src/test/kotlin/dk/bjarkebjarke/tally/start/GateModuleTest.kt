@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 
 // trace: M2-79.2
 // trace: M1-27 START-01.1 START-01.2
-// trace: M2-45 START-01.5
+// trace: M2-45
 
 /** R1-04: the real update gate compares the minimum with this build's version code (app/build.gradle.kts). */
 @RunWith(RobolectricTestRunner::class)

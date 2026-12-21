@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
+import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -57,15 +58,16 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.Collections
 import javax.inject.Inject
@@ -84,7 +86,19 @@ class SignedOutStartTest {
     @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
 
+    /**
+     * The activity's household sources ask for FirebaseAuth, so the default FirebaseApp must exist before it starts;
+     * without this the class passed only after another one had initialised it.
+     */
     @get:Rule(order = 1)
+    val firebase =
+        object : ExternalResource() {
+            override fun before() {
+                FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
+            }
+        }
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val fakeConnectivity = FakeConnectivity(online = true)
@@ -120,12 +134,24 @@ class SignedOutStartTest {
     @JvmField
     val authentication: Authentication = fakeAuthentication
 
-    /** The update gate reads config/app (M1-82) until the test lets it answer; the root is on Loading meanwhile. */
+    /**
+     * The update gate answers from the stored minimum at once (M2-45) and reads config/app (M1-82) until the test lets
+     * that read end.
+     */
     private val gateAnswers = CompletableDeferred<Unit>()
 
     @BindValue
     @JvmField
-    val update: UpdateGate = UpdateGate { flowOf(false).onStart { gateAnswers.await() } }
+    val update: UpdateGate =
+        object : UpdateGate {
+            override fun updateRequired() =
+                flow {
+                    emit(false)
+                    gateAnswers.await()
+                }
+
+            override suspend fun firstRead() = gateAnswers.await()
+        }
 
     @BindValue
     @JvmField
@@ -303,9 +329,10 @@ class SignedOutStartTest {
     }
 
     /**
-     * M1-89: MainActivity starts the process's one signed-out cleanup once the root is ready, so a signed-out start
-     * deletes a copy that a session left on the phone after the update gate read through the Firestore instance a clear
-     * terminates (R1-01). A recreated MainActivity starts no second watcher.
+     * M1-89: MainActivity starts the process's one signed-out cleanup once the root is ready and the update gate's
+     * first read has ended, so a signed-out start deletes a copy that a session left on the phone only after that read
+     * through the Firestore instance a clear terminates (R1-01; M2-45: the root is ready before it). A recreated
+     * MainActivity starts no second watcher.
      */
     @Test
     fun theStartedActivityStartsTheOneSignedOutCleanupOnceTheRootIsReady() {

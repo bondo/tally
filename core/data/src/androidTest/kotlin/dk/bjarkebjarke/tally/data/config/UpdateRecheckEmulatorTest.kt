@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.config.MinVersionGate
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
+import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.channels.Channel
@@ -70,7 +71,7 @@ class UpdateRecheckEmulatorTest {
         }
 
     /** Collects the rechecked gate (real remote, in-memory store) into [answers] while [body] runs. */
-    private fun whileCollecting(body: suspend () -> Unit) =
+    private fun whileCollecting(body: suspend (UpdateGate) -> Unit) =
         runBlocking {
             val gate =
                 rechecks.rechecked(
@@ -82,7 +83,7 @@ class UpdateRecheckEmulatorTest {
                 )
             val collecting = launch { gate.updateRequired().collect { answers.send(it) } }
             try {
-                body()
+                body(gate)
             } finally {
                 collecting.cancel()
             }
@@ -90,8 +91,10 @@ class UpdateRecheckEmulatorTest {
 
     @Test
     fun anAskReadsTheRaisedMinimumFromTheServer() {
-        whileCollecting {
+        whileCollecting { gate ->
             assertEquals(false, withTimeout(WAIT_MS) { answers.receive() })
+            // M2-45: that answer is the stored minimum's; raise the live one only after the first read of it.
+            withTimeout(WAIT_MS) { gate.firstRead() }
 
             setConfig(INSTALLED + 1)
             rechecks.ask()
@@ -102,8 +105,9 @@ class UpdateRecheckEmulatorTest {
 
     @Test
     fun withNoAskTheRaisedMinimumIsNotRead() {
-        whileCollecting {
+        whileCollecting { gate ->
             assertEquals(false, withTimeout(WAIT_MS) { answers.receive() })
+            withTimeout(WAIT_MS) { gate.firstRead() }
 
             setConfig(INSTALLED + 1)
 

@@ -12,7 +12,10 @@ import io.kotest.property.checkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 private const val INSTALLED = 27L
@@ -88,6 +91,20 @@ class MinVersionTest :
                     gate.updateRequired().first() shouldBe updateRequired(INSTALLED, stored)
                     currentTime shouldBe 0L
                 }
+            }
+        }
+
+        // M2-45: whoever must not disturb the config read (the signed-out cleanup) waits for it, not for an answer.
+        test("the first read has ended once the fetch has, not at the stored minimum's answer") {
+            runTest {
+                val gate = MinVersionGate(FakeMinVersionRemote.hanging(), FakeMinVersionStore(), INSTALLED)
+                val reading = launch { gate.updateRequired().collect {} }
+                val waiting = launch { gate.firstRead() }
+                runCurrent()
+                waiting.isCompleted shouldBe false
+                advanceUntilIdle()
+                waiting.isCompleted shouldBe true
+                reading.isCompleted shouldBe true
             }
         }
 

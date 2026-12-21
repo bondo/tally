@@ -37,7 +37,7 @@ import javax.inject.Inject
 class StartViewModel
     @Inject
     constructor(
-        update: UpdateGate,
+        private val update: UpdateGate,
         session: SessionState,
         private val gates: LaterGates,
         @ApplicationScope private val externalScope: CoroutineScope,
@@ -85,6 +85,9 @@ class StartViewModel
          * delete's resume in the application scope once a signed-in start passed the gates (M2-21.2), never before.
          */
         fun shown(state: StartUiState) = deletes.shown(state)
+
+        /** The update gate's first read of the minimum has ended: the state is ready before it (M2-45). */
+        suspend fun awaitConfigRead() = update.firstRead()
 
         /** Wireframe 38 after the finish (OK or Go to household) was seen. */
         fun transferFirstSeen() = resume.transferFirstSeen()

@@ -31,6 +31,8 @@ class UpdateRechecks {
     private inner class Rechecked(
         private val gate: UpdateGate,
     ) : UpdateGate {
+        override suspend fun firstRead() = gate.firstRead()
+
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun updateRequired(): Flow<Boolean> =
             asks.onStart { emit(Unit) }.flatMapLatest { gate.updateRequired() }.distinctUntilChanged()
