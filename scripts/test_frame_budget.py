@@ -17,7 +17,7 @@ import random
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -180,6 +180,11 @@ class Report(unittest.TestCase):
             self.assertTrue(table.read_text().startswith("startup table\n"))  # appended below the startup figures
             self.assertIn("Over the budget", table.read_text())
             self.assertEqual(fb.finish(self.result(stats(40), stats(40)), fb.CEILING_MS, out, table), 0)
+
+    def test_the_table_is_printed_to_the_log_too_so_the_figures_can_be_read_without_the_artifact(self):
+        with redirect_stdout(io.StringIO()) as out:
+            fb.finish(self.result(stats(40), stats(30)), fb.CEILING_MS, None, None)
+        self.assertIn("| head | 1000 | 1.0 | 40.0 | 40.0 | 0.0 |", out.getvalue())
 
     def test_the_ceiling_is_a_positive_constant_stated_in_the_script(self):
         self.assertGreater(fb.CEILING_MS, 0)
