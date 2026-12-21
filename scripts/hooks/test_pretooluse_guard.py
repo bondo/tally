@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from typing import Any
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 
@@ -31,7 +32,7 @@ def guard(tool, tool_input, cwd, env=None):
     )
 
 
-def run(tool, tool_input, cwd, env=None):
+def run(tool: str, tool_input: dict[str, Any], cwd: str, env: dict[str, str] | None = None) -> int:
     return guard(tool, tool_input, cwd, env).returncode
 
 
@@ -39,7 +40,7 @@ def sh(cwd, *a):
     subprocess.run(a, cwd=cwd, check=True, capture_output=True)
 
 
-def repo(branch="work"):
+def repo(branch: str = "work") -> str:
     d = tempfile.mkdtemp()
     sh(d, "git", "init", "-q", "-b", branch)
     sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i")

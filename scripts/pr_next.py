@@ -40,8 +40,29 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
-KEYS = ("number", "head", "draft", "labels", "ci", "round", "verdicts", "above_nit", "progress", "unparsed", "reviewed", "goldens", "holder",
-        "needs_owner", "files", "delta", "approvals", "batch_round", "escalation", "accepted", "disputed")
+KEYS = (
+    "number",
+    "head",
+    "draft",
+    "labels",
+    "ci",
+    "round",
+    "verdicts",
+    "above_nit",
+    "progress",
+    "unparsed",
+    "reviewed",
+    "goldens",
+    "holder",
+    "needs_owner",
+    "files",
+    "delta",
+    "approvals",
+    "batch_round",
+    "escalation",
+    "accepted",
+    "disputed",
+)
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
 
@@ -93,8 +114,10 @@ def _owner_step(f):
     if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
     if not merge_ready.low_risk_scope(f["files"], f["labels"]):
-        return (f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "
-                "post its line on the state issue only when every fact passes, else the approver")
+        return (
+            f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "
+            "post its line on the state issue only when every fact passes, else the approver"
+        )
     return "approver: owner-only paths beyond the low-risk scope (7680868799), or a risk:high or area label"
 
 
@@ -141,12 +164,14 @@ def next_step(f):
         return _open_step(f)
     accepted = f["accepted"] and _same(f["reviewed"], f["accepted"])
     if "changes_requested" in kinds and not accepted:  # nothing open: every finding above nit was deferred, the decider accepts (7.2.1)
-        return (f"accept: every finding above nit of round {f['round']} is deferred; post `accepted: all findings above nit deferred (#a, #b)` "
-                "for the reviewed head, then mark ready")
+        return (
+            f"accept: every finding above nit of round {f['round']} is deferred; post `accepted: all findings above nit deferred (#a, #b)` "
+            "for the reviewed head, then mark ready"
+        )
     if f["labels"] and SENSITIVE & set(f["labels"]) and not any(v.startswith("S:") for v in f["verdicts"]):
         return "second-reviewer: a security-rules, sync-merge or release PR needs the second pass before ready (7.2.2)"
     if f["goldens"] == "intended" and "golden-update" not in f["labels"]:
-        return f"label golden-update on #{f['number']} with the note \"#{f['number']}@{f['head'][:7]}, round {f['round']}, goldens intended\""
+        return f'label golden-update on #{f["number"]} with the note "#{f["number"]}@{f["head"][:7]}, round {f["round"]}, goldens intended"'
     if f["ci"] not in ("green", "red", "pending"):
         return _full("CI state unknown")
     if f["files"] is None:
@@ -179,8 +204,10 @@ def _moved(f, reason):
     parts = [f"head moved to {actual}: rerun orch_wake.py and follow its NEXT line for #{f['number']}"]
     record = next((a["id"] for a in f["approvals"] if len(a["head"]) >= 7 and asked.startswith(a["head"][:7])), None)
     if record is not None:
-        parts.append(f"approval {record} names {asked}: it stands only if the new head is that commit plus update-branch merges of main "
-                     "(merge_ready.py checks it, D2), else a fresh approver")
+        parts.append(
+            f"approval {record} names {asked}: it stands only if the new head is that commit plus update-branch merges of main "
+            "(merge_ready.py checks it, D2), else a fresh approver"
+        )
     if "golden-update" in f["labels"]:
         parts.append("re-note golden-update at the new head after the re-check round (MG7)")
     return "NEXT: " + "; ".join(parts)
@@ -246,7 +273,7 @@ def digest_facts(dest, number):
     return orch_wake.digest_facts(dest, number)
 
 
-USAGE = ("usage: pr_next.py next (FACTS.json | --digest DIR --pr N) | pr_next.py refusal (FACTS.json | --digest DIR --pr N) STDERR|-")
+USAGE = "usage: pr_next.py next (FACTS.json | --digest DIR --pr N) | pr_next.py refusal (FACTS.json | --digest DIR --pr N) STDERR|-"
 
 
 def parse(argv):

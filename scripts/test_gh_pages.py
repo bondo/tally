@@ -112,6 +112,7 @@ class Fetch(unittest.TestCase):
 
     def test_an_error_body_or_bad_json_fails(self) -> None:
         for text in ('{"message": "Not Found"}', "not json", ""):
+
             def reply(args: list[str], t: str = text) -> str:
                 return t
 

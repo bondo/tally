@@ -26,9 +26,29 @@ LOW_RISK_ONLY = {"filename": "core/testing/src/main/kotlin/dk/bjarkebjarke/tally
 
 
 def facts(**kw):
-    base = {"number": 7, "head": HEAD, "draft": False, "labels": [], "ci": "green", "round": 1, "verdicts": ["R:ready_nits_only"], "above_nit": 0,
-            "progress": False, "unparsed": False, "reviewed": HEAD, "goldens": None, "holder": "session_W", "needs_owner": [], "files": [DOC],
-            "delta": None, "approvals": [], "batch_round": None, "escalation": None, "accepted": None, "disputed": 0}
+    base = {
+        "number": 7,
+        "head": HEAD,
+        "draft": False,
+        "labels": [],
+        "ci": "green",
+        "round": 1,
+        "verdicts": ["R:ready_nits_only"],
+        "above_nit": 0,
+        "progress": False,
+        "unparsed": False,
+        "reviewed": HEAD,
+        "goldens": None,
+        "holder": "session_W",
+        "needs_owner": [],
+        "files": [DOC],
+        "delta": None,
+        "approvals": [],
+        "batch_round": None,
+        "escalation": None,
+        "accepted": None,
+        "disputed": 0,
+    }
     return {**base, **kw}
 
 
@@ -148,7 +168,6 @@ class FixRoundTests(unittest.TestCase):
         bad = {"ruling": "?", "round": 4}
         self.assertTrue(pr_next.next_step(facts(round=4, verdicts=["R:changes_requested"], above_nit=1, escalation=bad)).startswith("owner"))
 
-
     def test_goldens_not_intended_is_a_fix_round(self):
         out = pr_next.next_step(facts(goldens="not_intended"))
         self.assertTrue(out.startswith("fix round"), out)
@@ -185,6 +204,7 @@ class DisputeTests(unittest.TestCase):
 
 class DeferralTests(unittest.TestCase):
     """REVIEW.md Loop and cap items 3 and 4: findings above nit that were all deferred end in the decider's acceptance, then READY."""
+
     deferred = {"verdicts": ["R:changes_requested"], "above_nit": 0}
 
     def test_an_acceptance_for_the_reviewed_head_goes_on_to_ready(self):
@@ -349,9 +369,11 @@ class RefusalTests(unittest.TestCase):
         self.assertNotIn("approval 1", out)
 
     def test_conflicts_never_use_update_branch(self):
-        for reason in ("mergeable_state is dirty, not clean (x)",
-                       "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
-                       "docs/tasks.toml merged with main fails scripts/tasks.py validate: dup id; merge main into the PR and let CI run"):
+        for reason in (
+            "mergeable_state is dirty, not clean (x)",
+            "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
+            "docs/tasks.toml merged with main fails scripts/tasks.py validate: dup id; merge main into the PR and let CI run",
+        ):
             out = self.steps(reason, holder=None)
             self.assertEqual(len(out), 1, reason)
             self.assertNotIn("update-branch.sh", out[0], reason)
@@ -364,8 +386,11 @@ class RefusalTests(unittest.TestCase):
         self.assertNotIn("update-branch.sh", out[0])
 
     def test_pending_or_missing_checks_wait(self):
-        for r in ("required check build: pending (queued)", "required check build: missing (no check run on aaaaaaa)",
-                  "timed out after 1800s waiting for the required checks"):
+        for r in (
+            "required check build: pending (queued)",
+            "required check build: missing (no check run on aaaaaaa)",
+            "timed out after 1800s waiting for the required checks",
+        ):
             out = self.steps(r, "mergeable_state is blocked, not clean (x)")
             self.assertEqual(len(out), 1, r)
             self.assertIn("--wait", out[0])
@@ -416,10 +441,13 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("orch_wake.py", out[0])
 
     def test_a_batch_approval_problem_needs_a_fresh_record(self):
-        for r in ("approved sha abc is not exactly one of the commits of PR 7", "PR 7 is not in the batch approval (4)",
-                  f"commit {OLD[:7]} after the approved sha is not an update-branch merge of main",
-                  f"head {OLD[:7]} does not descend from the approved commit {HEAD[:7]} (within the PR's commits)",
-                  "approval comment 4 was edited after it was posted (post a new batch approval)"):
+        for r in (
+            "approved sha abc is not exactly one of the commits of PR 7",
+            "PR 7 is not in the batch approval (4)",
+            f"commit {OLD[:7]} after the approved sha is not an update-branch merge of main",
+            f"head {OLD[:7]} does not descend from the approved commit {HEAD[:7]} (within the PR's commits)",
+            "approval comment 4 was edited after it was posted (post a new batch approval)",
+        ):
             out = self.steps(r)
             self.assertEqual(len(out), 1, r)
             self.assertIn(f"approver: a fresh `batch approval:` record for #7@{HEAD}", out[0], r)
@@ -518,13 +546,19 @@ class CliTests(unittest.TestCase):
 
     def test_bad_usage_is_exit_two_and_prints_nothing_on_stdout(self):
         facts_file = self.write(facts())
-        for argv in (["refusal", facts_file],  # no stderr argument
-                     ["next"], ["next", facts_file, "x"], ["merge", facts_file],
-                     ["refusal", "--digest", "/d", "-"],  # --digest without --pr
-                     ["refusal", "--pr", "7", "-"],  # --pr without --digest
-                     ["refusal", "--digest", "/d", "--pr", "x", "-"], ["refusal", "--digest", "/d", "--pr", "0", "-"],
-                     ["refusal", facts_file, "--digest", "/d", "--pr", "7", "-"],  # two fact sources
-                     ["refusal", "--digest", "/d", "--pr"], []):
+        for argv in (
+            ["refusal", facts_file],  # no stderr argument
+            ["next"],
+            ["next", facts_file, "x"],
+            ["merge", facts_file],
+            ["refusal", "--digest", "/d", "-"],  # --digest without --pr
+            ["refusal", "--pr", "7", "-"],  # --pr without --digest
+            ["refusal", "--digest", "/d", "--pr", "x", "-"],
+            ["refusal", "--digest", "/d", "--pr", "0", "-"],
+            ["refusal", facts_file, "--digest", "/d", "--pr", "7", "-"],  # two fact sources
+            ["refusal", "--digest", "/d", "--pr"],
+            [],
+        ):
             code, out, err = self.run_cli(argv)
             self.assertEqual((code, out), (2, ""), argv)
             self.assertIn("usage", err, argv)

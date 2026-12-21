@@ -17,8 +17,20 @@ RANGE = "96a9e2be22b24195f19ad81c068c986089d93cd1..098c7d46100150a28a7be468cfe6f
 
 
 def full(fid="R1-01", **kw):
-    f = {"id": fid, "severity": "major", "file": "a/B.kt", "line": 4, "title": "t", "detail": "d", "recommendation": "r",
-         "status": "open", "area": "general", "recommend": "fix-now", "recommend_reason": "", "verified": "confirmed"}
+    f = {
+        "id": fid,
+        "severity": "major",
+        "file": "a/B.kt",
+        "line": 4,
+        "title": "t",
+        "detail": "d",
+        "recommendation": "r",
+        "status": "open",
+        "area": "general",
+        "recommend": "fix-now",
+        "recommend_reason": "",
+        "verified": "confirmed",
+    }
     f.update(kw)
     return {k: v for k, v in f.items() if v is not None}
 
@@ -36,12 +48,38 @@ def block(findings, verdict="changes_requested", session="session_abc123", rng=R
 
 
 # The two real blocks that made approve_facts.py item 4 fail (#902 comment 7692329162, #907 comment 7693952661).
-REAL_902 = block([{"id": "R1-01", "status": "fixed", "title": "List-full text is a Polite live region, with a test"},
-                  {"id": "R1-02", "status": "fixed", "title": "Negative tests for the quiet hint"}], verdict="approve", session="recheck-reviewer")
-REAL_907 = block([{"id": "R1-01", "severity": "major", "file": "scripts/agent_metrics.py", "line": 433, "title": "reply_json_text finds no JSON",
-                   "status": "fixed", "verified": "confirmed"},
-                  {"id": "R1-02", "severity": "nit", "file": "scripts/test_session_sweep.py", "line": 146, "title": "Prompt-pinning test",
-                   "status": "accepted", "recommend": "defer"}], verdict="approved", session="session_013srDQiaBgupa9KLMLezx76")
+REAL_902 = block(
+    [
+        {"id": "R1-01", "status": "fixed", "title": "List-full text is a Polite live region, with a test"},
+        {"id": "R1-02", "status": "fixed", "title": "Negative tests for the quiet hint"},
+    ],
+    verdict="approve",
+    session="recheck-reviewer",
+)
+REAL_907 = block(
+    [
+        {
+            "id": "R1-01",
+            "severity": "major",
+            "file": "scripts/agent_metrics.py",
+            "line": 433,
+            "title": "reply_json_text finds no JSON",
+            "status": "fixed",
+            "verified": "confirmed",
+        },
+        {
+            "id": "R1-02",
+            "severity": "nit",
+            "file": "scripts/test_session_sweep.py",
+            "line": 146,
+            "title": "Prompt-pinning test",
+            "status": "accepted",
+            "recommend": "defer",
+        },
+    ],
+    verdict="approved",
+    session="session_013srDQiaBgupa9KLMLezx76",
+)
 
 
 def problems(text):
@@ -50,8 +88,15 @@ def problems(text):
 
 class Check(unittest.TestCase):
     def test_a_valid_block_passes(self):
-        self.assertEqual(problems(block([full(), full("R1-02", severity="nit", status="fixed", recommend="defer", recommend_reason="taste",
-                                                    verified=None)], verdict="ready_nits_only")), [])
+        self.assertEqual(
+            problems(
+                block(
+                    [full(), full("R1-02", severity="nit", status="fixed", recommend="defer", recommend_reason="taste", verified=None)],
+                    verdict="ready_nits_only",
+                )
+            ),
+            [],
+        )
 
     def test_a_restated_finding_with_all_fields_passes(self):
         self.assertEqual(problems(block([full(status="fixed")])), [])
@@ -73,8 +118,14 @@ class Check(unittest.TestCase):
             self.assertTrue(any("R1-01" in p and field in p for p in out), (field, out))
 
     def test_bad_values(self):
-        for kw, word in ((dict(area="misc"), "area"), (dict(recommend="later"), "recommend"), (dict(line="4"), "line"), (dict(line=0), "line"),
-                         (dict(severity="critical"), "severity"), (dict(file=""), "file")):
+        for kw, word in (
+            (dict(area="misc"), "area"),
+            (dict(recommend="later"), "recommend"),
+            (dict(line="4"), "line"),
+            (dict(line=0), "line"),
+            (dict(severity="critical"), "severity"),
+            (dict(file=""), "file"),
+        ):
             out = problems(block([full(**kw)]))
             self.assertTrue(any(word in p for p in out), (kw, out))
 
@@ -105,7 +156,7 @@ class Check(unittest.TestCase):
     def test_no_block_in_progress_and_bad_json(self):
         self.assertTrue(any("no findings block" in p for p in problems("just words")))
         self.assertTrue(any("no findings block" in p or "ROUND IN PROGRESS" in p for p in problems("ROUND IN PROGRESS\n" + block([full()]))))
-        self.assertTrue(any("JSON" in p for p in problems("```json\n{\"round\": 1,\n```\n")))
+        self.assertTrue(any("JSON" in p for p in problems('```json\n{"round": 1,\n```\n')))
 
     def test_duplicate_and_bad_ids(self):
         self.assertTrue(any("twice" in p for p in problems(block([full(), full()]))))
@@ -199,6 +250,7 @@ class Cli(unittest.TestCase):
 
 class RulesExample(unittest.TestCase):
     """M1-256.1: the example block in REVIEW.md parses and shows the `goldens` key; the reviewer prompts name it."""
+
     ROOT = Path(__file__).resolve().parent.parent
 
     def example(self):

@@ -45,7 +45,9 @@ import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
@@ -97,6 +99,18 @@ class MainActivity : ComponentActivity() {
     private val renameListModel: RenameListViewModel by viewModels()
     private val deleteListModel: DeleteListViewModel by viewModels()
     private val shareListModel: ShareListViewModel by viewModels()
+
+    /** The start's finish of a deletion (AUTH-04.4, M2-49.5.6) shows the code screen when its prompt needs a code. */
+    private val finishSecondFactor: SecondFactorSlot = { needed, content ->
+        SecondFactorHost(
+            needed,
+            start::secondFactorShown,
+            start::secondFactorDone,
+            start::secondFactorExpired,
+            { onBack, onDone, onStartAgain -> SecondFactorRoute(secondFactorModel, onBack, onDone, onStartAgain) },
+            content,
+        )
+    }
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -176,6 +190,7 @@ class MainActivity : ComponentActivity() {
                 },
                 changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
                 totpEnrol = { onClose -> accountScreens.TotpEnrol(onClose) },
+                finishSecondFactor = finishSecondFactor,
                 avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->

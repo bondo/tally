@@ -40,7 +40,7 @@ SWIPE_MS = 150
 RING = 120  # frames the framestats ring buffer keeps
 NOT_DRAWN = 2**63 - 1
 DEFAULT_DEADLINE_NS = 16_666_667
-# Provisional until the first runner figures: set in this PR to 1.5 times the base p90 of the job's own run (stated in the PR body).
+# Provisional until one runner run: M2-63 sets it to 1.5 times the base p90 of the job's own run and states it in its PR body.
 CEILING_MS = 1000
 MAX_REGRESSION_PCT = 20
 MAX_JANKY_POINTS = 10
@@ -269,14 +269,14 @@ def markdown_table(result, problems):
     return "\n".join(lines + verdict) + "\n"
 
 
-def finish(result, args):
-    """Write the figures (the JSON, and the table below the startup table), then 0 within the budget or 2 over it."""
+def finish(result, ceiling_ms, out, table):
+    """Write the figures (the JSON `out`, and the table appended to `table`, below the startup table), then 0 within the budget or 2 over it."""
     base = result.get("base", {}).get("stats")
-    problems = budget_problems(result["head"]["stats"], base, args.ceiling_ms * 1000)
-    if args.out:
-        Path(args.out).write_text(json.dumps({"ceiling_ms": args.ceiling_ms, "problems": problems, **result}, indent=2) + "\n")
-    if args.table:
-        with open(args.table, "a") as handle:
+    problems = budget_problems(result["head"]["stats"], base, ceiling_ms * 1000)
+    if out:
+        Path(out).write_text(json.dumps({"ceiling_ms": ceiling_ms, "problems": problems, **result}, indent=2) + "\n")
+    if table:
+        with open(table, "a") as handle:
             handle.write("\n" + markdown_table(result, problems))
     for problem in problems:
         print("frame_budget: " + problem, file=sys.stderr)
@@ -329,7 +329,7 @@ def main(argv=None):
     except MeasureError as error:
         print("frame_budget: " + str(error), file=sys.stderr)
         return 1
-    return finish(result, args)
+    return finish(result, args.ceiling_ms, args.out, args.table)
 
 
 if __name__ == "__main__":
