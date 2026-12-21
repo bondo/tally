@@ -5,7 +5,7 @@ import * as h from "./harness";
 // M2-77 (owner decision 7577984652 item 1, docs/TESTING.md section 10): every write-shape fixture at or above the
 // supported floor runs against firebase/firestore.rules, allowed as its actor and denied as a non-member and as an
 // unverified token. The negative cases run on a copy of the rules made here, never the real file.
-// trace: M2-77.3 M2-77
+// trace: M2-77.3
 const DIR = path.join(__dirname, "compat");
 const ALL = c.loadShapeSets(DIR);
 const FLOOR = c.readFloor(DIR);
