@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 341/344 (99%) | 3 |
+| M1 | Accounts and households | 342/345 (99%) | 3 |
 | M2 | Inventory lists | 178/203 (87%) | 25 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 341/344 done (99%), 3 open.
+**Progress:** 342/345 done (99%), 3 open.
 
 ### Tasks
 
@@ -455,6 +455,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-258 | Decisions-only PR&#58; write the pending standing owner decisions into docs/DECISIONS.md | done | none | implementer |  |
 | M1-268 | Tooling&#58; a re-archived session's later cumulative metrics&#58;session row replaces the earlier one (… | done | M1-224, M1-226 | implementer |  |
 | M1-268.1 | Tooling&#58; the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md… | done | M1-268, M1-261 | implementer |  |
+| M1-269 | Tooling&#58; what an implementer does when the golden guard refuses (#1162) | done | M1-126 | implementer |  |
 | M1-249 | Tooling&#58; findings.open_above_nit()&#58; open and disputed findings block approve_facts (incl. --low-ri… | done | none | implementer |  |
 | M1-229 | Tooling&#58; tasks.py followups reports unlabelled follow-ups when the total and the severity sum d… | done | none | implementer |  |
 | M1-239 | Tooling&#58; scripts/usage_gate.py prints the 7.7.1 decision (Usage line, throttle stage, action, remi… | done | M1-234, M1-235, M1-236 | implementer |  |
@@ -969,7 +970,7 @@ flowchart LR
 |---|---|---|
 | Class A | 11 | 13 |
 | Class B | 5 | 5 |
-| Class C | 3 | 36 |
+| Class C | 3 | 37 |
 
 Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 
