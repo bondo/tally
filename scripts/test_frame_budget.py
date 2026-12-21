@@ -8,7 +8,8 @@ M2-63: the device parts, with no device and no Firebase: a fake adb that keeps a
 mocked emulator suite (seeding, the scroll, the CLI); the list not opened (its tag absent) is an error.
 """
 
-# trace: M2-63.1, M2-63
+# trace: M2-63.1
+# trace: M2-63
 
 import io
 import json
@@ -248,7 +249,8 @@ class ScrollDevice:
     def nodes(self):
         if self.screen == "list":
             last = f'<node text="{fb.LAST_ITEM}" bounds="[0,1900][1080,2000]" />' if self.swipes_here >= self.end_after else ""
-            return f'<node resource-id="{fb.ITEMS_TAG}" bounds="[0,100][1080,2300]" />' + last
+            seen = f'<node text="Item {min(1998, self.swipes_here * 50):04d}" bounds="[0,300][1080,400]" />'  # 50 items per swipe
+            return f'<node resource-id="{fb.ITEMS_TAG}" bounds="[0,100][1080,2300]" />' + seen + last
         return f'<node resource-id="{sm.HOME_TAG}" bounds="[0,0][1080,100]" /><node text="{fb.LIST_NAME}" bounds="[0,300][1080,400]" />'
 
 
@@ -288,6 +290,15 @@ class Scrolling(unittest.TestCase):
     def test_a_scroll_that_never_reaches_the_end_is_an_error(self):
         with self.assertRaisesRegex(sm.MeasureError, "last item"):
             self.measure({"head": ScrollDevice(end_after=10**6)}, runs=2, swipes=30)
+
+    def test_the_error_of_a_scroll_that_fell_short_says_how_far_it_got_and_on_what_screen(self):
+        with self.assertRaisesRegex(sm.MeasureError, r"last item seen was Item 1500 .*1080x2400"):
+            self.measure({"head": ScrollDevice(end_after=10**6)}, runs=2, swipes=30)
+
+    def test_the_highest_item_on_screen_is_the_one_reported(self):
+        xml = '<node text="Item 0012" /><node text="Item 0014" /><node text="Item 0013" /><node text="Big collection" />'
+        self.assertEqual(fb.last_item_seen(xml), "Item 0014")
+        self.assertIsNone(fb.last_item_seen('<node text="Big collection" />'))
 
     def test_a_dump_with_no_frames_is_an_error_never_a_pass(self):
         with self.assertRaisesRegex(sm.MeasureError, "no frames"):
