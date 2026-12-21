@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -41,6 +42,7 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.submitOnDone
 
 const val CREATE_ACCOUNT_BUTTON_TAG = "create_account_button"
 
@@ -158,6 +160,7 @@ private fun Fields(
             Modifier.testTag(CREATE_ACCOUNT_PASSWORD_TAG),
             if (state.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             visibilityToggle(state.passwordVisible, edits.onTogglePassword),
+            submitOnDone(!state.busy, edits.onCreate),
         )
         state.error?.let {
             Text(
@@ -196,6 +199,7 @@ private fun Field(
     modifier: Modifier = Modifier,
     transformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val supporting = error ?: note
     val errorText = error?.let { stringResource(it) }
@@ -211,6 +215,7 @@ private fun Field(
         singleLine = true,
         visualTransformation = transformation,
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
     )
 }
 

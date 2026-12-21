@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -41,6 +42,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.submitOnDone
 
 const val CHANGE_PASSWORD_TITLE_TAG = "change_password_title"
 const val CHANGE_PASSWORD_BUTTON_TAG = "change_password_button"
@@ -175,6 +177,7 @@ private fun Fields(
             if (state.newTooShort) R.string.create_account_password_short else null,
             R.string.change_password_rule,
             ImeAction.Done,
+            submitOnDone(!state.busy, edits.onChange),
         )
         state.error?.let {
             Text(
@@ -212,6 +215,7 @@ private fun PasswordField(
     @StringRes error: Int?,
     @StringRes hint: Int?,
     imeAction: ImeAction,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val supporting = error ?: hint
     val errorText = error?.let { stringResource(it) }
@@ -233,6 +237,7 @@ private fun PasswordField(
         singleLine = true,
         visualTransformation = if (shown.visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        keyboardActions = keyboardActions,
     )
 }
 
