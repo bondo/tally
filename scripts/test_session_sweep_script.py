@@ -21,8 +21,22 @@ SCRIPT = Path(__file__).resolve().parent / "session_sweep.py"
 P, B = "SESSION_STATUS_", "SESSION_STATUS_BUCKET_"
 
 
-def reply(sid, role="implementer", bucket="working", status="running", used=250000, maxt=1000000, cost="1.50",
-          action="pushed the first commit", needs=None, model="sonnet", served="claude-sonnet-5-5", conn=None, usage=True, tags=None):
+def reply(
+    sid,
+    role="implementer",
+    bucket="working",
+    status="running",
+    used=250000,
+    maxt=1000000,
+    cost="1.50",
+    action="pushed the first commit",
+    needs=None,
+    model="sonnet",
+    served="claude-sonnet-5-5",
+    conn=None,
+    usage=True,
+    tags=None,
+):
     body = {
         "id": sid,
         "tags": [f"role:{role}", "tally:M2-1"] if tags is None and role else (tags or ["tally:M2-1"]),
@@ -72,8 +86,13 @@ class IdsTests(unittest.TestCase):
         self.addCleanup(self.f.dir.cleanup)
 
     def test_keeps_tally_and_listicles_rows_that_are_not_completed_across_pages(self):
-        p1 = self.f.save({"data": [row("session_a"), row("session_b", "listicles:x", "blocked"), row("session_c", bucket="completed")],
-                          "has_more": True, "last_id": "session_c"})
+        p1 = self.f.save(
+            {
+                "data": [row("session_a"), row("session_b", "listicles:x", "blocked"), row("session_c", bucket="completed")],
+                "has_more": True,
+                "last_id": "session_c",
+            }
+        )
         p2 = self.f.save({"data": [row("session_d", "tally:M2-9", "review_ready"), row("session_e", None), row("session_f", "other:thing")]})
         code, out, _ = run("ids", [p1, p2])
         self.assertEqual((code, out), (0, "session_a\nsession_b\nsession_d\n"))
@@ -117,17 +136,19 @@ class LinesTests(unittest.TestCase):
         got = self.lines(
             reply("session_w", cost="2.10", used=333333),
             reply("session_f", role="reviewer", bucket="failed", status="idle", used=900000, cost="0.40", action="turn errored", needs="look"),
-            reply("session_r", role="orchestrator", bucket="review_ready", status="idle", used=1, maxt=3, cost="12.5",
-                  action="waiting for the owner"),
+            reply("session_r", role="orchestrator", bucket="review_ready", status="idle", used=1, maxt=3, cost="12.5", action="waiting for the owner"),
             reply("session_b", bucket="blocked", status="idle", used=500000, cost="3", action="asked a question", needs="owner decision"),
         )
-        self.assertEqual(got, [
-            "session_f | reviewer | idle | failed | 90 | 0.40 | turn errored | look",
-            "session_b | implementer | idle | blocked | 50 | 3 | asked a question | owner decision",
-            "session_w | implementer | running | working | 33 | 2.10 | pushed the first commit | none",
-            "session_r | orchestrator | idle | review_ready | 33 | 12.5 | waiting for the owner | none",
-            "4 sessions, 1 working, 2 blocked or failed",
-        ])
+        self.assertEqual(
+            got,
+            [
+                "session_f | reviewer | idle | failed | 90 | 0.40 | turn errored | look",
+                "session_b | implementer | idle | blocked | 50 | 3 | asked a question | owner decision",
+                "session_w | implementer | running | working | 33 | 2.10 | pushed the first commit | none",
+                "session_r | orchestrator | idle | review_ready | 33 | 12.5 | waiting for the owner | none",
+                "4 sessions, 1 working, 2 blocked or failed",
+            ],
+        )
 
     def test_context_percent_rounds_to_a_whole_number_with_whole_arithmetic(self):
         for used, maxt, want in ((1, 3, "33"), (2, 3, "67"), (5, 1000, "1"), (4, 1000, "0"), (995, 1000, "100"), (1000000, 1000000, "100")):
@@ -202,10 +223,19 @@ class LinesTests(unittest.TestCase):
         rng = random.Random(82)
         for trial in range(60):
             n = rng.randrange(0, 8)
-            replies = [reply(f"session_{trial}_{i}", bucket=rng.choice(["working", "blocked", "failed", "review_ready", "completed"]),
-                             used=rng.choice([0, None, rng.randrange(1, 10**6)]), usage=rng.random() < 0.7,
-                             action=rng.choice(["x", "a | b", "l1\nl2", "", " ".join(["w"] * 40)]), role=rng.choice([None, "reviewer"]),
-                             tags=rng.choice([None, ["tally:M2-1"]]), conn=rng.choice([None, "disconnected"])) for i in range(n)]
+            replies = [
+                reply(
+                    f"session_{trial}_{i}",
+                    bucket=rng.choice(["working", "blocked", "failed", "review_ready", "completed"]),
+                    used=rng.choice([0, None, rng.randrange(1, 10**6)]),
+                    usage=rng.random() < 0.7,
+                    action=rng.choice(["x", "a | b", "l1\nl2", "", " ".join(["w"] * 40)]),
+                    role=rng.choice([None, "reviewer"]),
+                    tags=rng.choice([None, ["tally:M2-1"]]),
+                    conn=rng.choice([None, "disconnected"]),
+                )
+                for i in range(n)
+            ]
             got = self.lines(*replies)
             self.assertEqual(len(got), n + 1)
             self.assertTrue(all(len(x.split(" | ")) == 8 for x in got[:-1]))
@@ -414,8 +444,9 @@ class ReArchiveCheckTests(unittest.TestCase):
         self.assertEqual((code, out, err), (0, "re-archive: session_x supersedes 7867434172\n", ""))
 
     def test_the_latest_posted_comment_is_the_one_named(self):
-        both = self.posted((2, "2026-12-19T17:00:00Z", session_block("session_x", "0.58", "11,21,31,41")),
-                           (1, "2026-12-19T12:00:00Z", session_block("session_x", "0.33")))
+        both = self.posted(
+            (2, "2026-12-19T17:00:00Z", session_block("session_x", "0.58", "11,21,31,41")), (1, "2026-12-19T12:00:00Z", session_block("session_x", "0.33"))
+        )
         out = self.check(session_block("session_x", "0.90", "12,22,32,42"), both)[1]
         self.assertEqual(out, "re-archive: session_x supersedes 2\n")
 
@@ -461,8 +492,9 @@ class ReArchiveCheckTests(unittest.TestCase):
         code, out, err = self.check(session_block("session_x", "0.58"), "/nonexistent/posted.json")
         self.assertEqual((code, out), (1, ""))
         self.assertIn("/nonexistent/posted.json", err)
-        self.assertNotEqual(run("check-archive", [self.f.save(None, raw=session_block("session_x", "1")), "--sessions", "1",
-                                                  "--rounds", "0", "--posted"])[0], 0)
+        self.assertNotEqual(
+            run("check-archive", [self.f.save(None, raw=session_block("session_x", "1")), "--sessions", "1", "--rounds", "0", "--posted"])[0], 0
+        )
 
 
 class CommandLineTests(unittest.TestCase):

@@ -127,7 +127,9 @@ def render_tests_svg(cov: dict[str, Any], model: dict[str, Any]) -> str:
         out += lines
     height = y + 8
     summary = "; ".join(f"{did}: " + ", ".join(f"{n} {name}" for name, n, _ in sl) for _, ds in groups(cov, model) for did, _, sl in ds)
-    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" role="img" '
-            f'aria-labelledby="ti de"><title id="ti">{TITLE}</title><desc id="de">{_label(summary, 1500)}</desc><style>{CSS}</style>'
-            f'<rect width="{WIDTH}" height="{height}" class="bg"/>')
+    head = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" role="img" '
+        f'aria-labelledby="ti de"><title id="ti">{TITLE}</title><desc id="de">{_label(summary, 1500)}</desc><style>{CSS}</style>'
+        f'<rect width="{WIDTH}" height="{height}" class="bg"/>'
+    )
     return head + "\n" + "\n".join(out) + "\n</svg>\n"

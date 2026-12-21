@@ -47,9 +47,7 @@ def _read(path: str | Path) -> str:
         raise PublishError(f"{path}: cannot read ({e.strerror})") from None
 
 
-def _attempt(
-    repo: str, svg: str, js: str, remote: str, branch: str, md: str | None = None, graph: str | None = None, tests: str | None = None
-) -> str:
+def _attempt(repo: str, svg: str, js: str, remote: str, branch: str, md: str | None = None, graph: str | None = None, tests: str | None = None) -> str:
     ref = f"refs/heads/{branch}"
     found = git(repo, "ls-remote", "--exit-code", "--heads", remote, ref, ok=(0, 2))
     parent, outcome = None, "created"

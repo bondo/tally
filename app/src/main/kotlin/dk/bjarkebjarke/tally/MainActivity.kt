@@ -45,7 +45,9 @@ import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
@@ -66,6 +68,8 @@ import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
+import dk.bjarkebjarke.tally.totp.TwoStepModels
 import dk.bjarkebjarke.tally.transition.isTransitioning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -87,6 +91,7 @@ class MainActivity : ComponentActivity() {
     private val yourNameModel: YourNameViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
     private val totpEnrolModel: TotpEnrolViewModel by viewModels()
+    private val totpTurnOffModel: TotpTurnOffViewModel by viewModels()
     private val deleteAccountModel: DeleteAccountViewModel by viewModels()
     private val exportModel: ExportViewModel by viewModels()
     private val listsModel: ListsViewModel by viewModels()
@@ -97,6 +102,18 @@ class MainActivity : ComponentActivity() {
     private val renameListModel: RenameListViewModel by viewModels()
     private val deleteListModel: DeleteListViewModel by viewModels()
     private val shareListModel: ShareListViewModel by viewModels()
+
+    /** The start's finish of a deletion (AUTH-04.4, M2-49.5.6) shows the code screen when its prompt needs a code. */
+    private val finishSecondFactor: SecondFactorSlot = { needed, content ->
+        SecondFactorHost(
+            needed,
+            start::secondFactorShown,
+            start::secondFactorDone,
+            start::secondFactorExpired,
+            { onBack, onDone, onStartAgain -> SecondFactorRoute(secondFactorModel, onBack, onDone, onStartAgain) },
+            content,
+        )
+    }
 
     @Inject
     lateinit var startedActivity: StartedActivity
@@ -153,7 +170,7 @@ class MainActivity : ComponentActivity() {
                 deleteAccountModel,
                 exportModel,
                 changePasswordModel,
-                totpEnrolModel,
+                TwoStepModels(totpEnrolModel, totpTurnOffModel),
             )
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
@@ -176,6 +193,7 @@ class MainActivity : ComponentActivity() {
                 },
                 changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
                 totpEnrol = { onClose -> accountScreens.TotpEnrol(onClose) },
+                finishSecondFactor = finishSecondFactor,
                 avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->

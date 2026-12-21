@@ -69,6 +69,8 @@ fun AccountRoute(
     onTurnOnTwoStep: () -> Unit,
     onGoToHousehold: () -> Unit,
     modifier: Modifier = Modifier,
+    twoStepOn: Boolean = false,
+    onTurnOffTwoStep: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val name by yourName.uiState.collectAsStateWithLifecycle()
@@ -87,21 +89,12 @@ fun AccountRoute(
             viewModel::passwordChangedShown,
             deleteAccount::start,
             onTurnOnTwoStep,
+            onTurnOffTwoStep,
+            viewModel::twoStepMessageShown,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     val deleting by deleteAccount.uiState.collectAsStateWithLifecycle()
-    val deleteActions =
-        DeleteAccountActions(
-            deleteAccount::cancel,
-            deleteAccount::confirm,
-            deleteAccount::passwordChanged,
-            deleteAccount::submitPassword,
-            deleteAccount::togglePasswordShown,
-            {
-                deleteAccount.cancel()
-                onGoToHousehold()
-            },
-        )
+    val deleteActions = deleteActionsOf(deleteAccount, onGoToHousehold)
     val exporting by export.uiState.collectAsStateWithLifecycle()
     val exportActions = ExportActions(export::start, export::cancel, export::choose, export::messageShown)
     val context = LocalContext.current
@@ -122,7 +115,18 @@ fun AccountRoute(
             }
         }
     }
-    AccountScreen(state, actions, name, nameActions, deleteActions, exportActions, modifier, deleting, exporting)
+    AccountScreen(
+        state,
+        actions,
+        name,
+        nameActions,
+        deleteActions,
+        exportActions,
+        modifier,
+        deleting,
+        exporting,
+        twoStepOn,
+    )
 }
 
 private const val JSON_MIME = "application/json"
@@ -145,11 +149,10 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
     deleting: DeleteAccountUiState = DeleteAccountUiState(),
     exporting: ExportUiState = ExportUiState(),
+    twoStepOn: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    SnackbarMessage(snackbar, state.failed, R.string.account_sign_out_failed, actions.onFailureShown)
-    SnackbarMessage(snackbar, state.passwordChanged, R.string.account_password_changed, actions.onPasswordChangedShown)
-    ExportSnackbar(snackbar, exporting.message, exportActions.onMessageShown)
+    AccountSnackbars(snackbar, state, actions, exporting, exportActions)
     val uriHandler = LocalUriHandler.current
     val privacyUrl = stringResource(R.string.account_privacy_url)
     Scaffold(
@@ -179,7 +182,8 @@ fun AccountScreen(
                     onClick = actions.onChangePassword,
                 )
                 // AUTH-09.5: only a password account is offered two-step verification (M2-49.5.5).
-                ActionRow(R.string.account_two_step_turn_on, null, onClick = actions.onTurnOnTwoStep)
+                val title = if (twoStepOn) R.string.account_two_step_turn_off else R.string.account_two_step_turn_on
+                ActionRow(title, null, onClick = actions.twoStepClick(twoStepOn))
             }
             ActionRow(
                 R.string.account_sign_out,

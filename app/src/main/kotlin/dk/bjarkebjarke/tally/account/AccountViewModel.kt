@@ -59,6 +59,13 @@ class AccountViewModel
         /** The screen has shown "Password changed": it does not show it again. */
         fun passwordChangedShown() = state.update { it.copy(passwordChanged = false) }
 
+        /** The factor was turned on or off (M2-49.5.3): Account tells it once. */
+        fun twoStepChanged(on: Boolean) =
+            state.update { it.copy(twoStepMessage = if (on) TwoStepMessage.On else TwoStepMessage.Off) }
+
+        /** The screen has shown the two-step message: it does not show it again. */
+        fun twoStepMessageShown() = state.update { it.copy(twoStepMessage = null) }
+
         private fun begin(step: suspend () -> SignOutResult) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
@@ -102,7 +109,12 @@ data class AccountUiState(
     val sendCrashReports: Boolean = false,
     /** Back from a changed password (M1-22.3): the "Password changed" message, until shown. */
     val passwordChanged: Boolean = false,
+    /** Back from turning two-step verification on or off (M2-49.5.3): its message, until shown. */
+    val twoStepMessage: TwoStepMessage? = null,
 )
+
+/** What Account tells after the factor changed. */
+enum class TwoStepMessage { On, Off }
 
 /** Which text the "Sign out?" question uses: wireframe 39 when an unsent change is known, else wireframe 45. */
 enum class SignOutQuestion { NotSentYet, MayNotBeSent }

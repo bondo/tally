@@ -136,17 +136,18 @@ class LeaveListsEmulatorTest {
             assertEquals(Deletion.Deleted, households.deleteHousehold(home))
             assertEquals(home, read("users/$ann")["householdId"]) // the unshare was denied, so no clear came after it
             schemaVersion(anns.first(), JSONObject().put("integerValue", "1"))
-            assertNull(SelfHealNotices(start, names).pending().first()) // the next start: the unshare, then the clear
+            // the next start: the unshare, then the clear
+            assertNull(SelfHealNotices(start, names, on.appScope).pending().first())
             assertEquals(listOf(null, null), sharedWith(anns))
             assertNull(read("users/$ann")["householdId"])
 
             val away = member(households.create("Away"))
             val again = shared(1)
             softDelete(away) // the process ends right after the soft delete
-            assertNull(SelfHealNotices(EndsBeforeTheClear(start), names).pending().first())
+            assertNull(SelfHealNotices(EndsBeforeTheClear(start), names, on.appScope).pending().first())
             assertEquals(listOf(null), sharedWith(again)) // after the cleanup, before the clear
             assertEquals(away, read("users/$ann")["householdId"])
-            assertNull(SelfHealNotices(start, names).pending().first()) // the next start: the clear
+            assertNull(SelfHealNotices(start, names, on.appScope).pending().first()) // the next start: the clear
             assertNull(read("users/$ann")["householdId"])
         }
 
@@ -212,7 +213,7 @@ class LeaveListsEmulatorTest {
     private suspend fun HouseholdsEmulatorFixture.heal(
         start: HouseholdStart,
         expected: (HouseholdNotice?) -> Boolean,
-    ) = SelfHealNotices(start, names).run {
+    ) = SelfHealNotices(start, names, on.appScope).run {
         assertTrue(expected(pending().first()))
         acknowledge()
     }

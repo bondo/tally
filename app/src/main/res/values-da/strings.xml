@@ -87,6 +87,9 @@
     <!-- AUTH-11, wireframe 18: rækken for adgangskodekonti og beskeden efter et skift (M1-22.3). -->
     <string name="account_change_password">Skift adgangskode</string>
     <string name="account_two_step_turn_on">Slå totrinsbekræftelse til</string>
+    <string name="account_two_step_turn_off">Slå totrinsbekræftelse fra</string>
+    <string name="account_two_step_is_on">Totrinsbekræftelse er slået til</string>
+    <string name="account_two_step_is_off">Totrinsbekræftelse er slået fra</string>
     <string name="account_password_changed">Adgangskoden er skiftet</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
@@ -309,4 +312,9 @@
     <string name="totp_recent_login_required">Log ind igen, og prøv så en gang til</string>
     <string name="totp_enrollment_refused">Totrinsbekræftelse kan ikke slås til for denne konto</string>
     <string name="totp_failed">Kunne ikke slå totrinsbekræftelse til. Prøv igen.</string>
+    <string name="totp_sign_in_again">Log ud og log ind igen</string>
+    <string name="totp_off_title">Slå totrinsbekræftelse fra?</string>
+    <string name="totp_off_text">Du skal kun bruge din adgangskode for at logge ind.</string>
+    <string name="totp_off_confirm">Slå fra</string>
+    <string name="totp_off_failed">Kunne ikke slå totrinsbekræftelse fra. Prøv igen.</string>
 </resources>

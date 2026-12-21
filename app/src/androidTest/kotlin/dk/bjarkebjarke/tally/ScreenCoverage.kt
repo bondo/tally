@@ -7,6 +7,12 @@ data class ScreenCoverage(
     val test: String,
 )
 
+/** A root no emulator test opens yet, and why: the check verifies the screen exists, is not listed, and the reason. */
+data class ScreenNotCovered(
+    val screen: String,
+    val reason: String,
+)
+
 /**
  * M2-59 (F12): every screen and dialog root, by composable name. ScreenCoverageTest (app/src/test) fails a root with no
  * entry, a missing test, or a tag that is not a test tag in the screen's own file. A new screen adds its entry here.
@@ -43,7 +49,11 @@ val SCREEN_COVERAGE =
             "reset_password_send_button",
             "AccountFlowTest#resetPasswordSendsTheEmailToAnAccountAndTheSameMessageToAnUnknownEmail",
         ),
-        ScreenCoverage("NameStepScreen", "name_step_continue", "JourneyTest#theSecondUserJoinsTheFirstUsersHousehold"),
+        ScreenCoverage(
+            "NameStepScreen",
+            "name_step_continue",
+            "NameStepTest#anAccountWithNoSavedNameIsAskedForOneThenContinuesToLists",
+        ),
         ScreenCoverage(
             "HouseholdScreen",
             "create_household_button",
@@ -87,6 +97,26 @@ val SCREEN_COVERAGE =
             "AccountFlowTest#cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn",
         ),
         ScreenCoverage(
+            "DeleteAccountConfirmDialog",
+            "delete_account_dialog",
+            "AccountFlowTest#cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn",
+        ),
+        ScreenCoverage(
+            "PasswordDialog",
+            "delete_account_password_dialog",
+            "AccountFlowTest#cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn",
+        ),
+        ScreenCoverage(
+            "TotpTurnOffDialog",
+            "totp_turn_off",
+            "TotpTurnOffDialogTest#theQuestionAndTheSignInAgainAnswerOpen",
+        ),
+        ScreenCoverage(
+            "WarningDialog",
+            "totp_warning",
+            "TotpEnrolScreenTest#theWarningThenTheSetupStepWithTheQrCodeOpen",
+        ),
+        ScreenCoverage(
             "ExportDialog",
             "export_dialog",
             "ExportListsTest#theJsonAndCsvFilesHoldTheOwnAndTheSharedListsAndNoIdentity",
@@ -124,4 +154,12 @@ val SCREEN_COVERAGE =
             "delete_list_dialog",
             "ListScreensTest#aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes",
         ),
+    )
+
+/** M2-59.1: private dialogs that need a flow of their own; each is a further row if wanted. */
+val SCREEN_NOT_COVERED =
+    listOf(
+        ScreenNotCovered("TransferFirstDialog", "needs an owner with other members"),
+        ScreenNotCovered("ErrorDialog", "needs a failed delete check"),
+        ScreenNotCovered("SignOutQuestionDialog", "needs a sign out with unsynced writes"),
     )
