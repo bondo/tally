@@ -10,7 +10,8 @@ A merge_ready.py refusal is read the same way (`refusal`): one `NEXT:` line per 
 one of another PR, or a mix with an unknown one (M1-263.2).
 
 A `batch approval:` record for the PR's current head (`approvals`) on a ready, non-draft PR whose CI is not red is the merge line even while CI is
-pending or the file list or CI state is unknown (M1-271): merge_ready.py checks those itself. A record for an older head changes nothing.
+pending or the file list or CI state is unknown (M1-271): with `--wait` merge_ready.py waits for a pending check and checks the rest
+itself. A record for an older head changes nothing.
 
 Usage:
   python3 -I scripts/pr_next.py next FACTS.json                 prints `NEXT: <step>` (M1-263.1: orch_wake.py prints these in its `## PR next` section)
@@ -179,7 +180,7 @@ def next_step(f):
     if record is not None and not f["draft"] and f["ci"] != "red" and (f["ci"] != "green" or f["files"] is None):
         # M1-271: a ready PR with a `batch approval:` for this head is merged now; merge_ready.py checks CI, the file list and the paths itself and refuses
         # (its refusal has its own NEXT line) where this is too early. Otherwise a pending CI or an unknown file list hid the approval for 80 minutes.
-        return f"merge: python3 -I scripts/merge_ready.py --approval {record} {f['number']} {f['head']} owner-batch"
+        return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
     if f["ci"] not in ("green", "red", "pending"):
         return _full("CI state unknown")
     if f["files"] is None:
