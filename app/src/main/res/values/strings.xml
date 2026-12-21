@@ -124,6 +124,7 @@
     <string name="second_factor_title">Enter code</string>
     <string name="second_factor_note">Open your authenticator app and enter the 6-digit code for Tally.</string>
     <string name="second_factor_code_label">Code</string>
+    <string name="second_factor_code_placeholder">000 000</string>
     <string name="second_factor_code_wrong">That code is not right</string>
     <string name="second_factor_verify">Verify</string>
     <string name="second_factor_failed">Could not check the code. Try again.</string>

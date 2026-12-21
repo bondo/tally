@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.secondfactor
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,12 +68,15 @@ fun SecondFactorRoute(
             onStartAgain()
         }
     }
+    // One way out for the top bar's arrow and for system Back: the code and its errors do not outlive the step (R1-01).
+    val leave = {
+        viewModel.codeChanged("")
+        onBack()
+    }
+    BackHandler(onBack = leave)
     SecondFactorScreen(
         state,
-        onBack = {
-            viewModel.codeChanged("")
-            onBack()
-        },
+        onBack = leave,
         onCode = { viewModel.codeChanged(it.filter(Char::isDigit).take(CODE_LENGTH)) },
         onVerify = viewModel::verify,
         modifier,
@@ -122,6 +126,7 @@ fun SecondFactorScreen(
                 onCode,
                 Modifier.fillMaxWidth().testTag(SECOND_FACTOR_CODE_TAG).semantics { wrong?.let { error(it) } },
                 label = { Text(stringResource(R.string.second_factor_code_label)) },
+                placeholder = { Text(stringResource(R.string.second_factor_code_placeholder)) },
                 supportingText = wrong?.let { { Text(it) } },
                 isError = wrong != null,
                 singleLine = true,

@@ -122,6 +122,7 @@
     <string name="second_factor_title">Skriv koden</string>
     <string name="second_factor_note">Åbn din godkendelsesapp, og skriv den 6-cifrede kode til Tally.</string>
     <string name="second_factor_code_label">Kode</string>
+    <string name="second_factor_code_placeholder">000 000</string>
     <string name="second_factor_code_wrong">Koden er ikke rigtig</string>
     <string name="second_factor_verify">Bekræft</string>
     <string name="second_factor_failed">Koden kunne ikke tjekkes. Prøv igen.</string>

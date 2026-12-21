@@ -201,6 +201,7 @@ class SignInFlowTest {
 
     // M2-49.5.4 (AUTH-09.3): the code step follows a password that was right for an account with two-step verification.
 
+    // trace: M2-49.5.4 AUTH-09.3
     @Test
     fun theCodeScreenShowsWhenTheEmailScreenSaysACodeIsNeededAndTheFlagIsSpentOnce() {
         show()
@@ -211,6 +212,7 @@ class SignInFlowTest {
         shown shouldBe 1
     }
 
+    // trace: M2-49.5.4 AUTH-09.3
     @Test
     fun theCodeScreenStaysAfterTheFlagIsSpent() {
         show()
@@ -220,6 +222,7 @@ class SignInFlowTest {
         compose.onNodeWithText("Code screen").assertExists()
     }
 
+    // trace: M2-49.5.4 AUTH-09.3
     @Test
     fun backFromTheCodeScreenReturnsToTheEmailScreen() {
         show()
@@ -230,6 +233,7 @@ class SignInFlowTest {
         compose.onNodeWithText("Code screen").assertDoesNotExist()
     }
 
+    // trace: M2-49.5.4 AUTH-09.3
     @Test
     fun systemBackFromTheCodeScreenReturnsToTheEmailScreen() {
         show()
@@ -241,6 +245,7 @@ class SignInFlowTest {
         compose.onNodeWithText("Code screen").assertDoesNotExist()
     }
 
+    // trace: M2-49.5.4 AUTH-09.3
     @Test
     fun withoutTheFlagNoCodeScreenShows() {
         show()
