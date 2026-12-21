@@ -184,12 +184,13 @@ const household = (extra: Fields = {}): Fields => ({
 const TOMB = household({ name: "", createdBy: null, deleted: true });
 const member = (role: string): Fields => ({ role, displayName: "Old", joinedAt: T0 });
 // Every scenario starts from this world: a household of alice (owner) and bob, a list shared with it, one item.
-const BASE: Record<string, Fields> = {
+export const BASE: Record<string, Fields> = {
     [`households/${HOME}`]: household(),
     [`households/${HOME}/members/${ALICE}`]: member("owner"),
     [`households/${HOME}/members/${BOB}`]: member("member"),
     [`users/${ALICE}`]: { householdId: HOME, name: "Old" },
     [`users/${BOB}`]: { householdId: HOME },
+    [`users/${ZED}`]: { householdId: null },
     [`lists/${LIST}`]: {
         ...{
             kind: "COLLECTION",
@@ -270,8 +271,11 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
         [P.item]: { ...BASE[P.item], createdBy: "gone", updatedBy: "gone" },
     },
 };
-// Groups whose write a stranger may do for itself (its own new household or list; a delete of no member doc).
-const SELF_SERVICE = new Set(["household.create", "list.create", "household.selfHeal.member"]);
+// Groups whose write a stranger may do for itself (its own new household or list, a join with the code; a delete of
+// no member doc).
+export const SELF_SERVICE = new Set([
+    ...["household.create", "list.create", "household.selfHeal.member", "household.join"],
+]);
 const groupOf = (w: Write): string => w.batch ?? w.id;
 
 // The writes, as "compat-N write.id", whose group has no scenario.
@@ -423,26 +427,43 @@ export async function runCompat(
                             if (data !== null) await db.doc(p).set(data);
                     });
                     const db = connectAs(env, uid, verified);
-                    const batch = db.batch();
-                    for (const w of g.writes) {
-                        const ids = idsOf(w, own ? uid : null);
-                        const ref = db.doc(resolve(w.path, ids));
-                        const data = Object.fromEntries(
-                            Object.entries(w.fields).map(([f, t]) => [f, valueOf(w, f, t, ids)]),
-                        );
-                        if (w.method === "delete") batch.delete(ref);
-                        else if (w.method === "update") batch.update(ref, data);
-                        else batch.set(ref, data, w.method === "set-merge" ? { merge: true } : {});
-                    }
-                    try {
-                        await (allowed
-                            ? assertSucceeds(batch.commit())
-                            : assertFails(batch.commit()));
-                    } catch (e) {
-                        const want = allowed ? "allowed" : "denied";
-                        failures.push(
-                            `${set.shapeSet} ${g.name} ${label}: expected ${want}: ${String(e).split("\n")[0] ?? ""}`,
-                        );
+                    // A deny row also sends each write of a batch alone, so one write's own rule cannot hide behind
+                    // the others (a users/ write is the caller's own on those rows, and allowed).
+                    const sends: [string, Write[]][] = [[g.name, g.writes]];
+                    if (!allowed && g.writes.length > 1)
+                        for (const w of g.writes)
+                            if (w.path.startsWith("users/") ? !(own || !verified) : true)
+                                sends.push([`${g.name} [alone: ${w.id}]`, [w]]);
+                    for (const [name, writes] of sends) {
+                        const batch = db.batch();
+                        for (const w of writes) {
+                            const ids = idsOf(w, own ? uid : null);
+                            const ref = db.doc(resolve(w.path, ids));
+                            const data = Object.fromEntries(
+                                Object.entries(w.fields).map(([f, t]) => [
+                                    f,
+                                    valueOf(w, f, t, ids),
+                                ]),
+                            );
+                            if (w.method === "delete") batch.delete(ref);
+                            else if (w.method === "update") batch.update(ref, data);
+                            else
+                                batch.set(
+                                    ref,
+                                    data,
+                                    w.method === "set-merge" ? { merge: true } : {},
+                                );
+                        }
+                        try {
+                            await (allowed
+                                ? assertSucceeds(batch.commit())
+                                : assertFails(batch.commit()));
+                        } catch (e) {
+                            const want = allowed ? "allowed" : "denied";
+                            failures.push(
+                                `${set.shapeSet} ${name} ${label}: expected ${want}: ${String(e).split("\n")[0] ?? ""}`,
+                            );
+                        }
                     }
                 }
             }

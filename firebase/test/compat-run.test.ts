@@ -137,7 +137,7 @@ test(
         expect(rules).not.toBe(h.RULES);
         const failures = await c.runCompat(rules, FIRST, { only: ["item.create"] });
         expect(failures.join("\n")).toMatch(
-            /item\.create \[alone: item\.create\] as a non-member on its own uid: expected denied/,
+            /item\.create \+ item\.create\.list \[alone: item\.create\] as a non-member on its own uid: expected denied/,
         );
     },
     h.SETUP_TIMEOUT,
