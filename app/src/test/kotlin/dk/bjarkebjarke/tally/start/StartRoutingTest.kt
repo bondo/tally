@@ -248,6 +248,8 @@ class StartRoutingTest {
                         override fun pending() = flowOf(HouseholdNotice.Removed(null))
 
                         override suspend fun acknowledge() = acknowledging.await()
+
+                        override suspend fun recheck(householdRefused: Boolean) = Unit
                     },
             )
         viewModel.acknowledgeNotice()
@@ -258,6 +260,18 @@ class StartRoutingTest {
         running.isActive shouldBe true
         acknowledging.complete(Unit)
         running.isCompleted shouldBe true
+    }
+
+    // trace: M2-117 HH-06.7 HH-06.8 (review D-01): back to the front checks again, never before a start was shown.
+    @Test
+    fun comingBackToTheFrontAsksTheSelfHealToCheckAgainOnceAStartWasShown() {
+        val viewModel = start()
+        viewModel.foregrounded() // a cold start's first onStart: nothing before the first frame
+        notices.rechecks shouldBe emptyList()
+        session.signedIn = true
+        compose.waitForIdle()
+        viewModel.foregrounded()
+        notices.rechecks shouldBe listOf(false)
     }
 
     @Test
@@ -377,6 +391,8 @@ class StartRoutingTest {
             override fun pending() = pending
 
             override suspend fun acknowledge() = Unit
+
+            override suspend fun recheck(householdRefused: Boolean) = Unit
         }
 }
 

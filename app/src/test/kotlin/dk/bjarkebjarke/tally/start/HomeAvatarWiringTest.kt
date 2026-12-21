@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.start
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.lifecycle.Lifecycle
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -39,6 +40,7 @@ import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
@@ -145,6 +147,18 @@ class HomeAvatarWiringTest {
     @Test
     fun theHomeAvatarShowsTheSignInProfilesLetterUntilTheNameIsRead() {
         letterShown("S")
+    }
+
+    // trace: M2-117 HH-06.7 HH-06.8 (review D-01): the activity coming back to the front asks the check again.
+    @Test
+    fun theActivityComingBackToTheFrontAsksTheSelfHealToCheckAgain() {
+        letterShown("S")
+        val asked = (notices as FakeHouseholdNotices).rechecks
+        asked.clear()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        asked shouldBe listOf(false)
     }
 
     private companion object {

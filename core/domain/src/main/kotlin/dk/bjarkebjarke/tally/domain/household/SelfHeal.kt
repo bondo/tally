@@ -195,6 +195,7 @@ class SelfHealNotices(
     private val names: HouseholdNameStore,
     private val scope: CoroutineScope,
     private val timeoutMs: Long = TIMEOUT_MS,
+    val now: () -> Long = System::currentTimeMillis,
 ) : HouseholdNotices {
     private class Held(
         val uid: String,
@@ -214,6 +215,8 @@ class SelfHealNotices(
             if (uid != null) lock.withLock { heal(uid) }
             emitAll(held.map { it?.takeIf { held -> held.uid == uid }?.notice })
         }
+
+    override suspend fun recheck(householdRefused: Boolean) = Unit
 
     override suspend fun acknowledge() {
         lock.withLock {
@@ -323,5 +326,7 @@ class SelfHealNotices(
          * and clear, and an acknowledgement for its writes.
          */
         const val TIMEOUT_MS = 5_000L
+
+        const val RECHECK_INTERVAL_MS = 60_000L
     }
 }

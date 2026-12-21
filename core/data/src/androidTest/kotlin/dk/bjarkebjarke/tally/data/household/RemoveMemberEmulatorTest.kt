@@ -70,6 +70,29 @@ class RemoveMemberEmulatorTest {
             assertEquals(setOf(kept), invitesOf(home))
         }
 
+    // trace: M2-117 HH-06.8 (review D-01): a self-heal whose start saw a live member checks again after the removal.
+    @Test
+    fun aMemberRemovedWhileRunningGetsTheNoticeAtTheCheckAgainAndCanJoinAgain() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, again) = List(2) { checkNotNull(households.inviteCode(home)) }
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            val notices = SelfHealNotices(start, names, on.appScope)
+            assertNull(notices.pending().first())
+            notices.recheck(householdRefused = true) // a member: the server's answers raise nothing
+            assertNull(notices.pending().first())
+
+            signIn("Ann")
+            assertEquals(Removal.Removed, households.removeMember(home, bob))
+            signIn("Bob")
+            notices.recheck(householdRefused = true)
+            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            notices.acknowledge()
+            assertEquals(Membership.Member(home), households.join(again))
+        }
+
     @Test
     fun aMarkerLeftByACrashGoesAtTheOwnersNextStartAndARemovalAfterARejoinOverwritesIt() =
         fixture {

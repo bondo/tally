@@ -206,6 +206,29 @@ class JoinViewModelTest {
         state shouldBe open
     }
 
+    // trace: M2-117 HH-06.7 HH-06.8 (review D-01): the notice's OK clears the household under an open invite.
+    @Test
+    fun theHouseholdClearedWhileToldToLeaveFirstReadsTheInvite() {
+        membership.user = CurrentUser("sam", "h9")
+        viewModel.open(CODE)
+        membership.user = null // no answer is not "in no household"
+        state shouldBe JoinUiState.AlreadyInHousehold
+        households.looked shouldBe emptyList()
+        membership.user = CurrentUser("sam", null)
+        state shouldBe open
+        households.looked shouldBe listOf(CODE)
+    }
+
+    @Test
+    fun aHouseholdClearedAfterTheScreenClosedReadsNothing() {
+        membership.user = CurrentUser("sam", "h9")
+        viewModel.open(CODE)
+        viewModel.close()
+        membership.user = CurrentUser("sam", null)
+        state shouldBe JoinUiState.Loading
+        households.looked shouldBe emptyList()
+    }
+
     @Test
     fun aLateJoinResultDoesNotOverwriteANewerOpen() {
         val gate = CompletableDeferred<Unit>()

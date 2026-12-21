@@ -105,6 +105,8 @@ class StartViewModel
             externalScope.launch { gates.notices.acknowledge() }
         }
 
+        fun foregrounded() = Unit
+
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L
         }
