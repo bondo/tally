@@ -52,6 +52,8 @@ const val TOTP_WARNING_TAG = "totp_warning"
 const val TOTP_SETUP_TITLE_TAG = "totp_setup_title"
 const val TOTP_CODE_TAG = "totp_code"
 const val TOTP_TURN_ON_TAG = "totp_turn_on"
+const val TOTP_TURN_OFF_TAG = "totp_turn_off"
+const val TOTP_SIGN_IN_AGAIN_TAG = "totp_sign_in_again"
 
 /** The six digits of a code; the field takes no more. */
 private const val CODE_LENGTH = 6

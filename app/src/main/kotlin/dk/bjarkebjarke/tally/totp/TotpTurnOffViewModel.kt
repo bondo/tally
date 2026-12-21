@@ -87,3 +87,9 @@ data class TotpTurnOffUiState(
     /** Nobody is signed in any more: the user starts again from the start. */
     val expired: Boolean = false,
 )
+
+/** The two view models of two-step verification that Account hosts (M2-49.5.3). */
+class TwoStepModels(
+    val enrol: TotpEnrolViewModel,
+    val turnOff: TotpTurnOffViewModel,
+)

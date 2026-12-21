@@ -8,6 +8,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
+import dk.bjarkebjarke.tally.totp.TwoStepModels
 
 /**
  * Account and Change password as the app hosts them (M1-22.3): a change, also one answered after Back, is told on
@@ -19,8 +21,11 @@ class AccountScreens(
     private val deleteAccount: DeleteAccountViewModel,
     private val export: ExportViewModel,
     private val changePassword: ChangePasswordViewModel,
-    private val totpEnrol: TotpEnrolViewModel,
+    twoStep: TwoStepModels,
 ) {
+    private val totpEnrol = twoStep.enrol
+    private val totpTurnOff = twoStep.turnOff
+
     @Composable
     internal fun Account(
         onBack: () -> Unit,
@@ -45,6 +50,7 @@ class AccountScreens(
             {
                 // R1-01: the enrol model was built before a sign-in in this activity: it reads the account now.
                 totpEnrol.opened()
+                totpTurnOff.opened()
                 onTurnOnTwoStep()
             },
             onGoToHousehold,
