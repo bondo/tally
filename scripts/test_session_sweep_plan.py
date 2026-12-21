@@ -52,13 +52,14 @@ def archive_comment(pr, rnd, session, glued=False):
 class Fake:
     """Stands in for round_rows.py: `rounds` maps a PR number to the (round, reviewer session) pairs it prints, `fail` to a message."""
 
-    def __init__(self, rounds=None, fail=None):
+    def __init__(self, rounds=None, fail=None, comments=None):
         self.rounds, self.fail, self.calls, self.gh = rounds or {}, fail or {}, [], []
+        self.comments = [{"id": i, "body": b} for i, b in enumerate(comments or [], 1)]
 
     def __call__(self, argv):
         if argv[0] == "gh":  # the state issue's comments: none posted yet
             self.gh.append(argv)
-            return 0, "[]", ""
+            return 0, json.dumps(self.comments if "page=1" in argv[-1] else []), ""
         self.calls.append(argv)
         assert Path(argv[2]).name == "round_rows.py", argv
         pr = argv[argv.index("--pr") + 1]
@@ -344,6 +345,82 @@ class RoundTests(Case):
     def test_a_session_that_is_primary_of_two_rounds_is_refused(self):
         twice = Fake(rounds={"7": [(1, "session_r"), (2, "session_r")]})
         self.refused(state_text(row("session_r", role="reviewer", pr=7)), "session_r", "rounds 1, 2", run=twice)
+
+
+METRICS = "handover-metrics: first_checkin_pct=14.2 handover_pct=33.0 checkin_turns=4"
+
+
+def handover(sid, metrics=METRICS, head="handover: orchestrator #175"):
+    return f"{head} `{sid}`\n\nWhat changed: much.\n\n{metrics}\n" if metrics else f"{head} `{sid}`\n\nWhat changed: much.\n"
+
+
+class OrchestratorHandoverTests(Case):
+    """M1-270 (#1167): an orchestrator's row carries the three figures of its own handover comment (ORCHESTRATION 5.2 step 7)."""
+
+    def orch(self, *comments, sid="session_o", **kw):
+        return self.plan(state_text(row(sid, role="orchestrator", tags=["batch:orchestrator"])), run=Fake(comments=list(comments)), **kw)
+
+    def refused_orch(self, *comments, needles=("session_o",), **kw):
+        code, out, err = self.orch(*comments, **kw)
+        self.assertEqual((code, out), (1, ""))
+        self.assertFalse((self.dir / "spec.json").exists())
+        for n in needles:
+            self.assertIn(n, err)
+
+    def test_the_three_figures_become_flags_and_spec_keys(self):
+        code, out, err = self.orch(handover("session_o"))
+        self.assertEqual((code, err), (0, ""))
+        for flag, value in (("--context-pct-first-checkin", "14.2"), ("--context-pct-handover", "33.0"), ("--checkin-turns", "4")):
+            self.assertIn(f"{flag} {value}", out)
+        s = self.spec()["sessions"][0]
+        self.assertEqual((s["context_pct_first_checkin"], s["context_pct_handover"], s["checkin_turns"]), ("14.2", "33.0", "4"))
+
+    def test_unknown_leaves_that_flag_out(self):
+        code, out, _ = self.orch(handover("session_o", "handover-metrics: first_checkin_pct=unknown handover_pct=33 checkin_turns=unknown"))
+        self.assertEqual(code, 0)
+        self.assertNotIn("--context-pct-first-checkin", out)
+        self.assertNotIn("--checkin-turns", out)
+        self.assertIn("--context-pct-handover 33", out)
+
+    def test_the_comment_that_names_this_session_is_the_one_read(self):
+        other = handover("session_p", "handover-metrics: first_checkin_pct=1 handover_pct=2 checkin_turns=3")
+        code, out, _ = self.orch(other, handover("session_o"))
+        self.assertEqual(code, 0)
+        self.assertIn("--context-pct-handover 33.0", out)
+        self.assertNotIn("--checkin-turns 3", out)
+
+    def test_a_longer_session_id_is_not_this_session(self):
+        self.refused_orch(handover("session_o2"))
+
+    def test_no_handover_comment_refuses_naming_the_session(self):
+        self.refused_orch(needles=("session_o", "handover"))
+        self.refused_orch("decision (owner): session_o is fine", needles=("session_o", "handover"))
+
+    def test_a_comment_that_merely_mentions_the_session_is_not_its_handover(self):
+        self.refused_orch("handover: orchestrator #176 `session_p`\n\npredecessor `session_o`\n" + METRICS + "\n")
+
+    def test_an_addendum_is_no_handover(self):
+        self.refused_orch(handover("session_o", head="handover addendum: orchestrator #175"))
+
+    def test_a_handover_without_a_metrics_line_refuses(self):
+        self.refused_orch(handover("session_o", metrics=""), needles=("session_o", "handover-metrics"))
+
+    def test_a_malformed_or_fenced_metrics_line_refuses(self):
+        self.refused_orch(handover("session_o", "handover-metrics: first_checkin_pct=1"), needles=("session_o", "handover-metrics"))
+        self.refused_orch(handover("session_o", "```\n" + METRICS + "\n```"), needles=("session_o", "handover-metrics"))
+
+    def test_other_roles_never_read_the_state_comments(self):
+        self.assertEqual(self.plan(state_text(row("session_a")))[0], 0)
+        self.assertEqual(self.fake.gh, [])
+
+    def test_a_comments_read_failure_refuses(self):
+        class Down(Fake):
+            def __call__(self, argv):
+                return (1, "", "HTTP 502") if argv[0] == "gh" else super().__call__(argv)
+
+        code, out, err = self.plan(state_text(row("session_o", role="orchestrator", tags=["batch:orchestrator"])), run=Down())
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("502", err)
 
 
 if __name__ == "__main__":
