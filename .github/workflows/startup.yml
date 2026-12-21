@@ -78,8 +78,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"
-            cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"
+            cd firebase && { npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"; a=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b)); }
       - name: job summary (the figures table, or the reason there is none)
         if: always()
         run: |

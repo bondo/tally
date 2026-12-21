@@ -111,8 +111,9 @@ class Upgrade(unittest.TestCase):
             self.upgrade(UpgradeDevice(self.suite, crash_after_upgrade=FATAL))
 
     def test_a_crash_of_another_package_is_not_ours(self):
-        log = FATAL.replace(PKG, "com.other.app")
-        self.assertEqual(self.upgrade(UpgradeDevice(self.suite, crash_after_upgrade=log))["status"], "pass")
+        for other in ("com.other.app", PKG + ".sync"):  # a process of ours only by its exact name
+            log = FATAL.replace(PKG, other)
+            self.assertEqual(self.upgrade(UpgradeDevice(self.suite, crash_after_upgrade=log))["status"], "pass")
 
     def test_a_household_name_that_is_not_shown_fails(self):
         with self.assertRaisesRegex(su.UpgradeFailed, "household name"):
@@ -139,9 +140,8 @@ class Upgrade(unittest.TestCase):
     def test_a_base_that_never_reaches_the_home_is_a_setup_error(self):
         device = UpgradeDevice(self.suite)
         device.typed_ok = False  # the sign-in is rejected on the base
-        with self.assertRaises(su.sm.MeasureError) as raised:
+        with self.assertRaises(su.SetupError):
             self.upgrade(device)
-        self.assertNotIsInstance(raised.exception, su.UpgradeFailed)
         self.assertEqual(device.installs, ["base.apk"])  # the head is never installed on a base that was not signed in
 
     def test_base_and_head_the_same_commit_runs_and_says_so(self):

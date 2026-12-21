@@ -125,6 +125,7 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, " -Ptally.versionCode=1)", ")", "version code", 1),
             (WORKFLOW, "-Ptally.versionCode=2\n", "\n", "version code", 1),
             (WORKFLOW, "-Ptally.versionCode=2", "-Ptally.versionCode=1", "version code", 1),
+            (WORKFLOW, "; a=$?; ", "; ", JOB_PROBLEM, 1),  # a failed measurement must not skip the upgrade check
             (WORKFLOW, 'if [ "$EVENT_NAME" = pull_request ]; then\n', 'if [ "$EVENT_NAME" = push ]; then\n', JOB_PROBLEM, 1),
             # any other step fails the whole-job compare
             (WORKFLOW, "      - name: enable KVM\n", "      - run: echo extra\n      - name: enable KVM\n", JOB_PROBLEM, 1),

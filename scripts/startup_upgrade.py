@@ -59,8 +59,8 @@ def version_code(adb, package):
 
 def crashed(adb, package):
     """A FATAL EXCEPTION of this package in logcat (the line after it names the process)."""
-    _, log = adb.shell("logcat", "-d")
-    return re.search(rf"FATAL EXCEPTION[^\n]*\n[^\n]*Process: {re.escape(package)}\b", log) is not None
+    _, log = adb.shell("logcat", "-d", "-b", "crash")  # the crash buffer alone, so no other line lands between the two
+    return re.search(rf"FATAL EXCEPTION[^\n]*\n[^\n]*Process: {re.escape(package)}[,:\s]", log) is not None
 
 
 def _await_home(adb, package, sleep, clock):
@@ -181,7 +181,10 @@ def main(argv=None, adb=None, clock=None):
     if args.table:
         Path(args.table).write_text(markdown(result))
     text = json.dumps(result, indent=2) + "\n"
-    Path(args.out).write_text(text) if args.out else sys.stdout.write(text)
+    if args.out:
+        Path(args.out).write_text(text)
+    else:
+        sys.stdout.write(text)
     return code
 
 

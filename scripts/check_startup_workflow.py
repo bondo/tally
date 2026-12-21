@@ -61,12 +61,12 @@ EXPECTED_BUILD_RUN = (
     f'cp "$RUNNER_TEMP/base/{APK_DIR}" "$RUNNER_TEMP/startup/base.apk"\n'
 )
 EXPECTED_SCRIPT = (
-    f'cd firebase && npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
+    f'cd firebase && {{ npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
     f"{SETS} --proxy-auth-port 19099 --proxy-firestore-port 18080{TC} --out $RUNNER_TEMP/startup/startup.json "
-    '--table $RUNNER_TEMP/startup/table.md"\n'
-    f'cd firebase && npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk '
+    f'--table $RUNNER_TEMP/startup/table.md"; a=$?; '  # both run, whichever fails; one exit code for the step
+    f'npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk '
     "--base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 "
-    '--out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"\n'
+    '--out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b)); }\n'
 )
 EXPECTED_SUMMARY_RUN = (
     'if [ -f "$RUNNER_TEMP/startup/table.md" ]; then\n'
@@ -217,7 +217,8 @@ def workflow_problems(root: Path) -> list[str]:
         out.append(f"startup.yml: the script must measure {SETS}")
     if "scripts/startup_upgrade.py" not in script:
         out.append("startup.yml: the script must also run scripts/startup_upgrade.py in the same emulator (M2-61)")
-    if len(re.findall(r"-Ptally\.versionCode=", _no_comments(text))) != 2 or "-Ptally.versionCode=2\n" not in text or "-Ptally.versionCode=1)" not in text:
+    code = _no_comments(text)
+    if len(re.findall(r"-Ptally\.versionCode=", code)) != 2 or "-Ptally.versionCode=2\n" not in code or "-Ptally.versionCode=1)" not in code:
         out.append("startup.yml: the version code of the head must be 2 and the base's 1 (-Ptally.versionCode), so the install over it is an upgrade (M2-61)")
     out += _proxy_port_problems(_no_comments(text))
     upload = _step_of(job, "actions/upload-artifact@")
