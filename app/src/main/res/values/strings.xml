@@ -120,6 +120,13 @@
     <string name="change_password_failed">Could not change the password. Try again.</string>
     <string name="second_factor_expired_change_password">Two-step verification was not finished, so your password was not changed. Try again.</string>
     <string name="second_factor_expired_delete_account">Two-step verification was not finished, so the deletion did not go on. Try again.</string>
+    <!-- AUTH-09.3, AUTH-04.4, wireframe 31: the code screen -->
+    <string name="second_factor_title">Enter code</string>
+    <string name="second_factor_note">Open your authenticator app and enter the 6-digit code for Tally.</string>
+    <string name="second_factor_code_label">Code</string>
+    <string name="second_factor_code_wrong">That code is not right</string>
+    <string name="second_factor_verify">Verify</string>
+    <string name="second_factor_failed">Could not check the code. Try again.</string>
     <!-- AUTH-04, wireframes 18, 19 and 38: Delete account (M1-32.6, M1-32.6.2). account_delete matches site/delete-account. -->
     <string name="account_delete">Delete account</string>
     <string name="delete_account_title">Delete your account?</string>

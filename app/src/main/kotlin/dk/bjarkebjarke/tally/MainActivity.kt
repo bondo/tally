@@ -45,6 +45,8 @@ import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.CreateAccountRoute
 import dk.bjarkebjarke.tally.signin.CreateAccountViewModel
@@ -73,6 +75,7 @@ class MainActivity : ComponentActivity() {
     private val start: StartViewModel by viewModels()
     private val signInModel: SignInViewModel by viewModels()
     private val emailSignInModel: EmailSignInViewModel by viewModels()
+    private val secondFactorModel: SecondFactorViewModel by viewModels()
     private val createAccountModel: CreateAccountViewModel by viewModels()
     private val resetPasswordModel: ResetPasswordViewModel by viewModels()
     private val verifyEmailModel: VerifyEmailViewModel by viewModels()
@@ -204,6 +207,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
+        val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
@@ -214,6 +218,12 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
+            secondFactorNeeded = emailSignIn.secondFactorNeeded,
+            spendSecondFactor = emailSignInModel::secondFactorShown,
+            secondFactor = { onBack ->
+                // Done: the session turns signed in and the start gates replace this flow; expired: back to the form.
+                SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onBack)
+            },
             checkYourEmail = created.checkYourEmail,
             verifyEmail = {
                 VerifyEmailRoute(

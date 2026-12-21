@@ -235,6 +235,7 @@ class SignInFlowTest {
         show()
         compose.onNodeWithText("Use email and password").performClick()
         compose.runOnIdle { secondFactorNeeded = true }
+        compose.waitForIdle()
         systemBack()
         compose.onNodeWithText("Email screen").assertExists()
         compose.onNodeWithText("Code screen").assertDoesNotExist()

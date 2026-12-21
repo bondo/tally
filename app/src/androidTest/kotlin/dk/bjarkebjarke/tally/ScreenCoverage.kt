@@ -72,6 +72,11 @@ val SCREEN_COVERAGE =
             "TotpEnrolScreenTest#theWarningThenTheSetupStepWithTheQrCodeOpen",
         ),
         ScreenCoverage(
+            "SecondFactorScreen",
+            "second_factor_title",
+            "SecondFactorScreenTest#theCodeScreenOpensAndTakesACode",
+        ),
+        ScreenCoverage(
             "YourNameDialog",
             "your_name_dialog",
             "AccountFlowTest#aNewNameShowsInAccountAndOnTheOwnMemberDoc",
