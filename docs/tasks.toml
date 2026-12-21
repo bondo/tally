@@ -6188,6 +6188,17 @@ risk_class = "C"
 depends_on = ["M1-262.2"]
 notes = "Bug #1156, owner decision 7895738973 on #1088 (folded into PR 1159). `round_records` handed everything after `# metrics:round` to csv.DictReader, so an archive comment (a round block followed by session blocks) gave the session rows as round rows, `int()` failed and `plan --state` refused on the live state issue. The block now ends at the first blank line, `#` line or fence (as agent_metrics._parse_block does), a row without a whole-number pr and round is not counted, and `message()` is bounded so a refusal no longer prints a whole page of JSON. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI). Environment: tooling (scripts/session_sweep.py is in the ruff-format set)"
 
+[[task]]
+id = "M2-122"
+title = "Privacy text matches what crash reporting sends, and email requests are answered through the account's own address (review P-01, P-05)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
+
 # slot 3
 
 [[task]]

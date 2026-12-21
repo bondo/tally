@@ -28,6 +28,9 @@ what data the app collects and is responsible for it. Questions go to the contac
 - the name you choose for yourself ("Your name"). Your household sees this name, never your email address;
 - your household: its name, its members' names and roles, and invite links (each holds the household's name) until
   they are used or revoked, or cleaned up after they expire (an invite expires after 7 days);
+- about your place in the household: when you joined and, if you joined with an invite, that invite's code;
+- if you are removed from a household: a short note with your random account id and the time, kept until the
+  owner's app has finished removing you;
 - your lists and their items: names, "I have it", the years on collection lists, and when an item was added or last changed (and, by a random account id
   that is not your name, who; section 7 says when it is removed).
 
@@ -44,7 +47,8 @@ Tally's data on the phone for your account). This also happens when Firebase sig
 when it next renews your sign-in on this phone (within about an hour while Tally is open and online) after the account
 was deleted or its password changed elsewhere.
 
-Tally has no ads and **no analytics**: the app does not measure how you use it.
+Tally has no ads and **no usage analytics**: the app does not record what you do in it. If you turn crash reports
+on, Google is also told when you use the app (section 5).
 
 ## 3. Who sees your data
 
@@ -70,11 +74,17 @@ Tally has no ads and **no analytics**: the app does not measure how you use it.
 
 Crash reports are **off** until you turn on "Send crash reports" in Account. You can turn them off again at any time.
 
-When they are on and the app crashes, a report goes to Google's Firebase Crashlytics. It holds, for example, what
+When they are on and the app crashes or stops responding, a report goes to Google's Firebase Crashlytics. It holds, for example, what
 went wrong in the app's code (the crash trace), the app version, the phone model and Android version, technical
 details such as free memory and disk space and whether the phone is rooted, and random identifiers for the app
 installation so that crashes from the same phone can be grouped. The app never sets a user id or custom keys in
 the report, so it holds no name, email address or list contents. Google keeps crash reports for 90 days.
+
+While crash reports are on, Google also gets a short message when nothing has gone wrong: when you start the app,
+or come back to it after more than 30 minutes away. It holds the phone maker and model, the Android version, the
+app's name and version, the kind of network connection, random identifiers for the app installation and the session,
+a session number and the time. Google uses these messages for figures about how stable the app is. They hold nothing
+about what you do in the app. While crash reports are off, neither reports nor these messages are sent.
 
 ## 6. Checking the device (App Check)
 
@@ -99,8 +109,8 @@ Firebase. Tally uses the result only for this check.
 - A deleted household is kept as an empty record that still holds the random account id of its last owner (it is needed
   to clean the household up). Other ids of people who are no longer members are removed from it when the household is
   deleted, and from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
-- `[To confirm (M1, #281): invites left under a deleted household may keep your random account id and the
-  household's name.]`
+- When a household is deleted, its invites are deleted too. If that is interrupted, the app finishes it the next
+  time the person who was its owner opens the app.
 
 **Without the app:** you can also ask for your account to be deleted on a web page at
 `tally.bjarkebjarke.dk/delete-account/`.
@@ -136,7 +146,7 @@ Tally does not check anyone's age, so it relies on you to follow this.
 
 - **What Tally collects: the same as for everyone.** Tally collects the same data from every user and handles it the
   same way (sections 2 to 6). There is no separate collection, profile or setting for users under 18, and no ads or
-  analytics for anyone.
+  usage analytics for anyone.
 - **Crash reports.** They are off until you turn them on (the switch in Account, section 5). In Denmark you can consent
   to online services yourself from 13; in some other EU countries the age is higher, 14, 15 or 16. To keep it simple, if you are under 16, turn crash reports on only with a parent's
   or guardian's OK. Tally does not check that OK; it relies on you.

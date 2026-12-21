@@ -31,6 +31,9 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 - din husstand: dens navn, medlemmernes navne og roller samt invitationslinks (hvert link indeholder husstandens
   navn), indtil de bliver brugt eller trukket tilbage, eller ryddet op, efter at de er udløbet (en invitation udløber
   efter 7 dage);
+- om din plads i husstanden: hvornår du kom med, og, hvis du kom med via en invitation, invitationens kode;
+- hvis du bliver fjernet fra en husstand: en kort note med dit tilfældige konto-id og tidspunktet, som gemmes, indtil
+  ejerens app har gjort fjernelsen færdig;
 - dine lister og tingene på dem: navne, "Jeg har den", årstallene på samlelister, og hvornår en ting blev tilføjet eller sidst
   ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes).
 
@@ -47,7 +50,8 @@ alle Tallys data på telefonen for din konto). Det sker også, når Firebase sel
 næste gang det fornyer dit login på denne telefon (inden for cirka en time, mens Tally er åben og på nettet), efter at
 kontoen er blevet slettet eller adgangskoden ændret et andet sted.
 
-Tally har ingen reklamer og **ingen analyseværktøjer**: appen måler ikke, hvordan du bruger den.
+Tally har ingen reklamer og **ingen brugsanalyse**: appen registrerer ikke, hvad du laver i den. Slår du
+nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).
 
 ## 3. Hvem kan se dine data
 
@@ -72,11 +76,18 @@ Tally har ingen reklamer og **ingen analyseværktøjer**: appen måler ikke, hvo
 Nedbrudsrapporter er **slået fra**, indtil du slår "Send nedbrudsrapporter" til under Konto. Du kan altid slå dem
 fra igen.
 
-Når de er slået til, og appen går ned, sendes en rapport til Googles Firebase Crashlytics. Den viser fx, hvor i
+Når de er slået til, og appen går ned eller holder op med at svare, sendes en rapport til Googles Firebase Crashlytics. Den viser fx, hvor i
 appens kode det gik galt (nedbrudssporet), appens version, telefonmodel og Android-version, tekniske detaljer som
 ledig hukommelse og lagerplads, og om telefonen er rootet, samt tilfældige id'er for installationen, så nedbrud fra
 samme telefon kan samles. Appen sætter aldrig bruger-id eller egne nøgler i rapporten, så den indeholder hverken
 navn, e-mailadresse eller indhold fra lister. Google gemmer nedbrudsrapporter i 90 dage.
+
+Mens nedbrudsrapporter er slået til, får Google også en kort besked, når intet er gået galt: når du starter appen
+eller vender tilbage til den efter mere end 30 minutter. Beskeden indeholder telefonens mærke og model,
+Android-versionen, appens navn og version, hvilken slags netværksforbindelse du har, tilfældige id'er for
+installationen og sessionen, et sessionsnummer og tidspunktet. Google bruger beskederne til tal for, hvor stabil
+appen er. De indeholder intet om, hvad du laver i appen. Når nedbrudsrapporter er slået fra, sendes hverken rapporter
+eller disse beskeder.
 
 ## 6. Tjek af enheden (App Check)
 
@@ -101,8 +112,8 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
 - En slettet husstand gemmes som en tom post, der stadig indeholder det tilfældige konto-id for den sidste ejer (det
   skal bruges til at rydde husstanden op). Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes,
   og fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
-- `[Skal bekræftes (M1, #281): invitationer, der er blevet tilbage under en slettet husstand, kan stadig indeholde
-  dit tilfældige konto-id og husstandens navn.]`
+- Når en husstand slettes, slettes dens invitationer også. Bliver det afbrudt, gør appen det færdigt, næste gang den,
+  der var ejer, åbner appen.
 
 **Uden appen:** du kan også bede om at få din konto slettet på en webside på
 `tally.bjarkebjarke.dk/delete-account/`.
@@ -138,7 +149,7 @@ ikke nogens alder og stoler derfor på, at du følger det.
 
 - **Hvad Tally indsamler: det samme som for alle andre.** Tally indsamler de samme data fra alle brugere og behandler
   dem på samme måde (afsnit 2 til 6). Der er ingen særskilt indsamling, profil eller indstilling for brugere under 18,
-  og ingen reklamer eller analyseværktøjer for nogen.
+  og ingen reklamer eller brugsanalyse for nogen.
 - **Nedbrudsrapporter.** De er slået fra, indtil du slår dem til (afbryderen under Konto, afsnit 5). I Danmark kan du
   selv give samtykke til onlinetjenester fra 13 år; i nogle andre EU-lande er alderen højere, 14, 15 eller 16 år. For at gøre det enkelt: er du under 16, så slå kun nedbrudsrapporter til med
   en forælders eller værges ja. Tally tjekker ikke det ja og stoler på dig.
