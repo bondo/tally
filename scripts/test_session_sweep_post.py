@@ -33,16 +33,26 @@ def reply(sid, bucket="completed"):
     return {"id": sid, "status_bucket": f"SESSION_STATUS_BUCKET_{bucket.upper()}"}
 
 
-class Fake:
-    """Stands in for every subprocess: a script is recognised by its file name, gh by its first word."""
+def session_block(sid, cost="0.33", tokens="10,20,30,40"):
+    """A valid `# metrics:session` block (the 6.1 columns) of one session."""
+    row = f"2026-12-19,M2-79,1088,M2-79.1,reviewer,{sid},claude-sonnet-5-5,medium,normal,done,{cost},{tokens},0,0,0,,,,,"
+    return f"# metrics:session\n{','.join(ss.agent_metrics.SESSION_ROW_COLUMNS)}\n{row}\n"
 
-    def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False, state_fail=None):
+
+class Fake:
+    """Stands in for every subprocess: a script is recognised by its file name, gh by its first word (a gh without -F reads the
+    state issue's comments: `comments`, or `read_fail`)."""
+
+    def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False, state_fail=None, comments=(), read_fail=False, rows=None):
         self.calls, self.comment_id, self.row_fail, self.round_fail = [], comment_id, row_fail or {}, round_fail or {}
         self.notes, self.gh_fail, self.state_fail = notes or {}, gh_fail, state_fail or {}
+        self.comments, self.read_fail, self.rows = list(comments), read_fail, rows or {}
 
     def __call__(self, argv):
         self.calls.append(argv)
         if argv[0] == "gh":
+            if "-F" not in argv:
+                return (1, "", "gh: HTTP 500") if self.read_fail else (0, json.dumps(self.comments), "")
             if self.gh_fail:
                 return 1, "", "gh: HTTP 502"
             self.body = Path(argv[argv.index("-F") + 1].removeprefix("body=@")).read_text(encoding="utf-8")
@@ -57,7 +67,7 @@ class Fake:
             sid = Path(argv[4]).stem
             if sid in self.row_fail:
                 return 1, "", self.row_fail[sid]
-            return 0, f"# metrics:session\nheader\nrow,{sid}\n", self.notes.get(sid, "")
+            return 0, self.rows.get(sid) or session_block(sid), self.notes.get(sid, "")
         if script == "round_rows.py":
             pr = argv[argv.index("--pr") + 1]
             if pr in self.round_fail:
@@ -142,7 +152,7 @@ class PostTests(Case):
         code, out, err = self.post(sess("session_a"), sess("session_r", role="reviewer", pr="7", batch="M1-9", round=2))
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), ["comment 900", "archive session_a", "archive session_r"])
-        self.assertEqual([c[:3] for c in self.gh_calls()], [["gh", "api", f"repos/{REPO}/issues/15/comments"]])  # exactly one post
+        self.assertEqual([c[:3] for c in self.gh_calls() if "-F" in c], [["gh", "api", f"repos/{REPO}/issues/15/comments"]])  # exactly one post
         self.assertEqual((self.fake.body.count("# metrics:session"), self.fake.body.count("# metrics:round")), (2, 1))
 
     def test_the_flags_come_from_the_spec_and_a_round_asks_round_rows_for_that_round_only(self):
@@ -214,7 +224,7 @@ class PostTests(Case):
     def test_without_repo_in_the_spec_it_posts_to_this_checkouts_slug(self):
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO}):
             self.assertEqual(self.post(sess("session_a"), repo=False)[0], 0)
-        self.assertIn(f"repos/{REPO}/issues/15/comments", self.gh_calls()[0])
+        self.assertIn(f"repos/{REPO}/issues/15/comments", [c for c in self.gh_calls() if "-F" in c][0])
 
     def test_another_owners_repo_is_a_message_before_any_command_runs(self):
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/else"}):
@@ -248,6 +258,49 @@ class PostTests(Case):
         code, out, err = self.post(sess("session_real"), run=lambda argv: fake(argv) if argv[0] == "gh" else ss.run_cmd(argv), missing=("session_real",))
         self.assertEqual((code, err), (0, ""))
         self.assertIn("2026-12-19,M1-1,,,implementer,session_real,claude-sonnet-5-5,medium,,done,1.5,10,20,0,0", fake.body)
+
+
+class ReArchivePostTests(Case):
+    """M1-268.1: `post` reads the state issue's comments and flags a session that already has a posted row before it posts."""
+
+    def posted(self, cid, *blocks, at="2026-12-19T12:00:00Z"):
+        return {"id": cid, "created_at": at, "body": "Archived.\n" + "".join(blocks)}
+
+    def test_a_session_with_a_posted_row_is_flagged_as_superseding_that_comment(self):
+        run = Fake(comments=[self.posted(7, session_block("session_a", "0.20"))], rows={"session_a": session_block("session_a", "0.58", "11,21,31,41")})
+        code, out, err = self.post(sess("session_a"), sess("session_b"), run=run)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.splitlines(), ["re-archive: session_a supersedes 7", "comment 900", "archive session_a", "archive session_b"])
+        self.assertIn("comments?per_page=100&page=1", self.gh_calls()[0][2])  # the state issue's comments are read before the post
+        self.assertEqual(self.gh_calls()[-1][:3], ["gh", "api", f"repos/{REPO}/issues/15/comments"])
+
+    def test_the_same_figures_are_reported_as_identical_and_are_still_posted(self):
+        out = self.post(sess("session_a"), run=Fake(comments=[self.posted(7, session_block("session_a"))]))[1]
+        self.assertEqual(out.splitlines(), ["re-archive: session_a identical to 7", "comment 900", "archive session_a"])
+
+    def test_a_lower_row_posts_nothing_and_names_the_session_and_the_comment(self):
+        run = Fake(comments=[self.posted(7, session_block("session_a", "0.58"))])
+        code, out, err = self.post(sess("session_a"), sess("session_b"), run=run)
+        self.assertEqual((code, out), (1, ""))
+        for needle in ("session_a", "comment 7", "do not post"):
+            self.assertIn(needle, err)
+        self.assertFalse([c for c in self.gh_calls() if "-F" in c])
+        self.assertFalse((self.dir / "posted.json").exists())
+
+    def test_comments_that_cannot_be_read_post_nothing(self):
+        code, out, err = self.post(sess("session_a"), run=Fake(read_fail=True))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("HTTP 500", err)
+        self.assertIn("archive nothing", err)
+        self.assertFalse([c for c in self.gh_calls() if "-F" in c])
+
+    def test_no_posted_row_prints_no_re_archive_line_and_a_comment_without_blocks_is_ignored(self):
+        run = Fake(comments=[self.posted(7, session_block("session_z")), {"id": 8, "created_at": "2026-12-19T13:00:00Z", "body": "no blocks"}])
+        self.assertNotIn("re-archive", self.post(sess("session_a"), run=run)[1])
+
+    def test_nothing_is_read_when_every_session_is_skipped(self):
+        self.post(sess("session_w"), working=("session_w",))
+        self.assertFalse(self.gh_calls())
 
 
 class PostedFileTests(Case):
