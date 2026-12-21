@@ -115,6 +115,17 @@ def job(text, name):
     return m.group(1) if m else None
 
 
+def base_ref_wired(body):
+    """True if the checkout keeps full history (fetch-depth: 0) and the step running `npm test --silent` sets GUARD_BASE to the PR's base, as guards does."""
+    steps = re.split(r"(?m)^      - ", body)
+    checkout = next((st for st in steps if st.startswith("uses: actions/checkout@")), "")
+    tests = next((st for st in steps if re.search(r"(?m)^\s+run: npm test --silent$", st)), "")
+    return bool(
+        re.search(r"(?m)^\s+fetch-depth: 0$", checkout)
+        and re.search(r"(?m)^\s+GUARD_BASE: origin/\$\{\{ github\.base_ref \|\| 'main' \}\}$", tests)
+    )
+
+
 REQUIRED_CHECKS = (
     "wrapper", "static", "selftests", "unit", "pit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
     "workflow-lint", TOOLING_JOB,
@@ -652,6 +663,25 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertNotRegex(body, r"(?m)^\s*if:")
         self.assertNotIn("continue-on-error", body)
         self.assertNotIn("|| true", body)
+
+    def test_ci_firebase_job_has_the_base_branch_for_the_floor_test(self):
+        """M2-77.1: the compat suite reads firebase/test/compat/floor.json on $GUARD_BASE, so the job needs history and the same base as guards."""
+        body = job(read(".github", "workflows", "ci.yml"), "firebase")
+        self.assertIsNotNone(body)
+        self.assertTrue(base_ref_wired(body), "the firebase job needs fetch-depth: 0 on its checkout and GUARD_BASE on the rules tests step")
+        self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "ci.yml"), "guards"))
+
+    def test_base_ref_wiring_check_has_negative_cases(self):
+        good = (
+            "    steps:\n      - uses: actions/checkout@x\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n"
+            "      - name: rules tests\n        env:\n          GUARD_BASE: origin/${{ github.base_ref || 'main' }}\n        run: npm test --silent\n"
+        )
+        self.assertTrue(base_ref_wired(good))
+        self.assertFalse(base_ref_wired(good.replace("fetch-depth: 0", "fetch-depth: 1")))
+        self.assertFalse(base_ref_wired(good.replace("          fetch-depth: 0\n", "")))
+        self.assertFalse(base_ref_wired(good.replace("GUARD_BASE: origin/${{ github.base_ref || 'main' }}\n        run", "run")))
+        self.assertFalse(base_ref_wired(good.replace("origin/${{ github.base_ref || 'main' }}", "origin/main")))
+        self.assertFalse(base_ref_wired(good.replace("        env:\n          GUARD_BASE: origin/${{ github.base_ref || 'main' }}\n", "")))
 
     def test_every_step_the_firebase_job_ran_still_runs_in_one_of_the_two_jobs(self):
         text = read(".github", "workflows", "ci.yml")

@@ -198,7 +198,8 @@ section is the write side.
   the new shape and ships; (3) the owner raises `minVersionCode` in the console to that build's version code, and a PR raises
   the supported floor to the same shape set in the same rollout; (4) wait at least 7 days, and until the owner knows of no
   tester below the floor; (5) the PR that tightens the rules drops the old shape. Its deploy refuses while the live
-  `minVersionCode` is below the floor (M2-78). An install that never read the gate can still send the old shape; that write
+  `minVersionCode` is below the floor (M2-78; it reads the app config document without a token, which App Check enforcement on Firestore
+  (MO-O8) will reject, so M2-78.1 moves the read behind the deploy's own identity before that enforcement). An install that never read the gate can still send the old shape; that write
   is denied and handled as a rejected queued write (M2-79).
 * A rules change that fails a supported fixture fails CI from M2-77.3 unless the same PR raises the floor. Raising the floor is a
   breaking change, so it follows steps 3 to 5.

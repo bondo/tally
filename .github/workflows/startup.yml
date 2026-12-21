@@ -3,7 +3,9 @@ name: Startup measurement
 # M2-44 (#713, docs/milestones/M2.md section 6): the cold start of the benchmark build (M2-42) on a runner emulator, measured by
 # scripts/startup_measure.py. On a pull request the merge base and the head alternate on one emulator. Not a required check; no secrets,
 # a read-only token and no PR comment: the figures are the job summary and the artifact. scripts/check_startup_workflow.py freezes this file.
-# M2-63 adds the scroll frame-time budget (scripts/frame_budget.py) as the emulator step's second line: its table goes below the startup
+# M2-61 (M2.md section 7, F14): the same emulator then runs scripts/startup_upgrade.py, the head (version code 2) installed over the previous
+# version (code 1: the merge base, or the parent commit of a push to main). A pull request also runs for the label test:upgrade (PLAN 3.1).
+# M2-63 adds the scroll frame-time budget (scripts/frame_budget.py) as the second of the emulator step's three lines: its table goes below the startup
 # table, its JSON beside startup.json, and the step fails when the head is over the budget.
 on:
   workflow_dispatch:
@@ -22,7 +24,7 @@ env:
 jobs:
   startup:
     name: startup
-    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'measure:startup') && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup'))
+    if: github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'measure:startup') || contains(github.event.pull_request.labels.*.name, 'test:upgrade')) && (github.event.action != 'labeled' || github.event.label.name == 'measure:startup' || github.event.label.name == 'test:upgrade'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # In the job, not the workflow: a run whose job the `if` skips (an unrelated label) must not cancel a running measurement (R1-01).
@@ -53,18 +55,23 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: build the benchmark APKs on the proxy ports (the head, and on a pull request its merge base with main)
+      - name: build the benchmark APKs on the proxy ports (the head, and its previous version, the merge base on a pull request or else the parent commit)
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           mkdir -p "$RUNNER_TEMP/startup"
-          ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080
+          ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080 -Ptally.versionCode=2
           cp app/build/outputs/apk/benchmark/app-benchmark.apk "$RUNNER_TEMP/startup/head.apk"
           if [ "$EVENT_NAME" = pull_request ]; then
-            git worktree add --detach "$RUNNER_TEMP/base" "$(git merge-base origin/main HEAD)"
-            (cd "$RUNNER_TEMP/base" && ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080)
-            cp "$RUNNER_TEMP/base/app/build/outputs/apk/benchmark/app-benchmark.apk" "$RUNNER_TEMP/startup/base.apk"
+            BASE_REV="$(git merge-base origin/main HEAD)"
+          else
+            BASE_REV="$(git rev-parse HEAD^)"
           fi
+          echo "BASE_REV=$BASE_REV" >> "$GITHUB_ENV"
+          echo "HEAD_REV=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_REV"
+          (cd "$RUNNER_TEMP/base" && ./gradlew --console=plain :app:assembleBenchmark -Ptally.benchmark.authPort=19099 -Ptally.benchmark.firestorePort=18080 -Ptally.versionCode=1)
+          cp "$RUNNER_TEMP/base/app/build/outputs/apk/benchmark/app-benchmark.apk" "$RUNNER_TEMP/startup/base.apk"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           BASE_APK_ARGS: ${{ github.event_name == 'pull_request' && format('--base-apk {0}/startup/base.apk', runner.temp) || '' }}
@@ -73,8 +80,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"
-            cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/frame_budget.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json --table $RUNNER_TEMP/startup/table.md"
+            cd firebase && { npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"; a=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/frame_budget.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json --table $RUNNER_TEMP/startup/table.md"; c=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b | c)); }
       - name: job summary (the figures table, or the reason there is none)
         if: always()
         run: |
@@ -82,6 +88,11 @@ jobs:
             cat "$RUNNER_TEMP/startup/table.md" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No figures: the measurement failed before it wrote its table (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then
+            cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No upgrade result: the check did not run or stopped before it wrote one (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: startup figures
         if: always()
@@ -92,5 +103,7 @@ jobs:
             ${{ runner.temp }}/startup/startup.json
             ${{ runner.temp }}/startup/frames.json
             ${{ runner.temp }}/startup/table.md
+            ${{ runner.temp }}/startup/upgrade.json
+            ${{ runner.temp }}/startup/upgrade.md
           if-no-files-found: warn
           retention-days: 30

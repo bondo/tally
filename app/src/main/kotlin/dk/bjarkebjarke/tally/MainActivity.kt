@@ -68,6 +68,8 @@ import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
+import dk.bjarkebjarke.tally.totp.TwoStepModels
 import dk.bjarkebjarke.tally.transition.isTransitioning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -89,6 +91,7 @@ class MainActivity : ComponentActivity() {
     private val yourNameModel: YourNameViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
     private val totpEnrolModel: TotpEnrolViewModel by viewModels()
+    private val totpTurnOffModel: TotpTurnOffViewModel by viewModels()
     private val deleteAccountModel: DeleteAccountViewModel by viewModels()
     private val exportModel: ExportViewModel by viewModels()
     private val listsModel: ListsViewModel by viewModels()
@@ -167,7 +170,7 @@ class MainActivity : ComponentActivity() {
                 deleteAccountModel,
                 exportModel,
                 changePasswordModel,
-                totpEnrolModel,
+                TwoStepModels(totpEnrolModel, totpTurnOffModel),
             )
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
