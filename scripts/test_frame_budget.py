@@ -139,7 +139,8 @@ class Seeding(unittest.TestCase):
         head, items = writes[0], writes[1:]
         self.assertTrue(head["name"].endswith(f"/documents/lists/{list_id}"))
         fields = head["fields"]
-        self.assertEqual((fields["itemCount"]["integerValue"], fields["kind"]["stringValue"], fields["sharedWith"]["stringValue"]), ("2000", "COLLECTION", "hh1"))
+        shown = (fields["itemCount"]["integerValue"], fields["kind"]["stringValue"], fields["sharedWith"]["stringValue"])
+        self.assertEqual(shown, ("2000", "COLLECTION", "hh1"))
         self.assertEqual(len(items), 2000)
         self.assertEqual(fields["haveCount"]["integerValue"], str(sum(i["fields"]["have"]["booleanValue"] for i in items)))
         names = [i["fields"]["name"]["stringValue"] for i in items]
@@ -154,7 +155,7 @@ class ScrollDevice:
     that each swipe-and-dump call fills with `per_step` frames of `frame_ns` (a function of the frame's number)."""
 
     def __init__(self, per_step=30, frame_ns=lambda n: 8_000_000, end_after=4, opens=True, empty=False):
-        self.calls, self.screen, self.swipes, self.frames, self.ring = [], "home", 0, 0, []
+        self.calls, self.screen, self.swipes, self.swipes_here, self.frames, self.ring = [], "home", 0, 0, 0, []
         self.per_step, self.frame_ns, self.end_after, self.opens, self.empty = per_step, frame_ns, end_after, opens, empty
         self.installs = []
 
@@ -171,13 +172,14 @@ class ScrollDevice:
         if "uiautomator dump" in joined:
             return 0, f"<hierarchy>{self.nodes()}</hierarchy>"
         if "input tap" in joined:
-            self.screen = "list" if self.opens else "home"
+            self.screen, self.swipes_here = "list" if self.opens else "home", 0
             return 0, ""
         if "gfxinfo" in joined and joined.endswith("reset"):
             self.ring = []
             return 0, ""
         if "input swipe" in joined or joined.endswith("framestats"):
             self.swipes += "input swipe" in joined
+            self.swipes_here += "input swipe" in joined
             if not self.empty:
                 for _ in range(self.per_step if "input swipe" in joined else 0):
                     self.ring.append(row(self.frames, self.frame_ns(self.frames)))
@@ -188,7 +190,7 @@ class ScrollDevice:
 
     def nodes(self):
         if self.screen == "list":
-            last = f'<node text="{fb.LAST_ITEM}" bounds="[0,1900][1080,2000]" />' if self.swipes >= self.end_after else ""
+            last = f'<node text="{fb.LAST_ITEM}" bounds="[0,1900][1080,2000]" />' if self.swipes_here >= self.end_after else ""
             return f'<node resource-id="{fb.ITEMS_TAG}" bounds="[0,100][1080,2300]" />' + last
         return f'<node resource-id="{sm.HOME_TAG}" bounds="[0,0][1080,100]" /><node text="{fb.LIST_NAME}" bounds="[0,300][1080,400]" />'
 
@@ -258,8 +260,8 @@ class Report(unittest.TestCase):
         table = fb.markdown_table(self.result(stats(40, janky=50), stats(30)), [])
         self.assertIn("| base | 1000 | 1.0 | 30.0 | 30.0 | 0.0 |", table)
         self.assertIn("| head | 1000 | 1.0 | 40.0 | 40.0 | 5.0 |", table)
-        self.assertIn("within the budget", table)
-        self.assertIn("over the budget", fb.markdown_table(self.result(stats(40)), ["the ceiling"]))
+        self.assertIn("Within the budget", table)
+        self.assertIn("Over the budget: the ceiling", fb.markdown_table(self.result(stats(40)), ["the ceiling"]))
 
     def test_the_exit_code_is_2_over_the_budget_with_the_figures_written_first(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -267,12 +269,12 @@ class Report(unittest.TestCase):
             table.write_text("startup table\n")
             args = fb.parse_args(["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "18080", "--out", str(out), "--table", str(table)])
             with redirect_stderr(io.StringIO()) as err:
-                code = fb.finish(self.result(stats(500), stats(100)), args)
+                code = fb.finish(self.result(stats(1500), stats(1400)), args)
             self.assertEqual(code, 2)
             self.assertIn("ceiling", err.getvalue())
             self.assertEqual(json.loads(out.read_text())["problems"][0][:4], "head")
             self.assertTrue(table.read_text().startswith("startup table\n"))  # appended below the startup figures
-            self.assertIn("over the budget", table.read_text())
+            self.assertIn("Over the budget", table.read_text())
             self.assertEqual(fb.finish(self.result(stats(40), stats(40)), args), 0)
 
     def test_the_ceiling_is_a_positive_constant_stated_in_the_script(self):
