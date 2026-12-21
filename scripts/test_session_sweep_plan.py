@@ -42,6 +42,13 @@ def round_block(pr, rnd, session):
     return "# metrics:round\n" + buf.getvalue()
 
 
+def archive_comment(pr, rnd, session, glued=False):
+    """What `post` writes: the session blocks, then the round block, then more session blocks (a metrics:round block is not last)."""
+    header = ",".join(agent_metrics.SESSION_ROW_COLUMNS)
+    sess = f"# metrics:session\n{header}\n" + ",".join(["2026-12-19", "M1-9", "", "", "reviewer", session] + [""] * 14) + "\n"
+    return sess + ("" if glued else "\n") + round_block(pr, rnd, session) + ("" if glued else "\n") + sess
+
+
 class Fake:
     """Stands in for round_rows.py: `rounds` maps a PR number to the (round, reviewer session) pairs it prints, `fail` to a message."""
 
@@ -195,6 +202,61 @@ class AlreadyPostedTests(Case):
             return Fake(rounds={"7": [(1, "session_r")]})(argv) if argv[0] != "gh" else (1, "", "gh: HTTP 502")
 
         self.refused(text, "state issue 15", "HTTP 502", run=run)
+
+    def test_an_archive_comment_plans_instead_of_refusing(self):
+        # #1156: every archive comment is a round block followed by session blocks; their rows are not round rows
+        text = state_text(row("session_r", role="reviewer", pr=7), row("session_q", role="recheck-reviewer", pr=7))
+        run = self.comments("Archived.\n" + archive_comment(7, 1, "session_r"), "prose\n# metrics:session\nnot a block\n")
+        code, out, err = self.plan(text, run=run)
+        self.assertEqual((code, err), (0, ""), err)
+        by_id = {s["id"]: s for s in self.spec()["sessions"]}
+        self.assertNotIn("round", by_id["session_r"])  # round 1 of PR 7 is in the comment
+        self.assertEqual(by_id["session_q"]["round"], 2)
+
+    def test_a_round_row_that_is_not_ascii_digits_is_skipped_so_the_round_is_still_planned(self):
+        # round_records drops what is not a whole number (agent_metrics.INT), so no row reaches int() and posted_rounds has no refusal of its own
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        self.assertEqual(self.plan(text, run=self.comments(round_block("\uff17", 1, "session_x")))[0], 0)
+        self.assertEqual(self.spec()["sessions"][0]["round"], 1)
+
+    def test_a_page_that_is_not_a_list_refuses_with_a_bounded_message(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+
+        def run(argv):
+            return Fake(rounds={"7": [(1, "session_r")]})(argv) if argv[0] != "gh" else (0, json.dumps({"x": "y" * 5000}), "")
+
+        self.refused(text, "state issue 15", "plan nothing", run=run)
+        self.assertLess(len(self.plan(text, run=run)[2]), 600)
+
+
+class RoundRecordsTests(unittest.TestCase):
+    """#1156: a `# metrics:round` block ends at the first blank line, `#` line or fence, as agent_metrics._parse_block ends it."""
+
+    def pairs(self, text):
+        return [(r["pr"], r["round"]) for r in ss.round_records(text)]
+
+    def test_a_round_block_followed_by_session_blocks_gives_exactly_the_round_rows(self):
+        self.assertEqual(self.pairs(archive_comment(7, 1, "session_r")), [("7", "1")])
+        self.assertEqual(self.pairs(archive_comment(7, 1, "session_r", glued=True)), [("7", "1")])
+
+    def test_several_round_blocks_and_a_fence_end(self):
+        text = round_block(7, 1, "a") + "\n" + round_block(8, 2, "b") + "```\n" + round_block(9, 3, "c")
+        self.assertEqual(self.pairs(text), [("7", "1"), ("8", "2"), ("9", "3")])
+
+    def test_a_row_without_a_whole_number_pr_and_round_is_not_counted(self):
+        header = ",".join(agent_metrics.ROUND_REQ)
+        short = "# metrics:round\n" + header + "\n" + ",".join(["2026-12-19", "M1-9", "", "", "s"] + ["0"] * 10) + "\n"
+        self.assertEqual(self.pairs(short), [])
+        self.assertEqual(self.pairs(round_block("x", 1, "s")), [])
+        self.assertEqual(self.pairs("no block here\n# metrics:session\nheader\nrow\n"), [])
+
+    def test_only_ascii_digits_count_as_a_whole_number_like_agent_metrics_int(self):
+        for pr in ("\uff17", "\u0667", "07", "-7", "7.0", " 7"):
+            self.assertEqual(self.pairs(round_block(pr, 1, "s")), [], pr)
+        self.assertEqual(self.pairs(round_block(0, 0, "s")), [("0", "0")])
+
+    def test_a_marker_inside_a_line_of_prose_starts_nothing(self):
+        self.assertEqual(self.pairs("see # metrics:round below\nheader\n7,1\n"), [])
 
 
 class FlagsTests(Case):

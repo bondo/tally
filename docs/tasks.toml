@@ -4628,12 +4628,12 @@ notes = "Split from M2-49.5 (size). ScreenCoverageTest (M2-59) fails a screen ro
 id = "M2-49.5.5"
 title = "TOTP enrol: Account entry, navigation route, screenshot goldens"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-49.5.2"]
-notes = "Held back from M2-49.5.2 (size, 653 counted lines before the split). The Account entry that turns two-step verification on (password accounts only, AUTH-09.5: AccountViewModel and AccountScreen next to the Change password row), the navigation route in TallyApp and MainActivity (TotpEnrolRoute(viewModel, onBack, onDone, onStartAgain); onDone says so on Account, onStartAgain goes back to the start) with its navigation and Account tests, and the screenshot test TotpEnrolScreenScreenshotTest (wireframes 29 and 30, en and da, light and dark, like ChangePasswordScreenScreenshotTest; the warning is a dialog: capture onAllNodes(isRoot())[1]) with its goldens, recorded with ./gradlew :app:recordRoborazziDebug --tests '*TotpEnrolScreenScreenshotTest*' and committed once the PR carries golden-update; M2-49.5.2 left no Preview, add one. Extend the ScreenCoverage entry's test (TotpEnrolScreenTest) to open the screen through Account"
+notes = "Held back from M2-49.5.2 (size, 653 counted lines before the split). The Account entry that turns two-step verification on (password accounts only, AUTH-09.5: AccountViewModel and AccountScreen next to the Change password row), the navigation route in TallyApp and MainActivity (TotpEnrolRoute(viewModel, onBack, onDone, onStartAgain); onDone says so on Account, onStartAgain goes back to the start) with its navigation and Account tests, and the screenshot test TotpEnrolScreenScreenshotTest (wireframes 29 and 30, en and da, light and dark, like ChangePasswordScreenScreenshotTest; the warning is a dialog: capture onAllNodes(isRoot())[1]) with its goldens, recorded with ./gradlew :app:recordRoborazziDebug --tests '*TotpEnrolScreenScreenshotTest*', committed last and pushed after the orchestrator labels the PR golden-update (ORCHESTRATION section 1.1); do not add the label; M2-49.5.2 left no Preview, add one. Extend the ScreenCoverage entry's test (TotpEnrolScreenTest) to open the screen through Account"
 
 [[task]]
 id = "M2-49.5.3"
@@ -6056,6 +6056,17 @@ risk_class = "C"
 depends_on = ["M1-261"]
 notes = "Owner decision 7861872451 on #1088, the part PR 1125 left out: `plan --state BODY` takes the ids from the rows whose `expects` says archive, role and env from the session tags and the round from the PR's findings comments (primary reviewers only), and prints the session-row and round_rows flags; it replaces the orchestrator-given JSON spec of PR 1125. Also from 7861872451: `post` fails closed per planned session id, not only by block count (today a reply saved under the wrong id posts another session's row and prints `archive` for the id: compare the reply's id with the spec id). If it lands after M1-262.1 its PR also sets M1-262 done. Tooling env; tests first"
 
+[[task]]
+id = "M1-262.3"
+title = "Tooling: session_sweep.py round_records ends a metrics:round block at the block's end, so plan --state works on the live state issue (#1156)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-262.2"]
+notes = "Bug #1156, owner decision 7895738973 on #1088 (folded into PR 1159). `round_records` handed everything after `# metrics:round` to csv.DictReader, so an archive comment (a round block followed by session blocks) gave the session rows as round rows, `int()` failed and `plan --state` refused on the live state issue. The block now ends at the first blank line, `#` line or fence (as agent_metrics._parse_block does), a row without a whole-number pr and round is not counted, and `message()` is bounded so a refusal no longer prints a whole page of JSON. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI). Environment: tooling (scripts/session_sweep.py is in the ruff-format set)"
+
 # slot 3
 
 [[task]]
@@ -7046,12 +7057,12 @@ notes = "Owner request in orchestrator #170's session (2026-12-19), issue #1136,
 id = "M1-268.1"
 title = "Tooling: the archive sweep flags a re-archived session (check-archive --posted, session-sweep.md step 4) (#1136)"
 milestone = "M1"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-268", "M1-261"]
-notes = "Part 2 of #1136 (split from M1-268 by its implementer, size 583 over 500). The work exists, tested and green, in commit e87f98d41aa91e92cd1bd43f21ab5caa3910a3da of branch m1/rearchive-rows-268 (kept in the PR head history; after the squash merge fetch it with `git fetch origin pull/1138/head`): `git diff <M1-268 merge>..e87f98d -- scripts/session_sweep.py scripts/test_session_sweep.py scripts/test_session_sweep_script.py agents/prompts/session-sweep.md` plus `posted_sessions` in scripts/agent_metrics.py (a helper over the M1-268 `rearchive`/`session_figures`). `session_sweep.py check-archive --posted COMMENTS_JSON` prints `re-archive: <id> supersedes <comment id>` (`identical to` for the same figures) for a session that already has a posted row, refuses a lower row, skips an empty session id; session-sweep.md step 4 saves the state issue's comments (and the previous one's) to /tmp/sweep-posted*.json, passes them and copies the line into the report; old comments are never edited. scripts/session_sweep.py is in the ruff-format set (scripts/test_ruff_format_chunk6.py): run ruff format on it. Environment: tooling (a process file, agents/prompts/session-sweep.md). About 150 changed lines"
+notes = "Part 2 of #1136 (split from M1-268 by its implementer, size 583 over 500). The work exists, tested and green, in commit e87f98d41aa91e92cd1bd43f21ab5caa3910a3da of branch m1/rearchive-rows-268 (kept in the PR head history; after the squash merge fetch it with `git fetch origin pull/1138/head`): `git diff <M1-268 merge>..e87f98d -- scripts/session_sweep.py scripts/test_session_sweep.py scripts/test_session_sweep_script.py agents/prompts/session-sweep.md` plus `posted_sessions` in scripts/agent_metrics.py (a helper over the M1-268 `rearchive`/`session_figures`). `session_sweep.py check-archive --posted COMMENTS_JSON` prints `re-archive: <id> supersedes <comment id>` (`identical to` for the same figures) for a session that already has a posted row, refuses a lower row, skips an empty session id; session-sweep.md step 4 saves the state issue's comments (and the previous one's) to /tmp/sweep-posted*.json, passes them and copies the line into the report; old comments are never edited. scripts/session_sweep.py is in the ruff-format set (scripts/test_ruff_format_chunk6.py): run ruff format on it. Environment: tooling (a process file, agents/prompts/session-sweep.md). About 150 changed lines. Built (PR #1159): `post` reads the current state issue's comments only (the sweep step it was written for was replaced by `post` in M1-262.2); the previous state issue's comments are read by `check-archive --posted` given as a second file, not by `post` (R1-02, for a follow-up)"
 
 [[task]]
 id = "M2-108"
@@ -7064,6 +7075,17 @@ depends_on = []
 notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed failed on the 499 of a small lists/ document write (ui job of PR #1144), so the request was not too large: the emulator closed it. Fix: EmulatorRest retries a 499 up to 3 attempts in all, for seed writes (seedDocument, seedFields) and for commitAsAdmin only when the caller says its writes are idempotent (ItemCapListTest does); no timeout is raised. Test first in EmulatorRestTimeoutTest, with negative cases (not asked for, other status codes, bounded). Tooling env"
 
 # slot 9
+[[task]]
+id = "M1-269"
+title = "Tooling: what an implementer does when the golden guard refuses (#1162)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-126"]
+notes = "Owner request, issue #1162 (fix items 1-3), owner decision 7897304614 item 3 (start now, over the cap as M1). Tooling env. Process wording: agents/prompts/implementer.md says what to do when the pre-push golden guard refuses recorded goldens (report in a blocked WORKER-RESULT which goldens changed and why, stop; never add or remove any label); the ORCHESTRATION 4 schema notes and row M2-49.5.5 word the goldens step as committed last and pushed after the orchestrator labels the PR golden-update; scripts/spawn_msg.py implementer appends the second fenced block of ORCHESTRATION 8.2 when a task's notes mention goldens (tests first in scripts/test_spawn_msg.py, already in verify.sh and CI)"
+
 [[task]]
 id = "M2-99"
 title = "Flaky SignUpSmokeTest same-account timeout (#1031): guard test and failure diagnostics"

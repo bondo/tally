@@ -262,6 +262,8 @@ risk_class = "B"          # A | B | C, implementer rows only, required while tod
 notes = "…"               # optional free text (decisions, follow-ups for a named session)
 ```
 
+A row whose work records screenshot goldens words that step as "recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label", never "once the PR carries golden-update", which reads as a step for the implementer (M1-269, #1162). `spawn_msg.py implementer` appends the §8.2 golden block to the message of a task whose notes mention goldens.
+
 `scripts/tasks.py validate` rejects:
 * unknown fields, missing fields and bad enum values
 * a `risk_class` other than A, B or C, on a row that is not an implementer row, class A on a `risk = "normal"` row,
@@ -1032,6 +1034,12 @@ Routine follow-ups from the orchestrator on your own branch (merging main with a
 Orchestrator session: {orchestrator_session}.
 Finish: post the full WORKER-RESULT block (docs/ORCHESTRATION.md §7.3) as a comment on {PR #N or the PR}; the orchestrator collects it at its check-ins (owner decision 7457791636 item 1). Send_message to {orchestrator_session} with the compact one-line WORKER-RESULT only when the result is blocking (status blocked or failed) or needs the owner (needs_owner is not "none"), as your last action; otherwise send no message.
 A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
+```
+
+The second block is appended by `scripts/spawn_msg.py implementer` when a task's notes mention goldens (M1-269; #1162, owner decision 7897304614 item 3); a task without that word (the label name `golden-update`, idioms such as "golden path" and a negation such as "no goldens" do not count) gets the first block only, and a doc without the second block is an error for such a task. A fix round (§8.8) does not get it: the implementer prompt carries the same rule.
+
+```
+Goldens: this task records screenshot goldens. Never add or remove any label on a PR (`golden-update`, `big-pr` or any other): the orchestrator adds `golden-update` after a review round found the goldens intended (§1.1). Push everything else first (the guard refuses every push once the goldens differ from main, and it needs an open PR: open the draft PR before the goldens), including handoff/{branch_slug}.md (the screenshot tests, the record command and the golden files expected): write it and push it, then record the goldens and commit them last. If the pre-push guard then refuses the push (`screenshot references changed without the golden-update label`), do not work around it: post a WORKER-RESULT with status blocked that says which goldens changed and why, and stop. The orchestrator runs the review round, adds the label with its note and sends you the push step; if the commit is gone by then (a reclaimed container), record the goldens again with the command in the handoff.
 ```
 
 ### 8.3 Reviewer

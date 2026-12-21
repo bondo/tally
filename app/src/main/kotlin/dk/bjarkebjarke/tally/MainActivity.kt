@@ -65,6 +65,7 @@ import dk.bjarkebjarke.tally.start.NameStepRoute
 import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
+import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import dk.bjarkebjarke.tally.transition.isTransitioning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
     private val accountModel: AccountViewModel by viewModels()
     private val yourNameModel: YourNameViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
+    private val totpEnrolModel: TotpEnrolViewModel by viewModels()
     private val deleteAccountModel: DeleteAccountViewModel by viewModels()
     private val exportModel: ExportViewModel by viewModels()
     private val listsModel: ListsViewModel by viewModels()
@@ -145,7 +147,14 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(startedActivity)
         enableEdgeToEdge()
         val accountScreens =
-            AccountScreens(accountModel, yourNameModel, deleteAccountModel, exportModel, changePasswordModel)
+            AccountScreens(
+                accountModel,
+                yourNameModel,
+                deleteAccountModel,
+                exportModel,
+                changePasswordModel,
+                totpEnrolModel,
+            )
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val banner by offlineBannerModel.banner.collectAsStateWithLifecycle()
@@ -162,10 +171,11 @@ class MainActivity : ComponentActivity() {
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
-                account = { onBack, onChangePassword, onHousehold ->
-                    accountScreens.Account(onBack, onChangePassword, onHousehold)
+                account = { onBack, onChangePassword, onTurnOnTwoStep, onHousehold ->
+                    accountScreens.Account(onBack, onChangePassword, onTurnOnTwoStep, onHousehold)
                 },
                 changePassword = { onClose -> accountScreens.ChangePassword(onClose) },
+                totpEnrol = { onClose -> accountScreens.TotpEnrol(onClose) },
                 avatarInitial = { avatarInitialOf(yourName.saved, profiles.current()) },
                 verifyEmail = {
                     VerifyEmailGateRoute(createAccountModel) { onSignedOut ->

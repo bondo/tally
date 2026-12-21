@@ -66,6 +66,7 @@ fun AccountRoute(
     export: ExportViewModel,
     onBack: () -> Unit,
     onChangePassword: () -> Unit,
+    onTurnOnTwoStep: () -> Unit,
     onGoToHousehold: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,6 +86,7 @@ fun AccountRoute(
             onChangePassword,
             viewModel::passwordChangedShown,
             deleteAccount::start,
+            onTurnOnTwoStep,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     val deleting by deleteAccount.uiState.collectAsStateWithLifecycle()
@@ -176,6 +178,8 @@ fun AccountScreen(
                     null,
                     onClick = actions.onChangePassword,
                 )
+                // AUTH-09.5: only a password account is offered two-step verification (M2-49.5.5).
+                ActionRow(R.string.account_two_step_turn_on, null, onClick = actions.onTurnOnTwoStep)
             }
             ActionRow(
                 R.string.account_sign_out,
@@ -347,7 +351,7 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),
             DeleteAccountActions({}, {}, {}, {}, {}, {}),
