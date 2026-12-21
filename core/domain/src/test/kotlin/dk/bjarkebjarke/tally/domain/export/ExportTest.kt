@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldNotStartWith
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.arbitrary
 import io.kotest.property.arbitrary.boolean
@@ -275,10 +276,19 @@ private class CsvReader(
     }
 }
 
+/** The UTF-8 byte order mark (M2-115): without it Excel reads the file in the system's code page. */
+private const val BOM = "\uFEFF"
+
+/** The CSV after its marker, which must be there once, at the very start. */
+private fun unmarked(csv: String): String {
+    csv.take(1) shouldBe BOM
+    return csv.drop(1).also { it shouldNotStartWith BOM }
+}
+
 private fun parseCsv(
     s: String,
     delimiter: Char = ',',
-): List<List<String>> = CsvReader(s, delimiter).parse()
+): List<List<String>> = CsvReader(unmarked(s), delimiter).parse()
 
 class ExportTest :
     FunSpec({
@@ -358,6 +368,15 @@ class ExportTest :
             }
         }
 
+        // trace: M2-115
+        test("csv: starts with the UTF-8 marker, the JSON does not") {
+            checkAll(listsArb) { lists ->
+                val bytes = Export.toCsv(lists).toByteArray(Charsets.UTF_8)
+                bytes.take(3) shouldBe listOf(0xEF, 0xBB, 0xBF).map { it.toByte() }
+                Export.toJson(at, lists).first() shouldBe '{'
+            }
+        }
+
         test("csv: no uid, id or email in the output") {
             checkAll(listsArb) { lists -> Export.toCsv(lists) shouldNotContain "secret" }
         }
@@ -371,12 +390,12 @@ class ExportTest :
                 )
             val full = ExportedList(TallyList("l", ListKind.COLLECTION, "Films", "u", "h", at, at, 3, 1), items)
             val empty = ExportedList(TallyList("l2", ListKind.PLAIN, "Empty", "u", null, at, at, 0, 0), emptyList())
-            Export.toCsv(listOf(full, empty)) shouldBe
+            unmarked(Export.toCsv(listOf(full, empty))) shouldBe
                 "list,type,item,have,releaseYear,reReleaseYear\r\n" +
                 "Films,collection,\"Milk, 2%\",true,1999,\r\n" +
                 "Films,collection,\"Say \"\"hi\"\"\",false,,2001\r\n" +
                 "Films,collection,\"two\nlines\",false,,\r\n"
-            Export.toCsv(emptyList()) shouldBe "list,type,item,have,releaseYear,reReleaseYear\r\n"
+            unmarked(Export.toCsv(emptyList())) shouldBe "list,type,item,have,releaseYear,reReleaseYear\r\n"
         }
 
         // R1-01: CSV injection (CWE-1236). Any list or item name can start with a formula character.
@@ -394,7 +413,7 @@ class ExportTest :
             val names = listOf("=1+1", "+1 spare", "-", "@home", "\tTab", "\rCR", "a=b", "a-b", "'=x")
             val items = names.map { ListItem("i", it, false, null, null, "u", at, at, "u") }
             val list = ExportedList(TallyList("l", ListKind.PLAIN, "=Films", "u", null, at, at, 9, 0), items)
-            Export.toCsv(listOf(list)) shouldBe
+            unmarked(Export.toCsv(listOf(list))) shouldBe
                 "list,type,item,have,releaseYear,reReleaseYear\r\n" +
                 names.joinToString("") { name ->
                     val cell =
@@ -411,7 +430,7 @@ class ExportTest :
         test("csv: a lone CR inside a value is quoted") {
             val item = ListItem("i", "a\rb", false, null, null, "u", at, at, "u")
             val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 1, 0), listOf(item))
-            Export.toCsv(listOf(list)) shouldBe
+            unmarked(Export.toCsv(listOf(list))) shouldBe
                 "list,type,item,have,releaseYear,reReleaseYear\r\nL,plain,\"a\rb\",false,,\r\n"
         }
 
@@ -445,7 +464,7 @@ class ExportTest :
                 )
             val items = names.map { ListItem("i", it, false, null, null, "u", at, at, "u") }
             val list = ExportedList(TallyList("l", ListKind.PLAIN, "L", "u", null, at, at, 12, 0), items)
-            Export.toCsv(listOf(list)) shouldBe
+            unmarked(Export.toCsv(listOf(list))) shouldBe
                 "list,type,item,have,releaseYear,reReleaseYear\r\n" +
                 listOf(
                     "Dune;'=1+1",
