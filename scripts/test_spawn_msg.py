@@ -1452,7 +1452,8 @@ class GoldenStepTest(Base):
 
     def test_a_branch_without_a_pr_gets_it_too(self):
         tasks = self.with_notes("goldens")
-        code, out, err = run("implementer", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), "--branch", "m1/new-1", *tasks, "--inputs", "x")
+        toml = str(self.dir / "tasks.toml")
+        code, out, err = run("implementer", "--orchestrator", ORCH, "--tasks-toml", toml, "--branch", "m1/new-1", *tasks, "--inputs", "x")
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(out.count(self.MARK), 1)
         self.assertNotRegex(out, r"[{}]")
