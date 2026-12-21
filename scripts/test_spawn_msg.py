@@ -1085,7 +1085,9 @@ class ProfileTest(Base):
 
     def test_the_real_roles_file_has_every_profile_the_script_can_pick(self):
         roles = spawn_msg.read_roles(spawn_msg.ROLES)
-        for name in ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro", "reviewer", "reviewer-sonnet", "recheck-reviewer"):
+        picked = ("implementer", "implementer-sonnet", "approver", "approver-sonnet", "design-reviewer", "planner", "retro",
+                  "reviewer", "reviewer-sonnet", "recheck-reviewer")
+        for name in picked:
             self.assertIn(name, roles)
             self.assertEqual(set(roles[name]), {"model", "effort"})
 

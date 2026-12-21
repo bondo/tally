@@ -547,9 +547,16 @@ class SonnetTrialTests(unittest.TestCase):
 
     def test_a_clean_trial_round_gets_the_check_instead_of_ready_or_merge(self):
         record = [{"id": 5, "head": HEAD}]
-        for kw in ({"draft": True}, {}, {"ci": "pending"}, {"draft": True, "ci": "pending"}, {"files": [TOOLING]},
-                   {"ci": "pending", "approvals": record}, {"files": [RETAINED], "approvals": record},
-                   {"goldens": "intended"}):
+        for kw in (
+            {"draft": True},
+            {},
+            {"ci": "pending"},
+            {"draft": True, "ci": "pending"},
+            {"files": [TOOLING]},
+            {"ci": "pending", "approvals": record},
+            {"files": [RETAINED], "approvals": record},
+            {"goldens": "intended"},
+        ):
             self.assert_check(**kw)
 
     def test_a_checked_head_goes_on_as_before(self):

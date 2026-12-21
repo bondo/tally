@@ -39,8 +39,9 @@ Usage:
   oneoff --role R --task ID [--task ID ...] --branch B --inputs TEXT   the §8.4 message (planner, retro, process review; no PR)
   design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
   --profile       print only the one profile line instead of the message (after building it, so a bad argument still fails): the §7.1 profile name, model and
-                  effort from agents/roles.yaml (--roles FILE; reviewer: reviewer-sonnet, or reviewer for a PR labelled area:security-rules,
-                  area:sync-merge or area:release (M1-274), at max for the first two; opus-check: reviewer; recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
+                  effort from agents/roles.yaml (--roles FILE; reviewer: reviewer-sonnet, or reviewer for a PR labelled
+                  area:security-rules, area:sync-merge or area:release (M1-274), at max for the first two; opus-check: reviewer;
+                  recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
                   --pr, --offline, or --changed-path P, repeatable) and the §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
                   owner-only path of every PR (--pr repeats for a batch)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
@@ -72,7 +73,17 @@ import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 FetchError = orch_wake.FetchError
-SECTION = {"implementer": "8.2", "reviewer": "8.3", "recheck": "8.3", "second": "8.3", "opus-check": "8.3", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
+SECTION = {
+    "implementer": "8.2",
+    "reviewer": "8.3",
+    "recheck": "8.3",
+    "second": "8.3",
+    "opus-check": "8.3",
+    "fixround": "8.8",
+    "approver": "8.7",
+    "oneoff": "8.4",
+    "design": "8.5",
+}
 MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml reviewer.max_effort_when
 ROLES = ROOT / "agents" / "roles.yaml"
 PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
