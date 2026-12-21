@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 341/344 (99%) | 3 |
-| M2 | Inventory lists | 177/203 (87%) | 26 |
+| M2 | Inventory lists | 178/203 (87%) | 25 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -485,7 +485,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 177/203 done (87%), 26 open.
+**Progress:** 178/203 done (87%), 25 open.
 
 ### Tasks
 
@@ -648,8 +648,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-49.5 | TOTP screens, routes, QR code with ZXing core, strings en and da | blocked | M2-49.4, M2-49.5.1, M2-49.5.2, M2-49.5.3, M2-49.5.4, M2-49.5.5 | implementer |  |
 | M2-49.5.1 | QR code&#58; ZXing core dependency, QrMatrix, QrCodeImage | done | M2-49.4 | implementer |  |
 | M2-49.5.2 | TOTP enrol&#58; route and screens (wireframes 29 and 30), ScreenCoverage and device test | done | M2-49.5.1 | implementer |  |
-| M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | in progress | M2-49.5.2 | implementer | [#1161](https://github.com/bondo/tally/issues/1161) |
-| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | blocked | M2-49.5.2, M2-49.5.5 | implementer |  |
+| M2-49.5.5 | TOTP enrol&#58; Account entry, navigation route, screenshot goldens | done | M2-49.5.2 | implementer |  |
+| M2-49.5.3 | TOTP turn-off and the sign-in-again answer (wireframe 29 hosts) | ready | M2-49.5.2, M2-49.5.5 | implementer |  |
 | M2-49.5.4 | TOTP code screen (wireframe 31) and its hosts | in progress | M2-49.5.1 | implementer | [#1163](https://github.com/bondo/tally/issues/1163) |
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
@@ -719,14 +719,13 @@ flowchart LR
     n15["M2-80.4 Read-only lists, step 5: emulator test… (ready)"]:::ready
     n16["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n17["M2-49.5 TOTP screens, routes, QR code with ZXi… (blocked)"]:::blocked
-    n18["M2-49.5.5 TOTP enrol: Account entry, navigation r… (in progress)"]:::progress
-    n19["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (blocked)"]:::blocked
-    n20["M2-49.5.4 TOTP code screen (wireframe 31) and i… (in progress)"]:::progress
-    n21["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n22["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n23["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n24["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n25["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n18["M2-49.5.3 TOTP turn-off and the sign-in-again ans… (ready)"]:::ready
+    n19["M2-49.5.4 TOTP code screen (wireframe 31) and i… (in progress)"]:::progress
+    n20["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n21["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n22["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n23["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n1 --> n6
     n1 --> n7
     n6 --> n7
@@ -737,46 +736,43 @@ flowchart LR
     n10 --> n11
     n15 --> n14
     n17 --> n16
-    n21 --> n16
-    n19 --> n17
-    n20 --> n17
+    n20 --> n16
     n18 --> n17
-    n18 --> n19
-    n17 --> n21
+    n19 --> n17
+    n17 --> n20
+    n16 --> n21
+    n2 --> n22
+    n21 --> n22
+    n6 --> n22
+    n7 --> n22
+    n8 --> n22
+    n9 --> n22
     n16 --> n22
+    n4 --> n22
+    n5 --> n22
+    n13 --> n22
+    n14 --> n22
     n2 --> n23
-    n22 --> n23
+    n3 --> n23
+    n4 --> n23
+    n5 --> n23
     n6 --> n23
     n7 --> n23
     n8 --> n23
     n9 --> n23
-    n16 --> n23
-    n4 --> n23
-    n5 --> n23
+    n10 --> n23
+    n11 --> n23
+    n12 --> n23
     n13 --> n23
     n14 --> n23
-    n2 --> n24
-    n3 --> n24
-    n4 --> n24
-    n5 --> n24
-    n6 --> n24
-    n7 --> n24
-    n8 --> n24
-    n9 --> n24
-    n10 --> n24
-    n11 --> n24
-    n12 --> n24
-    n13 --> n24
-    n14 --> n24
-    n15 --> n24
-    n16 --> n24
-    n17 --> n24
-    n18 --> n24
-    n19 --> n24
-    n20 --> n24
-    n22 --> n24
-    n23 --> n24
-    n25 --> n24
+    n15 --> n23
+    n16 --> n23
+    n17 --> n23
+    n18 --> n23
+    n19 --> n23
+    n21 --> n23
+    n22 --> n23
+    n24 --> n23
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -971,7 +967,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 11 | 12 |
+| Class A | 11 | 13 |
 | Class B | 5 | 5 |
 | Class C | 3 | 36 |
 
