@@ -88,16 +88,26 @@ def task_rows(api, repo, base, sha):
     """(new ids, problems): docs/tasks.toml at the merge base and the head, read as merge_ready.tasks_problems reads them; an existing row may only
     change its pr line and flip an agent task from todo to done (R1-02 of #894)."""
     try:
-        a, b = ({t["id"]: t for t in tomllib.loads(base64.b64decode(api.get(f"repos/{repo}/contents/docs/tasks.toml?ref={ref}")["content"]).decode())
-                 .get("task", [])} for ref in (base, sha))
+        a, b = (
+            {
+                t["id"]: t
+                for t in tomllib.loads(base64.b64decode(api.get(f"repos/{repo}/contents/docs/tasks.toml?ref={ref}")["content"]).decode()).get("task", [])
+            }
+            for ref in (base, sha)
+        )
     except (merge_ready.ApiError, KeyError, ValueError, TypeError) as e:
         return [], [f"docs/tasks.toml unreadable at the merge base or the head ({type(e).__name__})"]
 
     def edited(i):
         x, y = a[i], b.get(i)
         keep = ("status", "pr")
-        return y is None or {k: v for k, v in x.items() if k not in keep} != {k: v for k, v in y.items() if k not in keep} or x != y and (
-            x.get("assignee") == "owner" or x.get("status") != y.get("status") and (x.get("status"), y.get("status")) != ("todo", "done"))
+        return (
+            y is None
+            or {k: v for k, v in x.items() if k not in keep} != {k: v for k, v in y.items() if k not in keep}
+            or x != y
+            and (x.get("assignee") == "owner" or x.get("status") != y.get("status") and (x.get("status"), y.get("status")) != ("todo", "done"))
+        )
+
     bad = [i for i in a if edited(i)]
     return sorted(b.keys() - a.keys()), [f"changes existing rows beyond a todo-to-done flip of an agent task: {', '.join(bad)}"] if bad else []
 
@@ -111,15 +121,36 @@ def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
     except merge_ready.ApiError as e:
         wide.append(f"general's content checks unreadable: {e}")
     bad = merge_ready.low_risk_scope((), labels)
-    out = [("2", "low-risk scope", "FAIL" if wide else "PASS", f"{wide[0]} (the approver's)" if wide else
-            "every owner-only path is app code, core/testing, a doc that is not a process file, docs/tasks.toml or a golden")]
+    out = [
+        (
+            "2",
+            "low-risk scope",
+            "FAIL" if wide else "PASS",
+            f"{wide[0]} (the approver's)"
+            if wide
+            else "every owner-only path is app code, core/testing, a doc that is not a process file, docs/tasks.toml or a golden",
+        )
+    ]
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
     goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
-    notes = [c.get("id") for c in state_comments if c.get("author_association") == "OWNER" and "golden-update" in (b := c.get("body") or "")
-             and re.search(rf"#{n}\b", b) and sha[:7] in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)]
+    notes = [
+        c.get("id")
+        for c in state_comments
+        if c.get("author_association") == "OWNER"
+        and "golden-update" in (b := c.get("body") or "")
+        and re.search(rf"#{n}\b", b)
+        and sha[:7] in b
+        and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)
+    ]
     why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]}"])
-    out.append(("2", "goldens", "FAIL" if goldens and why else "PASS", "; ".join(why) if goldens and why else
-                f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed"))
+    out.append(
+        (
+            "2",
+            "goldens",
+            "FAIL" if goldens and why else "PASS",
+            "; ".join(why) if goldens and why else f"{len(goldens)} goldens, label and note {notes[0]}" if goldens else "no golden changed",
+        )
+    )
     if not any(f["filename"] == "docs/tasks.toml" for f in files):
         return out + [("2", "task rows", "PASS", "docs/tasks.toml unchanged")]
     try:
@@ -148,9 +179,11 @@ def test_first(api, repo, commits, files):
             code = next(n for n in names[i] if kind_of(n) == "code")
             if seen_test:
                 return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}"
-            if "test" in kinds[i] and any("code" in k for k in kinds[i + 1:]):
-                return "PASS", (f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
-                                "(7688187519 item 1: read it as a stub)")
+            if "test" in kinds[i] and any("code" in k for k in kinds[i + 1 :]):
+                return "PASS", (
+                    f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
+                    "(7688187519 item 1: read it as a stub)"
+                )
             return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test"
         seen_test = seen_test or "test" in kinds[i]
     return "FAIL", "no commit changes code or tests the files list shows"
@@ -187,6 +220,7 @@ def own_links(api, repo, n, pr, owner_comments):
             except merge_ready.ApiError:
                 seen[issue] = True
         return seen[issue]
+
     return findings.deferral_links(pr, owner_comments, names_this_pr, number=n)
 
 
@@ -201,13 +235,22 @@ def deferral_facts(api, repo, n, pr, history, owner_comments, links):
             out.append(("4", label, "FAIL", "a blocker is never deferred (FOLLOW-UPS 2)"))
             continue
         if fid not in links:
-            out.append(("4", label, "FAIL", f"deferred but no follow-up issue that names PR #{n} is linked "
-                                           f"(PR body list or decision comment; its Source line says `PR #{n}`)"))
+            out.append(
+                (
+                    "4",
+                    label,
+                    "FAIL",
+                    f"deferred but no follow-up issue that names PR #{n} is linked (PR body list or decision comment; its Source line says `PR #{n}`)",
+                )
+            )
             continue
         issue = links[fid]
-        decision = [c.get("id") for c in owner_comments
-                    if re.search(r"\bdecision\b", c.get("body") or "", re.I)
-                    and any(m.group(1) == fid and m.group(2) == issue for m in findings.DEFER_RE.finditer(c["body"]))]
+        decision = [
+            c.get("id")
+            for c in owner_comments
+            if re.search(r"\bdecision\b", c.get("body") or "", re.I)
+            and any(m.group(1) == fid and m.group(2) == issue for m in findings.DEFER_RE.finditer(c["body"]))
+        ]
         try:
             names = [x["name"] for x in api.get(f"repos/{repo}/issues/{issue}").get("labels", [])]
         except merge_ready.ApiError as e:
@@ -259,10 +302,17 @@ def facts(api, repo, n, sha, state_issue, low_risk=False):
     veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue)
     count = counted_lines(files)
     big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1), read by the approver too (7710221310)
-        c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
-    out.append(("3", "size", "FAIL" if count > SIZE_LIMIT and not big else "PASS",
-                f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400"
-                f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})"))
+        c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments
+    )
+    out.append(
+        (
+            "3",
+            "size",
+            "FAIL" if count > SIZE_LIMIT and not big else "PASS",
+            f"{count} counted lines (the CI guard's pathspec; limit {SIZE_LIMIT}, plan 400"
+            f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})",
+        )
+    )
     status, text = test_first(api, repo, commits, files)
     out.append(("3", "test-first", status, text))
     try:
@@ -319,8 +369,12 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
     clean = [(n, sha) for n, sha, fs in results if not any(f[2] == "FAIL" for f in fs)]
     if a.record is not None and clean:
         print(record_line(clean, a.record, env, a.low_risk), file=out)
-        print("(every low-risk fact passed: this line is the record's first line, 7680868799)" if a.low_risk else
-              "(mechanical facts only: items 2 and 4 are yours to read before you post it)", file=out)
+        print(
+            "(every low-risk fact passed: this line is the record's first line, 7680868799)"
+            if a.low_risk
+            else "(mechanical facts only: items 2 and 4 are yours to read before you post it)",
+            file=out,
+        )
     return 0 if len(clean) == len(results) else 1
 
 

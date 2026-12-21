@@ -5,6 +5,7 @@ import android.app.Instrumentation.ActivityResult
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -162,11 +163,37 @@ class JourneySteps(
         awaitText(R.string.item_sheet_add)
         type(R.string.item_sheet_name, name)
         if (releaseYear != null) type(R.string.item_sheet_release_year, releaseYear.toString())
-        compose.onNodeWithText(context.getString(R.string.item_sheet_add)).performClick()
+        clickWhenSettled(compose.onNodeWithText(context.getString(R.string.item_sheet_add)))
         // The item on the list, not the sheet's own field, which holds the typed name until the add is answered.
         await("the added item on the list") { anyNode(hasText(name) and !hasSetTextAction()) }
         compose.onNodeWithText(context.getString(R.string.item_sheet_done)).performClick()
         await("the add sheet's Done to go after adding \"$name\"") { !has(R.string.item_sheet_done) }
+    }
+
+    /**
+     * M2-111 (#1196, cause a hypothesis): clicks [node] once its bounds have been the same for [SETTLED_POLLS] polls.
+     * The add sheet moves with the keyboard outside Compose's idling; a click at bounds read before the move lands on
+     * the scrim and closes the sheet.
+     */
+    fun clickWhenSettled(
+        node: SemanticsNodeInteraction,
+        timeoutMs: Long = TIMEOUT_MS,
+    ) {
+        var last: Rect? = null
+        var same = 0
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (same < SETTLED_POLLS) {
+            if (System.currentTimeMillis() >
+                deadline
+            ) {
+                throw AssertionError("the node did not stop moving in $timeoutMs ms")
+            }
+            val now = node.fetchSemanticsNode().boundsInRoot
+            same = if (now == last) same + 1 else 0
+            last = now
+            Thread.sleep(SETTLE_POLL_MS)
+        }
+        node.performClick()
     }
 
     /**
@@ -293,6 +320,8 @@ class JourneySteps(
 
     companion object {
         const val TIMEOUT_MS = 20_000L
+        private const val SETTLED_POLLS = 3
+        private const val SETTLE_POLL_MS = 100L
         private const val NO_HIERARCHY = "No compose hierarchies found"
         private const val PRINT_DEPTH = 40
         const val VERIFY_EMAIL = "VERIFY_EMAIL"
