@@ -85,7 +85,7 @@ def step_problems(body: str) -> list[str]:
     return problems
 
 
-def ruff_format_check(*paths: Path) -> subprocess.CompletedProcess:
+def ruff_format_check(*paths: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["ruff", "format", "--config", str(ROOT / "ruff.toml"), "--check", "--no-cache", *map(str, paths)],
         capture_output=True,
@@ -95,7 +95,7 @@ def ruff_format_check(*paths: Path) -> subprocess.CompletedProcess:
 
 
 class RuffFormatChunk6(unittest.TestCase):
-    def test_every_chunk_file_is_formatted(self):
+    def test_every_chunk_file_is_formatted(self) -> None:
         for name in CHUNK:
             path = ROOT / "scripts" / f"{name}.py"
             with self.subTest(file=name):
@@ -103,19 +103,19 @@ class RuffFormatChunk6(unittest.TestCase):
                 result = ruff_format_check(path)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_the_check_rejects_an_unformatted_file(self):
+    def test_the_check_rejects_an_unformatted_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.py"
             bad.write_text("x = {  'a':1 }\n")
             self.assertNotEqual(ruff_format_check(bad).returncode, 0)
 
-    def test_the_check_accepts_a_formatted_file(self):
+    def test_the_check_accepts_a_formatted_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             good = Path(tmp) / "good.py"
             good.write_text('x = {"a": 1}\n')
             self.assertEqual(ruff_format_check(good).returncode, 0)
 
-    def test_ruff_is_installed(self):
+    def test_ruff_is_installed(self) -> None:
         self.assertIsNotNone(shutil.which("ruff"))
 
 
@@ -124,38 +124,38 @@ class CiWiring(unittest.TestCase):
 
     GOOD = f"    steps:\n      - uses: actions/checkout@x\n      - name: ruff and mypy\n        run: {INSTALL}\n      - name: chunk 6\n        run: {COMMAND}\n"
 
-    def test_ci_runs_the_check_in_the_python_lint_job_after_the_install(self):
+    def test_ci_runs_the_check_in_the_python_lint_job_after_the_install(self) -> None:
         body = job((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"), "python-lint")
         self.assertIsNotNone(body, "ci.yml needs a python-lint job")
         self.assertEqual(step_problems(body or ""), [])
 
-    def test_verify_sh_still_runs_it(self):
+    def test_verify_sh_still_runs_it(self) -> None:
         verify = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8")
         self.assertRegex(verify, rf"(?m)^step ruff-format-chunk6-tests {re.escape(COMMAND)}$")
 
-    def test_wiring_check_accepts_the_good_shape(self):
+    def test_wiring_check_accepts_the_good_shape(self) -> None:
         self.assertEqual(step_problems(self.GOOD), [])
 
-    def test_wiring_check_rejects_a_missing_step(self):
+    def test_wiring_check_rejects_a_missing_step(self) -> None:
         self.assertTrue(step_problems(self.GOOD.replace(COMMAND, "true")))
 
-    def test_wiring_check_rejects_a_commented_out_step(self):
+    def test_wiring_check_rejects_a_commented_out_step(self) -> None:
         self.assertTrue(step_problems(self.GOOD.replace(f"        run: {COMMAND}", f"        # run: {COMMAND}")))
 
-    def test_wiring_check_rejects_the_step_before_the_install(self):
+    def test_wiring_check_rejects_the_step_before_the_install(self) -> None:
         swapped = "    steps:\n      - name: chunk 6\n        run: " + COMMAND + "\n      - name: lint\n        run: " + INSTALL + "\n"
         self.assertTrue(step_problems(swapped))
 
-    def test_wiring_check_rejects_a_conditional_step(self):
+    def test_wiring_check_rejects_a_conditional_step(self) -> None:
         self.assertTrue(step_problems(self.GOOD + "        if: false\n"))
 
-    def test_wiring_check_rejects_continue_on_error(self):
+    def test_wiring_check_rejects_continue_on_error(self) -> None:
         self.assertTrue(step_problems(self.GOOD + "        continue-on-error: true\n"))
 
-    def test_wiring_check_rejects_a_duplicated_step(self):
+    def test_wiring_check_rejects_a_duplicated_step(self) -> None:
         self.assertTrue(step_problems(self.GOOD + "      - name: again\n        run: " + COMMAND + "\n"))
 
-    def test_wiring_check_rejects_a_missing_install(self):
+    def test_wiring_check_rejects_a_missing_install(self) -> None:
         self.assertTrue(step_problems(self.GOOD.replace(INSTALL, "true")))
 
 

@@ -16,24 +16,27 @@ GIT = "/usr/bin/git"
 
 
 class Base(unittest.TestCase):
+    d: str
+    dirty: str
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.d = repo()
         cls.dirty = dirty_repo()
         os.makedirs(os.path.join(cls.d, "scripts"))
         for name, _ in WRAPPERS:
             shutil.copy(os.path.join(ROOT, "scripts", name), os.path.join(cls.d, "scripts", name))
 
-    def bash(self, c, env=None, d=None):
+    def bash(self, c: str, env: dict[str, str] | None = None, d: str | None = None) -> int:
         return run("Bash", {"command": c}, d or self.d, env)
 
-    def deny(self, cmds, both=True, d=None):
+    def deny(self, cmds: list[str], both: bool = True, d: str | None = None) -> None:
         for c in cmds:
             for env in (None, TOOLING) if both else (None,):
                 with self.subTest(c=c, env=env):
                     self.assertEqual(self.bash(c, env, d), 2)
 
-    def allow(self, cmds, d=None):
+    def allow(self, cmds: list[str], d: str | None = None) -> None:
         for c in cmds:
             with self.subTest(c=c):
                 self.assertEqual(self.bash(c, d=d), 0)
