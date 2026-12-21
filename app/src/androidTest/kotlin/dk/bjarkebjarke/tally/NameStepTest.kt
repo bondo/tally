@@ -23,6 +23,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
+// trace: M2-59.1 AUTH-12.2
+
 /**
  * M2-59.1 (F12, AUTH-12, wireframe 42): the name step on the device every time. The account is made by the app's own
  * Firebase client, so it has no saved name and the gate must ask; the journey's sign-up saves the name at once and

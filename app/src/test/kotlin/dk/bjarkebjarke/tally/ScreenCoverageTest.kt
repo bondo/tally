@@ -8,6 +8,8 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.io.File
 
+// trace: M2-59.1
+
 /**
  * M2-59 (F12): the coverage list in :app androidTest has an entry for every screen and dialog root, naming an existing
  * emulator test. Negative cases run on small sources; the last test runs the check on the app.
@@ -240,7 +242,7 @@ class ScreenCoverageTest {
         ScreenCoverageCheck.sharedNames(listOf(a, other)).shouldBeEmpty()
         ScreenCoverageCheck.sharedNames(listOf(a + "\n" + a)).shouldBeEmpty()
         val entries = ScreenCoverageCheck.entries(list) + CoverageEntry("SameDialog", "home", "HomeTest#opensHome")
-        problemsWith(a, b, entries = entries).first() shouldContain "SameDialog"
+        problemsWith(a, b, entries = entries).joinToString("\n") shouldContain "SameDialog: two files declare a root"
     }
 
     @Test
