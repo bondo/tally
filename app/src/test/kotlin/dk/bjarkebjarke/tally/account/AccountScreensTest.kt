@@ -76,7 +76,7 @@ class AccountScreensTest {
             TotpEnrolViewModel(
                 FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com")),
             ) {
-                AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)
+                totpProfile
             },
         )
 
@@ -157,5 +157,15 @@ class AccountScreensTest {
         compose.waitForIdle()
         compose.onNodeWithTag(TOTP_WARNING_TAG).assertDoesNotExist()
         compose.onNodeWithText("Turn on two-step verification").assertExists()
+    }
+
+    /** R2-01: a Google account signed in after the model was built is not offered the step: no warning. */
+    @Test
+    fun aGoogleAccountTappingTheRowIsNotShownTheWarning() {
+        openAccount()
+        totpProfile = AccountProfile("Sam Jensen", "sam@gmail.com", hasPassword = false)
+        compose.onNodeWithText("Turn on two-step verification").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOTP_WARNING_TAG).assertDoesNotExist()
     }
 }
