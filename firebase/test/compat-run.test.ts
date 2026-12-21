@@ -205,3 +205,26 @@ test(
     },
     h.SETUP_TIMEOUT,
 );
+
+test.each([
+    [
+        "a field type the runner does not know",
+        "list.rename",
+        { fields: { name: "list" } },
+        "list.rename.name",
+    ],
+    ["one batch with several actors", "item.tick.list", { actor: "creator" as const }, "item.tick"],
+])(
+    "%s is refused, not sent as something else",
+    async (_what, id, change, named) => {
+        const writes = FIRST.flatMap((x) => x.writes).map((w) =>
+            w.id === id ? { ...w, ...change } : w,
+        );
+        await expect(
+            c.runCompat(h.RULES, [{ shapeSet: "compat-2", writes }], {
+                only: [named.replace(".name", "")],
+            }),
+        ).rejects.toThrow(named);
+    },
+    h.SETUP_TIMEOUT,
+);
