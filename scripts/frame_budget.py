@@ -40,8 +40,8 @@ SWIPE_MS = 150
 RING = 120  # frames the framestats ring buffer keeps
 NOT_DRAWN = 2**63 - 1
 DEFAULT_DEADLINE_NS = 16_666_667
-# Provisional until one runner run: M2-63 sets it to 1.5 times the base p90 of the job's own run and states it in its PR body.
-CEILING_MS = 1000
+# 1.5 times the base p90 (26.3 ms) of the first runner run of the job (M2-63, PR body), rounded up to whole ms. CI-relative: software rendering.
+CEILING_MS = 40
 MAX_REGRESSION_PCT = 20
 MAX_JANKY_POINTS = 10
 
