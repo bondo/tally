@@ -11,7 +11,10 @@ import java.net.SocketTimeoutException
 internal object ConnectRetry {
     const val ATTEMPTS = 3
 
-    /** On the phone this is logcat, which Gradle keeps per test under `build/outputs/androidTest-results`. */
+    /**
+     * On the phone this is logcat, which Gradle keeps per test under `build/outputs/androidTest-results`. The `ui` job
+     * uploads only the HTML report, so CI does not show the retries of a run yet (M2-120.2).
+     */
     val LOG: (String) -> Unit = { println("EmulatorRetry: $it") }
 
     fun <T> open(

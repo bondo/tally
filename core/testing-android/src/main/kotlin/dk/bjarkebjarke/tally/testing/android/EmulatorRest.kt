@@ -242,7 +242,8 @@ private fun openConnection(
         EmulatorRest.requireReachable(url.host, url.port, caller.service)
         throw e
     } catch (e: SocketTimeoutException) {
-        throw AssertionError("$what: could not connect to the ${caller.service} emulator: ${e.message}", e)
+        val tried = "${ConnectRetry.ATTEMPTS} attempts"
+        throw AssertionError("$what: could not connect to the ${caller.service} emulator in $tried: ${e.message}", e)
     }
 
 private fun prepare(

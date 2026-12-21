@@ -5907,7 +5907,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120"]
-notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. Also count the retries of M2-120: they are only in logcat, which the uploaded connected-test-reports artifact does not hold, so the ui job must keep or print the EmulatorRetry: lines. Tooling env, process files (.github/workflows/ci.yml)"
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. Count the retries of M2-120 too (M2-120.2 makes them visible). Tooling env, process files (.github/workflows/ci.yml)"
+
+[[task]]
+id = "M2-120.2"
+title = "Tooling: the ui job shows the emulator connect retries of every run (review T-03)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-120"]
+notes = "M2-120 prints each retry with the prefix EmulatorRetry: to logcat, kept per test under build/outputs/androidTest-results. The ui job uploads only build/reports/androidTests, and only when it fails, so a run that passed on a retry leaves no trace in CI. Print or upload those lines on every run. Tooling env, process files (.github/workflows/ci.yml)"
 
 # slot 1
 
