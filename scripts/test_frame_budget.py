@@ -1,0 +1,305 @@
+"""Tests for scripts/frame_budget.py (M2-63, M2.md section 7 F15): the frame-time budget for scrolling the 2,000-item list.
+
+trace: M2-63
+Run: python3 -I scripts/test_frame_budget.py
+
+No device and no Firebase: a fake adb that keeps a 120-frame framestats ring buffer like the real one, recorded-shape framestats dumps, and a
+mocked emulator suite. The budget cases are the row's negatives: a run over the ceiling, a 21 % regression, a dump with no frames (an error,
+never a pass), the list not opened (its tag absent: an error).
+"""
+
+import io
+import json
+import random
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import frame_budget as fb  # noqa: E402  # justified: must follow the sys.path insert above
+import startup_measure as sm  # noqa: E402  # justified: must follow the sys.path insert above
+from test_startup_measure import PKG, Clock  # noqa: E402  # justified: shared fake clock, after the sys.path insert
+
+HEADER = (
+    "Flags,FrameTimelineVsyncId,IntendedVsync,Vsync,InputEventId,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,"
+    "FrameDeadline,FrameInterval,FrameStartTime,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,"
+    "DequeueBufferDuration,QueueBufferDuration,GpuCompleted,SwapBuffersCompleted,DisplayPresentTime,CommandSubmissionCompleted,"
+)
+VSYNC = 16_666_667
+
+
+def row(index, duration_ns, flags=0, completed=None):
+    """One framestats row in the real column order, with the columns the parser reads set and the rest zero."""
+    start = 1_000_000_000 + index * VSYNC
+    cells = {"Flags": flags, "IntendedVsync": start, "FrameDeadline": start + VSYNC, "FrameCompleted": start + duration_ns if completed is None else completed}
+    return "".join(f"{cells.get(name, 0)}," for name in HEADER.split(",") if name)
+
+
+def dump(rows, blocks=1):
+    body = "\n".join([HEADER, *rows])
+    return "Applications Graphics Acceleration Info:\n" + ("---PROFILEDATA---\n" + body + "\n---PROFILEDATA---\n\n") * blocks + "View hierarchy:\n"
+
+
+class Parse(unittest.TestCase):
+    def test_a_finished_frame_is_its_completion_minus_its_intended_vsync(self):
+        frames = fb.parse_framestats(dump([row(0, 9_000_000), row(1, 20_000_000)]))
+        self.assertEqual([(f.duration_ns, f.janky) for f in frames], [(9_000_000, False), (20_000_000, True)])
+
+    def test_a_flagged_frame_and_an_unfinished_one_are_skipped(self):
+        frames = fb.parse_framestats(dump([row(0, 9_000_000, flags=1), row(1, 0, completed=2**63 - 1), row(2, 8_000_000)]))
+        self.assertEqual([f.duration_ns for f in frames], [8_000_000])
+
+    def test_every_window_block_counts(self):
+        self.assertEqual(len(fb.parse_framestats(dump([row(0, 5_000_000), row(1, 5_000_000)], blocks=2))), 4)
+
+    def test_a_dump_without_frames_parses_to_none(self):
+        self.assertEqual(fb.parse_framestats(dump([])), [])
+        self.assertEqual(fb.parse_framestats("no profile data at all"), [])
+
+    def test_a_header_without_the_needed_columns_is_an_error(self):
+        with self.assertRaises(sm.MeasureError):
+            fb.parse_framestats("---PROFILEDATA---\nFlags,Foo,\n0,1,\n---PROFILEDATA---\n")
+
+    def test_a_short_row_is_an_error_never_a_guess(self):
+        with self.assertRaises(sm.MeasureError):
+            fb.parse_framestats(dump(["0,1,2,"]))
+
+
+class Stats(unittest.TestCase):
+    def test_nearest_rank_percentiles(self):
+        values = list(range(1, 101))
+        self.assertEqual([fb.percentile(values, p) for p in (50, 90, 95, 100)], [50, 90, 95, 100])
+        self.assertEqual(fb.percentile([7], 90), 7)
+
+    def test_percentiles_are_members_in_order_for_any_list(self):  # property test, fixed seed
+        rng = random.Random(63)
+        for _ in range(200):
+            values = sorted(rng.randrange(1, 10**9) for _ in range(rng.randrange(1, 300)))
+            p50, p90, p95 = (fb.percentile(values, p) for p in (50, 90, 95))
+            self.assertTrue(p50 <= p90 <= p95 <= values[-1] and {p50, p90, p95} <= set(values))
+
+    def test_figures_are_whole_microseconds_and_count_the_janky_frames(self):
+        frames = fb.parse_framestats(dump([row(i, (i + 1) * 1_000_000) for i in range(100)]))
+        stats = fb.frame_stats(frames)
+        self.assertEqual((stats["frames"], stats["p50_us"], stats["p90_us"], stats["p95_us"]), (100, 50_000, 90_000, 95_000))
+        self.assertEqual(stats["janky"], 100 - 16)  # frames of 17 ms and up miss the 16.67 ms deadline
+
+    def test_no_frames_is_an_error(self):
+        with self.assertRaises(sm.MeasureError):
+            fb.frame_stats([])
+
+
+def stats(p90_ms, frames=1000, janky=0):
+    return {"frames": frames, "janky": janky, "p50_us": 1000, "p90_us": p90_ms * 1000, "p95_us": p90_ms * 1000}
+
+
+class Budget(unittest.TestCase):
+    def problems(self, head, base=None, ceiling_ms=100):
+        return fb.budget_problems(head, base, ceiling_ms * 1000)
+
+    def test_within_the_budget_passes(self):
+        self.assertEqual(self.problems(stats(40, janky=50), stats(40, janky=50)), [])
+
+    def test_a_head_over_the_ceiling_fails_even_with_no_regression(self):
+        self.assertTrue(any("ceiling" in p for p in self.problems(stats(101), stats(101))))
+        self.assertEqual(self.problems(stats(100), stats(100)), [])  # at the ceiling is within it
+
+    def test_a_21_percent_regression_fails_and_20_passes(self):
+        self.assertTrue(any("20 %" in p for p in self.problems(stats(121), stats(100), ceiling_ms=500)))
+        self.assertEqual(self.problems(stats(120), stats(100), ceiling_ms=500), [])
+
+    def test_more_than_10_points_of_extra_janky_frames_fails(self):
+        base = stats(40, frames=1000, janky=100)
+        self.assertTrue(any("points" in p for p in self.problems(stats(40, frames=1000, janky=201), base)))
+        self.assertEqual(self.problems(stats(40, frames=1000, janky=200), base), [])
+
+    def test_the_janky_share_compares_shares_not_counts(self):
+        self.assertEqual(self.problems(stats(40, frames=4000, janky=800), stats(40, frames=1000, janky=100)), [])  # 20 % against 10 %
+
+    def test_without_a_base_only_the_ceiling_applies(self):
+        self.assertEqual(self.problems(stats(99, janky=900)), [])
+        self.assertTrue(self.problems(stats(101)))
+
+    def test_every_problem_is_reported_not_only_the_first(self):
+        self.assertEqual(len(self.problems(stats(300, janky=900), stats(100), ceiling_ms=200)), 3)
+
+
+class Seeding(unittest.TestCase):
+    def test_the_list_and_2000_items_are_written_in_batches_with_counters_that_match(self):
+        calls = []
+        emulators = mock.Mock(spec=sm.Emulators, firestore_url="http://x", project="demo-tally")
+        emulators._call.side_effect = lambda method, url, body=None, **kw: calls.append((method, url, body)) or (200, {})
+        list_id = fb.seed_list(emulators, sm.Seed("u1", "e", "p", "hh1", "m1"))
+        writes = [w["update"] for _, _, body in calls for w in body["writes"]]
+        self.assertTrue(all(url.endswith("/documents:commit") for _, url, _ in calls))
+        self.assertLessEqual(max(len(body["writes"]) for _, _, body in calls), 500)  # Firestore's limit
+        head, items = writes[0], writes[1:]
+        self.assertTrue(head["name"].endswith(f"/documents/lists/{list_id}"))
+        fields = head["fields"]
+        self.assertEqual((fields["itemCount"]["integerValue"], fields["kind"]["stringValue"], fields["sharedWith"]["stringValue"]), ("2000", "COLLECTION", "hh1"))
+        self.assertEqual(len(items), 2000)
+        self.assertEqual(fields["haveCount"]["integerValue"], str(sum(i["fields"]["have"]["booleanValue"] for i in items)))
+        names = [i["fields"]["name"]["stringValue"] for i in items]
+        self.assertEqual((names[0], names[-1], names == sorted(names)), ("Item 0000", fb.LAST_ITEM, True))
+
+
+FIRST_SCREEN = "home"
+
+
+class ScrollDevice:
+    """adb for the scroll: the home with the list's row, the open list with its tag, `wm size`, and a framestats ring buffer of 120 frames
+    that each swipe-and-dump call fills with `per_step` frames of `frame_ns` (a function of the frame's number)."""
+
+    def __init__(self, per_step=30, frame_ns=lambda n: 8_000_000, end_after=4, opens=True, empty=False):
+        self.calls, self.screen, self.swipes, self.frames, self.ring = [], "home", 0, 0, []
+        self.per_step, self.frame_ns, self.end_after, self.opens, self.empty = per_step, frame_ns, end_after, opens, empty
+        self.installs = []
+
+    def __call__(self, args):
+        self.calls.append(list(args))
+        joined = " ".join(args)
+        if args[0] == "install":
+            self.installs.append(args[-1])
+        if args[:2] == ["shell", "wm"]:
+            return 0, "Physical size: 1080x2400\n"
+        if "am start" in joined:
+            self.screen = "home"
+            return 0, ""
+        if "uiautomator dump" in joined:
+            return 0, f"<hierarchy>{self.nodes()}</hierarchy>"
+        if "input tap" in joined:
+            self.screen = "list" if self.opens else "home"
+            return 0, ""
+        if "gfxinfo" in joined and joined.endswith("reset"):
+            self.ring = []
+            return 0, ""
+        if "input swipe" in joined or joined.endswith("framestats"):
+            self.swipes += "input swipe" in joined
+            if not self.empty:
+                for _ in range(self.per_step if "input swipe" in joined else 0):
+                    self.ring.append(row(self.frames, self.frame_ns(self.frames)))
+                    self.frames += 1
+                self.ring = self.ring[-120:]
+            return 0, dump(self.ring)
+        return 0, ""
+
+    def nodes(self):
+        if self.screen == "list":
+            last = f'<node text="{fb.LAST_ITEM}" bounds="[0,1900][1080,2000]" />' if self.swipes >= self.end_after else ""
+            return f'<node resource-id="{fb.ITEMS_TAG}" bounds="[0,100][1080,2300]" />' + last
+        return f'<node resource-id="{sm.HOME_TAG}" bounds="[0,0][1080,100]" /><node text="{fb.LIST_NAME}" bounds="[0,300][1080,400]" />'
+
+
+class Scrolling(unittest.TestCase):
+    def measure(self, devices, runs=3, swipes=20):
+        """devices: label -> ScrollDevice; one adb, whose behaviour follows the installed APK."""
+        current = {}
+        adb_log = []
+
+        def adb(args):
+            if args[0] == "install":
+                current["device"] = devices[Path(args[-1]).stem]
+                adb_log.append(Path(args[-1]).stem)
+            return current["device"](args)
+
+        clock = Clock()
+        apks = {label: f"/tmp/{label}.apk" for label in devices}
+        current["device"] = devices[next(iter(devices))]
+        with mock.patch.object(sm, "_prepare", return_value=sm.Seed("u1", "e", "p", "hh1", "m1")), mock.patch.object(fb, "seed_list"):
+            result = fb.measure_frames(sm.Adb(adb), mock.Mock(), apks, PKG, runs, swipes, clock.sleep, clock.time)
+        return result, adb_log
+
+    def test_base_and_head_alternate_and_the_first_run_of_each_is_the_warm_up(self):
+        result, installs = self.measure({"base": ScrollDevice(), "head": ScrollDevice()})
+        self.assertEqual(installs, ["head", "base", "head", "base", "head"])  # base is installed by the prepare, then head, base, ...
+        for label in ("base", "head"):
+            self.assertEqual(len(result[label]["runs"]), 3)
+            self.assertEqual(result[label]["stats"]["frames"], sum(r["frames"] for r in result[label]["runs"][1:]))
+            self.assertEqual(result[label]["stats"]["p90_us"], 8_000)
+        json.dumps(result)
+
+    def test_the_scroll_stops_when_the_last_item_is_on_screen(self):
+        device = ScrollDevice(end_after=12)
+        self.measure({"head": device}, runs=2, swipes=100)
+        self.assertEqual(device.swipes // 2, 20)  # reached at the check after the 20th swipe (every 10), per run
+
+    def test_a_scroll_that_never_reaches_the_end_is_an_error(self):
+        with self.assertRaisesRegex(sm.MeasureError, "last item"):
+            self.measure({"head": ScrollDevice(end_after=10**6)}, runs=2, swipes=30)
+
+    def test_a_dump_with_no_frames_is_an_error_never_a_pass(self):
+        with self.assertRaisesRegex(sm.MeasureError, "no frames"):
+            self.measure({"head": ScrollDevice(empty=True)}, runs=2)
+
+    def test_a_list_that_was_not_opened_is_an_error_naming_its_tag(self):
+        with self.assertRaisesRegex(sm.MeasureError, fb.ITEMS_TAG):
+            self.measure({"head": ScrollDevice(opens=False)}, runs=2)
+
+    def test_more_frames_between_two_dumps_than_the_ring_holds_is_an_error(self):
+        with self.assertRaisesRegex(sm.MeasureError, "lost"):
+            self.measure({"head": ScrollDevice(per_step=150)}, runs=2)
+
+    def test_the_stats_come_from_the_pooled_counted_frames(self):
+        slow = ScrollDevice(frame_ns=lambda n: 30_000_000)
+        result, _ = self.measure({"base": ScrollDevice(), "head": slow})
+        self.assertEqual(result["head"]["stats"]["p90_us"], 30_000)
+        self.assertEqual(result["head"]["stats"]["janky"], result["head"]["stats"]["frames"])
+        self.assertEqual(result["base"]["stats"]["janky"], 0)
+
+
+class Report(unittest.TestCase):
+    def result(self, head, base=None):
+        return {"base": {"stats": base}, "head": {"stats": head}} if base else {"head": {"stats": head}}
+
+    def test_the_table_has_a_row_per_apk_and_the_verdict(self):
+        table = fb.markdown_table(self.result(stats(40, janky=50), stats(30)), [])
+        self.assertIn("| base | 1000 | 1.0 | 30.0 | 30.0 | 0.0 |", table)
+        self.assertIn("| head | 1000 | 1.0 | 40.0 | 40.0 | 5.0 |", table)
+        self.assertIn("within the budget", table)
+        self.assertIn("over the budget", fb.markdown_table(self.result(stats(40)), ["the ceiling"]))
+
+    def test_the_exit_code_is_2_over_the_budget_with_the_figures_written_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, table = Path(tmp, "frames.json"), Path(tmp, "table.md")
+            table.write_text("startup table\n")
+            args = fb.parse_args(["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "18080", "--out", str(out), "--table", str(table)])
+            with redirect_stderr(io.StringIO()) as err:
+                code = fb.finish(self.result(stats(500), stats(100)), args)
+            self.assertEqual(code, 2)
+            self.assertIn("ceiling", err.getvalue())
+            self.assertEqual(json.loads(out.read_text())["problems"][0][:4], "head")
+            self.assertTrue(table.read_text().startswith("startup table\n"))  # appended below the startup figures
+            self.assertIn("over the budget", table.read_text())
+            self.assertEqual(fb.finish(self.result(stats(40), stats(40)), args), 0)
+
+    def test_the_ceiling_is_a_positive_constant_stated_in_the_script(self):
+        self.assertGreater(fb.CEILING_MS, 0)
+
+
+class Args(unittest.TestCase):
+    BASE = ["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "18080"]
+
+    def refused(self, *extra, base=BASE):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            fb.parse_args([*base, *extra])
+
+    def test_the_defaults_parse(self):
+        args = fb.parse_args(self.BASE)
+        self.assertEqual((args.ceiling_ms, args.base_apk, args.runs), (fb.CEILING_MS, None, fb.RUNS))
+        self.assertEqual(args.proxies, [(19099, "127.0.0.1", 9099), (18080, "127.0.0.1", 8080)])
+
+    def test_bad_arguments_are_refused(self):
+        self.refused(base=["--proxy-auth-port", "19099", "--proxy-firestore-port", "18080"])  # no --apk
+        self.refused(base=["--apk", "h.apk"])  # the APK reaches the suite only through the proxies
+        self.refused(base=["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "19099"])
+        self.refused(base=["--apk", "h.apk", "--proxy-auth-port", "9099", "--proxy-firestore-port", "18080"])  # the suite's own port
+        self.refused("--ceiling-ms", "0")
+        self.refused("--runs", "1")
+        self.refused("--swipes", "0")
+
+
+if __name__ == "__main__":
+    unittest.main()
