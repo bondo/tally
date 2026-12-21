@@ -13,7 +13,7 @@ write-shape fixture write, offline. The runner is M2-77.3.
   restricts actors).
 
 ## Next (in order)
-1. Review rounds (first reviewer at max effort plus a second reviewer); fix findings in compat.ts / compat.test.ts.
+1. Review round 2; fix findings in compat.ts / compat.test.ts.
 
 ## Decisions made
 - UIDS moved to M2-77.3 (unused here; eslint no-unused-vars). uncovered checks the group only: the parser already
@@ -23,7 +23,8 @@ write-shape fixture write, offline. The runner is M2-77.3.
 - Parser errors name the file and the write (`compat-1.json: list.rename: unknown method put`).
 
 ## Open findings
-- none yet
+- Round 1 (PR #1185): R1-04 major, R1-01 minor, R1-02 nit, R1-03 nit: all fixed (tests checked against each
+  reviewer mutant; R1-03 by Object.hasOwn). Second reviewer: no findings.
 
 ## Commands to resume
 ```
