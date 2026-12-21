@@ -14,6 +14,9 @@ import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -38,6 +41,15 @@ open class HouseholdsEmulatorFixture {
     internal val households by lazy { FirestoreHouseholds(session, auth, names) { now } }
     internal val details by lazy { FirestoreHouseholdDetails(session, auth, names) { now } }
     internal val start by lazy { FirestoreHouseholdStart(session, auth, names) }
+
+    /** The application scope of the self-heal's marker delete (#574), standing in for the app's. */
+    internal val appScope = CoroutineScope(SupervisorJob())
+
+    /** Waits for the marker deletes [appScope] still runs: they come after a collection's first value. */
+    internal suspend fun settled() =
+        appScope.coroutineContext.job.children
+            .toList()
+            .joinAll()
 
     @Before
     fun setUp() {

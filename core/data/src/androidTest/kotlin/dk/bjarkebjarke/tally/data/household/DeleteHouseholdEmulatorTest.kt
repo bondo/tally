@@ -61,7 +61,7 @@ class DeleteHouseholdEmulatorTest {
             assertNull(read("users/$ann")["householdId"])
             assertNull(names.copy())
             assertEquals(HouseholdFacts.NoHousehold, start.read(ann))
-            assertNull(SelfHealNotices(start, names).pending().first()) // no HH-06 state for the owner
+            assertNull(SelfHealNotices(start, names, on.appScope).pending().first()) // no HH-06 state for the owner
 
             signIn("Bob") // the tombstone: name cleared, createdBy null (Q1 A); Bob's start raises HH-06 (M1-31.1)
             val tombstone = read("households/$home")
@@ -95,13 +95,15 @@ class DeleteHouseholdEmulatorTest {
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(ann))
 
             val endsBeforeTheClear = HouseholdsEmulatorFixture.EndsBeforeTheClear(start)
-            assertNull(SelfHealNotices(endsBeforeTheClear, names).pending().first()) // resumed, no HH-06 state
+            // resumed, no HH-06 state
+            assertNull(SelfHealNotices(endsBeforeTheClear, names, on.appScope).pending().first())
             assertCleanedUp(home)
             assertEquals(home, read("users/$ann")["householdId"]) // kept, and the copy with it
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
             assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(ann))
 
-            assertNull(SelfHealNotices(start, names).pending().first()) // the next start: the cleanup again, the clear
+            // the next start: the cleanup again, the clear
+            assertNull(SelfHealNotices(start, names, on.appScope).pending().first())
             assertNull(read("users/$ann")["householdId"])
             assertNull(names.copy())
             assertEquals(HouseholdFacts.NoHousehold, start.read(ann))
