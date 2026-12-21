@@ -127,8 +127,9 @@ describe("reading main's floor", () => {
         (args) => {
             calls.push(args);
             if (args[0] === "rev-parse" && !haveRef) throw new Error("no such ref");
-            if (args[0] === "show" && file === undefined) throw new Error("no such path");
-            return args[0] === "show" ? (file as string) : "";
+            if (args[0] !== "show") return "";
+            if (file === undefined) throw new Error("no such path");
+            return file;
         };
 
     test("returns the parsed floor of the base ref, read with git show of that ref's floor.json", () => {
@@ -138,13 +139,19 @@ describe("reading main's floor", () => {
                 at("compat-2", null),
             );
         }
-        expect(calls.some((a) => a.join(" ") === "show origin/main:firebase/test/compat/floor.json")).toBe(true);
+        expect(
+            calls.some((a) => a.join(" ") === "show origin/main:firebase/test/compat/floor.json"),
+        ).toBe(true);
     });
 
     test("a base ref that does not exist is skipped locally and fails where CI is set, naming the ref", () => {
         expect(c.readBaseFloor("origin/main", fake(false, MAIN), false)).toBeNull();
-        expect(() => c.readBaseFloor("origin/main", fake(false, MAIN), true)).toThrow("origin/main");
-        expect(() => c.readBaseFloor("origin/release", fake(false, MAIN), true)).toThrow("origin/release");
+        expect(() => c.readBaseFloor("origin/main", fake(false, MAIN), true)).toThrow(
+            "origin/main",
+        );
+        expect(() => c.readBaseFloor("origin/release", fake(false, MAIN), true)).toThrow(
+            "origin/release",
+        );
     });
 
     test("a base ref without a floor file is the PR that adds it: no floor to compare, in CI too", () => {
@@ -155,7 +162,9 @@ describe("reading main's floor", () => {
     test("a floor file on main that does not parse fails, in CI or not", () => {
         for (const strict of [false, true]) {
             expect(() => c.readBaseFloor("origin/main", fake(true, "not json"), strict)).toThrow();
-            expect(() => c.readBaseFloor("origin/main", fake(true, "{}"), strict)).toThrow("floor.json");
+            expect(() => c.readBaseFloor("origin/main", fake(true, "{}"), strict)).toThrow(
+                "floor.json",
+            );
         }
     });
 
