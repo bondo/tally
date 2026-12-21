@@ -13,6 +13,8 @@ import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.SignOut
+import dk.bjarkebjarke.tally.domain.session.TotpSecret
+import dk.bjarkebjarke.tally.domain.session.TotpSetup
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
@@ -23,7 +25,10 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import dk.bjarkebjarke.tally.testing.NothingToClear
+import dk.bjarkebjarke.tally.totp.TOTP_WARNING_TAG
+import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +37,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+// trace: M2-49.5.5 AUTH-09.1
 
 /** M1-22.3 (AUTH-11, wireframes 18, 32): Account and Change password with their view models, as the app hosts them. */
 @RunWith(RobolectricTestRunner::class)
@@ -44,6 +51,9 @@ class AccountScreensTest {
     private val passwords = FakePasswordAuthentication()
     private val changePassword =
         ChangePasswordViewModel(PasswordAccount(connectivity, passwords, NothingToClear) { 0L })
+
+    // R1-01: nobody is signed in when the activity builds the view model; the password sign-in comes later.
+    private var totpProfile = AccountProfile(null, null)
     private val account =
         AccountViewModel(
             FakeAccountProfiles(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
@@ -63,6 +73,11 @@ class AccountScreensTest {
             idleDeleteAccountViewModel(connectivity),
             idleExportViewModel(connectivity),
             changePassword,
+            TotpEnrolViewModel(
+                FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com")),
+            ) {
+                totpProfile
+            },
         )
 
     private fun typeAndChange(new: String) {
@@ -74,10 +89,11 @@ class AccountScreensTest {
         compose.setContent {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
-                account = { onBack, onChangePassword, onHousehold ->
-                    screens.Account(onBack, onChangePassword, onHousehold)
+                account = { onBack, onChangePassword, onTurnOnTwoStep, onHousehold ->
+                    screens.Account(onBack, onChangePassword, onTurnOnTwoStep, onHousehold)
                 },
                 changePassword = { onClose -> screens.ChangePassword(onClose) },
+                totpEnrol = { onClose -> screens.TotpEnrol(onClose) },
                 avatarInitial = { "S" },
             )
         }
@@ -128,5 +144,28 @@ class AccountScreensTest {
         compose.runOnUiThread(dispatcher::dispatchOnBackCancelled)
         compose.waitForIdle()
         changePassword.uiState.value shouldBe ChangePasswordUiState("old password 1", "short")
+    }
+
+    /** M2-49.5.5 (AUTH-09.1, wireframe 29): the two-step entry opens the real warning over Account; Cancel returns. */
+    @Test
+    fun theTwoStepEntryOpensTheWarningAndCancelReturnsToAccount() {
+        openAccount()
+        totpProfile = AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)
+        compose.onNodeWithText("Turn on two-step verification").performClick()
+        compose.onNodeWithTag(TOTP_WARNING_TAG).assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOTP_WARNING_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Turn on two-step verification").assertExists()
+    }
+
+    /** R2-01: a Google account signed in after the model was built is not offered the step: no warning. */
+    @Test
+    fun aGoogleAccountTappingTheRowIsNotShownTheWarning() {
+        openAccount()
+        totpProfile = AccountProfile("Sam Jensen", "sam@gmail.com", hasPassword = false)
+        compose.onNodeWithText("Turn on two-step verification").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOTP_WARNING_TAG).assertDoesNotExist()
     }
 }

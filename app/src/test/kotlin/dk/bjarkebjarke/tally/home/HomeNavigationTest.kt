@@ -105,7 +105,7 @@ class HomeNavigationTest {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 household = { onBack -> Button(onBack) { Text(HOUSEHOLD) } },
-                account = { _, _, onHousehold -> Button(onHousehold) { Text("go to household stub") } },
+                account = { _, _, _, onHousehold -> Button(onHousehold) { Text("go to household stub") } },
             )
         }
         compose.onNodeWithContentDescription(context.getString(R.string.account_open)).performClick()

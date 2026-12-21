@@ -114,8 +114,16 @@ fun TallyAppNoOps(
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
     onInviteClose: () -> Unit = {},
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    account: (
+        @Composable (
+            onBack: () -> Unit,
+            onChangePassword: () -> Unit,
+            onTurnOnTwoStep: () -> Unit,
+            onHousehold: () -> Unit,
+        ) -> Unit
+    )? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     onAcknowledgeNotice: () -> Unit = {},
@@ -141,6 +149,7 @@ fun TallyAppNoOps(
     join = join,
     account = account,
     changePassword = changePassword,
+    totpEnrol = totpEnrol,
     avatarInitial = avatarInitial,
     lists = lists,
     createList = createList,
@@ -172,8 +181,16 @@ fun TallyAppNoOps(
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    account: (
+        @Composable (
+            onBack: () -> Unit,
+            onChangePassword: () -> Unit,
+            onTurnOnTwoStep: () -> Unit,
+            onHousehold: () -> Unit,
+        ) -> Unit
+    )? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
@@ -190,6 +207,7 @@ fun TallyAppNoOps(
     join = join,
     account = account,
     changePassword = changePassword,
+    totpEnrol = totpEnrol,
     avatarInitial = avatarInitial,
     lists = lists,
     createList = createList,
@@ -198,7 +216,7 @@ fun TallyAppNoOps(
 
 // The action bundles have no no-op defaults either (M2-89.1): tests that do not look at them pass these.
 
-fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {})
+fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
 val NoOpExportActions = ExportActions({}, {}, {}, {})

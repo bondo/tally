@@ -42,6 +42,15 @@ import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
 
+/** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
+typealias AccountHost =
+    @Composable (
+        onBack: () -> Unit,
+        onChangePassword: () -> Unit,
+        onTurnOnTwoStep: () -> Unit,
+        onHousehold: () -> Unit,
+    ) -> Unit
+
 /** The app root: collects the start-up state of [viewModel] (checklist sections 1 and 2: state hoisted to the root). */
 @Composable
 fun TallyApp(
@@ -55,8 +64,9 @@ fun TallyApp(
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    account: AccountHost? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
@@ -81,6 +91,7 @@ fun TallyApp(
         onInviteClose = onInviteClose,
         account = account,
         changePassword = changePassword,
+        totpEnrol = totpEnrol,
         avatarInitial = avatarInitial,
         lists = lists,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
@@ -98,9 +109,9 @@ fun TallyApp(
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
  * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
  * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Account pushes
- * [changePassword] (M1-22.3), whose Back returns to Account, or the household screen (wireframe 38's "Go to
- * household", M1-32.6), whose Back returns to the home. Behind a household notice the home shows the avatar too,
- * inert like its household icon, so the top bar does not change on OK.
+ * [changePassword] (M1-22.3) or [totpEnrol] (M2-49.5.5), whose Back returns to Account, or the household screen
+ * (wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a household notice the home
+ * shows the avatar too, inert like its household icon, so the top bar does not change on OK.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.
@@ -121,8 +132,9 @@ fun TallyApp(
     household: @Composable (onBack: () -> Unit) -> Unit = {},
     pendingInvite: String? = null,
     join: @Composable (code: String, onClose: () -> Unit) -> Unit = { _, _ -> },
-    account: (@Composable (onBack: () -> Unit, onChangePassword: () -> Unit, onHousehold: () -> Unit) -> Unit)? = null,
+    account: AccountHost? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
+    totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
@@ -170,29 +182,28 @@ fun TallyApp(
                                 NoticeOverHome(key.notice, lists, avatarInitial(), account != null, onAcknowledgeNotice)
                             }
                             entry<StartStep.Home> {
-                                HomeScreen(
-                                    // the open list's stamp moves it up this screen: not while the open animation runs
-                                    state = heldListRows(lists),
-                                    actions = listsActions,
+                                HomeEntry(
+                                    lists,
+                                    listsActions,
+                                    avatarInitial(),
                                     onOpenList = { id -> openedList = id },
                                     onHousehold = { opened = Opened.Household },
-                                    avatarInitial = avatarInitial(),
                                     onAccount = account?.let { { opened = Opened.Account } },
                                     onListNotice = onListNotice,
+                                    createList = createList,
                                 )
-                                createList { id -> openedList = id }
                             }
                             entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> {
-                                account?.invoke(
-                                    { close(Opened.Account) },
-                                    { opened = Opened.ChangePassword },
-                                    { opened = Opened.Household },
-                                )
+                                AccountEntry(account, { close(Opened.Account) }) { screen ->
+                                    opened =
+                                        screen
+                                }
                             }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
+                            entry<TotpEnrolKey> { totpEnrol { close(Opened.TotpEnrol) } }
                         },
                 )
             }
@@ -228,6 +239,45 @@ private fun isFullyDrawn(
     if (state !is StartUiState.Ready) return false
     val onHome = state.route is StartStep.Home || state.route is StartStep.Notice
     return !onHome || lists !is ListsUiState.Loading
+}
+
+/** Account, whose rows [open] the screens above it. */
+@Composable
+private fun AccountEntry(
+    account: AccountHost?,
+    onBack: () -> Unit,
+    open: (Opened) -> Unit,
+) {
+    account?.invoke(
+        onBack,
+        { open(Opened.ChangePassword) },
+        { open(Opened.TotpEnrol) },
+        { open(Opened.Household) },
+    )
+}
+
+/** The home with the create-list screen over it; the open list's stamp moves it up only when no open animation runs. */
+@Composable
+private fun HomeEntry(
+    lists: ListsUiState,
+    actions: ListsActions,
+    avatarInitial: String,
+    onOpenList: (String) -> Unit,
+    onHousehold: () -> Unit,
+    onAccount: (() -> Unit)?,
+    onListNotice: (() -> Unit)?,
+    createList: @Composable (onCreated: (String) -> Unit) -> Unit,
+) {
+    HomeScreen(
+        state = heldListRows(lists),
+        actions = actions,
+        onOpenList = onOpenList,
+        onHousehold = onHousehold,
+        avatarInitial = avatarInitial,
+        onAccount = onAccount,
+        onListNotice = onListNotice,
+    )
+    createList(onOpenList)
 }
 
 /** The home, inert, behind a household notice: its avatar shows when there is an Account screen to open. */
@@ -283,6 +333,9 @@ private data object AccountKey
 /** The change password screen's place on the back stack above Account (M1-22.3). */
 private data object ChangePasswordKey
 
+/** The two-step verification enrol screen's place on the back stack above Account (M2-49.5.5). */
+private data object TotpEnrolKey
+
 /** What is open over the home ([keys] on the back stack) and what Back returns to: Account under Change password. */
 private enum class Opened(
     val keys: List<Any>,
@@ -291,9 +344,10 @@ private enum class Opened(
     Household(listOf(HouseholdKey)),
     Account(listOf(AccountKey)),
     ChangePassword(listOf(AccountKey, ChangePasswordKey)),
+    TotpEnrol(listOf(AccountKey, TotpEnrolKey)),
     ;
 
-    val back: Opened get() = if (this == ChangePassword) Account else None
+    val back: Opened get() = if (this == ChangePassword || this == TotpEnrol) Account else None
 }
 
 @Preview(locale = "da")

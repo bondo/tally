@@ -6,16 +6,19 @@ The MCP session tools cannot be called from a script, so the sweep subagent make
   session_sweep.py lines REPLY_JSON...  the sweep lines from the saved get_session replies (completed ones are kept), sorted by
                                         bucket, then the count line
 A file is bare JSON or one <other-session nonce="N"> block around it (#906; the preamble and the closing tag are dropped).
-  session_sweep.py check-archive FILE --sessions N --rounds M
+  session_sweep.py check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...
                                         the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
-                                        exit 1 naming the counts otherwise (M1-261)
+                                        exit 1 naming the counts otherwise (M1-261). With --posted (saved `gh api` comment lists of the
+                                        state issue) it prints `re-archive: <id> supersedes <comment id>` for a session that already has
+                                        a posted row (`identical to` for the same figures) and exits 1 for a lower cost or token count (M1-268.1)
   session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
                                         the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
                                         `ID | session-row FLAGS [| round_rows FLAGS]` per session (fetch each ID with get_session); a row it
                                         cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan
   session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id), the check, one comment on the state issue;
-                                        prints skipped lines, `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
+                                        prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
+                                        `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
   session_sweep.py state --dir DIR --archived [ID...]   after archive_session: drops each archived id's state row (M1-262.1)
                                         with `state_body.py archived`; prints `ID | row posted | archived` (or `| not archived` for a
@@ -169,19 +172,24 @@ def block_problems(text, label, sessions, rounds):
 
 
 def check_archive_main(args):
-    """check-archive FILE --sessions N --rounds M: the archive comment holds exactly N session blocks and M round blocks."""
+    """check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...: the archive comment holds exactly N session blocks and
+    M round blocks; with --posted, each session that already has a posted row is reported (M1-268.1)."""
+    usage = "check-archive: usage: check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]..."
     if not args or args[0].startswith("--"):
-        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
+        raise SweepError(usage)
     path, flags = args[0], args[1:]
     if len(flags) % 2:
-        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
-    want = {}
+        raise SweepError(usage)
+    want, posted_files = {}, []
     for name, value in zip(flags[::2], flags[1::2], strict=True):
-        if name not in ("--sessions", "--rounds") or not value.isdigit() or name in want:
+        if name == "--posted":
+            posted_files.append(value)
+        elif name not in ("--sessions", "--rounds") or not value.isdigit() or name in want:
             raise SweepError(f"check-archive: bad argument {name} {value}")
-        want[name] = int(value)
+        else:
+            want[name] = int(value)
     if set(want) != {"--sessions", "--rounds"}:
-        raise SweepError("check-archive: usage: check-archive FILE --sessions N --rounds M")
+        raise SweepError(usage)
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as e:
@@ -189,7 +197,31 @@ def check_archive_main(args):
     problems = block_problems(text, path, want["--sessions"], want["--rounds"])
     if problems:
         raise SweepError("\n".join(problems))
-    return ""
+    return re_archives(path, text, posted_files) if posted_files else ""
+
+
+def re_archives(label, text, posted_files):
+    """The `re-archive:` lines for the session rows of the comment text that a posted comment (saved `gh api` lists) already has.
+    A row with a lower cost or token count than the posted one is an error: do not post it, a re-archive is cumulative (M1-268.1)."""
+    posted, errors = agent_metrics.posted_sessions(posted_files)
+    rows, row_errors = agent_metrics.build([text], [label], only=("session",))
+    errors += row_errors
+    lines = []
+    for row in rows:
+        entry = posted.get(row["session_id"])
+        if entry is None or not row["session_id"]:
+            continue
+        verdict = agent_metrics.rearchive(entry[1], row)
+        if verdict == "lower":
+            errors.append(
+                f"{label}: session {row['session_id']} has a lower cost or token count than its row posted in comment "
+                f"{entry[0]}; do not post it, a re-archive is cumulative"
+            )
+        else:
+            lines.append(f"re-archive: {row['session_id']} " + (f"supersedes {entry[0]}" if verdict == "later" else f"identical to {entry[0]}"))
+    if errors:
+        raise SweepError("\n".join(errors))
+    return "".join(f"{line}\n" for line in lines)
 
 
 # Mode: archive (M1-262): every flag, row and comment is built from the orchestrator's JSON spec and the saved replies, so the agent only saves.
@@ -209,8 +241,10 @@ def run_cmd(argv):
     return p.returncode, p.stdout, p.stderr
 
 
-def message(text):
-    return " / ".join(line.strip() for line in text.strip().splitlines()) or "failed without a message"
+def message(text, limit=300):
+    """One line of a command's output, at most `limit` characters (a reply can be a whole page of JSON)."""
+    one = " / ".join(line.strip() for line in text.strip().splitlines()) or "failed without a message"
+    return one if len(one) <= limit else one[:limit] + "..."
 
 
 def session_problems(s, seen):
@@ -305,9 +339,20 @@ def planned_session(r, date, problems):
 
 
 def round_records(text):
-    """The rows of every `# metrics:round` block in text, as dicts keyed by the header."""
-    for block in text.split("# metrics:round")[1:]:
-        yield from csv.DictReader(io.StringIO(block.strip("\n")))
+    """The rows of every `# metrics:round` block in text, as dicts keyed by the header. A block ends at the first blank line, `#` line
+    or fence (as agent_metrics._parse_block ends it, #1156). A row without a whole-number pr and round (ASCII digits, as
+    agent_metrics.INT) is skipped, never an error."""
+    lines = text.splitlines() if isinstance(text, str) else []
+    for start, line in enumerate(lines):
+        marker = agent_metrics.MARKER.match(line)
+        if not marker or marker.group(1) != "round":
+            continue
+        end = start + 1
+        while end < len(lines) and lines[end].strip() and not lines[end].lstrip().startswith(("```", "#")):
+            end += 1
+        for rec in csv.DictReader(io.StringIO("\n".join(lines[start + 1 : end]))):
+            if all(agent_metrics.INT.match(rec.get(k) or "") for k in ("pr", "round")):
+                yield rec
 
 
 def primary_rounds(pr, batch, run, cache):
@@ -324,23 +369,31 @@ def primary_rounds(pr, batch, run, cache):
     return cache[pr]
 
 
-def posted_rounds(repo, issue, run):
-    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError."""
-    seen = set()
+def state_comments(repo, issue, run, then):
+    """Every comment of the state issue (REST, 100 a page), or a SweepError that ends with `then`."""
+    comments = []
     for page in range(1, 101):
         code, out, err = run(["gh", "api", f"repos/{repo}/issues/{issue}/comments?per_page=100&page={page}"])
         try:
-            comments = json.loads(out) if code == 0 else None
-            if not isinstance(comments, list):
+            got = json.loads(out) if code == 0 else None
+            if not isinstance(got, list):
                 raise ValueError
-            for c in comments:
-                body = c.get("body") if isinstance(c, dict) else None
-                seen |= {(int(r["pr"]), int(r["round"])) for r in round_records(body)} if isinstance(body, str) else set()
-        except (KeyError, ValueError, TypeError):
-            raise SweepError(f"state issue {issue}: comments page {page} not read ({message(err or out)}); plan nothing") from None
-        if len(comments) < 100:
-            return seen
-    raise SweepError(f"state issue {issue}: more than 100 pages of comments; plan nothing")
+        except ValueError:
+            raise SweepError(f"state issue {issue}: comments page {page} not read ({message(err or out)}); {then}") from None
+        comments += got
+        if len(got) < 100:
+            return comments
+    raise SweepError(f"state issue {issue}: more than 100 pages of comments; {then}")
+
+
+def posted_rounds(repo, issue, run):
+    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
+    round_records skips a row that is not a whole number, so every row it gives is safe for int()."""
+    return {
+        (int(r["pr"]), int(r["round"]))
+        for c in state_comments(repo, issue, run, "plan nothing")
+        for r in round_records(c.get("body") if isinstance(c, dict) else None)
+    }
 
 
 def plan_main(args, run):
@@ -467,6 +520,9 @@ def post_main(args, run):
     report = "".join(f"{line}\n" for line in lines)
     if not rows:
         return report
+    comments = out_dir / "state-comments.json"
+    comments.write_text(json.dumps(state_comments(repo, spec["issue"], run, "post nothing, archive nothing")), encoding="utf-8")
+    report += re_archives("comment", "\n".join(out for _, out in rows), [str(comments)])  # M1-268.1: a lower row refuses the post
     path = out_dir / "comment.md"
     path.write_text(comment, encoding="utf-8")
     code, out, err = run(["gh", "api", f"repos/{repo}/issues/{spec['issue']}/comments", "-F", f"body=@{path}"])
