@@ -1408,7 +1408,7 @@ class GoldenStepTest(Base):
         return out
 
     def test_notes_that_mention_goldens_append_the_sentence_once(self):
-        for note in ("screenshot goldens recorded with gradlew", "Golden files", "goldens may split off", "needs the golden-update label"):
+        for note in ("screenshot goldens recorded with gradlew", "Golden files", "goldens may split off", "records goldens, then the golden-update label"):
             out = self.message(note)
             self.assertEqual(out.count(self.MARK), 1, note)
             self.assertIn("Never add or remove any label", out)
@@ -1487,7 +1487,7 @@ class GoldenStepTest(Base):
         doc = REAL_DOC.read_text(encoding="utf-8")
         s82 = doc.partition("### 8.2")[2].partition("### 8.3")[0]
         self.assertEqual(s82.count("```") // 2, 2)
-        self.assertIn("Never add or remove any label (`golden-update`, `big-pr` or any other)", s82)
+        self.assertIn("Never add or remove any label on a PR (`golden-update`, `big-pr` or any other)", s82)
         source = Path(spawn_msg.__file__).read_text(encoding="utf-8")
         self.assertNotIn("Never add or remove any label", source)
         self.assertNotIn("which goldens changed", source)
