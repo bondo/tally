@@ -5,20 +5,12 @@ Delete this file in the PR's final commit.
 ## Goal
 Host the code screen (`SecondFactorRoute`, merged in #1163) in change password, Delete account and the start's finish of a deletion (docs/tasks.toml M2-49.5.6). Set the row to done in the finishing PR.
 
-## Done (uncommitted in the first container; patch lost if reclaimed: redo from this file)
-- Failing-first tests, written against a stub `SecondFactorHost`:
-  - `secondfactor/SecondFactorHostTest`: no code needed shows content; needed shows the code screen and spends the flag once; back returns; done/expired call the host once; wrong code stays.
-  - `account/AccountSecondFactorHostsTest`: change password and Delete account, each: code screen replaces the screen, accepted code finishes, back returns, expired shows its message.
-  - `start/StartResumeRoutingTest`: 4 new cases (code screen instead of prompt, accepted finishes, expired message, back); `atTheCodeStep()` now waits for the code screen (the host spends the flag, not the test).
-- Plumbing: `AccountScreens` gets a last ctor param `SecondFactorViewModel` (MainActivity passes `secondFactorModel`, AccountScreensTest updated); `typealias SecondFactorSlot = @Composable (needed: Boolean, content: @Composable () -> Unit) -> Unit`; `TallyApp` (both overloads) and `TallyAppNoOps` (both) get `finishSecondFactor: SecondFactorSlot = { _, content -> content() }`; `idleDeleteAccountViewModel(..., reauthAnswer)`.
+## Done
+- SecondFactorHost (slot-based, no ViewModel forwarding), wired in change password, Delete account (AccountScreens, with TwoStepModels) and the start's finish (TallyApp FinishDeletion + MainActivity); tests: SecondFactorHostTest, AccountSecondFactorHostsTest, 4 new StartResumeRoutingTest cases (green locally); SecondFactorScreenScreenshotTest written; tasks.toml set to done.
 
 ## Next (in order)
-1. Implement `SecondFactorHost(viewModel, needed, onShown, onDone, onExpired, content)`: `codeStep` rememberSaveable; `SideEffect(needed) { if (needed) { codeStep = true; onShown() } }`; if codeStep show `SecondFactorRoute(viewModel, onBack = { codeStep = false }, onDone = { codeStep = false; onDone() }, onStartAgain = { codeStep = false; onExpired() })` else `content()`.
-2. `AccountScreens.ChangePassword`: wrap `ChangePasswordRoute` in the host (needed = form.secondFactorNeeded, shown/done/expired = changePassword's).
-3. `AccountScreens.Account`: wrap `AccountRoute` the same with deleteAccount's flag and functions.
-4. `TallyApp`: `if (FinishDeletion) finishSecondFactor(state.ui.secondFactorNeeded) { DeleteAccountDialogs(...) }`; MainActivity passes a slot calling `SecondFactorHost(secondFactorModel, needed, start::secondFactorShown, start::secondFactorDone, start::secondFactorExpired, content)`.
-5. `SecondFactorScreenScreenshotTest` (wireframe 31: empty, field error, error line; pairwise set); record goldens LAST per the task message (open the draft PR first; never add labels; if the push guard refuses, post WORKER-RESULT blocked).
-6. `scripts/verify.sh --fast` (UI task; record run times in the PR body), docs/tasks.toml status = "done", delete this file, post WORKER-RESULT on the PR.
+1. Push everything (done before goldens), then `scripts/screenshots.sh record`, commit the goldens LAST and push; if the guard refuses (golden-update label), post WORKER-RESULT blocked naming the goldens and stop.
+2. Delete this file in the final commit; PR body with verify --fast times; WORKER-RESULT on the PR.
 
 ## Facts that save time
 - Container had Maven Central 429 for Gradle: the pre-commit hook (spotless/detekt) could not run, so nothing Kotlin was committed.
