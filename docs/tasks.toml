@@ -4371,7 +4371,7 @@ notes = "Second part of M2-77 (owner decision 7577984652 item 1, docs/TESTING.md
 id = "M2-77.3"
 title = "Compat 2c: every supported write-shape fixture runs against the current rules"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4618,7 +4618,7 @@ notes = "Split from M2-49.4 (size). TotpTurnOffViewModel: the turn-off after a r
 id = "M2-49.5"
 title = "TOTP screens, routes, QR code with ZXing core, strings en and da"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6032,6 +6032,17 @@ depends_on = []
 notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
 # slot 2
+
+[[task]]
+id = "M2-112"
+title = "Fix main: make the three no-op callback defaults from #1189 required (#1202)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug #1202: NoNoOpActionsDefaultsTest and NoNoOpCallbackDefaultsTest failed on main at AccountActions.kt (onTurnOffTwoStep, onTwoStepMessageShown) and AccountScreen.kt (AccountRoute onTurnOffTwoStep), the `= {}` defaults added by #1189. The failing tests already existed on main. The three parameters are now required and every caller passes them."
 
 [[task]]
 id = "MO-O22"
