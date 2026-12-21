@@ -105,7 +105,14 @@ class StartViewModel
             externalScope.launch { gates.notices.acknowledge() }
         }
 
-        fun foregrounded() = Unit
+        /**
+         * The activity started (M2-117, review D-01): the self-heal checks again, in [externalScope]. Only once a start
+         * was shown, so a cold start adds nothing before its first frame; [HouseholdNotices.recheck] limits how often.
+         */
+        fun foregrounded() {
+            if (uiState.value !is StartUiState.Ready) return
+            externalScope.launch { gates.notices.recheck() }
+        }
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L

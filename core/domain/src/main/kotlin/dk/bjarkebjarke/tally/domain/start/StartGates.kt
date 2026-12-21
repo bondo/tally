@@ -24,6 +24,10 @@ interface HouseholdNotices {
     /** The user has seen the pending notice (M1-21's dialog): it ends, and the self-heal's writes run (M1-102). */
     suspend fun acknowledge()
 
+    /**
+     * Checks again while the app stays in memory (M2-117, review D-01): the app came to the front, or
+     * [householdRefused], a household read was refused. A notice it finds arrives at [pending]; it writes nothing.
+     */
     suspend fun recheck(householdRefused: Boolean = false)
 }
 

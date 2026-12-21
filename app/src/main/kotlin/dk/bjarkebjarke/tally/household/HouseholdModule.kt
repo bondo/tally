@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton
@@ -63,11 +64,14 @@ object HouseholdModule {
         names: HouseholdNameStore,
     ): Households = FirestoreHouseholds(session, names)
 
+    /** The screens' household reads; a refused one asks the self-heal to check again (M2-117). */
     @Provides
     fun householdDetails(
         session: FirestoreSession,
         names: HouseholdNameStore,
-    ): HouseholdDetails = FirestoreHouseholdDetails(session, names)
+        notices: SelfHealNotices,
+        @ApplicationScope scope: CoroutineScope,
+    ): HouseholdDetails = RefusalCheckedDetails(FirestoreHouseholdDetails(session, names), notices, scope)
 
     @Provides
     fun currentMembership(session: FirestoreSession): CurrentMembership = FirestoreCurrentMembership(session)

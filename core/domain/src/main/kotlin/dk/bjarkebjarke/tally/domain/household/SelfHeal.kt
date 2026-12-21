@@ -170,6 +170,22 @@ fun selfHealStep(
     )
 }
 
+/** The check last run, for [SelfHealNotices.recheck]. */
+private class Checked {
+    var uid: String? = null // the user whose start's own check ran
+    var answeredAt = 0L // the clock at the last read that had an answer
+
+    /** After the start's own check of [other] only; then when [refused], or an interval after the last answer. */
+    fun allowsAnother(
+        other: String,
+        now: Long,
+        refused: Boolean,
+    ): Boolean {
+        val lately = now - answeredAt in 0..<SelfHealNotices.RECHECK_INTERVAL_MS // not true of a clock set back
+        return uid == other && (refused || !lately)
+    }
+}
+
 /**
  * [HouseholdNotices] from the start-up self-heal (M1-102): the first collection for a signed-in user reads [start] and
  * does [selfHealStep], whose notice takes the copy's name as it is then (P8). The notice comes first and the writes at
@@ -189,13 +205,16 @@ fun selfHealStep(
  * clear and the copy's deletion, with no notice: one that failed or took longer keeps `householdId` and the copy, and
  * the next collection resumes it. A self-heal that reads no household deletes the copy (#542): a clear the server
  * applied after [timeoutMs] kept it, as no write here can know it landed.
+ *
+ * [recheck] (review D-01) reads again while the process lives, so a member removed or whose household is deleted is
+ * told, and can join again, without a restart. It only raises a notice; the writes stay [acknowledge]'s.
  */
 class SelfHealNotices(
     private val start: HouseholdStart,
     private val names: HouseholdNameStore,
     private val scope: CoroutineScope,
     private val timeoutMs: Long = TIMEOUT_MS,
-    val now: () -> Long = System::currentTimeMillis,
+    private val now: () -> Long = System::currentTimeMillis,
 ) : HouseholdNotices {
     private class Held(
         val uid: String,
@@ -208,6 +227,7 @@ class SelfHealNotices(
 
     private var healed: String? = null // the user whose self-heal finished; read and written under lock
     private var markerJob: Job? = null // the owner's running marker delete; read and written under lock
+    private val checked = Checked() // read and written under lock
 
     override fun pending(): Flow<HouseholdNotice?> =
         flow {
@@ -216,7 +236,29 @@ class SelfHealNotices(
             emitAll(held.map { it?.takeIf { held -> held.uid == uid }?.notice })
         }
 
-    override suspend fun recheck(householdRefused: Boolean) = Unit
+    /**
+     * Only after the start's own check of this user, so it adds no read at a start, and not while a notice waits to be
+     * seen. Without [householdRefused], not within [RECHECK_INTERVAL_MS] of the last answered read: each read costs up
+     * to three server reads. A check running meanwhile is waited for. A notice needs the same answer from two reads in
+     * a row: a change between a read's three docs (this phone's own leave or join too) can look like a removal, and the
+     * acknowledgement unshares lists before the rules could refuse its clear.
+     */
+    override suspend fun recheck(householdRefused: Boolean) {
+        val uid = start.signedInUid() ?: return
+        lock.withLock {
+            if (held.value?.uid != uid && checked.allowsAnother(uid, now(), householdRefused)) {
+                val facts = read(uid)
+                val step = facts?.let { selfHealStep(uid, it, names.copy()) }
+                val notice = step?.notice
+                // The same answer twice: a change in flight must not read as a removal.
+                if (notice != null && read(uid) == facts) held.value = Held(uid, notice, step)
+            }
+        }
+    }
+
+    /** [uid]'s facts within [timeoutMs]; null when the read failed or took longer. */
+    private suspend fun read(uid: String): HouseholdFacts? =
+        withTimeoutOrNull(timeoutMs) { start.read(uid) }?.also { checked.answeredAt = now() }
 
     override suspend fun acknowledge() {
         lock.withLock {
@@ -254,12 +296,14 @@ class SelfHealNotices(
             markerJob = null
             held.value = null
             healed = null
+            checked.uid = null
             names.delete()
         }
 
     private suspend fun heal(uid: String) {
         if (healed == uid || held.value?.uid == uid) return
-        val facts = withTimeoutOrNull(timeoutMs) { start.read(uid) } ?: return
+        checked.uid = uid
+        val facts = read(uid) ?: return
         val copy = names.copy()
         // #542: a clear whose answer came after the time limit left the copy, and nothing else ends it.
         if (facts == HouseholdFacts.NoHousehold && copy != null) names.delete()
@@ -327,6 +371,7 @@ class SelfHealNotices(
          */
         const val TIMEOUT_MS = 5_000L
 
+        /** The least time between two [recheck]s the app coming to the front asks for. */
         const val RECHECK_INTERVAL_MS = 60_000L
     }
 }
