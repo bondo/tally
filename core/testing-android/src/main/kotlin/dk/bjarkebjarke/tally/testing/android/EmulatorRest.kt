@@ -140,6 +140,7 @@ object EmulatorRest {
         val notFoundIsEmpty: Boolean = false,
         val readTimeoutMs: Int = READ_TIMEOUT_MS,
         val retryClientClosed: Boolean = false,
+        val log: (String) -> Unit = ConnectRetry.LOG,
     ) {
         internal companion object {
             /** The caller of [commitAsAdmin]: it retries a 499 only for [idempotent] writes. */

@@ -14,10 +14,12 @@ internal object Reachability {
         port: Int,
         service: String,
         connect: (String, Int) -> Unit = ::connectOnce,
+        log: (String) -> Unit = ConnectRetry.LOG,
     ) {
         try {
             connectWithRetry(host, port, connect)
         } catch (e: IOException) {
+            log("$service: ${e.message}")
             throw AssertionError(
                 "The $service emulator is not reachable at $host:$port. Run the tests in `firebase emulators:exec`.",
                 e,
