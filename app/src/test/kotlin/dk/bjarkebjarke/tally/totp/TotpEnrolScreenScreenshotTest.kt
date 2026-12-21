@@ -33,8 +33,8 @@ class TotpEnrolScreenScreenshotTest(
 
     @Test
     fun golden() {
-        // R1-03: the setup step scrolls; at 200 % a tall window shows all of it, else the error is below the viewport.
-        val height = if (state.step == TotpEnrolStep.Setup && case.fontScale200) "h900dp" else "h640dp"
+        // R1-03, R2-02: both steps scroll; at 200 % a tall window shows all of them.
+        val height = if (case.fontScale200) "h900dp" else "h640dp"
         RuntimeEnvironment.setQualifiers("+${case.language}-w360dp-$height-xhdpi")
         // R1-02: the warning is a dialog window, which ignores a LocalDensity override: the system font scale applies.
         RuntimeEnvironment.setFontScale(case.fontScale)

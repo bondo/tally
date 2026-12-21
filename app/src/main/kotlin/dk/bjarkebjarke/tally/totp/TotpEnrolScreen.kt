@@ -154,7 +154,8 @@ private fun WarningDialog(
         icon = { Icon(painterResource(R.drawable.ic_lock), null) },
         title = { Text(stringResource(R.string.totp_warning_title), textAlign = TextAlign.Center) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            // Scrolls: at a large font the consequence the warning states must still be reachable (R2-02).
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(Spacing.s)) {
                 Text(stringResource(R.string.totp_warning_text))
                 ErrorLine(state.error)
             }
