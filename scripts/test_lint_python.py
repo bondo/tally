@@ -161,6 +161,12 @@ STRICT_MODULES = [
     "test_guard_hardening5",
     "ci_scope",
     "check_nix_shell",
+    "test_guard_round1",
+    "test_guard_hardening3",
+    "test_guard_hardening2",
+    "frame_budget",
+    "test_guard_hardening4",
+    "test_guard_wrapper_forms",
 ]
 
 

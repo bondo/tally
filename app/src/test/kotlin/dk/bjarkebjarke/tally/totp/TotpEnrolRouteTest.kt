@@ -57,6 +57,7 @@ class TotpEnrolRouteTest {
                     viewModel,
                     onBack = { calls += "back" },
                     onDone = { calls += "done" },
+                    onSignInAgain = {},
                     onStartAgain = { calls += "startAgain" },
                 )
             }

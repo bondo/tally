@@ -10,6 +10,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorStep
 import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import dk.bjarkebjarke.tally.totp.TotpTurnOffDialog
@@ -30,6 +33,12 @@ class AccountScreens(
 ) {
     private val totpEnrol = twoStep.enrol
     private val totpTurnOff = twoStep.turnOff
+    private val code = twoStep.code
+
+    /** The code screen (AUTH-04.4, wireframe 31) as Change password and Delete account host it. */
+    private val codeStep: SecondFactorStep = { onBack, onDone, onStartAgain ->
+        SecondFactorRoute(code, onBack, onDone, onStartAgain)
+    }
 
     @Composable
     internal fun Account(
@@ -59,45 +68,73 @@ class AccountScreens(
                 confirming = false
             }
         }
-        AccountRoute(
-            account,
-            yourName,
-            deleteAccount,
-            export,
-            onBack,
-            onChangePassword,
-            {
-                // R1-01: the enrol model was built before a sign-in in this activity: it reads the account now.
-                totpEnrol.opened()
-                onTurnOnTwoStep()
-            },
-            onGoToHousehold,
-            twoStepOn = turnOff.on,
-            onTurnOffTwoStep = {
-                // R1-02: the dialog opens clean, with nothing of an earlier attempt.
-                totpTurnOff.opened()
-                confirming = true
-            },
-        )
-        if (confirming) {
-            TotpTurnOffDialog(
-                turnOff,
-                onCancel = { confirming = false },
-                onConfirm = totpTurnOff::turnOff,
-                onSignInAgain = {
-                    confirming = false
-                    account.signOut()
+        DeleteAccountCodeStep {
+            AccountRoute(
+                account,
+                yourName,
+                deleteAccount,
+                export,
+                onBack,
+                onChangePassword,
+                {
+                    // R1-01: the enrol model was built before a sign-in in this activity: it reads the account now.
+                    totpEnrol.opened()
+                    onTurnOnTwoStep()
                 },
+                onGoToHousehold,
+                {
+                    // R1-02: the dialog opens clean, with nothing of an earlier attempt.
+                    totpTurnOff.opened()
+                    confirming = true
+                },
+                twoStepOn = turnOff.on,
             )
+            if (confirming) {
+                TotpTurnOffDialog(
+                    turnOff,
+                    onCancel = { confirming = false },
+                    onConfirm = totpTurnOff::turnOff,
+                    onSignInAgain = {
+                        confirming = false
+                        account.signOut()
+                    },
+                )
+            }
         }
     }
 
+    /** The password prompt of Delete account answers that a code is needed: the code screen shows over [content]. */
     @Composable
-    internal fun ChangePassword(onClose: () -> Unit) =
-        ChangePasswordRoute(changePassword, onClose, {
-            changed()
-            onClose()
-        })
+    private fun DeleteAccountCodeStep(content: @Composable () -> Unit) {
+        val deleting = deleteAccount.uiState.collectAsStateWithLifecycle().value
+        SecondFactorHost(
+            deleting.secondFactorNeeded,
+            { shown(deleteAccount::secondFactorShown) },
+            deleteAccount::secondFactorDone,
+            deleteAccount::secondFactorExpired,
+            codeStep,
+            content,
+        )
+    }
+
+    @Composable
+    internal fun ChangePassword(onClose: () -> Unit) {
+        val form = changePassword.uiState.collectAsStateWithLifecycle().value
+        // The current password was right and the account has two-step verification: the code screen shows over the
+        // form, which keeps what was typed; an accepted code sets the new password (AUTH-04.4).
+        SecondFactorHost(
+            form.secondFactorNeeded,
+            { shown(changePassword::secondFactorShown) },
+            changePassword::secondFactorDone,
+            changePassword::secondFactorExpired,
+            codeStep,
+        ) {
+            ChangePasswordRoute(changePassword, onClose, {
+                changed()
+                onClose()
+            })
+        }
+    }
 
     /**
      * Turning two-step verification on (M2-49.5.5): [onClose] on Back, once the factor is on (Account then says so) and
@@ -120,6 +157,12 @@ class AccountScreens(
                 account.signOut()
             },
         )
+
+    /** A code step starts for a host: the code model drops what an earlier step left, then the host's flag is spent. */
+    private fun shown(spend: () -> Unit) {
+        code.reset()
+        spend()
+    }
 
     private fun changed() {
         changePassword.changedShown()
