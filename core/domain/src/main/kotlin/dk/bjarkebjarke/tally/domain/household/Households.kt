@@ -314,6 +314,9 @@ const val INVITE_PAGE = 10
 /** The most own-list unshares in one page (PLAN 3.1 Leave, self-heal order; ADR 0002 (e): no call, 1 margin each). */
 const val UNSHARE_PAGE = 10
 
+/** The most unshares of a removed member's lists in one page, by the owner (PLAN 3.1 Remove member; M2 plan L10). */
+const val REMOVE_UNSHARE_PAGE = 6
+
 /** The invite codes a batch deletes, split: the [pages] deleted first, then the ones [inBatch]. */
 data class InviteDeletes(
     val pages: List<List<String>>,
