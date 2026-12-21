@@ -1389,6 +1389,56 @@ class ReviewerProfileTest(Base):
         self.assertIn("recheck", err)
 
 
+SECOND_ROLE = "Role: agents/prompts/second-reviewer.md (finding ids S<round>-<nn>, never R<round>-<nn>)."
+
+
+class SecondReviewerTest(Base):
+    """#1005: the second-reviewer brief is the §8.3 block with the second-reviewer role line, the same whole-diff range and round as the reviewer."""
+
+    def go(self, *extra, role="second", comments=(), **dir_args):
+        write_review_dir(self.dir, comments=comments, **dir_args)
+        return run(role, "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def test_is_the_reviewer_block_with_the_second_reviewer_role_line(self):
+        r1 = [comment(11, 1, findings=ROUND1, head=MID)]
+        code, out, err = self.go(comments=r1)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertTrue(out.startswith(SECOND_ROLE + f" PR #7, round 2, whole diff {BASE}..{HEAD}, focus since {MID}.\n"), out)
+        code, rev, _ = self.go(role="reviewer", comments=r1)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.split("\n", 1)[1], rev.split("\n", 1)[1])  # only the role line differs from the reviewer message
+        self.assertNotRegex(out, r"[{}]")
+
+    def test_works_for_a_first_round_too(self):
+        code, out, err = self.go()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("round 1, whole diff", out)
+
+    def test_a_template_without_the_second_role_line_is_a_problem(self):
+        doc = self.dir / "doc.md"
+        doc.write_text("### 8.3 Reviewer\n\n```\nRole: {role line}. PR #{pr}\n```\n\n```\nx\n```\n\n```\ny\n```\n\n### 8.4 One-off\n", encoding="utf-8")
+        write_review_dir(self.dir)
+        code, out, err = run("second", "--offline", str(self.dir), "--orchestrator", ORCH, "--doc", str(doc))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("role line", err)
+
+    def test_refuses_oneoff_flags(self):
+        write_review_dir(self.dir)
+        for extra in (("--branch", "x"), ("--role", "planner")):
+            with self.assertRaises(SystemExit) as cm:
+                run("second", "--orchestrator", ORCH, "--offline", str(self.dir), *extra)
+            self.assertEqual(cm.exception.code, 2)
+
+    def test_the_profile_is_the_second_reviewer_one(self):
+        write_review_dir(self.dir)
+        pr = dict(pr_json(), labels=[{"name": "area:security-rules"}])
+        (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
+        code, out, err = run("second", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(out, "profile: second-reviewer model=opus effort=high environment=normal tags=tally:M1,role:second-reviewer,pr:7,round:R1\n")
+        self.assertIn("role:second-reviewer", out)
+
+
 class GoldenStepTest(Base):
     """M1-269 (#1162, owner decision 7897304614 item 3): an implementer whose task records screenshot goldens is told what to do when the pre-push guard
     refuses the push. The sentence lives in the second fenced block of section 8.2; the script only decides when to append it."""

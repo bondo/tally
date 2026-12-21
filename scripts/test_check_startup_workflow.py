@@ -42,7 +42,6 @@ class Freeze(unittest.TestCase):
     def assertReported(self, got: list[str], fragment: str) -> None:
         self.assertTrue(any(fragment in p for p in got), f"no problem mentions {fragment!r}: {got}")
 
-
     def test_the_repository_workflow_is_the_frozen_one(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
 

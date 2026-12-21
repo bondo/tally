@@ -36,6 +36,17 @@ CHUNK = [
     "round_rows",
     "defer",
     "test_startup_measure_sets",
+    # chunk 7 (M6-05.1.1.1.1.1.1.1.1)
+    "test_check_startup_workflow",
+    "test_gh_pages",
+    "status_publish",
+    "status_page",
+    "status_donuts",
+    "test_session_sweep",
+    "pr_next",
+    "test_pr_next",
+    "test_session_sweep_script",
+    "test_review_block",
 ]
 
 

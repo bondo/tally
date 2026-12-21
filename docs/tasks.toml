@@ -4425,7 +4425,7 @@ notes = "Split from M2-79 before review (section 7.1; orchestrator #159); stays 
 id = "M2-80"
 title = "Read-only lists: a list whose schemaVersion is newer than the app knows opens read-only with an update prompt"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4469,7 +4469,7 @@ notes = "Open list of a read-only list hides or disables add, edit, remove, chec
 id = "M2-80.4"
 title = "Read-only lists, step 5: emulator test for the item writes, and closing M2-80"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -4875,12 +4875,23 @@ notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the 
 id = "M6-05.1.1.1.1.1.1.1.1"
 title = "ruff format, chunk 7: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1"]
 notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 6 added scripts/test_ruff_format_chunk6.py to verify.sh; its CI wiring is M6-05.1.1.1.1.1.1.1.1.1), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts). Leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and every process file, which a PreToolUse hook blocks for a non-tooling session: scripts/hooks/*.py (so scripts/hooks/test_prepush_hook.py, test_guard_hardening6.py and test_settings_hooks.py, which drifted, wait for a tooling-env chunk that must land before the whole-tree check row) and scripts/test_repo_slug.py (PROTECTED, with or after M6-05.1.1.4). Take the smallest remaining files up to about 320 changed lines, so the PR stays near 400 counted lines with the check: do not add a test file per chunk, extend the file list of scripts/test_ruff_format_chunk6.py and keep its file name, because the CI row M6-05.1.1.1.1.1.1.1.1.1 wires that name and can land first. Commit the extended check first, failing, then the format commit. Check the tests still pass. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2"
+title = "ruff format, chunk 8: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1 (chunk 7): re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies), leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4 and every process file (scripts/hooks/*.py and the process-file test of M6-05.1.1.4.1), take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. The PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -7096,6 +7107,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M1-126"]
 notes = "Owner request, issue #1162 (fix items 1-3), owner decision 7897304614 item 3 (start now, over the cap as M1). Tooling env. Process wording: agents/prompts/implementer.md says what to do when the pre-push golden guard refuses recorded goldens (report in a blocked WORKER-RESULT which goldens changed and why, stop; never add or remove any label); the ORCHESTRATION 4 schema notes and row M2-49.5.5 word the goldens step as committed last and pushed after the orchestrator labels the PR golden-update; scripts/spawn_msg.py implementer appends the second fenced block of ORCHESTRATION 8.2 when a task's notes mention goldens (tests first in scripts/test_spawn_msg.py, already in verify.sh and CI)"
+
+[[task]]
+id = "M2-109"
+title = "Fix the flaky CreateListSurvivalTest Auth emulator connect timeout (#1165)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1165 (flaky tests first, outside the caps). CreateListSurvivalTest.openCreateList failed in EmulatorRest.requireReachable: one connect to the Auth emulator timed out after 2000ms (the emulator was up; the re-run passed). Fix: a timed-out connect is tried again, up to 3 attempts in all (Reachability); a refused connection still fails at once; no timeout is raised. Test first in EmulatorRestReachableTest, with negative cases (always timing out, refused, reachable)."
 
 [[task]]
 id = "M2-99"
