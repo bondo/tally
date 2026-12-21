@@ -20,11 +20,11 @@ WRITES = ["echo x > {p}", "cp /tmp/x {p}", "tee {p} < /tmp/x", "sed -i s/a/b/ {p
 
 
 def repo() -> str:
-    return str(_repo())  # type: ignore[no-untyped-call]  # justified: test_pretooluse_guard is not typed yet
+    return str(_repo())
 
 
 def run(tool: str, tool_input: dict[str, str], cwd: str, env: dict[str, str] | None = None) -> int:
-    return int(_run(tool, tool_input, cwd, env))  # type: ignore[no-untyped-call]  # justified: test_pretooluse_guard is not typed yet
+    return int(_run(tool, tool_input, cwd, env))
 
 
 class LinterDir(unittest.TestCase):

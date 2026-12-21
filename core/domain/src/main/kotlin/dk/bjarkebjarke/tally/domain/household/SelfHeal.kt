@@ -2,11 +2,14 @@ package dk.bjarkebjarke.tally.domain.household
 
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -180,15 +183,17 @@ fun selfHealStep(
  * [acknowledge] or [forget], for the user it was raised for. A read that failed or took longer than [timeoutMs] raises
  * nothing and runs again at the next collection; once a self-heal finished (no notice, or one acknowledged), it does
  * not run again in this process for that user, unless a self-heal for another user ran since. The owner's delete of
- * leftover removed markers runs within the collection, before its first value: one more server list on each owner's
- * start, and up to [timeoutMs] more; one that failed or took longer runs again at the next collection. So does the
- * tombstone owner's cleanup, then the unshare, the clear and the copy's deletion, with no notice: one that failed or
- * took longer keeps `householdId` and the copy, and the next collection resumes it. A self-heal that reads no household
- * deletes the copy (#542): a clear the server applied after [timeoutMs] kept it, as no write here can know it landed.
+ * leftover removed markers (each removed member's lists unshared first, M2-23) runs in [scope], the application's,
+ * after the collection's first value (#574), within [timeoutMs]; one that failed or took longer runs again at the next
+ * collection. The tombstone owner's cleanup runs within the collection, before its first value, then the unshare, the
+ * clear and the copy's deletion, with no notice: one that failed or took longer keeps `householdId` and the copy, and
+ * the next collection resumes it. A self-heal that reads no household deletes the copy (#542): a clear the server
+ * applied after [timeoutMs] kept it, as no write here can know it landed.
  */
 class SelfHealNotices(
     private val start: HouseholdStart,
     private val names: HouseholdNameStore,
+    private val scope: CoroutineScope,
     private val timeoutMs: Long = TIMEOUT_MS,
 ) : HouseholdNotices {
     private class Held(
@@ -201,6 +206,7 @@ class SelfHealNotices(
     private val held = MutableStateFlow<Held?>(null)
 
     private var healed: String? = null // the user whose self-heal finished; read and written under lock
+    private var markerJob: Job? = null // the owner's running marker delete; read and written under lock
 
     override fun pending(): Flow<HouseholdNotice?> =
         flow {
@@ -235,12 +241,14 @@ class SelfHealNotices(
 
     /**
      * For the sign-out (M1-186): drops the notice without the clear, deletes the household-name copy, and lets the next
-     * collection read again; false when the copy could not be deleted. It waits for a self-heal or an acknowledgement
-     * still running (a self-heal's read and its marker delete or cleanup each bounded by [timeoutMs] on the server, as
-     * are an acknowledgement's writes), so a copy their reads save goes too (R1-01).
+     * collection read again; false when the copy could not be deleted. It cancels a marker delete still running and
+     * waits for a self-heal or an acknowledgement still running (a self-heal's read and its cleanup each bounded by
+     * [timeoutMs] on the server, as are an acknowledgement's writes), so a copy their reads save goes too (R1-01).
      */
     suspend fun forget(): Boolean =
         lock.withLock {
+            markerJob?.cancel() // the next start deletes the markers
+            markerJob = null
             held.value = null
             healed = null
             names.delete()
@@ -255,23 +263,35 @@ class SelfHealNotices(
         val step = selfHealStep(uid, facts, copy)
         held.value = step.notice?.let { Held(uid, it, step) }
         healed = if (step.notice == null && writtenAtOnce(uid, step)) uid else null
+        val markers = step.deleteMarkersIn
+        if (markers != null) markerJob = scope.launch { deleteMarkers(uid, markers) } // after the first value
     }
 
     /**
-     * The owner's writes with no notice, at once: the delete of the leftover removed markers, or the tombstone's
-     * cleanup, then the unshare and the clear, then the copy's deletion; false when one failed or hung.
+     * The owner's delete of the leftover removed markers in [householdId] (each removed member's lists unshared first
+     * by [start]), within [timeoutMs], not under the lock, so a collection meanwhile gets its value at once; one that
+     * failed or took longer lets the next collection run it again, unless a sign-out or another user's self-heal ran
+     * since. A sign-out cancels it ([forget]).
+     */
+    private suspend fun deleteMarkers(
+        uid: String,
+        householdId: String,
+    ) {
+        if (bounded { start.deleteRemovedMarkers(uid, householdId) }) return
+        lock.withLock { if (healed == uid) healed = null }
+    }
+
+    /**
+     * The owner's writes with no notice, at once: the tombstone's cleanup, then the unshare and the clear, then the
+     * copy's deletion; false when one failed or hung. A live household's markers are deleted after the first value
+     * instead ([deleteMarkers]), so this finishes that self-heal as done.
      */
     private suspend fun writtenAtOnce(
         uid: String,
         step: SelfHealStep,
     ): Boolean {
-        val markers = step.deleteMarkersIn // the two never together: a live household or a tombstone
         val tombstone = step.cleanUpIn
-        return when {
-            tombstone != null -> cleanedUp(uid, tombstone, step)
-            markers != null -> bounded { start.deleteRemovedMarkers(uid, markers) }
-            else -> true
-        }
+        return tombstone == null || cleanedUp(uid, tombstone, step)
     }
 
     /**

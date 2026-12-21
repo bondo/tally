@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
 import dk.bjarkebjarke.tally.openlist.ShareKind
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
 import dk.bjarkebjarke.tally.start.StartUiState
 
 // Tests that do not look at a callback pass these explicitly: the screens have no no-op defaults (M2-89, bug #945).
@@ -124,6 +125,7 @@ fun TallyAppNoOps(
     )? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
+    finishSecondFactor: SecondFactorSlot = { _, content -> content() },
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     onAcknowledgeNotice: () -> Unit = {},
@@ -150,6 +152,7 @@ fun TallyAppNoOps(
     account = account,
     changePassword = changePassword,
     totpEnrol = totpEnrol,
+    finishSecondFactor = finishSecondFactor,
     avatarInitial = avatarInitial,
     lists = lists,
     createList = createList,
@@ -191,6 +194,7 @@ fun TallyAppNoOps(
     )? = null,
     changePassword: @Composable (onClose: () -> Unit) -> Unit = {},
     totpEnrol: @Composable (onClose: () -> Unit) -> Unit = {},
+    finishSecondFactor: SecondFactorSlot = { _, content -> content() },
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
@@ -208,6 +212,7 @@ fun TallyAppNoOps(
     account = account,
     changePassword = changePassword,
     totpEnrol = totpEnrol,
+    finishSecondFactor = finishSecondFactor,
     avatarInitial = avatarInitial,
     lists = lists,
     createList = createList,

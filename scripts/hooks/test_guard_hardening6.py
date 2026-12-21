@@ -12,7 +12,7 @@ from test_pretooluse_guard import run as _run
 
 
 def run(tool: str, tool_input: dict[str, str], cwd: str, env: dict[str, str] | None = None) -> int:
-    return int(_run(tool, tool_input, cwd, env))  # type: ignore[no-untyped-call]  # justified: test_pretooluse_guard is not typed yet
+    return int(_run(tool, tool_input, cwd, env))
 
 
 class Round1Fixes(Base):
@@ -20,17 +20,17 @@ class Round1Fixes(Base):
 
     @classmethod
     def setUpClass(cls) -> None:
-        super().setUpClass()  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
+        super().setUpClass()
         os.makedirs(os.path.join(cls.d, "sub"), exist_ok=True)
 
     def bash(self, c: str, env: dict[str, str] | None = None, d: str | None = None) -> int:
-        return int(super().bash(c, env, d))  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
+        return int(super().bash(c, env, d))
 
     def deny(self, cmds: list[str], both: bool = True, d: str | None = None) -> None:
-        super().deny(cmds, both, d)  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
+        super().deny(cmds, both, d)
 
     def allow(self, cmds: list[str], d: str | None = None) -> None:
-        super().allow(cmds, d)  # type: ignore[no-untyped-call]  # justified: test_guard_round1 is not typed yet
+        super().allow(cmds, d)
 
     def test_r1_02_the_branch_moves_the_guard_could_not_follow(self) -> None:
         self.deny(

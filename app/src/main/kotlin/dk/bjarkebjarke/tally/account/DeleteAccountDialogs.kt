@@ -34,6 +34,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 
 const val DELETE_ACCOUNT_DIALOG_TAG = "delete_account_dialog"
+const val DELETE_ACCOUNT_PASSWORD_TAG = "delete_account_password_dialog"
 
 /**
  * The Delete account dialog of [state] (AUTH-04): transfer first (wireframe 38), the confirm (wireframe 19), the
@@ -55,7 +56,7 @@ fun DeleteAccountDialogs(
         }
 
         DeleteAccountStep.Confirm -> {
-            ConfirmDialog(state, actions)
+            DeleteAccountConfirmDialog(state, actions)
         }
 
         DeleteAccountStep.Password -> {
@@ -95,7 +96,7 @@ private fun ErrorDialog(
 }
 
 @Composable
-private fun ConfirmDialog(
+private fun DeleteAccountConfirmDialog(
     state: DeleteAccountUiState,
     actions: DeleteAccountActions,
 ) {
@@ -122,6 +123,7 @@ private fun PasswordDialog(
     val wrong = if (state.passwordWrong) stringResource(R.string.change_password_wrong) else null
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(DELETE_ACCOUNT_PASSWORD_TAG),
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             // At a large font size the note, the field and the messages do not fit the dialog, so they scroll.

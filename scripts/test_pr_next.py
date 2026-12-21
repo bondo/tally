@@ -26,9 +26,29 @@ LOW_RISK_ONLY = {"filename": "core/testing/src/main/kotlin/dk/bjarkebjarke/tally
 
 
 def facts(**kw):
-    base = {"number": 7, "head": HEAD, "draft": False, "labels": [], "ci": "green", "round": 1, "verdicts": ["R:ready_nits_only"], "above_nit": 0,
-            "progress": False, "unparsed": False, "reviewed": HEAD, "goldens": None, "holder": "session_W", "needs_owner": [], "files": [DOC],
-            "delta": None, "approvals": [], "batch_round": None, "escalation": None, "accepted": None, "disputed": 0}
+    base = {
+        "number": 7,
+        "head": HEAD,
+        "draft": False,
+        "labels": [],
+        "ci": "green",
+        "round": 1,
+        "verdicts": ["R:ready_nits_only"],
+        "above_nit": 0,
+        "progress": False,
+        "unparsed": False,
+        "reviewed": HEAD,
+        "goldens": None,
+        "holder": "session_W",
+        "needs_owner": [],
+        "files": [DOC],
+        "delta": None,
+        "approvals": [],
+        "batch_round": None,
+        "escalation": None,
+        "accepted": None,
+        "disputed": 0,
+    }
     return {**base, **kw}
 
 
@@ -148,7 +168,6 @@ class FixRoundTests(unittest.TestCase):
         bad = {"ruling": "?", "round": 4}
         self.assertTrue(pr_next.next_step(facts(round=4, verdicts=["R:changes_requested"], above_nit=1, escalation=bad)).startswith("owner"))
 
-
     def test_goldens_not_intended_is_a_fix_round(self):
         out = pr_next.next_step(facts(goldens="not_intended"))
         self.assertTrue(out.startswith("fix round"), out)
@@ -185,6 +204,7 @@ class DisputeTests(unittest.TestCase):
 
 class DeferralTests(unittest.TestCase):
     """REVIEW.md Loop and cap items 3 and 4: findings above nit that were all deferred end in the decider's acceptance, then READY."""
+
     deferred = {"verdicts": ["R:changes_requested"], "above_nit": 0}
 
     def test_an_acceptance_for_the_reviewed_head_goes_on_to_ready(self):
@@ -305,6 +325,58 @@ def refusal(*reasons, n=7):
 RACE = "main changed since this PR's base abc1234 2 files this PR also changes: docs/a.md, scripts/b.py; merge main into the PR and let CI run"
 
 
+class BatchApprovalMergeTests(unittest.TestCase):
+    """M1-271: a `batch approval:` record for a ready PR's current head is the merge line, never a wait or a reviewer (an approval posted for a PR
+    whose CI was pending, or whose file list was unknown, went unseen for 80 minutes)."""
+
+    MERGE = f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch"
+    RECORD = [{"id": 5, "head": HEAD[:7]}]
+
+    def step(self, **kw):
+        return pr_next.next_step(facts(approvals=kw.pop("approvals", self.RECORD), **kw))
+
+    def test_a_record_for_the_head_beats_a_pending_unknown_or_missing_state(self):
+        for why, kw in (
+            ("ci pending", {"ci": "pending"}),
+            ("ci unknown", {"ci": None}),
+            ("no file list", {"files": None}),
+            ("a tooling path with ci pending", {"ci": "pending", "files": [TOOLING]}),
+        ):
+            with self.subTest(why=why):
+                self.assertEqual(self.step(**kw), self.MERGE)
+
+    def test_a_full_head_sha_in_the_record_matches_too(self):
+        self.assertEqual(self.step(ci="pending", approvals=[{"id": 5, "head": HEAD}]), self.MERGE)
+
+    def test_a_record_for_an_older_head_changes_nothing(self):
+        old = [{"id": 5, "head": OLD[:7]}]
+        self.assertTrue(self.step(ci="pending", approvals=old).startswith("wait: CI is pending"))
+        self.assertTrue(self.step(files=None, approvals=old).startswith("reviewer (full)"))
+        self.assertTrue(self.step(ci=None, approvals=old).startswith("reviewer (full)"))
+
+    def test_a_record_for_another_pr_is_not_this_prs_record(self):  # the facts carry only the records that name this PR; none gives the old steps
+        self.assertTrue(self.step(ci="pending", approvals=[]).startswith("wait: CI is pending"))
+
+    def test_the_record_never_overrides_a_review_state_or_a_red_check(self):
+        for why, kw, start in (
+            ("red check", {"ci": "red"}, "ci-red-check"),
+            ("draft", {"draft": True}, "mark ready"),
+            ("draft, ci pending", {"draft": True, "ci": "pending"}, "wait: CI is pending"),
+            ("open finding", {"above_nit": 1, "ci": "pending"}, "fix round"),
+            ("round in progress", {"progress": True}, "wait: a reviewer round"),
+            ("needs the owner", {"needs_owner": ["a question"]}, "owner:"),
+            ("head moved past the reviewed one", {"reviewed": OLD, "delta": delta(5), "ci": "pending"}, "recheck-reviewer"),
+            ("no round yet", {"round": None, "verdicts": [], "reviewed": None}, "reviewer (full)"),
+        ):
+            with self.subTest(why=why):
+                got = self.step(**kw)
+                self.assertTrue(got.startswith(start), got)
+
+    def test_the_green_flow_keeps_its_wait_flag_and_a_record_free_pr_is_unchanged(self):
+        self.assertEqual(self.step(ci="green", files=[TOOLING]), f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch")
+        self.assertEqual(pr_next.next_step(facts()), f"merge: python3 -I scripts/merge_ready.py --wait 7 {HEAD} general")
+
+
 class RefusalTests(unittest.TestCase):
     """merge_ready.py refusals (7.5, MG4, MG7) map to the next step; a reason it does not know is `NEXT: read the refusal`."""
 
@@ -349,9 +421,11 @@ class RefusalTests(unittest.TestCase):
         self.assertNotIn("approval 1", out)
 
     def test_conflicts_never_use_update_branch(self):
-        for reason in ("mergeable_state is dirty, not clean (x)",
-                       "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
-                       "docs/tasks.toml merged with main fails scripts/tasks.py validate: dup id; merge main into the PR and let CI run"):
+        for reason in (
+            "mergeable_state is dirty, not clean (x)",
+            "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
+            "docs/tasks.toml merged with main fails scripts/tasks.py validate: dup id; merge main into the PR and let CI run",
+        ):
             out = self.steps(reason, holder=None)
             self.assertEqual(len(out), 1, reason)
             self.assertNotIn("update-branch.sh", out[0], reason)
@@ -364,8 +438,11 @@ class RefusalTests(unittest.TestCase):
         self.assertNotIn("update-branch.sh", out[0])
 
     def test_pending_or_missing_checks_wait(self):
-        for r in ("required check build: pending (queued)", "required check build: missing (no check run on aaaaaaa)",
-                  "timed out after 1800s waiting for the required checks"):
+        for r in (
+            "required check build: pending (queued)",
+            "required check build: missing (no check run on aaaaaaa)",
+            "timed out after 1800s waiting for the required checks",
+        ):
             out = self.steps(r, "mergeable_state is blocked, not clean (x)")
             self.assertEqual(len(out), 1, r)
             self.assertIn("--wait", out[0])
@@ -416,10 +493,13 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("orch_wake.py", out[0])
 
     def test_a_batch_approval_problem_needs_a_fresh_record(self):
-        for r in ("approved sha abc is not exactly one of the commits of PR 7", "PR 7 is not in the batch approval (4)",
-                  f"commit {OLD[:7]} after the approved sha is not an update-branch merge of main",
-                  f"head {OLD[:7]} does not descend from the approved commit {HEAD[:7]} (within the PR's commits)",
-                  "approval comment 4 was edited after it was posted (post a new batch approval)"):
+        for r in (
+            "approved sha abc is not exactly one of the commits of PR 7",
+            "PR 7 is not in the batch approval (4)",
+            f"commit {OLD[:7]} after the approved sha is not an update-branch merge of main",
+            f"head {OLD[:7]} does not descend from the approved commit {HEAD[:7]} (within the PR's commits)",
+            "approval comment 4 was edited after it was posted (post a new batch approval)",
+        ):
             out = self.steps(r)
             self.assertEqual(len(out), 1, r)
             self.assertIn(f"approver: a fresh `batch approval:` record for #7@{HEAD}", out[0], r)
@@ -518,13 +598,19 @@ class CliTests(unittest.TestCase):
 
     def test_bad_usage_is_exit_two_and_prints_nothing_on_stdout(self):
         facts_file = self.write(facts())
-        for argv in (["refusal", facts_file],  # no stderr argument
-                     ["next"], ["next", facts_file, "x"], ["merge", facts_file],
-                     ["refusal", "--digest", "/d", "-"],  # --digest without --pr
-                     ["refusal", "--pr", "7", "-"],  # --pr without --digest
-                     ["refusal", "--digest", "/d", "--pr", "x", "-"], ["refusal", "--digest", "/d", "--pr", "0", "-"],
-                     ["refusal", facts_file, "--digest", "/d", "--pr", "7", "-"],  # two fact sources
-                     ["refusal", "--digest", "/d", "--pr"], []):
+        for argv in (
+            ["refusal", facts_file],  # no stderr argument
+            ["next"],
+            ["next", facts_file, "x"],
+            ["merge", facts_file],
+            ["refusal", "--digest", "/d", "-"],  # --digest without --pr
+            ["refusal", "--pr", "7", "-"],  # --pr without --digest
+            ["refusal", "--digest", "/d", "--pr", "x", "-"],
+            ["refusal", "--digest", "/d", "--pr", "0", "-"],
+            ["refusal", facts_file, "--digest", "/d", "--pr", "7", "-"],  # two fact sources
+            ["refusal", "--digest", "/d", "--pr"],
+            [],
+        ):
             code, out, err = self.run_cli(argv)
             self.assertEqual((code, out), (2, ""), argv)
             self.assertIn("usage", err, argv)
