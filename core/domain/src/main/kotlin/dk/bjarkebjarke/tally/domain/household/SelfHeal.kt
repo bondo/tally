@@ -294,8 +294,8 @@ class SelfHealNotices(
      * Whether the user has no household after the OK on [seen], by one more read: the notice can be older than a
      * rejoin on another device (#1240). That read's writes run only while it gives the same notice of the same
      * household. Another notice is raised instead (HH-06.7), and its own OK writes, if a second read gives it too: as
-     * at [recheck], the other device's clear between a read's docs can look like a removal. A member again keeps
-     * everything. Without a household the other device's OK has done the writes.
+     * at [recheck], a change between a read's docs can look like a removal. A member again keeps everything.
+     * Without a household the other device's OK has done the writes.
      */
     private suspend fun cleared(seen: Held): Boolean {
         val facts = read(seen.uid) ?: return false
@@ -303,7 +303,9 @@ class SelfHealNotices(
         val step = selfHealStep(seen.uid, facts, copy)
         val notice = step.notice
         val same = notice != null && notice::class == seen.notice::class && step.unshareIn == seen.householdId
-        if (notice != null && !same) {
+        // After a deletion (for good) it is the other device's clear, which an open listener can hide from both reads.
+        val clearing = notice is HouseholdNotice.Removed && step.unshareIn == seen.householdId
+        if (notice != null && !same && !clearing) {
             val again = read(seen.uid)?.let { selfHealStep(seen.uid, it, copy) }
             val confirmed = again?.notice == notice && again.unshareIn == step.unshareIn
             if (confirmed) held.value = Held(seen.uid, notice, step.unshareIn)
