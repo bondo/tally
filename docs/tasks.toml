@@ -5990,14 +5990,14 @@ notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest 
 
 [[task]]
 id = "M2-131"
-title = "The join screen follows wireframes 16 and 17, and two Danish wordings match the rest (review U-07, #784)"
+title = "The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #784)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Finding U-07 (comment 7929277952) on #1207 and follow-up #784. JoinScreen follows wireframes 16 and 17: close button, icon in a tonal circle, the household name as headline, the shared and private lists line, text Not now, failure messages in the error colour, and the stop states (unusable, already in a household, offline, failed read) with their own headline and a tonal way out. Danish: an item is a ting in the export text, and one becomes a member of a household (DanishWordingTest). Not #786."
+notes = "Finding U-07 (comment 7929277952) on #1207 and follow-up #784. JoinScreen follows wireframes 16 and 17: close button, icon in a tonal circle, the household name as headline, the shared and private lists line, text Not now, failure messages in the error colour, and the stop states (unusable, already in a household, offline, failed read) with their own headline and a tonal way out. Danish: one becomes a member of a household. The export wording and DanishWordingTest of U-07 are M2-131.2. Not #786."
 
 [[task]]
 id = "M2-131.1"
@@ -6009,6 +6009,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Found by M2-131's self-review: the Danish text of site/invite/index.html and site/404.html says 'For at deltage skal du installere Tally'; the join screen it leads to says 'bliv medlem' (U-07). Test first: scan the Danish site texts for the words of DanishWordingTest."
+
+[[task]]
+id = "M2-131.2"
+title = "The Danish export text says ting, and a test holds the decided Danish words (U-07)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-131"]
+notes = "Split from M2-131 for the PR size limit (orchestrator ruling). The work is done in commit 6a4b794a, on m2/join-screen-131's history (after the squash merge: that PR's head ref): take app/src/test/kotlin/dk/bjarkebjarke/tally/DanishWordingTest.kt from it (test first), then in values-da/strings.xml change account_export_body from 'varer' to 'ting', and re-record the 3 AccountScreen_da goldens (golden-update label)."
 
 [[task]]
 id = "MO-O21"
