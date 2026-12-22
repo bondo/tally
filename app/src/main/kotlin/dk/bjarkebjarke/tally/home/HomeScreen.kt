@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +27,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -44,9 +46,11 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -75,7 +79,8 @@ const val HOME_TAG = "home"
 
 /**
  * The Lists screen (LIST-01; wireframes 02 and 03, M2-29): the lists in [state] (nothing drawn while it loads), the
- * empty state of wireframe 02 when there are none, and "Create list" ([actions]) either way; a tap on a row is
+ * empty state of wireframe 02 when there are none (an error with a retry when they could not be read, M2-152), and
+ * "Create list" ([actions]) either way; a tap on a row is
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
@@ -142,10 +147,10 @@ fun HomeScreen(
                     }
 
                     is ListsUiState.Loaded -> {
-                        if (state.rows.isEmpty()) {
-                            EmptyLists()
-                        } else {
-                            Rows(state.rows, onOpenList, PaddingValues())
+                        when {
+                            state.rows.isNotEmpty() -> Rows(state.rows, onOpenList, PaddingValues())
+                            state.failed -> UnreadLists(actions.onRetry)
+                            else -> EmptyLists()
                         }
                     }
                 }
@@ -287,15 +292,7 @@ private const val PERCENT = 100
 
 @Composable
 private fun EmptyLists(modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
-            .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    CentredMessage(modifier) {
         Surface(
             Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),
             shape = CircleShape,
@@ -318,6 +315,38 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+/** The lists could not be read (M2-152): not the empty state, as they may well be there. */
+@Composable
+private fun UnreadLists(onRetry: () -> Unit) {
+    CentredMessage {
+        Text(
+            stringResource(R.string.export_failed),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(onRetry, Modifier.fillMaxWidth()) { Text(stringResource(R.string.household_retry)) }
+    }
+}
+
+/** The centred column of the screen's states without rows: it scrolls, clear of the Create list button. */
+@Composable
+private fun CentredMessage(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
+            .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        content = content,
+    )
 }
 
 /**
@@ -344,7 +373,7 @@ private fun Modifier.centredAboveButton(
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen(actions = ListsActions({}, {}), onOpenList = {}, onHousehold = {}) }
+    TallyTheme { HomeScreen(actions = ListsActions({}, {}, {}), onOpenList = {}, onHousehold = {}) }
 }
 
 @Preview(locale = "da")
@@ -361,7 +390,7 @@ private fun HomeScreenListsPreview() {
     TallyTheme {
         HomeScreen(
             state = ListsUiState.Loaded(rows),
-            actions = ListsActions({}, {}),
+            actions = ListsActions({}, {}, {}),
             onOpenList = {},
             onHousehold = {},
         )

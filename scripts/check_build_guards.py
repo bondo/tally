@@ -217,7 +217,7 @@ def strip(text, blank_strings=False, strings=None, templates=False, kotlin=False
             i += 1
         if blank_strings:
             a = start + 1
-            for k0, k1 in (keep if templates else []):
+            for k0, k1 in keep if templates else []:
                 blank(a, k0)
                 a = k1
             blank(a, max(a, i - 1))
@@ -236,9 +236,7 @@ def line_of(text, offset):
 # A statement that sets a target: `targetSdk = 36`, `targetSdk(36)`, `android.defaultConfig.targetSdk = 36`, `this.targetSdk = 36` and the
 # setters `setTargetSdk(36)`, `setTargetSdkVersion(36)` (R1-01). A read (`val x = android.defaultConfig.targetSdk`, `f(x.targetSdk)`) is not
 # at the start of a statement, so it never matches.
-TARGET_STATEMENT = re.compile(
-    r"(?:^|[{;])[ \t]*(?:\w+\??\.)*(setTargetSdk(?:Version)?|targetSdk(?:Version|Preview)?)\b(?=[ \t]*[=({]|[ \t]+[\w\"'])", re.M
-)
+TARGET_STATEMENT = re.compile(r"(?:^|[{;])[ \t]*(?:\w+\??\.)*(setTargetSdk(?:Version)?|targetSdk(?:Version|Preview)?)\b(?=[ \t]*[=({]|[ \t]+[\w\"'])", re.M)
 # Every mention of the name. One that is followed by `=`, `(`, `{` or a literal and was not read as a statement above could set a target in
 # a form the pattern above does not know (`getByName("x").targetSdk = 30`, `a!!.targetSdk = 30`, a chain split over lines), so it fails
 # closed (R2-01) instead of hiding a low value next to a plain one. A read (`f(x.targetSdk)`, `x.targetSdk == 36`, `targetSdk: Int`) is not.
@@ -294,6 +292,7 @@ def target_sdk_problems(root):
 
 # -- 3. manifest -------------------------------------------------------------------------------------------------------------------------
 
+
 def local(name):
     return name.rsplit("}", 1)[-1]
 
@@ -303,7 +302,7 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 def android_attrs(element):
     """The `android:` attributes of a manifest element by local name; `tools:` and other namespaces with the same local name are not read."""
-    return {k[len(ANDROID_NS):]: v for k, v in element.attrib.items() if k.startswith(ANDROID_NS)}
+    return {k[len(ANDROID_NS) :]: v for k, v in element.attrib.items() if k.startswith(ANDROID_NS)}
 
 
 def plain_attrs(element):
@@ -347,9 +346,7 @@ def emulator_host_only(top, element):
     if any(local(c.tag) == "domain-config" for c in element.iter() if c is not element):
         return False
     domains = [c for c in element if local(c.tag) == "domain"]
-    return bool(domains) and all(
-        (d.text or "").strip() == EMULATOR_HOST and plain_attrs(d).get("includeSubdomains", "false") == "false" for d in domains
-    )
+    return bool(domains) and all((d.text or "").strip() == EMULATOR_HOST and plain_attrs(d).get("includeSubdomains", "false") == "false" for d in domains)
 
 
 def load_manifests(root):
@@ -383,9 +380,7 @@ def xml_resource(root, module, value):
     if os.path.isdir(src):
         for variant in sorted(os.listdir(src)):
             res = os.path.join(src, variant, "res")
-            if os.path.isdir(res) and any(
-                os.path.isfile(os.path.join(res, d, m.group(1) + ".xml")) for d in os.listdir(res) if d.startswith("xml")
-            ):
+            if os.path.isdir(res) and any(os.path.isfile(os.path.join(res, d, m.group(1) + ".xml")) for d in os.listdir(res) if d.startswith("xml")):
                 return None
     return f"{value} is missing: no res/xml*/{m.group(1)}.xml in module {module or '.'}"
 
@@ -441,7 +436,9 @@ def manifest_problems(root):
         problems.append("no manifest with an <application> element found (the manifest check would pass vacuously)")
     return problems
 
+
 # -- 3. catalog-only coordinates -----------------------------------------------------------------------------------------------------
+
 
 def justified(line):
     """True when the line has `justified:` followed by a reason of at least 3 words (runs of 2 or more ASCII letters): just() of
@@ -467,9 +464,7 @@ DEPS_BLOCK = re.compile(
     rf"(?<![\w$])(?:with[ \t]*\({WS}dependencies{WS}\)|dependencies(?:{WS}\.{WS}constraints)?(?:{WS}\.{WS}(?:apply|run|also|with))?){WS}\{{"
 )
 # A configuration called on the handler outside a block: `dependencies.implementation(x)`, Groovy `dependencies.implementation x`.
-DEPS_CALL = re.compile(
-    rf"""(?<![\w$])dependencies{WS}\.{WS}(?:constraints{WS}\.{WS})?(?!(?:apply|run|also|with)\b)[A-Za-z_]\w*(?=[ \t]*\(|[ \t]+[\w"'\[])"""
-)
+DEPS_CALL = re.compile(rf"""(?<![\w$])dependencies{WS}\.{WS}(?:constraints{WS}\.{WS})?(?!(?:apply|run|also|with)\b)[A-Za-z_]\w*(?=[ \t]*\(|[ \t]+[\w"'\[])""")
 # A statement in a dependencies block that is a call: `implementation(x)`, `"implementation"(x)`, Groovy `implementation x`.
 STATEMENT = re.compile(r"""(?:^|[{;])[ \t]*("[ \t]*"|'[ \t]*'|[A-Za-z_]\w*)(?=[ \t]*\(|[ \t]+[\w"'\[])""", re.M)
 KEYWORDS = {"if", "else", "for", "while", "when", "return", "val", "var", "def", "try", "catch", "throw", "fun", "import", "in", "is", "as"}
@@ -691,20 +686,126 @@ SUBSCRIPT_BEFORE = re.compile(r"[\w$)\]]\s*\[\s*$")
 GROOVY_IDENTIFIERS = frozenset(
     [
         # config/licensee/policy.gradle
-        "Action", "File", "GoogleTermsCheck", "GradleException", "JsonSlurper", "List", "Map", "Override", "Serializable", "String",
-        "Task", "allow", "allowDependency", "allowUrl", "allowedSpdxIds", "any", "approved", "approvedCoordinates", "artifact",
-        "artifactId", "artifactTermsUrls", "artifactUrls", "as", "asFile", "because", "class", "collect", "configureEach",
-        "contains", "coordinates", "def", "doLast", "each", "every", "execute", "exists", "ext", "file", "findAll", "get",
-        "googleTermsFile", "googleTermsUrls", "groovy", "groupId", "has", "identifier", "if", "implements", "import", "indexOf",
-        "isEmpty", "isolated", "it", "join", "json", "jsonOutput", "licensee", "licenseeTask", "line", "listName", "name", "new",
-        "ok", "parse", "parts", "problems", "project", "projectDirectory", "readLines", "reason", "return", "rootProject", "size",
-        "spdx", "spdxIds", "spdxLicenses", "split", "startsWith", "substring", "task", "tasks", "termsUrls", "throw", "toString",
-        "trim", "unknown", "unknownLicenses", "url", "version", "void",
+        "Action",
+        "File",
+        "GoogleTermsCheck",
+        "GradleException",
+        "JsonSlurper",
+        "List",
+        "Map",
+        "Override",
+        "Serializable",
+        "String",
+        "Task",
+        "allow",
+        "allowDependency",
+        "allowUrl",
+        "allowedSpdxIds",
+        "any",
+        "approved",
+        "approvedCoordinates",
+        "artifact",
+        "artifactId",
+        "artifactTermsUrls",
+        "artifactUrls",
+        "as",
+        "asFile",
+        "because",
+        "class",
+        "collect",
+        "configureEach",
+        "contains",
+        "coordinates",
+        "def",
+        "doLast",
+        "each",
+        "every",
+        "execute",
+        "exists",
+        "ext",
+        "file",
+        "findAll",
+        "get",
+        "googleTermsFile",
+        "googleTermsUrls",
+        "groovy",
+        "groupId",
+        "has",
+        "identifier",
+        "if",
+        "implements",
+        "import",
+        "indexOf",
+        "isEmpty",
+        "isolated",
+        "it",
+        "join",
+        "json",
+        "jsonOutput",
+        "licensee",
+        "licenseeTask",
+        "line",
+        "listName",
+        "name",
+        "new",
+        "ok",
+        "parse",
+        "parts",
+        "problems",
+        "project",
+        "projectDirectory",
+        "readLines",
+        "reason",
+        "return",
+        "rootProject",
+        "size",
+        "spdx",
+        "spdxIds",
+        "spdxLicenses",
+        "split",
+        "startsWith",
+        "substring",
+        "task",
+        "tasks",
+        "termsUrls",
+        "throw",
+        "toString",
+        "trim",
+        "unknown",
+        "unknownLicenses",
+        "url",
+        "version",
+        "void",
         # keywords and literals
-        "else", "null", "true", "false", "in", "instanceof", "for", "while", "try", "catch", "finally", "break", "continue",
-        "static", "final", "private", "public", "protected",
+        "else",
+        "null",
+        "true",
+        "false",
+        "in",
+        "instanceof",
+        "for",
+        "while",
+        "try",
+        "catch",
+        "finally",
+        "break",
+        "continue",
+        "static",
+        "final",
+        "private",
+        "public",
+        "protected",
         # the plugins and dependencies DSL, and a settings file's project descriptor
-        "plugins", "id", "alias", "libs", "dependencies", "implementation", "api", "settings", "buildFileName", "projectDir",
+        "plugins",
+        "id",
+        "alias",
+        "libs",
+        "dependencies",
+        "implementation",
+        "api",
+        "settings",
+        "buildFileName",
+        "projectDir",
     ]
 )
 IDENTIFIER = re.compile(r"(?<![\w$])[A-Za-z_][\w$]*")
@@ -714,8 +815,18 @@ GROOVY_FORMS = re.compile(
     r"|[\w$)\]]\s*\[(?!\s*\d+\s*\])"  # a subscript whose key is not an integer: project[name], map['key']
     r"|\$/"  # a dollar-slashy string
 )
-DENIED_NAMES = {"parent", "getParent", "rootProject", "getRootProject", "allprojects", "getAllprojects", "subprojects", "getSubprojects",
-                "childProjects", "getChildProjects"}
+DENIED_NAMES = {
+    "parent",
+    "getParent",
+    "rootProject",
+    "getRootProject",
+    "allprojects",
+    "getAllprojects",
+    "subprojects",
+    "getSubprojects",
+    "childProjects",
+    "getChildProjects",
+}
 # Kotlin reaches a name at run time only through Gradle's property lookup, the Groovy builder and reflection (R3 self-review).
 DYNAMIC_API = re.compile(
     r"(?<![\w$])(?:withGroovyBuilder|invokeMethod[\w$]*|metaClass|getMetaClass|getMetaMethod|javaClass|getMethod|getMethods|getDeclaredMethod"
@@ -890,7 +1001,7 @@ def cross_project(text, settings, extra=(), weak=()):
         found.append((m.start(), m.group().strip(), "move it into a convention plugin in build-logic/"))
     for m in ROOT_PROJECT.finditer(text):
         before = text[max(0, m.start() - WINDOW) : m.start()]
-        if (not (DESCRIPTOR.match(text, m.end()) and SETTINGS_RECEIVER.search(before)) if settings else not ISOLATED_BEFORE.search(before)):
+        if not (DESCRIPTOR.match(text, m.end()) and SETTINGS_RECEIVER.search(before)) if settings else not ISOLATED_BEFORE.search(before):
             found.append((m.start(), "rootProject", "read root files through isolated.rootProject.projectDirectory"))
     for m in PARENT.finditer(text):
         found.append((m.start(), "parent", "a project reads only its own and isolated.rootProject's state"))
@@ -981,8 +1092,11 @@ def detekt_type_resolution_problems(root):
     if not os.path.isfile(os.path.join(root, *MODULE_CHECKS.split("/"))):
         return []
     named = set(re.findall(r'"([^"]+)"', strip(read(root, MODULE_CHECKS), kotlin=True)))
-    return [f'{MODULE_CHECKS}: tallyChecks does not depend on "{name}" (rules that need type resolution would not run)'
-            for name in TYPE_RESOLVED_DETEKT if name not in named]
+    return [
+        f'{MODULE_CHECKS}: tallyChecks does not depend on "{name}" (rules that need type resolution would not run)'
+        for name in TYPE_RESOLVED_DETEKT
+        if name not in named
+    ]
 
 
 # -- 6. Kover filters of the root and :app (issue 386) ------------------------------------------------------------------------------------
@@ -1113,14 +1227,16 @@ OWN_FILES = ("scripts/check_build_guards.py", "scripts/test_check_build_guards.p
 def gradle_launchers(root):
     """Files that start Gradle and could set the mode again, read for any mention of the mode's name: shell scripts, gradlew, git
     hooks and every yaml file under .github."""
-    return [p for p in walk(root) if p.endswith(".sh") or p in ("gradlew", "gradlew.bat") or p.startswith(".githooks/")
-            or (p.startswith(".github/") and p.endswith((".yml", ".yaml")))]
+    return [
+        p
+        for p in walk(root)
+        if p.endswith(".sh") or p in ("gradlew", "gradlew.bat") or p.startswith(".githooks/") or (p.startswith(".github/") and p.endswith((".yml", ".yaml")))
+    ]
 
 
 def gradle_argument_files(root):
     """Python scripts and Nix files, read only for a Gradle argument (`-D`, `-P`, `--project-prop`) that names the mode."""
-    return [p for p in walk(root) if (p.startswith("scripts/") and p.count("/") == 1 and p.endswith(".py") and p not in OWN_FILES)
-            or p.endswith(".nix")]
+    return [p for p in walk(root) if (p.startswith("scripts/") and p.count("/") == 1 and p.endswith(".py") and p not in OWN_FILES) or p.endswith(".nix")]
 
 
 def isolated_projects_problems(root):
@@ -1136,8 +1252,10 @@ def isolated_projects_problems(root):
         problems.append(f"gradle.properties: {ISOLATED_PROJECTS}=true missing ({why})")
     elif values[-1] != "true":
         problems.append(f"gradle.properties: {ISOLATED_PROJECTS} must be exactly true, not {values[-1]!r} (the last definition wins; {why})")
-    problems += [f"gradle.properties: {k} also names isolated projects; set only {ISOLATED_PROJECTS}=true ({why})"
-                 for k in dict.fromkeys(k for k, _v in pairs if k != ISOLATED_PROJECTS and ISOLATED_NAME.search(k))]
+    problems += [
+        f"gradle.properties: {k} also names isolated projects; set only {ISOLATED_PROJECTS}=true ({why})"
+        for k in dict.fromkeys(k for k, _v in pairs if k != ISOLATED_PROJECTS and ISOLATED_NAME.search(k))
+    ]
     for rel in gradle_launchers(root):
         for n, line in enumerate(read(root, rel).splitlines(), 1):
             if ISOLATED_NAME.search(line) and not line.lstrip().startswith("#"):
@@ -1187,10 +1305,10 @@ def test_input_reads(root):
         for hit in TEST_READ.finditer(raw):
             target = posixpath.normpath(posixpath.join(module, hit.group(1)))
             own = target.startswith(module + "/")
-            if own and not UNTRACKED_OWN.match(target[len(module) + 1:]) or target.startswith(".."):
+            if own and not UNTRACKED_OWN.match(target[len(module) + 1 :]) or target.startswith(".."):
                 continue
             where = (rel, line_of(raw, hit.start()))
-            for needed in ([f"{o}/src" for o in modules if o != module] if target == "." else [target]):
+            for needed in [f"{o}/src" for o in modules if o != module] if target == "." else [target]:
                 reads.setdefault((module, needed), where)
     return reads
 
@@ -1212,8 +1330,8 @@ def call_inputs(code, text):
     patterns, rest, last = [], "", 0
     for m in FILTER_CALL.finditer(code):
         end = closing(code, m.end(), "(", ")")
-        patterns += re.findall(r'"([^"]+)"', text[m.end():end])
-        rest, last = rest + text[last:m.start()], end
+        patterns += re.findall(r'"([^"]+)"', text[m.end() : end])
+        rest, last = rest + text[last : m.start()], end
     base = re.findall(r'"([^"]+)"', rest + text[last:])
     paths = [posixpath.join(*base[:1], p.removesuffix("/**")) for p in patterns] if patterns else base
     return [p for p in paths if "*" not in p and "?" not in p]
@@ -1232,7 +1350,7 @@ def declared_inputs(root, module):
     for m in INPUT_CALL.finditer(code):
         if any(a <= m.start() < b for a, b in blocks_):
             end = closing(code, m.end(), "(", ")")
-            found += call_inputs(code[m.end():end - 1], text[m.end():end - 1])
+            found += call_inputs(code[m.end() : end - 1], text[m.end() : end - 1])
     return found
 
 
@@ -1248,7 +1366,7 @@ def test_input_problems(root):
             kind = "file" if os.path.isfile(os.path.join(root, *target.split("/"))) else "dir"
             problems.append(
                 f"{rel}:{line}: reads {target} without a declared input; add `inputs.{kind}(isolated.rootProject.projectDirectory."
-                f"{kind}(\"{target}\"))` to the test task in {module}/build.gradle.kts, or an unchanged cache hides a failure there "
+                f'{kind}("{target}"))` to the test task in {module}/build.gradle.kts, or an unchanged cache hides a failure there '
                 "(M2-113, issue 1202)"
             )
     return problems
