@@ -13,7 +13,8 @@ object PreviewRules {
             """((?:@[\w.]+(?:\s*\((?:[^()]|\([^()]*\))*\))?\s*)+)""" +
                 """(?:(?:private|internal|public)\s+)?fun\s+(?:[\w.]+\.)?(\w+)""",
         )
-    private val previewAnnotation = Regex("""@(?:[\w.]+\.)?Preview(?:LightDark|FontScale)?\b""")
+    private val previewAnnotation =
+        Regex("""@(?:[\w.]+\.)?Preview(?:LightDark|FontScale|ScreenSizes|DynamicColors)?\b""")
     private val lightDark = Regex("""@(?:[\w.]+\.)?PreviewLightDark\b""")
     private val fontScale = Regex("""@(?:[\w.]+\.)?PreviewFontScale\b""")
     private val plainPreview = Regex("""@(?:[\w.]+\.)?Preview\s*\(([^()]*)\)""")

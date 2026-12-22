@@ -223,7 +223,9 @@ private fun ColumnScope.Retry(actions: JoinActions) {
 @Composable
 private fun JoinScreenPreview() {
     TallyTheme {
-        JoinScreen(JoinUiState.Open("Nordvej 12"), JoinActions({}, {}, {}))
+        Surface(Modifier.fillMaxSize()) {
+            JoinScreen(JoinUiState.Open("Nordvej 12"), JoinActions({}, {}, {}))
+        }
     }
 }
 
@@ -233,6 +235,8 @@ private fun JoinScreenPreview() {
 @Composable
 private fun JoinScreenNeedsConnectionPreview() {
     TallyTheme {
-        JoinScreen(JoinUiState.NeedsConnection, JoinActions({}, {}, {}))
+        Surface(Modifier.fillMaxSize()) {
+            JoinScreen(JoinUiState.NeedsConnection, JoinActions({}, {}, {}))
+        }
     }
 }
