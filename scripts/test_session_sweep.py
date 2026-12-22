@@ -246,6 +246,36 @@ class CostSentenceTests(unittest.TestCase):
         self.assertNotRegex(read(SWEEP), r"(?i)read only once")
 
 
+class StateRowsSweepTests(unittest.TestCase):
+    """#1010 (M1-275): a full list_sessions sweep cost about 470k tokens and did not finish; the state rows cost 147k."""
+
+    def sweep(self):
+        return " ".join(section(read(SWEEP), "## Mode: sweep", "## Mode: archive").split())
+
+    def test_the_default_sweep_reads_the_state_rows_before_any_listing(self):
+        sweep = self.sweep()
+        self.assertRegex(sweep, r"session_sweep\.py ids --state <dir>/state\.md")
+        self.assertIn("issues/<N> --jq .body > <dir>/state.md", sweep)
+        self.assertLess(sweep.index("ids --state"), sweep.index("list_sessions"))
+
+    def test_the_full_listing_is_only_for_no_usable_state(self):
+        sweep = self.sweep()
+        self.assertRegex(sweep, r"(?i)full listing.{0,40}only when the message says there is no usable state \(ORCHESTRATION §5\.3\)")
+        self.assertNotRegex(sweep, r'(?i)for "all live tally sessions" call `list_sessions`')
+
+    def test_orchestration_describes_the_state_rows(self):
+        doc = read("docs/ORCHESTRATION.md")
+        for start, end in (("### 5.2 ", "### 5.3"), ("### 7.3 ", "### 7.4"), ("### 7.4 ", "### 7.5")):
+            with self.subTest(section=start):
+                text = " ".join(section(doc, start, end).split())
+                self.assertRegex(text, r"(?i)state body's session rows")
+                self.assertNotRegex(text, r"calls `get_session` / `list_sessions` itself")
+        self.assertRegex(" ".join(section(doc, "### 5.3 ", "### 5.4").split()), r"(?i)sweep.{0,60}full listing")
+
+    def test_the_card_has_the_orchestrator_give_the_state_issue_number(self):
+        self.assertRegex(" ".join(card_step(5).split()), r"session sweep.{0,200}state issue number")
+
+
 class RoleTests(unittest.TestCase):
     def role(self):
         roles = read("agents/roles.yaml")
