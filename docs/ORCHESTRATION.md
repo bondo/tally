@@ -333,7 +333,7 @@ python3 -I "$T/tasks.py" --ref "origin/$REF" --issues "$T/issues.json" --prs "$T
   and what it waits on.
 * Batch rows (`Mx-FU batch` titles) are reordered among their places by worst severity of their issues, then the oldest issue (TO3, M1-256). The line before the follow-up count is `burn-down batches: N of 2 running; ...`.
 * `scripts/orch_wake.py` reads `prs.json` only from the `Inbox since:` day on (#1018), so its ready and drift lists do not cover an owner task whose `pr` merged
-  before that day and whose status is still `todo`; the CI gate `check_owner_drift.sh` reads every merge and still reports it.
+  before that day and whose status is still `todo`, unless the task's `[owner]` issue is closed (§4.4).
 * The last line is the open follow-up count by severity, and a ready `Mx-FU` line shows its own milestone's count.
   Copy the count to the block's `follow_ups` field. `--json` output of `ready` is unchanged;
   `tasks.py --followups … followups` lists the issues by severity.
@@ -392,12 +392,12 @@ One-off renumbering (old ids appear only in earlier commits, review comments and
 `drift` needs `--issues` and/or `--prs`; without GitHub input it exits 2 instead of printing "no drift".
 The orchestrator logs drift in the state issue and hands it to the next implementer or process session.
 
-**CI gate (#92).** CI job `tasks` runs `scripts/check_owner_drift.sh`, which feeds the repo's issues and merged PRs to
-`tasks.py drift --check`. It fails when an owner task is `todo` while a linked issue is closed (any reason) or its `pr` is
-merged. Agent tasks and the follow-up rules are not part of it (they stay in plain `drift`). The issue query takes all issues (open ones too, and no label filter: tasks link by number or title). A GitHub read error, `incomplete_results=true` or more than 1000 search results fail the
-check, as "could not look" is not "no drift". The fix is a PR that sets the row to `done` (or `dropped` with a note). A
-confirmation given only in chat or as a #15 comment has no issue to close, so the check cannot see it: that is the
-orchestrator's wake step in §4.5.
+**No CI gate (M2-136, review C-02 on #1207).** CI does not compare `docs/tasks.toml` with GitHub, so a closed owner
+to-do whose row still says `todo` turns no PR red. The wake digest's `## Drift` section (`scripts/orch_wake.py`) reports a
+linked issue closed for any reason, and the row is then fixed in its own PR (the table above). The digest reads merged PRs
+only from the `Inbox since:` day on (§4.3), so it can miss an owner task whose `pr` merged earlier. No automatic check
+reports that one; a `drift` run by hand with every merged PR (the §4.3 queries) does. A confirmation given only in chat
+or as a #15 comment has no issue to close, so `drift` cannot see it: that is the orchestrator's wake step in §4.5.
 
 ### 4.5 Owner to-dos
 
@@ -422,8 +422,8 @@ Owner work is tasks with `assignee = "owner"`, and each one gets an issue once i
 * **Wake step (#92): owner confirmations.** After reading the owner's decisions on a wake, list every
   `assignee = "owner"` task that is still `todo` (`--assignee owner status`) and compare it with the #15 comments and the
   closed `owner-todo` issues. For each confirmed one, batch the status fix into one small PR in the same wake, naming the
-  confirmation (date and comment) in the PR body. Give each owner task an `issue = N` as soon as its issue exists, so the
-  CI gate above can see it close.
+  confirmation (date and comment) in the PR body. Give each owner task an `issue = N` as soon as its issue exists, so
+  `drift` can see it close.
 * Reminders are scheduled tasks bound to the **current** orchestrator, recorded in the state body.
 * When you report to the owner, give the ready owner tasks (`--assignee owner ready`) as one short list in priority order.
 

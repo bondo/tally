@@ -463,6 +463,33 @@ class DeleteAccountViewModelTest {
         viewModel.state() shouldBe DeleteAccountUiState()
     }
 
+    // trace: M2-134 AUTH-04.4 AUTH-09.3
+    @Test
+    fun aGoogleAccountThatNeedsACodeWritesNothingUntilTheCodeIsAccepted() {
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        val viewModel = googleConfirm()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, secondFactorNeeded = true)
+        server.steps shouldBe listOf("reauthenticateWithGoogle")
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        server.steps shouldBe listOf("reauthenticateWithGoogle", "deleteUserDoc", "deleteAuthUser")
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    // trace: M2-134 AUTH-04.4 AUTH-09.3
+    @Test
+    fun aGoogleCodeStepThatExpiredSaysSoOnTheConfirmAndDeletesNothing() {
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        val viewModel = googleConfirm()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorExpired()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.SecondFactorExpired)
+        viewModel.secondFactorDone()
+        server.steps shouldBe listOf("reauthenticateWithGoogle")
+    }
+
     @Test
     fun aClosedPickerShowsNoMessageAndRunsAgain() {
         credentials.answer = GoogleIdToken.Cancelled

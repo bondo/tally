@@ -522,13 +522,14 @@ service cloud.firestore {
         && after.haveCount == list.haveCount + haves;
     }
 
-    // Create item (PLAN 3.1 Items): the six keys and the two optional years (P4), createdAt at or
-    // before the request time (OQ-37); counted (createsIn); never while the list is deleting
-    // (writesItemTo); an adder of addedBy.
+    // Create item (PLAN 3.1 Items): an auto-id (P3, #996), which an Undo writes again; the six keys
+    // and the two optional years (P4), createdAt at or before the request time (OQ-37); counted
+    // (createsIn); never while the list is deleting (writesItemTo); an adder of addedBy.
     function createsItem(lid, iid) {
       let item = request.resource.data;
       let keys = ['name', 'have', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy'];
-      return item.keys().hasAll(keys)
+      return iid.matches('^[A-Za-z0-9]{20}$')
+        && item.keys().hasAll(keys)
         && item.keys().hasOnly(keys.concat(['releaseYear', 'reReleaseYear']))
         && validItem(item)
         && item.createdAt is timestamp && item.createdAt <= request.time
