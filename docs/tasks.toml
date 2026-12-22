@@ -4123,6 +4123,17 @@ depends_on = ["M2-44", "M2-O3"]
 notes = "#713 fix 2a. Needs the owner's sign-off on the gate semantics first (M2-O3: START-01 and P10 wording; a below-minimum app with a stale stored minimum can show the home for about one round trip before the Update screen). MinVersion's gate emits store.last() at once, then the fetched value; the Update screen shows when either says the app is below the minimum. Tests first: a virtual-time StartViewModel test that Ready arrives while the config read never answers (the regression guard for the network wait), a stale stored minimum switching to Update when the fetch arrives, and the offline start without the 5 s wait. Updates START-01 (docs/product/stories.md) and P10 (docs/milestones/M1.md) to the owner's wording (product docs: owner-only approver). Measure before and after with the M2-44 startup job (sets P, P-RTT and O; base and head in one run); figures (median, min and max of Fully drawn and TotalTime per set) in the PR body (owner rule 7517126875). About 200 changed lines"
 
 [[task]]
+id = "M2-117"
+title = "A member removed, or whose household is deleted, while the app is in memory is told and can join again without a restart (review D-01)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-23"]
+notes = "area:sync-merge. Finding D-01 of the data and sync review (comment 7929355211 on #1207); HH-06.7, HH-06.8. SelfHealNotices.recheck() checks again when the app comes to the front (at most once a minute after a check that ended with an answer) and when a household read is refused; it only raises the notice, after two reads that agree, and the writes stay the acknowledgement's. The join screen reads the invite once the household is cleared under it. M2-46 builds on this: recheck() publishes through the same held state pending() would"
+
+[[task]]
 id = "M2-46"
 title = "Self-heal off the first frame: pending() emits no notice first and runs its server reads in the background (#713 fix 2b)"
 milestone = "M2"
@@ -4130,8 +4141,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23"]
-notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and deletes the member doc (M1-102 was high). Needs the owner's sign-off on the gate semantics first (M2-O3: HH-06 and P10 wording; the removal or deletion notice appears over a home that has already rendered). SelfHealNotices.pending() emits null at once, runs the users, members and households reads (Source.SERVER) in the application scope and raises the notice when it arrives (StartStep.Notice already draws the home behind the dialog); once per process and forget() at sign-out stay as they are. Fix 2c (the owner's marker list off the first value) is M2-23 (#574). After M2-23, and so after M2-22: both change SelfHeal, and this order keeps the v1 data chain free of the owner gate; this row then moves the final self-heal, with M2-22's list steps, off the first frame. If main moves under the branch, merge main in (no rebase, no force-push). After M2-45 so each fix has its own before and after. Tests first: Ready while the self-heal reads never answer; the notice after Ready; a removed member still gets the notice and the clear; sign-out while a heal is pending. Updates HH-06 and P10 wording as the owner decided (owner-only approver). Measure before and after with the M2-44 startup job (sets P and P-RTT; base and head in one run); figures in the PR body (owner rule 7517126875). About 250 changed lines"
+depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23", "M2-117"]
+notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and deletes the member doc (M1-102 was high). Needs the owner's sign-off on the gate semantics first (M2-O3: HH-06 and P10 wording; the removal or deletion notice appears over a home that has already rendered). SelfHealNotices.pending() emits null at once, runs the users, members and households reads (Source.SERVER) in the application scope and raises the notice when it arrives (StartStep.Notice already draws the home behind the dialog); once per process and forget() at sign-out stay as they are. Fix 2c (the owner's marker list off the first value) is M2-23 (#574). This row also ends the wait of a new activity's pending() on the lock a recheck() holds across its server reads (R1-03 of #1227). After M2-23, and so after M2-22: both change SelfHeal, and this order keeps the v1 data chain free of the owner gate; this row then moves the final self-heal, with M2-22's list steps, off the first frame. If main moves under the branch, merge main in (no rebase, no force-push). After M2-45 so each fix has its own before and after. Tests first: Ready while the self-heal reads never answer; the notice after Ready; a removed member still gets the notice and the clear; sign-out while a heal is pending. Updates HH-06 and P10 wording as the owner decided (owner-only approver). Measure before and after with the M2-44 startup job (sets P and P-RTT; base and head in one run); figures in the PR body (owner rule 7517126875). About 250 changed lines"
 
 [[task]]
 id = "M2-47"
@@ -5979,12 +5990,23 @@ notes = "M2-120 prints each retry with the prefix EmulatorRetry: to logcat, kept
 id = "M2-120.3"
 title = "Move the five copies of the emulator REST code to the shared helpers (review T-03)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120"]
 notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest and TwoClientSyncTest in :app and Seed in :processdeath open their own connections, without the connect retry. The work is written: commit 650f91e0 in the history of M2-120's PR (reverted there for the PR size limit; after the merge, fetch it from refs/pull/1214/head). It adds EmulatorAccounts and EmulatorAdminReads.read and query; take its code, not its docs/tasks.toml hunk. Those new helpers have no tests there: each needs a failing test first. To state in the PR: the copies then give up on a connect after 3 x 2 s, where Seed waited 20 s and three of the :app tests set no timeout. Not run on an emulator yet: the ui job checks it"
+
+[[task]]
+id = "M2-130"
+title = "The empty Lists screen, sign-in and update screens scroll at large text (review U-05)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
 # slot 1
 
@@ -6330,6 +6352,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M1-262.2"]
 notes = "Bug #1156, owner decision 7895738973 on #1088 (folded into PR 1159). `round_records` handed everything after `# metrics:round` to csv.DictReader, so an archive comment (a round block followed by session blocks) gave the session rows as round rows, `int()` failed and `plan --state` refused on the live state issue. The block now ends at the first blank line, `#` line or fence (as agent_metrics._parse_block does), a row without a whole-number pr and round is not counted, and `message()` is bounded so a refusal no longer prints a whole page of JSON. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI). Environment: tooling (scripts/session_sweep.py is in the ruff-format set)"
+
+[[task]]
+id = "M2-122"
+title = "Privacy text matches what crash reporting sends, and email requests are answered through the account's own address (review P-01, P-05)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
 
 # slot 3
 

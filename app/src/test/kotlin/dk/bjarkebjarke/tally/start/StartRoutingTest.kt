@@ -248,6 +248,8 @@ class StartRoutingTest {
                         override fun pending() = flowOf(HouseholdNotice.Removed(null))
 
                         override suspend fun acknowledge() = acknowledging.await()
+
+                        override suspend fun recheck(householdRefused: Boolean) = Unit
                     },
             )
         viewModel.acknowledgeNotice()
@@ -258,6 +260,20 @@ class StartRoutingTest {
         running.isActive shouldBe true
         acknowledging.complete(Unit)
         running.isCompleted shouldBe true
+    }
+
+    // trace: M2-117 HH-06.7 HH-06.8
+    // Back to the front checks again; a new activity's first onStart asks only once its start was drawn.
+    @Test
+    fun comingBackToTheFrontAsksTheSelfHealToCheckAgain() {
+        val viewModel = start()
+        viewModel.foregrounded() // a new activity: nothing before the first frame
+        notices.rechecks shouldBe emptyList()
+        session.signedIn = true
+        compose.waitForIdle()
+        notices.rechecks shouldBe listOf(false) // also in a process whose self-heal already ran
+        viewModel.foregrounded()
+        notices.rechecks shouldBe listOf(false, false)
     }
 
     @Test
@@ -377,6 +393,8 @@ class StartRoutingTest {
             override fun pending() = pending
 
             override suspend fun acknowledge() = Unit
+
+            override suspend fun recheck(householdRefused: Boolean) = Unit
         }
 }
 

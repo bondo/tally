@@ -44,6 +44,8 @@ class StartViewModel
         private val resume: ResumeDeletion,
         private val deletes: StartListDeletes,
     ) : ViewModel() {
+        private var checkOnceShown = false
+
         init {
             resume.begin(viewModelScope)
         }
@@ -84,7 +86,10 @@ class StartViewModel
          * The root drew [state] (TallyApp, the frame after its composition): [StartListDeletes] starts the list
          * delete's resume in the application scope once a signed-in start passed the gates (M2-21.2), never before.
          */
-        fun shown(state: StartUiState) = deletes.shown(state)
+        fun shown(state: StartUiState) {
+            deletes.shown(state)
+            if (checkOnceShown && state is StartUiState.Ready) checkAgain()
+        }
 
         /** Wireframe 38 after the finish (OK or Go to household) was seen. */
         fun transferFirstSeen() = resume.transferFirstSeen()
@@ -103,6 +108,16 @@ class StartViewModel
          */
         fun acknowledgeNotice() {
             externalScope.launch { gates.notices.acknowledge() }
+        }
+
+        /** The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. */
+        fun foregrounded() {
+            if (uiState.value is StartUiState.Ready) checkAgain() else checkOnceShown = true
+        }
+
+        private fun checkAgain() {
+            checkOnceShown = false
+            externalScope.launch { gates.notices.recheck() }
         }
 
         private companion object {
