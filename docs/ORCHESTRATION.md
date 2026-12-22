@@ -714,7 +714,7 @@ The one home of these rules; `REVIEW.md`, `agents/roles.yaml` and the orchestrat
 
 1. **Nits are accepted without a round.** A review with verdict `ready_nits_only` goes to the merge request (§7.5). Its nits are recorded as accepted in the PR review table and the round row: no fix round, no re-review, no follow-up issue.
 2. **A small fix is re-checked cheaply.** A re-check of a small fix-only or docs-only commit (the fixes of the previous round's findings, about 30 changed lines or fewer in total, or up to about 150 when they touch only tests or docs; owner decision 7153510972, item 4) is the delta review of §7.2, with its inputs, done by a fresh Sonnet medium reviewer (`recheck-reviewer` in `agents/roles.yaml`), focused on those findings. Full rounds stay Opus at the effort `agents/roles.yaml` gives the reviewer, except the ordinary full rounds of the Sonnet review trial (§7.2.4). A re-check's findings block restates every `REVIEW.md` field of each re-checked finding with a valid status and names its own session id, and every reviewer checks the comment with `python3 -I scripts/review_block.py check FILE` before posting (M1-245): the check runs on the final edit, which drops `ROUND IN PROGRESS` and appends the WORKER-RESULT (an in-progress edit fails only on those two lines).
-3. **Guard and prompt_rules hardening PRs stop early.** On a PR that hardens `scripts/guards.sh`, `scripts/hooks/pretooluse_guard.py` or `scripts/prompt_rules.py`, the second round that finds new bypass forms ends the PR. The forms are recorded as accepted residuals in the PR body (the hook is a tripwire, F18) and the PR goes to the merge request.
+3. **Guard hardening PRs stop early.** On a PR that hardens `scripts/guards.sh` or `scripts/hooks/pretooluse_guard.py`, the second round that finds new bypass forms ends the PR. The forms are recorded as accepted residuals in the PR body (the hook is a tripwire, F18) and the PR goes to the merge request.
 4. **Reviewer effort** is strictly per `agents/roles.yaml`, which owns the rule: max effort only for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge` (the first reviewer is the primary reviewer in every round (owner decision 7158603054, item 1)), high for every other reviewer, and the second reviewer (only on security-rules, sync-merge and release PRs) at high (owner decision 7153510972, item 1). The metrics row per archived session is §6.1.
 
 ### 7.2.4 Sonnet review trial (owner decision 7928611659 on #1088; `docs/DECISIONS.md` MT2)
@@ -1002,7 +1002,8 @@ Working recipes of the orchestrator (owner decisions, #15 comment 7001335975); `
 
 The role rules live in `agents/prompts/<role>.md` (models and effort in `agents/roles.yaml`).
 A spawn message points at the role prompt and adds only the per-task parameters below, so
-rules are never copied into prompts. `scripts/prompt_rules.py` pins the rules the prompts must carry (M0-11). Where a prompt and the bodies
+rules are never copied into prompts. Reviewers read every prompt change; `scripts/check_prompt_labels.py` holds only the two label lists and the
+stale state-file names of F14 (M2-135). Where a prompt and the bodies
 below still disagree, the bodies win. Placeholders are `{…}`.
 
 **`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3, and `recheck`, its delta re-check), fix round (§8.8) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**
@@ -1176,7 +1177,7 @@ A routine result (status done, needs_owner none) sends no message: post the WORK
 | F11 | Two orchestrators alive at once overwrite the body, or a dead holder blocks everyone | The `Orchestrator:` lease, renewed every wake, with lowest-comment-id arbitration and a takeover path (§5.3) |
 | F12 | "What's next" is decided from memory, so dependencies get skipped or work gets started twice | `scripts/tasks.py ready` (implementer work) and `review` (review rounds), with claims and `--in-review`, are the only ways to pick work (§4.3) |
 | F13 | Task status drifts from GitHub (closed owner issue, merged PR) | Status is derived from GitHub on every query. `drift` lists what the next PR must fix in the file (§4.4) |
-| F14 | Role prompts and this file disagree (e.g. `agents/prompts/orchestrator.md` still says to write `docs/status.md`) | This file wins; `scripts/prompt_rules.py` rejects the stale `docs/status.md` and `handoff/orchestrator.md` wording (M0-11). Reviewers flag any other disagreement |
+| F14 | Role prompts and this file disagree (e.g. `agents/prompts/orchestrator.md` still says to write `docs/status.md`) | This file wins; `scripts/check_prompt_labels.py` rejects the stale `docs/status.md` and `handoff/orchestrator.md` wording in every role prompt (M0-11, M2-135). Reviewers flag any other disagreement |
 | F15 | Finished-but-unmerged work looks ready again to a cold orchestrator, or a task file exists in two branches with different status | `branches[].in_review` of the block (§4.4); one canonical tasks ref (§4.2) |
 | F16 | A reviewer "helpfully" fixes the PR and so is both author and reviewer | Reviewers never edit or push to the PR branch (§7.2, §8.3) |
 | F17 | Minor findings block acceptance, or are deferred and forgotten | Follow-up issues with a mandatory burn-down task per milestone that the ready query enforces ([`FOLLOW-UPS.md`](FOLLOW-UPS.md)) |

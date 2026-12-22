@@ -114,15 +114,15 @@ step() { step_launch "$@"; step_join "$1"; }
 
 gradle() { ./gradlew -q --console=plain "$@"; }
 
-# M1-173 (owner decision 7337055374): the slow hook-tests, prompt-rules-tests and firebase-rules steps run only when the change since the
+# M1-173 (owner decision 7337055374): the slow hook-tests and firebase-rules steps run only when the change since the
 # merge base with origin/main touches one of their inputs (scripts/ci_scope.py local-steps prints `skip <steps>` or `run`); anything but a
-# clean `skip` runs all three. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
+# clean `skip` runs both. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
 slow_scope=
 verify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope <"$LOG_DIR/ci-steps.out"
 slow_names=
 case "$slow_scope" in
   "skip "*)
-    for slow_name in hook-tests prompt-rules-tests firebase-rules; do
+    for slow_name in hook-tests firebase-rules; do
       case " ${slow_scope#skip} " in *" $slow_name "*) slow_skip="$slow_skip$slow_name "; slow_names="${slow_names:+$slow_names, }$slow_name" ;; esac
     done ;;
 esac
@@ -130,11 +130,10 @@ if [ -n "$slow_names" ]; then
   echo "skip  $slow_names (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"; SKIPPED=1
 fi
 step guards ./scripts/guards.sh
-# M1-167: hook-tests and prompt-rules-tests run beside everything below; firebase-rules too, once the firebase steps are through. They
-# take no Gradle lock and read nothing Gradle writes (hook-tests: the hook scripts; prompt-rules-tests: the documents and scripts;
-# firebase-rules: the Firestore emulator and jest, node only). All three are joined just before the summary, in this order.
+# M1-167: hook-tests runs beside everything below; firebase-rules too, once the firebase steps are through. They
+# take no Gradle lock and read nothing Gradle writes (hook-tests: the hook scripts; firebase-rules: the Firestore emulator and jest,
+# node only). Both are joined just before the summary, in this order.
 step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4
-step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py --jobs 4
 # The steps that install into, or write files in, firebase/ (npm ci, also inside the live Nix shell hook; the fixtures of firebase-ts-tests)
 # cannot overlap firebase-rules, whose jest reads node_modules and every file in firebase/. They run first, in the foreground.
 step firebase-install bash -c 'cd firebase && npm ci --ignore-scripts --silent'
@@ -154,7 +153,6 @@ else
   step_launch firebase-rules bash -c 'cd firebase && npm test --silent'
 fi
 step ci-scope-tests python3 -I scripts/test_ci_scope.py
-step shard-tests python3 -I scripts/test_shard_tests.py
 step verify-steps-tests python3 -I scripts/test_verify_steps.py
 # Issue 216 (owner decision 7003898899): the slow Gradle gate self-tests run only when one of their inputs changed since the
 # merge base with origin/main; anything but a clean `skip` from scripts/ci_scope.py runs them. CI on main always runs them.
@@ -221,7 +219,7 @@ step play-internal python3 -I scripts/check_play_internal.py
 step build-site-tests python3 -I scripts/test_build_site.py
 step pages-deploy-tests python3 -I scripts/test_pages_deploy.py
 step pages-deploy python3 -I scripts/check_pages_deploy.py
-step prompt-rules python3 -I scripts/prompt_rules.py
+step shard-tests python3 -I scripts/test_shard_tests.py
 step prompt-labels-tests python3 -I scripts/test_check_prompt_labels.py
 step prompt-labels python3 -I scripts/check_prompt_labels.py
 step tasks-validate python3 -I scripts/tasks.py validate
@@ -303,7 +301,6 @@ fi
 step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
 # M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
-step_join prompt-rules-tests
 step_join firebase-rules
 
 summary="verify: all steps passed"
