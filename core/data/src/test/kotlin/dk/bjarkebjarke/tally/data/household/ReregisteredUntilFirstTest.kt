@@ -12,7 +12,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicInteger
 
-// trace: M2-107.1 M2-166
+// trace: M2-107.1
+// trace: M2-166
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReregisteredUntilFirstTest {
     @Test
