@@ -110,9 +110,14 @@ class StartViewModel
             externalScope.launch { gates.notices.acknowledge() }
         }
 
-        /** The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. */
+        /**
+         * The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. The list
+         * delete's resume gets the start's value again (M2-173), which the root does not: it is the one it showed last.
+         */
         fun foregrounded() {
-            if (uiState.value is StartUiState.Ready) checkAgain() else checkOnceShown = true
+            val state = uiState.value
+            deletes.shown(state)
+            if (state is StartUiState.Ready) checkAgain() else checkOnceShown = true
         }
 
         private fun checkAgain() {

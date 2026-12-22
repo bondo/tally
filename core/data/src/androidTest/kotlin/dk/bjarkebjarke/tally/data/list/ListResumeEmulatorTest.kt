@@ -24,6 +24,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -323,6 +324,22 @@ class ListResumeEmulatorTest {
             assertEquals(FinishedDeletes(mapOf(own to ListDeletion.Left), answered = false), dropped)
             db.enableNetwork().await()
             assertEquals(finished(own), lists.finishDeletes())
+            assertGone(own)
+        }
+
+    // trace: M2-173
+    @Test
+    fun aResumeThatCannotReadTheHouseholdIsNotAnsweredAndStillFinishesTheOwnLists() =
+        on.emulatorTest {
+            val own = listWith(1)
+            deleteEndingAfter(own, PassStep.FLAG)
+            val unreadable =
+                object : CurrentMembership {
+                    override fun current() = flowOf(null) // as FirestoreCurrentMembership once its listener failed
+                }
+            val resuming = FirestoreLists(on.session, on.auth, unreadable) {}
+            val expected = FinishedDeletes(mapOf(own to ListDeletion.Deleted), answered = false)
+            assertEquals(expected, resuming.finishDeletes())
             assertGone(own)
         }
 

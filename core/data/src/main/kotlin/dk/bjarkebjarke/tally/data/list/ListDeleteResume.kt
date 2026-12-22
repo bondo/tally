@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -20,6 +21,7 @@ import kotlinx.coroutines.tasks.await
  * [ListDeletePass] on each list found; [after] runs after each [PassStep] (tests). A `Source.SERVER` result still shows
  * this phone's pending writes, so a list whose flag was queued after the wait began is skipped (R1-02 of #853): its
  * items may not be read before the flag is on the server, and the delete that queued it, or the next start, ends it.
+ * The run is [FinishedDeletes.answered] when the wait ended and each query was answered or denied (M2-173, #874).
  */
 internal class ListDeleteResume(
     private val session: FirestoreSession,
@@ -30,17 +32,19 @@ internal class ListDeleteResume(
     suspend fun run(): FinishedDeletes {
         val uid = auth.currentUser?.uid
         val db = session.firestore()
-        if (uid == null || !acknowledged(db)) return FinishedDeletes(emptyMap(), answered = true)
+        if (uid == null || !acknowledged(db)) return FinishedDeletes(emptyMap(), answered = false)
         val own = flagged(db, "createdBy", uid) // before membership, whose first read can wait for the server (S1-02)
-        val household =
-            membership
-                .current()
-                .first()
-                ?.takeIf { it.uid == uid }
-                ?.householdId
-        val found = own + household?.let { flagged(db, "sharedWith", it) }.orEmpty()
+        val user = membership.current().first()?.takeIf { it.uid == uid } // null also when its listener failed
+        val household = user?.householdId
+        val shared =
+            when {
+                user == null -> null
+                household == null -> emptyList()
+                else -> flagged(db, "sharedWith", household)
+            }
+        val found = own.orEmpty() + shared.orEmpty()
         val ended = found.distinctBy { it.id }.associate { it.id to ListDeletePass(it, after).run {} }
-        return FinishedDeletes(ended, answered = true)
+        return FinishedDeletes(ended, answered = own != null && shared != null)
     }
 
     /** Whether the server holds every write [db] queued; false when the user changed first or a sign-out ended it. */
@@ -52,12 +56,15 @@ internal class ListDeleteResume(
             false
         }
 
-    /** The lists with [field] == [value] and the flag on the server, not by a pending write; none when it fails. */
+    /**
+     * The lists with [field] == [value] and the flag on the server, not by a pending write; none when the rules deny
+     * the query, and null when the server did not answer it (offline, or an instance a sign-out terminated).
+     */
     private suspend fun flagged(
         db: FirebaseFirestore,
         field: String,
         value: String,
-    ): List<DocumentReference> =
+    ): List<DocumentReference>? =
         try {
             started {
                 db
@@ -67,6 +74,6 @@ internal class ListDeleteResume(
                     .get(Source.SERVER)
             }.await().documents.filterNot { it.metadata.hasPendingWrites() }.map { it.reference }
         } catch (expected: FirebaseFirestoreException) {
-            emptyList() // denied or offline: this query only
+            if (expected.code == PERMISSION_DENIED) emptyList() else null // this query only
         }
 }
