@@ -1636,6 +1636,7 @@ class ReadyChainColumnTest(unittest.TestCase):
         self.assertIn("M0-02", err)
 
 
+# trace: M2-159
 class NewRowPlacementTest(unittest.TestCase):
     """M2-159 (#527): validate compares with the base: a new top-level row goes into its slot, not above the slot lines."""
 

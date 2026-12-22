@@ -8,7 +8,10 @@ Usage:
                    [--in-review IDS | --state BODY] [--assignee owner|agent|ROLE] [--json]
                    {validate,ready,review,status,drift}
 
-  validate  schema, ids, dependencies and cycles; exit 1 on any error
+  validate  schema, ids, dependencies and cycles; exit 1 on any error. Without --file and --ref also where new rows are
+            (M2-159): compared with the base $GUARD_BASE, else origin/$GITHUB_BASE_REF, else origin/main (in CI a missing
+            one is fetched), a new top-level row above the slot lines is an error unless the change edits its
+            docs/milestones/<M>.md (a planning PR). No base: an error too.
   ready     todo tasks whose dependencies are all satisfied and that nobody has claimed or delivered
   review    todo tasks delivered on a branch and awaiting review or merge (the pick list for review rounds)
   status    every task with its derived state and unmet dependencies
@@ -18,7 +21,7 @@ Usage:
   next-id X  X a task id: the next id derived from it (M1-184 -> M1-184.1), for an extra agent row its branch adds.
             X a milestone M1, or M1-O for an owner id (needs --state; M needs docs/milestones/M.md): a new top-level id for
             the orchestrator, above every id of its kind on the tasks ref and in the state block, in a slot no new row in
-            flight uses
+            flight uses (every slot in use: the least crowded one, with a warning)
 
 New rows (M1-184, ORCHESTRATION 4.4): a new top-level row goes below the line '# slot <last digit of its number>' of the
 slot lines at the end of the file ('# slot 0' to '# slot 9'); rows there sort after the rows above, by id. A derived row
@@ -43,10 +46,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 import tomllib
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -287,6 +292,54 @@ def slot_rows(text: str, count: int) -> tuple[list[int | None], list[str]]:
     return out, errors
 
 
+def git_out(root: Path, *args: str) -> str | None:
+    """The output of a git command in root, None when it fails."""
+    res = subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8")
+    return res.stdout if res.returncode == 0 else None
+
+
+def base_commits(root: Path) -> list[str]:
+    """What rows are compared with (M2-159): the merge base of HEAD and the base (the base itself without one), and its tip.
+
+    CI's `tasks` job has a depth-1 checkout without the base, so in CI a missing base is fetched.
+    """
+    branch = os.environ.get("GITHUB_BASE_REF") or "main"
+    ref = os.environ.get("GUARD_BASE") or f"origin/{branch}"
+    if git_out(root, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}") is None:
+        if os.environ.get("CI") != "true" or git_out(root, "fetch", "-q", "--no-tags", "--depth=1", "origin", branch) is None:
+            raise TaskFileError([f"cannot check where new rows are: no base {ref!r} (run `git fetch origin {branch}`)"])
+        ref = "FETCH_HEAD"
+    merge_base = git_out(root, "merge-base", ref, "HEAD")
+    return [merge_base.strip() if merge_base else ref, ref]
+
+
+def misplaced_new_rows(root: Path, text: str) -> list[str]:
+    """New top-level rows above the slot lines that no planning change explains (M2-159, #527).
+
+    text has passed parse. New: an id that neither base commit has. Derived and burn-down rows have their own places.
+    """
+    rows = tomllib.loads(text)["task"]
+    slot_of, _ = slot_rows(text, len(rows))
+    commits = base_commits(root)
+    old: set[str] = set()
+    for commit in commits:
+        try:
+            old |= {row["id"] for row in tomllib.loads(git_out(root, "show", f"{commit}:{DEFAULT_FILE}") or "?")["task"]}
+        except (tomllib.TOMLDecodeError, KeyError, TypeError):
+            raise TaskFileError([f"cannot check where new rows are: no readable {DEFAULT_FILE} at the base {commit}"]) from None
+    errors: list[str] = []
+    for row, slot in zip(rows, slot_of, strict=True):
+        number = re.fullmatch(r"[A-Za-z0-9.]+-O?(\d+)", row["id"])
+        if slot is not None or number is None or row["id"] in old:
+            continue
+        plan = f"docs/milestones/{row['milestone']}.md"
+        now = (root / plan).read_text(encoding="utf-8") if (root / plan).is_file() else None
+        if now == git_out(root, "show", f"{commits[0]}:{plan}"):
+            errors.append(f"{row['id']}: a new row goes below '# slot {int(number.group(1)) % 10}' at the end of the file "
+                          f"(above the slot lines only when the change also edits {plan}: a planning PR)")
+    return errors
+
+
 def id_key(tid: object) -> tuple[int, ...] | None:
     """(number, sub-numbers) of an agent (M1-184.1 -> (184, 1)) or owner (M1-O4 -> (4,)) id; None for a burn-down."""
     m = re.fullmatch(r"[A-Za-z0-9.]+-O?(\d+(?:\.\d+)*)", tid) if isinstance(tid, str) else None
@@ -311,19 +364,24 @@ def new_id(graph: Graph, milestone: str, in_flight: list[str], owner: bool = Fal
     in_flight: every task id of the state block (claimed or in review; the orchestrator records each id it hands out
     there). The id is above every number of its kind in the milestone on the tasks ref and in flight, and its last digit
     is not that of a top-level id in flight that the ref lacks (a new row on its way into that slot), so new rows in
-    parallel PRs go below different slot lines. Fails closed.
+    parallel PRs go below different slot lines. With every such slot taken, the least crowded one, and a warning on
+    stderr (M2-159). Fails closed.
     """
     mine = [t for t in graph.tasks if t.milestone == milestone and (t.assignee == "owner") == owner and not is_burn_down(t)]
     if milestone not in graph.milestones or not (mine or owner):
         raise TaskFileError([f"next-id: milestone {milestone!r} has no rows yet (its planning PR numbers them) or is unknown"])
-    new = [m for x in in_flight if x not in graph.by_id and (m := re.fullmatch(r"([A-Za-z0-9.]+)-(O?)(\d+)", x))]
-    busy = {int(m.group(3)) % 10 for m in new}
+    new = [m for x in set(in_flight) if x not in graph.by_id and (m := re.fullmatch(r"([A-Za-z0-9.]+)-(O?)(\d+)", x))]
+    busy = Counter(int(m.group(3)) % 10 for m in new)
     top = max([(id_key(t.id) or (0,))[0] for t in mine]
               + [int(m.group(3)) for m in new if m.group(1) == milestone and bool(m.group(2)) == owner], default=0)
-    free = [n for n in range(top + 1, top + 11) if n % 10 not in busy and (owner or n <= 999)]
+    free = [n for n in range(top + 1, top + 11) if owner or n <= 999]
     if not free:
-        raise TaskFileError([f"next-id: no free id in {milestone}: every slot has a new row in flight, or past {milestone}-999"])
-    return f"{milestone}-O{free[0]}" if owner else f"{milestone}-{free[0]:02d}"
+        raise TaskFileError([f"next-id: no free id in {milestone}: past {milestone}-999"])
+    pick = min(free, key=lambda n: (busy[n % 10], n))
+    if busy[pick % 10]:
+        print(f"warning: next-id: every slot has a new row in flight; slot {pick % 10} has the fewest ({busy[pick % 10]}), so "
+              "its PRs may conflict in docs/tasks.toml", file=sys.stderr)
+    return f"{milestone}-O{pick}" if owner else f"{milestone}-{pick:02d}"
 
 
 def planned(milestone: str, file: str | None, ref: str | None) -> bool:
@@ -869,7 +927,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        graph = parse(read_text(a.file, a.ref))
+        text = read_text(a.file, a.ref)
+        graph = parse(text)
+        if a.command == "validate" and not a.file and not a.ref:
+            if misplaced := misplaced_new_rows(Path(__file__).resolve().parent.parent, text):
+                raise TaskFileError(misplaced)
     except TaskFileError as e:
         for msg in e.errors:
             print(f"error: {msg}", file=sys.stderr)
