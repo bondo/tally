@@ -2,8 +2,7 @@ package dk.bjarkebjarke.tally.testing.android
 
 /**
  * M2-158 (#1279): the steps of an emulator test and what each took, for its failure message. [start] names the step
- * that begins now, and the time until the next [start] is that step's. The issue was first read as a list reaching its
- * listener late, because the 15.5 s stood beside the mark after the wait for the server, not beside the wait.
+ * that begins now, and the time until the next [start] is that step's.
  */
 class StepTimes(
     private val slowMs: Long,

@@ -17,17 +17,21 @@ object SdkConnectionLog {
         Log.i(TAG, mark)
     }
 
-    /** [describe] of this process's logcat (an app may read its own). Never throws: it words a failure. */
-    fun since(mark: String): String =
-        runCatching {
-            val command = arrayOf("logcat", "-d", "-v", "time", "-s", "Firestore:D", "$TAG:I")
-            Runtime
-                .getRuntime()
-                .exec(command)
-                .inputStream
-                .bufferedReader()
-                .use { describe(mark, it.readLines()) }
-        }.getOrElse { "SDK connection: logcat not read (${it.message})" }
+    /** [describe] of [read], by default this process's logcat (an app may read its own). Never throws. */
+    fun since(
+        mark: String,
+        read: () -> List<String> = ::logcat,
+    ): String = runCatching { describe(mark, read()) }.getOrElse { "SDK connection: logcat not read (${it.message})" }
+
+    private fun logcat(): List<String> {
+        val command = arrayOf("logcat", "-d", "-v", "time", "-s", "Firestore:D", "$TAG:I")
+        return Runtime
+            .getRuntime()
+            .exec(command)
+            .inputStream
+            .bufferedReader()
+            .use { it.readLines() }
+    }
 
     /** A summary line, then the SDK's connection lines after the last [mark] line of [logcat], the newest kept. */
     fun describe(

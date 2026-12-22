@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 // trace: M2-158
 
@@ -76,5 +77,27 @@ class SdkConnectionLogTest {
         val report = SdkConnectionLog.describe(mark, listOf(marked(mark)) + many).lines()
         assertEquals(31, report.size)
         assertTrue(report[1].endsWith("state 11") && report.last().endsWith("state 40"), "$report")
+    }
+
+    @Test
+    fun aResetOlderThanTheThirtyPrintedLinesIsStillSaid() {
+        val later = (1..30).map { sdk("state $it") }
+        val report = SdkConnectionLog.describe(mark, listOf(marked(mark), reset) + later).lines()
+        assertEquals("SDK connection: it gave up on a connect and reset its channel", report.first())
+        assertEquals(31, report.size)
+    }
+
+    @Test
+    fun aLogcatThatCannotBeReadIsSaidAndNeverHidesTheFailure() {
+        assertEquals(
+            "SDK connection: logcat not read (no logcat here)",
+            SdkConnectionLog.since(mark) { throw IOException("no logcat here") },
+        )
+    }
+
+    @Test
+    fun theLogcatReadIsDescribed() {
+        val report = SdkConnectionLog.since(mark) { listOf(marked(mark), ready) }
+        assertEquals(listOf("SDK connection: no channel reset logged", ready), report.lines())
     }
 }
