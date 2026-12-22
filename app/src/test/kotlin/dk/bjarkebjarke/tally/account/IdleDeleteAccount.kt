@@ -31,6 +31,7 @@ private class NoHouseholdServer(
     private val ownerWithMembers: Boolean = false,
     private var authAnswer: DeletionAnswer = DeletionAnswer.Done,
     private val hold: CompletableDeferred<Unit>? = null,
+    private val googleAnswer: DeletionAnswer = DeletionAnswer.Done,
 ) : HouseholdStart,
     AccountDeletion {
     override fun signedInUid() = "me"
@@ -71,7 +72,7 @@ private class NoHouseholdServer(
         householdId: String,
     ) = true
 
-    override suspend fun reauthenticateWithGoogle(idToken: String) = DeletionAnswer.Done
+    override suspend fun reauthenticateWithGoogle(idToken: String) = googleAnswer
 
     override suspend fun hasOtherMembers(
         uid: String,
@@ -105,7 +106,8 @@ fun idleDeleteAccount(
     marker: FakeDeletionMarker = FakeDeletionMarker(),
     reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
 ): DeleteAccount {
-    val server = NoHouseholdServer(answers.ownerWithMembers, answers.authAnswer, answers.hold)
+    val google = if (reauthAnswer == PasswordAnswer.Done) DeletionAnswer.Done else DeletionAnswer.SecondFactorRequired
+    val server = NoHouseholdServer(answers.ownerWithMembers, answers.authAnswer, answers.hold, google)
     val credentials = FakeGoogleCredentials()
     return DeleteAccount(
         connectivity,

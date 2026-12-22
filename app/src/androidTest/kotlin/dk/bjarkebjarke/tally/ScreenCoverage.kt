@@ -7,12 +7,6 @@ data class ScreenCoverage(
     val test: String,
 )
 
-/** A root no emulator test opens yet, and why: the check verifies the screen exists, is not listed, and the reason. */
-data class ScreenNotCovered(
-    val screen: String,
-    val reason: String,
-)
-
 /**
  * M2-59 (F12): every screen and dialog root, by composable name. ScreenCoverageTest (app/src/test) fails a root with no
  * entry, a missing test, or a tag that is not a test tag in the screen's own file. A new screen adds its entry here.
@@ -154,12 +148,19 @@ val SCREEN_COVERAGE =
             "delete_list_dialog",
             "ListScreensTest#aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes",
         ),
-    )
-
-/** M2-59.1: private dialogs that need a flow of their own; each is a further row if wanted. */
-val SCREEN_NOT_COVERED =
-    listOf(
-        ScreenNotCovered("TransferFirstDialog", "needs an owner with other members"),
-        ScreenNotCovered("ErrorDialog", "needs a failed delete check"),
-        ScreenNotCovered("SignOutQuestionDialog", "needs a sign out with unsynced writes"),
+        ScreenCoverage(
+            "SignOutQuestionDialog",
+            "sign_out_question_dialog",
+            "DialogFlowTest#offlineSignOutAsksFirstAndOfflineDeleteSaysItNeedsAConnection",
+        ),
+        ScreenCoverage(
+            "ErrorDialog",
+            "delete_account_error_dialog",
+            "DialogFlowTest#offlineSignOutAsksFirstAndOfflineDeleteSaysItNeedsAConnection",
+        ),
+        ScreenCoverage(
+            "TransferFirstDialog",
+            "delete_account_transfer_dialog",
+            "DialogFlowTest#anOwnerWithAnotherMemberIsToldToTransferFirst",
+        ),
     )

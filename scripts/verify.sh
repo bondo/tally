@@ -242,6 +242,7 @@ step gradle-repos python3 -I scripts/check_gradle_repos.py
 step test-results-gate-tests python3 -I scripts/test_check_test_results.py
 step coverage-impact-tests python3 -I scripts/test_coverage_impact.py
 step failing-tests-tests python3 -I scripts/test_failing_tests.py
+step emulator-retries-tests python3 -I scripts/test_emulator_retries.py
 step screenshots-tests python3 -I scripts/test_screenshots.py
 step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py

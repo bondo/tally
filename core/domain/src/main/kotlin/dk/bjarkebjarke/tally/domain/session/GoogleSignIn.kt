@@ -52,6 +52,12 @@ sealed interface GoogleSignInResult {
      */
     data object EmailHasPasswordAccount : GoogleSignInResult
 
+    /**
+     * The account has two-step verification (AUTH-09.3): the sign-in waits for its code, as after a password
+     * ([PasswordSignInResult.SecondFactorNeeded]); nobody is signed in yet.
+     */
+    data object SecondFactorNeeded : GoogleSignInResult
+
     /** The picker or Firebase failed. */
     data object Failed : GoogleSignInResult
 }
