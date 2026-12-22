@@ -6224,6 +6224,17 @@ notes = "Bug #1156, owner decision 7895738973 on #1088 (folded into PR 1159). `r
 # slot 3
 
 [[task]]
+id = "M2-123"
+title = "Dependency updates: npm tar and org.jsoup:jsoup to patched versions, by the policy in docs/SECURITY.md section 1"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "npm tar 8.0.2 by override in firebase/package.json, with node-gyp 13.2.0 in the lockfile (13.1.0 cannot unpack with tar 8). org.jsoup:jsoup 1.23.2 by gradle/patched-dependencies.properties; it is on the app's instrumented-test classpath only"
+
+[[task]]
 id = "M1-263"
 title = "Tooling: scripts/pr_next.py: the NEXT step of an open PR from its facts (reviewer, recheck-reviewer, fix round, mark ready, low-risk record, approver, owner, merge)"
 milestone = "M1"
