@@ -1607,10 +1607,19 @@ class EmulatorCommand(unittest.TestCase):
                 self.assertEqual(run_emulator(repo, event), (0, "emulator=run\n", ""))
 
 
+# A place of the safe list as it can be written in a path; the look-arounds keep "descriptions" and Kotlin's `$docs` out.
+PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+# Mentions in a message, not a read: (file, place).
+IN_A_MESSAGE = {("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/SECURITY.md")}
+
+
+def places_in(source):
+    """The safe-list places a build or emulator test source names."""
+    return set(re.findall(rf'"(?:\.\./)*({PLACE})"', source))
+
+
 class EmulatorInputs(unittest.TestCase):
     """The exceptions to the safe places are exactly the files there that the `ui` job or the build names (the lesson of #1004)."""
-
-    PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
 
     def build_files(self):
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
@@ -1618,11 +1627,10 @@ class EmulatorInputs(unittest.TestCase):
         return [p for p in tracked if p and sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java"))]
 
     def named(self):
-        literal = re.compile(rf'"(?:\.\./)*({self.PLACE})"')  # a string literal in a build or emulator test source
-        found = {m for p in self.build_files() for m in literal.findall((ROOT / p).read_text(encoding="utf-8"))}
+        found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
         steps = yaml.safe_load(ci_text())["jobs"]["ui"]["steps"]
         job = yaml.dump([{k: v for k, v in step.items() if k != "name"} for step in steps], width=10_000)  # names are prose
-        return found | {m.rstrip(".") for m in re.findall(rf"(?<![\w/.-])({self.PLACE})", job)}
+        return found | {m.rstrip(".") for m in re.findall(rf"(?<![\w/.-])({PLACE})", job)}
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()
@@ -1630,8 +1638,24 @@ class EmulatorInputs(unittest.TestCase):
             self.assertIn(p, files)
         self.assertTrue([p for p in files if "/src/androidTest/" in p])
 
+    def test_every_spelling_of_a_path_is_seen(self):
+        for source, place in (('file("scripts/a.py")', "scripts/a.py"), ("apply from: file('scripts/a.gradle')", "scripts/a.gradle"),
+                              ('file("$rootDir/scripts/a.py")', "scripts/a.py"), ('file("./docs/x.json")', "docs/x.json"),
+                              ('file("../../docs/x.json")', "docs/x.json"), ('commandLine("python3 scripts/a.py")', "scripts/a.py"),
+                              ('dir("docs")', "docs"), ('"--file=README.md"', "README.md")):
+            with self.subTest(source):
+                self.assertEqual(places_in(source), {place})
+
+    def test_comments_and_look_alikes_are_not_paths(self):
+        for source in ("// see scripts/a.py", " * reads \"docs/x.json\"", 'val url = "$docs/projects/x"', 'named("descriptions")',
+                       'file("myscripts/a.py")', "val scripts = 1"):
+            with self.subTest(source):
+                self.assertEqual(places_in(source), set())
+
     def test_every_named_file_runs_the_emulator_and_no_exception_is_stale(self):
         self.assertEqual(self.named(), set(ci_scope.EMULATOR_READS))
+        for p in ci_scope.EMULATOR_READS:  # exact paths only: a build that names a folder needs a prefix rule in emulator_scope first
+            self.assertTrue((ROOT / p).is_file(), p)
 
 
 if __name__ == "__main__":
