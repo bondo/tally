@@ -27,6 +27,13 @@ test.each([
     expect(() => h.planTemplates(plan)).toThrow();
 });
 
+// trace: M2-146
+test("itemId gives each label an id of its own, of the auto-id shape", () => {
+    const ids = ["i1", "i10", "1", "x".repeat(20)].map(h.itemId);
+    expect(ids.filter((id) => !/^[A-Za-z0-9]{20}$/.test(id))).toEqual([]);
+    expect(new Set(ids).size).toBe(ids.length);
+});
+
 test("instantiate gives each variable the id of its name and throws on an unknown name", () => {
     expect(h.instantiate("lists/{lid}/items/{iid}")).toBe("lists/l1/items/i1");
     expect(h.instantiate("config/app")).toBe("config/app");

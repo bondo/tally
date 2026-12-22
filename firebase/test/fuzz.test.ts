@@ -200,8 +200,12 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
     const create = (counts: m.Doc): m.Request => ({
         op: "commit",
         writes: [
-            { op: "set", path: `${path}/items/i1`, data: added },
-            { op: "update", path, data: { countedItem: "i1", updatedAt: m.NOW, ...counts } },
+            { op: "set", path: `${path}/items/${h.itemId("i1")}`, data: added },
+            {
+                op: "update",
+                path,
+                data: { countedItem: h.itemId("i1"), updatedAt: m.NOW, ...counts },
+            },
         ],
     });
     const world = new Map([[`lists/${lid}`, stored]]);

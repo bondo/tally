@@ -72,6 +72,10 @@ export function instantiate(template: string, ids = IDS): string {
     });
 }
 
+// The document id of the item a test calls `label`: a Create item takes only an id of the auto-id
+// shape (P3, #996). Zeros in front, so two labels never give one id.
+export const itemId = (label: string): string => label.padStart(20, "0");
+
 export const TEMPLATES = planTemplates(PLAN);
 // Paths no rule plans, so only the default deny covers them: a top-level collection, and a subcollection
 // of every planned document, which a recursive or wildcard match there would open. Not when its

@@ -56,7 +56,7 @@ const LISTS: Record<string, Fields> = {
     tomShared: list(TOM, TOMB), // not yet unshared after the soft delete
 };
 const listDoc = (lid: string): string => `lists/${lid}`;
-const itemDoc = (lid: string, iid = "i1"): string => `lists/${lid}/items/${iid}`;
+const itemDoc = (lid: string, iid = "i1"): string => `lists/${lid}/items/${h.itemId(iid)}`;
 // A new item as the app creates it, by `uid`; a stored one, added by alice earlier.
 const created = (uid = ALICE): Fields => ({
     ...{ name: "Bread", have: false, createdBy: uid, createdAt: NOW },
@@ -71,7 +71,7 @@ const without = (fields: Fields, key: string): Fields =>
 const counter = (iid: string, items: number, haves: number): Fields => ({
     itemCount: firebase.firestore.FieldValue.increment(items),
     haveCount: firebase.firestore.FieldValue.increment(haves),
-    ...{ countedItem: iid, updatedAt: NOW },
+    ...{ countedItem: h.itemId(iid), updatedAt: NOW },
 });
 type ItemWrite = [iid: string, data: Fields | null, op?: "set"]; // null: a delete; else an update
 // One batch: item writes in `lid`, then the list update `list` unless it is null.
@@ -308,7 +308,7 @@ describe("Counted writes", () => {
         counter("i1", -1, 0),
     ];
     const counts = (itemCount: number, haveCount: number, iid = "i1"): Fields => ({
-        ...{ itemCount, haveCount, countedItem: iid, updatedAt: NOW },
+        ...{ itemCount, haveCount, countedItem: h.itemId(iid), updatedAt: NOW },
     });
     const listWith = (fields: Fields): Fields => ({ ...LISTS.aliceShared, ...fields });
 
@@ -340,9 +340,13 @@ describe("Counted writes", () => {
     // The list already names the item (its last counted write), so only the item write's counts
     // deny these; i1 is stored as had (R1-01).
     test.each<[string, Fields, ItemWrite]>([
-        ["an untick of the item last ticked", { haveCount: 1, countedItem: "i1" }, UNTICKED],
-        ["a create of the item last deleted", { countedItem: "i5" }, set("i5")],
-        ["a delete of the item last created", { itemCount: 2, countedItem: "i1" }, GONE],
+        [
+            "an untick of the item last ticked",
+            { haveCount: 1, countedItem: h.itemId("i1") },
+            UNTICKED,
+        ],
+        ["a create of the item last deleted", { countedItem: h.itemId("i5") }, set("i5")],
+        ["a delete of the item last created", { itemCount: 2, countedItem: h.itemId("i1") }, GONE],
     ])("denied without the list update: %s", async (_what, list, write) => {
         await seed({ [listDoc(LID)]: listWith(list), [itemDoc(LID)]: HAD });
         await assertFails(send([write], null)(c(CAROL).verified));

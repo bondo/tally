@@ -53,7 +53,7 @@ const LISTS: Record<string, Fields> = {
     tomShared: list(TOM, TOMB),
 };
 const listDoc = (lid: string): string => `lists/${lid}`;
-const itemDoc = (lid: string, iid = "i1"): string => `lists/${lid}/items/${iid}`;
+const itemDoc = (lid: string, iid = "i1"): string => `lists/${lid}/items/${h.itemId(iid)}`;
 // A stored item, added by `createdBy` (alice by default) and last changed by `updatedBy`.
 const stored = (
     createdBy: string | null = ALICE,
@@ -103,7 +103,7 @@ describe("Undo create", () => {
         batch.set(db.doc(itemDoc(lid, "i2")), item);
         batch.update(db.doc(listDoc(lid)), {
             ...{ itemCount: firebase.firestore.FieldValue.increment(1) },
-            ...{ countedItem: "i2", updatedAt: NOW },
+            ...{ countedItem: h.itemId("i2"), updatedAt: NOW },
         });
         await batch.commit();
     };
@@ -207,7 +207,7 @@ describe("Own-uid anonymise", () => {
         batch.update(c(CAROL).verified.doc(itemDoc(LID)), { ...BOTH, have: true });
         batch.update(c(CAROL).verified.doc(listDoc(LID)), {
             ...{ haveCount: firebase.firestore.FieldValue.increment(1) },
-            ...{ countedItem: "i1", updatedAt: NOW },
+            ...{ countedItem: h.itemId("i1"), updatedAt: NOW },
         });
         await assertFails(batch.commit());
     });
