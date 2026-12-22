@@ -6647,6 +6647,17 @@ risk_class = "C"
 depends_on = []
 notes = "Tooling env. Owner decision 7861921972 item M1-264 on #1088. Each verb builds the edit from the fetched body and refuses up front: a double claim (names the holder), an unknown session id (lists the ids), a session row left without expects and without a branch row, archived without --sweep-comment naming the session, a trigger still firing into an archived session; merged --pr N drops the branch row and its in_review. Every verb goes through apply (dry-run first). M1-262 calls archived for the sweep"
 
+[[task]]
+id = "M2-124"
+title = "Flaky startup job: signin_email_button not found within 30 s (#1204)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1204 (DECISIONS MG8). A failure of scripts/startup_measure.py names the set (P, O, or P-RTT with its delay way), the APK and the tags, packages and system dialog title on screen (or that no uiautomator dump worked), test first. A cause is fixed only when it can be shown, never by a longer wait; without one this row is the diagnosis alone and #1204 stays open. Environment: scripts/startup_measure.py and its tests. Size: about 200 changed lines."
+
 # slot 5
 [[task]]
 id = "M2-95"
