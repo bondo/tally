@@ -216,6 +216,7 @@ step play-upload-tests python3 -I scripts/test_play_upload.py
 step rules-deploy-tests python3 -I scripts/test_rules_deploy.py
 step rules-deploy python3 -I scripts/check_rules_deploy.py
 step play-gate-tests python3 -I scripts/test_play_gate.py
+step play-ci-green-tests python3 -I scripts/test_play_ci_green.py
 step play-internal-tests python3 -I scripts/test_check_play_internal.py
 step play-internal python3 -I scripts/check_play_internal.py
 step build-site-tests python3 -I scripts/test_build_site.py

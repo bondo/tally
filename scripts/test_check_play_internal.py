@@ -73,6 +73,31 @@ class Workflow(unittest.TestCase):
                 self.flagged(lambda w, j=job: w["jobs"][j].update(environment="firebase-prod"), "environment")
         self.flagged(lambda w: w["jobs"].update(x={"steps": []}), "job x: environment")
 
+    def test_nothing_is_built_before_the_commits_own_ci_run_is_green(self):
+        # M2-137 (owner decision 7929668571 item 2): the green job waits for CI on github.sha; build needs it, upload needs build.
+        green = lambda w: w["jobs"]["green"]  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: w["jobs"].pop("green"), "JOBS['green']")
+        self.flagged(lambda w: green(w).update({"if": "github.event_name == 'push'"}), "JOBS['green']")
+        self.flagged(lambda w: green(w).update({"continue-on-error": True}), "JOBS['green']")
+        self.flagged(lambda w: step(w, "green", "play_ci_green").update({"continue-on-error": True}), "JOBS['green']")
+        self.flagged(lambda w: step(w, "green", "play_ci_green").update(run="true"), "JOBS['green']")
+        self.flagged(lambda w: w["jobs"]["build"].pop("needs"), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["build"].update({"if": "always() && " + w["jobs"]["build"]["if"]}), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["upload"].update({"if": "always()"}), "JOBS['upload']")
+
+    def test_the_tested_commit_is_the_one_that_is_built(self):
+        # No checkout names a ref, so each takes github.sha: the commit whose CI the green job asked for, never main's newer head.
+        for job in ("green", "build", "upload"):
+            with self.subTest(job):
+                self.flagged(lambda w, j=job: step(w, j, "checkout")["with"].update(ref="main"), f"JOBS['{job}']")
+
+    def test_the_green_job_reads_actions_and_reaches_no_secret(self):
+        green = lambda w: w["jobs"]["green"]  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.flagged(lambda w: green(w).update(environment="play-internal"), "JOBS['green']")
+        self.flagged(lambda w: green(w)["permissions"].update(actions="write"), "JOBS['green']")
+        self.flagged(lambda w: green(w)["permissions"].update({"id-token": "write"}), "only the upload job may hold id-token")
+        self.flagged(lambda w: green(w).update(env={"X": "${{ secrets.GOOGLE_SERVICES_JSON }}"}), "outside the build job's steps")
+
     def test_id_token_is_the_upload_jobs_alone(self):
         self.flagged(lambda w: w["jobs"]["build"]["permissions"].update({"id-token": "write"}), "only the upload job may hold id-token")
         self.flagged(lambda w: w["jobs"]["build"].update(permissions="write-all"), "only the upload job may hold id-token")

@@ -623,6 +623,23 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
 
+    def test_the_next_merge_never_cancels_a_run_on_main(self):
+        # M2-137: with one group per ref even cancel-in-progress: false drops a pending run, so each push has a group of its own.
+        pr_only = "${{ github.event_name == 'pull_request' }}"
+        for change in (
+            lambda w: w.pop("concurrency"),
+            lambda w: w["concurrency"].update(group="ci-${{ github.ref }}"),
+            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": pr_only}),
+            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": False}),
+            lambda w: w["concurrency"].update(group="ci-${{ github.workflow }}"),
+            lambda w: w["concurrency"].update({"cancel-in-progress": False}),  # a new push to a PR still replaces its old run
+            lambda w: w["jobs"]["ui"].update(concurrency={"group": "ui", "cancel-in-progress": True}),
+            lambda w: w["jobs"]["ui"].update(concurrency="ui"),
+        ):
+            with self.subTest(change):
+                self.setUp()
+                self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
+
     def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")

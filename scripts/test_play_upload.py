@@ -36,12 +36,19 @@ def error_body(code, message):
     return json.dumps({"error": {"code": code, "message": message, "status": "FAILED_PRECONDITION"}}).encode()
 
 
+def on_track(*codes, **over):
+    """The answer to a read of the internal track: one completed release with these version codes, or none."""
+    releases = {"releases": [{"versionCodes": list(codes), "status": "completed"}]} if codes else {}
+    return json.dumps({"track": "internal", **releases, **over}).encode()
+
+
 class FakePlay:
-    """The five Play Developer API calls the script makes. `replies` maps a call name to (status, body bytes[, headers])."""
+    """The six Play Developer API calls the script makes. `replies` maps a call name to (status, body bytes[, headers])."""
 
     CALLS = (
         ("POST", re.compile(rf"{re.escape(BASE)}"), "insert"),
         ("POST", re.compile(rf"/upload{re.escape(BASE)}/{EDIT}/bundles"), "upload"),
+        ("GET", re.compile(rf"{re.escape(BASE)}/{EDIT}/tracks/internal"), "current"),
         ("PUT", re.compile(rf"{re.escape(BASE)}/{EDIT}/tracks/internal"), "track"),
         ("POST", re.compile(rf"{re.escape(BASE)}/{EDIT}:commit"), "commit"),
         ("DELETE", re.compile(rf"{re.escape(BASE)}/{EDIT}"), "delete"),
@@ -52,6 +59,7 @@ class FakePlay:
         self.replies = {
             "insert": (200, json.dumps({"id": EDIT, "expiryTimeSeconds": "1765000000"}).encode()),
             "upload": (200, json.dumps({"versionCode": version_code, "sha1": "a", "sha256": "b"}).encode()),
+            "current": (200, on_track("41")),
             "track": (200, json.dumps({"track": "internal"}).encode()),
             "commit": (200, json.dumps({"id": EDIT}).encode()),
             "delete": (204, b""),
@@ -135,22 +143,23 @@ class Upload(unittest.TestCase):
     def test_success_opens_an_edit_uploads_sets_the_internal_track_and_commits(self):
         fake = self.fake(version_code=2100000000)  # the largest Play accepts
         code, out = self.run_main(fake)
-        self.assertEqual((code, fake.calls()), (0, ["insert", "upload", "track", "commit"]), out)
+        self.assertEqual((code, fake.calls()), (0, ["insert", "upload", "current", "track", "commit"]), out)
         self.assertTrue(all(s["auth"] == f"Bearer {TOKEN}" for s in fake.seen), fake.seen)
         upload = fake.seen[1]
         self.assertEqual((upload["body"], upload["type"], upload["query"]), (AAB, "application/octet-stream", {"uploadType": ["media"]}))
-        self.assertEqual(json.loads(fake.seen[2]["body"]), {"track": "internal", "releases": [{"versionCodes": ["2100000000"], "status": "completed"}]})
-        self.assertEqual([(s["body"], s["type"]) for s in (fake.seen[0], fake.seen[3])], [(b"{}", "application/json"), (b"", None)])
-        self.assertEqual(fake.seen[2]["type"], "application/json")
+        self.assertEqual(json.loads(fake.seen[3]["body"]), {"track": "internal", "releases": [{"versionCodes": ["2100000000"], "status": "completed"}]})
+        self.assertEqual([(s["body"], s["type"]) for s in (fake.seen[0], fake.seen[4])], [(b"{}", "application/json"), (b"", None)])
+        self.assertEqual(fake.seen[3]["type"], "application/json")
         self.assertIn("version code 2100000000 of dk.bjarkebjarke.tally is on the internal track", out)
 
     def test_a_failure_after_the_edit_opened_deletes_it_and_reports_status_and_message(self):
-        for step in ("upload", "track", "commit"):
+        steps = ["upload", "current", "track", "commit"]
+        for step in steps:
             with self.subTest(step):
                 fake = self.fake(**{step: (403, error_body(403, f"The caller has no permission for {step}."))})
                 code, out = self.run_main(fake)
                 self.assertNotEqual(code, 0)
-                self.assertEqual(fake.calls(), ["insert", "upload", "track", "commit"][: ["upload", "track", "commit"].index(step) + 2] + ["delete"])
+                self.assertEqual(fake.calls(), ["insert", *steps[: steps.index(step) + 1], "delete"])
                 self.assertIn("HTTP 403", out)
                 self.assertIn(f"The caller has no permission for {step}.", out)
                 self.assertIn(f"edit {EDIT} deleted, nothing was released", out)
@@ -223,6 +232,31 @@ class Upload(unittest.TestCase):
                 fake = self.fake(insert=(200, body))
                 self.assertEqual((self.run_main(fake)[0], fake.calls()), (1, ["insert"]))
 
+    def test_an_upload_never_goes_backwards_in_version_code(self):
+        # M2-137: a re-run of an older run (its CI went green late) must not replace a newer build that testers already have.
+        several = json.dumps({"track": "internal", "releases": [{"versionCodes": ["3"]}, {"status": "draft"}, {"versionCodes": ["9", "43"]}]}).encode()
+        for current, highest in ((on_track("43"), 43), (on_track("42"), 42), (on_track("7", "100"), 100), (several, 43)):
+            with self.subTest(current):
+                fake = self.fake(current=(200, current))
+                code, out = self.run_main(fake)
+                self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "current", "delete"]), out)
+                self.assertIn(f"version code 42 is not above {highest}", out)
+                self.assertIn("nothing was released", out)
+
+    def test_a_lower_or_no_code_on_the_track_lets_the_upload_through(self):
+        for current in (on_track(), on_track("41"), on_track("9"), on_track(releases=[]), on_track(releases=[{"status": "draft"}])):
+            with self.subTest(current):
+                fake = self.fake(current=(200, current))
+                self.assertEqual((self.run_main(fake)[0], fake.calls()[-1]), (0, "commit"))
+
+    def test_a_track_that_cannot_be_read_releases_nothing(self):
+        bad = (b"", b"{}", b"[]", b"not json", on_track(track="production"), on_track(releases=None), on_track(releases={}), on_track(releases=["x"]))
+        for current in (*bad, on_track(releases=[{"versionCodes": "43"}]), on_track("x"), on_track(43), on_track("-1"), on_track("")):
+            with self.subTest(current):
+                fake = self.fake(current=(200, current))
+                code, out = self.run_main(fake)
+                self.assertEqual((code, fake.calls()), (1, ["insert", "upload", "current", "delete"]), out)
+
     def test_a_redirect_is_not_followed_and_the_token_goes_nowhere_else(self):
         elsewhere = self.fake()
         fake = self.fake(upload=(302, b"", {"Location": elsewhere.url + "/collect"}))
@@ -231,7 +265,7 @@ class Upload(unittest.TestCase):
         self.assertIn("HTTP 302", out)
 
     def test_a_broken_answer_deletes_the_edit_without_a_traceback(self):
-        for step, calls in (("upload", ["insert", "upload", "delete"]), ("track", ["insert", "upload", "track", "delete"])):
+        for step, calls in (("upload", ["insert", "upload", "delete"]), ("track", ["insert", "upload", "current", "track", "delete"])):
             with self.subTest(step):
                 fake = self.fake(**{step: (200, b'{"versionCode": 1', {"Content-Length": "100"})})  # 15 of 100 bytes, then closed
                 code, out = self.run_main(fake)
@@ -250,7 +284,7 @@ class Upload(unittest.TestCase):
             return NO_PROXY(req, timeout=timeout)
 
         self.assertEqual(self.run_main(self.fake(), opener=opener)[0], 0)
-        self.assertEqual(seen, [p.TIMEOUT, p.UPLOAD_TIMEOUT, p.TIMEOUT, p.TIMEOUT])
+        self.assertEqual(seen, [p.TIMEOUT, p.UPLOAD_TIMEOUT, p.TIMEOUT, p.TIMEOUT, p.TIMEOUT])
         self.assertTrue(0 < p.TIMEOUT <= p.UPLOAD_TIMEOUT <= 900)
 
     def test_a_missing_or_bad_token_sends_nothing(self):
