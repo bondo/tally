@@ -57,9 +57,15 @@ class FakeHouseholdNotices : HouseholdNotices {
             state.value = value
         }
 
+    val rechecks = mutableListOf<Boolean>()
+
     override fun pending(): Flow<HouseholdNotice?> = state
 
     override suspend fun acknowledge() {
         state.value = null
+    }
+
+    override suspend fun recheck(householdRefused: Boolean) {
+        rechecks += householdRefused
     }
 }
