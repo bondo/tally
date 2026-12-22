@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.testing.android
 
+import dk.bjarkebjarke.tally.testing.NetworkAccessBlockedException
 import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -31,6 +32,7 @@ class ConnectRetryTest {
         var attempts = 0
         var answers = 0
         var disconnects = 0
+        val connectTimeouts = mutableListOf<Int>()
         val sent = ByteArrayOutputStream()
         val logged = mutableListOf<String>()
 
@@ -39,6 +41,7 @@ class ConnectRetryTest {
         ) : HttpURLConnection(url) {
             override fun connect() {
                 if (connected) return
+                connectTimeouts += connectTimeout
                 connects(++attempts)
                 connected = true
             }
@@ -96,6 +99,8 @@ class ConnectRetryTest {
         assertEquals(ConnectRetry.ATTEMPTS, server.attempts)
         assertEquals(1, server.answers, "the request is sent once")
         assertEquals(ConnectRetry.ATTEMPTS, server.disconnects, "every connection is closed")
+        // Without it a stuck connect never times out on the phone, and nothing is ever tried again.
+        assertEquals(List(ConnectRetry.ATTEMPTS) { EmulatorRest.CONNECT_TIMEOUT_MS }, server.connectTimeouts)
     }
 
     @Test
@@ -142,8 +147,8 @@ class ConnectRetryTest {
     fun aRefusedConnectionIsNotTriedAgain() {
         val server = Server(connects = { throw ConnectException("refused") })
 
-        // The test JVM blocks the reachability check that follows, so the call fails there, as with no emulators.
-        assertThrows(Throwable::class.java) { server.call() }
+        // The reachability check follows, to say that the emulator does not run; the test JVM blocks its socket.
+        assertThrows(NetworkAccessBlockedException::class.java) { server.call() }
 
         assertEquals(1, server.attempts)
         assertEquals(emptyList<String>(), server.logged)
