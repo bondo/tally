@@ -492,9 +492,12 @@ ACTIONS_APP_ID = 15368  # GitHub Actions
 
 
 def latest_runs(runs: list) -> list:
-    """Per app and check name the run with the highest id: a later run of a check replaces an earlier one. A run without an id is kept."""
+    """Per app and check name the run with the highest id: a later run of a check replaces an earlier one. A run without an id is kept.
+    A skipped run replaces another only for the SLOW_JOBS: startup.yml adds a skipped run on every unrelated label, which says nothing of the earlier one."""
     latest = {}
-    for i, r in enumerate(sorted((r for r in runs if isinstance(r, dict)), key=lambda r: r.get("id", 0))):
+    order = sorted((r for r in runs if isinstance(r, dict)),
+                   key=lambda r: (r.get("conclusion") != "skipped" or r.get("name") in SLOW_JOBS, r.get("id", 0)))
+    for i, r in enumerate(order):
         latest[((r.get("app") or {}).get("id"), r.get("name")) if "id" in r else i] = r
     return list(latest.values())
 
