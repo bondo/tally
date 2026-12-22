@@ -539,6 +539,11 @@ class RefusalTests(unittest.TestCase):
 class SonnetTrialTests(unittest.TestCase):
     """M1-274 (owner decision 7928611659 on #1088): a trial PR whose Sonnet round is clean gets an Opus check before ready."""
 
+    def setUp(self):  # the end of the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
+        switch = mock.patch.object(pr_next, "OPUS_CHECK", True)
+        switch.start()
+        self.addCleanup(switch.stop)
+
     def step(self, **kw):
         return pr_next.next_step(facts(**{"trial": True, **kw}))
 
@@ -594,7 +599,6 @@ class SonnetTrialTests(unittest.TestCase):
         with mock.patch.object(pr_next, "OPUS_CHECK", False):
             self.assertTrue(self.step(draft=True).startswith("mark ready"))
             self.assertIn("then mark ready", self.step(verdicts=["R:changes_requested"]))
-        self.assertIs(pr_next.OPUS_CHECK, True)
 
     def test_accept_names_the_check_as_the_step_after_it(self):
         kw = {"verdicts": ["R:changes_requested"]}
