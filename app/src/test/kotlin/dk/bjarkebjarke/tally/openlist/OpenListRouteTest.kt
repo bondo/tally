@@ -217,7 +217,27 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("Oat milk").assertIsDisplayed()
         compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("This item was removed").assertDoesNotExist()
         names() shouldBe listOf("Oat milk")
+    }
+
+    // trace: M2-128 SYNC-02.3
+    @Test
+    fun savingAnEditOfAnItemAnotherMemberRemovedMeanwhileSaysSo() {
+        items.seed(list("l1"), listOf(item("1", "Milk"), item("2", "Eggs")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextReplacement("Oat milk")
+        items.seed(list("l1"), listOf(item("2", "Eggs"))) // another member removes it
+        compose.waitForIdle()
+        compose.onNodeWithText("This item was removed").assertDoesNotExist() // not before the save loses the edit
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
+        names() shouldBe listOf("Eggs")
     }
 
     @Test
