@@ -8,6 +8,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -198,7 +199,8 @@ private suspend fun <T> collectRegistration(
         }
         false
     } catch (failure: IllegalStateException) {
-        if (fails(failure)) throw failure
+        // A CancellationException is an IllegalStateException too, and it must go on.
+        if (failure is CancellationException || fails(failure)) throw failure
         true
     } catch (failure: FirebaseFirestoreException) {
         if (fails(failure)) throw failure
