@@ -13,6 +13,8 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import org.junit.After
@@ -63,7 +65,7 @@ class RemoveMemberEmulatorTest {
 
             signIn("Bob") // the removal self-heal, then a rejoin
             val notices = SelfHealNotices(start, names, on.appScope)
-            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            assertEquals(HouseholdNotice.Removed("Home"), notices.startCheck())
             notices.acknowledge()
             assertEquals(Membership.Member(home), households.join(again))
 
@@ -72,6 +74,26 @@ class RemoveMemberEmulatorTest {
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
             assertFalse(read("households/$home/removed/$bob").exists())
             assertEquals(setOf(kept), invitesOf(home))
+        }
+
+    // trace: M2-46 HH-06.10
+    @Test
+    fun aRemovedMembersStartGoesOnAtOnceAndTheNoticeFollowsOnceTheServerAnswered() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, again) = List(2) { checkNotNull(households.inviteCode(home)) }
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            signIn("Ann")
+            assertEquals(Removal.Removed, households.removeMember(home, bob))
+
+            signIn("Bob")
+            val notices = SelfHealNotices(start, names, on.appScope)
+            val seen = notices.pending().take(2).toList()
+            assertEquals(listOf(null, HouseholdNotice.Removed("Home")), seen)
+            notices.acknowledge()
+            assertEquals(Membership.Member(home), households.join(again)) // the clear landed
         }
 
     // trace: M2-117 HH-06.8
@@ -84,7 +106,7 @@ class RemoveMemberEmulatorTest {
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val notices = SelfHealNotices(start, names, on.appScope)
-            assertNull(notices.pending().first())
+            assertNull(notices.startCheck())
             notices.recheck(householdRefused = true) // a member: the server's answers raise nothing
             assertNull(notices.pending().first())
 
@@ -107,7 +129,7 @@ class RemoveMemberEmulatorTest {
             val bob = signIn("Bob")
             assertEquals(Membership.Member(home), households.join(toBob))
             val notices = SelfHealNotices(start, names, on.appScope)
-            assertNull(notices.pending().first())
+            assertNull(notices.startCheck())
             val screen = details.household(home).stateIn(on.appScope) // an open screen's listener, until the sign-out
             assertTrue(screen.value is HouseholdState.Live)
             notices.recheck(householdRefused = true)
@@ -134,11 +156,11 @@ class RemoveMemberEmulatorTest {
             removeMember(home, bob) // the batch alone: the process ended before the marker's delete
 
             signIn("Cat") // a plain member: their start leaves the marker, which they may not delete
-            assertNull(SelfHealNotices(start, names, on.appScope).pending().first())
+            assertNull(SelfHealNotices(start, names, on.appScope).startCheck())
             assertFalse(start.deleteRemovedMarkers(cat, home))
             signIn("Bob")
             val notices = SelfHealNotices(start, names, on.appScope)
-            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            assertEquals(HouseholdNotice.Removed("Home"), notices.startCheck())
             notices.acknowledge()
             assertEquals(Membership.Member(home), households.join(again))
 
@@ -150,8 +172,8 @@ class RemoveMemberEmulatorTest {
             removeMember(home, cat) // another crash
             assertTrue(read("households/$home/removed/$cat").exists())
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(ann))
-            assertNull(SelfHealNotices(start, names, on.appScope).pending().first()) // the owner's next start
-            settled() // its marker delete runs after the first value (#574)
+            assertNull(SelfHealNotices(start, names, on.appScope).startCheck()) // the owner's next start
+            settled() // its marker delete runs after the check (#574)
             assertFalse(read("households/$home/removed/$cat").exists())
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
         }
@@ -171,8 +193,8 @@ class RemoveMemberEmulatorTest {
             assertTrue(gone.all { read("households/$home/removed/$it").exists() })
 
             // the owner's next start: two pages
-            assertNull(SelfHealNotices(start, names, on.appScope).pending().first())
-            settled() // its marker delete runs after the first value (#574)
+            assertNull(SelfHealNotices(start, names, on.appScope).startCheck())
+            settled() // its marker delete runs after the check (#574)
             assertTrue(gone.none { read("households/$home/removed/$it").exists() })
         }
 

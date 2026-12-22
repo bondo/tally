@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 
 private const val ME = "me"
 private const val HOME = "home"
+private val READ_TWICE = List(2) { "read $ME" } // a notice needs both reads (M2-46)
 private val uids = Arb.element(ME, "owner")
 private val ids = Arb.element(HOME, "away")
 private val docs: Arb<HouseholdDoc> =
@@ -227,11 +228,11 @@ class SelfHealTest :
                     val start = FakeStart(tombstone(ownMemberDoc = left, ownerUid = ME))
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
-                    notices.pending().first() shouldBe null
+                    notices.startCheck() shouldBe null
                     start.calls shouldBe listOf("read $ME", "cleanup $ME $HOME", "unshare $ME $HOME", "clear $ME")
                     start.facts shouldBe HouseholdFacts.NoHousehold
                     names.saved shouldBe null
-                    notices.pending().first() shouldBe null // finished: not again in this process
+                    notices.startCheck() shouldBe null // finished: not again in this process
                     notices.acknowledge() // nothing pending: nothing written
                     start.calls.size shouldBe 4
                 }
@@ -252,7 +253,7 @@ class SelfHealTest :
                         val names = FakeNames()
                         val notices = SelfHealNotices(start, names, backgroundScope)
                         val before = currentTime
-                        notices.pending().first() shouldBe null
+                        notices.startCheck() shouldBe null
                         // the cleanup, unshare and clear share one bound: a hang in any waits timeoutMs in all
                         currentTime - before shouldBe if (hangs) SelfHealNotices.TIMEOUT_MS else 0L
                         val all = listOf("read $ME", "cleanup $ME $HOME", "unshare $ME $HOME", "clear $ME")
@@ -264,7 +265,7 @@ class SelfHealTest :
                         start.cleansUp = true
                         start.unshares = true
                         start.clears = true
-                        notices.pending().first() shouldBe null
+                        notices.startCheck() shouldBe null
                         start.calls.drop(tried.size) shouldBe all
                         names.saved shouldBe null
                     }
@@ -272,50 +273,50 @@ class SelfHealTest :
             }
         }
 
-        test("the owner's start deletes the markers after the first value, in the scope; one failed runs again") {
+        test("the owner's start deletes the markers after its check, in the scope; one failed runs again") {
             runTest {
                 val owner = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live(ME))
                 val start = FakeStart(owner)
                 val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
-                notices.pending().first() shouldBe null
-                start.calls shouldBe listOf("read $ME") // the first value came before the delete (#574)
+                notices.startCheck() shouldBe null
+                start.calls shouldBe listOf("read $ME") // the check ended before the delete (#574)
                 runCurrent()
                 start.calls shouldBe listOf("read $ME", "markers $ME $HOME")
-                notices.pending().first() shouldBe null // finished: not again in this process
+                notices.startCheck() shouldBe null // finished: not again in this process
                 runCurrent()
                 start.calls.size shouldBe 2
                 for (hangs in listOf(false, true)) {
                     val failing = FakeStart(owner, hangs = if (hangs) setOf("markers") else emptySet())
                     failing.deletesMarkers = false
                     val again = SelfHealNotices(failing, FakeNames(), backgroundScope)
-                    again.pending().first() shouldBe null
+                    again.startCheck() shouldBe null
                     runCurrent()
                     if (hangs) testScheduler.advanceTimeBy(SelfHealNotices.TIMEOUT_MS + 1)
                     runCurrent()
                     failing.deletesMarkers = true
                     failing.hangs = emptySet()
-                    again.pending().first() shouldBe null // the next start tries again
+                    again.startCheck() shouldBe null // the next start tries again
                     runCurrent()
-                    again.pending().first() shouldBe null
+                    again.startCheck() shouldBe null
                     runCurrent()
                     failing.calls shouldBe listOf("read $ME", "markers $ME $HOME", "read $ME", "markers $ME $HOME")
                 }
             }
         }
 
-        test("the first value does not wait for a marker delete that is still running (#574)") {
+        test("the check does not wait for a marker delete that is still running (#574)") {
             runTest {
                 val owner = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live(ME))
                 val gate = CompletableDeferred<Unit>()
                 val start = FakeStart(owner).also { it.markerGate = gate }
                 val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 runCurrent()
                 start.calls shouldBe listOf("read $ME", "markers $ME $HOME") // started, held at the gate
-                notices.pending().first() shouldBe null // a collection while it runs still gets its value
+                notices.startCheck() shouldBe null // a collection while it runs still gets its value
                 gate.complete(Unit)
                 runCurrent()
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 runCurrent()
                 start.calls shouldBe listOf("read $ME", "markers $ME $HOME") // done: nothing again
             }
@@ -328,7 +329,7 @@ class SelfHealTest :
                 val start = FakeStart(owner).also { it.markerGate = gate }
                 val names = FakeNames()
                 val notices = SelfHealNotices(start, names, backgroundScope)
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 runCurrent()
                 notices.forget() shouldBe true // does not wait for the delete
                 names.saved shouldBe null
@@ -337,7 +338,7 @@ class SelfHealTest :
                 gate.complete(Unit)
                 runCurrent()
                 start.markerGate = null
-                notices.pending().first() shouldBe null // the next start: read and delete again
+                notices.startCheck() shouldBe null // the next start: read and delete again
                 runCurrent()
                 start.calls shouldBe
                     listOf("read $ME", "markers $ME $HOME", "markers cancelled", "read $ME", "markers $ME $HOME")
@@ -349,18 +350,18 @@ class SelfHealTest :
                 val start = FakeStart(removed())
                 val names = FakeNames()
                 val notices = SelfHealNotices(start, names, backgroundScope)
-                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
-                start.calls shouldBe listOf("read $ME") // nothing written before the user saw it
-                notices.pending().first() shouldBe HouseholdNotice.Removed("Home") // until acknowledged
+                notices.startCheck() shouldBe HouseholdNotice.Removed("Home")
+                start.calls shouldBe READ_TWICE // nothing written before the user saw it
+                notices.startCheck() shouldBe HouseholdNotice.Removed("Home") // until acknowledged
                 // a process ended before the acknowledgement leaves all for the next start, name included
-                SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe
+                SelfHealNotices(start, names, backgroundScope).startCheck() shouldBe
                     HouseholdNotice.Removed("Home")
                 notices.acknowledge()
-                start.calls shouldBe listOf("read $ME", "read $ME", "unshare $ME $HOME", "clear $ME")
+                start.calls shouldBe READ_TWICE + READ_TWICE + listOf("unshare $ME $HOME", "clear $ME")
                 names.saved shouldBe null
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 notices.acknowledge() // nothing pending: nothing written
-                start.calls.size shouldBe 4
+                start.calls.size shouldBe 6
             }
         }
 
@@ -370,12 +371,12 @@ class SelfHealTest :
                     val start = FakeStart(removed(), clears = false, hangs = if (hangs) setOf("clear") else emptySet())
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
-                    notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                    notices.startCheck() shouldBe HouseholdNotice.Removed("Home")
                     notices.acknowledge()
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
-                    notices.pending().first() shouldBe null // seen: not again in this process
+                    notices.startCheck() shouldBe null // seen: not again in this process
                     start.clears = true
-                    SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe
+                    SelfHealNotices(start, names, backgroundScope).startCheck() shouldBe
                         HouseholdNotice.Removed("Home")
                 }
             }
@@ -387,16 +388,16 @@ class SelfHealTest :
                     val start = FakeStart(tombstone(ownMemberDoc = left))
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
-                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
-                    start.calls shouldBe listOf("read $ME") // nothing written before the user saw it
+                    notices.startCheck() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    start.calls shouldBe READ_TWICE // nothing written before the user saw it
                     notices.acknowledge()
                     val p6 = if (left) listOf("delete $ME $HOME") else emptyList()
                     // the invites go before the member doc, and also when it is already gone (#281)
                     start.calls shouldBe
-                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME") + p6 + "clear $ME"
+                        READ_TWICE + "unshare $ME $HOME" + "invites $ME $HOME" + p6 + "clear $ME"
                     start.facts shouldBe HouseholdFacts.NoHousehold
                     names.saved shouldBe null
-                    notices.pending().first() shouldBe null
+                    notices.startCheck() shouldBe null
                 }
             }
         }
@@ -406,18 +407,18 @@ class SelfHealTest :
                 val start = FakeStart(tombstone(ownMemberDoc = true), clears = false) // the process ends there
                 val names = FakeNames()
                 val notices = SelfHealNotices(start, names, backgroundScope)
-                notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                notices.startCheck() shouldBe HouseholdNotice.HouseholdDeleted("Home")
                 notices.acknowledge()
                 start.calls shouldBe
-                    listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
+                    READ_TWICE + listOf("unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
                 start.facts shouldBe tombstone(ownMemberDoc = false)
                 names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                 start.clears = true
                 val next = SelfHealNotices(start, names, backgroundScope)
-                next.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home") // the name is still there
+                next.startCheck() shouldBe HouseholdNotice.HouseholdDeleted("Home") // the name is still there
                 next.acknowledge()
                 // the delete is done: the unshare (of lists shared since, if any) and the clear
-                start.calls.drop(5) shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
+                start.calls.drop(6) shouldBe READ_TWICE + listOf("unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
                 start.facts shouldBe HouseholdFacts.NoHousehold
                 names.saved shouldBe null
             }
@@ -434,13 +435,13 @@ class SelfHealTest :
                         )
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
-                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    notices.startCheck() shouldBe HouseholdNotice.HouseholdDeleted("Home")
                     notices.acknowledge()
                     // M1-08 would refuse the clear
                     start.calls shouldBe
-                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME")
+                        READ_TWICE + listOf("unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME")
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
-                    SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe
+                    SelfHealNotices(start, names, backgroundScope).startCheck() shouldBe
                         HouseholdNotice.HouseholdDeleted("Home")
                 }
             }
@@ -456,17 +457,17 @@ class SelfHealTest :
                     start.deletesInvites = false
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
-                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    notices.startCheck() shouldBe HouseholdNotice.HouseholdDeleted("Home")
                     notices.acknowledge()
-                    start.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME") // no P6, no clear
+                    start.calls shouldBe READ_TWICE + "unshare $ME $HOME" + "invites $ME $HOME" // no P6, no clear
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                     start.hangs = emptySet()
                     start.deletesInvites = true
                     val next = SelfHealNotices(start, names, backgroundScope)
-                    next.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    next.startCheck() shouldBe HouseholdNotice.HouseholdDeleted("Home")
                     next.acknowledge()
-                    start.calls.drop(3) shouldBe
-                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
+                    start.calls.drop(4) shouldBe
+                        READ_TWICE + listOf("unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
                     start.facts shouldBe HouseholdFacts.NoHousehold
                 }
             }
@@ -482,16 +483,16 @@ class SelfHealTest :
                         start.unshares = false
                         val names = FakeNames()
                         val notices = SelfHealNotices(start, names, backgroundScope)
-                        val notice = checkNotNull(notices.pending().first())
+                        val notice = checkNotNull(notices.startCheck())
                         notices.acknowledge()
-                        start.calls shouldBe listOf("read $ME", "unshare $ME $HOME") // no shared list left behind
+                        start.calls shouldBe READ_TWICE + "unshare $ME $HOME" // no shared list left behind
                         names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                         start.hangs = emptySet()
                         start.unshares = true
                         val next = SelfHealNotices(start, names, backgroundScope)
-                        next.pending().first() shouldBe notice
+                        next.startCheck() shouldBe notice
                         next.acknowledge()
-                        start.calls.drop(2).take(2) shouldBe listOf("read $ME", "unshare $ME $HOME")
+                        start.calls.drop(3).take(3) shouldBe READ_TWICE + "unshare $ME $HOME"
                         start.calls.last() shouldBe "clear $ME"
                         start.facts shouldBe HouseholdFacts.NoHousehold
                         names.saved shouldBe null
@@ -507,7 +508,7 @@ class SelfHealTest :
                     val start = FakeStart(facts)
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
-                    notices.pending().first() shouldBe null
+                    notices.startCheck() shouldBe null
                     start.calls shouldBe listOf("read $ME")
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                 }
@@ -519,7 +520,7 @@ class SelfHealTest :
                 runTest {
                     val start = FakeStart(HouseholdFacts.NoHousehold)
                     val names = FakeNames(copy)
-                    SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe null
+                    SelfHealNotices(start, names, backgroundScope).startCheck() shouldBe null
                     start.calls shouldBe listOf("read $ME")
                     names.saved shouldBe null
                 }
@@ -531,12 +532,12 @@ class SelfHealTest :
                 val start = FakeStart(removed(), hangs = setOf("clear"))
                 val names = FakeNames()
                 SelfHealNotices(start, names, backgroundScope).run {
-                    pending().first() shouldBe HouseholdNotice.Removed("Home")
+                    startCheck() shouldBe HouseholdNotice.Removed("Home")
                     acknowledge()
                 }
                 names.saved shouldBe HouseholdNameCopy(HOME, "Home") // no answer in time: kept
                 start.facts = HouseholdFacts.NoHousehold // the server applied the clear all the same
-                SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe null
+                SelfHealNotices(start, names, backgroundScope).startCheck() shouldBe null
                 names.saved shouldBe null
             }
         }
@@ -546,37 +547,37 @@ class SelfHealTest :
                 val start = FakeStart(null)
                 val names = FakeNames(HouseholdNameCopy("away", "Away")) // another household's: no name
                 val notices = SelfHealNotices(start, names, backgroundScope)
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 start.facts = removed()
-                notices.pending().first() shouldBe HouseholdNotice.Removed(null)
+                notices.startCheck() shouldBe HouseholdNotice.Removed(null)
                 val hung = FakeStart(removed(), hangs = setOf("read"))
-                SelfHealNotices(hung, FakeNames(), backgroundScope).pending().first() shouldBe null
+                SelfHealNotices(hung, FakeNames(), backgroundScope).startCheck() shouldBe null
                 currentTime shouldBe SelfHealNotices.TIMEOUT_MS
             }
         }
 
-        test("a collection or an acknowledgement waits for a read in flight: one read, no notice after it is seen") {
+        test("a check or an acknowledgement waits for a check in flight: read once, no notice after it is seen") {
             runTest {
                 val gate = CompletableDeferred<Unit>()
                 val start = FakeStart(removed(), readGate = gate)
                 val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
-                val both = List(2) { async { notices.pending().first() } }
-                runCurrent() // the first collection waits in its read, the second for it
+                val both = List(2) { async { notices.startCheck() } }
+                runCurrent() // the first check waits in its read, the second for it
                 gate.complete(Unit)
                 both.awaitAll() shouldBe List(2) { HouseholdNotice.Removed("Home") }
-                start.calls shouldBe listOf("read $ME")
+                start.calls shouldBe READ_TWICE
 
                 val again = FakeStart(removed(), readGate = CompletableDeferred())
                 val seen = SelfHealNotices(again, FakeNames(), backgroundScope)
-                val collection = async { seen.pending().first() }
+                val collection = async { seen.startCheck() }
                 runCurrent()
                 val acknowledgement = async { seen.acknowledge() } // the user saw it before the read ended
                 runCurrent()
                 again.readGate?.complete(Unit)
                 collection.await() shouldBe HouseholdNotice.Removed("Home")
                 acknowledgement.await()
-                seen.pending().first() shouldBe null
-                again.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "clear $ME")
+                seen.startCheck() shouldBe null
+                again.calls shouldBe READ_TWICE + "unshare $ME $HOME" + "clear $ME"
             }
         }
 
@@ -587,19 +588,19 @@ class SelfHealTest :
                 val start = FakeStart(removed(), uid = null)
                 val names = FakeNames()
                 val notices = SelfHealNotices(start, names, backgroundScope)
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 start.uid = ME
-                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                notices.startCheck() shouldBe HouseholdNotice.Removed("Home")
                 start.uid = "other" // another user's self-heal replaces it (with a household: #542 keeps the copy)
                 start.facts = HouseholdFacts.InHousehold("away", true, HouseholdDoc.Live("owner"))
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 start.uid = ME
                 start.facts = removed()
-                notices.pending().first() shouldBe HouseholdNotice.Removed("Home") // read again
+                notices.startCheck() shouldBe HouseholdNotice.Removed("Home") // read again
                 notices.forget() shouldBe true // the sign-out (M1-186)
                 start.facts = HouseholdFacts.NoHousehold
-                notices.pending().first() shouldBe null
-                start.calls shouldBe listOf("read $ME", "read other", "read $ME", "read $ME") // none signed out
+                notices.startCheck() shouldBe null
+                start.calls shouldBe READ_TWICE + "read other" + READ_TWICE + "read $ME" // none signed out
                 names.saved shouldBe null
             }
         }
@@ -616,7 +617,7 @@ private suspend fun TestScope.running(
     names: FakeNames = FakeNames(),
 ): SelfHealNotices {
     val notices = SelfHealNotices(start, names, backgroundScope, now = { testScheduler.currentTime })
-    notices.pending().first()
+    notices.startCheck()
     runCurrent() // an owner's marker delete
     start.calls.clear()
     testScheduler.advanceTimeBy(PAST_INTERVAL)
@@ -734,7 +735,7 @@ class SelfHealRecheckTest :
                 var clock = 10 * PAST_INTERVAL
                 val start = FakeStart(member())
                 val notices = SelfHealNotices(start, FakeNames(), backgroundScope, now = { clock })
-                notices.pending().first()
+                notices.startCheck()
                 clock += PAST_INTERVAL - 1
                 notices.recheck()
                 start.calls.size shouldBe 1

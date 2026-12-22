@@ -260,6 +260,8 @@ ownership or delete the household, so that the household stays under control.
   stay private, and that I will no longer see lists others shared (wireframe 40, M1-21). <!-- ac: HH-06.8 M1 -->
 * Given the household is deleted, then a former member cannot read or change a list that someone else created and had
   shared with it, and the creator still can (rules allow and deny tests). <!-- ac: HH-06.9 M2 -->
+* Given I was removed or the household was deleted, when I next open the app, then the home may show first, and the
+  dialog appears over it once the server has answered. <!-- ac: HH-06.10 M2 -->
 
 ## 3. Lists
 

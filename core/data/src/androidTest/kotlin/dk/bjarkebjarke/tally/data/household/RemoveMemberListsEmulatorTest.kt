@@ -11,7 +11,6 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
@@ -73,7 +72,7 @@ class RemoveMemberListsEmulatorTest {
             assertTrue(read("households/${home.id}/removed/${home.bob}").exists())
             assertTrue(home.bobs.all { readable(it) }) // still shared
 
-            assertNull(SelfHealNotices(start, names, appScope).pending().first()) // the first value comes first
+            assertNull(SelfHealNotices(start, names, appScope).startCheck()) // the check ends first
             settled()
             assertFalse(read("households/${home.id}/removed/${home.bob}").exists())
             assertFalse(home.bobs.any { readable(it) }) // the owner no longer reads Bob's lists
@@ -88,13 +87,13 @@ class RemoveMemberListsEmulatorTest {
             removeMember(home.id, home.bob) // the marker is left
             signIn("Bob") // the removal self-heal (it unshares Bob's lists), then a rejoin and a share again
             val notices = SelfHealNotices(start, names, appScope)
-            assertTrue(notices.pending().first() is HouseholdNotice.Removed)
+            assertTrue(notices.startCheck() is HouseholdNotice.Removed)
             notices.acknowledge()
             assertEquals(Membership.Member(home.id), households.join(again)) // a member again
             home.bobs.forEach { assertEquals(ListSharing.Done, lists.share(it)) } // the owner's query lists them
             signIn("Ann")
 
-            assertNull(SelfHealNotices(start, names, appScope).pending().first())
+            assertNull(SelfHealNotices(start, names, appScope).startCheck())
             settled()
             assertFalse(read("households/${home.id}/removed/${home.bob}").exists()) // deleted, not retried
             assertTrue(home.bobs.all { readable(it) }) // still shared: Bob is a member

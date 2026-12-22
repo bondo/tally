@@ -46,7 +46,7 @@ open class HouseholdsEmulatorFixture {
     /** The application scope of the self-heal's marker delete (#574), standing in for the app's. */
     internal val appScope = CoroutineScope(SupervisorJob())
 
-    /** Waits for the marker deletes [appScope] still runs: they come after a collection's first value. */
+    /** Waits for the marker deletes [appScope] still runs: they come after the start's check. */
     internal suspend fun settled() =
         appScope.coroutineContext.job.children
             .toList()
