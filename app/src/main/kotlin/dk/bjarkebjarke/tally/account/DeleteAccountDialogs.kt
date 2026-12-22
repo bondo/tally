@@ -19,11 +19,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -136,17 +131,15 @@ private fun PasswordDialog(
     actions: DeleteAccountActions,
 ) {
     val wrong = if (state.passwordWrong) stringResource(R.string.change_password_wrong) else null
-    // Typing clears the error: the note must not come back then and push the field down under the user.
-    var failed by rememberSaveable { mutableStateOf(false) }
-    SideEffect(state.error) { if (state.error != null) failed = true }
     AlertDialog(
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(DELETE_ACCOUNT_PASSWORD_TAG),
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                // An error takes the note's place at every font size: with both, a large one hides the last line.
-                if (!failed && state.error == null) Text(stringResource(R.string.delete_account_password_note))
+                // An error takes the note's place at every font size: with both, a large one hides the last line. It
+                // stays away while typing clears the error, so that the field does not move under the user.
+                if (!state.hasFailed && state.error == null) Text(stringResource(R.string.delete_account_password_note))
                 // The label sits above the field: inside the narrow dialog it never finished measuring at a large font.
                 val label = stringResource(R.string.change_password_current)
                 Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)

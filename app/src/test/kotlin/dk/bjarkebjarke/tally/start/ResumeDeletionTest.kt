@@ -273,8 +273,9 @@ class ResumeDeletionTest {
         resume.secondFactorDone()
         resume.state() shouldBe before
         resume.secondFactorExpired()
-        resume.state() shouldBe
-            blocked((before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired))
+        val expired =
+            (before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired, hasFailed = true)
+        resume.state() shouldBe blocked(expired)
         server.steps shouldBe emptyList()
     }
 

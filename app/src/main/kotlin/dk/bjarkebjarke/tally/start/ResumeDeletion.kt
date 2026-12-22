@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.start
 import dk.bjarkebjarke.tally.account.DeleteAccountError
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
+import dk.bjarkebjarke.tally.account.failed
 import dk.bjarkebjarke.tally.account.finished
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
@@ -110,7 +111,7 @@ class ResumeDeletion
         fun secondFactorExpired() {
             if ((state.value as? ResumeState.Blocked)?.ui?.busy != false) return
             awaitingCode = false
-            state.change { it.copy(error = DeleteAccountError.SecondFactorExpired) }
+            state.change { it.failed(DeleteAccountError.SecondFactorExpired) }
         }
 
         /** Wireframe 38 was seen (OK or Go to household). */

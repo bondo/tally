@@ -96,7 +96,7 @@ class DeleteAccountViewModel
         fun secondFactorExpired() {
             if (state.value.busy) return
             awaitingCode = false
-            state.update { it.copy(error = DeleteAccountError.SecondFactorExpired) }
+            state.update { it.failed(DeleteAccountError.SecondFactorExpired) }
         }
 
         /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
@@ -145,8 +145,13 @@ internal fun DeleteAccountUiState.finished(
     submitted: DeleteAccountUiState,
 ): DeleteAccountUiState {
     val ended = ended(run.result, submitted)
-    return if (ended.error != null) ended.copy(finishesAtNextStart = run.resumes) else ended
+    val error = ended.error
+    return if (error != null) ended.failed(error).copy(finishesAtNextStart = run.resumes) else ended
 }
+
+/** Shows [error]; at the password prompt that is also remembered ([DeleteAccountUiState.hasFailed]). */
+internal fun DeleteAccountUiState.failed(error: DeleteAccountError): DeleteAccountUiState =
+    copy(error = error, hasFailed = hasFailed || step == DeleteAccountStep.Password)
 
 private fun DeleteAccountUiState.ended(
     result: DeleteAccountResult,
