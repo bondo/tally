@@ -6792,6 +6792,17 @@ depends_on = []
 notes = "Issue #1228 (MG8). Cause: the Firestore emulator answers a collection in pages of at most 150 documents and AdminReads read only the first; the ui job runs core:data's tests on the same emulator before the app's, so there are more than 150 lists and a new list with a random id could be on a later page. AdminReads.documents now follows nextPageToken (AdminReadsTest). A timed-out list wait also reports the polls, the app's unanswered writes, the email_verified claim, the emulator's lists and the screen (ListWait.kt, ListWaitReportTest)."
 
 [[task]]
+id = "M2-142"
+title = "Tests for the queued-writes wait, the delete resume with a pending write, and the export source (#908, #860, #828)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Tests only; no main source changed. #908: AccountListsEmulatorTest holds a list on the server (core/testing-android HeldDocument, a REST transaction) so a write of this phone stays queued, and the account's list call must not end. #860: ListResumeEmulatorTest queues a delete's flag the same way between the resume's two queries; the resume must leave that list. #828: ExportEmulatorTest covers own and household lists once each, a list being deleted, another user's private list, offline with a filled copy, and items the rules deny. Class B: high impact x low likelihood (tests only)."
+
+[[task]]
 id = "M2-95"
 title = "Add item: the I have it box on the add sheet (ITEM-01.10)"
 milestone = "M2"
