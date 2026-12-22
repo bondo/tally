@@ -140,6 +140,19 @@ class HouseholdNameProcessDeathTest {
     }
 
     @Test
+    fun aCreateRefusedBecauseTheUserIsInAHouseholdEmptiesTheKeptName() {
+        households.gate = CompletableDeferred()
+        households.createResult = Membership.AlreadyInHousehold
+        val viewModel = typed()
+        viewModel.create()
+        membership.user = CurrentUser("sam", "h2")
+        households.gate?.complete(Unit)
+        kept() shouldBe emptyList<Any>()
+        membership.user = CurrentUser("sam", null)
+        viewModel.name shouldBe ""
+    }
+
+    @Test
     fun aHouseholdJoinedByAnotherRouteEmptiesTheKeptName() {
         val viewModel = typed()
         membership.user = CurrentUser("sam", "h2")
