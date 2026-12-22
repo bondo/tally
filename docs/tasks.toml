@@ -6221,6 +6221,17 @@ notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest time
 # slot 2
 
 [[task]]
+id = "M2-162"
+title = "Delete account dialogs: no unseen cut-off text at 200 % font in Danish (#787)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #787 (R12 M1). The failed password prompt drops its note so the whole message fits; every dialog of DeleteAccountDialogs.kt scrolls with a divider where text is cut. Goldens recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label"
+
+[[task]]
 id = "M2-112"
 title = "Fix main: make the three no-op callback defaults from #1189 required (#1202)"
 milestone = "M2"

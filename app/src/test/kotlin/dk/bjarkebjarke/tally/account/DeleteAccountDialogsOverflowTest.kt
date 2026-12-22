@@ -1,10 +1,13 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.TallyTheme
 import org.junit.Assert.assertEquals
@@ -53,7 +56,9 @@ class DeleteAccountDialogsOverflowTest {
     fun theTransferDialogScrollsToItsLastLineOnAShortScreen() {
         show(DeleteAccountUiState(step = DeleteAccountStep.TransferFirst))
         compose.onNodeWithTag(MORE_BELOW).assertExists()
-        compose.onNodeWithText("Intet er slettet.", substring = true).performScrollTo()
+        // The one paragraph is taller than what is shown, so scroll by distance: scrolling to the node would not.
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
+        compose.onNodeWithTag(MORE_ABOVE).assertExists()
         compose.onNodeWithTag(MORE_BELOW).assertDoesNotExist()
     }
 
@@ -85,8 +90,9 @@ class DeleteAccountDialogsOverflowTest {
     }
 
     private companion object {
+        const val FAR = 10_000f
         const val PHONE = "da-w360dp-h640dp-xhdpi"
-        const val SHORT_PHONE = "da-w360dp-h480dp-xhdpi"
+        const val SHORT_PHONE = "da-w360dp-h360dp-xhdpi"
         const val FINISHES = "Sletningen bliver færdig, næste gang du åbner Tally."
         const val MORE_ABOVE = "delete_account_more_above"
         const val MORE_BELOW = "delete_account_more_below"
