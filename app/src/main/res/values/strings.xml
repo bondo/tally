@@ -240,8 +240,8 @@
     <string name="new_list_cancel">Cancel</string>
     <string name="new_list_create">Create</string>
     <string name="open_list_read_only">Update the app to edit this list</string>
-    <!-- SYNC-01: offline, a list this phone has never read (under the offline banner). -->
-    <string name="open_list_not_on_phone">This list has not been opened on this phone yet. It needs a connection.</string>
+    <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
+    <string name="open_list_not_on_phone">The items of this list are not on this phone yet. It needs a connection.</string>
     <string name="open_list_back">Back</string>
     <string name="open_list_have_it">I have it: %1$s</string>
     <string name="open_list_add_item">Add item</string>

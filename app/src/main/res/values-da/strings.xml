@@ -238,8 +238,8 @@
     <string name="new_list_cancel">Annuller</string>
     <string name="new_list_create">Opret</string>
     <string name="open_list_read_only">Opdater appen for at redigere denne liste</string>
-    <!-- SYNC-01: offline, a list this phone has never read (under the offline banner). -->
-    <string name="open_list_not_on_phone">Listen har ikke været åbnet på denne telefon før. Det kræver internetforbindelse.</string>
+    <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
+    <string name="open_list_not_on_phone">Listens ting er ikke hentet til denne telefon endnu. Det kræver internetforbindelse.</string>
     <string name="open_list_back">Tilbage</string>
     <string name="open_list_have_it">Jeg har den: %1$s</string>
     <string name="open_list_add_item">Tilføj ting</string>
