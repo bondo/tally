@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Tally</string>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- The product name: the launcher label and the heading on sign-in. -->
+    <string name="app_name"><xliff:g id="app_name">Tally</xliff:g></string>
     <!-- The app's tagline under its name on sign-in (wireframe 01). -->
     <string name="app_tag">Collections and lists, shared with your household</string>
     <!-- Wireframe 02: the Lists screen, the M1 home (Q1 A). -->
     <string name="lists_title">Lists</string>
+    <!-- Screen reader label of the household icon button on the Lists screen. -->
     <string name="home_household">Household</string>
     <string name="lists_empty_title">No lists yet</string>
     <string name="lists_empty_body">Make a list of what you collect or need, and tick off what you have. A new list is private until you share it.</string>
@@ -12,27 +14,30 @@
     <string name="needs_connection">This needs a connection</string>
     <!-- SYNC-01, OQ-14 (wireframe 06): the offline banner; no count of waiting changes (M2 plan L14). -->
     <string name="offline_banner">Offline: changes are sent when you are online again</string>
+    <!-- Banner under the top bar while changes made on the phone have not reached the server. -->
     <string name="offline_banner_waiting">Changes are waiting to be sent</string>
     <!-- Start-up gate steps (P10): update screen M1-27 (wireframe 41); placeholders until their screens exist: verify email M1-17, name M1-39 (AUTH-12), household notices M1-21 (HH-06, wireframe 40). -->
     <string name="gate_update_title">Update the app</string>
-    <string name="gate_update_body">This version of Tally is too old to work. Get the new version, then open it.</string>
+    <string name="gate_update_body">This version of <xliff:g id="app_name">Tally</xliff:g> is too old to work. Get the new version, then open it.</string>
     <string name="gate_update_button">Get the update</string>
-    <string name="gate_update_note">Opens Tally on Google Play.</string>
+    <string name="gate_update_note">Opens <xliff:g id="app_name">Tally</xliff:g> on <xliff:g id="google_play">Google Play</xliff:g>.</string>
     <string name="gate_name_title">What should we call you?</string>
-    <string name="gate_name_body_google">We filled this in from your Google account. Your household sees this name, never your email.</string>
+    <string name="gate_name_body_google">We filled this in from your <xliff:g id="google">Google</xliff:g> account. Your household sees this name, never your email.</string>
     <string name="gate_name_continue">Continue</string>
     <string name="gate_notice_removed">You were removed from the household</string>
     <string name="gate_notice_deleted">Household deleted</string>
     <string name="gate_notice_ok">OK</string>
-    <string name="notice_removed_body_named">You were removed from %1$s. The lists you created will stay with you and stay private. You will no longer see lists others shared.</string>
+    <!-- Dialog text after the start-up check; %1$s is the household's name. -->
+    <string name="notice_removed_body_named">You were removed from <xliff:g id="household_name" example="Our home">%1$s</xliff:g>. The lists you created will stay with you and stay private. You will no longer see lists others shared.</string>
     <string name="notice_removed_body">The lists you created will stay with you and stay private. You will no longer see lists others shared.</string>
-    <string name="notice_deleted_body_named">%1$s was deleted. The lists you had shared are private to you again, with all their items. You can share them again when you are in a household.</string>
+    <!-- Dialog text after the start-up check; %1$s is the household's name. -->
+    <string name="notice_deleted_body_named"><xliff:g id="household_name" example="Our home">%1$s</xliff:g> was deleted. The lists you had shared are private to you again, with all their items. You can share them again when you are in a household.</string>
     <string name="notice_deleted_body">Your household was deleted. The lists you had shared are private to you again, with all their items. You can share them again when you are in a household.</string>
     <!-- AUTH-01, wireframe 01: the sign-in screen. -->
-    <string name="signin_google">Continue with Google</string>
+    <string name="signin_google">Continue with <xliff:g id="google">Google</xliff:g></string>
     <string name="signin_email">Use email and password</string>
     <string name="signin_note">Your lists are kept with your account, so they follow you to a new phone.</string>
-    <string name="signin_no_account">This phone has no Google account. Add one, or use email and password.</string>
+    <string name="signin_no_account">This phone has no <xliff:g id="google">Google</xliff:g> account. Add one, or use email and password.</string>
     <string name="signin_email_has_password">This email already has an account. Sign in with your email and password.</string>
     <string name="signin_failed">Could not sign in. Try again.</string>
     <!-- AUTH-07, wireframes 24, 25: email sign-in. The failed-sign-in text names Google only while Google sign-in is on (M1-86). -->
@@ -42,10 +47,11 @@
     <string name="email_signin_no_account">No account yet?</string>
     <string name="email_signin_create">Create account</string>
     <string name="email_signin_wrong">Wrong email or password.</string>
-    <string name="email_signin_wrong_google">Wrong email or password. If you signed up with Google, use Continue with Google.</string>
+    <string name="email_signin_wrong_google">Wrong email or password. If you signed up with <xliff:g id="google">Google</xliff:g>, use Continue with <xliff:g id="google">Google</xliff:g>.</string>
     <string name="email_signin_too_many">Too many attempts, try again later</string>
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
+    <!-- Screen reader labels of the eye button in a password field. -->
     <string name="auth_show_password">Show password</string>
     <string name="auth_hide_password">Hide password</string>
     <string name="reset_title">Reset password</string>
@@ -53,14 +59,16 @@
     <string name="reset_send">Send link</string>
     <string name="reset_sent">If an account exists for this email, we sent an email with a link.</string>
     <string name="reset_invalid_email">Enter a valid email address.</string>
+    <!-- Error text on Reset password, also used on Check your email. -->
     <string name="reset_failed">Something went wrong. Try again.</string>
     <!-- AUTH-06, AUTH-10, wireframe 27: check your email. -->
     <string name="verify_title">Check your email</string>
-    <string name="verify_body">We sent a link to %1$s. Open it, then tap Continue.</string>
+    <string name="verify_body">We sent a link to <xliff:g id="email" example="anna@example.com">%1$s</xliff:g>. Open it, then tap Continue.</string>
     <string name="verify_body_no_email">We sent a link to your email. Open it, then tap Continue.</string>
     <string name="verify_note">If you already have an account with this email, no new email is sent: sign in the way you created it.</string>
     <string name="verify_continue">Continue</string>
     <string name="verify_send_again">Send again</string>
+    <!-- Messages on Check your email after a tap on Continue or Send again. -->
     <string name="verify_not_verified">Your email is not verified yet</string>
     <string name="verify_try_later">Try again later</string>
     <string name="verify_sent_again">We sent the link again</string>
@@ -76,7 +84,9 @@
     <string name="create_account_failed">Could not create the account. Try again.</string>
     <!-- AUTH-03, wireframes 18, 39, 45: the Account screen (M1-25). -->
     <string name="account_title">Account</string>
+    <!-- Screen reader label of the button on the Lists screen that opens Account. -->
     <string name="account_open">Account</string>
+    <!-- Screen reader label of the back arrow on every screen that has one. -->
     <string name="account_back">Back</string>
     <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
     <string name="account_your_name">Your name</string>
@@ -88,24 +98,31 @@
     <string name="account_change_password">Change password</string>
     <string name="account_two_step_turn_on">Turn on two-step verification</string>
     <string name="account_two_step_turn_off">Turn off two-step verification</string>
+    <!-- Short messages at the bottom of Account after a change. -->
     <string name="account_two_step_is_on">Two-step verification is on</string>
     <string name="account_two_step_is_off">Two-step verification is off</string>
     <string name="account_password_changed">Password changed</string>
     <string name="account_sign_out">Sign out</string>
+    <!-- Second line of the Sign out row. -->
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
+    <!-- Title and second line of the crash report switch in Account. -->
     <string name="account_crash_title">Send crash reports</string>
     <string name="account_crash_body">Off until you turn it on. Helps fix crashes.</string>
     <string name="account_export">Export lists</string>
+    <!-- Second line of the Export lists row. -->
     <string name="account_export_body">Save your lists and items as a file</string>
     <string name="export_title">Export lists</string>
-    <string name="export_json">JSON</string>
-    <string name="export_csv">CSV (spreadsheet)</string>
+    <!-- Export dialog: the buttons that choose the file format. -->
+    <string name="export_json"><xliff:g id="json">JSON</xliff:g></string>
+    <string name="export_csv"><xliff:g id="csv">CSV</xliff:g> (spreadsheet)</string>
     <string name="export_cancel">Cancel</string>
+    <!-- Export progress and result messages. -->
     <string name="export_working">Reading your lists…</string>
     <string name="export_saved">Lists exported</string>
     <string name="export_failed">Could not read your lists. Try again.</string>
     <string name="export_save_failed">Could not save the file</string>
+    <!-- Row in Account that opens the privacy policy in a browser. -->
     <string name="account_privacy">Privacy policy</string>
     <!-- Where the privacy text of this language is published (privacy Q10). -->
     <string name="account_privacy_url">https://tally.bjarkebjarke.dk/privacy/en/</string>
@@ -126,9 +143,10 @@
     <string name="second_factor_expired_delete_account">Two-step verification was not finished, so the deletion did not go on. Try again.</string>
     <!-- AUTH-09.3, AUTH-04.4, wireframe 31: the code screen -->
     <string name="second_factor_title">Enter code</string>
-    <string name="second_factor_note">Open your authenticator app and enter the 6-digit code for Tally.</string>
+    <string name="second_factor_note">Open your authenticator app and enter the 6-digit code for <xliff:g id="app_name">Tally</xliff:g>.</string>
     <string name="second_factor_code_label">Code</string>
-    <string name="second_factor_code_placeholder">000 000</string>
+    <!-- Grey example in the empty code field. -->
+    <string name="second_factor_code_placeholder"><xliff:g id="code_pattern">000 000</xliff:g></string>
     <string name="second_factor_code_wrong">That code is not right</string>
     <string name="second_factor_verify">Verify</string>
     <string name="second_factor_failed">Could not check the code. Try again.</string>
@@ -144,9 +162,10 @@
     <string name="delete_account_go_to_household">Go to household</string>
     <string name="delete_account_password_note">To keep your account safe, sign in again with your current password first.</string>
     <string name="delete_account_failed">Could not delete your account. Try again.</string>
-    <string name="delete_account_wrong_account">That is not the Google account you signed in with.</string>
+    <string name="delete_account_wrong_account">That is not the <xliff:g id="google">Google</xliff:g> account you signed in with.</string>
     <string name="delete_account_sign_in_again">For your safety, sign in again, then delete your account.</string>
-    <string name="delete_account_finishes_at_next_start">The deletion finishes the next time you open Tally.</string>
+    <string name="delete_account_finishes_at_next_start">The deletion finishes the next time you open <xliff:g id="app_name">Tally</xliff:g>.</string>
+    <!-- Dialog shown on Sign out when something on the phone is not finished. -->
     <string name="sign_out_question_title">Sign out?</string>
     <string name="sign_out_not_sent">Some changes have not been sent yet. If you sign out now, they will be lost.</string>
     <string name="sign_out_may_not_be_sent">Changes you made may not have been sent yet. If you sign out now, they may be lost.</string>
@@ -154,6 +173,7 @@
     <string name="sign_out_finish_deletion">Finish deletion</string>
     <string name="sign_out_cancel">Cancel</string>
     <string name="sign_out_anyway">Sign out anyway</string>
+    <!-- The Household screen (create, members, invites, leave). -->
     <string name="household_title">Household</string>
     <string name="household_none_title">Share lists with your household</string>
     <string name="household_none_body">A household is the people you live with. You need one only to share a list; your lists work without it.</string>
@@ -166,49 +186,65 @@
     <string name="household_create_failed">The household could not be created. Try again.</string>
     <string name="household_already">You are already in a household</string>
     <string name="household_invite_failed">The invite could not be made. Try again.</string>
-    <string name="household_invite_limit">The invite limit for this household is reached. You can invite again at %1$s.</string>
+    <!-- Error on the Household screen; %1$s is a clock time. -->
+    <string name="household_invite_limit">The invite limit for this household is reached. You can invite again at <xliff:g id="time" example="14:30">%1$s</xliff:g>.</string>
     <string name="household_invite_limit_unknown">The invite limit for this household is reached. Try again later.</string>
     <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
+    <!-- Under the household name on the Household screen. -->
     <plurals name="household_member_count">
-        <item quantity="one">%d member</item>
-        <item quantity="other">%d members</item>
+        <item quantity="one"><xliff:g id="member_count" example="3">%d</xliff:g> member</item>
+        <item quantity="other"><xliff:g id="member_count" example="3">%d</xliff:g> members</item>
     </plurals>
-    <string name="household_member_you">%1$s (you)</string>
+    <!-- Member list: marks the reader's own name. -->
+    <string name="household_member_you"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> (you)</string>
+    <!-- Role shown under a member's name. -->
     <string name="household_role_owner">Household owner</string>
     <string name="household_role_member">Member</string>
     <string name="household_invites_title">Open invites</string>
+    <!-- Title of one open invite in the list; its expiry is the line below. -->
     <string name="household_invite_link">Invite link</string>
     <plurals name="household_invite_expires">
-        <item quantity="one">Expires in %d day</item>
-        <item quantity="other">Expires in %d days</item>
+        <item quantity="one">Expires in <xliff:g id="days_left" example="5">%d</xliff:g> day</item>
+        <item quantity="other">Expires in <xliff:g id="days_left" example="5">%d</xliff:g> days</item>
     </plurals>
+    <!-- Button on an open invite that makes its link stop working. -->
     <string name="household_revoke">Revoke</string>
+    <!-- Button that makes an invite link, and the title of the phone's share sheet. -->
     <string name="household_invite">Invite someone</string>
-    <string name="household_share_text">Join my household on Tally: %1$s</string>
+    <!-- The message sent to the invited person; %1$s is the invite link. -->
+    <string name="household_share_text">Join my household on <xliff:g id="app_name">Tally</xliff:g>: <xliff:g id="invite_link" example="https://example.com/join/abc123">%1$s</xliff:g></string>
+    <!-- Cancel button of the household confirm dialogs (remove a member, make owner, leave, delete). -->
     <string name="household_cancel">Cancel</string>
     <string name="household_remove">Remove</string>
     <string name="household_make_owner">Make owner</string>
-    <string name="household_member_menu">Options for %1$s</string>
+    <!-- Screen reader label of a member's menu button; %1$s is the member's name. -->
+    <string name="household_member_menu">Options for <xliff:g id="member_name" example="Anna">%1$s</xliff:g></string>
+    <!-- Entries in a member's menu. -->
     <string name="household_menu_make_owner">Make household owner</string>
     <string name="household_menu_remove">Remove from household</string>
-    <string name="household_remove_title">Remove %1$s?</string>
-    <string name="household_remove_body">%1$s will lose access to the lists others shared. The lists %1$s created will go with %1$s, so the other members will lose the lists %1$s shared.</string>
-    <string name="household_owner_title">Make %1$s household owner?</string>
-    <string name="household_owner_body">%1$s will become the household owner and you will become a plain member. Only the household owner can remove members, transfer ownership and delete the household.</string>
+    <!-- Confirm dialog; %1$s is the member being removed. -->
+    <string name="household_remove_title">Remove <xliff:g id="member_name" example="Anna">%1$s</xliff:g>?</string>
+    <string name="household_remove_body"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> will lose access to the lists others shared. The lists <xliff:g id="member_name" example="Anna">%1$s</xliff:g> created will go with <xliff:g id="member_name" example="Anna">%1$s</xliff:g>, so the other members will lose the lists <xliff:g id="member_name" example="Anna">%1$s</xliff:g> shared.</string>
+    <!-- Confirm dialog; %1$s is the member who becomes owner. -->
+    <string name="household_owner_title">Make <xliff:g id="member_name" example="Anna">%1$s</xliff:g> household owner?</string>
+    <string name="household_owner_body"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> will become the household owner and you will become a plain member. Only the household owner can remove members, transfer ownership and delete the household.</string>
     <string name="household_leave">Leave household</string>
     <string name="household_delete">Delete household</string>
     <string name="household_leave_title">Leave household?</string>
     <string name="household_leave_action">Leave</string>
-    <string name="household_leave_body">You will leave %1$s. The lists you created will go with you and stay private. The other members will lose the lists you shared.</string>
+    <!-- Confirm dialog; %1$s is the household's name. -->
+    <string name="household_leave_body">You will leave <xliff:g id="household_name" example="Our home">%1$s</xliff:g>. The lists you created will go with you and stay private. The other members will lose the lists you shared.</string>
     <string name="household_delete_title">Delete household?</string>
     <string name="household_delete_action">Delete</string>
-    <string name="household_delete_body">%1$s will be deleted for all members and cannot be restored. Shared lists will go back to the people who created them, private, with all their items.</string>
+    <!-- Confirm dialog; %1$s is the household's name. -->
+    <string name="household_delete_body"><xliff:g id="household_name" example="Our home">%1$s</xliff:g> will be deleted for all members and cannot be restored. Shared lists will go back to the people who created them, private, with all their items.</string>
     <string name="household_transfer_first">Transfer ownership before you leave the household</string>
     <string name="household_manage_failed">That could not be done. Try again.</string>
     <string name="household_gone">This household is no longer available</string>
     <string name="household_failed">The household could not be read</string>
     <string name="household_invites_failed">The open invites could not be read</string>
     <string name="household_retry">Try again</string>
+    <!-- The screen opened from an invite link; the household name is shown under this line. -->
     <string name="join_invited">You are invited to join</string>
     <string name="join_body">You will see the lists shared with this household. Your own lists stay private until you share them.</string>
     <string name="join_confirm">Join household</string>
@@ -222,16 +258,20 @@
     <string name="join_read_failed">The invite could not be read</string>
     <string name="join_to_lists">Go to my lists</string>
     <string name="join_close">Close</string>
+    <!-- Screen reader label of the sort button, then the two choices in its menu. -->
     <string name="lists_sort">Sort lists</string>
     <string name="lists_sort_last_opened">Last opened</string>
     <string name="lists_sort_name">Name</string>
     <string name="lists_create">Create list</string>
-    <string name="lists_progress">%1$d of %2$d</string>
+    <!-- Progress of a list: %1$d items the user has of %2$d in total. -->
+    <string name="lists_progress"><xliff:g id="have_count" example="12">%1$d</xliff:g> of <xliff:g id="total_count" example="30">%2$d</xliff:g></string>
     <string name="lists_no_items">No items yet</string>
+    <!-- Short labels under a list's name saying who can see or edit it. -->
     <string name="lists_private">Private</string>
     <string name="lists_shared">Shared</string>
     <string name="lists_read_only">Read-only</string>
-    <string name="lists_shared_by">Shared by %1$s</string>
+    <!-- Under a list's name; %1$s is the member who shared it. -->
+    <string name="lists_shared_by">Shared by <xliff:g id="member_name" example="Anna">%1$s</xliff:g></string>
     <string name="new_list_title">New list</string>
     <string name="new_list_name">List name</string>
     <string name="new_list_name_empty">Enter a name</string>
@@ -248,11 +288,14 @@
     <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
     <string name="open_list_not_on_phone">The items of this list are not on this phone yet. It needs a connection.</string>
     <string name="open_list_back">Back</string>
-    <string name="open_list_have_it">I have it: %1$s</string>
+    <!-- Screen reader label of an item's checkbox; %1$s is the item's name. -->
+    <string name="open_list_have_it">I have it: <xliff:g id="item_name" example="Volume 3">%1$s</xliff:g></string>
     <string name="open_list_add_item">Add item</string>
+    <!-- Screen reader name of the tap action on an item row. -->
     <string name="open_list_edit">Edit</string>
     <string name="open_list_show_only_missing">Show only missing</string>
-    <string name="open_list_re_released">Re-released %1$s</string>
+    <!-- Under an item's name; %1$s is a year. -->
+    <string name="open_list_re_released">Re-released <xliff:g id="year" example="2024">%1$s</xliff:g></string>
     <string name="open_list_no_items">No items yet</string>
     <string name="open_list_empty_title">This list is empty</string>
     <string name="open_list_empty_body_collection">Add the first item. You can add years now or later.</string>
@@ -262,30 +305,35 @@
     <string name="item_sheet_name">Name</string>
     <string name="item_sheet_release_year">Release year</string>
     <string name="item_sheet_re_release_year">Re-release year</string>
+    <!-- Helper text under a year field in the add and edit item sheets. -->
     <string name="item_sheet_optional">Optional</string>
     <string name="item_sheet_name_empty">Enter a name</string>
     <string name="item_sheet_name_long">Use at most 200 characters</string>
-    <string name="item_sheet_year_range">Use a year from %1$d to %2$d</string>
+    <string name="item_sheet_year_range">Use a year from <xliff:g id="first_year" example="1900">%1$d</xliff:g> to <xliff:g id="last_year" example="2030">%2$d</xliff:g></string>
+    <!-- Hint under the item name field; adding is still allowed. -->
     <string name="item_sheet_duplicate">Already in this list</string>
     <string name="item_sheet_full">This list is full</string>
+    <!-- Screen reader label of the button that closes the item sheet. -->
     <string name="item_sheet_close">Close sheet</string>
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
+    <!-- Screen reader label of the menu button on an open list. -->
     <string name="open_list_menu">List menu</string>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
     <string name="open_list_delete">Delete list</string>
     <string name="delete_list_title">Delete list?</string>
+    <!-- Confirm dialog; %1$s is the list's name, %2$d the number of items in it. -->
     <plurals name="delete_list_body">
-        <item quantity="one">“%1$s” and its %2$d item will be deleted for everyone who can see it. This cannot be undone.</item>
-        <item quantity="other">“%1$s” and its %2$d items will be deleted for everyone who can see it. This cannot be undone.</item>
+        <item quantity="one">“<xliff:g id="list_name" example="Comics">%1$s</xliff:g>” and its <xliff:g id="item_count" example="7">%2$d</xliff:g> item will be deleted for everyone who can see it. This cannot be undone.</item>
+        <item quantity="other">“<xliff:g id="list_name" example="Comics">%1$s</xliff:g>” and its <xliff:g id="item_count" example="7">%2$d</xliff:g> items will be deleted for everyone who can see it. This cannot be undone.</item>
     </plurals>
     <string name="delete_list_cancel">Cancel</string>
     <string name="delete_list_confirm">Delete</string>
     <string name="open_list_share">Share with household</string>
     <string name="open_list_need_household">You need a household to share</string>
     <string name="open_list_stop_sharing">Stop sharing</string>
-    <string name="share_list_title">Share with %1$s?</string>
+    <string name="share_list_title">Share with <xliff:g id="household_name" example="Our home">%1$s</xliff:g>?</string>
     <string name="share_list_title_unnamed">Share with your household?</string>
     <string name="share_list_body">Everyone in the household can see and change this list. Only you can stop sharing it.</string>
     <string name="share_list_confirm">Share</string>
@@ -298,13 +346,15 @@
     <string name="item_sheet_have_it">I have it</string>
     <string name="item_sheet_cancel">Cancel</string>
     <string name="item_sheet_remove">Remove</string>
-    <string name="open_list_item_removed">“%1$s” removed</string>
+    <!-- Short message at the bottom with an Undo button; %1$s is the item's name. -->
+    <string name="open_list_item_removed">“<xliff:g id="item_name" example="Volume 3">%1$s</xliff:g>” removed</string>
     <string name="open_list_undo">Undo</string>
     <string name="open_list_item_gone">This item was removed</string>
     <string name="open_list_gone">This list is no longer available</string>
+    <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">
-        <item quantity="one">%d change could not be saved</item>
-        <item quantity="other">%d changes could not be saved</item>
+        <item quantity="one"><xliff:g id="change_count" example="2">%d</xliff:g> change could not be saved</item>
+        <item quantity="other"><xliff:g id="change_count" example="2">%d</xliff:g> changes could not be saved</item>
     </plurals>
     <string name="item_sheet_save">Save</string>
     <string name="totp_warning_title">Turn on two-step verification?</string>
@@ -313,7 +363,9 @@
     <string name="totp_continue">Continue</string>
     <string name="totp_title">Two-step verification</string>
     <string name="totp_setup_note">Scan the QR code with your authenticator app, or enter the key. Then enter the 6-digit code it shows.</string>
+    <!-- Screen reader description of the QR code image. -->
     <string name="totp_qr_description">QR code for your authenticator app</string>
+    <!-- Label above the secret key that can be typed into an authenticator app. -->
     <string name="totp_key_label">Key</string>
     <string name="totp_code_label">Code</string>
     <string name="totp_code_wrong">That code is not right</string>
