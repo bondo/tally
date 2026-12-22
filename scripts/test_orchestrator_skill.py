@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import orchestrator_skill  # noqa: E402  # justified: must follow the sys.path insert above
@@ -92,6 +93,11 @@ class SkillTest(unittest.TestCase):
             (".pull_request == null and ", ""),
         ):
             self.assertProblem(problems(skill=SKILL.replace(old, new)), "state issue lookup")
+
+    def test_an_unknown_repository_is_a_problem_not_a_crash(self):
+        error = orchestrator_skill.repo_slug.RepoSlugError("no origin remote")
+        with mock.patch.object(orchestrator_skill.repo_slug, "resolve", side_effect=error):
+            self.assertProblem(problems(), "no origin remote")
 
     def test_the_skill_stops_unless_exactly_one_state_issue_is_open(self):
         for gone in ("none or more than one", "if the call fails", "say so and stop"):
