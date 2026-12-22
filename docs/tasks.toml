@@ -7670,6 +7670,17 @@ notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Fireb
 
 # slot 9
 [[task]]
+id = "M2-129"
+title = "Sort long lists off the main thread (review U-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding U-04 (minor) of the app and UI review, comment 7929277952 on #1207. The open list's items are converted and sorted on AppDispatchers.default, and OrderHold holds a long order with sets instead of comparing every key with every other. Performance metric (MT1): main-thread time per tick and per held arrival, 200 and 2,000 items. The duplicate-name check while typing still runs on the main thread (3 ms at 2,000 in the review) and is not part of this row"
+
+[[task]]
 id = "M2-139"
 title = "Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209)"
 milestone = "M2"
