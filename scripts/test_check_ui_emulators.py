@@ -137,6 +137,7 @@ class Wiring(unittest.TestCase):
                 shutil.copy(ROOT / CI, self.root / CI)
                 self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
 
+    # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self):
         # M2-121: the scope step decides, the emulator step alone carries the condition, and a missing answer runs it (`!= 'skip'`).
         condition = "if: steps.scope.outputs.emulator != 'skip'"

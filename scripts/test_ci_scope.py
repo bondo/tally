@@ -1511,6 +1511,7 @@ EMULATOR_SAFE = ("docs/PLAN.md", "docs/tasks.toml", "handoff/x.md", "agents/prom
                  "scripts/hooks/pretooluse_guard.py", ".claude/settings.json", ".githooks/pre-push", "README.md", "CLAUDE.md", "REVIEW.md")
 
 
+# trace: M2-121
 class EmulatorScope(unittest.TestCase):
     def test_docs_scripts_and_prompts_skip_the_emulator(self):
         for p in EMULATOR_SAFE:
@@ -1572,6 +1573,7 @@ def run_emulator(cwd, event="pull_request"):
         return r.returncode, r.stdout, summary.read_text(encoding="utf-8") if summary.exists() else ""
 
 
+# trace: M2-121
 class EmulatorCommand(unittest.TestCase):
     """`emulator` prints the step output `emulator=skip|run` and, for a skip only, says so in the job summary."""
 
@@ -1615,20 +1617,26 @@ IN_A_MESSAGE = {("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/
 
 # Kotlin and Groovy string literals.
 LITERAL = re.compile(r""" "(?:[^"\\\n]|\\.)*" | '(?:[^'\\\n]|\\.)*' """, re.VERBOSE)
+# A place anywhere in a string, also after a path prefix such as `../` or `$GITHUB_WORKSPACE/`.
+NAMED = re.compile(rf"(?<![\w.$-])({PLACE})(?![\w-])")
 
 
 def places_in(source):
     """The safe-list places named anywhere inside a string literal of a build or emulator test source; comment lines do not count."""
     code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith(("//", "*", "/*")))
-    return {m for literal in LITERAL.findall(code) for m in re.findall(rf"(?<![\w.$-])({PLACE})(?![\w-])", literal[1:-1])}
+    return {m for literal in LITERAL.findall(code) for m in NAMED.findall(literal[1:-1])}
 
 
-def places_in_job(job):
-    """The safe-list places the parsed `ui` job names; step names are prose."""
-    text = yaml.dump([{k: v for k, v in step.items() if k != "name"} for step in job["steps"]], width=10_000)
-    return {m.rstrip(".") for m in re.findall(rf"(?<![\w/.-])({PLACE})", text)}
+def places_in_job(node):
+    """The safe-list places any value of the parsed `ui` job names (not a dump, which escapes line breaks); names are prose."""
+    if isinstance(node, str):
+        return {m.rstrip(".") for m in NAMED.findall(node)}
+    if isinstance(node, dict):
+        node = [value for key, value in node.items() if key != "name"]
+    return {m for value in node for m in places_in_job(value)} if isinstance(node, list) else set()
 
 
+# trace: M2-121
 class EmulatorInputs(unittest.TestCase):
     """The exceptions to the safe places are exactly the files there that the `ui` job or the build names (the lesson of #1004)."""
 
