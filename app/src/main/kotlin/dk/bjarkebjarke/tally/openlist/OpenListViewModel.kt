@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
@@ -36,6 +37,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** What the open list shows (ITEM-04, ITEM-05; wireframes 05, 13, 22). */
 sealed interface OpenListUiState {
@@ -96,10 +99,18 @@ sealed interface OpenListNotice {
     ) : OpenListNotice
 }
 
+/** What the open list's state asks of others: [rechecks] of the update gate, and [background] to run its work on. */
+class OpenListWork(
+    val rechecks: UpdateRechecks = UpdateRechecks(),
+    val background: CoroutineContext = EmptyCoroutineContext,
+)
+
 /**
  * The open list's state (M2-31): the list and its items in order (ITEM-05), the "Show only missing" filter (OQ-8, reset
  * by every [open]) and the tick (ITEM-04). The list's last-opened time is stored once per open, at its first reading
- * (M2-26, L18): a list that is gone is not stamped. Hilt builds it with the phone's clock; tests pass their own.
+ * (M2-26, L18): a list that is gone is not stamped. The items are read and sorted on [work]'s background, not on the
+ * thread that draws (M2-129). Hilt builds it with the phone's clock and the default dispatcher; tests pass their own,
+ * or none to stay on the caller's thread.
  */
 @HiltViewModel
 class OpenListViewModel(
@@ -107,7 +118,7 @@ class OpenListViewModel(
     private val lastOpened: LastOpenedStore,
     private val me: CurrentMembership,
     private val details: HouseholdDetails,
-    private val rechecks: UpdateRechecks = UpdateRechecks(),
+    private val work: OpenListWork = OpenListWork(),
     private val now: () -> Long,
 ) : ViewModel() {
     @Inject
@@ -117,7 +128,15 @@ class OpenListViewModel(
         me: CurrentMembership,
         details: HouseholdDetails,
         rechecks: UpdateRechecks,
-    ) : this(items, lastOpened, me, details, rechecks, System::currentTimeMillis)
+        dispatchers: AppDispatchers,
+    ) : this(
+        items,
+        lastOpened,
+        me,
+        details,
+        OpenListWork(rechecks, dispatchers.default),
+        System::currentTimeMillis,
+    )
 
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
@@ -143,7 +162,7 @@ class OpenListViewModel(
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
-                if (denial.kind == DeniedWrite.Rejected) rechecks.ask()
+                if (denial.kind == DeniedWrite.Rejected) work.rechecks.ask()
                 if (denial.listId != request.value?.id) return@collect
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
