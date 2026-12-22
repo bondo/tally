@@ -1,12 +1,14 @@
 package dk.bjarkebjarke.tally.signin
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,6 +45,8 @@ class SignInFlowTest {
     private var secondFactorNeeded by mutableStateOf(false)
     private var shown = 0
     private var staleCreate: () -> Unit = {}
+    private var createBack: () -> Unit = {}
+    private var flagInMemory: (Boolean) -> Unit = {}
     private val restoration = StateRestorationTester(compose)
 
     private fun show() {
@@ -50,6 +54,9 @@ class SignInFlowTest {
         val signIn =
             SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication(), NothingToClear))
         restoration.setContent {
+            // Set by a test as the app sets it from memory: true through a save, gone after a restore.
+            var rememberedFlag by remember { mutableStateOf(false) }
+            flagInMemory = { rememberedFlag = it }
             TallyTheme(false) {
                 SignInFlow(
                     signIn = { onEmail -> SignInRoute(signIn, onEmail) },
@@ -63,16 +70,23 @@ class SignInFlowTest {
                             Text("Forgot link", Modifier.clickable(onClick = onForgot))
                         }
                     },
-                    createAccount = { onBack -> Text("Create screen", Modifier.clickable(onClick = onBack)) },
+                    createAccount = { onBack ->
+                        createBack = onBack
+                        Text("Create screen", Modifier.clickable(onClick = onBack))
+                    },
                     resetPassword = { onBack -> Text("Reset screen", Modifier.clickable(onClick = onBack)) },
-                    checkYourEmail = checkYourEmail,
+                    checkYourEmail = checkYourEmail || rememberedFlag,
                     verifyEmail = { Text("Check screen") },
                     secondFactorNeeded = secondFactorNeeded,
                     spendSecondFactor = {
                         shown++
                         secondFactorNeeded = false
                     },
-                    secondFactor = { onBack -> Text("Code screen", Modifier.clickable(onClick = onBack)) },
+                    secondFactor = { onBack ->
+                        // As SecondFactorRoute: the code screen has a back handler of its own.
+                        BackHandler { onBack() }
+                        Text("Code screen", Modifier.clickable(onClick = onBack))
+                    },
                 )
             }
         }
@@ -323,10 +337,9 @@ class SignInFlowTest {
     fun theCheckYourEmailScreenIsNotSavedAndARestoreLandsOnSignIn() {
         show()
         openCreate()
-        compose.runOnIdle { checkYourEmail = true }
-        compose.waitForIdle()
-        checkYourEmail = false // as after process death: the flag lived in memory only
-        restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle { flagInMemory(true) }
+        compose.onNodeWithText("Check screen").assertExists()
+        restoration.emulateSavedInstanceStateRestore() // as after process death: the flag lived in memory only
         compose.onNodeWithText("Check screen").assertDoesNotExist()
         compose.onNodeWithText("Use email and password").assertExists()
     }
@@ -341,4 +354,69 @@ class SignInFlowTest {
         compose.onNodeWithText("Reset screen").assertExists()
         compose.onNodeWithText("Create screen").assertDoesNotExist()
     }
+
+    // trace: M2-163.5
+    @Test
+    fun twoBacksBeforeTheNextFrameStopAtSignIn() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnUiThread {
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    // trace: M2-163.5
+    @Test
+    fun aSecondBackFromTheCreateScreenReturnsOnlyOneScreen() {
+        show()
+        openCreate()
+        compose.runOnIdle {
+            createBack()
+            createBack()
+        }
+        compose.onNodeWithText("Email screen").assertExists()
+    }
+
+    // trace: M2-163.5 AUTH-09.3
+    @Test
+    fun theCodeScreenOverSignInReturnsThere() {
+        show()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.onNodeWithText("Code screen").assertExists()
+        systemBack()
+        compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    // The screens swap at once, as before: no screen stays on, with its buttons and back handler, while the next shows.
+    private fun framesAfter(action: () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        action()
+        repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    // trace: M2-163.5
+    @Test
+    fun theScreenLeftIsGoneAtOnce() {
+        show()
+        framesAfter { compose.onNodeWithText("Use email and password").performClick() }
+        compose.onNodeWithText("Use email and password").assertDoesNotExist()
+        framesAfter { systemBack() }
+        compose.onNodeWithText("Email screen").assertDoesNotExist()
+    }
+
+    // trace: M2-163.5 AUTH-09.3
+    @Test
+    fun aQuickSecondBackAfterTheCodeScreenReachesTheFlow() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.onNodeWithText("Code screen").assertExists()
+        framesAfter { systemBack() }
+        framesAfter { systemBack() }
+        compose.onNodeWithText("Use email and password").assertExists()
+    }
 }
+
+private const val FRAMES = 3
