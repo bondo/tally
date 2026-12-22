@@ -3,8 +3,8 @@ Goal: issue #1302. Code, strings, docs, task row, tests and self-review are done
 Next: once the draft PR is open, record the goldens and commit them last:
 `./gradlew :app:recordRoborazziDebug --tests '*TotpEnrolScreenScreenshotTest*'`
 The pre-push guard refuses them until the orchestrator adds `golden-update` after a review round.
-Expected in app/src/test/screenshots/: every `TotpEnrol{Warning,Setup,SetupWrongCode,SetupError,*SignInAgain}_*` changes
-(window height 640 to 1000 dp, 200 % font 900 to 2000 dp); `TotpEnrolSetup{StartedOver,NoApp}_*` are new.
+36 files in app/src/test/screenshots/: 24 changed, `TotpEnrol{Setup,SetupWrongCode,SetupError,SetupSignInAgain}_*`
+(new layout, taller window); 12 new, `TotpEnrolSetup{StartedOver,NoApp}_*`. The warning goldens do not change.
 Decisions: a closed process cannot keep the setup (Firebase's secret is in memory only), so the start-over message
 answers it; saved state holds only the email of the account a key was given to.
 Fact: only Robolectric SDK 37 is here, so the pre-13 clipboard branch is tested through `copyTotpKey`'s `sdk` parameter.
