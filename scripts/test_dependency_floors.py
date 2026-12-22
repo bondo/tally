@@ -66,6 +66,7 @@ class NpmRules(unittest.TestCase):
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.13.6"}), [])
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.13.5"}) != [], True)
 
+    # trace: M2-123
     def test_tar_range_edges(self):
         # Edges of the range in the rule: below 8.0.2 is flagged, 8.0.2 and later pass.
         for bad in ("6.2.1", "7.5.22", "7.5.24", "8.0.0", "8.0.1"):
@@ -158,6 +159,7 @@ class GradleRules(unittest.TestCase):
         for ok in ("3.6.1", "3.9.0", "4.0.3", "4.1.0"):
             self.assertEqual(self.flagged(("org.codehaus.plexus", "plexus-utils", ok, ["jar", "pom"])), [], ok)
 
+    # trace: M2-123
     def test_jsoup_range_edges(self):
         for bad in ("1.14.3", "1.15.3", "1.23.1"):
             self.assertEqual(len(self.flagged(("org.jsoup", "jsoup", bad, ["jar", "pom"]))), 1, bad)
