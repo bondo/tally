@@ -1,6 +1,7 @@
 # Privacy in Tally
 
-> Approved by the owner (task MO-O2, OQ-30), except section 10, a draft awaiting approval (task MO-04). Not legal advice, and not a claim that the app meets any law. Text in
+> Approved by the owner (task MO-O2, OQ-30), except the later changes to sections 2, 3, 5 and 7 and section 10 (task MO-04),
+> which await approval. Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is `privacy-da.md`; both have the same sections.
 
 ## 1. Who is responsible
@@ -31,6 +32,8 @@ what data the app collects and is responsible for it. Questions go to the contac
 - about your place in the household: when you joined and, if you joined with an invite, that invite's code;
 - if you are removed from a household: a short note with your random account id and the time, kept until the
   owner's app has finished removing you;
+- on your household, its invites and your lists: your random account id (who made them, and who owns the household)
+  and when each was created (for lists, also when last changed);
 - your lists and their items: names, "I have it", the years on collection lists, and when an item was added or last changed (and, by a random account id
   that is not your name, who; section 7 says when it is removed).
 
@@ -54,7 +57,8 @@ on, Google is also told when you use the app (section 5).
 
 - **You** see your own lists. A list is private until you share it with your household.
 - **Your household** sees the lists you share with it, your name and whether you are the owner. It never sees your
-  email address.
+  email address. Members of your household can also read when you joined, the code of the invite you used and your
+  random account id; the app does not show these.
 - **Google** runs the services above on behalf of Tally (as a "processor"): it stores and processes email
   addresses, passwords and list data so the app can work. The app sends your data to no other service.
 - **GitHub Pages**, the web host of `tally.bjarkebjarke.dk`: invite links, the deletion page and this privacy text
@@ -81,10 +85,15 @@ installation so that crashes from the same phone can be grouped. The app never s
 the report, so it holds no name, email address or list contents. Google keeps crash reports for 90 days.
 
 While crash reports are on, Google also gets a short message when nothing has gone wrong: when you start the app,
-or come back to it after more than 30 minutes away. It holds the phone maker and model, the Android version, the
-app's name and version, the kind of network connection, random identifiers for the app installation and the session,
-a session number and the time. Google uses these messages for figures about how stable the app is. They hold nothing
-about what you do in the app. While crash reports are off, neither reports nor these messages are sent.
+or come back to it after more than 30 minutes away. It holds details about the phone and its software (maker, model,
+Android version and system build), the app's name and version, the phone's language, region and time zone settings,
+the kind of network connection and your mobile operator's code from the SIM card, random identifiers for the app
+installation and the session, a session number, the time and some technical details about how the app is running.
+Crash reports are sent the same way, so they can carry these details about the phone too. Google uses the messages
+for figures about how stable the app is. They hold nothing about what you do in the app.
+
+While crash reports are off, no new reports or messages are sent. One that was already waiting on the phone for a
+connection when you turned them off may still be sent.
 
 ## 6. Checking the device (App Check)
 
@@ -158,4 +167,4 @@ Tally does not check anyone's age, so it relies on you to follow this.
   `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
   whether the contract basis holds for users under 18.]`
 
-_Sections 1 to 9 approved 2026-12-06. Section 10 awaits approval._
+_Sections 1 to 9 approved 2026-12-06. Later changes to sections 2, 3, 5 and 7, and section 10, await approval._

@@ -1,6 +1,7 @@
 # Privatliv i Tally
 
-> Godkendt af ejeren (opgave MO-O2, OQ-30), undtagen afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
+> Godkendt af ejeren (opgave MO-O2, OQ-30), undtagen de senere ændringer i afsnit 2, 3, 5 og 7 samt afsnit 10 (opgave MO-04),
+> som afventer godkendelse. Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet. Den engelske tekst er `privacy-en.md`; de har de
 > samme afsnit.
 
@@ -34,6 +35,8 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 - om din plads i husstanden: hvornår du kom med, og, hvis du kom med via en invitation, invitationens kode;
 - hvis du bliver fjernet fra en husstand: en kort note med dit tilfældige konto-id og tidspunktet, som gemmes, indtil
   ejerens app har gjort fjernelsen færdig;
+- på din husstand, dens invitationer og dine lister: dit tilfældige konto-id (hvem der har lavet dem, og hvem der
+  ejer husstanden), og hvornår hver af dem blev oprettet (for lister også, hvornår de sidst blev ændret);
 - dine lister og tingene på dem: navne, "Jeg har den", årstallene på samlelister, og hvornår en ting blev tilføjet eller sidst
   ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes).
 
@@ -57,6 +60,8 @@ nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsn
 
 - **Du** ser dine egne lister. En liste er privat, indtil du deler den med din husstand.
 - **Din husstand** ser de lister, du deler med den, dit navn og om du er ejer. Den ser aldrig din e-mailadresse.
+  Medlemmer af din husstand kan også læse, hvornår du kom med, koden til den invitation, du brugte, og dit tilfældige konto-id; appen viser dem
+  ikke.
 - **Google** driver tjenesterne ovenfor på vegne af Tally (som "databehandler"): Google gemmer og behandler
   e-mailadresser, adgangskoder og listedata, så appen kan fungere. Appen sender ikke dine data til andre tjenester.
 - **GitHub Pages**, der hoster `tally.bjarkebjarke.dk`: invitationslinks, siden til sletning og denne
@@ -83,11 +88,15 @@ samme telefon kan samles. Appen sætter aldrig bruger-id eller egne nøgler i ra
 navn, e-mailadresse eller indhold fra lister. Google gemmer nedbrudsrapporter i 90 dage.
 
 Mens nedbrudsrapporter er slået til, får Google også en kort besked, når intet er gået galt: når du starter appen
-eller vender tilbage til den efter mere end 30 minutter. Beskeden indeholder telefonens mærke og model,
-Android-versionen, appens navn og version, hvilken slags netværksforbindelse du har, tilfældige id'er for
-installationen og sessionen, et sessionsnummer og tidspunktet. Google bruger beskederne til tal for, hvor stabil
-appen er. De indeholder intet om, hvad du laver i appen. Når nedbrudsrapporter er slået fra, sendes hverken rapporter
-eller disse beskeder.
+eller vender tilbage til den efter mere end 30 minutter. Beskeden indeholder oplysninger om telefonen og dens
+software (mærke, model, Android-version og systemversion), appens navn og version, telefonens indstillinger for
+sprog, område og tidszone, hvilken slags netværksforbindelse du har og dit mobilselskabs kode fra SIM-kortet,
+tilfældige id'er for installationen og sessionen, et sessionsnummer, tidspunktet og nogle tekniske detaljer om,
+hvordan appen kører. Nedbrudsrapporter sendes på samme måde, så de kan også have disse oplysninger om telefonen med.
+Google bruger beskederne til tal for, hvor stabil appen er. De indeholder intet om, hvad du laver i appen.
+
+Når nedbrudsrapporter er slået fra, sendes der ingen nye rapporter eller beskeder. En, der allerede ventede på
+telefonen på en forbindelse, da du slog dem fra, kan stadig blive sendt.
 
 ## 6. Tjek af enheden (App Check)
 
@@ -161,4 +170,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06. Afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06. Senere ændringer i afsnit 2, 3, 5 og 7 samt afsnit 10 afventer godkendelse._
