@@ -313,13 +313,13 @@ class Entry(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
 
-    def main(self, device, *argv):
+    def main(self, device, *argv, printed=None):
         emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
         fake_time = SimpleNamespace(sleep=self.clock.sleep, monotonic=self.clock.time)
         err = io.StringIO()
         with (
             mock.patch.object(sm, "subprocess_runner", lambda adb, serial: device),
-            redirect_stdout(io.StringIO()),
+            redirect_stdout(printed if printed is not None else io.StringIO()),
             mock.patch.object(sm, "Emulators", lambda *a, **k: emu),
             mock.patch.object(sm, "time", fake_time),
             redirect_stderr(err),
@@ -356,6 +356,32 @@ class Entry(unittest.TestCase):
         self.assertIn("owner path", err)
         self.assertFalse(out.exists())
         self.assertFalse(table.exists())
+
+    # trace: M2-126
+    def test_a_good_run_prints_the_table_between_the_log_markers(self):
+        out, table = self.paths()
+        printed = io.StringIO()
+        argv = ["--apk", "head.apk", "--runs", "3", "--out", str(out), "--table", str(table)]
+        code, _ = self.main(AltDevice(self.suite), *argv, printed=printed)
+        self.assertEqual(code, 0)
+        self.assertEqual(printed.getvalue(), f"===== startup table begin =====\n{table.read_text()}===== startup table end =====\n")
+
+    # trace: M2-126
+    def test_the_table_is_printed_without_a_table_file(self):
+        out, _ = self.paths()
+        printed = io.StringIO()
+        code, _ = self.main(AltDevice(self.suite), "--apk", "head.apk", "--runs", "3", "--out", str(out), printed=printed)
+        self.assertEqual(code, 0)
+        self.assertIn("===== startup table begin =====\n| Set | APK |", printed.getvalue())
+
+    # trace: M2-126
+    def test_a_failed_run_prints_no_table(self):
+        out, table = self.paths()
+        printed = io.StringIO()
+        argv = ["--apk", "head.apk", "--base-apk", "base.apk", "--out", str(out), "--table", str(table)]
+        code, _ = self.main(AltDevice(self.suite, fast_apks=("head.apk",)), *argv, printed=printed)
+        self.assertEqual(code, 1)
+        self.assertEqual(printed.getvalue(), "")
 
 
 if __name__ == "__main__":

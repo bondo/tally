@@ -8,7 +8,7 @@ disable-model-invocation: true
 The owner started this session as the Tally orchestrator. Resolve two values yourself, then follow the bootstrap below as your instructions.
 It is ORCHESTRATION 8.1, which stays the canonical text (`scripts/orchestrator_skill.py` fails when the two differ); only the two values are resolved here.
 
-- `<STATE_ISSUE>`: the number on the `STATE_ISSUE = ` line of `scripts/merge_ready.py` on `main` (`git fetch origin main`, then `git show origin/main:scripts/merge_ready.py`).
+- `<STATE_ISSUE>`: the one open issue labelled `orchestrator-state` that the owner account opened: `gh api -X GET repos/bondo/tally/issues -f labels=orchestrator-state -f state=open -f creator=bondo -f per_page=100 --jq '[.[] | select(.pull_request == null and .user.login == "bondo") | .number]'`. The list must hold exactly one number; with none or more than one, or if the call fails, say so and stop.
 - `<PREDECESSOR>`: the first backticked id on the `**Orchestrator:**` line of that issue's body (the current holder, the session handing over; not the one after "predecessor") (`gh api repos/bondo/tally/issues/<STATE_ISSUE> --jq .body`). If the line names no session, say so and follow section 5.3.
 
 Notes for this handover are in the handover comment the bootstrap tells you to read.

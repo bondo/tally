@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
+import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -44,8 +45,10 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -60,7 +63,19 @@ class HomeAvatarWiringTest {
     @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
 
+    /**
+     * The activity builds its household sources at once, and they ask for FirebaseAuth; TallyApplication starts
+     * Firebase in the app, the Hilt test application does not (#1238). Before the rule that starts the activity.
+     */
     @get:Rule(order = 1)
+    val firebase =
+        object : ExternalResource() {
+            override fun before() {
+                FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
+            }
+        }
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val fakeConnectivity = FakeConnectivity(online = true)
