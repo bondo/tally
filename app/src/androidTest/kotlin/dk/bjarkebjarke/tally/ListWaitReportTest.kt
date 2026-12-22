@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -110,6 +111,41 @@ class ListWaitReportTest {
         assertEquals("late-$suffix", id)
         assertEquals(2, reads)
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    // What the shared REST helper throws: a read with no answer, and an error answer (M2-120.3).
+    @Test
+    fun theSharedHelpersFailuresAreFailedPollsAndTheNextOneAnswers() {
+        steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        val failures =
+            ArrayDeque(
+                listOf(
+                    AssertionError("no answer", SocketTimeoutException("Read timed out")),
+                    IllegalStateException("Reading lists failed: HTTP 500"),
+                ),
+            )
+        val id =
+            steps.awaitListId("Busy $suffix", SHORT_MS) {
+                failures.removeFirstOrNull()?.let { failure -> throw failure }
+                "busy-$suffix"
+            }
+        assertEquals("busy-$suffix", id)
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    @Test
+    fun anyOtherFailureOfAReadEndsTheWaitAtOnce() {
+        steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        var reads = 0
+        val failure =
+            runCatching {
+                steps.awaitListId("Broken $suffix", SHORT_MS) {
+                    reads++
+                    throw IllegalArgumentException("broken")
+                }
+            }.exceptionOrNull()
+        assertTrue("$failure", failure is IllegalArgumentException)
+        assertEquals(1, reads)
     }
 
     @Test
