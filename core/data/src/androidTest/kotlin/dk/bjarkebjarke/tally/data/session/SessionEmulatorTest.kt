@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
+import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
@@ -414,7 +415,7 @@ class SessionEmulatorTest {
 
     /** A hung emulator call fails its test instead of the whole `ui` job. */
     private fun emulatorTest(block: suspend CoroutineScope.() -> Unit) {
-        runBlocking { withTimeout(TEST_TIMEOUT_MS, block) }
+        AuthDropReport.SHARED.around { runBlocking { withTimeout(TEST_TIMEOUT_MS, block) } }
     }
 
     /** The copy on the phone, reporting each clear's answer, so a test can wait for the signed-out cleanup. */

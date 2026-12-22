@@ -4123,6 +4123,17 @@ depends_on = ["M2-44", "M2-O3"]
 notes = "#713 fix 2a. Needs the owner's sign-off on the gate semantics first (M2-O3: START-01 and P10 wording; a below-minimum app with a stale stored minimum can show the home for about one round trip before the Update screen). MinVersion's gate emits store.last() at once, then the fetched value; the Update screen shows when either says the app is below the minimum. Tests first: a virtual-time StartViewModel test that Ready arrives while the config read never answers (the regression guard for the network wait), a stale stored minimum switching to Update when the fetch arrives, and the offline start without the 5 s wait. Updates START-01 (docs/product/stories.md) and P10 (docs/milestones/M1.md) to the owner's wording (product docs: owner-only approver). Measure before and after with the M2-44 startup job (sets P, P-RTT and O; base and head in one run); figures (median, min and max of Fully drawn and TotalTime per set) in the PR body (owner rule 7517126875). About 200 changed lines"
 
 [[task]]
+id = "M2-117"
+title = "A member removed, or whose household is deleted, while the app is in memory is told and can join again without a restart (review D-01)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-23"]
+notes = "area:sync-merge. Finding D-01 of the data and sync review (comment 7929355211 on #1207); HH-06.7, HH-06.8. SelfHealNotices.recheck() checks again when the app comes to the front (at most once a minute after a check that ended with an answer) and when a household read is refused; it only raises the notice, after two reads that agree, and the writes stay the acknowledgement's. The join screen reads the invite once the household is cleared under it. M2-46 builds on this: recheck() publishes through the same held state pending() would"
+
+[[task]]
 id = "M2-46"
 title = "Self-heal off the first frame: pending() emits no notice first and runs its server reads in the background (#713 fix 2b)"
 milestone = "M2"
@@ -4130,8 +4141,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23"]
-notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and deletes the member doc (M1-102 was high). Needs the owner's sign-off on the gate semantics first (M2-O3: HH-06 and P10 wording; the removal or deletion notice appears over a home that has already rendered). SelfHealNotices.pending() emits null at once, runs the users, members and households reads (Source.SERVER) in the application scope and raises the notice when it arrives (StartStep.Notice already draws the home behind the dialog); once per process and forget() at sign-out stay as they are. Fix 2c (the owner's marker list off the first value) is M2-23 (#574). After M2-23, and so after M2-22: both change SelfHeal, and this order keeps the v1 data chain free of the owner gate; this row then moves the final self-heal, with M2-22's list steps, off the first frame. If main moves under the branch, merge main in (no rebase, no force-push). After M2-45 so each fix has its own before and after. Tests first: Ready while the self-heal reads never answer; the notice after Ready; a removed member still gets the notice and the clear; sign-out while a heal is pending. Updates HH-06 and P10 wording as the owner decided (owner-only approver). Measure before and after with the M2-44 startup job (sets P and P-RTT; base and head in one run); figures in the PR body (owner rule 7517126875). About 250 changed lines"
+depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23", "M2-117"]
+notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and deletes the member doc (M1-102 was high). Needs the owner's sign-off on the gate semantics first (M2-O3: HH-06 and P10 wording; the removal or deletion notice appears over a home that has already rendered). SelfHealNotices.pending() emits null at once, runs the users, members and households reads (Source.SERVER) in the application scope and raises the notice when it arrives (StartStep.Notice already draws the home behind the dialog); once per process and forget() at sign-out stay as they are. Fix 2c (the owner's marker list off the first value) is M2-23 (#574). This row also ends the wait of a new activity's pending() on the lock a recheck() holds across its server reads (R1-03 of #1227). After M2-23, and so after M2-22: both change SelfHeal, and this order keeps the v1 data chain free of the owner gate; this row then moves the final self-heal, with M2-22's list steps, off the first frame. If main moves under the branch, merge main in (no rebase, no force-push). After M2-45 so each fix has its own before and after. Tests first: Ready while the self-heal reads never answer; the notice after Ready; a removed member still gets the notice and the clear; sign-out while a heal is pending. Updates HH-06 and P10 wording as the owner decided (owner-only approver). Measure before and after with the M2-44 startup job (sets P and P-RTT; base and head in one run); figures in the PR body (owner rule 7517126875). About 250 changed lines"
 
 [[task]]
 id = "M2-47"
@@ -4953,12 +4964,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1 (chunk 9): re-rank the whole t
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1"
 title = "ruff format, chunk 11: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1 (chunk 10): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1"
+title = "ruff format, chunk 12: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1 (chunk 11): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -5820,6 +5842,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M2-140"
+title = "Goldens for the screens and dialogs that have none (#788, #1195)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-ups #788 and #1195. Goldens and screenshot tests only, on the six cases of GoldenCases.online: screens 27 and 28, the sign-in screen's messages (44 and 01's no-connection), the turn-off dialog, the sign-in-again states of the two-step setup and the Account row reading Turn off. The sign-out question (39, 45; #788), the join screen and the empty Lists screen are left out (M2-133, M2-131, M2-130)."
+
+[[task]]
 id = "M2-110"
 title = "Fix the flaky QueuedWritesRulesEmulatorTest rename-with-tick classification (#1200)"
 milestone = "M2"
@@ -5968,7 +6001,7 @@ notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, 
 id = "M2-120.2"
 title = "Tooling: the ui job shows the emulator connect retries of every run (review T-03)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -5979,14 +6012,58 @@ notes = "M2-120 prints each retry with the prefix EmulatorRetry: to logcat, kept
 id = "M2-120.3"
 title = "Move the five copies of the emulator REST code to the shared helpers (review T-03)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120"]
 notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest and TwoClientSyncTest in :app and Seed in :processdeath open their own connections, without the connect retry. The work is written: commit 650f91e0 in the history of M2-120's PR (reverted there for the PR size limit; after the merge, fetch it from refs/pull/1214/head). It adds EmulatorAccounts and EmulatorAdminReads.read and query; take its code, not its docs/tasks.toml hunk. Those new helpers have no tests there: each needs a failing test first. To state in the PR: the copies then give up on a connect after 3 x 2 s, where Seed waited 20 s and three of the :app tests set no timeout. Not run on an emulator yet: the ui job checks it"
 
+[[task]]
+id = "M2-130"
+title = "The empty Lists screen, sign-in and update screens scroll at large text (review U-05)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
+
 # slot 1
+
+[[task]]
+id = "M2-131"
+title = "The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #784)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding U-07 (comment 7929277952) on #1207 and follow-up #784. JoinScreen follows wireframes 16 and 17: close button, icon in a tonal circle, the household name as headline, the shared and private lists line, text Not now, failure messages in the error colour, and the stop states (unusable, already in a household, offline, failed read) with their own headline and a tonal way out. Danish: one becomes a member of a household. The export wording and DanishWordingTest of U-07 are M2-131.2. Not #786."
+
+[[task]]
+id = "M2-131.1"
+title = "The invite web page says bliv medlem in Danish, not deltage (site/)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Found by M2-131's self-review: the Danish text of site/invite/index.html and site/404.html says 'For at deltage skal du installere Tally'; the join screen it leads to says 'bliv medlem' (U-07). Test first: scan the Danish site texts for the words of DanishWordingTest."
+
+[[task]]
+id = "M2-131.2"
+title = "The Danish export text says ting, and a test holds the decided Danish words (U-07)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-131"]
+notes = "Split from M2-131 for the PR size limit (orchestrator ruling). The work is done in commit 6a4b794a, on m2/join-screen-131's history (after the squash merge: that PR's head ref): take app/src/test/kotlin/dk/bjarkebjarke/tally/DanishWordingTest.kt from it (test first), then in values-da/strings.xml change account_export_body from 'varer' to 'ting', and re-record the 3 AccountScreen_da goldens (golden-update label)."
 
 [[task]]
 id = "MO-O21"
@@ -6298,6 +6375,17 @@ risk_class = "C"
 depends_on = ["M1-262.2"]
 notes = "Bug #1156, owner decision 7895738973 on #1088 (folded into PR 1159). `round_records` handed everything after `# metrics:round` to csv.DictReader, so an archive comment (a round block followed by session blocks) gave the session rows as round rows, `int()` failed and `plan --state` refused on the live state issue. The block now ends at the first blank line, `#` line or fence (as agent_metrics._parse_block does), a row without a whole-number pr and round is not counted, and `message()` is bounded so a refusal no longer prints a whole page of JSON. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI). Environment: tooling (scripts/session_sweep.py is in the ruff-format set)"
 
+[[task]]
+id = "M2-122"
+title = "Privacy text matches what crash reporting sends, and email requests are answered through the account's own address (review P-01, P-05)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
+
 # slot 3
 
 [[task]]
@@ -6572,7 +6660,39 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1202 and T-01 of #1207 (orchestrator widened the scope). Run 50872916605: :core:domain:test read ../../app/src/main through a relative File with no declared input, so an app-only change left it UP-TO-DATE or cached and CI unit stayed green on a real NoNoOp failure. The same gap sat in core/data (WriteShapesTest, firebase/test/compat) and app (ScreenCoverageTest, CrashReportingPrivacyTest). Each test task now declares the folders its tests read as inputs; scripts/check_build_guards.py check 7 fails a Kotlin test that reads a path outside its module, or an own source set other than main and test, that no input names (tests first, in verify.sh and CI already). Main's own NoNoOp violation is M2-112. T-02 of #1207 is a separate change."
 
+[[task]]
+id = "M2-143"
+title = "The /orchestrator skill finds the state issue by its label (review C-04, before M2-138)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval. Tooling env"
+
 # slot 4
+[[task]]
+id = "M2-144"
+title = "Tooling: the size count and the removed-check-setting guard leave out the whole-file deletion of the two prompt-wording checker files"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-01 (7929133630 on #1207; owner request 7943281870 on #1088) deletes scripts/prompt_rules.py and scripts/test_prompt_rules.py, which guards.sh and the size limit refused (#1242). pr_size.py DELETABLE lists exactly these two paths; pr_size.py, guards.sh and approve_facts.py all read it, and guards.sh pins the two names and refuses any other (R1-01 of #1259). An edit, stub, symlink, move, another file or folder is counted and refused as before. Unblocks M2-135; the entries can go once that deletion is on main. Tests first in scripts/test_pr_size.py and scripts/test_approve_facts.py"
+
+[[task]]
+id = "M2-144.1"
+title = "Tooling: scripts/pr_size.py is a protected process file"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-144"]
+notes = "Proposal from the self-review and round 1 of #1259 (R1-01). guards.sh takes the size count from scripts/pr_size.py, which any session may edit and a `general` PR may merge, so a changed count() or EXCLUDES can hide a PR's size (true before M2-144 too; guards.sh now pins the M2-144 names itself). Add scripts/pr_size.py and scripts/test_pr_size.py to PROTECTED in scripts/hooks/pretooluse_guard.py and to OWNER_ONLY_FILES in scripts/merge_ready.py, with the documented lists (CLAUDE.md, ORCHESTRATION 7.1). Tests first: an edit without TALLY_TASK=tooling is refused, a `general` PR that changes it is refused. Tooling env, process files. About 40 changed lines"
 
 [[task]]
 id = "M1-274"
@@ -6780,6 +6900,29 @@ depends_on = []
 notes = "Issue #1204 (DECISIONS MG8). A failure of scripts/startup_measure.py names the set (P, O, or P-RTT with its delay way), the APK and the tags, packages and system dialog title on screen (or that no uiautomator dump worked), test first. A cause is fixed only when it can be shown, never by a longer wait; without one this row is the diagnosis alone and #1204 stays open. Environment: scripts/startup_measure.py and its tests. Size: about 300 changed lines. Result: the diagnosis alone, no cause shown; #1204 stays open (Refs) and the next failure's message is where the cause is read (a new row then, MG8). A second sign-in failure with no issue of its own: run 50673650877 (push to main at a3db985), no node tagged email_signin_email."
 
 # slot 5
+
+[[task]]
+id = "M1-275"
+title = "M1-FU batch: a cheaper session sweep (#1010, #1020, #1160)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1010, #1020, #1160. Files: scripts/session_sweep.py and its tests, agents/prompts/session-sweep.md, orchestrator-card.md, orchestrator.md, docs/ORCHESTRATION.md 5.2, 5.3, 6.1, 7.3, 7.4. Environment: tooling. Size: planned about 400 changed lines (#1010 first, split the rest off if larger); 486 counted in the end, not split: all three were done when the self-review and round 1 fixes took it past 400, under the 500 split limit. Evidence for #1010 (2026-12-22): a full sweep over list_sessions cost a haiku subagent about 470k tokens and did not finish, the 19 ids of the state body cost 147k and 3 minutes. Test first"
+
+[[task]]
+id = "M2-145"
+title = "Fix the flaky ListResumeEmulatorTest add on another phone after the delete flag (#1258)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1258 (MG8). phone 2's add answered Failed, not Added, once (job 157546028015). Cause not settled and not fixed: the log holds only the result, and Failed does not say why; the test's failure now reports what the add had to go on (AddReport.kt, AddReportEmulatorTest). Candidate, unproven: phone 2's server read answered no such list, which the test now checks. Issue #1258 stays open for the next failure."
+
 [[task]]
 id = "M2-125"
 title = "Fix the flaky ListScreensTest list-id wait (#1228)"
@@ -7137,6 +7280,17 @@ risk_class = "C"
 depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
 
+[[task]]
+id = "M2-126"
+title = "The startup job prints its figures table in the job log"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Agent sessions can read a job's log but not its step summary or artifact (finding R1-03 of PR #1216). scripts/startup_measure.py prints its markdown table to stdout after a successful run, between '===== startup table begin =====' and '===== startup table end =====' (scripts/startup_upgrade.py likewise: 'upgrade result' markers); only with --out, else stdout stays the JSON. startup.yml is unchanged"
+
 # slot 7
 [[task]]
 id = "M2-107"
@@ -7416,6 +7570,17 @@ depends_on = []
 notes = "Finding U-06 of the app and UI review (#1207 comment 7929277952): Done only closed the keyboard on email sign-in, create account, reset password, change password, create household, the second-factor code and turning two-step verification on. Done now does what the main button does, as on new list, rename, item sheets, your name and delete account; nothing while the form is busy or the button is off."
 
 # slot 9
+[[task]]
+id = "M2-139"
+title = "Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1209. Diagnostics only: the cause is not shown, so #1209 stays open. Not the connect fault of M2-120: the request was dropped after its connection opened. One candidate, not shown: the Auth emulator closes an idle connection (it announces Keep-Alive: timeout=5; Node may take about a second more) and the phone reuses it at that moment. The failed test ran 1.5 s, so an idle close fits only an early request of it. A drop that reaches a test as the Auth SDK's own exception now says how long ago Auth last answered and whether a new connection opens (AuthDropReport), not one that a data class turns into a result, which fails the test with no such text. Wrapped: the tests on HouseholdsEmulatorFixture.emulatorTest, PasswordEmulatorTest, SameAccountEmulatorTest and SessionEmulatorTest; not the Totp and SecondFactor tests, EmulatorSmokeTest, AdminSeedEmulatorTest, :app or :processdeath. At the next failure: an idle time well under 5 s makes the candidate unlikely, unless an older pooled connection was reused."
+
 [[task]]
 id = "M1-269"
 title = "Tooling: what an implementer does when the golden guard refuses (#1162)"

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +55,12 @@ const val PLAY_URL = "https://play.google.com/store/apps/details?id=dk.bjarkebja
 fun UpdateScreen(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     Column(
-        modifier.fillMaxSize().safeDrawingPadding().padding(Sizes.screenGutter),
+        // Scrolls, so the note stays reachable at large text (M2-130).
+        modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(Sizes.screenGutter),
         verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

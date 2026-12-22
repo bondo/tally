@@ -90,7 +90,17 @@ class JoinViewModel
             val code = code ?: return
             job?.cancel()
             state.value = JoinUiState.Loading
-            job = viewModelScope.launch { state.value = read(code) }
+            job =
+                viewModelScope.launch {
+                    val first = read(code)
+                    state.value = first
+                    if (first == JoinUiState.AlreadyInHousehold) {
+                        // M2-117 (review D-01): a removal or deletion notice's OK clears the household under this
+                        // screen, which then reads the invite instead of still saying "leave it first".
+                        me.current().first { it != null && it.householdId == null }
+                        state.value = read(code)
+                    }
+                }
         }
 
         private suspend fun read(code: String): JoinUiState {

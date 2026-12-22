@@ -40,6 +40,7 @@ class Workflow(unittest.TestCase):
     def test_only_a_push_to_main_that_changes_the_rules_file_triggers_it(self):
         def on(w):
             return w[True]  # PyYAML reads the key `on` as True
+
         for trigger in ("pull_request", "pull_request_target", "workflow_dispatch", "workflow_run", "schedule", "release"):
             with self.subTest(trigger):
                 self.flagged(lambda w, t=trigger: on(w).update({t: None}), "trigger")
@@ -76,6 +77,7 @@ class Workflow(unittest.TestCase):
     def test_auth_is_keyless_through_the_environment_variables(self):
         def auth(w):
             return step(w, "deploy", c.AUTH)["with"]
+
         self.flagged(lambda w: auth(w).update(credentials_json="${{ secrets.GCP_KEY }}"), "auth")
         self.flagged(lambda w: auth(w).update(workload_identity_provider="${{ secrets.WIF_PROVIDER }}"), "auth")
         self.flagged(lambda w: auth(w).update(service_account="someone@example.iam.gserviceaccount.com"), "auth")
@@ -89,8 +91,12 @@ class Workflow(unittest.TestCase):
         self.assertTrue(any("secret" in p for p in c.workflow_problems(w, self.text + "\n# ${{ secrets.GITHUB_TOKEN }}\n")))
 
     def test_the_deploy_command_is_frozen(self):
-        for run in (c.DEPLOY + " --force", c.DEPLOY.replace("npx --no-install ", ""), c.DEPLOY.replace("--only firestore:rules", "--only firestore"),
-                    c.DEPLOY.replace('"$PROJECT_ID"', "${{ vars.FIREBASE_PROJECT_ID }}")):
+        for run in (
+            c.DEPLOY + " --force",
+            c.DEPLOY.replace("npx --no-install ", ""),
+            c.DEPLOY.replace("--only firestore:rules", "--only firestore"),
+            c.DEPLOY.replace('"$PROJECT_ID"', "${{ vars.FIREBASE_PROJECT_ID }}"),
+        ):
             with self.subTest(run):
                 self.flagged(lambda w, x=run: step(w, "deploy", c.DEPLOY).update(run=x), "steps")
         self.flagged(lambda w: step(w, "deploy", c.DEPLOY).update(env={"PROJECT_ID": "${{ secrets.PROJECT }}"}), "env")
@@ -99,9 +105,11 @@ class Workflow(unittest.TestCase):
     def test_the_deploy_job_first_checks_the_rules_file_is_still_on_main(self):
         self.assertIn("ref=main", c.FRESH)
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.FRESH)), "steps")
+
         def move(w):
             s = w["jobs"]["deploy"]["steps"]
             s.insert(s.index(step(w, "deploy", c.DEPLOY)), s.pop(s.index(step(w, "deploy", c.FRESH))))
+
         self.flagged(move, "steps")
         self.flagged(lambda w: step(w, "deploy", c.FRESH).update(env={"GH_TOKEN": "${{ secrets.PAT }}", "REPO": "${{ github.repository }}"}), "env")
         self.flagged(lambda w: step(w, "deploy", c.FRESH).update(run=c.FRESH.replace("ref=main", "ref=${{ github.ref }}")), "steps")
@@ -114,13 +122,20 @@ class Workflow(unittest.TestCase):
         self.assertIn("python3 -I scripts/test_min_version_check.py", c.COMMANDS)
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.MINVERSION)), "steps")
         for target in (c.INSTALL, c.AUTH, c.DEPLOY, c.READBACK):
+
             def move(w, t=target):
                 s = w["jobs"]["deploy"]["steps"]
                 s.insert(s.index(step(w, "deploy", t)) + 1, s.pop(s.index(step(w, "deploy", c.MINVERSION))))
+
             with self.subTest(target):
                 self.flagged(move, "steps")
-        for run in (c.MINVERSION + " || true", c.MINVERSION.replace("python3 -I ", "python3 "), c.MINVERSION.replace("floor.json", "floor.json.bak"),
-                    c.MINVERSION.replace('"$PROJECT_ID"', "tally-prod-1"), c.MINVERSION.replace("min_version_check", "check")):
+        for run in (
+            c.MINVERSION + " || true",
+            c.MINVERSION.replace("python3 -I ", "python3 "),
+            c.MINVERSION.replace("floor.json", "floor.json.bak"),
+            c.MINVERSION.replace('"$PROJECT_ID"', "tally-prod-1"),
+            c.MINVERSION.replace("min_version_check", "check"),
+        ):
             with self.subTest(run):
                 self.flagged(lambda w, x=run: step(w, "deploy", c.MINVERSION).update(run=x), "steps")
         self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update(env={"PROJECT_ID": "${{ secrets.PROJECT }}"}), "env")
@@ -135,6 +150,7 @@ class Workflow(unittest.TestCase):
             s = w["jobs"]["deploy"]["steps"]
             i, j = s.index(step(w, "deploy", a)), s.index(step(w, "deploy", b))
             s[i], s[j] = s[j], s[i]
+
         self.flagged(lambda w: swap(w, c.AUTH, c.DEPLOY), "steps")
         self.flagged(lambda w: swap(w, c.DEPLOY, c.READBACK), "steps")
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.READBACK)), "steps")
@@ -173,43 +189,46 @@ class Workflow(unittest.TestCase):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text((ROOT / name).read_text())
             self.assertEqual(c.problems(root), [])
-            for other in ("jobs:\n  x:\n    steps:\n      - run: npx firebase deploy --only firestore\n",
-                          "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools deploy --only firestore\n",
-                          "permissions:\n  id-token: write\njobs: {}\n",
-                          "jobs:\n  x:\n    permissions: {id-token: write}\n",
-                          "jobs:\n  x:\n    steps:\n      - uses: google-github-actions/auth@" + "0" * 40 + " # v3.0.0\n",
-                          # R1-01: write-all grants id-token: write; a job can then fetch the token without the auth action
-                          "permissions: write-all\non: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n",
-                          "jobs:\n  x:\n    permissions: write-all\n    steps:\n      - run: echo\n",
-                          "jobs:\n  x:\n    permissions: \"write-all\"\n",
-                          # R2-01: escaped spellings carry no literal text, so only the parsed permissions can catch them
-                          'jobs:\n  x:\n    permissions: {"id\\x2dtoken": write}\n',
-                          'permissions: {"id\\x2dtoken": write}\njobs: {}\n',
-                          'permissions: "write\\x2dall"\njobs: {}\n',
-                          'jobs:\n  x:\n    permissions: "write\\x2dall"\n',
-                          'x: &k "id\\x2dtoken"\npermissions:\n  *k : write\njobs: {}\n',  # an alias key
-                          'jobs:\n  x:\n    steps:\n      - run: |\n          curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"'
-                          ' "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=x"\n',
-                          "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 deploy --only firestore:rules\n",
-                          # R2-03: firebase-tools root options may come before `deploy`
-                          "jobs:\n  x:\n    steps:\n      - run: npx firebase --non-interactive deploy --only firestore:rules\n",
-                          "jobs:\n  x:\n    steps:\n      - run: npx firebase -P prod deploy\n",
-                          "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 --project x deploy\n",
-                          # R3-01: YAML or the shell joins two source lines into one firebase ... deploy command
-                          "jobs:\n  x:\n    steps:\n      - run: >\n          npx firebase\n          deploy --only firestore:rules\n",
-                          "jobs:\n  x:\n    steps:\n      - run: npx firebase\n          deploy --only firestore:rules\n",
-                          "jobs:\n  x:\n    steps:\n      - run: |\n          npx firebase --non-interactive \\\n            deploy --only firestore:rules\n",
-                          "jobs: [\n"):  # unreadable: fail closed
+            for other in (
+                "jobs:\n  x:\n    steps:\n      - run: npx firebase deploy --only firestore\n",
+                "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools deploy --only firestore\n",
+                "permissions:\n  id-token: write\njobs: {}\n",
+                "jobs:\n  x:\n    permissions: {id-token: write}\n",
+                "jobs:\n  x:\n    steps:\n      - uses: google-github-actions/auth@" + "0" * 40 + " # v3.0.0\n",
+                # R1-01: write-all grants id-token: write; a job can then fetch the token without the auth action
+                "permissions: write-all\non: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n",
+                "jobs:\n  x:\n    permissions: write-all\n    steps:\n      - run: echo\n",
+                'jobs:\n  x:\n    permissions: "write-all"\n',
+                # R2-01: escaped spellings carry no literal text, so only the parsed permissions can catch them
+                'jobs:\n  x:\n    permissions: {"id\\x2dtoken": write}\n',
+                'permissions: {"id\\x2dtoken": write}\njobs: {}\n',
+                'permissions: "write\\x2dall"\njobs: {}\n',
+                'jobs:\n  x:\n    permissions: "write\\x2dall"\n',
+                'x: &k "id\\x2dtoken"\npermissions:\n  *k : write\njobs: {}\n',  # an alias key
+                'jobs:\n  x:\n    steps:\n      - run: |\n          curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"'
+                ' "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=x"\n',
+                "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 deploy --only firestore:rules\n",
+                # R2-03: firebase-tools root options may come before `deploy`
+                "jobs:\n  x:\n    steps:\n      - run: npx firebase --non-interactive deploy --only firestore:rules\n",
+                "jobs:\n  x:\n    steps:\n      - run: npx firebase -P prod deploy\n",
+                "jobs:\n  x:\n    steps:\n      - run: npx firebase-tools@15.36.0 --project x deploy\n",
+                # R3-01: YAML or the shell joins two source lines into one firebase ... deploy command
+                "jobs:\n  x:\n    steps:\n      - run: >\n          npx firebase\n          deploy --only firestore:rules\n",
+                "jobs:\n  x:\n    steps:\n      - run: npx firebase\n          deploy --only firestore:rules\n",
+                "jobs:\n  x:\n    steps:\n      - run: |\n          npx firebase --non-interactive \\\n            deploy --only firestore:rules\n",
+                "jobs: [\n",
+            ):  # unreadable: fail closed
                 with self.subTest(other):
                     if other != "jobs: [\n":
                         yaml.safe_load(other)  # a case must not pass only as unreadable
                     (root / ".github/workflows/other.yml").write_text(other)
                     self.assertTrue(any("other.yml" in p for p in c.problems(root)), c.problems(root))
-            for allowed in ("permissions: read-all\njobs:\n  x:\n    permissions: {contents: write, pull-requests: write}\n",
-                            "permissions: {}\njobs:\n  x:\n    steps:\n      - run: echo deploy\n",
-                            "on: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n",
-                            "jobs:\n  x:\n    steps:\n      - run: |\n"
-                            "          npx firebase emulators:exec --only firestore 'npm test'\n          echo deploy\n"):
+            for allowed in (
+                "permissions: read-all\njobs:\n  x:\n    permissions: {contents: write, pull-requests: write}\n",
+                "permissions: {}\njobs:\n  x:\n    steps:\n      - run: echo deploy\n",
+                "on: push\njobs:\n  x:\n    runs-on: ubuntu-latest\n",
+                "jobs:\n  x:\n    steps:\n      - run: |\n          npx firebase emulators:exec --only firestore 'npm test'\n          echo deploy\n",
+            ):
                 with self.subTest(allowed):
                     (root / ".github/workflows/other.yml").write_text(allowed)
                     self.assertEqual(c.problems(root), [])
@@ -230,10 +249,12 @@ class Workflow(unittest.TestCase):
 
         def upload(change):
             return mutated(lambda w: change(w["jobs"]["upload"]))
+
         auth = {"uses": "google-github-actions/auth@" + "0" * 40}
         cases = {
-            "the rules deploy's service account": upload(lambda j: next(s for s in j["steps"] if s.get("id") == "auth")["with"].update(
-                service_account="${{ vars.WIF_SERVICE_ACCOUNT }}")),
+            "the rules deploy's service account": upload(
+                lambda j: next(s for s in j["steps"] if s.get("id") == "auth")["with"].update(service_account="${{ vars.WIF_SERVICE_ACCOUNT }}")
+            ),
             "a second step after the upload": upload(lambda j: j["steps"].append({"run": "env | base64"})),
             "a container on the upload job": upload(lambda j: j.update(container="evil/image")),
             "write-all on the upload job": upload(lambda j: j.update(permissions="write-all")),
@@ -270,9 +291,15 @@ class Workflow(unittest.TestCase):
         self.assertIsNone(c.play_script_problem(real))
         self.assertIn("sha256", c.play_script_problem(real + b"# a reviewed change updates the pin\n"))
         self.assertIn("missing", c.play_script_problem(None))
-        for bad in ("os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']", "os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']",
-                    "'https://sts.googleapis.com/v1/token'", "'iamcredentials.googleapis.com'", "'https://firebaserules.googleapis.com/v1/'",
-                    "'http://169.254.169.254/'", "'HTTPS://Evil.Example/'"):
+        for bad in (
+            "os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']",
+            "os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']",
+            "'https://sts.googleapis.com/v1/token'",
+            "'iamcredentials.googleapis.com'",
+            "'https://firebaserules.googleapis.com/v1/'",
+            "'http://169.254.169.254/'",
+            "'HTTPS://Evil.Example/'",
+        ):
             with self.subTest(bad):
                 found = c.play_script_problem(real + f"X = {bad}\n".encode())
                 self.assertIn("names", found or "")
@@ -302,8 +329,10 @@ class Workflow(unittest.TestCase):
 
         def build_step(s):
             return mutated(lambda w: w["jobs"]["build"]["steps"].append(s))
+
         def deploy(change):
             return mutated(lambda w: change(w["jobs"]["deploy"]))
+
         cases = {
             "a second step on the deploy job": deploy(lambda j: j["steps"].append({"run": "env | base64"})),
             "a foreign action on the deploy job": deploy(lambda j: j["steps"][0].update(uses="evil/thing@" + "0" * 40)),
@@ -325,8 +354,9 @@ class Workflow(unittest.TestCase):
             "a raw token request": build_step({"run": "curl $ACTIONS_ID_TOKEN_REQUEST_URL"}),
             # an escaped spelling carries no literal text: only the parsed permissions show it
             "an escaped id-token key on the build job": text.replace("contents: read", 'contents: read\n      "id\\x2dtoken": write', 1),
-            "an escaped write-all on the deploy job": text.replace("    permissions:\n      pages: write\n      id-token: write\n",
-                                                                   '    permissions: "write\\x2dall"\n'),
+            "an escaped write-all on the deploy job": text.replace(
+                "    permissions:\n      pages: write\n      id-token: write\n", '    permissions: "write\\x2dall"\n'
+            ),
         }
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
