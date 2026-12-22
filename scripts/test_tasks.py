@@ -1700,6 +1700,8 @@ class NewRowPlacementTest(unittest.TestCase):
         self.assertEqual(self.validate()[0], 1)
         self.write("docs/milestones/M0.md", "M0 replanned\n")
         self.assertEqual(self.validate(), (0, ""))
+        (self.repo / "docs" / "milestones" / "M0.md").unlink()  # deleting the plan is not planning
+        self.assertEqual(self.validate()[0], 1)
 
     def test_a_branch_behind_main_is_compared_with_its_merge_base(self):
         self.git("switch", "-q", "-c", "branch")
@@ -1730,7 +1732,9 @@ class NewRowPlacementTest(unittest.TestCase):
         clone = self.tmp / "clone"
         subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "branch", self.repo.as_uri(), str(clone)],
                        check=True, capture_output=True, env=self.env())
-        for env, want in (({"GITHUB_BASE_REF": "main"}, "no base 'origin/main'"),  # not in CI: no fetch
+        advice = "no base 'origin/main' (`git fetch origin main:refs/remotes/origin/main`"  # works in a single-branch clone
+        for env, want in (({"GITHUB_BASE_REF": "main"}, advice),  # not in CI: no fetch
+                          ({"GUARD_BASE": "origin/nowhere", "CI": "true"}, "no base 'origin/nowhere'"),  # never swapped for main
                           ({"GITHUB_BASE_REF": "main", "CI": "true"}, "M0-02: a new row goes below '# slot 2'"),
                           ({"GITHUB_BASE_REF": "gone", "CI": "true"}, "no base 'origin/gone'")):  # the fetch fails
             code, err = self.validate(clone, **env)
