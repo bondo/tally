@@ -286,7 +286,7 @@ class AppGraphTest {
         field<Any>(start, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
         field<HouseholdNameStore>(start, "names") shouldBeSameInstanceAs nameStore
         field<HouseholdNameStore>(notices, "names") shouldBeSameInstanceAs nameStore
-        runBlocking { notices.pending().first() shouldBe null }
+        runBlocking { (notices as SelfHealNotices).startCheck() shouldBe null }
     }
 
     /**

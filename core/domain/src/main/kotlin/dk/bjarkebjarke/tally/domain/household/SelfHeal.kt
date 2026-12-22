@@ -351,7 +351,7 @@ class SelfHealNotices(
 
     /**
      * The owner's delete of the leftover removed markers in [householdId] (each removed member's lists unshared first
-     * by [start]), within [timeoutMs], not under the lock, so a collection meanwhile gets its value at once; one that
+     * by [start]), within [timeoutMs], not under the lock, so a sign-out or an OK does not wait for it; one that
      * failed or took longer lets the next collection run it again, unless a sign-out or another user's self-heal ran
      * since. A sign-out cancels it ([forget]).
      */

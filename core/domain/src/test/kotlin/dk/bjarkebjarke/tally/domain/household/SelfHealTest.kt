@@ -273,13 +273,13 @@ class SelfHealTest :
             }
         }
 
-        test("the owner's start deletes the markers after the first value, in the scope; one failed runs again") {
+        test("the owner's start deletes the markers after its check, in the scope; one failed runs again") {
             runTest {
                 val owner = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live(ME))
                 val start = FakeStart(owner)
                 val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
                 notices.startCheck() shouldBe null
-                start.calls shouldBe listOf("read $ME") // the first value came before the delete (#574)
+                start.calls shouldBe listOf("read $ME") // the check ended before the delete (#574)
                 runCurrent()
                 start.calls shouldBe listOf("read $ME", "markers $ME $HOME")
                 notices.startCheck() shouldBe null // finished: not again in this process
@@ -304,7 +304,7 @@ class SelfHealTest :
             }
         }
 
-        test("the first value does not wait for a marker delete that is still running (#574)") {
+        test("the check does not wait for a marker delete that is still running (#574)") {
             runTest {
                 val owner = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live(ME))
                 val gate = CompletableDeferred<Unit>()
@@ -359,7 +359,7 @@ class SelfHealTest :
                 notices.acknowledge()
                 start.calls shouldBe READ_TWICE + READ_TWICE + listOf("unshare $ME $HOME", "clear $ME")
                 names.saved shouldBe null
-                notices.pending().first() shouldBe null
+                notices.startCheck() shouldBe null
                 notices.acknowledge() // nothing pending: nothing written
                 start.calls.size shouldBe 6
             }
@@ -374,7 +374,7 @@ class SelfHealTest :
                     notices.startCheck() shouldBe HouseholdNotice.Removed("Home")
                     notices.acknowledge()
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
-                    notices.pending().first() shouldBe null // seen: not again in this process
+                    notices.startCheck() shouldBe null // seen: not again in this process
                     start.clears = true
                     SelfHealNotices(start, names, backgroundScope).startCheck() shouldBe
                         HouseholdNotice.Removed("Home")
@@ -397,7 +397,7 @@ class SelfHealTest :
                         READ_TWICE + "unshare $ME $HOME" + "invites $ME $HOME" + p6 + "clear $ME"
                     start.facts shouldBe HouseholdFacts.NoHousehold
                     names.saved shouldBe null
-                    notices.pending().first() shouldBe null
+                    notices.startCheck() shouldBe null
                 }
             }
         }
@@ -576,7 +576,7 @@ class SelfHealTest :
                 again.readGate?.complete(Unit)
                 collection.await() shouldBe HouseholdNotice.Removed("Home")
                 acknowledgement.await()
-                seen.pending().first() shouldBe null
+                seen.startCheck() shouldBe null
                 again.calls shouldBe READ_TWICE + "unshare $ME $HOME" + "clear $ME"
             }
         }
@@ -948,13 +948,13 @@ class SelfHealOffTheFirstFrameTest :
         test("a sign-out ends a check still running or waiting, without its time limit; the next start reads again") {
             runTest {
                 for (behindRecheck in listOf(false, true)) {
-                    val start = FakeStart(member())
+                    val start = FakeStart(null) // no check finished yet: every new one reads
                     val names = FakeNames()
                     val notices =
                         if (behindRecheck) running(start, names) else SelfHealNotices(start, names, backgroundScope)
                     start.facts = removed()
                     start.hangs = setOf("read")
-                    if (behindRecheck) backgroundScope.launch { notices.recheck() }
+                    if (behindRecheck) backgroundScope.launch { notices.recheck(householdRefused = true) }
                     runCurrent()
                     notices.pending().first() shouldBe null
                     runCurrent() // the check hangs in its read, or waits for the recheck that does
