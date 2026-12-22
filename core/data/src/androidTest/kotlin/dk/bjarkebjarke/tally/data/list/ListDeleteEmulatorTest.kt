@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -14,6 +15,8 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import dk.bjarkebjarke.tally.testing.android.SdkConnectionLog
+import dk.bjarkebjarke.tally.testing.android.StepTimes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
@@ -26,12 +29,14 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-21 LIST-04.1
 // trace: M2-21.1 LIST-04.1
+// trace: M2-158
 
 /**
  * M2-21's delete on the emulators (`ui` job) with the project's rules: the flagging client's pass of PLAN 3.1 Delete
@@ -61,25 +66,18 @@ class ListDeleteEmulatorTest {
 
     private val db get() = on.session.firestore()
 
-    /** Where the test was when [on]'s timeout hit (#1009): the last [mark]s, so a hang names its await. */
-    private val marks = mutableListOf<String>()
-    private var lastMarkAt = System.nanoTime()
-    private var slowest = ""
+    /** Where the test was when [on]'s timeout hit (#1009), and what each step took (#1279). */
+    private val times = StepTimes(SLOW_MS) { System.nanoTime() / NANOS_PER_MS }
 
-    private fun mark(at: String) {
-        val now = System.nanoTime()
-        val ms = (now - lastMarkAt) / NANOS_PER_MS
-        lastMarkAt = now
-        marks += "$at(+${ms}ms)"
-        if (ms > SLOW_MS) slowest += "$at took ${ms}ms; "
-    }
+    /** [step] begins now. */
+    private fun mark(step: String) = times.start(step)
 
     private fun emulatorTest(block: suspend CoroutineScope.() -> Unit) =
         on.emulatorTest {
             try {
                 block()
             } catch (e: TimeoutCancellationException) {
-                throw AssertionError("timed out after marks=$marks steps=$steps", e)
+                throw AssertionError("timed out\nsteps: $times\npass steps: $steps", e)
             }
         }
 
@@ -93,7 +91,7 @@ class ListDeleteEmulatorTest {
         repeat(count) { items.add(id, ItemFields("Film $it")) }
         mark("waitForPendingWrites")
         db.waitForPendingWrites().await()
-        mark("listed")
+        mark("written")
         return id
     }
 
@@ -103,10 +101,10 @@ class ListDeleteEmulatorTest {
 
     /** Neither the list nor any of its items is on the server, read past the rules (an item needs its list). */
     private fun assertGone(listId: String) {
-        mark("assertGone")
+        mark("read as administrator")
         // Read past the rules and the pass's own Firestore: no rules swap, no stream that just saw a denial (#1009).
         val gone = listOf(EmulatorAdminReads.exists("lists/$listId"), EmulatorAdminReads.ids("lists/$listId/items"))
-        mark("read as administrator")
+        mark("compare")
         assertEquals(listOf(false, emptyList<String>()), gone)
     }
 
@@ -183,17 +181,49 @@ class ListDeleteEmulatorTest {
     @Test
     fun aPageDeniedByAnotherFinisherOverAndOverNeverHangs() =
         on.emulatorTest(REPEATS * 10_000L) {
-            repeat(REPEATS) {
-                steps.clear()
-                marks.clear()
-                mark("round $it")
-                try {
-                    pageDeniedBecauseAnotherFinisherDeleted()
-                } catch (e: TimeoutCancellationException) {
-                    throw AssertionError("round $it hung after marks=$marks steps=$steps", e)
+            withSdkDebugLog {
+                repeat(REPEATS) {
+                    steps.clear()
+                    times.clear()
+                    val begins = "round $it begins"
+                    SdkConnectionLog.mark(begins)
+                    mark("round $it")
+                    try {
+                        pageDeniedBecauseAnotherFinisherDeleted()
+                    } catch (e: TimeoutCancellationException) {
+                        throw AssertionError(roundFailure("round $it hung", begins), e)
+                    }
+                    // A step that is only slow (a backoff of seconds) is the same cause as a hang of 60 s.
+                    if (times.slow().isNotEmpty()) fail(roundFailure("round $it: ${times.slow()}", begins))
                 }
-                // A step that is only slow (a backoff of seconds) is the same cause as a hang of 60 s.
-                assertEquals("round $it: $marks", "", slowest)
+            }
+        }
+
+    /** The SDK names a connect it gave up on only in its debug log (#1279). */
+    private suspend fun withSdkDebugLog(block: suspend () -> Unit) {
+        FirebaseFirestore.setLoggingEnabled(true)
+        try {
+            block()
+        } finally {
+            FirebaseFirestore.setLoggingEnabled(false)
+        }
+    }
+
+    /** [what] first: the `ui` job's log prints only five lines of a failure, each cut (failing_tests.py). */
+    private fun roundFailure(
+        what: String,
+        begins: String,
+    ) = "$what\nsteps: $times\n${SdkConnectionLog.since(begins)}\npass steps: $steps"
+
+    /** Only the `ui` job shows that the failure message above gets the SDK's lines from logcat (#1279). */
+    @Test
+    fun aFailedRoundCanReadTheSdksConnectionLines() =
+        emulatorTest {
+            withSdkDebugLog {
+                SdkConnectionLog.mark("log check begins")
+                listWith(0) // signs in on a new instance, which opens a new connection
+                val log = SdkConnectionLog.since("log check begins")
+                assertTrue(log, "[GrpcCallProvider]" in log && "mark not found" !in log)
             }
         }
 
@@ -202,14 +232,14 @@ class ListDeleteEmulatorTest {
         // Another finisher deleted the items and then the list after this pass read its page.
         atStep = {
             if (it == PassStep.READ) {
-                mark("finisher")
+                mark("finisher's delete")
                 deleteAsAnotherFinisher(id)
-                mark("finisher done")
+                mark("rest of delete")
             }
         }
         mark("delete")
         assertEquals(ListDeletion.Deleted, lists.delete(id))
-        mark("deleted")
+        mark("check")
         assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps) // the page was denied, the re-read too
         atStep = {}
         assertGone(id)
