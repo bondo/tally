@@ -29,7 +29,9 @@ class VerifyEmailScreenScreenshotTest(
 
     @Test
     fun golden() {
-        RuntimeEnvironment.setQualifiers("+${case.language}-w360dp-h640dp-xhdpi")
+        // The screen scrolls: at 200 % a tall window shows all three buttons.
+        val height = if (case.fontScale200) "h900dp" else "h640dp"
+        RuntimeEnvironment.setQualifiers("+${case.language}-w360dp-$height-xhdpi")
         RuntimeEnvironment.setFontScale(case.fontScale)
         compose.setContent { TallyTheme(case.dark) { VerifyEmailScreen(state, NoVerifyEmailActions) } }
         compose.onRoot().captureGolden(case.fileName(name))
