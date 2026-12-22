@@ -283,7 +283,7 @@ class SignInFlowTest {
         compose.onNodeWithText("Create link").performClick()
     }
 
-    // trace: M2-163.5 AUTH-05.6
+    // trace: M2-163.5
     @Test
     fun aScreenUnderAnotherKeepsItsSavedState() {
         show()
@@ -332,7 +332,7 @@ class SignInFlowTest {
         compose.onNodeWithText("Email screen").assertExists()
     }
 
-    // trace: M2-163.5 AUTH-10.1
+    // trace: M2-163.5
     @Test
     fun theCheckYourEmailScreenIsNotSavedAndARestoreLandsOnSignIn() {
         show()
