@@ -365,7 +365,7 @@ class SelfHealTest :
                 start.calls shouldBe listOf("read $ME", "read $ME", "read $ME", "unshare $ME $HOME", "clear $ME")
                 names.saved shouldBe null
                 notices.pending().first() shouldBe null
-                notices.acknowledge() // nothing pending: nothing read or written
+                notices.acknowledge(HouseholdNotice.Removed("Home")) // nothing pending: nothing read or written
                 start.calls.size shouldBe 5
             }
         }
@@ -933,6 +933,8 @@ class SelfHealStaleNoticeTest :
                     // the copy goes exactly when householdId did, here or on another phone (HH-06 name)
                     names.saved shouldBe copy.takeIf { !cleared }
                     notices.pending().first() shouldBe other
+                    notices.acknowledge() // the raised one is of its own household: its OK clears, nothing comes back
+                    if (other != null) start.calls.last() shouldBe "clear $ME"
                 }
             }
         }
