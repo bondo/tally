@@ -5180,12 +5180,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1"
 title = "mypy --strict, step 2l: the next six modules, one per-module section each (issue 40; about 310 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_install_linters 50, findings 51, test_check_test_results 51, hooks/test_guards_yaml_fold 52, pr_next 54, collab_inbox 55; test_check_action_pins 55 and hooks/test_guards_annotations 56 follow); as long as the change stays about 400 lines or less add more. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions is strict already; the 2 errors the global --strict run still shows there go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. play_upload is M6-05.1.2.2.4, not part of these steps. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task) and M6-05.1.2.2.4 (play_upload)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1"
+title = "mypy --strict, step 2m: the next six modules, one per-module section each (issue 40; about 375 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guards_annotations 56, hooks/test_guard_pathname 59, hooks/test_guard_hardening 62, test_check_gradle_wrapper 64, test_orch_delegation 66, test_orchestrator_skill 67; prompt_rules 50, findings 51 and pr_next 54 come first once no open PR changes them); about 400 changed lines or less. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (2 and 4) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. play_upload is M6-05.1.2.2.4, not part of these steps. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task) and M6-05.1.2.2.4 (play_upload)"
 
 [[task]]
 id = "M6-05.1.2.2.2"

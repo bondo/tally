@@ -35,7 +35,9 @@ import json
 import re
 import sys
 import unicodedata
+from collections.abc import Iterable
 from datetime import datetime, timedelta, UTC
+from typing import Any, cast
 
 TRUSTED_ASSOCIATIONS = {"COLLABORATOR", "MEMBER"}
 OWNER_ASSOCIATION = "OWNER"
@@ -55,7 +57,7 @@ _GITHUB_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/(?:issues|pull)/\
 _TRAILING_NUMBER = re.compile(r"/(\d+)$")
 
 
-def parse_ts(value, what="timestamp"):
+def parse_ts(value: object, what: str = "timestamp") -> datetime:
     """An ISO 8601 instant with an explicit zone (as the API writes them) as an aware datetime."""
     if not isinstance(value, str) or not _TS_RE.fullmatch(value):
         raise ValueError(f"{what} must be an ISO 8601 time with a zone, like 2026-11-12T12:00:00Z")
@@ -73,11 +75,11 @@ def parse_ts(value, what="timestamp"):
     return dt
 
 
-def fmt_ts(dt):
+def fmt_ts(dt: datetime) -> str:
     return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def strip_hidden(text):
+def strip_hidden(text: object) -> str:
     """Remove markup a reader of the rendered page would not see, and invisible characters."""
     if not isinstance(text, str):
         return ""
@@ -95,14 +97,14 @@ def strip_hidden(text):
     return _MD_COMMENT.sub("", text.replace("<", ""))
 
 
-def fence(text):
+def fence(text: str) -> str:
     """A code fence one backtick longer than the longest run inside the text."""
     longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
     ticks = "`" * max(3, longest + 1)
     return f"{ticks}text\n{text}\n{ticks}"
 
 
-def _clip(text, max_chars):
+def _clip(text: str, max_chars: int) -> tuple[str, bool]:
     """(text, truncated) with blank-line runs collapsed and at most max_chars characters."""
     text = _BLANK_RUNS.sub("\n\n", text).strip()
     if len(text) > max_chars:
@@ -110,7 +112,7 @@ def _clip(text, max_chars):
     return text, False
 
 
-def _body(raw, max_chars):
+def _body(raw: str, max_chars: int) -> str:
     """Clip the raw text first (bounds the stripping work), strip hidden markup, clip again, say so."""
     cap = _RAW_FACTOR * max_chars
     text, truncated = _clip(strip_hidden(raw[:cap]), max_chars)
@@ -119,26 +121,26 @@ def _body(raw, max_chars):
     return text or "(no text)"
 
 
-def _login(user):
+def _login(user: object) -> str:
     login = user.get("login") if isinstance(user, dict) else None
     clean = re.sub(r"[^A-Za-z0-9\[\]-]", "", login) if isinstance(login, str) else ""
     return clean or "unknown"
 
 
-def _number(item, field, where):
+def _number(item: dict[str, Any], field: str, where: str) -> int:
     m = _TRAILING_NUMBER.search(item.get(field) or "") if isinstance(item.get(field), str) else None
     if not m:
         raise ValueError(f"{where}: cannot find the issue or PR number in {field}")
     return int(m.group(1))
 
 
-def _need_time(item, where, field):
+def _need_time(item: dict[str, Any], where: str, field: str) -> datetime:
     if item.get(field) is None:
         raise ValueError(f"{where}: missing {field}")
     return parse_ts(item[field], f"{where}: {field}")
 
 
-def _times(item, where, *fields):
+def _times(item: dict[str, Any], where: str, *fields: str) -> list[datetime]:
     out = []
     for f in fields:
         if item.get(f) is not None:
@@ -146,7 +148,7 @@ def _times(item, where, *fields):
     return out
 
 
-def normalize(item, where="item"):
+def normalize(item: object, where: str = "item") -> dict[str, Any] | None:
     """Place one API object into a record: kind, number, author, text, times.
 
     Returns None for an item that is not an event yet (a pending review). Shape order matters: a /pulls PR
@@ -198,22 +200,22 @@ def normalize(item, where="item"):
     }
 
 
-def role_index(collaborators):
+def role_index(collaborators: object) -> dict[int, bool]:
     """Numeric id -> True for users whose role is write, maintain or admin (GET .../collaborators)."""
     if not isinstance(collaborators, list):
         raise ValueError("collaborators: expected a JSON array")
-    out = {}
+    out: dict[int, bool] = {}
     for i, c in enumerate(collaborators):
         if not isinstance(c, dict) or not isinstance(c.get("id"), int):
             raise ValueError(f"collaborators[{i}]: expected an object with a numeric id")
         role = c.get("role_name")
-        perms = c.get("permissions") if isinstance(c.get("permissions"), dict) else {}
+        perms: Any = c.get("permissions") if isinstance(c.get("permissions"), dict) else {}
         write = role in WRITE_ROLES if isinstance(role, str) else any(perms.get(k) is True for k in ("admin", "maintain", "push"))
         out[c["id"]] = out.get(c["id"], False) or write
     return out
 
 
-def classify(rec, roles):
+def classify(rec: dict[str, Any], roles: dict[int, bool] | None) -> str:
     """'owner', 'trusted' (Write or better) or 'other'. Only API fields count, never text."""
     user = rec["user"]
     if not isinstance(user, dict) or not isinstance(user.get("login"), str):
@@ -222,16 +224,22 @@ def classify(rec, roles):
         return "owner"
     if rec["association"] not in TRUSTED_ASSOCIATIONS:
         return "other"
-    if roles is not None and not roles.get(user.get("id"), False):
+    if roles is not None and not roles.get(cast("int", user.get("id")), False):
         return "other"
     return "trusted"
 
 
-def render(records, since, collaborators=None, max_chars=DEFAULT_MAX_CHARS, fetched_at=None):
+def render(
+    records: list[dict[str, Any]],
+    since: str | datetime,
+    collaborators: object = None,
+    max_chars: int = DEFAULT_MAX_CHARS,
+    fetched_at: str | datetime | None = None,
+) -> str:
     since_dt = parse_ts(since, "since") if isinstance(since, str) else since
     roles = role_index(collaborators) if collaborators is not None else None
     counts = {"trusted": 0, "other": 0, "owner": 0}
-    shown = []
+    shown: list[tuple[datetime, dict[str, Any], bool]] = []
     for rec in records:
         if rec["created"] > since_dt:
             edited = rec["is_comment"] and rec["updated"] > rec["created"]
@@ -279,7 +287,7 @@ def render(records, since, collaborators=None, max_chars=DEFAULT_MAX_CHARS, fetc
     return "\n".join(lines) + "\n"
 
 
-def build_digest(items, since, collaborators=None, max_chars=DEFAULT_MAX_CHARS, fetched_at=None):
+def build_digest(items: Iterable[object], since: str, collaborators: object = None, max_chars: int = DEFAULT_MAX_CHARS, fetched_at: str | None = None) -> str:
     since_dt = parse_ts(since, "since")
     if fetched_at is not None:
         parse_ts(fetched_at, "fetched_at")
@@ -287,7 +295,7 @@ def build_digest(items, since, collaborators=None, max_chars=DEFAULT_MAX_CHARS, 
     return render(records, since_dt, collaborators, max_chars, fetched_at)
 
 
-def _load(name):
+def _load(name: str) -> Any:
     try:
         if name == "-":
             return json.load(sys.stdin)
@@ -299,7 +307,7 @@ def _load(name):
         raise ValueError(f"{name}: invalid JSON ({e.msg}, line {e.lineno})") from None
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Digest of Write-or-better collaborator activity since a time.")
     ap.add_argument("--since", required=True, help="exclusive cursor, ISO 8601 with zone, e.g. 2026-11-12T12:00:00Z")
     ap.add_argument("--fetched-at", help="when the first request began (ISO 8601 with zone): caps Next since")
