@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.StartFacts
@@ -102,12 +103,11 @@ class StartViewModel
         fun secondFactorExpired() = resume.secondFactorExpired()
 
         /**
-         * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
-         * self-heal's new check and its writes (the clear, then the copy's deletion) run in [externalScope], the
-         * application's, so leaving the app right after does not end them halfway.
+         * The user has seen the notice step's [notice], which the tapped dialog shows (M1-186's button until M1-21's
+         * dialog): it ends, and the self-heal's new check and its writes (the clear, then the copy's deletion) run in
+         * [externalScope], the application's, so leaving the app right after does not end them halfway.
          */
-        fun acknowledgeNotice() {
-            val notice = ((uiState.value as? StartUiState.Ready)?.route as? StartStep.Notice)?.notice ?: return
+        fun acknowledgeNotice(notice: HouseholdNotice) {
             externalScope.launch { gates.notices.acknowledge(notice) }
         }
 

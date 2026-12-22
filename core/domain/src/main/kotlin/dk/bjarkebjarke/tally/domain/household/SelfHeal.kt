@@ -281,7 +281,7 @@ class SelfHealNotices(
 
     override suspend fun acknowledge(notice: HouseholdNotice) {
         lock.withLock {
-            val seen = held.value ?: return@withLock
+            val seen = held.value?.takeIf { it.notice == notice } ?: return@withLock // another one is not seen yet
             held.value = null
             healed = seen.uid
             // A failed read or write keeps householdId and the copy for the next check's notice. A failed copy delete
@@ -293,15 +293,21 @@ class SelfHealNotices(
     /**
      * Whether the user has no household after the OK on [seen], by one more read: the notice can be older than a
      * rejoin on another device (#1240). That read's writes run only while it gives the same notice of the same
-     * household. Another notice is raised instead (HH-06.7), and its own OK writes; a member again keeps everything.
-     * Without a household the other device's OK has done the writes.
+     * household. Another notice is raised instead (HH-06.7), and its own OK writes, if a second read gives it too: as
+     * at [recheck], the other device's clear between a read's docs can look like a removal. A member again keeps
+     * everything. Without a household the other device's OK has done the writes.
      */
     private suspend fun cleared(seen: Held): Boolean {
         val facts = read(seen.uid) ?: return false
-        val step = selfHealStep(seen.uid, facts, names.copy())
+        val copy = names.copy()
+        val step = selfHealStep(seen.uid, facts, copy)
         val notice = step.notice
         val same = notice != null && notice::class == seen.notice::class && step.unshareIn == seen.householdId
-        if (notice != null && !same) held.value = Held(seen.uid, notice, step.unshareIn)
+        if (notice != null && !same) {
+            val again = read(seen.uid)?.let { selfHealStep(seen.uid, it, copy) }
+            val confirmed = again?.notice == notice && again.unshareIn == step.unshareIn
+            if (confirmed) held.value = Held(seen.uid, notice, step.unshareIn)
+        }
         return facts == HouseholdFacts.NoHousehold || (same && bounded { start.write(seen.uid, step) })
     }
 

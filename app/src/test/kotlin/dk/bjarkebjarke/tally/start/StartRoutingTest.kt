@@ -278,7 +278,7 @@ class StartRoutingTest {
                         override suspend fun recheck(householdRefused: Boolean) = Unit
                     },
             )
-        viewModel.acknowledgeNotice()
+        viewModel.acknowledgeNotice(HouseholdNotice.Removed(null))
         val running =
             applicationScope.coroutineContext.job.children
                 .single()

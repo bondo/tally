@@ -123,7 +123,7 @@ fun TallyApp(
 fun TallyApp(
     state: StartUiState,
     onInviteClose: () -> Unit,
-    onAcknowledgeNotice: () -> Unit,
+    onAcknowledgeNotice: (HouseholdNotice) -> Unit,
     onDismissTransferFirst: () -> Unit,
     listsActions: ListsActions,
     finishActions: DeleteAccountActions,
@@ -299,7 +299,7 @@ private fun NoticeOverHome(
     lists: ListsUiState,
     avatarInitial: String,
     hasAccount: Boolean,
-    onAcknowledge: () -> Unit,
+    onAcknowledge: (HouseholdNotice) -> Unit,
 ) {
     HomeScreen(
         state = lists,
@@ -309,7 +309,7 @@ private fun NoticeOverHome(
         avatarInitial = avatarInitial,
         onAccount = if (hasAccount) ({}) else null,
     )
-    HouseholdNoticeDialog(notice, onAcknowledge)
+    HouseholdNoticeDialog(notice) { onAcknowledge(notice) }
 }
 
 /** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */

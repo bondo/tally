@@ -22,8 +22,9 @@ interface HouseholdNotices {
     fun pending(): Flow<HouseholdNotice?>
 
     /**
-     * The user has seen the pending notice (M1-21's dialog): it ends, and the self-heal's writes run (M1-102) if a new
-     * check still gives that notice (M2-156). If the check gives another one, that arrives at [pending].
+     * The user has seen [notice] (M1-21's dialog): it ends, and the self-heal's writes run (M1-102) if a new check
+     * still gives it (M2-156). If the check gives another one, that arrives at [pending]. Does nothing when [notice] is
+     * no longer the pending one: a second tap on a dialog that is leaving the screen.
      */
     suspend fun acknowledge(notice: HouseholdNotice)
 
