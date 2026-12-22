@@ -401,9 +401,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         "by the owner, of a removed member's list",
-        "to the creator's unshare",
+        "to an owner who did not create the household",
         "before.createdBy is string && unsharesRemoved(before)",
-        "false",
+        `before.createdBy is string && unsharesRemoved(before)
+            && get(householdDoc(before.sharedWith)).data.createdBy != request.auth.uid`,
         ["list.unshare"],
     ],
     [
@@ -526,7 +527,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "with no years, on a COLLECTION list",
         "to items with a year there",
         "(!('releaseYear' in item)\n",
-        "((!('releaseYear' in item) && list.kind == 'PLAIN')\n",
+        "((!('releaseYear' in item) && (list.kind == 'PLAIN' || 'reReleaseYear' in item))\n",
         ["item.create", "item.create.had", "item.edit"],
     ],
     [

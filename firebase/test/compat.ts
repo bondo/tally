@@ -283,7 +283,7 @@ const groupOf = (w: Write): string => w.batch ?? w.id;
 // null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
 // first form again. The fields are the fixture's, but the app leaves out what is not set or not changed (Payloads.kt):
 // a value undefined drops its field, and `adds` holds fields the fixture's write does not have (#1281). The last forms
-// are at a limit the app allows (#1282). compat-run.test.ts narrows a rule for each.
+// are at a limit the app allows, upper or lower (#1282). compat-run.test.ts narrows a rule for each.
 export interface Form {
     name: string;
     groups: string[];
@@ -299,13 +299,32 @@ const YEARLESS = { "item.create": NO_YEARS, "item.create.had": NO_YEARS };
 const undo = (fields: Fields): Record<string, Fields> => ({
     ...{ "item.undo": fields, "item.undo.stamped": fields, "item.undo.noAdder": fields },
 });
-// The three writes of an item that take years, each with both set to this one.
+// The adds and the edit of an item, each with both years set to this one.
 const inYear = (year: number): Record<string, Fields> => {
     const years = { releaseYear: year, reReleaseYear: year };
     return { "item.create": years, "item.create.had": years, "item.edit": years };
 };
-// A name of n code points, each two UTF-16 units, since the limits count code points.
-const longest = (n: number): string => "\u{1F600}".repeat(n);
+// A name of n code points, each two UTF-16 units, since the limits count code points; and every write of a name, with
+// names of these lengths: a person's or a household's, a list's, an item's.
+const ofLength = (n: number): string => "\u{1F600}".repeat(n);
+const withNames = (user: number, list: number, item: number): Record<string, Fields> => {
+    const [name, inList] = [{ name: ofLength(user) }, { name: ofLength(list) }];
+    const ofItem = { name: ofLength(item) };
+    const member = { displayName: ofLength(user) };
+    return {
+        ...{ "user.saveName": name, "user.create": name, "user.rename": name },
+        ...{ "household.create": name, "household.create.member": member },
+        ...{ "user.rename.member": member, "household.join.member": member },
+        ...{ "list.create": inList, "list.rename": inList, "item.create": ofItem },
+        ...{ "item.create.had": ofItem, "item.edit": ofItem, "item.edit.clearYear": ofItem },
+        ...undo(ofItem),
+    };
+};
+const NAMED = [
+    ...["user.saveName", "user.create", "user.rename", "household.create", "household.join"],
+    ...["list.create", "list.rename", "item.create", "item.create.had", "item.undo"],
+    ...["item.edit", "item.edit.clearYear"],
+];
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
     {
@@ -474,6 +493,15 @@ export const FORMS: Form[] = [
         world: { [P.home]: { createdBy: BOB } },
     },
     {
+        name: "by an owner who did not create the household",
+        groups: ["list.unshare"],
+        world: {
+            [P.home]: { createdBy: BOB },
+            [P.list]: { createdBy: BOB },
+            [`households/${HOME}/members/${BOB}`]: null,
+        },
+    },
+    {
         name: "on a PLAIN list",
         groups: ["item.create", "item.create.had"],
         world: { [P.list]: { kind: "PLAIN" } },
@@ -495,6 +523,48 @@ export const FORMS: Form[] = [
         groups: ["item.edit"],
         world: { [P.item]: { releaseYear: undefined } },
         values: { "item.edit": NO_YEARS },
+    },
+    {
+        name: "with a release year alone",
+        groups: ["item.create", "item.create.had"],
+        values: {
+            "item.create": { reReleaseYear: undefined },
+            "item.create.had": { reReleaseYear: undefined },
+        },
+    },
+    {
+        name: "with a re-release year alone",
+        groups: ["item.create", "item.create.had"],
+        values: {
+            "item.create": { releaseYear: undefined },
+            "item.create.had": { releaseYear: undefined },
+        },
+    },
+    {
+        name: "of the re-release year, cleared",
+        groups: ["item.edit.clearYear"],
+        world: { [P.item]: { reReleaseYear: 2001 } },
+        values: { "item.edit.clearYear": { releaseYear: undefined } },
+        adds: { "item.edit.clearYear": { reReleaseYear: FV.delete() } },
+    },
+    // One person added the item and another edited it last, so only one uid is nulled.
+    {
+        name: "of the adder alone",
+        groups: ["item.anonymise.account", "item.anonymise.former"],
+        world: { [P.item]: { updatedBy: BOB } },
+        values: {
+            "item.anonymise.account": { updatedBy: undefined },
+            "item.anonymise.former": { updatedBy: undefined },
+        },
+    },
+    {
+        name: "of the last editor alone",
+        groups: ["item.anonymise.account", "item.anonymise.former"],
+        world: { [P.item]: { createdBy: BOB } },
+        values: {
+            "item.anonymise.account": { createdBy: undefined },
+            "item.anonymise.former": { createdBy: undefined },
+        },
     },
     { name: "of the name alone", groups: ["item.edit"], values: { "item.edit": NO_YEARS } },
     {
@@ -521,30 +591,8 @@ export const FORMS: Form[] = [
         groups: ["item.undo"],
         adds: undo({ releaseYear: 2000, reReleaseYear: 2001 }),
     },
-    {
-        name: "with a name at the limit",
-        groups: [
-            ...["user.saveName", "user.create", "user.rename", "household.create"],
-            ...["household.join", "list.create", "list.rename", "item.create"],
-            ...["item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-        ],
-        values: {
-            "user.saveName": { name: longest(50) },
-            "user.create": { name: longest(50) },
-            "user.rename": { name: longest(50) },
-            "user.rename.member": { displayName: longest(50) },
-            "household.create": { name: longest(50) },
-            "household.create.member": { displayName: longest(50) },
-            "household.join.member": { displayName: longest(50) },
-            "list.create": { name: longest(80) },
-            "list.rename": { name: longest(80) },
-            "item.create": { name: longest(200) },
-            "item.create.had": { name: longest(200) },
-            ...undo({ name: longest(200) }),
-            "item.edit": { name: longest(200) },
-            "item.edit.clearYear": { name: longest(200) },
-        },
-    },
+    { name: "with a name at the limit", groups: NAMED, values: withNames(50, 80, 200) },
+    { name: "with a name of one code point", groups: NAMED, values: withNames(1, 1, 1) },
     {
         name: "as the last of its window",
         groups: ["invite.create.counted"],
