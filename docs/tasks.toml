@@ -6649,6 +6649,17 @@ notes = "Tooling env. Owner decision 7861921972 item M1-264 on #1088. Each verb 
 
 # slot 5
 [[task]]
+id = "M2-125"
+title = "Fix the flaky ListScreensTest list-id wait (#1228)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1228 (MG8). Run 50941846458: the 20 s wait for the new list on the server timed out; the log and the uploaded report hold no more than that, so the cause is open and the wait is not lengthened. awaitListId (ListWait.kt, also used by StopSharingTest) now fails with the polls and the slowest, whether the app's writes were acknowledged, the email_verified claim, the emulator's lists and the screen. Test first in ListWaitReportTest (ui job). Issue stays open (Refs, not Fixes)."
+
+[[task]]
 id = "M2-95"
 title = "Add item: the I have it box on the add sheet (ITEM-01.10)"
 milestone = "M2"

@@ -64,7 +64,7 @@ class ListWaitReportTest {
     @Test
     fun aListTheServerHoldsIsAnsweredWithItsId() {
         val id = seed("Held $suffix")
-        assertEquals(id, compose.awaitListId("Held $suffix", SHORT_MS))
+        assertEquals(id, steps.awaitListId("Held $suffix"))
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
@@ -115,7 +115,7 @@ class ListWaitReportTest {
     }
 
     private fun messageOfTheWaitFor(name: String): String {
-        val failure = runCatching { compose.awaitListId(name, SHORT_MS) }.exceptionOrNull()
+        val failure = runCatching { steps.awaitListId(name, SHORT_MS) }.exceptionOrNull()
         assertNotNull("the wait for $name must fail", failure)
         return failure!!.message.orEmpty()
     }

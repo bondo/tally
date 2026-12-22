@@ -85,7 +85,7 @@ class ListScreensTest {
         steps.createList(vinyl, collection = true)
         steps.addItem(KIND, YEAR)
         // One add per list: a second add on one list hangs on the add sheet's Done on the ui job (R1-01, M2-57.1).
-        val id = awaitListId(vinyl)
+        val id = steps.awaitListId(vinyl)
         theNameIsKeptWhenEmpty(id)
         theBannerShowsOfflineAndATickStillShows(id)
         theRemovedItemComesBackWithUndo(id)
@@ -93,7 +93,7 @@ class ListScreensTest {
         steps.backToListsFromList()
         steps.createList(doomed, collection = false)
         steps.addItem(SECOND)
-        deleteKeepsBothOnCancel(awaitListId(doomed))
+        deleteKeepsBothOnCancel(steps.awaitListId(doomed))
         steps.signOutFromAccount()
     }
 
@@ -187,11 +187,6 @@ class ListScreensTest {
         compose.waitUntil(JourneySteps.TIMEOUT_MS) {
             AdminReads.get("lists/$id").length() == 0 && AdminReads.ids("lists/$id/items").isEmpty()
         }
-    }
-
-    private fun awaitListId(name: String): String {
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.listId(name) != null }
-        return checkNotNull(AdminReads.listId(name))
     }
 
     /** The server's item names of the list, once they are [names] (a write is sent after its local commit). */
