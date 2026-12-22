@@ -12,10 +12,8 @@ The update gate answers from the stored minimum first, then the fetched one (#71
 - `SignedOutStartTest` initialises `FirebaseApp` itself (on main it fails when run alone).
 
 ## Next (in order)
-1. When the #1202 fix (PR #1203) has merged: merge `origin/main` (merge commit; #1205 also touches docs/tasks.toml), run
-   `scripts/verify.sh`, `git push -u origin m2/startup-update-gate-45`, open the draft PR.
-2. Ask in the WORKER-RESULT for the `measure:startup` label; put the figures (P, P-RTT, O; base and head) in the PR body.
-3. Delete this file.
+1. After the orchestrator's `measure:startup` label: put the figures (P, P-RTT, O; base and head) in the PR body.
+2. Review rounds; delete this file before the PR is ready.
 
 ## Decisions made
 - A successful fetch replaces the stored answer, so a lowered minimum lets the app in again after one round trip.
@@ -27,8 +25,7 @@ The update gate answers from the stored minimum first, then the fetched one (#71
 - Nits left: a failed `store.save` makes a recheck answer with the old minimum first; no ViewModel test past the 5 s limit.
 
 ## Facts that save time
-- Full `scripts/verify.sh` at 03953ff: 2321 s; failed only on `docs-check` (fixed after) and the two `NoNoOp` tests of
-  #1202 (with them `coverage`, `coverage-xml`, `coverage-impact`). `:app:testDebugUnitTest` passed (1782 tests).
+- Full `scripts/verify.sh` after merging main (96ed9433): all steps passed (some skipped), 1917 s.
 - Emulator tests (`androidTest`) were compiled only; CI runs them.
 - The startup figures may barely move in CI: a signed-in start still waits for the self-heal reads until M2-46.
 
