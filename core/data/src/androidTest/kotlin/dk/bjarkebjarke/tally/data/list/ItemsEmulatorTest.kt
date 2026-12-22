@@ -10,8 +10,10 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
@@ -24,21 +26,26 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -360,6 +367,25 @@ class ItemsEmulatorTest {
             assertEquals("Offline", on.read("lists/$listId/items/$id")["name"])
         }
 
+    // The teardown is wired; a callback racing it cannot be forced here (ListenerGateTest has that).
+    // trace: M2-129
+    @Test
+    fun anOpenListClosedWithAnUnsentAddKeepsItUnsentOnlyUntilItIsSent() =
+        withOpen { listId, shown ->
+            shown.until { it is OpenList.Open }
+            synced()
+            val db = on.session.firestore()
+            db.disableNetwork().await()
+            items.add(listId, ItemFields("Offline"))
+            shown.until { (it as? OpenList.Open)?.items?.isNotEmpty() == true }
+            coroutineContext.job.children
+                .toList()
+                .forEach { it.cancelAndJoin() } // the screen leaves the list
+            assertTrue(on.session.unsentChangesSeen())
+            db.enableNetwork().await()
+            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
+        }
+
     /** The one item of the open list, once [shown] holds it. */
     private suspend fun MutableStateFlow<OpenList>.item() =
         (
@@ -419,6 +445,7 @@ class ItemsEmulatorTest {
             assertEquals(ItemSave.Removed, items.save(listId, opened.copy(id = "noSuchItem0000000000"), fields, false))
         }
 
+    // trace: M2-128.3 SYNC-02.3
     @Test
     fun anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack() =
         withOpen { listId, shown ->
@@ -450,7 +477,30 @@ class ItemsEmulatorTest {
             assertFalse(on.read("lists/$listId/items/$id").exists())
             val list = on.read("lists/$listId")
             assertEquals(listOf(0L, 0L), listOf(list["itemCount"], list["haveCount"]))
+            // A Save now sends nothing and is told of, also by another repository on this session (M2-128.3).
+            val other = FirestoreItems(on.session, on.auth)
+            val told = async(start = CoroutineStart.UNDISPATCHED) { other.denials.first() }
             assertEquals(ItemSave.Removed, items.save(listId, opened, ItemFields("Dune again"), false))
+            assertEquals(ItemDenial(listId, id, DeniedWrite.ItemRemoved), withTimeout(WAIT_MS) { told.await() })
+        }
+
+    // trace: M2-128.3 SYNC-02.3
+    @Test
+    fun aSaveWhoseInstanceASignOutTerminatesBeforeItReadsTheItemFailsAndTellsOfNoRemovedItem() =
+        withOpen { listId, shown ->
+            items.add(listId, ItemFields("Dune"))
+            val opened = shown.item()
+            synced()
+            // Save asks for the year between its read of the list and its read of the item.
+            val leaving =
+                FirestoreItems(on.session, on.auth) {
+                    Tasks.await(on.session.firestore().terminate(), WAIT_MS, MILLISECONDS)
+                    YEAR
+                }
+            val told = async(start = CoroutineStart.UNDISPATCHED) { leaving.denials.first() }
+            assertEquals(ItemSave.Failed, leaving.save(listId, opened, ItemFields("Dune Part One"), false))
+            assertNull(withTimeoutOrNull(QUIET_MS) { told.await() })
+            told.cancel()
         }
 
     // trace: M2-80.4 LIST-01.8
@@ -512,6 +562,7 @@ class ItemsEmulatorTest {
         val PHANTOM = ListItem("noSuchItem0000000000", "X", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val QUIET_MS = 1_000L // time for the denials to reach their collector
         const val NANOS_PER_MS = 1_000_000L
         const val MANY = 70 // more snapshots than a callbackFlow's buffer of 64
     }
