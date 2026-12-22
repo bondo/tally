@@ -285,7 +285,8 @@ A row whose work records screenshot goldens words that step as "recorded and com
 * when it reads the checkout's own file (no `--file` or `--ref`; M2-159): a new top-level row above the slot lines, unless
   the change also edits `docs/milestones/<M>.md` of the row's milestone (a planning PR; any edit of that file counts, so
   a reviewer still checks placement there). New means not in the base (`GUARD_BASE`, else `origin/<PR base>`, else
-  `origin/main`; CI fetches the branch when its checkout lacks it); without a base `validate` fails
+  `origin/main`; when its checkout lacks it, CI fetches the base the PR's merge commit was built on, else the branch); without
+  a base `validate` fails
 
 A `milestone:` dependency is satisfied only when the milestone has at least one task and all of
 them are done, dropped or parked (§4.3). A milestone with no tasks yet (not planned) blocks its dependents.

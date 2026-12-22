@@ -298,14 +298,18 @@ def git_out(root: Path, *args: str) -> str | None:
 
 def base_commit(root: Path) -> str:
     """What new rows are told by (M2-159): the merge base of HEAD and $GUARD_BASE, else origin/$GITHUB_BASE_REF, else
-    origin/main; that ref itself without history. CI's `tasks` job has a depth-1 checkout, so in CI a missing origin ref is
-    fetched (a $GUARD_BASE that does not resolve is an error, never swapped for another base).
+    origin/main; that ref itself without history. CI's `tasks` job has a depth-1 checkout, so in CI a missing base is
+    fetched: the first parent of a PR's merge commit (what it was built on; the branch may have moved since), else the
+    branch (a $GUARD_BASE that does not resolve is an error, never swapped for another base).
     """
     branch = os.environ.get("GITHUB_BASE_REF") or "main"
     override = os.environ.get("GUARD_BASE")
     ref = override or f"origin/{branch}"
     if git_out(root, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}") is None:
-        if override or os.environ.get("CI") != "true" or git_out(root, "fetch", "-q", "--no-tags", "--depth=1", "origin", branch) is None:
+        header = (git_out(root, "cat-file", "-p", "HEAD") or "").split("\n\n")[0]  # names the parents in a shallow clone too
+        parents = re.findall(r"(?m)^parent (\w+)$", header)
+        want = parents[0] if len(parents) > 1 else branch
+        if override or os.environ.get("CI") != "true" or git_out(root, "fetch", "-q", "--no-tags", "--depth=1", "origin", want) is None:
             hint = "GUARD_BASE does not resolve" if override else f"`git fetch origin {branch}:refs/remotes/origin/{branch}` brings it"
             raise TaskFileError([f"cannot check where new rows are: no base {ref!r} ({hint})"])
         ref = "FETCH_HEAD"
