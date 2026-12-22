@@ -6221,6 +6221,17 @@ notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest time
 # slot 2
 
 [[task]]
+id = "M2-142"
+title = "Tests for the queued-writes wait, the delete resume with a pending write, and the export source (#908, #860, #828)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Tests only; no main source changed. #908: AccountListsEmulatorTest holds a list on the server (core/testing-android HeldDocument, a REST transaction) so a write of this phone stays queued, and the account's list call must not end. #860: ListResumeEmulatorTest queues a delete's flag the same way between the resume's two queries; the resume must leave that list. #828: ExportEmulatorTest covers own and household lists once each, a list being deleted, another user's private list, offline with a filled copy, and items the rules deny. Class A: the area is sync-merge, a protected area, which is always class A (docs/TESTING.md section 3), also for a tests-only row."
+
+[[task]]
 id = "M2-112"
 title = "Fix main: make the three no-op callback defaults from #1189 required (#1202)"
 milestone = "M2"
@@ -6694,6 +6705,17 @@ risk_class = "C"
 depends_on = []
 notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval. Tooling env"
 
+[[task]]
+id = "M2-133"
+title = "Sign-out says so when an account deletion is unfinished, and offers to finish it (review P-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker is the signed-in user's, Account's sign-out asks first, also with every change sent: signing out cancels the deletion, \"Finish deletion\" opens the Delete account flow, \"Sign out anyway\" stays. With no unfinished deletion the question is unchanged. Not C-09 (one state holder for the deletion dialogs), which comes after."
+
 # slot 4
 [[task]]
 id = "M2-144"
@@ -6936,6 +6958,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 # slot 5
 
 [[task]]
+id = "M2-155"
+title = "Tests: the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Test only (as M2-110). #1237: anUndoAfterAnotherPhonesDeleteBringsTheItemBackWithItsAdder (CountedRacesEmulatorTest) used the strict helper; an Undo the SDK sends again is denied and classified Benign, so the test now takes Superseded once and at most one Benign beside it, and asserts that nothing is told of. #849: no change, main already covers it since M2-25.1 (FormerMembersEmulatorTest.aMemberWhoIsNotTheCreatorKeepsTheirOwnUidsWhereOnlyTheyAndTheCreatorWrote asserts that no server read is made; the members read records its path first)."
+
+[[task]]
 id = "M1-275"
 title = "M1-FU batch: a cheaper session sweep (#1010, #1020, #1160)"
 milestone = "M1"
@@ -7126,6 +7159,27 @@ depends_on = []
 notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
 
 # slot 6
+[[task]]
+id = "M2-136"
+title = "A closed owner to-do no longer turns every PR red (review C-02)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-02 of the review on #1207 (comment 7929133630): the CI gate of #92 failed every PR while a closed owner to-do still had a todo row (79 failed runs on 52 branches). Removes the CI steps, scripts/check_owner_drift.sh, its test and the tasks job's issue and PR read permissions; the wake digest's Drift section reports the drift (scripts/test_orch_wake.py). Tooling env, process files."
+
+[[task]]
+id = "M2-136.1"
+title = "Tooling: remove tasks.py drift --check, which lost its only caller with the owner drift gate"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-136"]
+notes = "M2-136 removed scripts/check_owner_drift.sh, the only caller of `tasks.py drift --check` and of owner_drift(). Remove both with their tests (OwnerDriftCheckTest and OwnerDriftCliTest in scripts/test_tasks.py), test first, and the 'not part of `--check`' words in ORCHESTRATION 4.4. Plain `drift` stays. Tooling env."
 
 [[task]]
 id = "M2-116"
@@ -7292,6 +7346,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
+
+[[task]]
+id = "M2-146"
+title = "Rules follow-ups: Create item takes only an auto-id (#996); the fuzz of the Undo adders and the anonymise checked (#792)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-17"]
+notes = "area:security-rules. #996: createsItem checks iid.matches('^[A-Za-z0-9]{20}$'); only a create checks it, so a stored item under another id stays editable (an Undo of its delete is denied). No app version writes another id: the add takes CollectionReference.document() (20 of A-Z, a-z, 0-9 in the only Firestore SDK shipped) and the Undo the deleted item's own id. #792: M2-17 and M2-13 already added the templates, variants and mutants it asks for; checked with model mutants on both paths, no code left to write"
 
 [[task]]
 id = "M2-126"
@@ -7616,6 +7681,17 @@ depends_on = ["M2-59.1"]
 notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Firebase itself (the activity's household sources ask for FirebaseAuth). #1133 was fixed by M2-59.1 (NameStepTest). #1134: DialogFlowTest opens SignOutQuestionDialog, ErrorDialog and TransferFirstDialog, and ScreenNotCovered is gone, so every dialog root needs an emulator test"
 
 # slot 9
+[[task]]
+id = "M2-129"
+title = "Sort long lists off the main thread (review U-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding U-04 (minor) of the app and UI review, comment 7929277952 on #1207. The open list's items are converted and sorted on AppDispatchers.default, and OrderHold holds a long order with sets instead of comparing every key with every other. Performance metric (MT1): main-thread time per tick and per held arrival, 200 and 2,000 items. The duplicate-name check while typing still runs on the main thread (3 ms at 2,000 in the review) and is not part of this row"
+
 [[task]]
 id = "M2-139"
 title = "Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209)"
