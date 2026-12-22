@@ -1612,6 +1612,10 @@ class TrialFactsTests(unittest.TestCase):
         self.assertTrue(self.last_step(*capped, "5", "5c!").startswith("fix round"))
         self.assertTrue(self.last_step(*capped, "5", "5c!", "6!").startswith("escalation reviewer"))
 
+    def test_a_clean_round_4_whose_head_moved_before_the_check_is_no_sign_of_an_unseen_escalation(self):
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5", "5c!").startswith("fix round"))
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5!").startswith("escalation reviewer"))
+
     def test_a_check_that_does_not_explain_the_round_past_the_cap_still_means_an_unseen_escalation(self):
         self.assertTrue(self.last_step("1", "1c!", "2!", "3!", "4!", "5!").startswith("owner:"))
         self.assertTrue(self.last_step("1!", "2!", "3!", "4!", "5", "5c!", "6!").startswith("owner:"))
