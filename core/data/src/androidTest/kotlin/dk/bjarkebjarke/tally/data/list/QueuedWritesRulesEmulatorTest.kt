@@ -7,13 +7,16 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -36,16 +39,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Year
 import java.time.ZoneOffset
+import java.util.concurrent.LinkedBlockingQueue
 
 // trace: M2-79.1
 // trace: M2-79 SYNC-02.6
+// trace: M2-177 LIST-01.8
 
 /**
  * M2-79 (docs/TESTING.md section 10, V4) on the emulators: Ann queues writes offline on her list shared with her
  * household, rules made stricter are deployed meanwhile ([FirebaseEmulator.loadShortItemNameRules]: item names of at
  * most 20 code points) and she comes back online. A write they deny is classified Rejected by M2-06's DeniedWrite,
  * resent once, denied again and dropped, and told of once on Items.denials, which the open list shows (SYNC-02); her
- * copy then equals the server. The project's rules are put back in a finally block: the suite shares the emulator (F4).
+ * copy then equals the server. #1137: when a newer app raised the list's schemaVersion meanwhile, the denied write is
+ * neither resent nor given back, but told of at once. The project's rules are put back in a finally block: the suite
+ * shares the emulator (F4).
  */
 @RunWith(AndroidJUnit4::class)
 class QueuedWritesRulesEmulatorTest {
@@ -156,10 +163,99 @@ class QueuedWritesRulesEmulatorTest {
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG_NAME), false))
             // Another phone started Delete list (M2.md L4) meanwhile: the lost list is told of, though the rules deny
             // the rename's name too.
-            EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
+            EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to bool(true)))
             online { classified(DeniedWrite.AccessLost) }
             assertEquals(listOf(ItemDenial(listId, milk.id, DeniedWrite.AccessLost)), told.value) // SYNC-02.4
         }
+
+    // #1137, LIST-01.8: the rename is denied once a newer app raised the list's version: not resent, told of at once.
+    @Test
+    fun aRenameDeniedOnAListANewerAppWroteIsNotResentButToldOf() =
+        onSharedList { listId, milk ->
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG_NAME), false))
+            EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(NEWER)))
+            online { classified(DeniedWrite.Rejected) } // one answer: a resend would be denied too
+            assertEquals(listOf(ItemDenial(listId, milk.id, DeniedWrite.Rejected)), told.value)
+            assertCopyEqualsServer(listId)
+        }
+
+    // #1137: another phone ticked Milk, so Ann's delete miscounts it (Stale on a known version, whose resend lands).
+    @Test
+    fun aDeleteDeniedByACountRaceOnAListANewerAppWroteIsNotResentButToldOf() =
+        onSharedList { listId, milk ->
+            assertEquals(ItemDelete.Deleted::class, items.delete(listId, milk.id)::class)
+            EmulatorRest.commitAsAdmin(
+                update("lists/$listId/items/${milk.id}", "have" to bool(true)),
+                update("lists/$listId", "haveCount" to int(1), "schemaVersion" to int(NEWER)),
+            )
+            online { classified(DeniedWrite.Rejected) }
+            assertEquals(listOf(ItemDenial(listId, milk.id, DeniedWrite.Rejected)), told.value)
+            assertEquals("Milk", on.read("lists/$listId/items/${milk.id}").getString("name"))
+            assertCopyEqualsServer(listId)
+            on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    // #1137: what a denied add held, found on the server with a newer version, is not given back, but told of.
+    @Test
+    fun aRenameHeldByAnAddFoundOnAListANewerAppWroteIsNotGivenBackButToldOf() =
+        onSharedList { listId, milk ->
+            val writes = renameHeldByAFoundAdd(listId, milk, NEWER, DeniedWrite.Benign)
+            assertEquals(listOf(ItemWrite.Create, ItemWrite.Update), writes)
+        }
+
+    // The negative of the one above: on the known version the held rename is given back, denied again and told of.
+    @Test
+    fun aRenameHeldByAnAddFoundOnAListOfTheKnownVersionIsGivenBack() =
+        onSharedList { listId, milk ->
+            val known = ListSchema.KNOWN_VERSION
+            val writes = renameHeldByAFoundAdd(listId, milk, known, DeniedWrite.Benign, DeniedWrite.Rejected)
+            assertEquals(listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Update), writes)
+        }
+
+    /**
+     * Ann's add of Eggs, on the server already (as when its answer was lost and the SDK sends it again) on the list
+     * now at [version], and her rename of it are denied; the add's read-back waits till the rename was answered, so
+     * the add holds it. Once the denials were classified as [expected] and the rename was told of once: what Ann's
+     * phone queued, in order.
+     */
+    private suspend fun renameHeldByAFoundAdd(
+        listId: String,
+        milk: ListItem,
+        version: Int,
+        vararg expected: DeniedWrite,
+    ): List<ItemWrite> {
+        val queued = LinkedBlockingQueue<ItemWrite>()
+        val seams =
+            CommitSeams(
+                readBack = { store, list, item ->
+                    store.waitForPendingWrites().continueWithTask { on.session.serverView(store, list, item) }
+                },
+                gate = { batch ->
+                    queued.put(batch.write)
+                    null
+                },
+            )
+        val former = FirestoreFormerMembers(on.session, on.auth)
+        val phone =
+            FirestoreItems(on.session, on.auth, { Year.now(ZoneOffset.UTC).value }, former, seams) {
+                kinds.trySend(it)
+            }
+        val eggs = (phone.add(listId, ItemFields("Eggs")) as ItemAdd.Added).id
+        val opened = milk.copy(id = eggs, name = "Eggs")
+        assertEquals(ItemSave.Saved, phone.save(listId, opened, ItemFields(LONG_NAME), false))
+        EmulatorRest.commitAsAdmin(
+            update("lists/$listId/items/$eggs", "name" to str("Eggs"), "have" to bool(false)),
+            update("lists/$listId", "itemCount" to int(2), "schemaVersion" to int(version)),
+        )
+        online { classified(*expected) }
+        assertEquals(listOf(ItemDenial(listId, eggs, DeniedWrite.Rejected)), told.value)
+        assertEquals("Eggs", on.read("lists/$listId/items/$eggs").getString("name"))
+        on.assertCountsEqualARecount(listId, 2, 0)
+        return queued.toList()
+    }
+
+    /** A REST boolean value. */
+    private fun bool(value: Boolean) = JSONObject().put("booleanValue", value)
 
     /**
      * [block] with Ann offline on her new [kind] list, shared with Home, her household, holding one item, Milk,
@@ -262,6 +358,7 @@ class QueuedWritesRulesEmulatorTest {
         const val WAIT_MS = 10_000L
         const val QUIET_MS = 3_000L
         const val YEAR = 2001
+        const val NEWER = ListSchema.KNOWN_VERSION + 1 // a schemaVersion only a newer app writes
         val LONG_NAME = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
     }
 }

@@ -67,10 +67,14 @@ sealed interface ServerView {
     /** The list is gone, being deleted (L4) or no longer readable (stop sharing, removal, household deleted). */
     data object Unreadable : ServerView
 
-    /** The list's stored [itemCount] and the item's `have`, null when the item does not exist. */
+    /**
+     * The list's stored [itemCount] and the item's `have`, null when the item does not exist. Not [editable]: the
+     * list's `schemaVersion` is newer than this app knows (LIST-01.8, [ListSchema.editable]), so nothing more is sent.
+     */
     data class Readable(
         val itemCount: Int,
         val have: Boolean?,
+        val editable: Boolean = true,
     ) : ServerView
 }
 
