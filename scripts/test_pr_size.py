@@ -154,6 +154,93 @@ class SharedCountingTests(Case):
         self.assertNotRegex(ok.stdout + ok.stderr, r"changed lines \(limit")
 
 
+class NamedDeletionTests(Case):
+    """M2-144: the whole-file deletion of the two files in pr_size.DELETABLE is left out of the count and of the guard's removed check
+    settings. Everything else about them, and every other file, is counted and refused as before."""
+
+    CHECKER, ITS_TEST = "scripts/prompt_rules.py", "scripts/test_prompt_rules.py"
+    BODY = "".join(f"line_{i} = {i}\n" for i in range(400)) + "min_threshold = 80\n"  # 401 lines, one check setting
+    LINES = 401
+
+    def setUp(self):
+        super().setUp()
+        tools = {f"scripts/{f}": pathlib.Path(HERE, f).read_text(encoding="utf-8") for f in ("guards.sh", "pr_size.py")}
+        same = dict.fromkeys((self.CHECKER, self.ITS_TEST, "scripts/other.py", "tools/prompt_rules.py"), self.BODY)
+        self.repo.commit({**tools, **same, "gate.toml": "fail_under = 90\n"})
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def path(self, *rel):
+        return pathlib.Path(self.repo.dir, *rel)
+
+    def check(self, counted, refused):
+        """The count, and the settings guards.sh refuses, of the committed change."""
+        self.repo.commit({})
+        self.assertEqual(self.repo.run("--count"), (0, f"{counted}\n", ""))
+        env = {k: v for k, v in os.environ.items() if k not in ("GUARD_BASE", "GOLDEN_UPDATE", "GUARD_MAX_DIFF")}
+        r = subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True, env=dict(env, CI="true"))
+        self.assertEqual(re.findall(r"removed check setting: (.*)", r.stdout), refused, r.stdout + r.stderr)
+        self.assertEqual(r.returncode == 0, not refused and counted <= 600, r.stdout + r.stderr)
+
+    def test_the_list_is_these_two_paths(self):
+        self.assertEqual(pr_size.DELETABLE, (self.CHECKER, self.ITS_TEST))
+
+    def test_deleting_both_files_counts_only_the_rest(self):
+        self.repo.git("rm", "-q", self.CHECKER, self.ITS_TEST)
+        self.path("new.txt").write_text("a\nb\n")
+        self.check(2, [])
+
+    def test_deleting_one_file_leaves_out_that_one(self):
+        self.repo.git("rm", "-q", self.CHECKER)
+        self.path(self.ITS_TEST).write_text("")
+        self.check(self.LINES, ["min_threshold = 80"])
+
+    def test_an_edit_counts(self):
+        self.path(self.CHECKER).write_text(self.BODY.replace("min_threshold = 80\n", ""))
+        self.check(1, ["min_threshold = 80"])
+
+    def test_a_stub_counts(self):
+        self.path(self.CHECKER).write_text("pass\n")
+        self.check(self.LINES + 1, ["min_threshold = 80"])
+
+    def test_a_symlink_counts(self):
+        self.path(self.CHECKER).unlink()
+        self.path(self.CHECKER).symlink_to("other.py")
+        self.check(self.LINES + 1, ["min_threshold = 80"])
+
+    def test_a_mode_change_with_an_edit_counts(self):
+        self.path(self.CHECKER).write_text(self.BODY.replace("min_threshold = 80\n", ""))
+        self.path(self.CHECKER).chmod(0o755)
+        self.check(1, ["min_threshold = 80"])
+
+    def test_a_directory_in_its_place_counts_with_its_content(self):
+        self.path(self.CHECKER).unlink()
+        self.path(self.CHECKER).mkdir()
+        self.path(self.CHECKER, "new.py").write_text("x = 1\n" * 3)
+        self.check(self.LINES + 3, ["min_threshold = 80"])
+
+    def test_a_move_counts_whatever_the_rename_config(self):
+        for to in ("scripts/renamed.py", "tools/moved/prompt_rules.py"):
+            for renames in ("true", "false"):
+                with self.subTest(to=to, renames=renames):
+                    self.repo.git("checkout", "-q", "-B", "work", "origin/main")
+                    self.repo.git("config", "diff.renames", renames)
+                    self.path(to).parent.mkdir(exist_ok=True)
+                    self.repo.git("mv", self.CHECKER, to)
+                    self.path(to).write_text(self.BODY.replace("min_threshold = 80\n", ""))
+                    self.check(1 if renames == "true" else 2 * self.LINES - 1, ["min_threshold = 80"])
+
+    def test_another_file_or_the_same_name_in_another_folder_counts(self):
+        for rel in ("scripts/other.py", "tools/prompt_rules.py"):
+            with self.subTest(rel=rel):
+                self.repo.git("checkout", "-q", "-B", "work", "origin/main")
+                self.repo.git("rm", "-q", rel)
+                self.check(self.LINES, ["min_threshold = 80"])
+
+    def test_a_check_setting_removed_elsewhere_is_still_refused(self):
+        self.repo.git("rm", "-q", self.CHECKER, self.ITS_TEST, "gate.toml")
+        self.check(1, ["fail_under = 90"])
+
+
 class ForeignTests(Case):
     def foreign(self):
         return self.repo.run("--foreign")
