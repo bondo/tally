@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -54,7 +55,7 @@ class Problem:
     target: str
     note: str = ""
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.file}:{self.line} {self.kind} {self.target}" + (f" ({self.note})" if self.note else "")
 
 
@@ -64,28 +65,28 @@ class Ref:
     file: str
     line: int
     target: str  # as written (normalised)
-    candidates: tuple  # absolute paths, any one existing satisfies the reference
+    candidates: tuple[Path, ...]  # absolute paths, any one existing satisfies the reference
 
 
 @dataclass(frozen=True)
 class Entry:
     target: str
-    scope: tuple  # files allowed to mention it; empty means any file
+    scope: tuple[str, ...]  # files allowed to mention it; empty means any file
     line: int
 
 
 class Tree:
     """What exists in the repository: git's view (tracked plus untracked-not-ignored), else the file system."""
 
-    def __init__(self, root):
+    def __init__(self, root: Path) -> None:
         self.root = root
         self.files = self._git_files()
-        self.dirs = set()
+        self.dirs: set[str] = set()
         for f in self.files or ():
             parts = f.split("/")[:-1]
             self.dirs.update("/".join(parts[:i]) for i in range(1, len(parts) + 1))
 
-    def _git_files(self):
+    def _git_files(self) -> set[str] | None:
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # a hook's GIT_DIR must not leak in
         try:
             res = subprocess.run(
@@ -98,18 +99,18 @@ class Tree:
         names = (n for n in res.stdout.decode("utf-8", "surrogateescape").split("\0") if n)
         return {n for n in names if os.path.lexists(self.root / n)}  # drops files deleted but still in the index
 
-    def exists(self, path):
+    def exists(self, path: Path) -> bool:
         if self.files is None:
             return os.path.exists(path)
         rel = os.path.relpath(os.path.normpath(path), self.root).replace(os.sep, "/")
         return rel == "." or rel in self.files or rel in self.dirs
 
-    def top_level(self):
+    def top_level(self) -> set[str]:
         if self.files is None:
             return {p.name for p in self.root.iterdir()}
         return {f.split("/")[0] for f in self.files}
 
-    def markdown(self):
+    def markdown(self) -> list[Path]:
         if self.files is not None:
             return sorted(self.root / f for f in self.files if f.endswith(".md"))
         found = []
@@ -119,21 +120,21 @@ class Tree:
         return sorted(found)
 
 
-def _blank_comments(text):
+def _blank_comments(text: str) -> str:
     """Replace HTML comments by blank space of the same newlines so line numbers stay right."""
     return _HTML_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
 
 
-def _norm(target):
+def _norm(target: str) -> str:
     t = target[2:] if target.startswith("./") else target
     return t.rstrip("/") if len(t) > 1 else t
 
 
-def _repo_rel(root, path):
+def _repo_rel(root: Path, path: Path) -> str:
     return _norm(os.path.relpath(os.path.normpath(path), root).replace(os.sep, "/"))
 
 
-def _looks_like_path(token, top_level):
+def _looks_like_path(token: str, top_level: set[str]) -> bool:
     if not _PATH_CHARS.match(token) or "/" not in token or token.startswith("/"):
         return False
     segments = [s for s in token.split("/") if s]
@@ -142,7 +143,7 @@ def _looks_like_path(token, top_level):
     return bool(_EXTENSION.search(segments[-1])) or segments[0] in top_level
 
 
-def _link_ref(doc, rel, n, target):
+def _link_ref(doc: Path, rel: str, n: int, target: str) -> Ref | None:
     if target.startswith(("#", "/")) or _SCHEME.match(target):
         return None
     bare = re.split(r"[#?]", target, maxsplit=1)[0]
@@ -151,7 +152,7 @@ def _link_ref(doc, rel, n, target):
     return Ref("broken-link", rel, n, _norm(bare), (doc.parent / bare,))
 
 
-def _refs_in(root, doc, top_level):
+def _refs_in(root: Path, doc: Path, top_level: set[str]) -> Iterator[Ref]:
     rel = doc.relative_to(root).as_posix()
     text = _blank_comments(doc.read_text(encoding="utf-8"))
     fence = None  # (character, length) of the open fence
@@ -181,9 +182,11 @@ def _refs_in(root, doc, top_level):
                 yield Ref("missing-path", rel, n, _norm(bare), (root / bare, doc.parent / bare))
 
 
-def _read_allowlist(path, rel):
+def _read_allowlist(path: Path, rel: str) -> tuple[list[Entry], list[Problem]]:
     """Returns ([Entry], [Problem])."""
-    entries, problems, seen = [], [], set()
+    entries: list[Entry] = []
+    problems: list[Problem] = []
+    seen: set[str] = set()
     if not path.is_file():
         return entries, problems
     for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -206,7 +209,7 @@ def _read_allowlist(path, rel):
     return entries, problems
 
 
-def check(root, allowlist):
+def check(root: str | Path, allowlist: str | Path) -> list[Problem]:
     root = Path(root).resolve()
     allowlist = Path(allowlist)
     try:
@@ -217,7 +220,7 @@ def check(root, allowlist):
     top_level = tree.top_level()
     entries, problems = _read_allowlist(allowlist, rel_allow)
     by_target = {e.target: e for e in entries}
-    used = set()  # (entry target, file that mentioned it)
+    used: set[tuple[str, str]] = set()  # (entry target, file that mentioned it)
     for doc in tree.markdown():
         for ref in _refs_in(root, doc, top_level):
             if any(tree.exists(c) for c in ref.candidates):
@@ -240,7 +243,7 @@ def check(root, allowlist):
     return problems
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     try:
