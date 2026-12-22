@@ -1648,9 +1648,9 @@ class TrialFactsTests(unittest.TestCase):
         self.assertTrue(run.one([self.round_("batch: 3\ntrial: opus-check\n", rnd=4), later]).startswith("escalation reviewer"))
         self.assertTrue(run.one([later]).startswith("owner:"))  # without a check in sight, the PR-to-batch offset is four earlier rounds
 
-    def last_step(self, *rounds):
-        """The NEXT step after rounds 1, 2, ... written `<batch>`, plus `!` for an open major and `c` for an Opus check; `fix` is an escalation ruling."""
-        texts, rnd = [], 0
+    def last_step(self, *rounds, first=1):
+        """The NEXT step after PR rounds `first`, ... written `<batch>`, plus `!` for an open major and `c` for an Opus check; `fix` is an escalation ruling."""
+        texts, rnd = [], first - 1
         for r in rounds:
             rnd += r != "fix"
             finds = [finding(f"R{rnd}-01", "major")] if "!" in r else []
@@ -1669,6 +1669,7 @@ class TrialFactsTests(unittest.TestCase):
     def test_a_clean_round_4_whose_head_moved_before_the_check_is_no_sign_of_an_unseen_escalation(self):
         self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5", "5c!").startswith("fix round"))
         self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5!").startswith("escalation reviewer"))
+        self.assertTrue(self.last_step("4c!", "5!", first=5).startswith("escalation reviewer"))  # the check alone in the window shows that round 4 was clean
 
     def test_a_check_that_does_not_explain_the_round_past_the_cap_still_means_an_unseen_escalation(self):
         self.assertTrue(self.last_step("1", "1c!", "2!", "3!", "4!", "5!").startswith("owner:"))
@@ -1679,6 +1680,7 @@ class TrialFactsTests(unittest.TestCase):
         self.assertTrue(self.last_step("1!", "fix", "2", "3!").startswith("owner:"))
         self.assertTrue(self.last_step("1!", "fix", "2", "2c!", "3!").startswith("owner:"))
         self.assertTrue(self.last_step("1!", "fix", "2", "2c", "1!").startswith("fix round"))  # a new batch gets its own rounds
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "1", "1c!").startswith("fix round"))  # also when an unseen ruling may be the earlier batch's
         self.assertTrue(self.last_step("1", "1c!", "2!", "fix", "3", "1!", "2!").startswith("fix round"))  # an earlier batch's check moves nothing
 
     def test_a_mention_a_stranger_and_an_unfinished_check_do_not_count(self):
