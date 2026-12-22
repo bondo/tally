@@ -13,8 +13,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import prompt_rules  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready
 import shard_tests
 import tasks
 
