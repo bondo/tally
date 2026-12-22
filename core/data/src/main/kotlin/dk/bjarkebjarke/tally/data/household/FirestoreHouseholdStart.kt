@@ -44,7 +44,7 @@ class FirestoreHouseholdStart(
     /**
      * The member path before the household doc, and a refused member read fails the whole read: the get needs
      * `signedIn()`, so an unverified user's refusal is never taken for a removal, and a removal between the two reads
-     * shows as a member doc with a refused household read, which heals nothing until the next start. All three reads
+     * shows as a member doc with a refused household read, which heals nothing until the next check. All three reads
      * go to one instance, so a sign-out that finishes in between fails the rest instead of reading as nobody. A missing
      * `users/{uid}` reads as no household.
      */
@@ -174,16 +174,24 @@ private class FactsReader(
         val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
         val householdId = user.stringOrNull(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
         val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
-        return household(db, householdId)?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
+        val household = household(db, householdId, member.exists())
+        return household?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
     }
 
-    /** The household doc as the caller may read it; null when the read failed or the doc lacks its fields. */
+    /**
+     * The household doc as the caller may read it; null when the read failed or the doc lacks its fields. Without the
+     * [ownMemberDoc] in a transaction, which goes to the server: a `get()` is answered by an open screen's listener,
+     * which can keep showing a removed member the live household (R2-02). A member's start keeps the one round trip.
+     */
     private suspend fun household(
         db: FirebaseFirestore,
         householdId: String,
+        ownMemberDoc: Boolean,
     ): HouseholdDoc? =
         try {
-            val doc = started { db.document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+            val path = db.document("$HOUSEHOLDS/$householdId")
+            val read = started { if (ownMemberDoc) path.get(Source.SERVER) else db.runTransaction { it.get(path) } }
+            val doc = read.await()
             when (val state = names.remember(householdId, stateOf(doc))) {
                 is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
                 HouseholdState.Gone -> doc.stringOrNull(OWNER_UID)?.let(HouseholdDoc::Tombstone)
