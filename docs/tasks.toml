@@ -6605,6 +6605,17 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1202 and T-01 of #1207 (orchestrator widened the scope). Run 50872916605: :core:domain:test read ../../app/src/main through a relative File with no declared input, so an app-only change left it UP-TO-DATE or cached and CI unit stayed green on a real NoNoOp failure. The same gap sat in core/data (WriteShapesTest, firebase/test/compat) and app (ScreenCoverageTest, CrashReportingPrivacyTest). Each test task now declares the folders its tests read as inputs; scripts/check_build_guards.py check 7 fails a Kotlin test that reads a path outside its module, or an own source set other than main and test, that no input names (tests first, in verify.sh and CI already). Main's own NoNoOp violation is M2-112. T-02 of #1207 is a separate change."
 
+[[task]]
+id = "M2-143"
+title = "The /orchestrator skill finds the state issue by its label (review C-04, before M2-138)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval. Tooling env"
+
 # slot 4
 
 [[task]]
@@ -7159,6 +7170,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-17"]
 notes = "area:security-rules. #996: createsItem checks iid.matches('^[A-Za-z0-9]{20}$'); only a create checks it, so a stored item under another id stays editable (an Undo of its delete is denied). No app version writes another id: the add takes CollectionReference.document() (20 of A-Z, a-z, 0-9 in the only Firestore SDK shipped) and the Undo the deleted item's own id. #792: M2-17 and M2-13 already added the templates, variants and mutants it asks for; checked with model mutants on both paths, no code left to write"
+
+[[task]]
+id = "M2-126"
+title = "The startup job prints its figures table in the job log"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Agent sessions can read a job's log but not its step summary or artifact (finding R1-03 of PR #1216). scripts/startup_measure.py prints its markdown table to stdout after a successful run, between '===== startup table begin =====' and '===== startup table end =====' (scripts/startup_upgrade.py likewise: 'upgrade result' markers); only with --out, else stdout stays the JSON. startup.yml is unchanged"
 
 # slot 7
 [[task]]
