@@ -175,7 +175,7 @@ fun selfHealStep(
 private class Checked {
     var uid: String? = null // the user whose start's own check ran
     var answeredAt = 0L // the clock at the last read that had an answer
-    var refusals = 0 // the last refused recheck that a read begun after it has answered
+    var refusals = 0 // the last refused recheck that a recheck's reads begun after it have answered
 
     fun lately(now: Long) = now - answeredAt in 0..<SelfHealNotices.RECHECK_INTERVAL_MS // not true of a clock set back
 }
@@ -244,19 +244,15 @@ class SelfHealNotices(
                 } else {
                     healed == uid && !checked.lately(now())
                 }
-            if (due && held.value?.uid != uid) {
-                val before = refused.get() // a refusal from here on can be of a change this read misses
-                val facts = read(uid)
-                if (facts != null) checked.refusals = before
-                val copy = names.copy()
-                val step = facts?.let { selfHealStep(uid, it, copy) }
-                val notice = step?.notice
-                if (notice != null) {
-                    val again = read(uid)?.let { selfHealStep(uid, it, copy) }
-                    val same = again?.notice == notice && again.unshareIn == step.unshareIn // of one household
-                    if (same) held.value = Held(uid, notice, again)
-                }
-            }
+            if (!due || held.value?.uid == uid) return@withLock
+            val before = refused.get() // a refusal from here on can be of a change these reads miss
+            val facts = read(uid) ?: return@withLock // a failed read, the second too, answers no refusal
+            val copy = names.copy()
+            val step = selfHealStep(uid, facts, copy)
+            val again = if (step.notice == null) step else selfHealStep(uid, read(uid) ?: return@withLock, copy)
+            checked.refusals = before
+            val same = again.notice == step.notice && again.unshareIn == step.unshareIn // the notice of one household
+            if (again.notice != null && same) held.value = Held(uid, again.notice, again)
         }
     }
 
