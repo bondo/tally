@@ -18,7 +18,7 @@ import javax.inject.Inject
  * The reset password screen's state (AUTH-08, AUTH-10): [sendLink] runs [PasswordAccount.resetPassword] and leaves
  * either the same "if an account exists" message, whether or not the email has an account, or one error. Editing the
  * email clears both, so the user can ask again.
- * The typed email survives process death in the saved state until a link is sent (#866).
+ * The typed email and a sent link's message survive process death in the saved state, until a sign-in (#866).
  */
 @HiltViewModel
 class ResetPasswordViewModel
@@ -28,18 +28,18 @@ class ResetPasswordViewModel
         session: SessionState,
         savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(ResetPasswordUiState(email = savedState[EMAIL_KEY] ?: ""))
+        private val state =
+            MutableStateFlow(
+                ResetPasswordUiState(email = savedState[EMAIL_KEY] ?: "", sent = savedState[SENT_KEY] ?: false),
+            )
         val uiState: StateFlow<ResetPasswordUiState> = state.asStateFlow()
 
         init {
-            // A sent link finishes the form: the address stays on the screen and is no longer kept.
+            // A sent link is kept too: the user leaves to open the mail, and comes back to the same message.
             viewModelScope.launch {
                 state.collect {
-                    if (it.sent || it.email.isEmpty()) {
-                        savedState.remove<String>(EMAIL_KEY)
-                    } else {
-                        savedState[EMAIL_KEY] = it.email
-                    }
+                    if (it.email.isEmpty()) savedState.remove<String>(EMAIL_KEY) else savedState[EMAIL_KEY] = it.email
+                    if (it.sent) savedState[SENT_KEY] = true else savedState.remove<Boolean>(SENT_KEY)
                 }
             }
             viewModelScope.launch {
@@ -72,6 +72,7 @@ class ResetPasswordViewModel
 
         private companion object {
             const val EMAIL_KEY = "email"
+            const val SENT_KEY = "sent"
         }
     }
 

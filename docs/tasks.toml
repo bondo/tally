@@ -5996,7 +5996,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle; passwords, codes and secrets never do. Sign-out or a finished form empties the kept text."
+notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle; passwords, codes and secrets never do. Sign-out or a finished form empties the kept text; a sent reset link keeps its address and message until a sign-in."
 
 
 [[task]]
