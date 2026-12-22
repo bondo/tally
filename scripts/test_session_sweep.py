@@ -285,6 +285,16 @@ class SavedReplyArchiveTests(unittest.TestCase):
         self.assertRegex(archive, r"`reply saved`.{0,300}(at most )?10 minutes")
 
 
+class PreviousIssueWordingTests(unittest.TestCase):
+    """#1160 (M1-275): re-archives are only seen if every archive run after a rotation names the previous state issue."""
+
+    def test_the_prompt_and_orchestration_ask_for_it_in_every_archive_run_after_a_rotation(self):
+        for path, start, end in ((SWEEP, "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
+            with self.subTest(path=path):
+                text = " ".join(section(read(path), start, end).split())
+                self.assertRegex(text, r"(?i)every archive run after a state-issue rotation.{0,200}`?--previous-issue|--previous-issue.{0,80}every archive run after a state-issue rotation")
+
+
 class RoleTests(unittest.TestCase):
     def role(self):
         roles = read("agents/roles.yaml")
