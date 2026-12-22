@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2510" viewBox="0 0 880 2510" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 345/348; M2 Inventory lists 215/228; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 35/40; MO Owner backlog 17/31), 16 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2510" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2510" viewBox="0 0 880 2510" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 346/349; M2 Inventory lists 219/235; M3 Packing rules (domain) 2/2; M4 Packing templates and trips 0/0; M5 Barcode scanning 0/0; M6 Release 35/40; MO Owner backlog 17/31), 18 PRs waiting, 14 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2510" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-22 13:14 UTC</text>
-<text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 89. Outside questions: 0.</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-22 14:29 UTC</text>
+<text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 79. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
 <rect x="24" y="112" width="832" height="98" rx="6" class="card"/>
@@ -22,13 +22,13 @@
 <text x="60" y="308" class="ok">35 done</text>
 <rect x="24" y="332" width="832" height="158" rx="6" class="card"/>
 <text x="40" y="356" class="fg h">M1 Accounts and households</text>
-<text x="840" y="356" class="fg" text-anchor="end">99%  345/348</text>
+<text x="840" y="356" class="fg" text-anchor="end">99%  346/349</text>
 <text x="840" y="374" class="info s" text-anchor="end">current</text>
 <text x="40" y="374" class="muted s">Google and email sign-in, households, invite links, members and ownership, with rules tests.</text>
 <rect x="40" y="386" width="640" height="8" rx="3" class="track"/>
 <rect x="40" y="386" width="634" height="8" rx="3" class="bar"/>
 <polyline points="40,414 43,417 48,410" class="tick mk-done"/>
-<text x="60" y="418" class="ok">345 done</text>
+<text x="60" y="418" class="ok">346 done</text>
 <circle cx="44" cy="434" r="4.5" class="ok mk-ready"/>
 <text x="60" y="438" class="ok">ready</text>
 <text x="180" y="438" class="fg h">M1-FU</text>
@@ -43,12 +43,12 @@
 <text x="262" y="478" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="502" width="832" height="470" rx="6" class="card"/>
 <text x="40" y="526" class="fg h">M2 Inventory lists</text>
-<text x="840" y="526" class="fg" text-anchor="end">94%  215/228</text>
+<text x="840" y="526" class="fg" text-anchor="end">93%  219/235</text>
 <text x="40" y="544" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="556" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="556" width="603" height="8" rx="3" class="bar"/>
+<rect x="40" y="556" width="596" height="8" rx="3" class="bar"/>
 <polyline points="40,584 43,587 48,580" class="tick mk-done"/>
-<text x="60" y="588" class="ok">215 done</text>
+<text x="60" y="588" class="ok">219 done</text>
 <polygon points="39,604 44,599 49,604 44,609" class="bad mk-owner"/>
 <text x="60" y="608" class="bad">owner to-do</text>
 <text x="180" y="608" class="fg h">M2-O2</text>
@@ -95,17 +95,17 @@
 <text x="60" y="872" class="warn">blocked</text>
 <text x="180" y="872" class="fg h">M2-FU</text>
 <text x="262" y="872" class="fg">Follow-up burn-down for M2</text>
-<text x="262" y="886" class="muted s">waits on M2-45, M2-46, M2-47 +7</text>
+<text x="262" y="886" class="muted s">waits on M2-45, M2-46, M2-47 +10</text>
 <rect x="40" y="898" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="906" class="warn">blocked</text>
 <text x="180" y="906" class="fg h">M2-120.1</text>
 <text x="262" y="906" class="fg">Tooling: the ui job reaches the Firebase emulators through adb reverse, if tha…</text>
 <text x="262" y="920" class="muted s">waits on M2-120.2</text>
-<circle cx="44" cy="936" r="4.5" class="ok mk-ready"/>
-<text x="60" y="940" class="ok">ready</text>
+<polygon points="39,940 49,940 44,931" class="info mk-progress"/>
+<text x="60" y="940" class="info">in progress #1270</text>
 <text x="180" y="940" class="fg h">M2-120.2</text>
 <text x="262" y="940" class="fg">Tooling: the ui job shows the emulator connect retries of every run (review …</text>
-<text x="60" y="960" class="muted">+1 more open tasks</text>
+<text x="60" y="960" class="muted">+4 more open tasks</text>
 <rect x="24" y="984" width="832" height="98" rx="6" class="card"/>
 <text x="40" y="1008" class="fg h">M3 Packing rules (domain)</text>
 <text x="840" y="1008" class="fg" text-anchor="end">100%  2/2</text>
@@ -138,8 +138,8 @@
 <text x="60" y="1376" class="muted">parked</text>
 <text x="180" y="1376" class="fg h">M6-05.1.…</text>
 <text x="262" y="1376" class="fg">ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflo…</text>
-<circle cx="44" cy="1392" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1396" class="ok">ready</text>
+<polygon points="39,1396 49,1396 44,1387" class="info mk-progress"/>
+<text x="60" y="1396" class="info">in progress #1271</text>
 <text x="180" y="1396" class="fg h">M6-05.1.…</text>
 <text x="262" y="1396" class="fg">mypy --strict, step 2k: the next six modules, one per-module section each (i…</text>
 <circle cx="44" cy="1412" r="4.5" class="ok mk-ready"/>
@@ -232,14 +232,14 @@
 <text x="856" y="2042" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2064" class="fg h">#1225</text>
 <text x="80" y="2064" class="fg">M2-121: the `ui` job skips the emulator on a PR that cann…</text>
-<text x="856" y="2064" class="warn" text-anchor="end">CI pending</text>
+<text x="856" y="2064" class="ok" text-anchor="end">CI passing</text>
 <text x="24" y="2086" class="fg h">#1229</text>
 <text x="80" y="2086" class="fg">Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5…</text>
 <text x="856" y="2086" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2108" class="fg h">#1230</text>
 <text x="80" y="2108" class="fg">Bump github/codeql-action/analyze from 4.39.5 to 4.39.7</text>
 <text x="856" y="2108" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2130" class="muted">+8 more</text>
+<text x="24" y="2130" class="muted">+10 more</text>
 <text x="24" y="2164" class="fg h">BLOCKERS</text>
 <text x="856" y="2164" class="muted s" text-anchor="end">14 open</text>
 <line x1="24" y1="2172" x2="856" y2="2172" class="rule"/>
@@ -292,9 +292,9 @@
 <text x="190" y="2438" class="fg">[owner] M2-O4: Try two-step verification on your phone …</text>
 <text x="856" y="2438" class="muted" text-anchor="end">0d</text>
 <text x="24" y="2460" class="info">PR to merge</text>
-<text x="120" y="2460" class="fg h">#1244</text>
-<text x="190" y="2460" class="fg">M1-275: a cheaper session sweep (#1010, #1020, #1160)</text>
+<text x="120" y="2460" class="fg h">#1225</text>
+<text x="190" y="2460" class="fg">M2-121: the `ui` job skips the emulator on a PR that cann…</text>
 <text x="24" y="2482" class="info">PR to merge</text>
-<text x="120" y="2482" class="fg h">#1247</text>
-<text x="190" y="2482" class="fg">M2-137: testers get a build only after main is green</text>
+<text x="120" y="2482" class="fg h">#1262</text>
+<text x="190" y="2482" class="fg">M2-141: typed text survives process death on sign-in, rese…</text>
 </svg>
