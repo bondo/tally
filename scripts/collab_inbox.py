@@ -35,9 +35,9 @@ import json
 import re
 import sys
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta, UTC
-from typing import Any, cast
+from typing import Any
 
 TRUSTED_ASSOCIATIONS = {"COLLABORATOR", "MEMBER"}
 OWNER_ASSOCIATION = "OWNER"
@@ -215,7 +215,7 @@ def role_index(collaborators: object) -> dict[int, bool]:
     return out
 
 
-def classify(rec: dict[str, Any], roles: dict[int, bool] | None) -> str:
+def classify(rec: dict[str, Any], roles: Mapping[Any, bool] | None) -> str:
     """'owner', 'trusted' (Write or better) or 'other'. Only API fields count, never text."""
     user = rec["user"]
     if not isinstance(user, dict) or not isinstance(user.get("login"), str):
@@ -224,7 +224,7 @@ def classify(rec: dict[str, Any], roles: dict[int, bool] | None) -> str:
         return "owner"
     if rec["association"] not in TRUSTED_ASSOCIATIONS:
         return "other"
-    if roles is not None and not roles.get(cast("int", user.get("id")), False):
+    if roles is not None and not roles.get(user.get("id"), False):
         return "other"
     return "trusted"
 
