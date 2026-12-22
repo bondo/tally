@@ -70,7 +70,6 @@ fun AccountRoute(
     onTurnOffTwoStep: () -> Unit,
     modifier: Modifier = Modifier,
     twoStepOn: Boolean = false,
-    householdName: String? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val name by yourName.uiState.collectAsStateWithLifecycle()
@@ -91,7 +90,6 @@ fun AccountRoute(
             onTurnOnTwoStep,
             onTurnOffTwoStep,
             viewModel::twoStepMessageShown,
-            onGoToHousehold,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     val deleting by deleteAccount.uiState.collectAsStateWithLifecycle()
@@ -127,7 +125,6 @@ fun AccountRoute(
         deleting,
         exporting,
         twoStepOn,
-        householdName,
     )
 }
 
@@ -136,9 +133,8 @@ private const val JSON_MIME = "application/json"
 /**
  * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
  * (M1-22.3), "Sign out", the privacy link (privacy Q10) and "Delete account" (AUTH-04, M1-32.6; its dialogs are
- * [DeleteAccountDialogs] of [deleting]), grouped by two dividers, over the [version] line (M2-181). The Household row
- * shows [householdName] when the user is in one. The sign-out question is wireframe 39 or 45, or that of an unfinished
- * deletion (M2-133);
+ * [DeleteAccountDialogs] of [deleting]), grouped by two dividers, over the [version] line (M2-181). The sign-out
+ * question is wireframe 39 or 45, or that of an unfinished deletion (M2-133);
  * a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,7 +150,6 @@ fun AccountScreen(
     deleting: DeleteAccountUiState = DeleteAccountUiState(),
     exporting: ExportUiState = ExportUiState(),
     twoStepOn: Boolean = false,
-    householdName: String? = null,
     version: String = BuildConfig.VERSION_NAME,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -182,7 +177,7 @@ fun AccountScreen(
                 // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
                 ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
                 HorizontalDivider()
-                SettingsRows(state, actions, name.saved, nameActions.onEdit, twoStepOn, householdName)
+                SettingsRows(state, actions, name.saved, nameActions.onEdit, twoStepOn)
                 ActionRow(
                     R.string.account_export,
                     stringResource(R.string.account_export_body),
@@ -228,7 +223,7 @@ private fun openLink(
     }
 }
 
-/** The settings above the second divider that are about the user: name, password, two-step and household. */
+/** The settings above the second divider that are about the user: name, password and two-step. */
 @Composable
 private fun SettingsRows(
     state: AccountUiState,
@@ -236,7 +231,6 @@ private fun SettingsRows(
     savedName: String?,
     onEditName: () -> Unit,
     twoStepOn: Boolean,
-    householdName: String?,
 ) {
     YourNameRow(savedName, onEditName)
     if (state.profile.hasPassword) {
@@ -253,12 +247,6 @@ private fun SettingsRows(
             onClick = actions.twoStepClick(twoStepOn),
         )
     }
-    ActionRow(
-        R.string.account_household,
-        householdName,
-        RowIcons(R.drawable.ic_home_outlined, R.drawable.ic_chevron_right),
-        onClick = actions.onHousehold,
-    )
 }
 
 @Composable

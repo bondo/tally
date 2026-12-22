@@ -63,7 +63,6 @@ class AccountScreenTest {
     private fun show(
         state: AccountUiState = AccountUiState(profile),
         name: YourNameUiState = YourNameUiState(),
-        householdName: String? = null,
     ) = compose.setContent {
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             TallyTheme(false) {
@@ -82,13 +81,11 @@ class AccountScreenTest {
                         onTurnOnTwoStep = { calls += "turnOnTwoStep" },
                         onTurnOffTwoStep = {},
                         onTwoStepMessageShown = {},
-                        onHousehold = { calls += "household" },
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
                     deleteActions = NoOpDeleteActions,
                     exportActions = NoOpExportActions,
-                    householdName = householdName,
                     version = "1.0",
                 )
             }
@@ -148,7 +145,6 @@ class AccountScreenTest {
                 "Your name",
                 "Change password",
                 "Turn on two-step verification",
-                "Household",
                 "Export lists",
                 "Send crash reports",
                 "Privacy policy",
@@ -165,7 +161,6 @@ class AccountScreenTest {
         rowTitles() shouldBe
             listOf(
                 "Your name",
-                "Household",
                 "Export lists",
                 "Send crash reports",
                 "Privacy policy",
@@ -463,30 +458,6 @@ class AccountScreenTest {
     fun aGoogleAccountHasNoTurnOnTwoStepRow() {
         show(AccountUiState(profile.copy(hasPassword = false)))
         compose.onNodeWithText("Turn on two-step verification").assertDoesNotExist()
-    }
-
-    /** Wireframe 18: the Household row names the household and is a button that opens it. */
-    @Test
-    @Config(qualifiers = "en")
-    fun theHouseholdRowNamesTheHouseholdAndOpensIt() {
-        show(householdName = "Vestergade 12")
-        compose.onNodeWithText("Vestergade 12").assertExists()
-        compose
-            .onNodeWithText("Household")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .performScrollTo()
-            .performClick()
-        calls shouldBe listOf("household")
-    }
-
-    /** With no household read, the row stands without a name and still opens the household screen. */
-    @Test
-    @Config(qualifiers = "da")
-    fun theHouseholdRowWithoutAHouseholdInDanish() {
-        show()
-        compose.onNodeWithText("Husstand").performScrollTo().performClick()
-        compose.onNodeWithText("Vestergade 12").assertDoesNotExist()
-        calls shouldBe listOf("household")
     }
 
     @Test

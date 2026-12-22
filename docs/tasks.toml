@@ -6078,6 +6078,28 @@ notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Dani
 # slot 1
 
 [[task]]
+id = "M2-181"
+title = "Account screen follows wireframe 18: icons, chevrons, grouping, version line (#785)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #785 (review R12-02 of M1-47). Screen only; keeps the export, privacy and two-step rows and their words as main has them. The Household row was split off to M2-181.1 for the PR size limit"
+
+[[task]]
+id = "M2-181.1"
+title = "Account's Household row (wireframe 18, #785)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-181"]
+notes = "Split from M2-181 (PR size limit). The work, test-first, is in commit 443a587 on the history of m2/account-screen-wireframe-181 (that PR's head ref): HouseholdRowViewModel and its test (AccountViewModel.kt is left alone, #1260), ProfileModels in AccountScreens and MainActivity, the row, account_household (en, da), ic_home_outlined and the tests in AccountScreenTest and AccountScreensTest. Change there: AccountActions.onHousehold takes no `= {}` default (M2-89). Re-records the AccountScreen goldens (golden-update). Closes #785. Open owner question: what the row says with no household, and whether Back from the household screen returns to Account (today: the home)"
+
+[[task]]
 id = "M2-151"
 title = "CI follow-ups: benchmark compile on app changes (#762), submit-gradle and the kotlin-dsl plugin (#870)"
 milestone = "M2"
@@ -8021,14 +8043,3 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Finding T-02 of the tests-and-CI review on #1207 (comment 7929341938). Two SettleCachedAbsenceTest functions returned a value, so JUnit skipped them with a warning and Gradle stayed green. Fix: runBlocking<Unit> in both, and the convention plugin sets junit.platform.discovery.issue.severity.critical to WARNING on every Test task; checkTestSettings requires it. Tests in scripts/test_test_settings_gate.py: the setting lowered or removed is refused, and a probe test that returns a value fails the build (one that returns nothing passes)"
-
-[[task]]
-id = "M2-181"
-title = "Account screen follows wireframe 18: icons, chevrons, Household row, grouping, version line (#785)"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = []
-notes = "Follow-up #785 (review R12-02 of M1-47). Screen only: AccountViewModel.kt is left alone (#1260); the household's name comes from a new HouseholdRowViewModel. Keeps the export, privacy and two-step rows as main has them. Goldens of the Account screen are re-recorded (golden-update)"

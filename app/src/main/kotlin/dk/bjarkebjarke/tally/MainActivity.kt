@@ -18,8 +18,6 @@ import dk.bjarkebjarke.tally.account.AccountViewModel
 import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
 import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.ExportViewModel
-import dk.bjarkebjarke.tally.account.HouseholdRowViewModel
-import dk.bjarkebjarke.tally.account.ProfileModels
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.connectivity.OfflineBannerViewModel
@@ -91,7 +89,6 @@ class MainActivity : ComponentActivity() {
     private val joinModel: JoinViewModel by viewModels()
     private val accountModel: AccountViewModel by viewModels()
     private val yourNameModel: YourNameViewModel by viewModels()
-    private val householdRowModel: HouseholdRowViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
     private val totpEnrolModel: TotpEnrolViewModel by viewModels()
     private val totpTurnOffModel: TotpTurnOffViewModel by viewModels()
@@ -177,7 +174,7 @@ class MainActivity : ComponentActivity() {
         val accountScreens =
             AccountScreens(
                 accountModel,
-                ProfileModels(yourNameModel, householdRowModel),
+                yourNameModel,
                 deleteAccountModel,
                 exportModel,
                 changePasswordModel,
