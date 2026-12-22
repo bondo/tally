@@ -386,6 +386,11 @@ class PrimaryReviewerTest(Base):
         f = self.row([old, new])
         self.assertEqual((f[0], f[4], f[6], f[-1]), ("2026-12-01", "session_b", R2, "ready_nits_only"))
 
+    def test_an_id_the_final_comment_drops_is_still_counted(self):
+        old = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")])
+        new = comment(12, 1, f"{R0}..{R2}", [], verdict="ready_nits_only")
+        self.assertEqual(self.row([old, new])[9], "1")  # minor
+
     def test_a_second_reviewer_restating_r_ids_later_is_not_the_final_primary_comment(self):
         r = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r", verdict="ready_nits_only")
         s = comment(12, 1, f"{R0}..{R2}", [finding("R1-01"), finding("S1-01")], session="session_s", role="second-reviewer")

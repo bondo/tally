@@ -82,10 +82,18 @@ def batch_marks(body, rnd):
 
 
 def batch_round(comments, history):
-    """The highest `batch: N` of the comments of the last round of `history` (a Round list); None when there is none (a one-batch PR)."""
-    top = history[-1].round if history else 0
-    cids = {r.cid for r in history if r.round == top}
-    return max((n for c in comments if isinstance(c, dict) and c.get("id") in cids for n in batch_marks(str(c.get("body", "")), top)), default=None)
+    """The batch number of the last round of `history` (a Round list): the highest `batch: N` of the latest round that has one, plus the rounds
+    since it (#1158; an Opus check, `trial: opus-check`, takes none, M1-274). None when no round has a line (a one-batch PR)."""
+    bodies = {c.get("id"): str(c.get("body", "")) for c in comments if isinstance(c, dict)}
+    since = set()
+    for n in sorted({r.round for r in history}, reverse=True):
+        texts = [bodies.get(r.cid, "") for r in history if r.round == n]
+        mark = max((m for t in texts for m in batch_marks(t, n)), default=None)
+        if mark is not None:
+            return mark + len(since)
+        if not any("opus-check" in TRIAL_LINE_RE.findall(t) for t in texts):
+            since.add(n)
+    return None
 
 
 def one_line(text):
