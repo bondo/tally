@@ -6572,6 +6572,17 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1202 and T-01 of #1207 (orchestrator widened the scope). Run 50872916605: :core:domain:test read ../../app/src/main through a relative File with no declared input, so an app-only change left it UP-TO-DATE or cached and CI unit stayed green on a real NoNoOp failure. The same gap sat in core/data (WriteShapesTest, firebase/test/compat) and app (ScreenCoverageTest, CrashReportingPrivacyTest). Each test task now declares the folders its tests read as inputs; scripts/check_build_guards.py check 7 fails a Kotlin test that reads a path outside its module, or an own source set other than main and test, that no input names (tests first, in verify.sh and CI already). Main's own NoNoOp violation is M2-112. T-02 of #1207 is a separate change."
 
+[[task]]
+id = "M2-143"
+title = "The /orchestrator skill finds the state issue by its label (review C-04, before M2-138)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval. Tooling env"
+
 # slot 4
 
 [[task]]
@@ -7248,17 +7259,6 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
-
-[[task]]
-id = "M2-143"
-title = "The /orchestrator skill finds the state issue by its label (review C-04, before M2-138)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval"
 
 # slot 8
 [[task]]
