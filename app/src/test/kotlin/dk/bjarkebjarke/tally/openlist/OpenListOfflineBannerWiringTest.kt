@@ -270,15 +270,11 @@ class OpenListOfflineBannerWiringTest {
     @Test
     fun aListTheUserDeletesIsNotToldOfAsLostNorIsAnEarlierChangeOfItDeniedLater() {
         openTheList()
-        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("List menu").performClick()
         compose.onNodeWithText("Delete list").performClick()
         compose.onNodeWithText("Delete").performClick()
-        fakeItems.seed(list.copy(deleting = true)) // the list's listener has the flag while the screen animates out
-        compose.waitForIdle()
-        compose.onNodeWithText(GONE).assertDoesNotExist()
         fakeItems.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost)) // #920
-        compose.waitForIdle()
         compose.onNodeWithText(GONE).assertDoesNotExist()
     }
 

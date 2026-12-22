@@ -128,6 +128,10 @@ class HomeNoticeTest {
             denied(DeniedWrite.AccessLost, "l1")
             home() shouldBe OpenListNotice.ListGone
             next() shouldBe null
+            openList()
+            model.elsewhere.deletedHere("l1") // by the user here: its listener has the flag too, and says nothing
+            items.seed(list().copy(deleting = true))
+            home() shouldBe null
         }
 
     @Test
