@@ -85,7 +85,10 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   (7680868799; widens 7412178313 item 2.)
 * **RA5 Test-only dependency.** A test-only dependency (`testImplementation` or `androidTestImplementation` with its
   version-catalog and verification-metadata entries) added in the same commit as the first test that uses it counts as
-  test-first; `approve_facts.py` accepts that shape (M2-174). (7804682580, extending 7688187519.)
+  test-first. `approve_facts.py` accepts that shape, and a compile stub (7688187519 item 1) when a later commit changes
+  code. To the script, a commit with tests that edits a build file, the version catalog or the verification metadata in
+  any other way is no compile stub, a harmless edit too (a new module's build file, say): that takes an RA6 exception
+  (M2-174). (7804682580, extending 7688187519.)
 * **RA6 Test-first exceptions.** The orchestrator, or an agent it delegates the decision to (for example the approver),
   may make an exception to the test-first rule; each exception is a one-line `decision` comment on the state issue
   naming the PR, the commit and the reason, and the approver applies an `approve_facts.py` test-first FAIL by hand for a
