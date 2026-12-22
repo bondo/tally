@@ -235,7 +235,11 @@ open class HouseholdsEmulatorFixture {
             onSave?.also { onSave = null }?.invoke()
         }
 
+        /** Runs once, before the next delete (a Leave's: after its batch, before its second unshare). */
+        var onDelete: (suspend () -> Unit)? = null
+
         override suspend fun delete(): Boolean {
+            onDelete?.also { onDelete = null }?.invoke()
             saved = null
             return true
         }

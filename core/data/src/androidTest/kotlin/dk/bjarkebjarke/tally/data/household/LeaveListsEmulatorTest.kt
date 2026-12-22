@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -80,7 +81,7 @@ class LeaveListsEmulatorTest {
         return FirestoreLists(phone2.session, phone2.auth, FirestoreCurrentMembership(phone2.session, phone2.auth))
     }
 
-    // trace: M2-147
+    // trace: M2-147 HH-05.2
     @Test
     fun aListSharedFromASecondPhoneBetweenTheUnshareAndTheLeaveBatchIsPrivateAfterTheLeave() =
         fixture {
@@ -98,7 +99,7 @@ class LeaveListsEmulatorTest {
             assertEquals(listOf(home.id), sharedWith(home.anns)) // only the leaver's lists
         }
 
-    // trace: M2-147
+    // trace: M2-147 HH-05.2
     @Test
     fun aListDeletedDuringTheUnshareAfterTheLeaveBatchLeavesNoOtherListShared() =
         fixture {
@@ -134,6 +135,18 @@ class LeaveListsEmulatorTest {
             assertEquals(Leaving.Left, households.leave(home.id))
             shared.await()
             assertEquals(listOf(home.id), sharedWith(listOf(late))) // the accepted residual of PLAN 3.1 Leave
+            assertNull(read("users/${home.bob}")["householdId"])
+        }
+
+    // trace: M2-147
+    @Test
+    fun aLeaveThatLosesTheConnectionAfterItsBatchHasStillLeft() =
+        fixture {
+            val home = withBob(bobShares = 1)
+            val db = session.firestore()
+            names.onDelete = { db.disableNetwork().await() } // after the batch, before the second unshare's query
+            assertEquals(Leaving.Left, withTimeoutOrNull(3_000) { households.leave(home.id) })
+            db.enableNetwork().await()
             assertNull(read("users/${home.bob}")["householdId"])
         }
 
