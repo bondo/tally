@@ -7314,6 +7314,18 @@ depends_on = []
 notes = "Agent sessions can read a job's log but not its step summary or artifact (finding R1-03 of PR #1216). scripts/startup_measure.py prints its markdown table to stdout after a successful run, between '===== startup table begin =====' and '===== startup table end =====' (scripts/startup_upgrade.py likewise: 'upgrade result' markers); only with --out, else stdout stays the JSON. startup.yml is unchanged"
 
 # slot 7
+
+[[task]]
+id = "M2-167"
+title = "An app test leaves a real Firestore open, whose failure hits a random later test (#1295)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1295. Cause: the test JVM keeps one default FirebaseApp with the first test's database file, and AppGraphTest called terminate() without waiting, so the next client found the database locked and Firestore panicked with 'Internal error in Cloud Firestore' on the main looper of whichever test then ran; HomeAvatarWiringTest and theUpdateGatePassesWithNoMinimumRead left a client running. Fix in app tests only: FirebaseRule starts Firebase and ends the instance, waiting. The CI run had no stack trace, so that it was this throwable there is inferred"
+
 [[task]]
 id = "M2-107"
 title = "Diagnostics: a timed-out step wait names the wait and the screen it saw (#1141)"
