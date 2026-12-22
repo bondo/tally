@@ -95,6 +95,7 @@ class AccountSecondFactorHostsTest {
                     FakeGoogleCredentials(),
                     CoroutineScope(SupervisorJob()),
                 ),
+                idleDeleteAccount(connectivity),
             ),
             YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
             deleteAccount,

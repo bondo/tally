@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCrashReports
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
@@ -25,6 +26,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+// trace: M2-133
 
 /** M1-202: the route reads the signed-in account at every opening, because its view model outlives a sign-out. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,6 +40,7 @@ class AccountRouteTest {
     private val alex = AccountProfile("Alex Holm", "alex@example.com")
     private val profiles = FakeAccountProfiles(sam)
     private val connectivity = FakeConnectivity()
+    private val marker = FakeDeletionMarker()
     private val account =
         AccountViewModel(
             profiles,
@@ -47,6 +52,7 @@ class AccountRouteTest {
                 FakeGoogleCredentials(),
                 CoroutineScope(SupervisorJob()),
             ),
+            idleDeleteAccount(connectivity, marker = marker),
         )
     private val yourName = YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle())
     private val deleteAccount = idleDeleteAccountViewModel(connectivity)
@@ -94,6 +100,44 @@ class AccountRouteTest {
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.waitForIdle()
         deleteAccount.uiState.value.step shouldBe DeleteAccountStep.Confirm
+    }
+
+    /** M2-133: "Finish deletion" in the sign-out question closes it and starts the Delete account check. */
+    @Test
+    @Config(qualifiers = "en")
+    fun finishingAnUnfinishedDeletionFromTheSignOutQuestionStartsTheCheck() {
+        marker.saved = "me"
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}, {}, {}) }
+        }
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Finish deletion").performClick()
+        compose.waitForIdle()
+        account.uiState.value.question shouldBe null
+        deleteAccount.uiState.value.step shouldBe DeleteAccountStep.Confirm
+        marker.saved shouldBe "me"
+    }
+
+    /** M2-133: offline the deletion cannot go on: the check says so, and the deletion stays unfinished. */
+    @Test
+    @Config(qualifiers = "en")
+    fun finishingAnUnfinishedDeletionOfflineSaysItNeedsAConnection() {
+        marker.saved = "me"
+        connectivity.online = false
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}, {}, {}) }
+        }
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Finish deletion").performClick()
+        compose.waitForIdle()
+        deleteAccount.uiState.value.error shouldBe DeleteAccountError.NeedsConnection
+        marker.saved shouldBe "me"
     }
 
     /** M1-32.6.2: the route draws the dialog of the view model's step, and its Cancel empties it. */
