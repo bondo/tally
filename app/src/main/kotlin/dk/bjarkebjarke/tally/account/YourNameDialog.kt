@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,9 +25,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 
 const val YOUR_NAME_DIALOG_TAG = "your_name_dialog"
@@ -117,3 +122,25 @@ private fun NameEditMessage.text(): Int =
         NameEditMessage.NeedsConnection -> R.string.needs_connection
         NameEditMessage.Failed -> R.string.edit_name_failed
     }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun YourNameRowPreview() {
+    TallyTheme {
+        Surface {
+            YourNameRow("Anna", onEdit = {})
+        }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun YourNameDialogPreview() {
+    TallyTheme {
+        YourNameDialog(NameEdit("Anna"), YourNameActions({}, {}, {}, {}))
+    }
+}
