@@ -51,6 +51,42 @@ test.each(MUTANTS)(
     h.SETUP_TIMEOUT,
 );
 
+// A create left open but for its check of the document id (R1-01 of PR #1269): the deny suite's own
+// probe must then be allowed, so its ids need the shape these rules ask for, or the check hides the hole.
+// trace: M2-146
+test.each([
+    ["households/{hid}", "hid", "createsHousehold(hid)"],
+    ["lists/{lid}", "lid", "createsList(lid)"],
+    ["lists/{lid}/items/{iid}", "iid", "createsItem(lid, iid)"],
+])(
+    "a create of %s that checks only the id turns the deny suite red",
+    async (template, id, check) => {
+        const from = `allow create: if signedIn() && ${check};`;
+        expect(h.RULES.split(from)).toHaveLength(2);
+        const open = `allow create: if signedIn() && ${id}.matches('^[A-Za-z0-9]{20}$');`;
+        const rules = h.RULES.replace(from, () => open);
+        const probes = h.PROBES.filter(
+            (p) =>
+                p.op === "create" &&
+                p.client === "verified" &&
+                h.wholeCollection(p.path) === h.wholeCollection(template),
+        );
+        expect(probes).toHaveLength(1);
+        const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
+        try {
+            await env.clearFirestore();
+            const db = h.connect(env).verified;
+            await env.withSecurityRulesDisabled(async (admin) => {
+                for (const p of probes)
+                    expect(await h.outcome(h.attempt(admin.firestore(), db, p))).toBe("allowed");
+            });
+        } finally {
+            await env.cleanup();
+        }
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // The negative case of h.verifiedOnly (M1-08): on rules whose signedIn() forgets email_verified, the
 // unverified request to the caller's own member path is allowed, so the helper must fail. On the real
 // rules it passes (base.test.ts).

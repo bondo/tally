@@ -80,9 +80,11 @@ private class Server :
         householdId: String,
     ) = true
 
+    var googleAnswer = DeletionAnswer.Done
+
     override suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer {
         steps += "reauthenticateWithGoogle"
-        return DeletionAnswer.Done
+        return googleAnswer
     }
 
     override suspend fun hasOtherMembers(
@@ -332,6 +334,22 @@ class ResumeDeletionTest {
         resume.state() shouldBe ResumeState.Done()
         server.steps.first() shouldBe "deleteUserDoc"
         server.steps.contains("reauthenticateWithGoogle") shouldBe true
+    }
+
+    // trace: M2-134 AUTH-04.4 AUTH-09.3
+    @Test
+    fun aGoogleAccountThatNeedsACodeFinishesTheDeletionOnceItIsAccepted() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        server.steps.clear()
+        resume.confirm()
+        server.steps shouldBe listOf("reauthenticateWithGoogle")
+        resume.secondFactorShown()
+        server.authAnswer = DeletionAnswer.Done
+        resume.secondFactorDone()
+        resume.state() shouldBe ResumeState.Done()
     }
 
     @Test

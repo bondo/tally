@@ -37,7 +37,10 @@ data class OrderHold<K>(
 
     /** Keys already shown keep their place, removed keys leave, new keys follow in the order they arrived. */
     private fun holdAgainst(order: List<K>): List<K> {
-        val kept = shown.filter { it in order }
-        return kept + order.filter { it !in kept }
+        // sets: a list of thousands is held on the thread that draws, once per arrival (M2-129)
+        val arrived = order.toHashSet()
+        val kept = shown.filter { it in arrived }
+        val keptKeys = kept.toHashSet()
+        return kept + order.filter { it !in keptKeys }
     }
 }

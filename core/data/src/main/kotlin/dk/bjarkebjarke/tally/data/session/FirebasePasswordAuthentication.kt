@@ -45,18 +45,19 @@ class FirebasePasswordAuthentication internal constructor(
     private val signInAssertion: (enrollmentId: String, code: String) -> MultiFactorAssertion = { id, code ->
         TotpMultiFactorGenerator.getAssertionForSignIn(id, code)
     },
+    /** The resolver of the sign-in or re-auth that waits for its code, until accepted. */
+    private val pending: PendingSecondFactor = PendingSecondFactor(),
 ) : PasswordAuthentication,
     EmailVerification,
     SecondFactorResolver {
-    constructor(auth: FirebaseAuth) : this(auth, { email, password ->
-        auth.signInWithEmailAndPassword(email, password).await()
-    })
+    constructor(auth: FirebaseAuth, pending: PendingSecondFactor = PendingSecondFactor()) : this(
+        auth,
+        signInCall = { email, password -> auth.signInWithEmailAndPassword(email, password).await() },
+        pending = pending,
+    )
 
-    constructor() : this(FirebaseAuth.getInstance())
-
-    /** The resolver of the sign-in or re-auth that answered [PasswordAnswer.SecondFactorRequired], until accepted. */
-    @Volatile
-    private var pending: MultiFactorResolver? = null
+    /** The app's: on the default Firebase app's Auth. */
+    constructor(pending: PendingSecondFactor) : this(FirebaseAuth.getInstance(), pending)
 
     override suspend fun createUser(
         email: String,
@@ -68,9 +69,9 @@ class FirebasePasswordAuthentication internal constructor(
         email: String,
         password: String,
     ): PasswordAnswer {
-        pending = null
+        pending.resolver = null
         return answer(
-            onSecondFactor = { pending = it },
+            onSecondFactor = { pending.resolver = it },
         ) { signInCall(email, password) }
     }
 
@@ -101,24 +102,24 @@ class FirebasePasswordAuthentication internal constructor(
      * waits for its code: the resolver is kept for [resolve], and the next re-auth drops it (M2-49.3.3, AUTH-04.4).
      */
     override suspend fun reauthenticate(password: String): PasswordAnswer {
-        pending = null
+        pending.resolver = null
         val user = auth.currentUser
         val email = user?.email ?: return PasswordAnswer.NotSignedIn
         return answer(
-            onSecondFactor = { pending = it },
+            onSecondFactor = { pending.resolver = it },
         ) { reauthenticateCall(user, EmailAuthProvider.getCredential(email, password)) }
     }
 
-    /** Completes the sign-in or re-auth that answered [PasswordAnswer.SecondFactorRequired] (M2-49.3.2, M2-49.3.3). */
+    /** Completes whatever waits for its code, from a password or a Google sign-in or re-auth (M2-49.3.2, M2-49.3.3). */
     override suspend fun resolve(code: TotpCode): TotpAnswer {
-        val resolver = pending ?: return TotpAnswer.NotSignedIn
+        val resolver = pending.resolver ?: return TotpAnswer.NotSignedIn
         val hint = resolver.hints.firstOrNull { it.factorId == TotpMultiFactorGenerator.FACTOR_ID }
         return if (hint == null) {
             TotpAnswer.Failed
         } else {
             totpAnswerOf {
                 resolver.resolveSignIn(signInAssertion(hint.uid, code.digits)).await()
-                pending = null
+                pending.resolver = null
             }
         }
     }
