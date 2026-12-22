@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 // trace: M2-59.1
+// trace: M2-148
 
 /**
  * M2-59 (F12): the coverage list in :app androidTest has an entry for every screen and dialog root, naming an existing
@@ -81,7 +82,7 @@ class ScreenCoverageTest {
 
     private fun problems(
         entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
-        extraMain: String = "",
+        vararg extraMain: String,
     ): List<String> {
         val sources = main + extraMain
         return ScreenCoverageCheck.problems(ScreenCoverageCheck.appRoots(sources), entries, listOf(tests))
@@ -172,21 +173,12 @@ class ScreenCoverageTest {
 
     @Test
     fun aNewScreenInTheSourcesNeedsAnEntry() {
-        problems(extraMain = "@Composable\nfun NewScreen() {}").single() shouldContain "NewScreen"
+        problems(extraMain = arrayOf("@Composable\nfun NewScreen() {}")).single() shouldContain "NewScreen"
         val annotated = "@Composable\n@OptIn(ExperimentalMaterial3Api::class)\ninternal fun SecondScreen() {}"
-        problems(extraMain = annotated).single() shouldContain "SecondScreen"
+        problems(extraMain = arrayOf(annotated)).single() shouldContain "SecondScreen"
     }
 
     private val privateDialog = "@Composable\nprivate fun HiddenDialog() {}"
-
-    private fun problemsWith(
-        vararg extraMain: String,
-        entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
-        exclusions: List<ScreenExclusion> = emptyList(),
-    ): List<String> {
-        val sources = main + extraMain
-        return ScreenCoverageCheck.problems(ScreenCoverageCheck.appRoots(sources), entries, listOf(tests), exclusions)
-    }
 
     @Test
     fun aPrivateDialogIsARootButAPrivateScreenIsNot() {
@@ -195,42 +187,8 @@ class ScreenCoverageTest {
     }
 
     @Test
-    fun aPrivateDialogWithNoEntryOrExclusionFails() {
-        problemsWith(privateDialog).single() shouldContain "HiddenDialog"
-    }
-
-    @Test
-    fun aPrivateDialogWithAnExclusionHasNoProblems() {
-        problemsWith(privateDialog, exclusions = listOf(ScreenExclusion("HiddenDialog", "no flow reaches it yet")))
-            .shouldBeEmpty()
-    }
-
-    @Test
-    fun anExclusionForNoScreenFails() {
-        problemsWith(exclusions = listOf(ScreenExclusion("GoneDialog", "no flow reaches it yet")))
-            .single() shouldContain "GoneDialog"
-    }
-
-    @Test
-    fun aScreenBothExcludedAndListedFails() {
-        problemsWith(exclusions = listOf(ScreenExclusion("HomeScreen", "no flow reaches it yet")))
-            .single() shouldContain "both"
-    }
-
-    @Test
-    fun anExclusionReasonOfFewerThanThreeWordsFails() {
-        problemsWith(privateDialog, exclusions = listOf(ScreenExclusion("HiddenDialog", "later")))
-            .single() shouldContain "reason"
-        problemsWith(privateDialog, exclusions = listOf(ScreenExclusion("HiddenDialog", "no flow 12 3")))
-            .single() shouldContain "reason"
-    }
-
-    @Test
-    fun theExclusionsAreReadFromTheListSource() {
-        val source = "ScreenNotCovered(\n \"AErrorDialog\",\n \"a failed check has no flow\",\n)"
-        ScreenCoverageCheck.exclusions(source).shouldContainExactly(
-            ScreenExclusion("AErrorDialog", "a failed check has no flow"),
-        )
+    fun aPrivateDialogWithNoEntryFails() {
+        problems(extraMain = arrayOf(privateDialog)).single() shouldContain "HiddenDialog"
     }
 
     @Test
@@ -242,7 +200,7 @@ class ScreenCoverageTest {
         ScreenCoverageCheck.sharedNames(listOf(a, other)).shouldBeEmpty()
         ScreenCoverageCheck.sharedNames(listOf(a + "\n" + a)).shouldBeEmpty()
         val entries = ScreenCoverageCheck.entries(list) + CoverageEntry("SameDialog", "home", "HomeTest#opensHome")
-        problemsWith(a, b, entries = entries).joinToString("\n") shouldContain "SameDialog: two files declare a root"
+        problems(entries, a, b).joinToString("\n") shouldContain "SameDialog: two files declare a root"
     }
 
     @Test
@@ -251,11 +209,10 @@ class ScreenCoverageTest {
         val testSources = kotlinSources(File("src/androidTest/kotlin")) + kotlinSources(File("../processdeath/src"))
         val list = File("src/androidTest/kotlin/dk/bjarkebjarke/tally/ScreenCoverage.kt").readText()
         val entries = ScreenCoverageCheck.entries(list)
-        val exclusions = ScreenCoverageCheck.exclusions(list)
         entries.shouldNotBeEmpty()
-        ScreenCoverageCheck.screens(mainSources).size shouldBe entries.size + exclusions.size
+        ScreenCoverageCheck.screens(mainSources).size shouldBe entries.size
         ScreenCoverageCheck
-            .problems(ScreenCoverageCheck.appRoots(mainSources), entries, testSources, exclusions)
+            .problems(ScreenCoverageCheck.appRoots(mainSources), entries, testSources)
             .shouldBeEmpty()
     }
 

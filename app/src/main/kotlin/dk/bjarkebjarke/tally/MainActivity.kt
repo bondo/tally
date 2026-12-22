@@ -107,7 +107,10 @@ class MainActivity : ComponentActivity() {
     private val finishSecondFactor: SecondFactorSlot = { needed, content ->
         SecondFactorHost(
             needed,
-            start::secondFactorShown,
+            {
+                secondFactorModel.reset()
+                start.secondFactorShown()
+            },
             start::secondFactorDone,
             start::secondFactorExpired,
             { onBack, onDone, onStartAgain -> SecondFactorRoute(secondFactorModel, onBack, onDone, onStartAgain) },
@@ -130,6 +133,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pendingInvite.offer(intent.dataString)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        start.foregrounded()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -239,6 +247,7 @@ class MainActivity : ComponentActivity() {
         // Built with the flow, not with their screens: text a process death kept is emptied by the next sign-in or
         // sign-out only if its view model exists then (#866).
         remember { listOf(resetPasswordModel, renameListModel) }
+        val googleSignIn by signInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
@@ -249,8 +258,13 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            secondFactorNeeded = emailSignIn.secondFactorNeeded,
-            spendSecondFactor = emailSignInModel::secondFactorShown,
+            secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
+            spendSecondFactor = {
+                // A new code step drops what an earlier one left, as on the account screens.
+                secondFactorModel.reset()
+                emailSignInModel.secondFactorShown()
+                signInModel.secondFactorShown()
+            },
             secondFactor = { onBack ->
                 // Done: the session turns signed in and the start gates replace this flow; expired: back to the form.
                 SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onBack)

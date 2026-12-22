@@ -4,12 +4,16 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -19,9 +23,14 @@ import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.PENDING_INVITE_LINK
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.account.DeleteAccountModule
+import dk.bjarkebjarke.tally.account.IdleServer
+import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
@@ -29,22 +38,29 @@ import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
+import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_CODE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
@@ -79,7 +95,7 @@ import javax.inject.Inject
  * the Firebase session module and the gates (M1-88, M1-89), so the test needs no Firebase app.
  */
 @HiltAndroidTest
-@UninstallModules(SessionModule::class, GateModule::class, ConnectivityModule::class)
+@UninstallModules(SessionModule::class, GateModule::class, ConnectivityModule::class, DeleteAccountModule::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class)
 class SignedOutStartTest {
@@ -163,6 +179,17 @@ class SignedOutStartTest {
     @JvmField
     val accountProfiles: AccountProfiles = FakeAccountProfiles()
 
+    private val marker = FakeDeletionMarker() // empty: a test saves one before it launches its own activity
+
+    @BindValue
+    @JvmField
+    val deleteAccount: DeleteAccount =
+        idleDeleteAccount(
+            answers = IdleServer(authAnswer = DeletionAnswer.RecentSignInRequired),
+            marker = marker,
+            reauthAnswer = PasswordAnswer.SecondFactorRequired,
+        )
+
     @BindValue
     @JvmField
     val userData: LocalUserData = FakeLocalUserData(steps = steps)
@@ -241,6 +268,82 @@ class SignedOutStartTest {
         hilt.inject()
         runBlocking { googleSignIn() }
         fakeAuthentication.googleIdTokens shouldBe listOf("fake-google-id-token")
+    }
+
+    // trace: M2-134 AUTH-09.3
+
+    /** M2-134: the real activity shows the code screen after Google, and its Back returns to sign-in. */
+    @Test
+    fun aGoogleSignInThatNeedsACodeShowsTheCodeScreenAndBackReturns() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertExists()
+    }
+
+    /** M2-134 (AUTH-09.3): a wrong code after Google is the field error, as after a password. */
+    @Test
+    fun aWrongCodeAfterAGoogleSignInStaysOnTheCodeScreen() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        (secondFactorResolver as FakeSecondFactorResolver).answer = TotpAnswer.WrongCode
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.second_factor_code_wrong)).assertExists()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+    }
+
+    /** A check still running when Back was pressed must neither leave the next code step busy nor answer it. */
+    @Test
+    fun aNewCodeStepDropsTheCheckThatStillRanWhenTheLastOneWasLeft() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        val resolver = secondFactorResolver as FakeSecondFactorResolver
+        val gate = CompletableDeferred<Unit>()
+        resolver.gate = gate
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("111111")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).assertIsEnabled()
+    }
+
+    @Test
+    fun aFailedGoogleSignInShowsNoCodeScreen() {
+        fakeAuthentication.googleResult = GoogleSignInResult.Failed
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNewCodeStepAtTheStartsFinishDropsTheCheckThatStillRan() {
+        (secondFactorResolver as FakeSecondFactorResolver).gate = CompletableDeferred()
+        val strings = compose.activity
+        compose.activityRule.scenario.close()
+        marker.saved = "me"
+        gateAnswers.complete(Unit)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            fun codeAfterConfirm(code: String) {
+                compose.onNodeWithText(strings.getString(R.string.account_delete)).performClick()
+                compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput(code)
+            }
+            codeAfterConfirm("482193")
+            compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+            compose.onNodeWithContentDescription(strings.getString(R.string.account_back)).performClick()
+            codeAfterConfirm("111111")
+            compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).assertIsEnabled()
+        }
+    }
+
+    private fun continueWithGoogle() {
+        gateAnswers.complete(Unit)
+        val button = compose.activity.getString(R.string.signin_google)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(button).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(button).performClick()
+        compose.waitForIdle()
     }
 
     private fun viewLink(link: String) =

@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
@@ -56,6 +57,7 @@ import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
+import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
@@ -295,13 +297,17 @@ class AppGraphTest {
     fun theHouseholdScreenReadsAndWritesThroughFirestoreAndTheNameCopy() {
         hilt.inject()
         households.shouldBeInstanceOf<FirestoreHouseholds>()
-        householdDetails.shouldBeInstanceOf<FirestoreHouseholdDetails>()
+        // M2-117: the reads the screens get ask the app's one self-heal when a household read is refused.
+        householdDetails.shouldBeInstanceOf<RefusalCheckedDetails>()
+        field<HouseholdNotices>(householdDetails, "notices") shouldBeSameInstanceAs notices
+        val serverDetails = field<HouseholdDetails>(householdDetails, "details")
+        serverDetails.shouldBeInstanceOf<FirestoreHouseholdDetails>()
         currentMembership.shouldBeInstanceOf<FirestoreCurrentMembership>()
         field<FirestoreSession>(households, "session") shouldBeSameInstanceAs firestoreSession
-        field<FirestoreSession>(householdDetails, "session") shouldBeSameInstanceAs firestoreSession
+        field<FirestoreSession>(serverDetails, "session") shouldBeSameInstanceAs firestoreSession
         field<FirestoreSession>(currentMembership, "session") shouldBeSameInstanceAs firestoreSession
         field<HouseholdNameStore>(households, "names") shouldBeSameInstanceAs nameStore
-        field<HouseholdNameStore>(householdDetails, "names") shouldBeSameInstanceAs nameStore
+        field<HouseholdNameStore>(serverDetails, "names") shouldBeSameInstanceAs nameStore
         // @HiltViewModel has class retention: its generated multibinding module is the proof Hilt knows the view model
         Class.forName(HouseholdViewModel::class.java.name + "_HiltModules").shouldNotBeNull()
     }
@@ -403,6 +409,15 @@ class AppGraphTest {
         ).shouldBeInstanceOf<FirebasePasswordAuthentication>()
         field<GoogleCredentials>(reauthentication, "credentials") shouldBeSameInstanceAs credentials
         field<AccountDeletion>(reauthentication, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
+    }
+
+    /** M2-134: a code finishes whatever waits, so every place that signs in shares the one waiting place. */
+    @Test
+    fun everyPlaceThatSignsInSharesTheOneWaitingSecondFactor() {
+        hilt.inject()
+        val pending = field<PendingSecondFactor>(authentication, "pending")
+        field<PendingSecondFactor>(passwordAuthentication, "pending") shouldBeSameInstanceAs pending
+        field<PendingSecondFactor>(accountDeletion, "pending") shouldBeSameInstanceAs pending
     }
 
     /** M1-32.4: the deletion saves the marker in app-private preferences, and the sign-out's clear deletes that one. */
