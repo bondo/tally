@@ -44,7 +44,7 @@ class AdminHelpersEmulatorTest {
     }
 
     @Test
-    fun aSignedUpAccountIsVerifiedAndSignsInUnderTheAnsweredUid() {
+    fun aSignedUpAccountIsVerifiedAndTheSameEmailAgainFailsNamingTheCall() {
         val email = "helper-${UUID.randomUUID()}@example.com"
 
         val uid = EmulatorAccounts.signUpVerified(email, PASSWORD)
@@ -52,13 +52,6 @@ class AdminHelpersEmulatorTest {
         val auth = FirebaseAuth.getInstance(app)
         val user = Tasks.await(auth.signInWithEmailAndPassword(email, PASSWORD), TIMEOUT_S, TimeUnit.SECONDS).user
         assertEquals(uid to true, user?.uid to user?.isEmailVerified)
-    }
-
-    @Test
-    fun signingUpTheSameEmailTwiceFailsNamingTheCall() {
-        val email = "helper-${UUID.randomUUID()}@example.com"
-        EmulatorAccounts.signUpVerified(email, PASSWORD)
-
         val error =
             assertThrows(IllegalStateException::class.java) { EmulatorAccounts.signUpVerified(email, PASSWORD) }
 

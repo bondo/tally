@@ -28,14 +28,9 @@ class EmulatorPagesTest {
     }
 
     @Test
-    fun aPageWithoutATokenIsTheOnlyOneRead() {
-        assertEquals(listOf("a"), everyPage(listOf("a") to ""))
-        assertEquals(listOf(""), asked)
-    }
-
-    @Test
-    fun anEmptyPageWithATokenDoesNotEndTheRead() {
+    fun aPageWithoutATokenEndsTheReadAndAnEmptyPageWithOneDoesNot() {
         assertEquals(listOf("a"), everyPage(emptyList<String>() to "t1", listOf("a") to ""))
+        assertEquals(listOf("", "t1"), asked)
     }
 
     @Test
