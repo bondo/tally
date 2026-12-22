@@ -6779,6 +6779,17 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1204 (DECISIONS MG8). A failure of scripts/startup_measure.py names the set (P, O, or P-RTT with its delay way), the APK and the tags, packages and system dialog title on screen (or that no uiautomator dump worked), test first. A cause is fixed only when it can be shown, never by a longer wait; without one this row is the diagnosis alone and #1204 stays open. Environment: scripts/startup_measure.py and its tests. Size: about 300 changed lines. Result: the diagnosis alone, no cause shown; #1204 stays open (Refs) and the next failure's message is where the cause is read (a new row then, MG8). A second sign-in failure with no issue of its own: run 50673650877 (push to main at a3db985), no node tagged email_signin_email."
 
+[[task]]
+id = "M2-134"
+title = "Continue with Google asks for the code when two-step verification is on (review P-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-49.5"]
+notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and the Google re-auth before a deletion keep Firebase's second-factor resolver where the password path keeps it, and show the same code screen. Change password re-auths with the password only. The Auth emulator does not exercise TOTP, so the resolver is hand-made in tests; that Firebase joins the two sign-ins into one account is for the owner's try-out M2-O4 (#1211)."
+
 # slot 5
 [[task]]
 id = "M2-125"
@@ -6790,17 +6801,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Issue #1228 (MG8). Cause: the Firestore emulator answers a collection in pages of at most 150 documents and AdminReads read only the first; the ui job runs core:data's tests on the same emulator before the app's, so there are more than 150 lists and a new list with a random id could be on a later page. AdminReads.documents now follows nextPageToken (AdminReadsTest). A timed-out list wait also reports the polls, the app's unanswered writes, the email_verified claim, the emulator's lists and the screen (ListWait.kt, ListWaitReportTest)."
-
-[[task]]
-id = "M2-134"
-title = "Continue with Google asks for the code when two-step verification is on (review P-04)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = ["M2-49.5"]
-notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and the Google re-auth before a deletion keep Firebase's second-factor resolver where the password path keeps it, and show the same code screen. Change password re-auths with the password only. The Auth emulator does not exercise TOTP, so the resolver is hand-made in tests; that Firebase joins the two sign-ins into one account is for the owner's try-out M2-O4 (#1211)."
 
 [[task]]
 id = "M2-95"
