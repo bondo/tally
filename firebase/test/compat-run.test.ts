@@ -28,9 +28,9 @@ const LATER: c.ShapeSet = {
     ),
 };
 const CREATE = ["item.create"];
-// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and five of FORMS (on a private
-// list, a name at the limit, the last item, the first and the last year).
-const DROPPED_ROWS = 6;
+// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and seven of FORMS (on a private
+// list, a name at the limit and of one code point, the last item, the first and last year, a re-release year alone).
+const DROPPED_ROWS = 8;
 const DENY_ROWS = [
     "as a non-member on the actor's documents",
     "as a non-member on its own uid",
@@ -251,6 +251,13 @@ const ADDER = `|| uid == list.createdBy
 const GONE = "of a doc already gone";
 const HANDED = "by an owner who did not create the household";
 const LIMIT = "with a name at the limit";
+const SHORT = "with a name of one code point";
+const USER_NAMES = [
+    ...["user.saveName", "user.create", "user.rename", "household.create", "household.join"],
+];
+const ITEM_NAMES = [
+    ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
@@ -509,11 +516,53 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["member.remove.markerDelete"],
     ],
     [
+        HANDED,
+        "to the household's creator, on the unshare of a removed member's list",
+        "ownerUid == request.auth.uid\n        && !existsAfter",
+        "createdBy == request.auth.uid\n        && !existsAfter",
+        ["list.unshare"],
+    ],
+    [
         "with no years, on a COLLECTION list",
         "to items with a year there",
         "(!('releaseYear' in item)\n",
         "((!('releaseYear' in item) && list.kind == 'PLAIN')\n",
         ["item.create", "item.create.had", "item.edit"],
+    ],
+    [
+        "with a release year alone",
+        "to both years or none",
+        "&& item.createdAt is timestamp",
+        "&& (!('releaseYear' in item) || 'reReleaseYear' in item) && item.createdAt is timestamp",
+        ["item.create", "item.create.had"],
+    ],
+    [
+        "with a re-release year alone",
+        "to items with a release year",
+        "&& item.createdAt is timestamp",
+        "&& (!('reReleaseYear' in item) || 'releaseYear' in item) && item.createdAt is timestamp",
+        ["item.create", "item.create.had"],
+    ],
+    [
+        "of the re-release year, cleared",
+        "to edits that keep it",
+        "((!flips && writesItemTo(",
+        "((!flips && ('reReleaseYear' in item || !('reReleaseYear' in resource.data)) && writesItemTo(",
+        ["item.edit.clearYear"],
+    ],
+    [
+        "of the adder alone",
+        "to writes that null the last editor",
+        "(changed.hasOnly(['createdBy', 'updatedBy'])\n",
+        "(changed.hasOnly(['createdBy', 'updatedBy']) && changed.hasAny(['updatedBy'])\n",
+        ["item.anonymise.account", "item.anonymise.former"],
+    ],
+    [
+        "of the last editor alone",
+        "to writes that null the adder",
+        "(changed.hasOnly(['createdBy', 'updatedBy'])\n",
+        "(changed.hasOnly(['createdBy', 'updatedBy']) && changed.hasAny(['createdBy'])\n",
+        ["item.anonymise.account", "item.anonymise.former"],
     ],
     [
         "of the name alone",
@@ -550,22 +599,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
         `&& !item.keys().hasAny(${YEARS}) && item.createdAt is timestamp`,
         ["item.undo"],
     ],
-    // At each limit the app allows, a limit lowered by one (#1282).
-    [
-        LIMIT,
-        "to names of 49 code points",
-        "{1,50}",
-        "{1,49}",
-        ["user.saveName", "user.create", "user.rename", "household.create", "household.join"],
-    ],
+    // At each limit the app allows, a rule narrower by one (#1282).
+    [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", USER_NAMES],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
-    [
-        LIMIT,
-        "to item names of 199",
-        "{1,200}",
-        "{1,199}",
-        ["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-    ],
+    [LIMIT, "to item names of 199", "{1,200}", "{1,199}", ITEM_NAMES],
+    [SHORT, "to names of 2 or more", "{1,50}", "{2,50}", USER_NAMES],
+    [SHORT, "to list names of 2 or more", "{1,80}", "{2,80}", ["list.create", "list.rename"]],
+    [SHORT, "to item names of 2 or more", "{1,200}", "{2,200}", ITEM_NAMES],
     [
         "as the last of its window",
         "to 19 invites",
