@@ -6040,7 +6040,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120", "M2-120.2", "M2-120.3"]
-notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. Count the retries of M2-120 too (M2-120.2 makes them visible). After M2-120.2, so the retries can be counted, and M2-120.3, so it cannot land between the before and after figures. With adb reverse the phone connects to its own localhost, so what names 10.0.2.2 changes with it: EmulatorRest.HOST, the hosts in EmulatorSuiteTestModule, FirestoreCarryOverTest and the benchmark EmulatorSuiteModule, the cleartext rules (the debug, benchmark and processdeath network security configs, core/data's androidTest manifest) and the build guard (EMULATOR_HOST in scripts/check_build_guards.py allows cleartext to 10.0.2.2 alone). Either the benchmark build stays on 10.0.2.2, or these change too: .github/workflows/startup.yml (it runs that build) with its frozen check scripts/check_startup_workflow.py, and the two release checks that look for the text 10.0.2.2 (ManifestSurfaceTest, scripts/test_google_services_release_gate.py). Tooling env, process files (.github/workflows/ci.yml)"
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. A slow round of #1279 counts with them only when its failure message shows a channel reset. Count the retries of M2-120 too (M2-120.2 makes them visible). After M2-120.2, so the retries can be counted, and M2-120.3, so it cannot land between the before and after figures. With adb reverse the phone connects to its own localhost, so what names 10.0.2.2 changes with it: EmulatorRest.HOST, the hosts in EmulatorSuiteTestModule, FirestoreCarryOverTest and the benchmark EmulatorSuiteModule, the cleartext rules (the debug, benchmark and processdeath network security configs, core/data's androidTest manifest) and the build guard (EMULATOR_HOST in scripts/check_build_guards.py allows cleartext to 10.0.2.2 alone). Either the benchmark build stays on 10.0.2.2, or these change too: .github/workflows/startup.yml (it runs that build) with its frozen check scripts/check_startup_workflow.py, and the two release checks that look for the text 10.0.2.2 (ManifestSurfaceTest, scripts/test_google_services_release_gate.py). Tooling env, process files (.github/workflows/ci.yml)"
 
 [[task]]
 id = "M2-120.2"
@@ -7634,6 +7634,17 @@ depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
 # slot 8
+[[task]]
+id = "M2-158"
+title = "A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1279. The 15.5 s were the wait for the server to acknowledge the round's writes on a new Firestore instance, not a listener; the job log has no SDK or emulator line, so the cause is not shown. Likely: a connect through 10.0.2.2 that did not complete until the SDK reset its channel after 15 s (review T-03), which M2-120.1 is to try to avoid, so no fix here. The failure message now credits a time to the step that took it and adds the SDK's connection log of the round (core/testing-android StepTimes and SdkConnectionLog, test first). Test code only"
+
 [[task]]
 id = "M2-88"
 title = "Fix: a tap on a list in the Lists screen opens it (bug #945)"
