@@ -498,7 +498,8 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (DECIS
                 self.passes([UNIT_TEST, changed(BUILD, line, "+    // a comment", "+")])
 
     def test_a_new_catalog_version_and_library_that_the_test_line_uses_pass(self):
-        catalog = changed(CATALOG, "+# why", '+turbine = "1.2.0"', " [libraries]", '+app-turbine = { group = "app.cash", name = "turbine", version.ref = "turbine" }')
+        library = '+app-turbine = { group = "app.cash", name = "turbine", version.ref = "turbine" }'
+        catalog = changed(CATALOG, "+# why", '+turbine = "1.2.0"', " [libraries]", library)
         self.passes([UNIT_TEST, changed(BUILD, "+    testImplementation(libs.app.turbine)"), catalog])
 
     def test_a_test_dependency_beside_a_compile_stub_passes_when_code_follows(self):

@@ -62,14 +62,11 @@ TEST_DEPENDENCY_RE = re.compile(
 )
 LIBRARY_RE = re.compile(
     r'([\w-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
-    r'(?:\s*,\s*version(?:(\.ref)?)\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
+    r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
 )
 VERSION_RE = re.compile(r'([\w-]+)\s*=\s*"[\w.+-]+"\s*(?:#.*)?')
-CHECKSUM_RE = re.compile(r'\s*(?:<component [^<>]*[^/<>]>|<artifact name="[^"<>]*">|<sha(?:256|512) value="[0-9a-f]+" origin="[^"<>]*"/>|</(?:artifact|component)>)?\s*')
-# A declaration of a dependency that ships, or that the main build reads: never part of a failing-test commit, a stub or not (7804682580).
-ORDINARY_RE = re.compile(
-    r"\s*(?!test|androidTest)(?:implementation|api|compileOnly|runtimeOnly|ksp|kapt|annotationProcessor|coreLibraryDesugaring"
-    r"|\w+(?:Implementation|Api|CompileOnly|RuntimeOnly))\("
+CHECKSUM_RE = re.compile(
+    r'\s*(?:<component [^<>]*[^/<>]>|<artifact name="[^"<>]*">|<sha(?:256|512) value="[0-9a-f]+" origin="[^"<>]*"/>|</(?:artifact|component)>)?\s*'
 )
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
@@ -110,8 +107,9 @@ def kind_of(path):
 
 
 def diff_lines(f, sign):
-    """The added (`+`) or removed (`-`) lines of a file's patch as the API gives it (hunks only, no file header)."""
-    return [x[1:] for x in (f.get("patch") or "").splitlines() if x.startswith(sign)]
+    """The added (`+`) or removed (`-`) lines of a file's patch as the API gives it (hunks only, no file header). A diff line ends at `\\n`
+    only: str.splitlines would cut at more, and drop what follows from every check."""
+    return [x[1:] for x in (f.get("patch") or "").split("\n") if x.startswith(sign)]
 
 
 def dependency_file(name):
@@ -122,12 +120,17 @@ def test_only_dependencies(changed):
     """The dependency files among `changed` (one commit's, or the PR's) when together they only add test-only dependencies (7804682580),
     else an empty set. Each added build.gradle.kts line declares a testImplementation or androidTestImplementation dependency, with a test
     of that module and source set in `changed`; each added catalog line is an entry such a line uses; each added verification-metadata line
-    is a component or checksum. A removed line, a new file or a patch the API left out is none of these."""
+    is a component or checksum. A removed line, a new file, a patch the API left out or an unprintable character is none of these.
+    Not checked: that the test uses the library, and which components the checksums are (transitive ones cannot be told apart).
+    build-logic Kotlin and settings.gradle.kts are no dependency files here."""
     deps = [f for f in changed if dependency_file(f["filename"])]
     if any(f.get("status") != "modified" or not f.get("patch") or diff_lines(f, "-") for f in deps):
         return set()
-    added = {f["filename"]: [x.strip() for x in diff_lines(f, "+") if x.strip()] for f in deps}
-    tests = [f["filename"] for f in changed if kind_of(f["filename"]) == "test"]
+    raw = {f["filename"]: diff_lines(f, "+") for f in deps}
+    if not all(x.replace("\t", " ").isprintable() for lines in raw.values() for x in lines):  # a `\r` or form feed hides text from a match
+        return set()
+    added = {name: [x.strip() for x in lines if x.strip()] for name, lines in raw.items()}
+    tests = [f["filename"] for f in changed if f.get("status") != "removed" and f["filename"].endswith((".kt", ".java"))]
     aliases, declared = set(), False
     for name, lines in added.items():
         if name in (CATALOG, METADATA):
@@ -138,7 +141,7 @@ def test_only_dependencies(changed):
             m = TEST_DEPENDENCY_RE.fullmatch(line)
             if not m:
                 return set()
-            source = name.removesuffix(BUILD_FILE) + ("src/test" if m.group(1) == "testImplementation" else "src/androidTest")
+            source = name.removesuffix(BUILD_FILE) + ("src/test/" if m.group(1) == "testImplementation" else "src/androidTest/")
             if not any(t.startswith(source) for t in tests):
                 return set()
             declared = True
@@ -154,18 +157,6 @@ def test_only_dependencies(changed):
     if not declared or versions - referenced or not all(CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
         return set()
     return set(added)
-
-
-def ordinary_dependency(changed):
-    """The first file of a commit that changes a dependency that is not test-only, or None: such a declaration added or removed in a build
-    file, or a version-catalog entry removed or edited."""
-    for f in changed:
-        name = f["filename"]
-        if name.rsplit("/", 1)[-1] == BUILD_FILE and any(ORDINARY_RE.match(x) for x in diff_lines(f, "+") + diff_lines(f, "-")):
-            return name
-        if name == CATALOG and any(x.strip() and not x.strip().startswith("#") for x in diff_lines(f, "-")):
-            return name
-    return None
 
 
 def task_rows(api, repo, base, sha):
@@ -261,7 +252,7 @@ def test_first(api, repo, commits, files):
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
     Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies), and a
-    commit that changes tests and an ordinary dependency is no stub."""
+    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception)."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
     own = [c for c in commits if len(c.get("parents", [])) <= 1]
@@ -277,8 +268,8 @@ def test_first(api, repo, commits, files):
             if seen_test:
                 return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}"
             if "test" in kinds[i] and any("code" in k for k in kinds[i + 1 :]):
-                if other := ordinary_dependency(changes[i]):
-                    return "FAIL", f"commit {c['sha'][:7]} changes tests and a non-test dependency or an existing catalog entry ({other}): no compile stub"
+                if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
+                    return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub (7804682580)"
                 return "PASS", (
                     f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
                     "(7688187519 item 1: read it as a stub)"
@@ -286,8 +277,10 @@ def test_first(api, repo, commits, files):
             return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test"
         seen_test = seen_test or "test" in kinds[i]
     pr_level = test_only_dependencies(files)  # a merge commit's own change shows here only
-    if any(test_only) and all(f["filename"] in pr_level for f in files if kind_of(f["filename"]) == "code"):
-        return "PASS", "besides tests and docs the PR only adds a test-only dependency, with its test (7804682580)"
+    if any(test_only):
+        if other := [f["filename"] for f in files if kind_of(f["filename"]) == "code" and f["filename"] not in pr_level]:
+            return "FAIL", f"the PR's change of {other[0]} is more than a test-only dependency and in no commit's own files (a merge commit's?)"
+        return "PASS", "besides tests and docs the PR only adds a test-only dependency (7804682580; that the test uses it is not checked)"
     return "FAIL", "no commit changes code or tests the files list shows"
 
 
