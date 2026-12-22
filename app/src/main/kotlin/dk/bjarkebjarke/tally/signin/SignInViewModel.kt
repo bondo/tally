@@ -29,17 +29,32 @@ class SignInViewModel
             if (state.value.busy) return
             state.value = SignInUiState(busy = true)
             viewModelScope.launch {
+                val result = googleSignIn()
                 val message =
-                    when (googleSignIn()) {
+                    when (result) {
                         GoogleSignInResult.NeedsConnection -> SignInMessage.NeedsConnection
+
                         GoogleSignInResult.NoAccount -> SignInMessage.NoAccount
+
                         GoogleSignInResult.EmailHasPasswordAccount -> SignInMessage.EmailHasPasswordAccount
+
                         GoogleSignInResult.Failed -> SignInMessage.Failed
-                        GoogleSignInResult.SignedIn, GoogleSignInResult.Cancelled -> null
+
+                        GoogleSignInResult.SignedIn,
+                        GoogleSignInResult.Cancelled,
+                        GoogleSignInResult.SecondFactorNeeded,
+                        -> null
                     }
-                state.value = SignInUiState(message = message)
+                state.value =
+                    SignInUiState(
+                        message = message,
+                        secondFactorNeeded = result == GoogleSignInResult.SecondFactorNeeded,
+                    )
             }
         }
+
+        /** The code step has been shown for [SignInUiState.secondFactorNeeded]; it is spent once. */
+        fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
 
         /** The screen has shown the message: it does not show it again. */
         fun messageShown() = state.update { it.copy(message = null) }
@@ -49,6 +64,8 @@ data class SignInUiState(
     /** The picker or Firebase is working: the Google button waits. */
     val busy: Boolean = false,
     val message: SignInMessage? = null,
+    /** Google was right and two-step verification is on: the code step follows (AUTH-09.3, wireframe 31). */
+    val secondFactorNeeded: Boolean = false,
 )
 
 /**
