@@ -61,10 +61,13 @@ test(
     "a rule that drops a field compat-1 writes fails the suite and names the fixture and the write",
     async () => {
         const failures = await c.runCompat(DROPPED, ALL.slice(0, 1), { only: CREATE });
-        expect(failures).toHaveLength(1);
-        expect(failures[0]).toContain("compat-1");
-        expect(failures[0]).toContain("item.create");
-        expect(failures[0]).toContain("allowed");
+        // As its actor, and by the creator on a private list (FORMS).
+        expect(failures).toHaveLength(2);
+        for (const f of failures) {
+            expect(f).toContain("compat-1");
+            expect(f).toContain("item.create");
+            expect(f).toContain("allowed");
+        }
     },
     h.SETUP_TIMEOUT,
 );
@@ -77,9 +80,11 @@ test(
         expect(await c.runCompat(DROPPED, c.setsFrom(sets, "compat-2"), { only: CREATE })).toEqual(
             [],
         );
-        expect(
-            await c.runCompat(DROPPED, c.setsFrom(sets, "compat-1"), { only: CREATE }),
-        ).toHaveLength(1);
+        // In either order, so both sets are run.
+        for (const both of [sets, [...sets].reverse()])
+            expect(
+                await c.runCompat(DROPPED, c.setsFrom(both, "compat-1"), { only: CREATE }),
+            ).toHaveLength(2);
     },
     h.SETUP_TIMEOUT,
 );
