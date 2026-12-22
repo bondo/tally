@@ -1,8 +1,9 @@
 """Formatter for the session sweep (agents/prompts/session-sweep.md, Mode: sweep; M2-82). Run: python3 -I scripts/session_sweep.py
 
 The MCP session tools cannot be called from a script, so the sweep subagent makes the calls, saves each reply as JSON and runs:
-  session_sweep.py ids PAGE_JSON...     the ids to fetch from the saved list_sessions pages: rows tagged tally:* or listicles:*
-                                        whose bucket is not completed, one per line, each once
+  session_sweep.py ids --state BODY     the default sweep (#1010): the id of every session row of the saved state issue body, one per line
+  session_sweep.py ids PAGE_JSON...     only with no usable state (ORCHESTRATION §5.3): the ids to fetch from the saved list_sessions
+                                        pages: rows tagged tally:* or listicles:* whose bucket is not completed, one per line, each once
   session_sweep.py lines REPLY_JSON...  the sweep lines from the saved get_session replies (completed ones are kept), sorted by
                                         bucket, then the count line
 A file is bare JSON or one <other-session nonce="N"> block around it (#906; the preamble and the closing tag are dropped).
@@ -89,7 +90,19 @@ def tags_of(body):
     return [t for t in tags if isinstance(t, str)] if isinstance(tags, list) else []
 
 
+def state_rows(path):
+    """The session rows of a saved state issue body, validated (state_body.py), or a SweepError naming the file."""
+    try:
+        return state_body.load(state_body.read(path))["sessions"]
+    except state_body.StateError as e:
+        raise SweepError(f"{path}: {e}") from e
+
+
 def ids_main(paths):
+    if "--state" in paths:
+        if len(paths) != 2 or paths[0] != "--state":
+            raise SweepError("ids: usage: ids --state BODY, or ids PAGE_JSON...")
+        return "".join(f"{r['id']}\n" for r in state_rows(paths[1]))
     seen = []
     for path in paths:
         for r in rows_of(path):
@@ -446,15 +459,7 @@ def plan_main(args, run):
     out_dir = Path(a.dir)
     if not out_dir.is_dir():
         raise SweepError(f"{a.dir}: not a directory; make it first")
-    try:
-        text = Path(a.state).read_text(encoding="utf-8")
-    except OSError as e:
-        raise SweepError(f"{a.state}: cannot read ({e.strerror})") from e
-    try:
-        rows = state_body.load(text)["sessions"]
-    except state_body.StateError as e:
-        raise SweepError(f"{a.state}: {e}") from e
-    rows = [r for r in rows if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
+    rows = [r for r in state_rows(a.state) if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
     if not rows:
         raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
     problems, sessions, cache, skipped, posted, state_log = [], [], {}, {}, None, None
