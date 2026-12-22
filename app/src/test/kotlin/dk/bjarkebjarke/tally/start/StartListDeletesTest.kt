@@ -83,7 +83,7 @@ class StartListDeletesTest {
     private val composed = mutableListOf<StartUiState>() // each start value the root composed, after the composition
     private val ended = mutableListOf<String>()
     private var hang = false
-    private val deletes = StartListDeletes(lists, applicationScope)
+    private val deletes = StartListDeletes(lists, noPrune(), applicationScope)
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val home = context.getString(R.string.lists_empty_title)
 
@@ -145,7 +145,7 @@ class StartListDeletesTest {
         session.signedIn = true
         val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
         try {
-            startViewModel(StartListDeletes(lists, atOnce))
+            startViewModel(StartListDeletes(lists, noPrune(), atOnce))
             compose.onNodeWithText(home).assertExists()
             compose.waitForIdle()
             runs shouldBe listOf(ANN)
@@ -162,7 +162,7 @@ class StartListDeletesTest {
         val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
         try {
             compose.mainClock.autoAdvance = false
-            startViewModel(StartListDeletes(lists, atOnce))
+            startViewModel(StartListDeletes(lists, noPrune(), atOnce))
             compose.mainClock.stepFrames(MAX_FRAMES, { composed.lastOrNull() }) {
                 it ==
                     StartUiState.Ready(StartStep.Home)

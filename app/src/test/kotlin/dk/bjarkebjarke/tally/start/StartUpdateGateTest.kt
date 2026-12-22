@@ -62,7 +62,7 @@ class StartUpdateGateTest {
                 LaterGates(FakeEmailVerification(), FakeNameState(), FakeHouseholdNotices()),
                 backgroundScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), backgroundScope),
+                StartListDeletes(FakeLists("me"), noPrune(), backgroundScope),
             )
         viewModel.uiState.launchIn(backgroundScope)
         runCurrent()

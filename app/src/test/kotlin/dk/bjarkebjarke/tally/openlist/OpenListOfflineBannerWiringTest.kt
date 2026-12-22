@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.ServerListIds
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -62,6 +63,7 @@ import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
+import dk.bjarkebjarke.tally.testing.FakeServerListIds
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -162,6 +164,9 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val items: Items = fakeItems
+
+    @BindValue @JvmField
+    val serverIds: ServerListIds = FakeServerListIds()
 
     @BindValue @JvmField
     val lastOpened: LastOpenedStore = FakeLastOpenedStore()
