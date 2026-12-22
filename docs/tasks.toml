@@ -7225,6 +7225,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 # slot 5
 
 [[task]]
+id = "M2-155"
+title = "Tests: the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Test only (as M2-110). #1237: anUndoAfterAnotherPhonesDeleteBringsTheItemBackWithItsAdder (CountedRacesEmulatorTest) used the strict helper; an Undo the SDK sends again is denied and classified Benign, so the test now takes Superseded once and at most one Benign beside it, and asserts that nothing is told of. #849: no change, main already covers it since M2-25.1 (FormerMembersEmulatorTest.aMemberWhoIsNotTheCreatorKeepsTheirOwnUidsWhereOnlyTheyAndTheCreatorWrote asserts that no server read is made; the members read records its path first)."
+
+[[task]]
 id = "M1-275"
 title = "M1-FU batch: a cheaper session sweep (#1010, #1020, #1160)"
 milestone = "M1"
