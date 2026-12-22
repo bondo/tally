@@ -112,11 +112,12 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(STATUS, lambda w: drop(w, "publish", "actions/setup-python@")), "publish", "setup-python")
 
     def test_a_job_that_only_calls_a_shell_script_that_runs_python_needs_it_too(self):
-        self.assertIn("python3", (ROOT / "scripts/check_owner_drift.sh").read_text())
+        script = self.root / "scripts/fixture_wrapper.sh"  # its own script: no gradlew in it, so only `python3` can ask for the pin
+        script.write_text("#!/usr/bin/env bash\npython3 -I scripts/tasks.py validate\n")
         self.assertEqual(c.problems(self.root), [])
 
         def add(w):
-            w["jobs"]["wrapper"]["steps"].append({"run": "scripts/check_owner_drift.sh"})
+            w["jobs"]["wrapper"]["steps"].append({"run": "scripts/fixture_wrapper.sh"})
 
         self.flagged(self.edit_yaml(CI, add), "wrapper", "setup-python")
 
