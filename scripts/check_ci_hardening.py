@@ -290,9 +290,11 @@ def debug_apk_problems(root):
 
 
 def ci_context_problems(root):
-    loaded = [_load(root, name) for name in (CI_NAME, ".github/workflows/guards.yml")]  # 7956734919: guards keeps ci.yml's rule
-    if any(_names_context(w) or any(isinstance(j, dict) and "secrets" in j for j in (w.get("jobs") or {}).values()) for w in loaded):
-        return ["ci.yml or guards.yml names a secret (job, step, env, `secrets: inherit`, whole context): pull requests get secrets, neither needs one"]
+    ci = _load(root, CI_NAME)
+    jobs = ci.get("jobs") or {}
+    inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
+    if inherit or _names_context(ci):
+        return ["ci.yml names a secret (job, step, env, `secrets: inherit`, whole context): pull requests get secrets, ci.yml needs none"]
     return []
 
 

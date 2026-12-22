@@ -487,7 +487,7 @@ class TriggerShape(unittest.TestCase):
         body = job_in((ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8"), "guards")
         for text in ("golden-update", "big-pr", "run: ./scripts/guards.sh\n", "run_hook_tests.py --jobs 8\n", "fetch-depth: 0"):
             self.assertIn(text, body)
-        self.assertNotRegex(body, r"(?m)^\s*(?:-\s+)?if:|continue-on-error")
+        self.assertNotRegex(body, r"(?m)^\s*(?:-\s+)?if:|continue-on-error|secrets\b")  # no secret, as in ci.yml
 
 
 class CiWiring(unittest.TestCase):
