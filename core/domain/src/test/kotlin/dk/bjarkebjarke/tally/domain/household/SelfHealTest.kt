@@ -708,6 +708,10 @@ class SelfHealRecheckTest :
                     notices.recheck()
                     notices.pending().first() shouldBe null
                     start.calls shouldBe listOf("read $ME", "read $ME")
+                    start.facts = removed()
+                    testScheduler.advanceTimeBy(PAST_INTERVAL / 6) // out of the app and back: nothing was answered
+                    notices.recheck()
+                    notices.pending().first() shouldBe HouseholdNotice.Removed(null)
                 }
             }
         }
