@@ -28,6 +28,9 @@ const LATER: c.ShapeSet = {
     ),
 };
 const CREATE = ["item.create"];
+// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and five of FORMS (on a private
+// list, a name at the limit, the last item, the first and the last year).
+const DROPPED_ROWS = 6;
 const DENY_ROWS = [
     "as a non-member on the actor's documents",
     "as a non-member on its own uid",
@@ -61,8 +64,7 @@ test(
     "a rule that drops a field compat-1 writes fails the suite and names the fixture and the write",
     async () => {
         const failures = await c.runCompat(DROPPED, ALL.slice(0, 1), { only: CREATE });
-        // As its actor, and by the creator on a private list (FORMS).
-        expect(failures).toHaveLength(2);
+        expect(failures).toHaveLength(DROPPED_ROWS);
         for (const f of failures) {
             expect(f).toContain("compat-1");
             expect(f).toContain("item.create");
@@ -84,7 +86,7 @@ test(
         for (const both of [sets, [...sets].reverse()])
             expect(
                 await c.runCompat(DROPPED, c.setsFrom(both, "compat-1"), { only: CREATE }),
-            ).toHaveLength(2);
+            ).toHaveLength(DROPPED_ROWS);
     },
     h.SETUP_TIMEOUT,
 );
@@ -246,6 +248,10 @@ const FOLLOWS = "return list.createdBy == request.auth.uid || inLiveHousehold(li
 const ADDER = `|| uid == list.createdBy
         || (uid is string && list.sharedWith is string
           && exists(memberDoc(list.sharedWith, uid)))`;
+const GONE = "of a doc already gone";
+const HANDED = "by an owner who did not create the household";
+const LIMIT = "with a name at the limit";
+const YEARS = "['releaseYear', 'reReleaseYear']";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -269,6 +275,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         [
             ...["list.delete.items", "list.delete", "item.undo", "item.tick", "item.delete"],
             ...["item.anonymise.account", "item.anonymise.former"],
+            ...["item.create", "item.create.had", "item.edit"],
         ],
     ],
     [
@@ -415,7 +422,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["user.clearHousehold"],
     ],
     [
-        "of a doc already gone",
+        GONE,
         "to a users doc that exists",
         "(resource == null || resource.data.householdId == null)",
         "resource.data.householdId == null",
@@ -457,6 +464,136 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "\n",
         ["invite.revoke"],
     ],
+    // trace: M2-182
+    // The rarer forms, and those with fewer or more fields than the fixture (#1281).
+    [
+        GONE,
+        "to items that exist, on a list being deleted",
+        "return (deleting(list)\n",
+        "return ((deleting(list) && resource != null)\n",
+        ["list.delete.items"],
+    ],
+    [
+        GONE,
+        "to markers that exist",
+        "allow get, list, delete: if signedIn() && managesMarkers(hid);",
+        "allow get, list, delete: if signedIn() && resource != null && managesMarkers(hid);",
+        ["household.cleanup.removed", "household.selfHeal.markers", "member.remove.markerDelete"],
+    ],
+    [
+        GONE,
+        "to member docs that exist",
+        "allow delete: if signedIn() && deletesMember(hid, uid);",
+        "allow delete: if signedIn() && resource != null && deletesMember(hid, uid);",
+        ["household.cleanup.members", "household.selfHeal.member"],
+    ],
+    [
+        HANDED,
+        "to the household's creator, on the household",
+        "&& ((before.ownerUid == request.auth.uid\n",
+        "&& ((before.ownerUid == request.auth.uid && before.createdBy == request.auth.uid\n",
+        ["household.transfer", "household.delete"],
+    ],
+    [
+        HANDED,
+        "to the household's creator, on a marker's write",
+        "ownerUid == request.auth.uid\n        && keys",
+        "ownerUid == request.auth.uid && household.createdBy == request.auth.uid\n        && keys",
+        ["member.remove"],
+    ],
+    [
+        HANDED,
+        "to the household's creator, on a marker's delete",
+        "return (household.deleted == false && household.ownerUid == request.auth.uid)\n",
+        "return (household.deleted == false && household.createdBy == request.auth.uid)\n",
+        ["member.remove.markerDelete"],
+    ],
+    [
+        "with no years, on a COLLECTION list",
+        "to items with a year there",
+        "(!('releaseYear' in item)\n",
+        "((!('releaseYear' in item) && list.kind == 'PLAIN')\n",
+        ["item.create", "item.create.had", "item.edit"],
+    ],
+    [
+        "of the name alone",
+        "to edits that change a year, where there is one",
+        "((!flips && writesItemTo(",
+        `((!flips && (!('releaseYear' in item) || changed.hasAny(${YEARS})) && writesItemTo(`,
+        ["item.edit"],
+    ],
+    [
+        "of a year alone",
+        "to edits that change the name",
+        "((!flips && writesItemTo(",
+        "((!flips && changed.hasAny(['name']) && writesItemTo(",
+        ["item.edit", "item.edit.clearYear"],
+    ],
+    [
+        "with an item not had",
+        "to items that are had, on the delete",
+        "resource.data.have == true ? -1 : 0",
+        "-1",
+        ["item.delete"],
+    ],
+    [
+        "with an item not had",
+        "to items that are had, on the create",
+        "after, 1, item.have ? 1 : 0)",
+        "after, 1, 1)",
+        ["item.undo"],
+    ],
+    [
+        "with the deleted item's years",
+        "to items without years, on the create",
+        "&& item.createdAt is timestamp",
+        `&& !item.keys().hasAny(${YEARS}) && item.createdAt is timestamp`,
+        ["item.undo"],
+    ],
+    // At each limit the app allows, a limit lowered by one (#1282).
+    [
+        LIMIT,
+        "to names of 49 code points",
+        "{1,50}",
+        "{1,49}",
+        ["user.saveName", "user.create", "user.rename", "household.create", "household.join"],
+    ],
+    [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
+    [
+        LIMIT,
+        "to item names of 199",
+        "{1,200}",
+        "{1,199}",
+        ["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+    ],
+    [
+        "as the last of its window",
+        "to 19 invites",
+        "after.invitesInWindow <= 20",
+        "after.invitesInWindow <= 19",
+        ["invite.create.counted"],
+    ],
+    [
+        "as the last item of a full list",
+        "to 1,999 items",
+        "after.itemCount <= 2000",
+        "after.itemCount <= 1999",
+        ["item.create", "item.create.had", "item.undo"],
+    ],
+    [
+        "with the first year",
+        "to years from 1901",
+        "year >= 1900",
+        "year >= 1901",
+        ["item.create", "item.create.had", "item.edit"],
+    ],
+    [
+        "with the last year",
+        "to 49 years ahead",
+        "request.time.year() + 50",
+        "request.time.year() + 49",
+        ["item.create", "item.create.had", "item.edit"],
+    ],
 ];
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
     const writes = FIRST.flatMap((s) => s.writes);
@@ -472,6 +609,11 @@ test("every form names groups, writes and fields that exist, and has a narrowed 
             expect(Object.keys(w?.fields ?? {})).toEqual(
                 expect.arrayContaining(Object.keys(values)),
             );
+        }
+        for (const [id, adds] of Object.entries(f.adds ?? {})) {
+            const w = writes.find((x) => x.id === id);
+            expect(f.groups).toContain(w?.batch ?? w?.id);
+            for (const field of Object.keys(adds)) expect(w?.fields).not.toHaveProperty(field);
         }
     }
 });

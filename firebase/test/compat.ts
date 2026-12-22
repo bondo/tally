@@ -290,6 +290,7 @@ export interface Form {
     verified?: boolean;
     world?: Record<string, Fields | null>;
     values?: Record<string, Fields>;
+    adds?: Record<string, Fields>;
 }
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
