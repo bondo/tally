@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
@@ -54,7 +55,7 @@ import javax.inject.Singleton
 object SessionModule {
     @Provides
     @Singleton
-    fun firebaseAuthentication(): FirebaseAuthentication = FirebaseAuthentication()
+    fun firebaseAuthentication(pending: PendingSecondFactor): FirebaseAuthentication = FirebaseAuthentication(pending)
 
     @Provides
     fun sessionState(authentication: FirebaseAuthentication): SessionState = authentication
@@ -69,12 +70,13 @@ object SessionModule {
     /** Email and password (M1-121) and the email-verified start gate (M1-129), on the same default app's Auth. */
     @Provides
     @Singleton
-    fun firebasePasswordAuthentication(): FirebasePasswordAuthentication = FirebasePasswordAuthentication()
+    fun firebasePasswordAuthentication(pending: PendingSecondFactor): FirebasePasswordAuthentication =
+        FirebasePasswordAuthentication(pending)
 
     @Provides
     fun passwordAuthentication(authentication: FirebasePasswordAuthentication): PasswordAuthentication = authentication
 
-    /** The code step of a sign-in (M2-49.3.2) completes the sign-in this same instance started. */
+    /** The code step (M2-49.3.2) completes whatever waits in [PendingSecondFactor], which the sign-ins share. */
     @Provides
     fun secondFactorResolver(authentication: FirebasePasswordAuthentication): SecondFactorResolver = authentication
 

@@ -13,9 +13,9 @@ import androidx.compose.runtime.setValue
  * The sign-in step of the start gates (AUTH-01, AUTH-05, AUTH-07, AUTH-08): the sign-in screen, over it the email
  * sign-in screen ("Use email and password"), and over that create account or reset password ("Forgot password?").
  * Back returns one screen. While [checkYourEmail] is set (AUTH-05, AUTH-10, R3-01), [verifyEmail] shows over all of
- * them. After a password that was right for an account with two-step verification, [secondFactor] (AUTH-09.3)
- * shows over the email screen until its back or the sign-in ends. The screens are slots, so the flow holds no view
- * model.
+ * them. After a password or a Google account that was right for an account with two-step verification,
+ * [secondFactor] (AUTH-09.3) shows over the screen that asked until its back or the sign-in ends. The screens are
+ * slots, so the flow holds no view model.
  */
 @Composable
 fun SignInFlow(
@@ -35,7 +35,7 @@ fun SignInFlow(
 ) {
     // 0: sign-in, 1: email sign-in, 2: create account, 3: reset password. One back handler: no handler swap.
     var stage by rememberSaveable { mutableIntStateOf(0) }
-    // M2-49.5.4 (AUTH-09.3): the code step over the email screen, entered when the email screen says a code is needed.
+    // M2-49.5.4, M2-134 (AUTH-09.3): the code step over the screen that asked, once it says a code is needed.
     var codeStep by rememberSaveable { mutableStateOf(false) }
     SideEffect(secondFactorNeeded) {
         if (secondFactorNeeded) {

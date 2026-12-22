@@ -1,8 +1,10 @@
 package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.FirebaseException
+import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -21,13 +23,21 @@ import kotlinx.coroutines.tasks.await
  * The session on this phone, from Firebase Authentication (M1-14). Firebase keeps the signed-in user on the phone, so
  * signed in stays signed in across restarts and offline (AUTH-02).
  */
-class FirebaseAuthentication(
+class FirebaseAuthentication internal constructor(
     private val auth: FirebaseAuth,
+    private val pending: PendingSecondFactor,
+    private val signInCall: suspend (credential: AuthCredential) -> Unit,
 ) : SessionState,
     Authentication,
     AccountProfiles {
+    constructor(auth: FirebaseAuth, pending: PendingSecondFactor = PendingSecondFactor()) : this(
+        auth,
+        pending,
+        { credential -> auth.signInWithCredential(credential).await() },
+    )
+
     /** The app's session (M1-88): the default Firebase app's Auth. */
-    constructor() : this(FirebaseAuth.getInstance())
+    constructor(pending: PendingSecondFactor) : this(FirebaseAuth.getInstance(), pending)
 
     /** Firebase reports the state as soon as the flow is collected, then every sign-in and sign-out. */
     override fun signedIn(): Flow<Boolean> =
@@ -38,11 +48,15 @@ class FirebaseAuthentication(
         }.conflate().distinctUntilChanged()
 
     override suspend fun signInWithGoogle(idToken: String): GoogleSignInResult {
+        pending.resolver = null
         // Firebase's credential throws on an empty token, and Authentication throws nothing.
         if (idToken.isEmpty()) return GoogleSignInResult.Failed
         return try {
-            auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+            signInCall(GoogleAuthProvider.getCredential(idToken, null))
             GoogleSignInResult.SignedIn
+        } catch (expected: FirebaseAuthMultiFactorException) {
+            pending.resolver = expected.resolver
+            GoogleSignInResult.SecondFactorNeeded
         } catch (failure: FirebaseException) {
             googleAnswer(failure)
         }
