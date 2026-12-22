@@ -6286,6 +6286,16 @@ depends_on = []
 notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
 # slot 2
+[[task]]
+id = "M2-172"
+title = "Screenshot goldens for check your email, reset password, the sign-out question and the sign-in messages (#788)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #788. Tests and goldens only. M2-140 and M2-133 had added all but the sign-out question with and without a known unsent change (wireframes 39, 45), which this adds on GoldenCases.online."
 
 [[task]]
 id = "M2-142"
