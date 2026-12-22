@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.Description
 import org.junit.runner.RunWith
@@ -62,6 +63,21 @@ class FirebaseRuleTest {
         stopped.get().shouldBeTrue()
     }
 
+    /**
+     * After a panic terminate() never completes, so a close that just waits would hang the run and hide the error. It
+     * gives up and throws the panic, with its cause. The instance is panicked before it opens its database, so it leaves
+     * no lock behind for the tests after this one.
+     */
+    @Test(timeout = HUNG_MS)
+    fun closingAPanickedInstanceFailsWithTheCauseAndDoesNotHang() {
+        val session = FirestoreSession()
+        val queue = queueOf(instanceOf(session))
+        queue.javaClass.getMethod("panic", Throwable::class.java).invoke(queue, IllegalStateException(CAUSE))
+        val failure = shouldThrow<RuntimeException> { closeFirestore(session) }
+        failure.message shouldBe "Internal error in Cloud Firestore (27.2.0)."
+        failure.cause?.message shouldBe CAUSE
+    }
+
     private fun runUnderTheRule(test: () -> Unit) {
         val statement =
             object : Statement() {
@@ -72,12 +88,15 @@ class FirebaseRuleTest {
 
     /** The app's own instance, with its client started by a read (which the test network block fails). */
     private fun startFirestore(): Any {
-        val session = FirestoreSession()
-        val newInstance = session.javaClass.getDeclaredField("newInstance").apply { isAccessible = true }
-        val instance = checkNotNull((newInstance.get(session) as () -> Any?)())
+        val instance = instanceOf(FirestoreSession())
         val document = instance.javaClass.getMethod("document", String::class.java).invoke(instance, "config/app")!!
         document.javaClass.getMethod("get").invoke(document)
         return instance
+    }
+
+    private fun instanceOf(session: FirestoreSession): Any {
+        val newInstance = session.javaClass.getDeclaredField("newInstance").apply { isAccessible = true }
+        return checkNotNull((newInstance.get(session) as () -> Any?)())
     }
 
     private fun isClosed(instance: Any): Boolean =
@@ -97,5 +116,7 @@ class FirebaseRuleTest {
 
     private companion object {
         const val SLOW_MS = 500L
+        const val HUNG_MS = 60_000L
+        const val CAUSE = "panicked on purpose"
     }
 }
