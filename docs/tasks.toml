@@ -7151,6 +7151,17 @@ notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py 
 
 # slot 7
 [[task]]
+id = "M2-147"
+title = "Data: a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once more after its batch (#854)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-22", "M2-23"]
+notes = "area:sync-merge. Follow-ups of PR #1176 (R1-02) and PR #852 (R1-01). #1191: a page denied because its creator unshared or deleted one of its lists after the query is listed and sent again (3 tries); the marker is deleted only when the person is a member again or the household is not live, and kept for the owner's next start otherwise. #854: after the Leave batch the leaver's shared lists are unshared once more, best effort, for a list a second phone shared before the batch. Emulator tests in the ui job, the decision's table in core/domain. PLAN 3.1 Leave and Remove member say so"
+
+[[task]]
 id = "M2-107"
 title = "Diagnostics: a timed-out step wait names the wait and the screen it saw (#1141)"
 milestone = "M2"

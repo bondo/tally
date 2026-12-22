@@ -13,17 +13,21 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.completeWith
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import java.util.UUID
+import java.util.concurrent.Executor
 
 /**
  * The shared fixture of the household emulator tests (#572): the Auth and Firestore emulators with the project's rules,
@@ -106,6 +110,40 @@ open class HouseholdsEmulatorFixture {
             .document("households/$householdId")
             .update("deleted", true, "name", "", "createdBy", null)
             .await()
+    }
+
+    /**
+     * M2-147: runs [change] once, when the signed-in user's unshare of [listId] is written on this phone: after the
+     * query that listed it and before its page is sent. The listener runs on Firestore's own queue (a direct executor),
+     * which stands still until [change] ends, so [change] uses another phone or [EmulatorRest], never this instance.
+     * Await the answer: it throws what [change] threw, and hangs into the test's timeout when nothing was unshared.
+     */
+    internal suspend fun duringTheUnshareOf(
+        listId: String,
+        change: suspend () -> Unit,
+    ): CompletableDeferred<Unit> {
+        val listening = CompletableDeferred<Unit>()
+        val changed = CompletableDeferred<Unit>()
+        session.firestore().document("lists/$listId").addSnapshotListener(Executor { it.run() }) { list, _ ->
+            when {
+                list == null || changed.isCompleted -> Unit
+                list["sharedWith"] != null -> listening.complete(Unit)
+                else -> changed.completeWith(runCatching { runBlocking { change() } })
+            }
+        }
+        listening.await()
+        return changed
+    }
+
+    /** The list [id]'s `schemaVersion` set to [value] past the rules (a string fails `listInts` in every update). */
+    internal fun schemaVersion(
+        id: String,
+        value: JSONObject,
+    ) {
+        val list = JSONObject().put("name", EmulatorRest.document("lists/$id"))
+        val update = list.put("fields", JSONObject().put("schemaVersion", value))
+        val mask = JSONObject().put("fieldPaths", JSONArray(listOf("schemaVersion")))
+        EmulatorRest.commitAsAdmin(JSONObject().put("update", update).put("updateMask", mask))
     }
 
     /** Signs [name] in; the first time as a new account whose `users/{uid}` holds no household. */
