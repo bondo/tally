@@ -359,8 +359,8 @@ class OpenListScreenTest {
     }
 }
 
-private const val NOT_ON_PHONE_EN = "This list has not been opened on this phone yet. It needs a connection."
+private const val NOT_ON_PHONE_EN = "The items of this list are not on this phone yet. It needs a connection."
 private const val NOT_ON_PHONE_DA =
-    "Listen har ikke været åbnet på denne telefon før. Det kræver internetforbindelse."
+    "Listens ting er ikke hentet til denne telefon endnu. Det kræver internetforbindelse."
 private const val LONG_EN = "Angel with trumpet and two small stars, gold-plated, hand-painted, from the 1989 box"
 private const val LONG_DA = "Engel med trompet og to sm\u00E5 stjerner, forgyldt, h\u00E5ndmalet, fra kassen fra 1989"
