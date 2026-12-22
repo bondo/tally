@@ -1074,7 +1074,7 @@ When the round is done, remove that line: the final edit of that one comment hol
 A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
 
-`{batch round}` (M1-263.1.1) is this round's number within its batch: the latest marked round's `batch: N`, plus the unmarked rounds since it (not the Opus check), plus 1; or the last round's number plus 1 when no round has the line; and 1 for the first round. Pass `--new-batch` to `spawn_msg.py reviewer` or `recheck` for the first round after the implementer started a new batch of the PR (§6.2), so the batch round is 1.
+`{batch round}` (M1-263.1.1) is this round's number within its batch: the latest marked round's `batch: N`, plus the round numbers after it (not the Opus check), plus 1; or the last round's number plus 1 when no round has the line; and 1 for the first round. Pass `--new-batch` to `spawn_msg.py reviewer` or `recheck` for the first round after the implementer started a new batch of the PR (§6.2), so the batch round is 1.
 
 `{role line}` is the next block for `scripts/spawn_msg.py reviewer`, and the one after it for `recheck` (M1-265; owner decision 7861921972 on #1088): the §8.3 block for the delta re-check of §7.2.3, written only when the PR has an earlier round and an open finding. The fourth block is the role line of `scripts/spawn_msg.py second` (#1005): the second reviewer of §7.2.2, same whole-diff range and round as the reviewer, with `S` finding ids.
 
