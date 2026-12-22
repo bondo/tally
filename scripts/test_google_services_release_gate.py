@@ -301,6 +301,7 @@ class BenchmarkBuildType(unittest.TestCase):
 APP = "dk.bjarkebjarke.tally."
 
 
+# trace: M2-178
 class ReleaseNames(unittest.TestCase):
     """M2-178 (#540, ADR 0004): no mapping is uploaded, so a crash report of the release build must name the app's classes and methods itself."""
 
@@ -310,7 +311,9 @@ class ReleaseNames(unittest.TestCase):
         r8 = ROOT / "app/build/outputs/mapping/release"
         self.assertEqual(renamed((r8 / "mapping.txt").read_text(), APP)[:20], [], "R8 renamed these (the first 20)")
         # The dex that ships, for a view model class and a composable that nothing else keeps. A dex string is its length, its bytes and a zero.
-        shipped = dex(next(iter((ROOT / "app/build/outputs/apk/release").glob("*.apk"))))
+        apks = list((ROOT / "app/build/outputs/apk/release").glob("*.apk"))
+        self.assertEqual(len(apks), 1, apks)
+        shipped = dex(apks[0])
         for known in (b"Ldk/bjarkebjarke/tally/openlist/OpenListViewModel;", b"OpenListScreen"):
             self.assertTrue(bytes([len(known)]) + known + b"\0" in shipped, f"{known!r} is not a name in the release dex")
         # Only the names stay: shrinking and optimization are on.

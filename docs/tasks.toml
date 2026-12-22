@@ -7609,7 +7609,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = []
-notes = "Issue #540, batch C of the follow-up triage on #1207 (comment 7964442408). area:release, normal env. -dontobfuscate in app/proguard-rules.pro (the repository is public, so hiding names protects nothing); shrinking and optimization stay on. Test first: scripts/test_google_services_release_gate.py ReleaseNames reads R8's mapping and the shipped dex. ADR 0004 says what this fixes and what it does not (exact line numbers, and frames of classes R8 merged): those need the Crashlytics plugin with its mapping upload, a later step taken only if names turn out not to be enough. No plugin, credential or workflow change"
+notes = "Issue #540, batch C of the follow-up triage on #1207 (comment 7964442408). area:release, normal env. -dontobfuscate in app/proguard-rules.pro (the repository is public, so hiding names protects nothing); shrinking and optimization stay on. Test first: scripts/test_google_services_release_gate.py ReleaseNames reads R8's mapping and the shipped dex. ADR 0004 says what this fixes and what it does not (exact line numbers, and the class of code R8 moved into another one): those need the Crashlytics plugin with its mapping upload, a later step taken only if names turn out not to be enough. No plugin, credential or workflow change"
 
 [[task]]
 id = "M2-88"
