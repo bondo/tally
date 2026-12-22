@@ -24,10 +24,11 @@ class PreferencesCrashReports(
 
     override fun isSending(): Boolean = prefs.getBoolean(SENDING, false)
 
-    override fun setSending(on: Boolean) {
+    override fun setSending(on: Boolean): Boolean {
         prefs.edit(commit = true) { putBoolean(SENDING, on) }
         collection(on)
         if (!on) deleteUnsent()
+        return true
     }
 
     /** At start-up, before anything can crash: Crashlytics follows the stored choice. */

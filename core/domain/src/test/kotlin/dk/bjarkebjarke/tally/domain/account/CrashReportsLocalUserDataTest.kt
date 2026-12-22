@@ -55,6 +55,23 @@ class CrashReportsLocalUserDataTest :
             }
         }
 
+        test("a choice that could not be saved fails the clear, which still runs, and the next sign-in clears again") {
+            runTest(UnconfinedTestDispatcher()) {
+                val crashReports = FakeCrashReports(sending = true, saveFails = true)
+                val inner = FakeLocalUserData()
+                val userData = CrashReportsLocalUserData(inner, crashReports)
+                val cleanup = SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope)
+
+                cleanup.start()
+
+                inner.steps shouldBe listOf("clear", "cleared")
+                cleanup.cleared() shouldBe false
+                crashReports.saveFails = false
+                cleanup.cleared() shouldBe true
+                userData.clear() shouldBe true
+            }
+        }
+
         test("a clear cut off before it ends has turned the choice off already") {
             runTest {
                 val crashReports = FakeCrashReports(sending = true)
@@ -103,13 +120,32 @@ class CrashReportsLocalUserDataTest :
             }
         }
 
-        test("a clear cut off by the process ending is finished by the next signed-out start") {
+        test("a process that ended before its clear began: the next signed-out start clears") {
             runTest(UnconfinedTestDispatcher()) {
                 val crashReports = FakeCrashReports(sending = true)
-                val userData = CrashReportsLocalUserData(FakeLocalUserData(), crashReports)
+                val inner = FakeLocalUserData()
+                val userData = CrashReportsLocalUserData(inner, crashReports)
 
                 SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope).start()
 
+                inner.steps shouldBe listOf("clear", "cleared")
+                crashReports.isSending() shouldBe false
+            }
+        }
+
+        test("a clear cut off part way is finished by the next signed-out start, over the same stored choice") {
+            runTest(UnconfinedTestDispatcher()) {
+                val crashReports = FakeCrashReports(sending = true)
+                val cutOff = FakeLocalUserData().apply { clearGate = CompletableDeferred() }
+                val first = launch { CrashReportsLocalUserData(cutOff, crashReports).clear() }
+                first.cancel()
+                val inner = FakeLocalUserData()
+                val userData = CrashReportsLocalUserData(inner, crashReports)
+
+                SignedOutCleanup(FakeSessionState(signedIn = false), userData, backgroundScope).start()
+
+                cutOff.steps shouldBe listOf("clear")
+                inner.steps shouldBe listOf("clear", "cleared")
                 crashReports.isSending() shouldBe false
             }
         }

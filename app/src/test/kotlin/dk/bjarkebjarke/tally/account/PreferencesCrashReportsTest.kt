@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.account
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
@@ -103,6 +105,33 @@ class PreferencesCrashReportsTest {
         order shouldBe listOf("collection:false", "delete")
     }
 
+    /** M2-132: the stored choice is still on when a process ended before its clear; the next start's clear stops it. */
+    @Test
+    fun aSignedOutStartStopsWhatTheStartUpTookFromTheStoredChoice() {
+        crashReports().setSending(true)
+        collection.clear()
+        val started = crashReports()
+
+        started.applyStored()
+        runBlocking { CrashReportsLocalUserData(FakeLocalUserData(), started).clear() }
+
+        collection shouldBe listOf(true, false)
+        crashReports().isSending() shouldBe false
+    }
+
+    /** M2-132: a choice the store did not take is not reported as saved, so the clear fails and runs again. */
+    @Test
+    fun aChoiceThatCannotBeSavedAnswersFalseAndStillStopsCollection() {
+        crashReports().setSending(true)
+        collection.clear()
+        val failing = PreferencesCrashReports(FailingCommits(context), { collection += it }, { deletedUnsent++ })
+
+        failing.setSending(false) shouldBe false
+
+        collection shouldBe listOf(false)
+        crashReports().setSending(false) shouldBe true
+    }
+
     /** M2-132: the session's clear stops Crashlytics' collection too, not only the stored setting. */
     @Test
     fun theSessionsClearStopsCollectionAndTheNextStartKeepsItStopped() {
@@ -116,5 +145,32 @@ class PreferencesCrashReportsTest {
         crashReports().applyStored()
         collection shouldBe listOf(false, false)
         crashReports().isSending() shouldBe false
+    }
+}
+
+/** A [Context] whose preference commits fail: nothing reaches the file, and commit answers false. */
+private class FailingCommits(
+    base: Context,
+) : ContextWrapper(base) {
+    override fun getSharedPreferences(
+        name: String,
+        mode: Int,
+    ): SharedPreferences = Failing(super.getSharedPreferences(name, mode))
+
+    private class Failing(
+        private val prefs: SharedPreferences,
+    ) : SharedPreferences by prefs {
+        override fun edit(): SharedPreferences.Editor = FailingEditor(prefs.edit())
+    }
+
+    private class FailingEditor(
+        private val editor: SharedPreferences.Editor,
+    ) : SharedPreferences.Editor by editor {
+        override fun putBoolean(
+            key: String,
+            value: Boolean,
+        ): SharedPreferences.Editor = this
+
+        override fun commit(): Boolean = false
     }
 }
