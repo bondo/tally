@@ -138,6 +138,6 @@ class DeleteListDialogTest {
         compose.onNodeWithText("Delete").performClick()
         left shouldBe 1
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
-        runBlocking { lists.overview().first().map { it.id } } shouldBe emptyList()
+        runBlocking { lists.overview().first()!!.map { it.id } } shouldBe emptyList()
     }
 }

@@ -56,7 +56,7 @@ class CreateListNavigationTest {
             AppDispatchers(default = UnconfinedTestDispatcher()),
         )
 
-    private fun stored() = runBlocking { lists.overview().first() }
+    private fun stored() = runBlocking { lists.overview().first()!! }
 
     private fun show() =
         compose.setContent {

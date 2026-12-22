@@ -7,10 +7,12 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 import java.time.Instant
 
 // trace: M2-05 LIST-01.1
+// trace: M2-152 LIST-01.3
 
 private fun list(
     id: String,
@@ -58,5 +60,21 @@ class ListOverviewTest :
 
         test("neither query returns anything") {
             ListOverview.visible(emptyList(), emptyList()) shouldBe emptyList()
+        }
+
+        test("a query that could not be read, with nothing else to show, is not read rather than empty") {
+            ListOverview.readable(null, emptyList()) shouldBe null
+            ListOverview.readable(emptyList(), null) shouldBe null
+            ListOverview.readable(null, null) shouldBe null
+            ListOverview.readable(listOf(list("a", deleting = true)), null) shouldBe null
+            ListOverview.readable(emptyList(), emptyList()) shouldBe emptyList()
+        }
+
+        test("readable is the visible lists of what was read, null only for a failed query and no list") {
+            checkAll(listsArb.orNull(), listsArb.orNull()) { own, shared ->
+                val visible = ListOverview.visible(own.orEmpty(), shared.orEmpty())
+                val failed = own == null || shared == null
+                ListOverview.readable(own, shared) shouldBe visible.takeUnless { failed && it.isEmpty() }
+            }
         }
     })
