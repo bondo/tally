@@ -6650,7 +6650,7 @@ notes = "Tooling env. Owner decision 7861921972 item M1-264 on #1088. Each verb 
 # slot 5
 [[task]]
 id = "M2-125"
-title = "Fix the flaky ListScreensTest list-id wait (#1228)"
+title = "Make the ListScreensTest list-id wait say what it saw (#1228)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"

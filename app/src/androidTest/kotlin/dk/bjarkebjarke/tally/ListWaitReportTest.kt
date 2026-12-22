@@ -63,6 +63,7 @@ class ListWaitReportTest {
 
     @Test
     fun aListTheServerHoldsIsAnsweredWithItsId() {
+        steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
         val id = seed("Held $suffix")
         assertEquals(id, steps.awaitListId("Held $suffix"))
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
@@ -88,6 +89,8 @@ class ListWaitReportTest {
         steps.createAccount(email, PASSWORD, NAME)
         steps.verifyEmail(email)
         steps.saveNameIfAsked(NAME)
+        // The name is saved without waiting for the server: let it be answered before asking what is unsent.
+        Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(), NETWORK_SECONDS, TimeUnit.SECONDS)
 
         val acknowledged = messageOfTheWaitFor("Missing $suffix")
         assertContains(acknowledged, "writes: all acknowledged")

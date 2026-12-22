@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -20,14 +21,21 @@ fun JourneySteps.awaitListId(
     var id: String? = null
     var polls = 0
     var slowestMs = 0L
+    var failed: Throwable? = null
     await(
         "the list \"$name\" on the server",
         timeoutMs,
         // scripts/failing_tests.py keeps the first lines of a failure, 300 characters each: one fact per line.
-        seen = { "polls: $polls, slowest $slowestMs ms\n${writesSeen()}\n${listsSeen()}" },
+        seen = {
+            val error = failed?.let { ", last failed read: $it" }.orEmpty()
+            "polls: $polls, slowest $slowestMs ms$error\n${writesSeen()}\n${listsSeen(name)}"
+        },
     ) {
         val start = System.currentTimeMillis()
-        id = AdminReads.listId(name)
+        // A read that fails (no answer, an error answer) is a failed poll: thrown here it would end without a report.
+        runCatching { AdminReads.listId(name) }
+            .onSuccess { id = it }
+            .onFailure { if (it is IOException || it is AssertionError) failed = it else throw it }
         polls++
         slowestMs = maxOf(slowestMs, System.currentTimeMillis() - start)
         id != null
@@ -57,15 +65,18 @@ private fun writesSeen(): String {
     return "writes: $writes; email_verified claim: $claim"
 }
 
-private fun listsSeen(): String =
+/** One read of the collection; the list waited for comes first, so the report's line limit cannot cut it off. */
+private fun listsSeen(name: String): String =
     runCatching {
+        val documents = AdminReads.get("lists?pageSize=1000").optJSONArray("documents")
         val lists =
-            AdminReads.ids("lists").map { id ->
-                val fields = AdminReads.get("lists/$id").optJSONObject("fields")
-                val name = fields?.optJSONObject("name")?.optString("stringValue")
-                "$name" + if (fields.isDeleting()) " (deleting)" else ""
+            (0 until (documents?.length() ?: 0)).map {
+                val fields = documents?.getJSONObject(it)?.optJSONObject("fields")
+                val listName = fields?.optJSONObject("name")?.optString("stringValue").orEmpty()
+                listName to if (fields.isDeleting()) " (deleting)" else ""
             }
-        "the emulator's lists (${lists.size}): ${lists.joinToString("; ")}"
+        val shown = lists.sortedBy { it.first != name }.joinToString("; ") { it.first + it.second }
+        "the emulator's lists (${lists.size}): $shown"
     }.getOrElse { "the emulator's lists: not read ($it)" }
 
 private fun JSONObject?.isDeleting() = this?.optJSONObject("deleting")?.optBoolean("booleanValue") == true
