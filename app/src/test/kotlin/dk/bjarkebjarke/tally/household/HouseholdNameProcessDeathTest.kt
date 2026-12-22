@@ -164,6 +164,20 @@ class HouseholdNameProcessDeathTest {
     }
 
     @Test
+    fun aCreateEndingAfterAnotherAccountSignedInKeepsWhatThatOneTyped() {
+        households.gate = CompletableDeferred()
+        val viewModel = model(server = FakeHouseholds(null).also { it.gate = households.gate })
+        viewModel.nameChanged(NAME)
+        viewModel.create()
+        membership.user = null
+        membership.user = CurrentUser("kim", null)
+        viewModel.nameChanged("Nygade 3")
+        households.gate?.complete(Unit)
+        viewModel.name shouldBe "Nygade 3"
+        model().name shouldBe "Nygade 3"
+    }
+
+    @Test
     fun aHouseholdJoinedByAnotherRouteEmptiesTheKeptName() {
         val viewModel = typed()
         membership.user = CurrentUser("sam", "h2")
