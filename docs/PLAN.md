@@ -230,10 +230,9 @@ merging, "Expired invites" below), so there is no `firestore.indexes.json`; a ta
   and asked, and the owner chose the regex above rather than a changed number. M1-90 adds, for each name, Unicode spaces
   only and control characters only (deny), and on the users doc a name of each blank code point alone (deny) and of each
   code point next to one (allow);
-* **Item document ids** are not checked (#203; lists and households must match `^[A-Za-z0-9]{20}$`, items need not): the app writes Firestore
-  auto-ids (`FirestoreItems.kt`), and a client that writes another id is bounded by Firestore's 1,500-byte id limit and the 2,000-item cap. The
-  list's `countedItem`, which takes an item's id, is bounded the same way. Residual: the check
-  `iid.matches('^[A-Za-z0-9]{20}$')` on the item create, with allow and deny tests, is follow-up #996.
+* **Item document ids** must match `^[A-Za-z0-9]{20}$` on create, as list and household ids (P3; #203, #996): the app writes Firestore
+  auto-ids (`FirestoreItems.kt`), and an Undo writes the deleted item's id again. Only the create checks it, so an item stored under another id
+  can still be changed and deleted. The list's `countedItem` needs no check of its own: it names an item its batch changes, so a create's is an auto-id;
 * years: whole numbers from 1900 to `request.time.year() + 50`, both optional, no rule between them (OQ-6, OQ-19);
 * on documents that have those fields (items have `updatedBy`, lists do not; P5, #210 item 6), `updatedBy == request.auth.uid` and
   `updatedAt == request.time`; a `removed` marker's `removedAt == request.time`;
