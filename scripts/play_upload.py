@@ -75,7 +75,7 @@ class Client:
     def __init__(self, token: str, open_: Callable[..., Any], api: str = API, upload: str = UPLOAD) -> None:
         self.token, self.open, self.api, self.upload = token, open_, api, upload
 
-    def call(self, what: str, method: str, url: str, data: bytes | None = None, content_type: str | None = None, timeout: int = TIMEOUT) -> Any:
+    def call(self, what: str, method: str, url: str, data: bytes | None = None, content_type: str | None = None, timeout: int = TIMEOUT) -> object:
         req = urllib.request.Request(url, data=data, method=method, headers={"Accept": "application/json"})
         req.add_unredirected_header("Authorization", f"Bearer {self.token}")
         if content_type:
@@ -106,7 +106,7 @@ class Client:
         return f"{base}applications/{PACKAGE}/edits"
 
 
-def highest_code(track: Any) -> int:
+def highest_code(track: object) -> int:
     """The highest version code in an answer to a read of the track, 0 when it holds none. ApiError when the answer is not such a track."""
     releases = track.get("releases", []) if isinstance(track, dict) and track.get("track") == TRACK else None
     if not isinstance(releases, list) or not all(isinstance(r, dict) and isinstance(r.get("versionCodes", []), list) for r in releases):
