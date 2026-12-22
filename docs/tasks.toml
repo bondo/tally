@@ -5863,6 +5863,18 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+
+[[task]]
+id = "M2-160"
+title = "A test that the real rememberConfigurationChange is true in a configuration change (#896)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #896 (R2-01 on #891): OpenListRouteTest injects the value and TotpEnrolRecreationTest sees the flag only through the view model. ConfigurationChangeTest (Robolectric): a recreate for a configuration change reads true; leaving the screen and finishing the activity read false; OpenListRoute with its default keeps the list and sheet through one. Test only, no app code change"
+
 [[task]]
 id = "M2-180"
 title = "Decide and record the lifetime of the view models (#863, part 1) (docs)"
@@ -7653,6 +7665,17 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
+
+[[task]]
+id = "M2-157"
+title = "The name typed on the create-household form survives process death (#1266)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
 # slot 8
 [[task]]
