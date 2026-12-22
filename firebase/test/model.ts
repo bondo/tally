@@ -270,8 +270,8 @@ function addedBy(x: Ctx, uid: Value | undefined, lid: string): boolean {
         typeof uid === "string" && typeof hid === "string" && isMember(x.before, hid, uid);
     return uid === x.uid || uid === null || uid === list?.createdBy || member;
 }
-// Create item: an auto-id (P3, #996), the six keys and the optional years (P4), an adder of addedBy, createdAt at or
-// before the request time (OQ-37); counted, to at most 2,000 items (L8).
+// Create item: an auto-id (P3, #996), the six keys and the optional years (P4), an adder of
+// addedBy, createdAt at or before the request time (OQ-37); counted, to at most 2,000 items (L8).
 function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
     const id = /^[A-Za-z0-9]{20}$/.test(iid);
     const shape = keysAre(d, [...ITEM_KEYS, ...YEARS.filter((k) => k in d)]);

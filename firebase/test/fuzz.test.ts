@@ -83,6 +83,8 @@ test.each<[string, number, "allowed" | "denied"]>([
         4 * v,
         "denied",
     ]),
+    ["item: create", 0, "allowed"],
+    ["item: create", 44, "denied"], // M2-146: the 21-character id
     ["item: anonymise", 41, "denied"],
     ["item: anonymise", 42, "allowed"],
     ["item: anonymise", 43, "denied"],
@@ -194,7 +196,10 @@ test.each<[string, string, "allowed" | "denied"]>([
     ["a _", "c6JrT8sNy5HdJ1wGe9A_", "denied"],
 ])("the model on a counted create under an id of %s", (_what, iid, want) => {
     const { world, caller, request } = build({
-        ...{ template: "item: create", n: 0, tweaks: [], background: [] },
+        template: "item: create",
+        n: 0,
+        tweaks: [],
+        background: [],
     });
     if (request.op !== "commit") throw new Error("no commit");
     const writes = request.writes.map((w) =>
