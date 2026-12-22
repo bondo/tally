@@ -20,7 +20,9 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import IO, Any, NoReturn
 
 API = "https://androidpublisher.googleapis.com/androidpublisher/v3/"
 UPLOAD = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/"
@@ -40,27 +42,27 @@ DRAFT_HINT = (
 
 
 class ApiError(Exception):
-    def __init__(self, message, status=None):
+    def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
         self.status = status  # the HTTP status Google answered with; None when no complete answer came
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(self, req: urllib.request.Request, fp: IO[bytes], code: int, msg: str, headers: http.client.HTTPMessage, newurl: str) -> None:
         return None  # the 3xx surfaces as an HTTPError
 
 
-def opener(*handlers):
+def opener(*handlers: urllib.request.BaseHandler) -> Callable[..., Any]:
     """An open(req, timeout) that follows no redirect."""
     return urllib.request.build_opener(NoRedirect(), *handlers).open
 
 
-def one_line(text, token):
+def one_line(text: object, token: str) -> str:
     text = " ".join(str(text).replace(token, "***").split()) if token else " ".join(str(text).split())
     return text if len(text) <= MESSAGE_MAX else text[:MESSAGE_MAX] + "..."
 
 
-def google_message(body):
+def google_message(body: bytes) -> str | None:
     """Google's error.message from a JSON error body, or None."""
     try:
         message = json.loads(body.decode("utf-8"))["error"]["message"]
@@ -70,10 +72,10 @@ def google_message(body):
 
 
 class Client:
-    def __init__(self, token, open_, api=API, upload=UPLOAD):
+    def __init__(self, token: str, open_: Callable[..., Any], api: str = API, upload: str = UPLOAD) -> None:
         self.token, self.open, self.api, self.upload = token, open_, api, upload
 
-    def call(self, what, method, url, data=None, content_type=None, timeout=TIMEOUT):
+    def call(self, what: str, method: str, url: str, data: bytes | None = None, content_type: str | None = None, timeout: int = TIMEOUT) -> Any:
         req = urllib.request.Request(url, data=data, method=method, headers={"Accept": "application/json"})
         req.add_unredirected_header("Authorization", f"Bearer {self.token}")
         if content_type:
@@ -100,11 +102,11 @@ class Client:
         except (ValueError, UnicodeDecodeError):
             raise ApiError(f"{what}: the answer is not JSON") from None
 
-    def edits(self, base):
+    def edits(self, base: str) -> str:
         return f"{base}applications/{PACKAGE}/edits"
 
 
-def highest_code(track):
+def highest_code(track: Any) -> int:
     """The highest version code in an answer to a read of the track, 0 when it holds none. ApiError when the answer is not such a track."""
     releases = track.get("releases", []) if isinstance(track, dict) and track.get("track") == TRACK else None
     if not isinstance(releases, list) or not all(isinstance(r, dict) and isinstance(r.get("versionCodes", []), list) for r in releases):
@@ -115,7 +117,7 @@ def highest_code(track):
     return max(map(int, codes), default=0)
 
 
-def upload_bundle(client, aab):
+def upload_bundle(client: Client, aab: bytes | None) -> tuple[int | None, list[str]]:
     """Run the edit; returns (version code, problems). Deletes the edit when a step after insert fails."""
     edits = client.edits(client.api)
     try:
@@ -160,7 +162,7 @@ def upload_bundle(client, aab):
     return code, []
 
 
-def read_bundle(path):
+def read_bundle(path: Path) -> tuple[bytes, None] | tuple[None, str]:
     """(bytes, None) or (None, problem): a non-empty .aab file that starts like a zip."""
     if path.suffix != ".aab":
         return None, f"{path}: not an .aab file"
@@ -174,12 +176,14 @@ def read_bundle(path):
 
 
 class Parser(argparse.ArgumentParser):
-    def error(self, message):
+    def error(self, message: str) -> NoReturn:
         """argparse's own message repeats unknown arguments, which could be a token passed by mistake: say nothing of their values."""
         self.exit(2, f"play_upload: usage: play_upload.py --aab PATH (the token comes from {TOKEN_ENV} only, never an argument)\n")
 
 
-def main(argv=None, env=os.environ, open_=None, api=API, upload=UPLOAD):
+def main(
+    argv: list[str] | None = None, env: Mapping[str, str] = os.environ, open_: Callable[..., Any] | None = None, api: str = API, upload: str = UPLOAD
+) -> int:
     parser = Parser(description=__doc__.splitlines()[0], epilog=f"The access token is read from the environment variable {TOKEN_ENV} only.")
     parser.add_argument("--aab", required=True, help="the signed Android App Bundle to upload")
     args = parser.parse_args(argv)
