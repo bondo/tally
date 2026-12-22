@@ -6584,6 +6584,17 @@ depends_on = []
 notes = "Issue #1202 and T-01 of #1207 (orchestrator widened the scope). Run 50872916605: :core:domain:test read ../../app/src/main through a relative File with no declared input, so an app-only change left it UP-TO-DATE or cached and CI unit stayed green on a real NoNoOp failure. The same gap sat in core/data (WriteShapesTest, firebase/test/compat) and app (ScreenCoverageTest, CrashReportingPrivacyTest). Each test task now declares the folders its tests read as inputs; scripts/check_build_guards.py check 7 fails a Kotlin test that reads a path outside its module, or an own source set other than main and test, that no input names (tests first, in verify.sh and CI already). Main's own NoNoOp violation is M2-112. T-02 of #1207 is a separate change."
 
 # slot 4
+[[task]]
+id = "M2-144"
+title = "Tooling: the size count and the removed-check-setting guard leave out the whole-file deletion of the two prompt-wording checker files"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-01 (7929133630 on #1207; owner request 7943281870 on #1088) deletes scripts/prompt_rules.py and scripts/test_prompt_rules.py, which guards.sh and the size limit refused (#1242). pr_size.py DELETABLE lists exactly these two paths; pr_size.py, guards.sh and approve_facts.py all read it. An edit, stub, symlink, move, another file or folder is counted and refused as before. Unblocks M2-135; the entries can go once that deletion is on main. Tests first in scripts/test_pr_size.py and scripts/test_approve_facts.py"
+
 
 [[task]]
 id = "M1-274"
