@@ -53,6 +53,12 @@ CHUNK = [
     "test_pipeline_e2e",
     "test_defer",
     "approve_facts",
+    # chunk 9 (M6-05.1.1.1.1.1.1.1.1.2.1)
+    "startup_upgrade",
+    "test_min_version_check",
+    "test_startup_upgrade",
+    "test_status_graph",
+    "test_check_gradle_repos",
     # M6-05.1.1.4.1 (a process file, owner merge)
     "test_repo_slug",
 ]
