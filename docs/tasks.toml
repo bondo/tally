@@ -7404,7 +7404,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1209. Diagnostics only: the cause is not shown, so #1209 stays open. Not the connect fault of M2-120: the request was dropped after its connection opened. One candidate, not shown: the Auth emulator closes a connection idle for 5 s (Keep-Alive: timeout=5) and the phone reuses it at that moment. A dropped Auth request in a test on HouseholdsEmulatorFixture.emulatorTest now says how long ago Auth last answered and whether a new connection opens (AuthDropReport). At the next failure: an idle time well under 5 s rules the candidate out."
+notes = "Issue #1209. Diagnostics only: the cause is not shown, so #1209 stays open. Not the connect fault of M2-120: the request was dropped after its connection opened. One candidate, not shown: the Auth emulator closes an idle connection (it announces Keep-Alive: timeout=5; Node may take about a second more) and the phone reuses it at that moment. The failed test ran 1.5 s, so an idle close fits only an early request of it. A dropped Auth SDK request now says how long ago Auth last answered and whether a new connection opens (AuthDropReport), in the tests on HouseholdsEmulatorFixture.emulatorTest and in PasswordEmulatorTest, SameAccountEmulatorTest and SessionEmulatorTest; not in the Totp and SecondFactor tests, :app or :processdeath. At the next failure: an idle time well under 5 s makes the candidate unlikely, unless an older pooled connection was reused."
 
 [[task]]
 id = "M1-269"
