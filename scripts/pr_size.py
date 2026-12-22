@@ -37,7 +37,7 @@ class Problem(Exception):
 
 
 def git(*args: str, cwd: str | Path | None = None) -> str:
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, errors="surrogateescape")
     if r.returncode != 0:
         raise Problem(f"git {args[0]} failed: {r.stderr.strip() or r.stdout.strip()}")
     return r.stdout
@@ -57,8 +57,8 @@ def whole_deletions(changes: list[tuple[bool, str]]) -> list[str]:
 
 
 def deleted_whole(base: str, head: str = "HEAD", cwd: str | Path | None = None) -> list[str]:
-    """whole_deletions of the branch. -M is explicit, so no git config turns a move into a deletion."""
-    fields = iter(git("diff", "--name-status", "-z", "-M", merge_base(base, head, cwd), head, cwd=cwd).split("\0")[:-1])
+    """whole_deletions of the branch. -M and -l0 (no limit) are explicit, so no git config turns a move into a deletion."""
+    fields = iter(git("diff", "--name-status", "-z", "-M", "-l0", merge_base(base, head, cwd), head, cwd=cwd).split("\0")[:-1])
     changes = []
     for status in fields:
         path = next(fields)

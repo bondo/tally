@@ -1358,8 +1358,13 @@ if [ "$STAGED" = 0 ]; then
     sizecheck "$MB" HEAD
     DSPEC=(. ':!docs' ':!handoff' ':!scripts/guards.sh' ':!scripts/hooks/test_guards_sh.py' ':!*package-lock.json')
     # M2-144: the whole-file deletion of a path in pr_size.py's DELETABLE is left out, as in the size count; a failure leaves out nothing.
+    # Only a file of the base that is gone at HEAD is taken, literally, so a changed pr_size.py cannot hide a directory, a pattern or a kept file.
     gone=$(python3 -I scripts/pr_size.py --deleted --base "$MB") || { bad "cannot read the deleted files (scripts/pr_size.py)"; gone=; }
-    while read -r f; do [ -n "$f" ] && DSPEC+=(":!$f"); done <<<"$gone"
+    while read -r f; do
+      [ -z "$f" ] && continue
+      if [ "$(git cat-file -t "$MB:$f" 2>/dev/null)" = blob ] && [ -z "$(git ls-tree HEAD -- "$f" 2>&1)" ]; then DSPEC+=(":(exclude,top,literal)$f")
+      else bad "not a deleted file: $f (scripts/pr_size.py)"; fi
+    done <<<"$gone"
     # Lowered or removed thresholds and severities.
     moved=$(movedsettings "$MB")
     d2why=none  # only worked out when the diff removes maxIssues from the detekt config

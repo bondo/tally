@@ -6595,7 +6595,6 @@ risk_class = "C"
 depends_on = []
 notes = "Finding C-01 (7929133630 on #1207; owner request 7943281870 on #1088) deletes scripts/prompt_rules.py and scripts/test_prompt_rules.py, which guards.sh and the size limit refused (#1242). pr_size.py DELETABLE lists exactly these two paths; pr_size.py, guards.sh and approve_facts.py all read it. An edit, stub, symlink, move, another file or folder is counted and refused as before. Unblocks M2-135; the entries can go once that deletion is on main. Tests first in scripts/test_pr_size.py and scripts/test_approve_facts.py"
 
-
 [[task]]
 id = "M1-274"
 title = "Tooling: Sonnet review trial: ordinary full review rounds run on Sonnet, with an Opus check on the first 10 PRs"
