@@ -592,9 +592,10 @@ def results_parts(pr, comments):
             start -= 1
             left -= start not in checks
         facts["batch_start"] = start if brd else None
-        checked = {n for r in rounds if r.round in checks and r.round >= start for n in findings.batch_marks(bodies.get(r.cid, ""), r.round)}
-        # past the cap without an escalation: only when a check followed round 4 and every later round before this one
-        over = any(n not in checked for n in range(pr_next.MAX_ROUNDS, brd)) if brd else top > pr_next.MAX_ROUNDS
+        bad = {r.round for r in rounds if r.verdict == "changes_requested"} - checks  # a check follows a clean round, whatever it finds
+        clean = {n for r in rounds if r.round >= start and r.round not in bad for n in findings.batch_marks(bodies.get(r.cid, ""), r.round)}
+        # an escalation must have run when round 4 or a later one before this one is not known to be clean
+        over = any(n not in clean for n in range(pr_next.MAX_ROUNDS, brd)) if brd else top > pr_next.MAX_ROUNDS
         # a ruling older than the inbox window is not seen: never a second escalation (R1-01). In a later batch it is the earlier batch's
         # (the rounds before this one's start, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
         if esc is None and brd and top - brd - len(checks) >= pr_next.MAX_ROUNDS:
