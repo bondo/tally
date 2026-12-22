@@ -207,6 +207,9 @@ class FirestoreLists internal constructor(
 
 /** A list doc as the overview and the open list read it (M2-18, M2-19). */
 internal object ListDocs {
+    /** The list's `schemaVersion`; null when it has none, and a non-integer reads as none (M2-80). */
+    fun schemaVersion(doc: DocumentSnapshot): Long? = runCatching { doc.getLong("schemaVersion") }.getOrNull()
+
     fun toList(doc: DocumentSnapshot): TallyList? {
         val kind = doc.getString("kind")?.let { runCatching { ListKind.valueOf(it) }.getOrNull() }
         val name = doc.getString("name")
@@ -224,7 +227,7 @@ internal object ListDocs {
                 itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
                 haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
                 deleting = doc.getBoolean("deleting") ?: false,
-                schemaVersion = runCatching { doc.getLong("schemaVersion") }.getOrNull(), // a non-integer reads as none
+                schemaVersion = schemaVersion(doc),
             )
         }
     }
