@@ -1,11 +1,13 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -31,10 +33,17 @@ class RenameListViewModel
     @Inject
     constructor(
         private val lists: Lists,
+        session: SessionState,
+        private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private var listId: String? = null
         private val state = MutableStateFlow<RenameDraft?>(null)
         val uiState: StateFlow<RenameDraft?> = state
+
+        init {
+            // Signed out (the view model outlives it): the next person does not see what was typed (#866).
+            viewModelScope.launch { session.signedIn().collect { if (!it) cancel() } }
+        }
 
         /** Opens with the list's current name; an open dialog for the same list keeps what was typed. */
         fun open(
@@ -55,6 +64,8 @@ class RenameListViewModel
         }
 
         fun cancel() {
+            savedState.remove<String>(LIST_KEY)
+            savedState.remove<String>(NAME_KEY)
             state.value = null
         }
 
@@ -67,10 +78,15 @@ class RenameListViewModel
             val name = state.value?.name ?: return
             viewModelScope.launch {
                 when (val result = lists.rename(id, name)) {
-                    ListRename.Renamed -> state.value = null
+                    ListRename.Renamed -> cancel()
                     is ListRename.InvalidName -> state.update { it?.copy(error = result.error) }
                     ListRename.Failed, ListRename.ReadOnly -> Unit
                 }
             }
+        }
+
+        private companion object {
+            const val LIST_KEY = "list"
+            const val NAME_KEY = "name"
         }
     }

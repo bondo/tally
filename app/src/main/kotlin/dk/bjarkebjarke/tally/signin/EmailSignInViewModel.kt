@@ -1,10 +1,12 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordSignInResult
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,9 +25,21 @@ class EmailSignInViewModel
     @Inject
     constructor(
         private val account: PasswordAccount,
+        session: SessionState,
+        private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val state = MutableStateFlow(EmailSignInUiState())
         val uiState: StateFlow<EmailSignInUiState> = state.asStateFlow()
+
+        init {
+            // Signed in by any route: the form is done with, so a later sign-out finds it empty (#866).
+            viewModelScope.launch { session.signedIn().collect { if (it) empty() } }
+        }
+
+        private fun empty() {
+            savedState.remove<String>(EMAIL_KEY)
+            state.update { it.copy(email = "", password = "", passwordVisible = false) }
+        }
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
@@ -53,12 +67,17 @@ class EmailSignInViewModel
                 // A signed-in form is emptied: the view model outlives the sign-in entry. The code step follows for an
                 // account with two-step verification (AUTH-09); Firebase holds the password's sign-in meanwhile.
                 if (error == null) {
+                    savedState.remove<String>(EMAIL_KEY)
                     state.value =
                         EmailSignInUiState(secondFactorNeeded = result == PasswordSignInResult.SecondFactorNeeded)
                 } else {
                     state.update { it.copy(busy = false, error = error) }
                 }
             }
+        }
+
+        private companion object {
+            const val EMAIL_KEY = "email"
         }
     }
 

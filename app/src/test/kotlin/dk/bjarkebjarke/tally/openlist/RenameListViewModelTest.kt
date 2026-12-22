@@ -1,9 +1,11 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,7 +35,7 @@ class RenameListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model() = RenameListViewModel(lists)
+    private fun model() = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
 
     private suspend fun name() =
         lists

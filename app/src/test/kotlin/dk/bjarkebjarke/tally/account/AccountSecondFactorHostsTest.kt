@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
@@ -95,7 +96,7 @@ class AccountSecondFactorHostsTest {
                     CoroutineScope(SupervisorJob()),
                 ),
             ),
-            YourNameViewModel(FakeProfileRepository(), connectivity),
+            YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
             deleteAccount,
             idleExportViewModel(connectivity),
             changePassword,

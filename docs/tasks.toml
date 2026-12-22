@@ -6792,6 +6792,17 @@ depends_on = []
 notes = "Issue #1228 (MG8). Cause: the Firestore emulator answers a collection in pages of at most 150 documents and AdminReads read only the first; the ui job runs core:data's tests on the same emulator before the app's, so there are more than 150 lists and a new list with a random id could be on a later page. AdminReads.documents now follows nextPageToken (AdminReadsTest). A timed-out list wait also reports the polls, the app's unanswered writes, the email_verified claim, the emulator's lists and the screen (ListWait.kt, ListWaitReportTest)."
 
 [[task]]
+id = "M2-141"
+title = "Typed text survives process death on the sign-in, reset, your-name and rename screens (#866)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle; passwords, codes and secrets never do. Sign-out or a finished form empties the kept text."
+
+[[task]]
 id = "M2-95"
 title = "Add item: the I have it box on the add sheet (ITEM-01.10)"
 milestone = "M2"

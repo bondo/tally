@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.household
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +29,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
+private const val NAME_KEY = "name"
+
+/** What the phone holds for [HouseholdViewModel]: its [savedState] and its [clock]. */
+class PhoneState(
+    val savedState: SavedStateHandle,
+    val clock: () -> Long = System::currentTimeMillis,
+)
 
 /**
  * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
@@ -40,7 +48,7 @@ class HouseholdViewModel(
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
     private val joins: JoinProgress,
-    private val clock: () -> Long,
+    private val phone: PhoneState,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -49,7 +57,8 @@ class HouseholdViewModel(
         details: HouseholdDetails,
         connectivity: Connectivity,
         joins: JoinProgress,
-    ) : this(me, households, details, connectivity, joins, System::currentTimeMillis)
+        savedState: SavedStateHandle,
+    ) : this(me, households, details, connectivity, joins, PhoneState(savedState))
 
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
@@ -88,6 +97,8 @@ class HouseholdViewModel(
         state.update {
             HouseholdUiState(loaded = uid.isNotEmpty(), myUid = uid, householdId = householdId, newName = it.newName)
         }
+        // Signed out (the view model outlives it): the next person does not see what was typed (#866).
+        if (uid.isEmpty()) state.forgetName(phone)
         if (householdId == null) return
         watch(householdId)
     }
@@ -132,7 +143,7 @@ class HouseholdViewModel(
             when {
                 it.householdId != householdId || read != inviteReads -> it
                 invites == null -> if (quietly) it else it.copy(invitesFailed = true)
-                else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
+                else -> it.copy(invites = rows(invites, phone.clock()), invitesFailed = false)
             }
         }
     }
@@ -159,6 +170,7 @@ class HouseholdViewModel(
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
             creating = false
             state.update { it.copy(busy = false, message = createMessage(result)) }
+            if ((result as? ConnectionResult.Done)?.value is Membership.Member) state.forgetName(phone)
             val created = ((result as? ConnectionResult.Done)?.value as? Membership.Member)?.householdId
             if (created != null && created == state.value.householdId) watch(created) // the commit is done
         }
@@ -225,6 +237,12 @@ class HouseholdViewModel(
             }
         }
     }
+}
+
+/** Empties the typed household name, on the screen and in what is kept. */
+private fun MutableStateFlow<HouseholdUiState>.forgetName(phone: PhoneState) {
+    phone.savedState.remove<String>(NAME_KEY)
+    update { it.copy(newName = "", nameError = null) }
 }
 
 private fun rows(
