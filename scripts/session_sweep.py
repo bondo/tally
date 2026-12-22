@@ -15,7 +15,9 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--previous-issue N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
                                         the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
-                                        `ID | session-row FLAGS [| round_rows FLAGS]` per session (fetch each ID with get_session); a row it
+                                        `ID | session-row FLAGS [| round_rows FLAGS] [| reply saved]` per session (fetch each ID with get_session,
+                                        except a `reply saved` one: its newest reply in another DIR/../sweep.* is at most 10 minutes old, not
+                                        working, and was copied to DIR/ID.json unchanged, #1020); a row it
                                         cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan;
                                         an orchestrator row also takes the figures of the `handover-metrics:` line of its own `handover` comment
                                         on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167);
@@ -37,8 +39,10 @@ import csv
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -52,6 +56,7 @@ import state_body  # noqa: E402  # justified: must follow the sys.path insert ab
 BUCKET_ORDER = ("failed", "blocked", "working", "review_ready", "completed")
 TAG_PREFIXES = ("tally:", "listicles:")
 MAX_WORDS = 15
+REUSE_SECONDS = 600  # #1020: a reply a sweep saved this recently is used again, without a second get_session
 
 
 class SweepError(Exception):
@@ -506,8 +511,31 @@ def plan_main(args, run):
             line += f" | round_rows --pr {s['pr']} --batch {s['batch']} --round {s['round']}"
         elif s["id"] in skipped:
             line += f" | {skipped[s['id']]}"
+        if reuse_reply(out_dir, s["id"]):
+            line += " | reply saved"
         lines.append(line + "\n")
     return "".join(lines)
+
+
+def reuse_reply(out_dir, sid):
+    """Copies the newest reply of `sid` that another sweep saved beside `out_dir` to DIR/ID.json, its time kept, if it is at most
+    REUSE_SECONDS old, holds that id and a bucket that is not working (#1020). False: get_session is needed."""
+    out_dir = out_dir.resolve()
+    found = [(p.stat().st_mtime, p) for p in out_dir.parent.glob(f"sweep.*/{sid}.json") if p.parent != out_dir]
+    if not found:
+        return False
+    saved_at, path = max(found)  # only the newest counts: a later `working` reply outdates an idle one
+    if time.time() - saved_at > REUSE_SECONDS:
+        return False
+    try:
+        body = unwrap(load(path))
+        ok = isinstance(body, dict) and body.get("id") == sid
+        if not ok or strip(body.get("status_bucket"), "SESSION_STATUS_BUCKET_") not in set(BUCKET_ORDER) - {"working"}:
+            return False
+        shutil.copy2(path, out_dir / f"{sid}.json")
+    except (SweepError, OSError):
+        return False
+    return True
 
 
 def row_flags(s):
