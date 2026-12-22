@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The start-up self-heal's reads and its writes, the unshare of the own lists, P6's delete and the clear (PLAN 3.1
@@ -174,7 +175,7 @@ fun selfHealStep(
 private class Checked {
     var uid: String? = null // the user whose start's own check ran
     var answeredAt = 0L // the clock at the last read that had an answer
-    var refusals = 0 // the rechecks for a refused read that had an answer
+    var refusals = 0 // the last refused recheck that a read begun after it has answered
 
     fun lately(now: Long) = now - answeredAt in 0..<SelfHealNotices.RECHECK_INTERVAL_MS // not true of a clock set back
 }
@@ -218,6 +219,7 @@ class SelfHealNotices(
     private var healed: String? = null // the user whose self-heal finished; read and written under lock
     private var markerJob: Job? = null // the owner's running marker delete; read and written under lock
     private val checked = Checked() // read and written under lock
+    private val refused = AtomicInteger() // the refused rechecks so far, counted as they come, before the lock
 
     override fun pending(): Flow<HouseholdNotice?> =
         flow {
@@ -234,17 +236,18 @@ class SelfHealNotices(
      */
     override suspend fun recheck(householdRefused: Boolean) {
         val uid = start.signedInUid() ?: return
-        val refusals = checked.refusals // one that is answered while this one waits answers this one too
+        val refusal = if (householdRefused) refused.incrementAndGet() else 0
         lock.withLock {
             val due =
                 if (householdRefused) {
-                    checked.uid == uid && checked.refusals == refusals
+                    checked.uid == uid && checked.refusals < refusal // not answered while this one waited
                 } else {
                     healed == uid && !checked.lately(now())
                 }
             if (due && held.value?.uid != uid) {
+                val before = refused.get() // a refusal from here on can be of a change this read misses
                 val facts = read(uid)
-                if (facts != null && householdRefused) checked.refusals++
+                if (facts != null) checked.refusals = before
                 val copy = names.copy()
                 val step = facts?.let { selfHealStep(uid, it, copy) }
                 val notice = step?.notice
