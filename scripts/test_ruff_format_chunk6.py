@@ -65,6 +65,9 @@ CHUNK = [
     "test_round_rows",
     # M6-05.1.1.4.1 (a process file, owner merge)
     "test_repo_slug",
+    # chunk 11 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1)
+    "test_rules_deploy",
+    "status_graph",
 ]
 
 

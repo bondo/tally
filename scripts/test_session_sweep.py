@@ -246,6 +246,81 @@ class CostSentenceTests(unittest.TestCase):
         self.assertNotRegex(read(SWEEP), r"(?i)read only once")
 
 
+# trace: M1-275
+class StateRowsSweepTests(unittest.TestCase):
+    """#1010 (M1-275): a full list_sessions sweep cost about 470k tokens and did not finish; the state rows cost 147k."""
+
+    def sweep(self):
+        return " ".join(section(read(SWEEP), "## Mode: sweep", "## Mode: archive").split())
+
+    def test_the_default_sweep_reads_the_state_rows_before_any_listing(self):
+        sweep = self.sweep()
+        self.assertRegex(sweep, r"session_sweep\.py ids --state <dir>/state\.md")
+        self.assertIn("issues/<N> --jq .body > <dir>/state.md", sweep)
+        self.assertLess(sweep.index("ids --state"), sweep.index("list_sessions"))
+
+    def test_the_full_listing_is_only_for_no_usable_state(self):
+        sweep = self.sweep()
+        self.assertRegex(sweep, r"(?i)full listing.{0,40}only when the message says there is no usable state \(ORCHESTRATION §5\.3\)")
+        self.assertNotRegex(sweep, r'(?i)for "all live tally sessions" call `list_sessions`')
+
+    def test_orchestration_describes_the_state_rows(self):
+        doc = read("docs/ORCHESTRATION.md")
+        for start, end in (("### 5.2 ", "### 5.3"), ("### 7.3 ", "### 7.4"), ("### 7.4 ", "### 7.5")):
+            with self.subTest(section=start):
+                text = " ".join(section(doc, start, end).split())
+                self.assertRegex(text, r"(?i)state body's session rows")
+                self.assertNotRegex(text, r"calls `get_session` / `list_sessions` itself")
+        self.assertRegex(" ".join(section(doc, "### 5.3 ", "### 5.4").split()), r"(?i)sweep.{0,60}full listing")
+
+    def test_the_card_has_the_orchestrator_give_the_state_issue_number(self):
+        self.assertRegex(" ".join(card_step(5).split()), r"session sweep.{0,200}state issue number")
+
+
+# trace: M1-275
+class SavedReplyArchiveTests(unittest.TestCase):
+    """#1020 (M1-275): the archive run skips get_session for the replies `plan` took from a fresh sweep."""
+
+    def test_the_prompt_skips_the_lines_that_end_reply_saved(self):
+        archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
+        self.assertRegex(archive, r"Call `get_session` on the id at the start of each printed line that does not end `reply saved`")
+        self.assertRegex(archive, r"`reply saved`.{0,300}(at most )?10 minutes")
+
+
+# trace: M1-275
+class PreviousIssueWordingTests(unittest.TestCase):
+    """#1160 (M1-275): re-archives are only seen if every archive run after a rotation names the previous state issue."""
+
+    def test_the_prompt_and_orchestration_ask_for_it_in_every_archive_run_after_a_rotation(self):
+        for path, start, end in ((SWEEP, "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
+            with self.subTest(path=path):
+                text = " ".join(section(read(path), start, end).split())
+                rule = r"every archive run after a state-issue rotation"
+                self.assertRegex(text, rf"(?i){rule}.{{0,200}}--previous-issue|--previous-issue.{{0,80}}{rule}")
+
+
+# trace: M1-275
+class LimitWordingTests(unittest.TestCase):
+    """What the state-row sweep and the reused replies can no longer see is said where the orchestrator reads it."""
+
+    def part(self, path, start, end):
+        return " ".join(section(read(path), start, end).split())
+
+    def test_no_archive_mark_on_a_session_woken_since_the_sweep(self):
+        rule = r"(?i)never mark `archive` a session you have messaged or that has had a turn since"
+        self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5"), rule)
+        self.assertRegex(" ".join(card_step(12).split()), rule)
+
+    def test_a_session_with_no_row_shows_only_in_a_full_listing(self):
+        self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 5.2 ", "### 5.3"), r"(?i)session with no row.{0,80}full listing")
+        self.assertNotRegex(self.part("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5"), r"every spawn has one")
+
+    def test_the_archive_text_names_the_reused_reply_wherever_plan_is_described(self):
+        self.assertRegex(self.part(SWEEP, "## Mode: archive", "## "), r"\[\| reply saved\]")
+        self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 6.1 ", "### 6.2"), r"reply saved")
+        self.assertRegex(" ".join(card_step(12).split()), r"--previous-issue|previous (state )?issue number")
+
+
 class RoleTests(unittest.TestCase):
     def role(self):
         roles = read("agents/roles.yaml")

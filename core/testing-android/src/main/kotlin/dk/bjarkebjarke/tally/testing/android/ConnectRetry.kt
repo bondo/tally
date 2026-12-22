@@ -13,7 +13,7 @@ internal object ConnectRetry {
 
     /**
      * On the phone this is logcat, which Gradle keeps per test under `build/outputs/androidTest-results`. The `ui` job
-     * uploads only the HTML report, so CI does not show the retries of a run yet (M2-120.2).
+     * prints these lines from there after every run (`scripts/emulator_retries.py`).
      */
     val LOG: (String) -> Unit = { println("EmulatorRetry: $it") }
 

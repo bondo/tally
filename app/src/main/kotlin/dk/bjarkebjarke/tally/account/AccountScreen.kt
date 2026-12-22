@@ -56,6 +56,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 
 const val ACCOUNT_TAG = "account"
+const val SIGN_OUT_QUESTION_TAG = "sign_out_question_dialog"
 
 /** The Account screen: [viewModel]'s state on the stateless [AccountScreen]. */
 @Composable
@@ -329,6 +330,7 @@ private fun SignOutQuestionDialog(
 ) {
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(SIGN_OUT_QUESTION_TAG),
         title = { Text(stringResource(R.string.sign_out_question_title)) },
         text = {
             val text =

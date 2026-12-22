@@ -1,0 +1,63 @@
+package dk.bjarkebjarke.tally.signin
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import dk.bjarkebjarke.tally.GoldenCase
+import dk.bjarkebjarke.tally.GoldenCases
+import dk.bjarkebjarke.tally.TallyAppNoOps
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.start.StartUiState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.GraphicsMode
+
+// trace: M2-140 AUTH-01.7 AUTH-10.3
+
+/**
+ * M2-140 goldens of the sign-in screen's messages: wireframe 44 (the email has a password account) and wireframe 01's
+ * no-connection snackbar, hosted in TallyApp as [SignInScreenScreenshotTest] is, in the six cases of
+ * [GoldenCases.online].
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SignInMessageScreenshotTest(
+    private val name: String,
+    private val state: SignInMessage,
+    private val case: GoldenCase,
+) {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun golden() {
+        RuntimeEnvironment.setQualifiers("+${case.language}-w360dp-h640dp-xhdpi")
+        RuntimeEnvironment.setFontScale(case.fontScale)
+        compose.setContent {
+            TallyAppNoOps(
+                StartUiState.Ready(StartStep.SignIn),
+                darkTheme = case.dark,
+                signIn = { SignInScreen(SignInUiState(message = state), {}, {}, {}, googleEnabled = true) },
+            )
+        }
+        compose.onRoot().captureGolden(case.fileName("SignInMessage$name"))
+    }
+
+    companion object {
+        private val STATES =
+            mapOf(
+                "EmailHasPassword" to SignInMessage.EmailHasPasswordAccount,
+                "NeedsConnection" to SignInMessage.NeedsConnection,
+            )
+
+        @JvmStatic
+        @Parameters(name = "{0} {2}")
+        fun parameters(): List<Array<Any>> =
+            STATES.flatMap { (name, state) -> GoldenCases.online.map { arrayOf(name, state, it) } }
+    }
+}

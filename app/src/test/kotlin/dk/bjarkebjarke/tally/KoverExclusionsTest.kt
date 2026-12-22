@@ -52,7 +52,7 @@ class KoverExclusionsTest {
         // A listed class that is gone fails, whatever the patterns.
         shouldThrow<IllegalStateException> { filter("excludes.classes", "*").whollyLeftOut(GONE) }
         // R2-01 and S2-01: `#` is any run of characters without a dot.
-        filter("excludes.classes", "dk.bjarkebjarke.tally.session.#").whollyLeftOut(HOLDER) shouldBe true
+        filter("excludes.classes", "dk.bjarkebjarke.tally.secondfactor.#").whollyLeftOut(HOLDER) shouldBe true
         filter("excludes.classes", "dk.bjarkebjarke.tally.#").whollyLeftOut(HOLDER) shouldBe false
         filter("excludes.annotatedBy", "dagger.#").partlyLeftOut(START_VIEW_MODEL) shouldBe false
     }
@@ -72,7 +72,8 @@ class KoverExclusionsTest {
         const val READY = "dk.bjarkebjarke.tally.start.StartUiState\$Ready"
         const val START_FUNCTIONS = "dk.bjarkebjarke.tally.start.StartViewModelKt"
         const val GONE = "dk.bjarkebjarke.tally.start.GoneFactory\$InstanceHolder"
-        const val HOLDER = "dk.bjarkebjarke.tally.session.SessionModule_FirebaseAuthenticationFactory\$InstanceHolder"
+        const val HOLDER =
+            "dk.bjarkebjarke.tally.secondfactor.SecondFactorModule_PendingSecondFactorFactory\$InstanceHolder"
 
         val DAGGER_GENERATED =
             listOf(
