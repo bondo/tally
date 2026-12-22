@@ -19,7 +19,8 @@
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
     first upload (owner task M1-O9), which no file can show,
   * M1-217.1 and M1-217 (review R1-02 on #742): what the deleted scripts/check_debug_apk.py froze about ci.yml and secrets. Same-repo pull request
-    runs receive repository secrets, so ci.yml names no secret anywhere (job, step, `if`, env, `with`, `secrets:` on a job, the whole context).
+    runs receive repository secrets, so ci.yml and guards.yml name no secret anywhere (workflow, job, step, `if`, env, `with`, `secrets:` on a job,
+    the whole context).
     The debug APK is dropped: no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected signing, tally-debug or GOOGLE_SERVICES_JSON, README.md
     has no "Debug APK" section. No other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml
     alone may name the last), the whole context or `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job),
@@ -39,7 +40,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CI_NAME = ".github/workflows/ci.yml"
-WORKFLOWS = (CI_NAME, ".github/workflows/guards.yml", ".github/workflows/status.yml")
+GUARDS_NAME = ".github/workflows/guards.yml"
+WORKFLOWS = (CI_NAME, GUARDS_NAME, ".github/workflows/status.yml")
 CODEQL = ".github/workflows/codeql.yml"
 WORKFLOW_DIR = ".github/workflows"
 README = "README.md"
@@ -290,12 +292,14 @@ def debug_apk_problems(root):
 
 
 def ci_context_problems(root):
-    ci = _load(root, CI_NAME)
-    jobs = ci.get("jobs") or {}
-    inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
-    if inherit or _names_context(ci):
-        return ["ci.yml names a secret (job, step, env, `secrets: inherit`, whole context): pull requests get secrets, ci.yml needs none"]
-    return []
+    """ci.yml and guards.yml run repository scripts on pull requests: neither names a secret, at the workflow level, in a job or in a step."""
+    problems = []
+    for path in (CI_NAME, GUARDS_NAME):
+        workflow, name = _load(root, path), path.rsplit("/", 1)[1]
+        inherit = any(isinstance(j, dict) and "secrets" in j for j in (workflow.get("jobs") or {}).values())
+        if inherit or _names_context(workflow):
+            problems.append(f"{name} names a secret (env, job, step, `secrets: inherit`, whole context): pull requests get secrets, {name} needs none")
+    return problems
 
 
 def other_workflow_context_problems(root):
