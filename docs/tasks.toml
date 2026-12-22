@@ -6811,7 +6811,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1258 (MG8). phone 2's add answered Failed, not Added, once (job 157546028015). Cause not settled and not fixed: the log holds only the result, and Failed does not say why; the test's failure now reports what the add had to go on (AddReport.kt, AddReportEmulatorTest). Issue #1258 stays open for the next failure."
+notes = "Issue #1258 (MG8). phone 2's add answered Failed, not Added, once (job 157546028015). Cause not settled and not fixed: the log holds only the result, and Failed does not say why; the test's failure now reports what the add had to go on (AddReport.kt, AddReportEmulatorTest). Candidate, unproven: phone 2's server read answered no such list, which the test now checks. Issue #1258 stays open for the next failure."
 
 [[task]]
 id = "M2-125"

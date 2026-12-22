@@ -12,7 +12,8 @@ import kotlinx.coroutines.tasks.await
 /**
  * The failure message of an [add] to [listId] on the phone of [session] that did not answer Added (#1258): whether a
  * user is signed in and what the phone's copy says of the list, as `FirestoreItems.add` reads both. Read after the add,
- * so the copy can have changed since.
+ * so the copy can have changed since. A healthy list here means the failure was passing, or the queueing of the add
+ * threw on a terminated instance: the report cannot tell which.
  */
 internal suspend fun addReport(
     add: ItemAdd,

@@ -208,7 +208,9 @@ class ListResumeEmulatorTest {
             val id = listWith(2)
             phone2.signIn("Ann")
             val db2 = phone2.session.firestore()
-            db2.document("lists/$id").get(Source.SERVER).await() // phone 2's copy has the list, not yet flagged
+            val copy2 = db2.document("lists/$id").get(Source.SERVER).await()
+            // phone 2's copy has the list, not yet flagged; the read also succeeds with "no such list"
+            assertTrue("no list on phone 2, from cache: ${copy2.metadata.isFromCache}", copy2.exists())
             deleteEndingAfter(id, PassStep.FLAG)
             db.waitForPendingWrites().await()
             val add = FirestoreItems(phone2.session, phone2.auth).add(id, ItemFields("Late"))
