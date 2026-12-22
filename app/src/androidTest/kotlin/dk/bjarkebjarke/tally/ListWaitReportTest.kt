@@ -23,6 +23,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -81,6 +82,34 @@ class ListWaitReportTest {
         assertContains(message, "polls: ")
         assertContains(message, "writes: no signed-in user")
         assertContains(message, SIGN_IN_EMAIL_BUTTON_TAG)
+    }
+
+    @Test
+    fun aReadThatAlwaysFailsIsReportedWithTheWait() {
+        steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        val failure =
+            runCatching {
+                steps.awaitListId("Unread $suffix", SHORT_MS) { throw IOException("no answer $suffix") }
+            }.exceptionOrNull()
+        assertNotNull("the wait must fail", failure)
+        val message = failure!!.message.orEmpty()
+        assertContains(message, "the list \"Unread $suffix\"")
+        assertContains(message, "last failed read: java.io.IOException: no answer $suffix")
+    }
+
+    @Test
+    fun aReadThatFailsOnceIsAFailedPollAndTheNextOneAnswers() {
+        steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        var reads = 0
+        val id =
+            steps.awaitListId("Late $suffix", SHORT_MS) {
+                reads++
+                if (reads == 1) throw IOException("no answer")
+                "late-$suffix"
+            }
+        assertEquals("late-$suffix", id)
+        assertEquals(2, reads)
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 
     @Test
