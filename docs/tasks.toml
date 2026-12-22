@@ -4401,6 +4401,17 @@ depends_on = ["M2-77"]
 notes = "Found in M2-77. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). The compat suite refuses a lowered floor by reading firebase/test/compat/floor.json on $GUARD_BASE (default origin/main), as guards.sh does; the firebase job checks out one commit, so there the read finds no main and the test passes without comparing. Tooling env (TALLY_TASK=tooling, the ci.yml workflow): fetch the base ref in the firebase job, and with CI=true make a missing base fail the test instead of passing it. About 30 changed lines"
 
 [[task]]
+id = "M2-150"
+title = "The compat suite sends each write in every form installed apps send it in (#1210)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77.3"]
+notes = "Finding R4-01 of PR #1201 (follow-up #1210). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). FORMS in firebase/test/compat.ts: a group, who sends, a world patch, values and the token, each an allowed row of runCompat next to the one as its actor. The nine forms of #1210, and of the same kind: every item write and delete on a private list, an item in a PLAIN list, a member's flag and delete of a shared list, a member's anonymise of their own uid on another's list. Test first, on copies of the rules: each narrows one rule for one form and wants exactly that form's rows to fail. Not here: a form whose fields differ from the fixture's (a delete or an Undo of an item not had writes no haveCount), since a fixture's fields are sent as they are"
+
+[[task]]
 id = "M2-78"
 title = "Compat 3: the rules deploy refuses while the live minVersionCode is below the supported floor"
 milestone = "M2"
