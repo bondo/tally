@@ -199,8 +199,7 @@ class JourneySteps(
     /**
      * M2-107 (#1141): waits for [condition]; a timeout names [what] and the screen the wait saw (the tags and texts of
      * every root), so a flaky wait shows what the screen held instead of only that the time passed. What
-     * [seen] answers,
-     * asked only at a timeout, comes before the screen (M2-125).
+     * [seen] answers, asked only at a timeout, comes before the screen (M2-125).
      */
     fun await(
         what: String,
