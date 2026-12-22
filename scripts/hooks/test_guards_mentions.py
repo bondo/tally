@@ -279,12 +279,14 @@ class KotlinErrorArgumentInAppCode(Case):
 
     def test_a_rename_does_not_open_a_way_around(self) -> None:
         filler = "".join(f"val value{i} = computeSomethingLong({i})\n" for i in range(40))
-        for n, (old, new) in enumerate((
-            ("app/build.gradle.kts", "app/src/main/kotlin/Moved{n}.kt"),
-            ("app/src/main/kotlin/Old{n}.kt", "app/moved{n}.gradle.kts"),
-            ("app/src/main/kotlin/Old{n}.kt", "build-logic/src/main/kotlin/Moved{n}.kt"),
-            ("lib{n}/settings.gradle", "core/data/src/main/kotlin/Moved{n}.kt"),
-        )):
+        for n, (old, new) in enumerate(
+            (
+                ("app/build.gradle.kts", "app/src/main/kotlin/Moved{n}.kt"),
+                ("app/src/main/kotlin/Old{n}.kt", "app/moved{n}.gradle.kts"),
+                ("app/src/main/kotlin/Old{n}.kt", "build-logic/src/main/kotlin/Moved{n}.kt"),
+                ("lib{n}/settings.gradle", "core/data/src/main/kotlin/Moved{n}.kt"),
+            )
+        ):
             old, new = old.format(n=n), new.format(n=n)
             with self.subTest(old=old, new=new):
                 body = filler.replace("value", f"v{n}x")
@@ -294,6 +296,16 @@ class KotlinErrorArgumentInAppCode(Case):
                 self.change(new, body)
                 self.assertIn(f"rename from {old}", self.repo.git("diff", "-M", "origin/main", "HEAD"))
                 self.assertFails(REMOVED)
+
+    def test_a_rename_between_two_app_or_core_sources_passes(self) -> None:
+        body = "".join(f"val value{i} = computeSomethingLong({i})\n" for i in range(40))
+        old, new = "app/src/main/kotlin/Old.kt", "core/data/src/main/kotlin/New.kt"
+        self.base(old, body + ARG_LINE + "\n")
+        os.makedirs(os.path.dirname(os.path.join(self.repo.dir, new)), exist_ok=True)
+        self.repo.git("mv", old, new)
+        self.change(new, body + ARG_LINE.replace("SecondFactorExpired", "Offline") + "\n")
+        self.assertIn(f"rename from {old}", self.repo.git("diff", "-M", "origin/main", "HEAD"))
+        self.assertPasses()
 
     def test_a_path_with_spaces_still_fails(self) -> None:
         # The diff header splits on spaces, so the first two words here must not read as two app source paths.
