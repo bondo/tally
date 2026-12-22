@@ -217,6 +217,7 @@ class RefusalTests(unittest.TestCase):
                  ([run("guards"), run("tasks")], r"static.*(missing|no check run)")]
         for conclusion in ("skipped", "neutral", "cancelled", "timed_out", "action_required"):  # none of these is success
             cases.append(([run("guards"), run("tasks", conclusion=conclusion), run("static")], rf"tasks.*{conclusion}"))
+        cases += [([run("tasks"), run("static")], r"guards.*missing"), ([run("guards", conclusion="skipped"), run("tasks"), run("static")], r"guards.*skipped")]
         for checks, reason in cases:
             with self.subTest(reason=reason):
                 self.refused(make_api(checks=checks), reason)
