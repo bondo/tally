@@ -6651,6 +6651,28 @@ notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 i
 
 # slot 4
 [[task]]
+id = "M2-154"
+title = "Tooling: approve_facts.py reads only a real golden note (#983) and more veto forms (#888); #1021"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M2-FU items, one PR. #983: the goldens fact counts only an unedited owner-account comment whose first line is `golden-update: #N at <head>` (or `#N@<head>`, 7 to 40 hex digits) with the round, for the PR's current head. #888: `veto PR #N`, `veto of #N`, `, and` and `or` are read as vetoes. Both only refuse more. #1021: the state comments are cached per run and the commit lookups run side by side since PR #1193; one GET per commit stays, as the commit list carries no file names. merge_ready.py and approver.md unchanged."
+
+[[task]]
+id = "M2-154.1"
+title = "Tooling: pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-154"]
+notes = "Found in M2-154. scripts/pr_next.py suggests the note text `#N@<head7>, round R, goldens intended` without the leading `golden-update: `, which approve_facts.py requires; ORCHESTRATION 1.1 does not state the form either. Make the suggested line `golden-update: #N at <head>, round R: goldens intended` with a test that approve_facts.golden_note accepts it, and name the form in ORCHESTRATION 1.1. Start after PR #1275 (it changes pr_next.py) is merged or closed."
+
+[[task]]
 id = "M2-144"
 title = "Tooling: the size count and the removed-check-setting guard leave out the whole-file deletion of the two prompt-wording checker files"
 milestone = "M2"
