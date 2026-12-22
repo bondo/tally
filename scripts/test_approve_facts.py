@@ -4,6 +4,7 @@ Run: python3 -I scripts/test_approve_facts.py
 
 import base64
 import io
+import itertools
 import json
 import re
 import sys
@@ -263,13 +264,18 @@ class Items(unittest.TestCase):
         self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
         self.assertFalse([f for f in fs if f[0] == "7"], fs)
 
+    # trace: M2-154
     def test_veto_on_current_and_previous_state_issue_only_for_this_pr(self):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], "FAIL", issue)
         fails = ("\n veto #5, #7: hold", "> **veto #7**", "**Veto** #7: holding this", "veto: #7", "- veto #7", "veto #5 and #7")
+        fails += ("veto PR #7", "veto of #7", "**Veto** of PR #7", "veto PRs #5, #7", "veto #5, and #7", "veto #5 or #7", "veto #5, or #7",  # #888
+                  "veto PR #5 and PR #7", "veto of: #7")
         for body, want in [(b, "FAIL") for b in fails] + [(b, "PASS") for b in ("veto #70, veto #17", "Basis: no `veto #7` on #15", "veto #12 until #7 merges",
-                           f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why")]:
+                           f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why",
+                           "veto PR #70", "veto of #70 or #17", "veto #12, and see #7", "veto #12 or wait for #7", "vetoof #7", "veto offer #7",
+                           "veto Prague #7", "no veto of #7", "veto #12 orbit #7")]:
             d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
@@ -573,6 +579,60 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
 
+    def goldens(self, *bodies, **fields):
+        state = [{"id": 10 + i, "author_association": "OWNER", "body": b, **fields} for i, b in enumerate(bodies)]
+        return fact(lr(lr_world([entry("app/src/test/screenshots/A_en_light.png")], labels=("golden-update",), state=state)), "2", "goldens")
+
+    # trace: M2-154
+    def test_the_real_forms_of_a_golden_note_pass(self):  # #983: the forms on #1012 and #1088
+        for body in (f"golden-update: #7 at {HEAD}, round 5 (reviewer session_r, comment 9): every golden intended",
+                     f"golden-update: #7 at {HEAD}, re-note after own head move (MG7, owner decision 1 item 3): round 3 (x) intended",
+                     f"golden-update: #7 @ {HEAD}, round 2 recheck: judged intended; re-note after a head move from {C1[:7]}",
+                     f"golden-update: #7 at {HEAD[:8]}, round 3 (recheck): intended",
+                     f"golden-update: #7@{HEAD[:7]}, round 1, goldens intended\r\n\r\n---\r\n_footer_",
+                     f"golden-update: #7 at {HEAD}, R2: intended\n\n---\n_footer_"):
+            with self.subTest(body):
+                self.assertEqual(self.goldens(body)[0], "PASS", body)
+
+    # trace: M2-154
+    def test_only_a_note_line_that_names_this_pr_at_this_head_counts(self):  # #983: each of these passed before
+        short = HEAD[:7]
+        for name, body in (
+            ("a handover listing note ids", f"handover: #150 -> #151, round 4. golden-update notes: #7 at {short}, comment 9"),
+            ("a note on an older head that mentions this one", f"golden-update: #7 at {C1}, round 2; {short} is not judged yet"),
+            ("a note for another PR that mentions this one", f"golden-update: #70 at {HEAD}, round 2 (after #7 merged)"),
+            ("a note whose PR differs, this one first named later", f"golden-update: #8 at {HEAD}, round 2, like #7"),
+            ("a longer sha that only starts like the head", f"golden-update: #7 at {short}b, round 1 (not {short})"),
+            ("more than 40 hex digits", f"golden-update: #7 at {HEAD}a, round 1"),
+            ("fewer than 7 hex digits", f"golden-update: #7 at {HEAD[:6]}, round 1 ({short})"),
+            ("a voided note", f"VOID golden-update: #7 at {HEAD}, round 1"),
+            ("a struck-out note", f"~~golden-update: #7 at {HEAD}, round 1~~"),
+            ("a quoted note", f"> golden-update: #7 at {HEAD}, round 1"),
+            ("the note is not the first line", f"decision: see below\ngolden-update: #7 at {HEAD}, round 1"),
+            ("the round is only on a later line", f"golden-update: #7 at {HEAD}: intended\nafter round 1"),
+            ("no colon form", f"golden-update on #7, head {short}, round 1"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.goldens(body)[0], "FAIL", body)
+
+    # trace: M2-154
+    def test_the_goldens_fail_line_says_what_note_it_reads(self):  # the form is stricter since #983, so a refusal names it
+        status, text = self.goldens("handover: golden-update notes follow")
+        self.assertEqual(status, "FAIL")
+        self.assertIn(f"first line `golden-update: #7 at {HEAD[:7]}, round R`", text)
+
+    # trace: M2-154
+    def test_an_edited_golden_note_is_void(self):  # #983
+        body = f"golden-update: #7 at {HEAD}, round 1: intended"
+        self.assertEqual(self.goldens(body, created_at="2026-12-01T10:00:00Z", updated_at="2026-12-01T10:00:00Z")[0], "PASS")
+        self.assertEqual(self.goldens(body, created_at="2026-12-01T10:00:00Z", updated_at="2026-12-01T11:00:00Z")[0], "FAIL")
+
+    # trace: M2-154
+    def test_the_goldens_line_names_the_note_not_an_earlier_mention(self):  # #983, as seen on #978
+        handover = f"handover: golden-update notes of #7 at {HEAD[:7]}, round 1"
+        got = self.goldens(handover, f"golden-update: #7 at {HEAD}, round 3: intended")
+        self.assertEqual(got, ("PASS", "1 goldens, label and note 11"))
+
     def rows(self, head, comments=None, base=ROWS):
         return fact(lr(lr_world([entry("docs/tasks.toml", "+x")], comments=comments, **tasks_at(base, head))), "2", "task rows")
 
@@ -609,6 +669,41 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(fact(lr(d), "3", "size")[0], "FAIL")
                 self.assertEqual(fact(facts(d), "3", "size")[0], "FAIL")
+
+
+# trace: M2-154
+class NeverLooser(unittest.TestCase):
+    """#983 and #888 are checks before a merge: whatever the earlier rules refused is still refused (and every earlier veto hit is one now)."""
+
+    def test_every_veto_the_earlier_pattern_read_is_still_read(self):
+        earlier = re.compile(r"[\W_]*veto\W*((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I)  # as it was before #888
+        leads = ("", "> **", "- ")
+        gaps = ("", " ", ": ", "** ")
+        seps = ("", " ", ",", ", ", " and ", "and", " & ", ", and ", " or ", " then ")
+        seen = 0
+        for lead, gap, a, b in itertools.product(leads, gaps, seps, seps):
+            body = f"{lead}veto{gap}#5{a}#6{b}#7"
+            if (m := earlier.match(body)) and "7" in re.findall(r"#(\d+)", m.group(1)):
+                seen += 1
+                data = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
+                self.assertEqual(approve_facts.veto_facts(FakeApi(data), REPO, 7, None)[0], "FAIL", repr(body))
+        self.assertGreater(seen, 100)
+
+    def test_every_golden_note_the_earlier_rule_refused_is_still_refused(self):
+        short = HEAD[:7]
+
+        def earlier(b):  # as it was before #983
+            return "golden-update" in b and re.search(r"#7\b", b) and short in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)
+
+        marks = ("golden-update: ", "golden-update on ", "golden: ")
+        prs = ("#7", "#70", "#007", "#\u0667", "PR 7")  # int() would read the last two #-forms as 7
+        shas = (f" at {HEAD}", f" @ {short}", f" at {C1}", f" at {HEAD[:6]}", "")
+        rounds = (", round 1", ", R2", ", first pass", "")
+        for body in map("".join, itertools.product(marks, prs, shas, rounds)):
+            if not earlier(body):
+                state = [{"id": 1, "author_association": "OWNER", "body": body}]
+                golden = [entry("app/src/test/screenshots/A_en_light.png")]
+                self.assertEqual(fact(lr(lr_world(golden, labels=("golden-update",), state=state)), "2", "goldens")[0], "FAIL", repr(body))
 
 
 class Main(unittest.TestCase):
