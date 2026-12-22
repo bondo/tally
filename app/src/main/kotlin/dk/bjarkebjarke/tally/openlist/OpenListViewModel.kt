@@ -23,11 +23,14 @@ import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.list.sortItems
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -288,8 +291,9 @@ class OpenListViewModel(
     private fun shown(id: String): Flow<OpenListUiState> {
         var stamped = false
         val open =
-            // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it
-            items.open(id).flowOn(work.background).onEach {
+            // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it.
+            // No queue: a snapshot waits for the one before it to be taken, so the data layer can drop stale ones
+            items.open(id).flowOn(work.background).buffer(Channel.RENDEZVOUS).onEach {
                 if (it == OpenList.AccessLost) info.value = OpenListNotice.ListGone
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
@@ -316,11 +320,14 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
-                combine(open, names, missingOnly, householdName) { read, byUid, only, home ->
-                    withContext(work.background) {
-                        state(read, user.uid, byUid, only).withHousehold(read, user.uid, home)
+                combine(open, names, missingOnly, householdName, ::Inputs)
+                    .conflate() // while a sort runs, only the newest of what arrives is sorted next
+                    .map {
+                        withContext(work.background) {
+                            state(it.read, user.uid, it.names, it.onlyMissing)
+                                .withHousehold(it.read, user.uid, it.household)
+                        }
                     }
-                }
             }
         }
     }
@@ -369,6 +376,14 @@ private fun OpenListUiState.withHousehold(
     }
 
 private const val STOP_TIMEOUT_MS = 5_000L
+
+/** What one state of the open list is made of. */
+private data class Inputs(
+    val read: OpenList,
+    val names: Map<String, String>,
+    val onlyMissing: Boolean,
+    val household: String?,
+)
 
 /** One [OpenListViewModel.open]: [n] tells two opens of the same list apart. */
 private data class Request(

@@ -143,12 +143,17 @@ class FirestoreItems internal constructor(
     ): Flow<S> =
         callbackFlow {
             pending.set(false)
+            val gate = ListenerGate()
             val listener =
                 EventListener<S> { snap, error ->
                     if (error != null) {
                         close(error)
                     } else if (snap != null) {
-                        session.unsent.report(key, metadata(snap).hasPendingWrites().also { if (it) pending.set(true) })
+                        gate.report {
+                            val unsent = metadata(snap).hasPendingWrites()
+                            if (unsent) pending.set(true)
+                            session.unsent.report(key, unsent)
+                        }
                         trySend(snap)
                     }
                 }
@@ -161,7 +166,7 @@ class FirestoreItems internal constructor(
             if (registration == null) close(FirebaseFirestoreException("terminated", Code.ABORTED))
             awaitClose {
                 registration?.remove()
-                session.detachUnsent(key)
+                gate.close { session.detachUnsent(key) }
             }
         }.conflate()
 
