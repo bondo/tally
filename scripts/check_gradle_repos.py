@@ -596,7 +596,8 @@ def declared_dependencies(root):
 
 def check_gate_data_ignores(dependabot_text, build_text, declared):
     """Dependabot reads the licence gate's test coordinates as declarations and proposes false updates of them (#702, #703, #705).
-    An ignore with a name only is the one that covers them; one limited by `versions` or `update-types` is for a real dependency."""
+    An ignore with a name only is the one that covers them. A declared dependency must never have one (it would stop every update,
+    security updates too); limit such an ignore by `versions` or `update-types`, as the PIT one is."""
     block = GATE_BLOCK.search(build_text)
     data = {n for n in _coordinates(block.group() if block else "") if not n.startswith("fixture:")}
     if not data:
@@ -613,8 +614,7 @@ def check_gate_data_ignores(dependabot_text, build_text, declared):
     ]
     problems += [f"{DEPENDABOT}: ignores {n}, a dependency the build declares: its real updates would stop" for n in sorted(whole & declared)]
     problems += [
-        f"{DEPENDABOT}: ignores {n}, which is not licence gate test data in build.gradle.kts: remove the stale entry"
-        for n in sorted(whole - data - declared)
+        f"{DEPENDABOT}: ignores {n}, which is not licence gate test data in build.gradle.kts: remove the stale entry" for n in sorted(whole - data - declared)
     ]
     return problems
 

@@ -1047,7 +1047,6 @@ class RepoCopy(unittest.TestCase):
             self.assertIn(needle, out)
 
 
-
 class NestedBuilds(RepoCopy):
     """M1-69 (issue 217 item 4): build-logic and the licensee fixture build get the same repository and verification checks."""
 
@@ -1600,15 +1599,17 @@ class LicenceGateData(RepoCopy):
         for entry in (
             'module = "com.google.re2j:re2j", version = "1.6"',
             'group = "com.google.re2j", name = "re2j", version = "1.6"',
+            None,  # the string form
         ):
             with self.subTest(entry=entry):
                 (self.root / CATALOG).write_text(catalog, encoding="utf-8")
-                self.edit(CATALOG, "[libraries]\n", f"[libraries]\nre2j = {{ {entry} }}\n")
+                value = f"{{ {entry} }}" if entry else '"com.google.re2j:re2j:1.6"'
+                self.edit(CATALOG, "[libraries]\n", f"[libraries]\nre2j = {value}\n")
                 self.assert_fails(DECLARED.format("com.google.re2j:re2j"))
 
     def test_a_coordinate_written_in_a_build_file_is_a_declared_dependency(self):
         line = 'dependencies { implementation("com.google.re2j:re2j:1.6") }\n'
-        for rel in ("app/build.gradle.kts", "core/data/build.gradle", "build.gradle.kts"):
+        for rel in ("app/build.gradle.kts", "core/data/build.gradle", "build.gradle.kts", "build-logic/src/main/kotlin/P.kt"):
             with self.subTest(rel=rel):
                 path = self.root / rel
                 before = path.read_text(encoding="utf-8") if path.is_file() else None
@@ -1625,6 +1626,9 @@ class LicenceGateData(RepoCopy):
         (self.root / "app" / "build" / "generated").mkdir(parents=True)
         (self.root / "app" / "build" / "generated" / "x.gradle.kts").write_text(line, encoding="utf-8")
         (self.root / "app" / "build.gradle.kts").write_text("// " + line, encoding="utf-8")
+        for rel in ("app/Sample.kt", "node_modules/x.gradle", ".claude/worktrees/build.gradle.kts"):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text(line, encoding="utf-8")
         self.assertEqual(self.run_main(), (0, ""))
 
     def test_a_gate_without_test_data_is_flagged(self):
@@ -1634,7 +1638,12 @@ class LicenceGateData(RepoCopy):
 
     def test_a_missing_or_unreadable_dependabot_file_is_flagged(self):
         path = self.root / DEPENDABOT
-        for text in (None, "updates: [", "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n"):
+        for text in (
+            None,
+            "updates: [",
+            "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n",
+            "version: 2\nupdates:\n  - package-ecosystem: gradle\n    directory: /build-logic\n",
+        ):
             with self.subTest(text=text):
                 if text is None:
                     path.unlink()
