@@ -5973,7 +5973,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120", "M2-120.2", "M2-120.3"]
-notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. Count the retries of M2-120 too (M2-120.2 makes them visible). After M2-120.2, so the retries can be counted, and M2-120.3, so it cannot land between the before and after figures. With adb reverse the phone connects to its own localhost, so what names 10.0.2.2 changes with it: EmulatorRest.HOST, the hosts in EmulatorSuiteTestModule, FirestoreCarryOverTest and the benchmark EmulatorSuiteModule, the cleartext rules (the debug, benchmark and processdeath network security configs, core/data's androidTest manifest) and the build guard (EMULATOR_HOST in scripts/check_build_guards.py allows cleartext to 10.0.2.2 alone). Either the benchmark build stays on 10.0.2.2, or these change too: .github/workflows/startup.yml (it runs that build) with its frozen check scripts/check_startup_workflow.py, and the two release checks that look for the text 10.0.2.2 (ManifestSurfaceTest, scripts/test_google_services_release_gate.py). Tooling env, process files (.github/workflows/ci.yml)"
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. Count the retries of M2-120 too (M2-120.2 makes them visible). After M2-120.2, so the retries can be counted, and M2-120.3, so it cannot land between the before and after figures. With adb reverse the phone connects to its own localhost, so what names 10.0.2.2 changes with it: EmulatorRest.HOST, the hosts in EmulatorSuiteTestModule, FirestoreCarryOverTest and the benchmark EmulatorSuiteModule, the cleartext rules (the debug, benchmark and processdeath network security configs, core/data's androidTest manifest) and the build guard (EMULATOR_HOST in scripts/check_build_guards.py allows cleartext to 10.0.2.2 alone). Count the slow rounds of #1279 (a step of about 15 s, no failed-to-connect message) with the connect failures. Either the benchmark build stays on 10.0.2.2, or these change too: .github/workflows/startup.yml (it runs that build) with its frozen check scripts/check_startup_workflow.py, and the two release checks that look for the text 10.0.2.2 (ManifestSurfaceTest, scripts/test_google_services_release_gate.py). Tooling env, process files (.github/workflows/ci.yml)"
 
 [[task]]
 id = "M2-120.2"
@@ -7384,7 +7384,7 @@ notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alo
 # slot 8
 [[task]]
 id = "M2-158"
-title = "Find the cause of the slow round in ListDeleteEmulatorTest (#1279)"
+title = "A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"

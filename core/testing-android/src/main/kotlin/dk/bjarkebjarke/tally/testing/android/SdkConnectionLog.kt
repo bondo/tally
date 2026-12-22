@@ -39,7 +39,7 @@ object SdkConnectionLog {
         logcat: List<String>,
     ): String {
         val at = logcat.indexOfLast { it.endsWith(mark) }
-        val lines = logcat.drop(at + 1).filter { SDK_PART in it }.takeLast(MAX_LINES)
+        val lines = logcat.drop(at + 1).filter { SDK_PART in it }
         val summary =
             when {
                 lines.isEmpty() -> "no connection line in logcat, which shows nothing either way"
@@ -47,6 +47,6 @@ object SdkConnectionLog {
                 else -> "no channel reset logged"
             }
         val older = if (at < 0 && lines.isNotEmpty()) " (mark not found: the lines may be older)" else ""
-        return (listOf("SDK connection: $summary$older") + lines).joinToString("\n")
+        return (listOf("SDK connection: $summary$older") + lines.takeLast(MAX_LINES)).joinToString("\n")
     }
 }
