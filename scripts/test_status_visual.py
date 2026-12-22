@@ -733,6 +733,12 @@ class Fetch(unittest.TestCase):
     def test_ci_is_passing_when_all_succeed_or_skip(self):
         self.assertEqual(self.ci([run("completed", "success"), run("completed", "skipped"), run("completed", "neutral")]), "passing")
 
+    def test_a_ready_pr_with_a_skipped_slow_job_is_pending_not_passing(self):  # 7956734919 (M2-165)
+        skipped, ok = run("completed", "skipped", name="ui"), run("completed", "success")
+        self.assertEqual(self.ci([ok, skipped]), "pending")
+        api = FakeApi(pulls=[api_pr(1, "sha1", draft=True)], runs={"sha1": [ok, skipped]})
+        self.assertEqual(self.fetch(api)["prs"][0]["ci"], "passing")
+
     def test_ci_is_none_without_runs(self):
         self.assertEqual(self.ci([]), "none")
 

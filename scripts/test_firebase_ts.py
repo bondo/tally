@@ -718,7 +718,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         body = job(read(".github", "workflows", "ci.yml"), "firebase")
         self.assertIsNotNone(body)
         self.assertTrue(base_ref_wired(body), "the firebase job needs fetch-depth: 0 on its checkout and GUARD_BASE on the rules tests step")
-        self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "ci.yml"), "guards"))
+        self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "guards.yml"), "guards"))
 
     def test_base_ref_wiring_check_has_negative_cases(self):
         good = (
@@ -745,14 +745,14 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertFalse(ordered("      - run: npm test --silent\n      - run: npm ci --ignore-scripts --silent\n", CI_FIREBASE))
 
     def test_ci_has_no_new_job_and_keeps_the_required_check_names(self):
-        text = read(".github", "workflows", "ci.yml")
         for name in REQUIRED_CHECKS:
+            text = read(".github", "workflows", "guards.yml" if name == "guards" else "ci.yml")
             self.assertIsNotNone(job(text, name), name)
             self.assertRegex(text, rf"(?m)^    name: {name}$")
 
     def test_every_ci_job_is_a_required_check(self):
-        text = read(".github", "workflows", "ci.yml")
-        jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text.split("\njobs:\n", 1)[1])
+        jobs = [j for name in ("ci.yml", "guards.yml")
+                for j in re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", read(".github", "workflows", name).split("\njobs:\n", 1)[1])]
         self.assertEqual(sorted(jobs), sorted(REQUIRED_CHECKS))
 
     def test_docs_list_exactly_the_required_checks(self):

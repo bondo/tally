@@ -537,6 +537,21 @@ class RefusalTests(unittest.TestCase):
 
 # trace: M1-274
 @mock.patch.object(pr_next, "OPUS_CHECK", True)  # ending the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
+class SlowJobRefusalTests(unittest.TestCase):
+    """7956734919 (M2-165): a skipped slow job is not a red check to triage; the full set has not run on the head."""
+
+    def test_a_skipped_slow_job_says_to_get_the_full_run(self):
+        out = pr_next.refusal_steps(refusal("required check ui: skipped", "required check pit: skipped"), facts())
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("the slow jobs have not run", out[0])
+        self.assertNotIn("ci-red-check", out[0])
+
+    def test_a_skip_of_another_check_or_a_red_slow_job_stays_red(self):
+        for reason in ("required check static: skipped", "required check ui: failure"):
+            with self.subTest(reason):
+                self.assertIn("ci-red-check", pr_next.refusal_steps(refusal(reason), facts())[0])
+
+
 class SonnetTrialTests(unittest.TestCase):
     """M1-274 (owner decision 7928611659 on #1088): a trial PR whose Sonnet round is clean gets an Opus check before ready."""
 

@@ -143,7 +143,7 @@ class Wiring(unittest.TestCase):
     def test_no_job_means_no_smoke_build(self):
         text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        end = text.index("\n  guards:\n")  # the job is placed before `guards`; the next job key ends it
+        end = text.index("\n  tasks:\n")  # the job is placed before `tasks`; the next job key ends it
         (self.root / CI).write_text(text[:start] + text[end + 1 :])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 

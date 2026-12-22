@@ -115,8 +115,14 @@ class FakeApi:
         return {}
 
 
+def slow_runs(*given):
+    """A successful run of every slow job that `given` does not name (7956734919: merge_ready wants one for each)."""
+    named = {c["name"] for c in given}
+    return [run(name) for name in merge_ready.SLOW_JOBS if name not in named]
+
+
 def make_api(files=None, title="Update the plan", body="Refreshes section 4. See issue 15.", sha=SHA, state="clean", checks=None,
-             required=None, commits=None, base="main", counts=None):
+             required=None, commits=None, base="main", counts=None, slow=True):
     files = files if files is not None else [file_entry("docs/product/flow.md")]
     commits = commits if commits is not None else [{"commit": {"message": "Edit flow doc"}}]
     counts = counts or {}
@@ -130,7 +136,7 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
             pulls + "/files": files,
             pulls + "/commits": commits,
             f"repos/{REPO}/rules/branches/{base}": rules,
-            f"repos/{REPO}/commits/{SHA}/check-runs": checks if checks is not None else [run(c) for c in REQUIRED],
+            f"repos/{REPO}/commits/{SHA}/check-runs": (given := checks if checks is not None else [run(c) for c in REQUIRED]) + (slow_runs(*given) if slow else []),
             f"repos/{REPO}/compare/{base}...{sha}": {"merge_base_commit": {"sha": MB}},  # the merge-race check: main has not moved since the base
             f"repos/{REPO}/compare/{MB}...{base}": {"files": []},
         }
@@ -469,6 +475,51 @@ class LsRemoteResolverTests(unittest.TestCase):
                 with self.assertRaises(merge_ready.PinError):
                     self.resolve(runner, repo, tag)
                 self.assertEqual(runner.cmds, [])
+
+
+class SlowJobTests(unittest.TestCase):
+    """7956734919 (M2-165): the slow jobs are skipped on a draft, and a skipped job is no pass at the merge, ruleset or not."""
+
+    def checks(self, *ui):
+        return [*(run(c) for c in REQUIRED), *slow_runs(run("ui")), *ui]
+
+    def refused(self, checks, reason, required=None):
+        api = make_api(checks=checks, required=required, slow=False)
+        code, text = go(api)
+        self.assertEqual((code, api.merged), (1, []), text)
+        self.assertRegex(text, reason)
+
+    def test_a_slow_job_that_did_not_succeed_on_the_head_refuses(self):
+        cases = {
+            "skipped on the draft and never run again": ((run("ui", conclusion="skipped"),), r"required check ui: skipped"),
+            "still queued after ready": ((run("ui", conclusion="skipped"), run("ui", status="queued", conclusion=None, rid=2)), r"ui: pending"),
+            "success, then skipped": ((run("ui"), run("ui", conclusion="skipped", rid=2)), r"ui: skipped"),
+            "failed": ((run("ui", conclusion="failure"),), r"ui: failure"),
+            "no run at all": ((), r"required check ui: missing"),
+            "an unknown name is not the job": ((run("ui-api35"),), r"required check ui: missing"),
+            "another app's success": ((run("ui", app=999),), r"required check ui: missing"),
+        }
+        for name, (ui, reason) in cases.items():
+            for required in (None, [*REQUIRED, "ui"]):  # in the ruleset or not
+                with self.subTest(name, required=required):
+                    self.refused(self.checks(*ui), reason, required)
+
+    def test_every_slow_job_is_checked(self):
+        for name in merge_ready.SLOW_JOBS:
+            with self.subTest(name):
+                self.refused([*(run(c) for c in REQUIRED), *slow_runs(run(name)), run(name, conclusion="skipped")], rf"{name}: skipped")
+
+    def test_skipped_on_the_draft_then_a_later_success_merges(self):
+        api = make_api(checks=self.checks(run("ui", conclusion="skipped"), run("ui", rid=2)), slow=False)
+        self.assertEqual(go(api)[0], 0)
+
+    def test_a_skip_inside_a_job_is_still_a_success(self):  # scripts/ci_scope.py skips steps, the job reports success
+        self.assertEqual(go(make_api(checks=[*(run(c) for c in REQUIRED), run("analyze (java-kotlin)", conclusion="skipped")]))[0], 0)
+
+    def test_slow_skipped_names_the_jobs_whose_latest_run_was_skipped(self):
+        runs = [run("ui", conclusion="skipped"), run("pit", conclusion="skipped"), run("pit", rid=2), run("static", conclusion="skipped"),
+                run("firebase", conclusion="skipped", app=999, slug="other")]
+        self.assertEqual(merge_ready.slow_skipped(runs), ["ui"])
 
 
 class UsageTests(unittest.TestCase):

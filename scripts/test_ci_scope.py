@@ -24,6 +24,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "ci_scope.py"
@@ -32,6 +33,10 @@ TEST_REPORTS_IF = "failure()"
 CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
 REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks",
                  "python-lint", "workflow-lint", "firebase-tooling")
+# 7956734919 (M2-165): these run only on a ready PR and on a push to main, by exactly this job-level `if`; merge_ready.py wants a real success.
+DRAFT_IF = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
+# The one required check outside ci.yml: it reads the PR's labels, so a label change runs only it.
+CANONICAL = {name: "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
 
 
 class Classify(unittest.TestCase):
@@ -248,13 +253,18 @@ def uncommented(body):
     return "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
 
 
+def without_draft_if(body):
+    """The job without the one job-level `if` a slow job carries."""
+    return body.replace(f"    if: {DRAFT_IF}\n", "", 1)
+
+
 def pit_job_problems(text):
     """M1-213.5: PIT runs in the pit job and nowhere else; the unit job leaves it out of koverVerify with `-x`, and only that job does."""
     problems = []
     pit = uncommented(job_in(text, "pit") or "")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
         problems.append(f"pit: does not run {PIT_RUN}")
-    if re.search(r"(?m)^\s*(?:-\s+)?if:", pit) or "continue-on-error" in pit:
+    if re.search(r"(?m)^\s*(?:-\s+)?if:", without_draft_if(pit)) or "continue-on-error" in pit:
         problems.append("pit: if or continue-on-error")
     if re.search(r"(?m)^    (?:permissions|env|container|services|defaults|strategy|outputs):", pit):
         problems.append("pit: job-level key other than name, runs-on, timeout-minutes and steps")
@@ -291,15 +301,16 @@ def check_names(text, file=""):
 def check_name_problems(texts):
     """Issue #297: what lets another job stand in for a required check. `texts` maps a workflow file name to its text.
 
-    A required check is provided by the job with that id and name in ci.yml and by no other job in any workflow file
+    A required check is provided by the job with that id and name in its CANONICAL file and by no other job in any workflow file
     (a copy whose `name:` was not renamed, a job in another file, a `name:` override); a job counts by its `name`, else its id.
     The YAML is parsed, so indentation, comments, quotes and flow style do not hide a job; a name made from an expression counts as every required name."""
     problems = []
     for required in REQUIRED_JOBS:
         providers = [(file, job) for file, text in texts.items() for job, name in check_names(text, file).items() if name in (required, None)]
-        if ("ci.yml", required) not in providers:
-            problems.append(f"check name {required}: not provided by the ci.yml job {required}")
-        problems += [f"check name {required}: also provided by {file} job {job}" for file, job in providers if (file, job) != ("ci.yml", required)]
+        home = CANONICAL[required]
+        if (home, required) not in providers:
+            problems.append(f"check name {required}: not provided by the {home} job {required}")
+        problems += [f"check name {required}: also provided by {file} job {job}" for file, job in providers if (file, job) != (home, required)]
     return problems
 
 
@@ -313,7 +324,7 @@ def wiring_problems(text):
             problems.append(f"{job}: does not run {cmd}")
     problems += pit_job_problems(text)
     for job in dict.fromkeys(job for job, _cmd, _source in CI_STEPS):
-        body = job_in(text, job) or ""
+        body = without_draft_if(job_in(text, job) or "")
         # M1-164, M1-217: in the unit job an allowlist: the only step with an `if:` or continue-on-error is the one scripts/check_ci_hardening.py
         # freezes (the failure-only report upload), once. Secrets are not this check's: check_ci_hardening.py bans them anywhere in ci.yml.
         if job == "unit" and not check_ci_hardening.unit_conditions_ok(text):
@@ -322,13 +333,17 @@ def wiring_problems(text):
             problems.append(f"{job}: if or continue-on-error")
     if re.search(r"^\s+paths(-ignore)?:", text, re.M):
         problems.append("workflow-level paths filter")
-    for name in REQUIRED_JOBS:
+    for name in (n for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"):
         body = job_in(text, name)
         if body is None:
             problems.append(f"{name}: job missing")
             continue
         if not re.search(rf"^    name: {re.escape(name)}$", body, re.M):
             problems.append(f"{name}: check name changed")
+        if name in merge_ready.SLOW_JOBS:
+            if body.count(f"    if: {DRAFT_IF}\n") != 1:
+                problems.append(f"{name}: not skipped on a draft only")
+            body = without_draft_if(body)
         if re.search(r"^    if:", body, re.M):
             problems.append(f"{name}: job-level if")
         if re.search(r"^    needs:", body, re.M):
@@ -362,8 +377,6 @@ def wiring_problems(text):
         r"\./gradlew [^\n]*:app:lintDebug \"\$\{exclude\[@\]\}\"\n", static
     ):
         problems.append("static: gradle step does not use gradle-exclude")
-    if "scripts/hooks/run_hook_tests.py --jobs 8" not in (job_in(text, "guards") or ""):
-        problems.append("guards: hook tests not run with --jobs 8")
     if "python3 -I scripts/test_ci_scope.py" not in text:
         problems.append("ci.yml does not run test_ci_scope.py")
     return problems
@@ -391,7 +404,7 @@ class CheckNameStandIns(unittest.TestCase):
     def test_the_required_jobs_are_canonical_in_ci_yml(self):
         texts = self.texts()
         for name in REQUIRED_JOBS:
-            self.assertIn(name, job_names(texts["ci.yml"]), name)
+            self.assertIn(name, job_names(texts[CANONICAL[name]]), name)
 
     def with_job(self, file, job):
         texts = self.texts()
@@ -405,9 +418,9 @@ class CheckNameStandIns(unittest.TestCase):
         step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
         for name in REQUIRED_JOBS:
             for label, file, job in (
-                ("same file, name override", "ci.yml", f"  {name}-api35:\n    name: {name}\n    needs: [{name}]\n    if: always()\n{step}"),
-                ("same file, quoted name", "ci.yml", f"  copy:\n    name: \"{name}\"\n{step}"),
-                ("same file, single-quoted name with comment", "ci.yml", f"  copy:\n    name: '{name}'  # stand-in\n{step}"),
+                ("same file, name override", CANONICAL[name], f"  {name}-api35:\n    name: {name}\n    needs: [{name}]\n    if: always()\n{step}"),
+                ("same file, quoted name", CANONICAL[name], f"  copy:\n    name: \"{name}\"\n{step}"),
+                ("same file, single-quoted name with comment", CANONICAL[name], f"  copy:\n    name: '{name}'  # stand-in\n{step}"),
                 ("other file, same id and name", "extra.yml", f"  {name}:\n    name: {name}\n{step}"),
                 ("other file, unnamed job with the id", "extra.yml", f"  {name}:\n{step}"),
                 ("existing other file", "pages.yml", f"  {name}:\n    name: {name}\n{step}"),
@@ -444,6 +457,39 @@ class CheckNameStandIns(unittest.TestCase):
         self.assertTrue(any("ui" in p for p in check_name_problems(texts)))
 
 
+def workflow(name):
+    data = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))
+    return data, data[True]  # YAML 1.1 reads the key `on` as True
+
+
+class TriggerShape(unittest.TestCase):
+    """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
+
+    def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
+        _data, on = workflow("ci.yml")
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "push": {"branches": ["main"]}})
+
+    def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
+        data, _on = workflow("ci.yml")
+        self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
+        self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
+
+    def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
+        data, on = workflow("guards.yml")
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
+        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards"], {"contents": "read"}))
+        job = data["jobs"]["guards"]
+        self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
+        self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}", "cancel-in-progress": True})
+        self.assertNotEqual(data["concurrency"]["group"], workflow("ci.yml")[0]["concurrency"]["group"])  # it never cancels a full run
+
+    def test_the_guards_job_reads_the_labels_and_runs_the_hook_tests(self):
+        body = job_in((ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8"), "guards")
+        for text in ("golden-update", "big-pr", "run: ./scripts/guards.sh\n", "run_hook_tests.py --jobs 8\n", "fetch-depth: 0"):
+            self.assertIn(text, body)
+        self.assertNotRegex(body, r"(?m)^\s*(?:-\s+)?if:|continue-on-error")
+
+
 class CiWiring(unittest.TestCase):
     def test_real_ci_yml_has_no_problems(self):
         self.assertEqual(wiring_problems(ci_text()), [])
@@ -456,8 +502,10 @@ class CiWiring(unittest.TestCase):
     def test_every_mutation_is_flagged(self):
         step = "      - name: gradle repos check tests"
         cases = [
-            *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n") for n in REQUIRED_JOBS],
-            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS],
+            *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
+              for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
+            *[(f"{n}: not skipped on a draft only", f"    if: {DRAFT_IF}\n", "") for n in merge_ready.SLOW_JOBS[:1]],
+            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
             ("secrets: job missing", "  secrets:\n    name: secrets\n", "  secrets-moved:\n    name: secrets-moved\n"),
@@ -466,7 +514,6 @@ class CiWiring(unittest.TestCase):
             ("static: gradle step does not use gradle-exclude", ':app:lintDebug "${exclude[@]}"', ":app:lintDebug"),
             ("static: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
             ("static: calls scripts/test_warnings_gate.py directly", step, "      - run: python3 -I scripts/test_warnings_gate.py\n" + step),
-            ("guards: hook tests not run with --jobs 8", "run_hook_tests.py --jobs 8", "run_hook_tests.py --jobs 4"),
             ("ci.yml does not run test_ci_scope.py", "python3 -I scripts/test_ci_scope.py", "python3 -I scripts/test_nothing.py"),
             ("selftests: does not run ci_scope.py selftests", "ci_scope.py selftests\n", "ci_scope.py selftests\n          || true\n"),
             *[("workflow-lint: does not run check_action_pins.py", PINS_RUN, new) for new in

@@ -104,12 +104,18 @@ class Rules(unittest.TestCase):
 
     def test_python_comes_from_setup_python_in_every_job_that_runs_it(self):
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "selftests", "unit", "firebase-tooling", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, job=job: drop(w, job, "actions/setup-python@")), job, "setup-python")
         self.flagged(self.edit_yaml(STATUS, lambda w: drop(w, "publish", "actions/setup-python@")), "publish", "setup-python")
+
+    def test_the_guards_workflow_is_held_to_the_same_rules(self):
+        guards = ".github/workflows/guards.yml"
+        self.flagged(self.edit_yaml(guards, lambda w: drop(w, "guards", "actions/setup-python@")), "guards", "setup-python")
+        self.setUp()
+        self.flagged(self.edit_yaml(guards, lambda w: w["jobs"]["guards"].pop("timeout-minutes")), "guards", "timeout")
 
     def test_a_job_that_only_calls_a_shell_script_that_runs_python_needs_it_too(self):
         self.assertIn("python3", (ROOT / "scripts/check_owner_drift.sh").read_text())
@@ -157,7 +163,7 @@ class Rules(unittest.TestCase):
     def test_python_jobs_install_pyyaml_right_after_setup_python(self):
         """R1-01: setup-python's interpreter has no PyYAML (the runner image's had), and most gate scripts import yaml."""
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "selftests", "unit", "firebase-tooling", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(s.get("run") == INSTALL_CI for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()

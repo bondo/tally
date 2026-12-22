@@ -1691,6 +1691,29 @@ class TrialFactsTests(unittest.TestCase):
         self.assertEqual(self.facts("trial: opus-check"), (False, False))
 
 
+class SlowJobCiTests(unittest.TestCase):
+    """7956734919 (M2-165): a draft's slow jobs are skipped by design; on a ready PR a skipped one is not green."""
+
+    def runs(self, *ui):
+        ok = {"name": "static", "status": "completed", "conclusion": "success", "id": 1}
+        return [ok, *({"name": "ui", "status": s, "conclusion": c, "id": i} for i, (s, c) in enumerate(ui, 2))]
+
+    def test_ci_of_a_draft_and_of_a_ready_pr(self):
+        skipped, ok = ("completed", "skipped"), ("completed", "success")
+        cases = (
+            ("draft with skipped slow jobs", (skipped,), True, "green"),
+            ("ready, never run again", (skipped,), False, "pending"),
+            ("ready, still queued", (skipped, ("queued", None)), False, "pending"),
+            ("ready, skipped then success", (skipped, ok), False, "green"),
+            ("ready, failed", (skipped, ("completed", "failure")), False, "red"),
+        )
+        for label, ui, draft, want in cases:
+            with self.subTest(label):
+                self.assertEqual(orch_wake._ci(self.runs(*ui), draft), want)
+                self.assertEqual(orch_wake.pr_facts({"number": 12, "head": {"sha": HEAD12}, "draft": draft}, [], {"12": self.runs(*ui)},
+                                                    STATE, [], None)["ci"], want)
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
