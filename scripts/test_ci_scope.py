@@ -1627,13 +1627,18 @@ def places_in(source):
     return {m for literal in LITERAL.findall(code) for m in NAMED.findall(literal[1:-1])}
 
 
-def places_in_job(node):
-    """The safe-list places any value of the parsed `ui` job names (not a dump, which escapes line breaks); names are prose."""
+def places_in_values(node):
+    """The safe-list places named in any value of a parsed YAML node (not a dump of it, which escapes line breaks)."""
     if isinstance(node, str):
         return {m.rstrip(".") for m in NAMED.findall(node)}
-    if isinstance(node, dict):
-        node = [value for key, value in node.items() if key != "name"]
-    return {m for value in node for m in places_in_job(value)} if isinstance(node, list) else set()
+    values = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
+    return {m for value in values for m in places_in_values(value)}
+
+
+def places_in_job(job):
+    """The places the parsed `ui` job names; the names of the job and its steps are prose."""
+    unnamed = [{k: v for k, v in node.items() if k not in ("name", "steps")} for node in (job, *job.get("steps", []))]
+    return places_in_values(unnamed)
 
 
 # trace: M2-121
