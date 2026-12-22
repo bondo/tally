@@ -9,8 +9,6 @@ import unittest
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 TASKS_TESTS = "python3 -I scripts/test_tasks.py"
 TASKS_VALIDATE = "python3 -I scripts/tasks.py validate"
-DRIFT_TESTS = "python3 -I scripts/test_owner_drift_check.py"
-DRIFT_CHECK = "scripts/check_owner_drift.sh"
 COVERAGE_MODEL_TESTS = "python3 -I scripts/test_coverage_model.py"
 COVERAGE_MODEL = "python3 -I scripts/coverage_model.py"
 TRACE_CHECK = "python3 -I scripts/trace_check.py check"
@@ -20,7 +18,6 @@ PROCESS_DOCS = (
     "docs/tasks.toml",
     "docs/FOLLOW-UPS.md",
     "scripts/tasks.py",
-    "scripts/check_owner_drift.sh",
 )
 OWNER = "@bondo"
 
@@ -51,6 +48,11 @@ def top_level_step(text, command):
 def job(text, name):
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     return m.group(1) if m else None
+
+
+def github_reads(job_text):
+    """The active lines of a job that let it read GitHub state: a token, an issue or PR permission, or `gh` itself."""
+    return [ln for ln in active_lines(job_text) if re.search(r"GH_TOKEN|github\.token|\b(issues|pull-requests):|\bgh\s+(api|issue|pr|search)\b", ln)]
 
 
 def explicit_owners(codeowners, path):
@@ -119,37 +121,26 @@ class VerifyRunsTasks(unittest.TestCase):
         self.assertNotIn("test_tasks.py", fast.group(1))
 
 
-class VerifyRunsOwnerDriftTests(unittest.TestCase):
-    def test_verify_runs_the_owner_drift_script_tests_even_in_fast_mode(self):
-        verify = read("scripts", "verify.sh")
-        self.assertTrue(top_level_step(verify, DRIFT_TESTS))
-        fast = re.search(r'if \[ "\$FAST" = 0 \]; then(.*?)\nelse', verify, re.S)
-        self.assertIsNotNone(fast)
-        self.assertNotIn("check_owner_drift", fast.group(1))
+class NoOwnerDriftGate(unittest.TestCase):
+    """M2-136 (review C-02): a closed owner to-do whose row still says todo must not turn a PR red. The orchestrator's wake
+    digest reports it (scripts/test_orch_wake.py); the CI gate of #92 is gone."""
 
+    def test_helper_sees_each_way_to_read_github_and_skips_comments(self):
+        for line in ("GH_TOKEN: ${{ github.token }}", "issues: read", "pull-requests: read", "run: gh api repos/x/y/issues", "T: ${{ github.token }}"):
+            self.assertEqual(github_reads(f"      {line}\n"), [line])
+        self.assertEqual(github_reads("      # issues: read\n      contents: read\n      run: python3 -I scripts/tasks.py validate\n"), [])
 
-class CiRunsOwnerDriftCheck(unittest.TestCase):
-    """#92: CI fails an owner task that is todo while its issue is closed. The live check needs the GitHub API, so it
-    is a CI step only; verify.sh runs the script's tests."""
+    def test_tasks_job_reads_nothing_from_github(self):
+        self.assertEqual(github_reads(job(read(".github", "workflows", "ci.yml"), "tasks")), [])
 
-    def setUp(self):
-        self.tasks_job = job(read(".github", "workflows", "ci.yml"), "tasks")
+    def test_nothing_runs_or_owns_the_removed_gate(self):
+        for path in (("scripts", "verify.sh"), (".github", "workflows", "ci.yml"), (".github", "CODEOWNERS")):
+            with self.subTest(path=path):
+                self.assertNotRegex("\n".join(active_lines(read(*path))), r"check_owner_drift|test_owner_drift")
 
-    def test_tasks_job_runs_the_script_tests_and_the_check(self):
-        self.assertTrue(runs(self.tasks_job, DRIFT_TESTS))
-        self.assertTrue(runs(self.tasks_job, DRIFT_CHECK))
-
-    def test_check_gets_a_read_only_token_and_the_permissions_it_needs(self):
-        self.assertIn("GH_TOKEN: ${{ github.token }}", self.tasks_job)
-        perms = re.search(r"(?m)^    permissions:\n((?:      .*\n)+)", self.tasks_job)
-        self.assertIsNotNone(perms, "the tasks job needs its own permissions block")
-        self.assertRegex(perms.group(1), r"contents: read")
-        self.assertRegex(perms.group(1), r"issues: read")
-        self.assertRegex(perms.group(1), r"pull-requests: read")
-        self.assertNotRegex(perms.group(1), r"write")
-
-    def test_script_is_executable(self):
-        self.assertTrue(os.access(os.path.join(ROOT, DRIFT_CHECK), os.X_OK))
+    def test_the_gate_files_are_gone(self):
+        for name in ("check_owner_drift.sh", "test_owner_drift_check.py"):
+            self.assertFalse(os.path.exists(os.path.join(ROOT, "scripts", name)), name)
 
 
 class CiRunsTasks(unittest.TestCase):
