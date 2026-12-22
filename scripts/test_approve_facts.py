@@ -684,7 +684,7 @@ class NeverLooser(unittest.TestCase):
             return "golden-update" in b and re.search(r"#7\b", b) and short in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)
 
         marks = ("golden-update: ", "golden-update on ", "golden: ")
-        prs = ("#7", "#70", "PR 7")
+        prs = ("#7", "#70", "#007", "#\u0667", "PR 7")  # int() would read the last two #-forms as 7
         shas = (f" at {HEAD}", f" @ {short}", f" at {C1}", f" at {HEAD[:6]}", "")
         rounds = (", round 1", ", R2", ", first pass", "")
         for body in map("".join, itertools.product(marks, prs, shas, rounds)):
