@@ -5990,14 +5990,58 @@ notes = "M2-120 prints each retry with the prefix EmulatorRetry: to logcat, kept
 id = "M2-120.3"
 title = "Move the five copies of the emulator REST code to the shared helpers (review T-03)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120"]
 notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest and TwoClientSyncTest in :app and Seed in :processdeath open their own connections, without the connect retry. The work is written: commit 650f91e0 in the history of M2-120's PR (reverted there for the PR size limit; after the merge, fetch it from refs/pull/1214/head). It adds EmulatorAccounts and EmulatorAdminReads.read and query; take its code, not its docs/tasks.toml hunk. Those new helpers have no tests there: each needs a failing test first. To state in the PR: the copies then give up on a connect after 3 x 2 s, where Seed waited 20 s and three of the :app tests set no timeout. Not run on an emulator yet: the ui job checks it"
 
+[[task]]
+id = "M2-130"
+title = "The empty Lists screen, sign-in and update screens scroll at large text (review U-05)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
+
 # slot 1
+
+[[task]]
+id = "M2-131"
+title = "The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #784)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding U-07 (comment 7929277952) on #1207 and follow-up #784. JoinScreen follows wireframes 16 and 17: close button, icon in a tonal circle, the household name as headline, the shared and private lists line, text Not now, failure messages in the error colour, and the stop states (unusable, already in a household, offline, failed read) with their own headline and a tonal way out. Danish: one becomes a member of a household. The export wording and DanishWordingTest of U-07 are M2-131.2. Not #786."
+
+[[task]]
+id = "M2-131.1"
+title = "The invite web page says bliv medlem in Danish, not deltage (site/)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Found by M2-131's self-review: the Danish text of site/invite/index.html and site/404.html says 'For at deltage skal du installere Tally'; the join screen it leads to says 'bliv medlem' (U-07). Test first: scan the Danish site texts for the words of DanishWordingTest."
+
+[[task]]
+id = "M2-131.2"
+title = "The Danish export text says ting, and a test holds the decided Danish words (U-07)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-131"]
+notes = "Split from M2-131 for the PR size limit (orchestrator ruling). The work is done in commit 6a4b794a, on m2/join-screen-131's history (after the squash merge: that PR's head ref): take app/src/test/kotlin/dk/bjarkebjarke/tally/DanishWordingTest.kt from it (test first), then in values-da/strings.xml change account_export_body from 'varer' to 'ting', and re-record the 3 AccountScreen_da goldens (golden-update label)."
 
 [[task]]
 id = "MO-O21"
@@ -6605,7 +6649,39 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1202 and T-01 of #1207 (orchestrator widened the scope). Run 50872916605: :core:domain:test read ../../app/src/main through a relative File with no declared input, so an app-only change left it UP-TO-DATE or cached and CI unit stayed green on a real NoNoOp failure. The same gap sat in core/data (WriteShapesTest, firebase/test/compat) and app (ScreenCoverageTest, CrashReportingPrivacyTest). Each test task now declares the folders its tests read as inputs; scripts/check_build_guards.py check 7 fails a Kotlin test that reads a path outside its module, or an own source set other than main and test, that no input names (tests first, in verify.sh and CI already). Main's own NoNoOp violation is M2-112. T-02 of #1207 is a separate change."
 
+[[task]]
+id = "M2-143"
+title = "The /orchestrator skill finds the state issue by its label (review C-04, before M2-138)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval. Tooling env"
+
 # slot 4
+[[task]]
+id = "M2-144"
+title = "Tooling: the size count and the removed-check-setting guard leave out the whole-file deletion of the two prompt-wording checker files"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-01 (7929133630 on #1207; owner request 7943281870 on #1088) deletes scripts/prompt_rules.py and scripts/test_prompt_rules.py, which guards.sh and the size limit refused (#1242). pr_size.py DELETABLE lists exactly these two paths; pr_size.py, guards.sh and approve_facts.py all read it, and guards.sh pins the two names and refuses any other (R1-01 of #1259). An edit, stub, symlink, move, another file or folder is counted and refused as before. Unblocks M2-135; the entries can go once that deletion is on main. Tests first in scripts/test_pr_size.py and scripts/test_approve_facts.py"
+
+[[task]]
+id = "M2-144.1"
+title = "Tooling: scripts/pr_size.py is a protected process file"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-144"]
+notes = "Proposal from the self-review and round 1 of #1259 (R1-01). guards.sh takes the size count from scripts/pr_size.py, which any session may edit and a `general` PR may merge, so a changed count() or EXCLUDES can hide a PR's size (true before M2-144 too; guards.sh now pins the M2-144 names itself). Add scripts/pr_size.py and scripts/test_pr_size.py to PROTECTED in scripts/hooks/pretooluse_guard.py and to OWNER_ONLY_FILES in scripts/merge_ready.py, with the documented lists (CLAUDE.md, ORCHESTRATION 7.1). Tests first: an edit without TALLY_TASK=tooling is refused, a `general` PR that changes it is refused. Tooling env, process files. About 40 changed lines"
 
 [[task]]
 id = "M1-274"
@@ -6813,6 +6889,29 @@ depends_on = []
 notes = "Issue #1204 (DECISIONS MG8). A failure of scripts/startup_measure.py names the set (P, O, or P-RTT with its delay way), the APK and the tags, packages and system dialog title on screen (or that no uiautomator dump worked), test first. A cause is fixed only when it can be shown, never by a longer wait; without one this row is the diagnosis alone and #1204 stays open. Environment: scripts/startup_measure.py and its tests. Size: about 300 changed lines. Result: the diagnosis alone, no cause shown; #1204 stays open (Refs) and the next failure's message is where the cause is read (a new row then, MG8). A second sign-in failure with no issue of its own: run 50673650877 (push to main at a3db985), no node tagged email_signin_email."
 
 # slot 5
+
+[[task]]
+id = "M1-275"
+title = "M1-FU batch: a cheaper session sweep (#1010, #1020, #1160)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1010, #1020, #1160. Files: scripts/session_sweep.py and its tests, agents/prompts/session-sweep.md, orchestrator-card.md, orchestrator.md, docs/ORCHESTRATION.md 5.2, 5.3, 6.1, 7.3, 7.4. Environment: tooling. Size: planned about 400 changed lines (#1010 first, split the rest off if larger); 486 counted in the end, not split: all three were done when the self-review and round 1 fixes took it past 400, under the 500 split limit. Evidence for #1010 (2026-12-22): a full sweep over list_sessions cost a haiku subagent about 470k tokens and did not finish, the 19 ids of the state body cost 147k and 3 minutes. Test first"
+
+[[task]]
+id = "M2-145"
+title = "Fix the flaky ListResumeEmulatorTest add on another phone after the delete flag (#1258)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1258 (MG8). phone 2's add answered Failed, not Added, once (job 157546028015). Cause not settled and not fixed: the log holds only the result, and Failed does not say why; the test's failure now reports what the add had to go on (AddReport.kt, AddReportEmulatorTest). Candidate, unproven: phone 2's server read answered no such list, which the test now checks. Issue #1258 stays open for the next failure."
+
 [[task]]
 id = "M2-125"
 title = "Fix the flaky ListScreensTest list-id wait (#1228)"
@@ -7148,6 +7247,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
+
+[[task]]
+id = "M2-126"
+title = "The startup job prints its figures table in the job log"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Agent sessions can read a job's log but not its step summary or artifact (finding R1-03 of PR #1216). scripts/startup_measure.py prints its markdown table to stdout after a successful run, between '===== startup table begin =====' and '===== startup table end =====' (scripts/startup_upgrade.py likewise: 'upgrade result' markers); only with --out, else stdout stays the JSON. startup.yml is unchanged"
 
 # slot 7
 [[task]]
