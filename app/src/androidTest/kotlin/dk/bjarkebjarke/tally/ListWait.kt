@@ -36,13 +36,16 @@ fun JourneySteps.awaitListId(
         // A read that fails (no answer, an error answer) is a failed poll: thrown here it would end without a report.
         runCatching { read(name) }
             .onSuccess { id = it }
-            .onFailure { if (it is IOException) failed = it else throw it }
+            .onFailure { if (it.isFailedRead()) failed = it else throw it }
         polls++
         slowestMs = maxOf(slowestMs, System.currentTimeMillis() - start)
         id != null
     }
     return checkNotNull(id)
 }
+
+/** A broken connection, or what the shared REST helper throws: no answer, or an error answer. */
+private fun Throwable.isFailedRead() = this is IOException || this is AssertionError || this is IllegalStateException
 
 /**
  * Whether the server has answered the app's writes (an answer may be a refusal, which undoes the write), and the claim

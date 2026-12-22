@@ -20,8 +20,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * M1-20.3 goldens of the join screen (HH-03, wireframes 16 and 17), rendered through TallyApp over the home as the app
- * hosts it: three states (the invite, the invite with the failed-join message, the unusable invite), each in light and
- * dark in English and Danish and in Danish light at 200 % font scale (owner decision Q3 A).
+ * hosts it: five states (the invite, the invite with the failed-join message, the unusable invite, already in a
+ * household, and no connection), each in light and dark in English and Danish, in Danish light and English dark at
+ * 200 % font scale (owner decision Q3 A, M2-75).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -60,6 +61,8 @@ class JoinScreenScreenshotTest(
                 "Open" to JoinUiState.Open("Vestergade 12"),
                 "FailedJoin" to JoinUiState.Open("Vestergade 12", message = JoinMessage.Failed),
                 "Unusable" to JoinUiState.Unusable,
+                "Already" to JoinUiState.AlreadyInHousehold,
+                "Offline" to JoinUiState.NeedsConnection,
             )
 
         // Name, state, locale, dark, font scale: light and dark in en and da, da light and en dark at 200 % (M2-75).
