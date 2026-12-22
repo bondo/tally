@@ -11,7 +11,6 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import orchestrator_skill  # noqa: E402  # justified: must follow the sys.path insert above
-import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL_DOC = (ROOT / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
@@ -98,8 +97,8 @@ class SkillTest(unittest.TestCase):
             self.assertProblem(problems(skill=SKILL.replace(old, new)), "state issue lookup")
 
     def test_an_unknown_repository_is_a_problem_not_a_crash(self) -> None:
-        error = repo_slug.RepoSlugError("no origin remote")
-        with mock.patch.object(repo_slug, "resolve", side_effect=error):
+        error = orchestrator_skill.repo_slug.RepoSlugError("no origin remote")
+        with mock.patch.object(orchestrator_skill.repo_slug, "resolve", side_effect=error):
             self.assertProblem(problems(), "no origin remote")
 
     def test_the_skill_stops_unless_exactly_one_state_issue_is_open(self) -> None:
