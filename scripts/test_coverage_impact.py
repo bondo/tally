@@ -370,6 +370,7 @@ def mutations(*detected):
     return "<mutations>" + "".join(f'<mutation detected="{d}"/>' for d in detected) + "</mutations>"
 
 
+# trace: M2-149
 class Figures(unittest.TestCase):
     """M2-149 (issue 865): the Kover and PIT figures per module that R8 item 2 compares between milestones."""
 
@@ -428,6 +429,22 @@ class Figures(unittest.TestCase):
                 self.assertEqual((r.returncode, r.stdout), (2, ""), r.stderr)
                 self.assertIn("coverage_impact:", r.stderr)
                 self.write(path, good)
+
+    def test_uncommitted_sources_are_refused(self):
+        """The rows name HEAD, so a source or build file that differs from it would be recorded on the wrong commit."""
+        for name in ("core/A.kt", "build.gradle.kts", "gradle/libs.versions.toml"):
+            self.write(name, "a\n")
+            git(self.repo, "add", name)
+            git(self.repo, "commit", "-qm", name)
+            with self.subTest(name=name):
+                self.write(name, "b\n")
+                r = self.run_figures()
+                self.assertEqual((r.returncode, r.stdout), (2, ""), r.stderr)
+                self.assertIn("uncommitted", r.stderr)
+                self.write(name, "a\n")
+        self.write("docs/metrics/coverage.csv", "a\n")
+        git(self.repo, "add", "docs")
+        self.assertEqual(self.run_figures().returncode, 0)  # the file the rows go into may be edited
 
     def test_checked_in_figures_are_well_formed(self):
         self.assertEqual(ci.figure_problems((ROOT / "docs/metrics/coverage.csv").read_text(encoding="utf-8")), [])
