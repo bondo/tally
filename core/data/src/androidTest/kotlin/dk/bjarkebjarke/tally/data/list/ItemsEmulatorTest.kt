@@ -10,8 +10,10 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.YearsError
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
@@ -24,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -369,9 +372,11 @@ class ItemsEmulatorTest {
         ).items.single()
 
     // trace: M2-76
+    // trace: M2-128 SYNC-02.3
     @Test
     fun aSaveUpdatesOnlyTheChangedFieldsAndSendsTheFlipAsACountedBatchOfItsOwn() =
         withOpen { listId, shown ->
+            val told = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() } // no Saved one tells
             val id = (items.add(listId, ItemFields("Dune", 1984)) as ItemAdd.Added).id
             val opened = shown.item()
             synced()
@@ -416,7 +421,10 @@ class ItemsEmulatorTest {
             assertEquals(saved, on.read("lists/$listId/items/$id").getTimestamp("updatedAt"))
             val counted = on.read("lists/$listId")
             assertEquals(listOf(1L, 1L), listOf(counted["itemCount"], counted["haveCount"]))
-            assertEquals(ItemSave.Removed, items.save(listId, opened.copy(id = "noSuchItem0000000000"), fields, false))
+            val gone = opened.copy(id = "noSuchItem0000000000")
+            assertEquals(ItemSave.Removed, items.save(listId, gone, fields, false))
+            val removed = ItemDenial(listId, gone.id, DeniedWrite.ItemRemoved)
+            assertEquals(removed, withTimeout(WAIT_MS) { told.await() })
         }
 
     @Test
