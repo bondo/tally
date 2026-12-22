@@ -76,15 +76,15 @@ class FirestoreLists internal constructor(
                 val shared =
                     user.householdId?.let { hid -> listener(SHARED) { it.whereEqualTo(SHARED_WITH, hid) } }
                         ?: flowOf(emptyList())
-                combine(own, shared, ListOverview::visible)
+                combine(own, shared, ListOverview::readable)
             }
         }
 
-    /** One query's lists; a failed listener (access lost) gives no lists. */
+    /** One query's lists; null when the listener failed (access lost, or a server error): it then says no more. */
     private fun listener(
         name: String,
         query: (Query) -> Query,
-    ): Flow<List<TallyList>> =
+    ): Flow<List<TallyList>?> =
         callbackFlow {
             // One key per query: every registration of it reads the same copy, so a later one overwrites what an
             // earlier one left (a detach keeps a pending write seen, L19), and one's close never erases another's.
@@ -95,7 +95,7 @@ class FirestoreLists internal constructor(
                 ).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
                     if (snap == null || error != null) {
                         session.detachUnsent(key)
-                        trySend(emptyList())
+                        trySend(null)
                     } else {
                         session.unsent.report(key, snap.metadata.hasPendingWrites())
                         trySend(snap.documents.mapNotNull(ListDocs::toList))

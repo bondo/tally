@@ -12,9 +12,13 @@ object ListOverview {
         shared: List<TallyList>,
     ): List<TallyList> = (own + shared).distinctBy { it.id }.filterNot { it.deleting }
 
-    /** [visible] of the two queries, each null when it could not be read (stub). */
+    /**
+     * [visible] of the two queries, each null when it could not be read (refused or failed): what the other one has
+     * still shows, but with nothing to show the answer is null, not "no lists" (M2-152).
+     */
     fun readable(
         own: List<TallyList>?,
         shared: List<TallyList>?,
-    ): List<TallyList>? = visible(own.orEmpty(), shared.orEmpty())
+    ): List<TallyList>? =
+        visible(own.orEmpty(), shared.orEmpty()).takeUnless { it.isEmpty() && (own == null || shared == null) }
 }

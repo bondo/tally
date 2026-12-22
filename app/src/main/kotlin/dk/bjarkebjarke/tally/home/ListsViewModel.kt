@@ -54,17 +54,19 @@ class ListsViewModel
     ) : ViewModel() {
         private val chosen = MutableStateFlow<ListSort?>(null)
 
-        val uiState: StateFlow<ListsUiState> =
-            listsState(
-                lists,
-                me,
-                details,
-                banners.updates(),
-                order(lastOpened, sortStore.choice(), chosen),
-            ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+        private val retries = MutableStateFlow(0)
 
-        /** Reads the lists again after a failed read. */
-        fun retry() = Unit
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val uiState: StateFlow<ListsUiState> =
+            retries
+                .flatMapLatest {
+                    listsState(lists, me, details, banners.updates(), order(lastOpened, sortStore.choice(), chosen))
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
+        fun retry() {
+            retries.value++
+        }
 
         /** The user chose [sort] (LIST-01.6): kept on the device. */
         fun sortBy(sort: ListSort) {
@@ -114,7 +116,8 @@ private fun listsState(
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
             combine(lists.overview(), names, order, shown) { visible, byUid, (opened, sort), bar ->
-                ListsUiState.Loaded(ListRows.of(visible.orEmpty(), opened, user.uid, byUid, sort), bar, sort)
+                val rows = ListRows.of(visible.orEmpty(), opened, user.uid, byUid, sort)
+                ListsUiState.Loaded(rows, bar, sort, failed = visible == null)
             }
         }
     }
