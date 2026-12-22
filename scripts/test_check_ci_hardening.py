@@ -113,9 +113,10 @@ class Rules(unittest.TestCase):
 
     def test_the_guards_workflow_is_held_to_the_same_rules(self):
         guards = ".github/workflows/guards.yml"
-        self.flagged(self.edit_yaml(guards, lambda w: drop(w, "guards", "actions/setup-python@")), "guards", "setup-python")
-        self.setUp()
-        self.flagged(self.edit_yaml(guards, lambda w: w["jobs"]["guards"].pop("timeout-minutes")), "guards", "timeout")
+        for change, word in ((lambda w: drop(w, "guards", "actions/setup-python@"), "setup-python"), (lambda w: drop_run(w, "guards", INSTALL_CI), "requirements-ci.txt"),
+                             (lambda w: w["jobs"]["guards"].pop("timeout-minutes"), "timeout"), (lambda w: w["jobs"]["guards"].update(secrets="inherit"), "secret")):
+            self.setUp()
+            self.flagged(self.edit_yaml(guards, change), "guards", word)
 
     def test_a_job_that_only_calls_a_shell_script_that_runs_python_needs_it_too(self):
         script = self.root / "scripts/fixture_wrapper.sh"  # its own script: no gradlew in it, so only `python3` can ask for the pin
