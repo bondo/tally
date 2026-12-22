@@ -438,6 +438,8 @@ jobs:
         run: python3 -I scripts/test_pipeline_e2e.py
       - name: approve_facts.py tests (M1-233)
         run: python3 -I scripts/test_approve_facts.py
+      - name: approver_rules.py tests (M1-277)
+        run: python3 -I scripts/test_approver_rules.py
       - name: pr_size.py tests (M1-237)
         run: python3 -I scripts/test_pr_size.py
       - name: pr_next.py tests (M1-263)

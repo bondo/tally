@@ -5633,5 +5633,20 @@ class FuProcessText402Tests(unittest.TestCase):
         self.assertIn("**Cap and slots", self.text(self.ORCH))
 
 
+class ShorterProcessReadsTests(unittest.TestCase):
+    """M1-277 (#1017, #1022): the orchestrator bootstrap names no whole-file read of PLAN.md; the approver reads its sections by script."""
+
+    OLD = "Then read: `docs/PLAN.md`, the state issue"
+
+    def test_the_old_whole_file_bootstrap_read_is_rejected(self):
+        for text in (real("orchestrator") + "\n" + self.OLD + "\n", real("orchestrator") + "\nRead `docs/PLAN.md` whole.\n"):
+            self.assertIn("orchestrator-plan-by-section", ids(prompt_rules.check_text("orchestrator", text)))
+
+    def test_the_new_rules_exist(self):
+        by_id = {r.id: r.roles for r in prompt_rules.RULES}
+        self.assertEqual(by_id["orchestrator-plan-by-section"], ("orchestrator",))
+        self.assertEqual(by_id["approver-reads-excerpt"], ("approver",))
+
+
 if __name__ == "__main__":
     sys.exit(shard_tests.main(sys.modules[__name__], sys.argv[1:]))
