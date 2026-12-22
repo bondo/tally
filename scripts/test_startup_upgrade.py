@@ -210,6 +210,19 @@ class Cli(unittest.TestCase):
                 code, out, _ = self.run_main(self.argv(suite, tmp), device)
                 self.assertEqual((code, out), (expected, ""))
 
+    # trace: M2-126
+    def test_without_out_stdout_is_the_json_alone_and_without_table_the_result_is_still_printed(self):
+        suite = FakeSuite()
+        self.addCleanup(suite.close)
+        with tempfile.TemporaryDirectory() as tmp:
+            argv = self.argv(suite, tmp)
+            without_out, without_table = argv[: argv.index("--out")], argv[: argv.index("--table")]
+            code, out, _ = self.run_main([*without_out, "--table", f"{tmp}/up.md"], UpgradeDevice(suite))
+            self.assertEqual((code, json.loads(out)["status"]), (0, "pass"))
+            code, out, _ = self.run_main(without_table, UpgradeDevice(suite))
+            self.assertEqual(code, 0)
+            self.assertRegex(out, r"\A===== upgrade result begin =====\nUpgrade over .*: pass .*\n===== upgrade result end =====\n\Z")
+
     def test_arguments(self):
         suite = FakeSuite()
         self.addCleanup(suite.close)
