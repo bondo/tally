@@ -180,7 +180,7 @@ STRICT_MODULES = [
     "status_page",
     "test_rules_readback",
     "test_install_linters",
-    "approve_facts",
+    "test_guards_annotations",
     "test_check_test_results",
     "test_guards_yaml_fold",
     "collab_inbox",
