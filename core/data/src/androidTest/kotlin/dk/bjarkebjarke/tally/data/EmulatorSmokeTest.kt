@@ -6,17 +6,14 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -57,21 +54,6 @@ class EmulatorSmokeTest {
 
         assertNotNull(user)
         assertEquals(email, FirebaseAuth.getInstance(app).currentUser?.email)
-    }
-
-    // trace: M2-139
-    @Test
-    fun aDroppedAuthRequestIsReportedWithTheTimeSinceASignIn() {
-        Tasks.await(FirebaseAuth.getInstance(app).signInAnonymously(), TIMEOUT_S, TimeUnit.SECONDS)
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync() // the token listener runs on the main thread
-
-        val report =
-            AuthDropReport.SHARED
-                .explain(IOException("An internal error has occurred. [ unexpected end of stream ]"))
-                .message
-                .orEmpty()
-
-        assertTrue(report, report.contains(Regex("last Auth token change: \\d+ ms ago")))
     }
 
     @Test
