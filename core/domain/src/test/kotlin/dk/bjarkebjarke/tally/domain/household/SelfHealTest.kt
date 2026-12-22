@@ -858,3 +858,158 @@ class SelfHealRecheckTest :
             }
         }
     })
+
+// trace: M2-46 HH-06.10
+
+/** M2-46 (#713 fix 2b): the start's check runs behind the first value, in the application's scope. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SelfHealOffTheFirstFrameTest :
+    FunSpec({
+        test("the first value comes at once while the reads never answer; the notice comes when they do") {
+            runTest {
+                val gone =
+                    mapOf(
+                        removed() to HouseholdNotice.Removed("Home"),
+                        tombstone(ownMemberDoc = true) to HouseholdNotice.HouseholdDeleted("Home"),
+                    )
+                for ((facts, notice) in gone) {
+                    val gate = CompletableDeferred<Unit>()
+                    val start = FakeStart(facts, readGate = gate)
+                    val names = FakeNames()
+                    val notices = SelfHealNotices(start, names, backgroundScope)
+                    val shown = mutableListOf<HouseholdNotice?>()
+                    val before = currentTime
+                    backgroundScope.launch { notices.pending().collect { shown += it } }
+                    runCurrent()
+                    shown shouldBe listOf(null)
+                    currentTime shouldBe before
+                    gate.complete(Unit)
+                    runCurrent()
+                    shown shouldBe listOf(null, notice)
+                    start.calls.all { it == "read $ME" } shouldBe true // nothing written before the user saw it
+                    notices.acknowledge()
+                    start.calls.last() shouldBe "clear $ME"
+                    start.facts shouldBe HouseholdFacts.NoHousehold
+                    names.saved shouldBe null
+                    runCurrent()
+                    shown shouldBe listOf(null, notice, null)
+                }
+            }
+        }
+
+        test("the check outlives the collection that began it: the tombstone owner's cleanup ends") {
+            runTest {
+                val gate = CompletableDeferred<Unit>()
+                val start = FakeStart(tombstone(ownMemberDoc = true, ownerUid = ME), readGate = gate)
+                val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
+                notices.pending().first() shouldBe null // the collection ends with its first value
+                runCurrent()
+                gate.complete(Unit)
+                runCurrent()
+                start.calls shouldBe listOf("read $ME", "cleanup $ME $HOME", "unshare $ME $HOME", "clear $ME")
+                notices.pending().first() shouldBe null
+                runCurrent()
+                start.calls.size shouldBe 4 // finished: not again in this process
+            }
+        }
+
+        test("a new collection does not wait for a recheck's reads (R1-03 of #1227)") {
+            runTest {
+                val start = FakeStart(member())
+                val notices = running(start)
+                start.hangs = setOf("read")
+                backgroundScope.launch { notices.recheck() }
+                runCurrent()
+                val before = currentTime
+                notices.pending().first() shouldBe null
+                currentTime shouldBe before
+            }
+        }
+
+        test("one check at a time: a new collection takes over from a check still running") {
+            runTest {
+                val start = FakeStart(removed(), hangs = setOf("read"))
+                val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
+                repeat(3) {
+                    notices.pending().first() shouldBe null
+                    runCurrent()
+                }
+                start.calls.size shouldBe 3
+                start.hangs = emptySet()
+                val before = currentTime
+                notices.pending().first() shouldBe null
+                runCurrent() // no wait for the hung ones
+                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                currentTime shouldBe before
+            }
+        }
+
+        test("a sign-out ends a check still running or waiting, without its time limit; the next start reads again") {
+            runTest {
+                for (behindRecheck in listOf(false, true)) {
+                    val start = FakeStart(removed(), hangs = setOf("read"))
+                    val names = FakeNames()
+                    val notices =
+                        if (behindRecheck) {
+                            start.hangs = emptySet()
+                            start.facts = member()
+                            running(start, names).also {
+                                start.facts = removed()
+                                start.hangs = setOf("read")
+                                backgroundScope.launch { it.recheck() }
+                                runCurrent()
+                            }
+                        } else {
+                            SelfHealNotices(start, names, backgroundScope)
+                        }
+                    notices.pending().first() shouldBe null
+                    runCurrent() // the check hangs in its read, or waits for the recheck that does
+                    val before = currentTime
+                    notices.forget() shouldBe true
+                    currentTime - before shouldBe if (behindRecheck) SelfHealNotices.TIMEOUT_MS else 0L
+                    names.saved shouldBe null
+                    start.hangs = emptySet()
+                    testScheduler.advanceTimeBy(PAST_INTERVAL)
+                    start.calls shouldBe listOf("read $ME") // the ended check reads nothing more
+                    notices.pending().first() shouldBe null // no notice left over
+                    runCurrent()
+                    notices.pending().first() shouldBe HouseholdNotice.Removed(null)
+                }
+            }
+        }
+
+        test("the home is in use meanwhile: a second read that disagrees or fails raises nothing, and writes nothing") {
+            runTest {
+                val otherHousehold = removed().copy(householdId = "away")
+                val changed = listOf(HouseholdFacts.NoHousehold, member(), tombstone(ownMemberDoc = false))
+                for (second in changed + listOf(null, otherHousehold)) {
+                    val start = FakeStart(removed())
+                    val names = FakeNames()
+                    start.answers += removed() // this phone's own Leave between two docs of a read looks like this
+                    start.answers += second
+                    val notices = SelfHealNotices(start, names, backgroundScope)
+                    notices.pending().first() shouldBe null
+                    runCurrent()
+                    notices.pending().first() shouldBe null
+                    start.calls shouldBe listOf("read $ME", "read $ME")
+                    names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                    runCurrent() // the collection above asked again, and both reads agree
+                    notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                }
+            }
+        }
+
+        test("a name saved while the check read no household is a new household's, and stays (#542)") {
+            runTest {
+                val gate = CompletableDeferred<Unit>()
+                val names = FakeNames()
+                val start = FakeStart(HouseholdFacts.NoHousehold, readGate = gate)
+                SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe null
+                runCurrent()
+                names.saved = HouseholdNameCopy("away", "Away") // the user joined on the home
+                gate.complete(Unit)
+                runCurrent()
+                names.saved shouldBe HouseholdNameCopy("away", "Away")
+            }
+        }
+    })
