@@ -190,7 +190,7 @@ def read_xml(path: str, root_tag: str) -> ET.Element:
 
 def figures() -> str:
     """The CSV rows (no header) for the reports under the current directory."""
-    if git("status", "--porcelain", "--untracked-files=no", "--", "*.kt", "*.kts", "gradle"):
+    if git("status", "--porcelain", "--untracked-files=all", "--", "*.kt", "*.kts", "*.properties", "*/src/*", "gradle"):
         raise CoverageError("uncommitted source or build changes: the rows name HEAD, so commit first and write the reports again")
     commit, date = git("log", "-1", "--abbrev=12", "--format=%h %cs").split()
     rows = []
