@@ -154,10 +154,11 @@ class HomeAvatarWiringTest {
     fun theActivityComingBackToTheFrontAsksTheSelfHealToCheckAgain() {
         letterShown("S")
         val asked = (notices as FakeHouseholdNotices).rechecks
+        compose.waitUntil(TIMEOUT_MS) { asked.isNotEmpty() } // the start's own ask, on the application scope
         asked.clear()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT_MS) { asked.isNotEmpty() }
         asked shouldBe listOf(false)
     }
 
