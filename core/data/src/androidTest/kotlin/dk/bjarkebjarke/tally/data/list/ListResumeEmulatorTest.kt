@@ -327,7 +327,23 @@ class ListResumeEmulatorTest {
             assertGone(own)
         }
 
-    // trace: M2-173
+    // trace: M2-173 LIST-04.1
+    @Test
+    fun aStartOfflineInNoHouseholdIsNotAnsweredEitherAndTheNextOneFinishesTheOwnList() =
+        on.emulatorTest {
+            val own = listWith(1) // Ann is in no household: her own query is the only one
+            deleteEndingAfter(own, PassStep.FLAG)
+            db.waitForPendingWrites().await()
+            on.read("users/${on.auth.currentUser?.uid}") // cached: offline the resume must not wait for the household
+            db.disableNetwork().await()
+            val offline = withTimeout(WAIT_MS) { lists.finishDeletes() }
+            assertEquals(FinishedDeletes(emptyMap(), answered = false), offline)
+            db.enableNetwork().await()
+            assertEquals(finished(own), lists.finishDeletes())
+            assertGone(own)
+        }
+
+    // trace: M2-173 LIST-04.1
     @Test
     fun aResumeThatCannotReadTheHouseholdIsNotAnsweredAndStillFinishesTheOwnLists() =
         on.emulatorTest {

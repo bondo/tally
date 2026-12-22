@@ -227,7 +227,7 @@ class ListsTest :
             }
         }
 
-        // trace: M2-173 LIST-04.1
+        // trace: M2-173
         test("a run of finishDeletes is complete when the server answered and no pass stopped in the middle") {
             val ends = listOf(ListDeletion.Deleted, ListDeletion.Failed, ListDeletion.ReadOnly)
             for (answered in listOf(true, false)) {
