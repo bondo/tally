@@ -5,8 +5,9 @@ Fails closed: `contents: read` and no override, no secret or token, one job, not
 workflow_dispatch, a push to main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator,
 the pinned actions, the KVM step and the emulators:exec wrapper are the ui job's in ci.yml (M2.md S2; the frozen job takes them from ci.yml, so a bump
 moves both). The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and P-RTT
-with `--tc 'sudo -n tc'`; the figures go to the job summary and the artifact startup-figures (30 days, also when the run fails). The whole parsed job
-is compared with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
+with `--tc 'sudo -n tc'`; M2-63 adds scripts/frame_budget.py as the emulator step's second line, on the same proxy ports; its ceiling is the
+script's own constant, never a workflow value. The figures go to the job summary and the artifact startup-figures (30 days, also when the run
+fails). The whole parsed job is compared with the frozen mapping. verify.sh and the CI `tasks` job run this check and its tests.
 Run: python3 -I scripts/check_startup_workflow.py  (exit 1 and one line per problem).
 """
 
@@ -59,19 +60,27 @@ EXPECTED_BUILD_RUN = (
     f'(cd "$RUNNER_TEMP/base" && {GRADLE} -Ptally.versionCode=1)\n'
     f'cp "$RUNNER_TEMP/base/{APK_DIR}" "$RUNNER_TEMP/startup/base.apk"\n'
 )
+FRAMES = "scripts/frame_budget.py"  # M2-63: the scroll frame-time budget, the emulator step's second line (the ceiling is the script's own)
 EXPECTED_SCRIPT = (
     f'cd firebase && {{ npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
     f"{SETS} --proxy-auth-port 19099 --proxy-firestore-port 18080{TC} --out $RUNNER_TEMP/startup/startup.json "
     f'--table $RUNNER_TEMP/startup/table.md"; a=$?; '
+    f'npx --no-install {EXEC} "cd .. && python3 -I {FRAMES} --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS '
+    "--proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json "
+    f'--table $RUNNER_TEMP/startup/table.md"; c=$?; '
     f'npx --no-install {EXEC} "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk '
     "--base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 "
-    '--out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b)); }\n'
+    '--out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b | c)); }\n'
 )
 EXPECTED_SUMMARY_RUN = (
     'if [ -f "$RUNNER_TEMP/startup/table.md" ]; then\n'
     '  cat "$RUNNER_TEMP/startup/table.md" >> "$GITHUB_STEP_SUMMARY"\n'
-    "else\n"
-    '  echo "No figures: the measurement failed before it wrote its table (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
+    "fi\n"
+    'if [ ! -f "$RUNNER_TEMP/startup/startup.json" ]; then\n'
+    '  echo "No startup figures: the measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
+    "fi\n"
+    'if [ ! -f "$RUNNER_TEMP/startup/frames.json" ]; then\n'
+    '  echo "No frame figures: the scroll measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"\n'
     "fi\n"
     'if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then\n'
     '  cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"\n'
@@ -83,18 +92,20 @@ BASE_APK_ARGS = "${{ github.event_name == 'pull_request' && format('--base-apk {
 BUILD_NAME = "build the benchmark APKs on the proxy ports (the head, and its previous version, the merge base on a pull request or else the parent commit)"
 NPM_NAME = "install the Firebase CLI (the Auth and Firestore emulators the benchmark build talks to)"
 ARTIFACT_PATH = (
-    "${{ runner.temp }}/startup/startup.json\n${{ runner.temp }}/startup/table.md\n"
+    "${{ runner.temp }}/startup/startup.json\n${{ runner.temp }}/startup/frames.json\n${{ runner.temp }}/startup/table.md\n"
     "${{ runner.temp }}/startup/upgrade.json\n${{ runner.temp }}/startup/upgrade.md\n"
 )
 VERIFY_STEPS = (
     "step startup-upgrade-tests python3 -I scripts/test_startup_upgrade.py",
     "step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py",
     "step startup-workflow python3 -I scripts/check_startup_workflow.py",
+    "step frame-budget-tests python3 -I scripts/test_frame_budget.py",
 )
 CI_COMMANDS = (
     "python3 -I scripts/test_startup_upgrade.py",
     "python3 -I scripts/test_check_startup_workflow.py",
     "python3 -I scripts/check_startup_workflow.py",
+    "python3 -I scripts/test_frame_budget.py",
 )
 JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job in check_startup_workflow.py"
 
@@ -162,12 +173,12 @@ def _step_of(job: dict[str, Any], prefix: str) -> dict[str, Any]:
 def _proxy_port_problems(text: str) -> list[str]:
     ports: list[set[str]] = [set(re.findall(flag + r"(\S+?)(?=\s|\"|\)|$)", text)) for flag in PORT_FLAGS]
     counts = [len(re.findall(flag, text)) for flag in PORT_FLAGS]
-    consistent = counts == [2, 2, 2, 2] and ports[0] == ports[2] and ports[1] == ports[3] and all(len(p) == 1 for p in ports)
+    consistent = counts == [2, 2, 3, 3] and ports[0] == ports[2] and ports[1] == ports[3] and all(len(p) == 1 for p in ports)
     numeric = all(p.isdigit() for group in ports for p in group)
     if not (consistent and numeric) or {int(p) for group in ports for p in group} & SUITE_PORTS or ports[0] == ports[1]:
         return [
-            "startup.yml: the proxy ports must be the same four times (-Ptally.benchmark.authPort and firestorePort for the head and the base "
-            "APK, --proxy-auth-port and --proxy-firestore-port for the measurement and the upgrade script), two distinct ports, "
+            "startup.yml: the proxy ports must be the same everywhere (-Ptally.benchmark.authPort and firestorePort for the head and the base "
+            "APK, --proxy-auth-port and --proxy-firestore-port for the measurement, the frame budget and the upgrade script), two distinct ports, "
             "none of the suite's own (9099, 8080)"
         ]
     return []
@@ -208,12 +219,14 @@ def workflow_problems(root: Path) -> list[str]:
     if emulator.get("uses") != ui["emulator"].get("uses"):
         out.append("startup.yml: reactivecircus/android-emulator-runner must be pinned at the ui job's sha in ci.yml")
     script = str((emulator.get("with") or {}).get("script", ""))
-    if script.count(f"npx --no-install {EXEC} ") != 2:  # the measurement and the upgrade check, each in its own emulator suite
-        out.append(f"startup.yml: both script lines (the measurement and the upgrade check) must run inside `{EXEC}`, as the ui job does")
+    if script.count(f"npx --no-install {EXEC} ") != 3:  # the measurement, the frame budget and the upgrade check, each in its own emulator suite
+        out.append(f"startup.yml: each script line (the measurement, the frame budget and the upgrade check) must run inside `{EXEC}`, as the ui job does")
     if TC not in script:
         out.append(f"startup.yml: the script must pass{TC} (netem needs root; M2-43.2)")
     if SETS not in script:
         out.append(f"startup.yml: the script must measure {SETS}")
+    if f"python3 -I {FRAMES} " not in script:
+        out.append(f"startup.yml: the script must also run {FRAMES}, the scroll frame-time budget (M2-63)")
     if "scripts/startup_upgrade.py" not in script:
         out.append("startup.yml: the script must also run scripts/startup_upgrade.py in the same emulator (M2-61)")
     code = _no_comments(text)

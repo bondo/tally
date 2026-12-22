@@ -4,23 +4,28 @@ Run: python3 -I scripts/test_frame_budget.py
 
 Part 1 (M2-63.1): the pure parts, over recorded-shape framestats dumps: the parser, the percentiles, the F15 budget verdict, the table and the
 exit code. The budget cases are the row's negatives: a run over the ceiling, a 21 % regression, a dump with no frames (an error, never a pass).
-The device parts (seeding, the scroll, the CLI) are M2-63's tests.
+M2-63: the device parts, with no device and no Firebase: a fake adb that keeps a 120-frame framestats ring buffer like the real one, and a
+mocked emulator suite (seeding, the scroll, the CLI); the list not opened (its tag absent) is an error.
 """
 
 # trace: M2-63.1
+# trace: M2-63
 
+import contextlib
 import io
 import json
 import random
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frame_budget as fb  # noqa: E402  # justified: must follow the sys.path insert above
 import startup_measure as sm  # noqa: E402  # justified: must follow the sys.path insert above
+from test_startup_measure import PKG, Clock  # noqa: E402  # justified: shared fake clock, after the sys.path insert
 
 HEADER = (
     "Flags,FrameTimelineVsyncId,IntendedVsync,Vsync,InputEventId,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,"
@@ -177,8 +182,213 @@ class Report(unittest.TestCase):
             self.assertIn("Over the budget", table.read_text())
             self.assertEqual(fb.finish(self.result(stats(40), stats(40)), fb.CEILING_MS, out, table), 0)
 
+    def test_the_table_is_printed_to_the_log_too_so_the_figures_can_be_read_without_the_artifact(self):
+        with redirect_stdout(io.StringIO()) as out:
+            fb.finish(self.result(stats(40), stats(30)), fb.CEILING_MS, None, None)
+        self.assertIn("| head | 1000 | 1.0 | 40.0 | 40.0 | 0.0 |", out.getvalue())
+
     def test_the_ceiling_is_a_positive_constant_stated_in_the_script(self):
         self.assertGreater(fb.CEILING_MS, 0)
+
+
+class Seeding(unittest.TestCase):
+    def test_the_list_and_2000_items_are_written_in_batches_with_counters_that_match(self):
+        calls = []
+        emulators = mock.Mock(spec=sm.Emulators, firestore_url="http://x", project="demo-tally")
+        emulators._call.side_effect = lambda method, url, body=None, **kw: calls.append((method, url, body)) or (200, {})
+        list_id = fb.seed_list(emulators, sm.Seed("u1", "e", "p", "hh1", "m1"))
+        writes = [w["update"] for _, _, body in calls for w in body["writes"]]
+        self.assertTrue(all(url.endswith("/documents:commit") for _, url, _ in calls))
+        self.assertLessEqual(max(len(body["writes"]) for _, _, body in calls), 500)  # Firestore's limit
+        head, items = writes[0], writes[1:]
+        self.assertTrue(head["name"].endswith(f"/documents/lists/{list_id}"))
+        fields = head["fields"]
+        shown = (fields["itemCount"]["integerValue"], fields["kind"]["stringValue"], fields["sharedWith"]["stringValue"])
+        self.assertEqual(shown, ("2000", "COLLECTION", "hh1"))
+        self.assertEqual(len(items), 2000)
+        self.assertEqual(fields["haveCount"]["integerValue"], str(sum(i["fields"]["have"]["booleanValue"] for i in items)))
+        names = [i["fields"]["name"]["stringValue"] for i in items]
+        self.assertEqual((names[0], names[-1], names == sorted(names)), ("Item 0000", fb.LAST_ITEM, True))
+
+
+FIRST_SCREEN = "home"
+
+
+class ScrollDevice:
+    """adb for the scroll: the home with the list's row, the open list with its tag, `wm size`, and a framestats ring buffer of 120 frames
+    that each swipe-and-dump call fills with `per_step` frames of `frame_ns` (a function of the frame's number)."""
+
+    def __init__(self, per_step=30, frame_ns=lambda n: 8_000_000, end_after=4, opens=True, empty=False):
+        self.calls, self.screen, self.swipes, self.swipes_here, self.frames, self.ring = [], "home", 0, 0, 0, []
+        self.per_step, self.frame_ns, self.end_after, self.opens, self.empty = per_step, frame_ns, end_after, opens, empty
+        self.installs = []
+
+    def __call__(self, args):
+        self.calls.append(list(args))
+        joined = " ".join(args)
+        if args[0] == "install":
+            self.installs.append(args[-1])
+        if args[:2] == ["shell", "wm"]:
+            return 0, "Physical size: 1080x2400\n"
+        if "am start" in joined:
+            self.screen = "home"
+            return 0, ""
+        if "uiautomator dump" in joined:
+            return 0, f"<hierarchy>{self.nodes()}</hierarchy>"
+        if "input tap" in joined:
+            self.screen, self.swipes_here = "list" if self.opens else "home", 0
+            return 0, ""
+        if "gfxinfo" in joined and joined.endswith("reset"):
+            self.ring = []
+            return 0, ""
+        if "input swipe" in joined or joined.endswith("framestats"):
+            self.swipes += "input swipe" in joined
+            self.swipes_here += "input swipe" in joined
+            if not self.empty:
+                for _ in range(self.per_step if "input swipe" in joined else 0):
+                    self.ring.append(row(self.frames, self.frame_ns(self.frames)))
+                    self.frames += 1
+                self.ring = self.ring[-120:]
+            return 0, dump(self.ring)
+        return 0, ""
+
+    def nodes(self):
+        if self.screen == "list":
+            last = f'<node text="{fb.LAST_ITEM}" bounds="[0,1900][1080,2000]" />' if self.swipes_here >= self.end_after else ""
+            seen = f'<node text="Item {min(1998, self.swipes_here * 50):04d}" bounds="[0,300][1080,400]" />'  # 50 items per swipe
+            return f'<node resource-id="{fb.ITEMS_TAG}" bounds="[0,100][1080,2300]" />' + seen + last
+        return f'<node resource-id="{sm.HOME_TAG}" bounds="[0,0][1080,100]" /><node text="{fb.LIST_NAME}" bounds="[0,300][1080,400]" />'
+
+
+class Scrolling(unittest.TestCase):
+    def measure(self, devices, runs=3, swipes=20):
+        """devices: label -> ScrollDevice; one adb, whose behaviour follows the installed APK."""
+        current = {}
+        adb_log = []
+
+        def adb(args):
+            if args[0] == "install":
+                current["device"] = devices[Path(args[-1]).stem]
+                adb_log.append(Path(args[-1]).stem)
+            return current["device"](args)
+
+        clock = Clock()
+        apks = {label: f"/tmp/{label}.apk" for label in devices}
+        current["device"] = devices[next(iter(devices))]
+        with mock.patch.object(sm, "_prepare", return_value=sm.Seed("u1", "e", "p", "hh1", "m1")), mock.patch.object(fb, "seed_list"):
+            result = fb.measure_frames(sm.Adb(adb), mock.Mock(), apks, PKG, runs, swipes, clock.sleep, clock.time)
+        return result, adb_log
+
+    def test_base_and_head_alternate_and_the_first_run_of_each_is_the_warm_up(self):
+        result, installs = self.measure({"base": ScrollDevice(), "head": ScrollDevice()})
+        self.assertEqual(installs, ["head", "base", "head", "base", "head"])  # base is installed by the prepare, then head, base, ...
+        for label in ("base", "head"):
+            self.assertEqual(len(result[label]["runs"]), 3)
+            self.assertEqual(result[label]["stats"]["frames"], sum(r["frames"] for r in result[label]["runs"][1:]))
+            self.assertEqual(result[label]["stats"]["p90_us"], 8_000)
+        json.dumps(result)
+
+    def test_the_scroll_stops_when_the_last_item_is_on_screen(self):
+        device = ScrollDevice(end_after=12)
+        self.measure({"head": device}, runs=2, swipes=100)
+        self.assertEqual(device.swipes // 2, 20)  # reached at the check after the 20th swipe (every 10), per run
+
+    def test_a_scroll_that_never_reaches_the_end_is_an_error(self):
+        with self.assertRaisesRegex(sm.MeasureError, "last item"):
+            self.measure({"head": ScrollDevice(end_after=10**6)}, runs=2, swipes=30)
+
+    def test_the_error_of_a_scroll_that_fell_short_says_how_far_it_got_and_on_what_screen(self):
+        with self.assertRaisesRegex(sm.MeasureError, r"last item seen was Item 1500 .*1080x2400"):
+            self.measure({"head": ScrollDevice(end_after=10**6)}, runs=2, swipes=30)
+
+    def test_the_highest_item_on_screen_is_the_one_reported(self):
+        xml = '<node text="Item 0012" /><node text="Item 0014" /><node text="Item 0013" /><node text="Big collection" />'
+        self.assertEqual(fb.last_item_seen(xml), "Item 0014")
+        self.assertIsNone(fb.last_item_seen('<node text="Big collection" />'))
+
+    def test_a_dump_with_no_frames_is_an_error_never_a_pass(self):
+        with self.assertRaisesRegex(sm.MeasureError, "no frames"):
+            self.measure({"head": ScrollDevice(empty=True)}, runs=2)
+
+    def test_a_list_that_was_not_opened_is_an_error_naming_its_tag(self):
+        with self.assertRaisesRegex(sm.MeasureError, fb.ITEMS_TAG):
+            self.measure({"head": ScrollDevice(opens=False)}, runs=2)
+
+    def test_more_frames_between_two_dumps_than_the_ring_holds_is_an_error(self):
+        with self.assertRaisesRegex(sm.MeasureError, "lost"):
+            self.measure({"head": ScrollDevice(per_step=150)}, runs=2)
+
+    def test_the_stats_come_from_the_pooled_counted_frames(self):
+        slow = ScrollDevice(frame_ns=lambda n: 30_000_000)
+        result, _ = self.measure({"base": ScrollDevice(), "head": slow})
+        self.assertEqual(result["head"]["stats"]["p90_us"], 30_000)
+        self.assertEqual(result["head"]["stats"]["janky"], result["head"]["stats"]["frames"])
+        self.assertEqual(result["base"]["stats"]["janky"], 0)
+
+
+class Args(unittest.TestCase):
+    BASE = ["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "18080"]
+
+    def refused(self, *extra, base=BASE):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            fb.parse_args([*base, *extra])
+
+    def test_the_defaults_parse(self):
+        args = fb.parse_args(self.BASE)
+        self.assertEqual((args.ceiling_ms, args.base_apk, args.runs), (fb.CEILING_MS, None, fb.RUNS))
+        self.assertEqual(args.proxies, [(19099, "127.0.0.1", 9099), (18080, "127.0.0.1", 8080)])
+
+    def test_bad_arguments_are_refused(self):
+        self.refused(base=["--proxy-auth-port", "19099", "--proxy-firestore-port", "18080"])  # no --apk
+        self.refused(base=["--apk", "h.apk"])  # the APK reaches the suite only through the proxies
+        self.refused(base=["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "19099"])
+        self.refused(base=["--apk", "h.apk", "--proxy-auth-port", "9099", "--proxy-firestore-port", "18080"])  # the suite's own port
+        self.refused("--ceiling-ms", "0")
+        self.refused("--runs", "1")
+        self.refused("--swipes", "0")
+
+
+class Main(unittest.TestCase):
+    """main() with the device, the suite and the proxies patched out: what it hands to measure_frames and how it maps the outcome to an exit code."""
+
+    ARGS = ["--apk", "h.apk", "--proxy-auth-port", "19099", "--proxy-firestore-port", "18080"]
+
+    def run_main(self, argv, outcome):
+        """(exit code, stderr, the mocks); `outcome` is the result dict measure_frames returns, or the exception it raises."""
+        mocks = {}
+        with contextlib.ExitStack() as stack:
+            for name in ("Adb", "subprocess_runner", "Emulators", "Delay", "passthrough_proxies"):
+                mocks[name] = stack.enter_context(mock.patch.object(sm, name))
+            effect = {"side_effect" if isinstance(outcome, Exception) else "return_value": outcome}
+            measure = stack.enter_context(mock.patch.object(fb, "measure_frames", **effect))
+            with redirect_stderr(io.StringIO()) as err, redirect_stdout(io.StringIO()):
+                code = fb.main(argv)
+        return code, err.getvalue(), measure, mocks
+
+    def test_the_base_apk_comes_first_then_the_head(self):
+        _, _, measure, _ = self.run_main([*self.ARGS, "--base-apk", "b.apk"], {"head": {"stats": stats(20)}})
+        apks = measure.call_args.args[2]
+        self.assertEqual(list(apks.items()), [("base", "b.apk"), ("head", "h.apk")])  # the base is installed first and is the first warm-up
+
+    def test_without_a_base_apk_only_the_head_is_measured(self):
+        _, _, measure, _ = self.run_main(self.ARGS, {"head": {"stats": stats(20)}})
+        self.assertEqual(list(measure.call_args.args[2].items()), [("head", "h.apk")])
+
+    def test_the_proxies_wrap_the_measurement_on_the_given_ports(self):
+        _, _, _, mocks = self.run_main(self.ARGS, {"head": {"stats": stats(20)}})
+        mocks["Delay"].assert_called_once_with(0, 1, [(19099, "127.0.0.1", 9099), (18080, "127.0.0.1", 8080)])
+        mocks["passthrough_proxies"].assert_called_once_with(mocks["Delay"].return_value)
+
+    def test_a_measurement_error_is_exit_1_with_a_message_and_no_figures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp, "frames.json")
+            code, err, _, _ = self.run_main([*self.ARGS, "--out", str(out)], sm.MeasureError("adb install failed"))
+            self.assertEqual((code, err), (1, "frame_budget: adb install failed\n"))
+            self.assertFalse(out.exists())
+
+    def test_a_head_over_the_ceiling_is_exit_2_and_within_it_exit_0(self):
+        self.assertEqual(self.run_main(self.ARGS, {"head": {"stats": stats(fb.CEILING_MS + 1)}})[0], 2)
+        self.assertEqual(self.run_main(self.ARGS, {"head": {"stats": stats(fb.CEILING_MS)}})[0], 0)
 
 
 if __name__ == "__main__":
