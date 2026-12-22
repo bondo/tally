@@ -17,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.2
 // trace: M2-140 AUTH-09.1 AUTH-09.2
-// trace: M2-168 AUTH-09.2 AUTH-09.7 AUTH-09.8 AUTH-09.9
+// trace: M2-168 AUTH-09.2 AUTH-09.7 AUTH-09.9 AUTH-09.10
 
 /**
  * M2-49.5.5 goldens of wireframes 29 (the warning, a dialog: the second root) and 30 (the setup step with its QR code,

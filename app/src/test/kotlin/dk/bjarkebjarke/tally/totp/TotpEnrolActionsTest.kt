@@ -40,6 +40,13 @@ class TotpEnrolActionsTest {
         ShadowToast.getTextOfLatestToast() shouldBe "Key copied"
     }
 
+    /** The boundary: Android 13 is the first with the system's own preview. */
+    @Test
+    fun onAndroid13ItselfNoToastIsShown() {
+        copyTotpKey(application, "JBSW Y3DP", sdk = 33)
+        ShadowToast.shownToastCount() shouldBe 0
+    }
+
     @Test
     fun fromAndroid13TheSystemSaysItSoNoToastIsShown() {
         copy()
