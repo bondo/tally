@@ -73,7 +73,8 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    targetSdk (check 1 reads Gradle files only).
    M2-113 (issue 1202): a Kotlin test source that names a path Gradle does not track (outside its module, such as `"../../app/src/main"`,
    or an own source set other than main and test; a read of `../..` stands for every other module's src) needs that directory (or a parent,
-   or a `dir/**` glob) as a string in an `inputs.dir(...)`/`inputs.files(...)` call of the module's build.gradle.kts; Gradle cannot see a
+   or an `include("dir/**")` of a file tree, joined to its base; an `exclude` or another wildcard declares nothing) as a string in an
+   `inputs.dir/files/file(...)` call inside a Test task block of the module's build.gradle.kts; Gradle cannot see a
    File built at run time, so the test task would stay UP-TO-DATE or cached after a change there.
    No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
@@ -1152,11 +1153,16 @@ def isolated_projects_problems(root):
 
 TEST_READ = re.compile(r'\bFile\(\s*"([^"$\\\n]+)"')  # a File built from one string literal: "../../app/src/main", "src/androidTest/x"
 UNTRACKED_OWN = re.compile(r"src/(?!main(?:/|$)|test(?:/|$))")  # an own source set that is not a task input already
-INPUT_CALL = re.compile(r"\binputs\s*\.\s*(?:dir|files)\s*\(")
+INPUT_CALL = re.compile(r"\binputs\s*\.\s*(?:dir|files|file)\s*\(")
+TEST_BLOCK = re.compile(  # the configuration blocks of Test tasks: only an input declared there is one of the test task
+    r"\btasks\s*\.\s*(?:test\b(?:\s*\.\s*configure\b)?|withType\s*(?:<\s*Test\s*>\s*\(\s*\)|\(\s*Test::class(?:\.java)?\s*\))(?:\s*\.\s*configureEach\b)?"
+    r"|named\s*<\s*Test\s*>\s*\([^()]*\))\s*\{"
+)
+FILTER_CALL = re.compile(r"\binclude\s*\(")
 
 
 def modules_with_sources(root):
-    """Modules of the build (build-logic is an included build, no module of the source scans)."""
+    """Modules of the build. build-logic is left out: the source scans do read it, but a change there already reruns the test tasks."""
     return sorted({m.group(1) for rel in walk(root) if (m := re.match(r"(.+?)/src/", rel))} - {"build-logic"})
 
 
@@ -1189,21 +1195,44 @@ def test_input_reads(root):
     return reads
 
 
+def closing(code, i, opening, closer):
+    """The offset just past the bracket that closes the one before offset i."""
+    depth = 1
+    while i < len(code) and depth:
+        depth += {opening: 1, closer: -1}.get(code[i], 0)
+        i += 1
+    return i
+
+
+def call_inputs(code, text):
+    """The paths one input call declares. A filtered tree declares its base joined with each `include` pattern that names a directory
+    or a file (`a/b/**`, `a/b.json`), never the bare base; an `exclude` or any other wildcard declares nothing (fail closed)."""
+    if re.search(r"\bexclude\b", code):
+        return []
+    patterns, rest, last = [], "", 0
+    for m in FILTER_CALL.finditer(code):
+        end = closing(code, m.end(), "(", ")")
+        patterns += re.findall(r'"([^"]+)"', text[m.end():end])
+        rest, last = rest + text[last:m.start()], end
+    base = re.findall(r'"([^"]+)"', rest + text[last:])
+    paths = [posixpath.join(*base[:1], p.removesuffix("/**")) for p in patterns] if patterns else base
+    return [p for p in paths if "*" not in p and "?" not in p]
+
+
 def declared_inputs(root, module):
-    """The string literals inside `inputs.dir(...)`/`inputs.files(...)` calls of the module's build file (comments and strings ignored
-    when finding the calls)."""
+    """The paths the input calls inside the Test task blocks of the module's build file declare (comments and strings ignored when
+    finding the blocks and calls)."""
     rel = f"{module}/build.gradle.kts"
     if not os.path.isfile(os.path.join(root, *rel.split("/"))):
         return None
     raw = read(root, rel)
     code, text = strip(raw, blank_strings=True, kotlin=True), strip(raw, kotlin=True)
+    blocks_ = [(m.end(), closing(code, m.end(), "{", "}")) for m in TEST_BLOCK.finditer(code)]
     found = []
     for m in INPUT_CALL.finditer(code):
-        depth, i = 1, m.end()
-        while i < len(code) and depth:
-            depth += {"(": 1, ")": -1}.get(code[i], 0)
-            i += 1
-        found += re.findall(r'"([^"]+)"', text[m.end():i])
+        if any(a <= m.start() < b for a, b in blocks_):
+            end = closing(code, m.end(), "(", ")")
+            found += call_inputs(code[m.end():end - 1], text[m.end():end - 1])
     return found
 
 
@@ -1216,9 +1245,11 @@ def test_input_problems(root):
         if declared is None:
             problems.append(f"{rel}:{line}: reads {target}, but {module}/build.gradle.kts is missing to declare it as a test input (M2-113)")
         elif not any(covers(d, module, target) for d in declared):
+            kind = "file" if os.path.isfile(os.path.join(root, *target.split("/"))) else "dir"
             problems.append(
-                f"{rel}:{line}: reads {target} without a declared input; add `inputs.dir(isolated.rootProject.projectDirectory.dir(\"{target}\"))` "
-                f"to the test task in {module}/build.gradle.kts, or an unchanged cache hides a failure there (M2-113, issue 1202)"
+                f"{rel}:{line}: reads {target} without a declared input; add `inputs.{kind}(isolated.rootProject.projectDirectory."
+                f"{kind}(\"{target}\"))` to the test task in {module}/build.gradle.kts, or an unchanged cache hides a failure there "
+                "(M2-113, issue 1202)"
             )
     return problems
 
