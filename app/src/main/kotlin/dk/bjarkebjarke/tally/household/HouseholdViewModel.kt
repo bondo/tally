@@ -184,9 +184,11 @@ class HouseholdViewModel(
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
             creating = false
             val created = ((result as? ConnectionResult.Done)?.value as? Membership.Member)?.householdId
-            // Created, or in a household after all (joined on another phone): the form is done with.
+            // Created, or in a household after all (joined on another phone): the form is done with, unless another
+            // account has signed in meanwhile: its text stays.
             state.update {
-                val name = if (created != null || it.householdId != null) "" else it.newName
+                val done = it.myUid == current.myUid && (created != null || it.householdId != null)
+                val name = if (done) "" else it.newName
                 it.copy(busy = false, message = createMessage(result), newName = name)
             }
             if (created != null && created == state.value.householdId) watch(created) // the commit is done
