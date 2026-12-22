@@ -7275,7 +7275,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-175"]
-notes = "Finding C-10 of the code review on #1207: move ReadEstimate.kt, WriteShape.kt and WriteShapes.kt to test source sets and remove needsConnectionMessage() and membership() (Households.kt). Commit 1d1dacc on branch m2/unused-code-175 is a tried version. DeleteAccountViewModel.errorShown is C-09's, the dead tooling its own row."
+notes = "Finding C-10 of the code review on #1207: move ReadEstimate.kt, WriteShape.kt and WriteShapes.kt to test source sets and remove needsConnectionMessage() and membership() (Households.kt). DeleteAccountViewModel.errorShown is C-09's, the dead tooling its own row."
 
 # slot 6
 [[task]]

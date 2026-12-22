@@ -41,15 +41,6 @@ object ListModule {
     fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
 
     @Provides
-    fun serverListIds(session: FirestoreSession): ServerListIds = FirestoreServerListIds(session)
-
-    @Provides
-    fun lastOpenedPrune(
-        lists: ServerListIds,
-        store: LastOpenedStore,
-    ) = LastOpenedPrune(lists, store)
-
-    @Provides
     @Singleton
     fun items(session: FirestoreSession): Items = FirestoreItems(session)
 
@@ -77,6 +68,20 @@ object ListModule {
                 context.preferencesDataStoreFile("list_sort")
             },
         )
+}
+
+/** A module of its own: the instrumented tests replace [ListModule], and these need nothing of theirs (M2-175). */
+@Module
+@InstallIn(SingletonComponent::class)
+object LastOpenedPruneModule {
+    @Provides
+    fun serverListIds(session: FirestoreSession): ServerListIds = FirestoreServerListIds(session)
+
+    @Provides
+    fun lastOpenedPrune(
+        lists: ServerListIds,
+        store: LastOpenedStore,
+    ) = LastOpenedPrune(lists, store)
 }
 
 /**

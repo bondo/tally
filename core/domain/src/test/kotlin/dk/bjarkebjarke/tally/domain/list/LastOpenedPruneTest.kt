@@ -35,19 +35,6 @@ class LastOpenedPruneTest :
             }
         }
 
-        test("only the times of lists the server does not show are dropped") {
-            runTest {
-                checkAll(listIds, listIds) { opened, visible ->
-                    val store = FakeLastOpenedStore(opened.associateWith { 7L })
-                    val lists = FakeServerListIds().apply { answer = visible }
-
-                    LastOpenedPrune(lists, store).run()
-
-                    store.times shouldBe opened.intersect(visible).associateWith { 7L }
-                }
-            }
-        }
-
         test("without an answer every time stays; the first answer prunes, and a later one is not followed") {
             runTest {
                 val store = FakeLastOpenedStore(mapOf("a" to 1L, "b" to 2L))

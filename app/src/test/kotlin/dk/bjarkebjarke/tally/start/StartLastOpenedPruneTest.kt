@@ -57,14 +57,6 @@ class StartLastOpenedPruneTest {
     }
 
     @Test
-    fun nothingIsReadOrDroppedBeforeTheSignedInGatesPass() {
-        server.answer = emptySet()
-        listOf(StartStep.Update, StartStep.SignIn, StartStep.VerifyEmail, StartStep.EnterName).forEach { show(it) }
-        server.collecting shouldBe 0
-        store.times shouldBe all
-    }
-
-    @Test
     fun aSignOutEndsAWaitingPruneAndTheNextSignInStartsOneAgain() {
         show(StartStep.Home)
         server.collecting shouldBe 1

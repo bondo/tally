@@ -21,8 +21,8 @@ data class ListsAnswer(
 
 /**
  * The ids of both queries (the user's [own] lists and the household's [shared] ones), or null while either is not the
- * server's word: unanswered or refused (null), from the phone's cache, or with a write it has not confirmed. A list
- * missing from such an answer may only not be loaded.
+ * server's word: unanswered or refused (null), from the phone's cache, or with a pending write. A list missing from
+ * such an answer may only not be loaded.
  */
 fun serverListIds(
     own: ListsAnswer?,

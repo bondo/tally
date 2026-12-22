@@ -22,12 +22,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * [ServerListIds] over Firestore (M2-175): the user's `users/{uid}` doc names the household, then the overview's two
- * queries, all as listeners with metadata changes, so only what the server has confirmed counts. While the overview
- * listens to the same queries this costs no reads of its own. A refused listener says nothing more.
+ * [ServerListIds] over Firestore (M2-175): once the queued writes are sent, the user's `users/{uid}` doc names the
+ * household, then the overview's two queries, all as listeners with metadata changes, so only what the server has
+ * confirmed counts; they share the overview's reads while it listens too. A refused listener, or one registered while a
+ * sign-out still clears, says nothing more: the next start prunes.
  */
 class FirestoreServerListIds(
     private val session: FirestoreSession,
@@ -39,7 +41,9 @@ class FirestoreServerListIds(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun ids(): Flow<Set<String>> {
         val uid = auth.currentUser?.uid ?: return emptyFlow()
-        return household(uid)
+        // A queued write that takes a list out of a query is no pending write of its snapshot: send them all first.
+        return flow { if (session.awaitPendingWrites()) emit(Unit) }
+            .flatMapLatest { household(uid) }
             .distinctUntilChanged()
             .flatMapLatest { user ->
                 if (user == null) {

@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
@@ -15,6 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,6 +95,21 @@ class ServerListIdsEmulatorTest {
             on.signIn("Ann")
             on.removeMember(home, bob)
             on.signIn("Bob") // the users doc still names the household; its lists are refused now
+
+            val db = on.session.firestore()
+            val sharedRead = db.collection("lists").whereEqualTo("sharedWith", home).get(Source.SERVER)
+            assertTrue(runCatching { sharedRead.await() }.isFailure)
+            silent()
+        }
+
+    @Test
+    fun onATerminatedInstanceItSaysNothingAndThrowsNothing() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            on.session
+                .firestore()
+                .terminate()
+                .await()
 
             silent()
         }
