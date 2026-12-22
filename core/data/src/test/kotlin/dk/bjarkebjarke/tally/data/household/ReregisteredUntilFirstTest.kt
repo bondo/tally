@@ -1,15 +1,20 @@
 package dk.bjarkebjarke.tally.data.household
 
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicInteger
 
-// trace: M2-107.1
+// trace: M2-107.1 M2-166
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReregisteredUntilFirstTest {
     @Test
     fun `a listener that never answers is registered again until one does`() {
@@ -25,6 +30,31 @@ class ReregisteredUntilFirstTest {
             registrations.get() shouldBe 2
         }
     }
+
+    @Test
+    fun `a listener slower than the wait still answers, and the others are removed`() =
+        runTest {
+            val registrations = AtomicInteger()
+            val removed = AtomicInteger()
+            val source =
+                flow {
+                    registrations.incrementAndGet()
+                    try {
+                        delay(50) // the server's answer takes two and a half waits
+                        emit("doc")
+                        awaitCancellation()
+                    } finally {
+                        removed.incrementAndGet()
+                    }
+                }
+            val seen = mutableListOf<String>()
+            val job = launch { reregisteredUntilFirst(20) { source }.collect { seen += it } }
+            advanceTimeBy(1_000)
+            seen shouldBe listOf("doc")
+            registrations.get() shouldBe 3 // at 0, 20 and 40 ms; the first answers at 50 ms
+            removed.get() shouldBe 2
+            job.cancel()
+        }
 
     @Test
     fun `an answer inside the wait is not registered again`() {
@@ -52,7 +82,7 @@ class ReregisteredUntilFirstTest {
                 }
             val seen = mutableListOf<String>()
             val job = launch { reregisteredUntilFirst(20) { source }.collect { seen += it } }
-            kotlinx.coroutines.delay(200)
+            delay(200)
             job.cancel()
             seen shouldBe listOf("doc")
             registrations.get() shouldBe 1
