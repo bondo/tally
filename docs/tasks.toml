@@ -5989,6 +5989,28 @@ notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest 
 # slot 1
 
 [[task]]
+id = "M2-131"
+title = "The join screen follows wireframes 16 and 17, and two Danish wordings match the rest (review U-07, #784)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding U-07 (comment 7929277952) on #1207 and follow-up #784. JoinScreen follows wireframes 16 and 17: close button, icon in a tonal circle, the household name as headline, the shared and private lists line, text Not now, failure messages in the error colour, and the stop states (unusable, already in a household, offline, failed read) with their own headline and a tonal way out. Danish: an item is a ting in the export text, and one becomes a member of a household (DanishWordingTest). Not #786."
+
+[[task]]
+id = "M2-131.1"
+title = "The invite web page says bliv medlem in Danish, not deltage (site/)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Found by M2-131's self-review: the Danish text of site/invite/index.html and site/404.html says 'For at deltage skal du installere Tally'; the join screen it leads to says 'bliv medlem' (U-07). Test first: scan the Danish site texts for the words of DanishWordingTest."
+
+[[task]]
 id = "MO-O21"
 title = "Record in floor.json the version code of the first Play build that writes compat-1"
 milestone = "MO"
@@ -6790,17 +6812,6 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Issue #1228 (MG8). Cause: the Firestore emulator answers a collection in pages of at most 150 documents and AdminReads read only the first; the ui job runs core:data's tests on the same emulator before the app's, so there are more than 150 lists and a new list with a random id could be on a later page. AdminReads.documents now follows nextPageToken (AdminReadsTest). A timed-out list wait also reports the polls, the app's unanswered writes, the email_verified claim, the emulator's lists and the screen (ListWait.kt, ListWaitReportTest)."
-
-[[task]]
-id = "M2-131"
-title = "The join screen follows wireframes 16 and 17, and two Danish wordings match the rest (review U-07, #784)"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Finding U-07 (comment 7929277952) on #1207 and follow-up #784. JoinScreen follows wireframes 16 and 17: close button, icon in a tonal circle, the household name as headline, the shared and private lists line, text Not now, failure messages in the error colour, and the stop states (unusable, already in a household, offline, failed read) with their own headline and a tonal way out. Danish: an item is a ting in the export text, and one becomes a member of a household (DanishWordingTest). Not #786."
 
 [[task]]
 id = "M2-95"
