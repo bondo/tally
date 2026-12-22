@@ -363,6 +363,14 @@ class PluginPortalOrder(unittest.TestCase):
             with self.subTest(decoy=decoy):
                 self.assertEqual(self.plugins(MIRROR_CALL + decoy + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
 
+    def test_the_portal_counts_as_a_call_or_its_url_not_as_a_mention(self):
+        by_url = 'maven("https://plugins.gradle.org/m2/")\n'
+        self.assertEqual(self.plugins(MIRROR_CALL + by_url + "mavenCentral()\n"), [])
+        self.assertEqual(self.plugins(MIRROR_CALL + "mavenCentral()\n" + by_url), PORTAL_LATE)
+        mention = "val p = ::gradlePluginPortal\n"
+        self.assertEqual(self.plugins(MIRROR_CALL + mention + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
+        self.assertEqual(self.plugins(MIRROR_CALL + "mavenCentral()\ngradlePluginPortal { }\n"), PORTAL_LATE)
+
     def test_dependency_repositories_are_not_held_to_the_order(self):
         self.assertEqual(c.check_settings(settings(dep_repos=MIRROR_CALL + "mavenCentral()\n" + PORTAL)), [])
 
