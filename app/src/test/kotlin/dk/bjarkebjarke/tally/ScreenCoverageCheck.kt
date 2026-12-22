@@ -7,12 +7,6 @@ data class CoverageEntry(
     val test: String,
 )
 
-/** A root with no emulator test yet, and the reason (at least three words of letters): the check verifies both. */
-data class ScreenExclusion(
-    val screen: String,
-    val reason: String,
-)
-
 /** The app's roots: their names, the tags each uses, and the names two files both declare. */
 data class AppRoots(
     val screens: Set<String>,
@@ -32,7 +26,6 @@ object ScreenCoverageCheck {
             """@Composable\s+$ANNOTATIONS(?:(?:internal|public)\s+)?fun\s+(\w+(?:Screen|Dialog|Dialogs|Sheet))\s*\(""",
         )
     private val privateDialog = Regex("""@Composable\s+${ANNOTATIONS}private\s+fun\s+(\w+Dialog)\s*\(""")
-    private val exclusion = Regex("""ScreenNotCovered\(\s*"([^"]+)",\s*"([^"]*)",?\s*\)""")
     private val constant = Regex("""const\s+val\s+(\w+)\s*=\s*"([^"]*)"""")
     private val testTag = Regex("""testTag\(([^)]*)\)""")
     private val constantName = Regex("""[A-Z][A-Z0-9_]*""")
@@ -53,9 +46,6 @@ object ScreenCoverageCheck {
             .keys
 
     fun appRoots(sources: Collection<String>) = AppRoots(screens(sources), tags(sources), sharedNames(sources))
-
-    fun exclusions(listSource: String): List<ScreenExclusion> =
-        exclusion.findAll(listSource).map { ScreenExclusion(it.groupValues[1], it.groupValues[2]) }.toList()
 
     /** Per screen, the tags its own file uses as a test tag: a tag of another screen does not count. */
     fun tags(sources: Collection<String>): Map<String, Set<String>> {
@@ -84,24 +74,12 @@ object ScreenCoverageCheck {
         app: AppRoots,
         entries: List<CoverageEntry>,
         testSources: Collection<String>,
-        exclusions: List<ScreenExclusion> = emptyList(),
     ): List<String> {
         val (screens, tags, sharedNames) = app
         val listed = entries.map { it.screen }.toSet()
-        val excluded = exclusions.map { it.screen }.toSet()
         val missing =
-            (screens - listed - excluded).sorted().map { "$it: no entry in the coverage list" }
+            (screens - listed).sorted().map { "$it: no entry in the coverage list" }
         val shared = sharedNames.sorted().map { "$it: two files declare a root of this name, rename one" }
-        val excludedWrong =
-            exclusions.flatMap { x ->
-                buildList {
-                    if (x.screen !in screens) add("${x.screen}: excluded, but no such screen or dialog root in the app")
-                    if (x.screen in listed) add("${x.screen}: both excluded and listed")
-                    if (x.reason.split(' ').count { w -> w.isNotEmpty() && w.all(Char::isLetter) } < 3) {
-                        add("${x.screen}: the reason needs at least three words of letters")
-                    }
-                }
-            }
         val twice =
             entries
                 .groupBy { it.screen }
@@ -121,7 +99,7 @@ object ScreenCoverageCheck {
                     if (!testExists(e.test, testSources)) add("${e.screen}: test ${e.test} does not exist")
                 }
             }
-        return missing + shared + excludedWrong + twice + each
+        return missing + shared + twice + each
     }
 
     private fun testExists(
