@@ -335,12 +335,14 @@ def with_head(head, plugin_head=""):
 
 PORTAL = "gradlePluginPortal()\n"
 PORTAL_LATE = ["pluginManagement: gradlePluginPortal() must come before mavenCentral()"]
+PORTAL_EARLY = ["pluginManagement: Maven Central mirror must come before gradlePluginPortal()"]
 
 
+# trace: M2-151
 class PluginPortalOrder(unittest.TestCase):
     """M2-151 (issue 870): plugin markers such as org.gradle.kotlin.kotlin-dsl live on the Plugin Portal only. Gradle stops at a
     repository that answers 429 instead of asking the next one, so a portal listed after Maven Central is never reached then
-    (submit-gradle starts with an empty cache). trace: M2-151"""
+    (submit-gradle starts with an empty cache)."""
 
     def plugins(self, repos):
         return c.check_settings(settings(plugin_repos=repos))
@@ -370,6 +372,12 @@ class PluginPortalOrder(unittest.TestCase):
         mention = "val p = ::gradlePluginPortal\n"
         self.assertEqual(self.plugins(MIRROR_CALL + mention + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
         self.assertEqual(self.plugins(MIRROR_CALL + "mavenCentral()\ngradlePluginPortal { }\n"), PORTAL_LATE)
+
+    def test_portal_before_the_mirror_is_flagged_as_a_call_and_by_url(self):
+        # The portal redirects artifacts hosted on Maven Central to Central itself, so the mirror has to be asked first.
+        for portal in (PORTAL, 'maven("https://plugins.gradle.org/m2/")\n'):
+            with self.subTest(portal=portal):
+                self.assertEqual(self.plugins(portal + MIRROR_CALL + "mavenCentral()\n"), PORTAL_EARLY)
 
     def test_dependency_repositories_are_not_held_to_the_order(self):
         self.assertEqual(c.check_settings(settings(dep_repos=MIRROR_CALL + "mavenCentral()\n" + PORTAL)), [])
