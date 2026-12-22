@@ -4141,7 +4141,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23", "M2-117"]
+depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23", "M2-117", "M2-156"]
 notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and deletes the member doc (M1-102 was high). Needs the owner's sign-off on the gate semantics first (M2-O3: HH-06 and P10 wording; the removal or deletion notice appears over a home that has already rendered). SelfHealNotices.pending() emits null at once, runs the users, members and households reads (Source.SERVER) in the application scope and raises the notice when it arrives (StartStep.Notice already draws the home behind the dialog); once per process and forget() at sign-out stay as they are. Fix 2c (the owner's marker list off the first value) is M2-23 (#574). This row also ends the wait of a new activity's pending() on the lock a recheck() holds across its server reads (R1-03 of #1227). After M2-23, and so after M2-22: both change SelfHeal, and this order keeps the v1 data chain free of the owner gate; this row then moves the final self-heal, with M2-22's list steps, off the first frame. If main moves under the branch, merge main in (no rebase, no force-push). After M2-45 so each fix has its own before and after. Tests first: Ready while the self-heal reads never answer; the notice after Ready; a removed member still gets the notice and the clear; sign-out while a heal is pending. Updates HH-06 and P10 wording as the owner decided (owner-only approver). Measure before and after with the M2-44 startup job (sets P and P-RTT; base and head in one run); figures in the PR body (owner rule 7517126875). About 250 changed lines"
 
 [[task]]
@@ -7070,6 +7070,17 @@ depends_on = []
 notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
 
 # slot 6
+
+[[task]]
+id = "M2-156"
+title = "A removal notice left open on a second device no longer takes the lists out of sharing after a rejoin (#1240)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-117"]
+notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by the step held since the notice was raised. It now reads the membership once more and writes by that read's step, and only while the read still gives a notice about the same household. A member again: nothing written, the name copy kept. No household any more (the other device's OK cleared it): only the copy deleted. A read that fails, hangs or runs offline counts as a failed write: nothing written, householdId and the copy kept, so the next check or start raises the notice again. What stays: a rejoin and a share between that read and the unshare, within the time limits, is still undone. No rules change"
 
 [[task]]
 id = "M2-116"
