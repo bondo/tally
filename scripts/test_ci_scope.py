@@ -480,7 +480,8 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards"], {"contents": "read"}))
         job = data["jobs"]["guards"]
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
-        self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}", "cancel-in-progress": True})
+        self.assertEqual(data["concurrency"], {"group": "guards-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}",
+                                               "cancel-in-progress": True})  # M2-137: the next merge cancels no run on main
         self.assertNotEqual(data["concurrency"]["group"], workflow("ci.yml")[0]["concurrency"]["group"])  # it never cancels a full run
 
     def test_the_guards_job_reads_the_labels_and_runs_the_hook_tests(self):
