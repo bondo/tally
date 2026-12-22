@@ -21,8 +21,8 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan;
                                         an orchestrator row also takes the figures of the `handover-metrics:` line of its own `handover` comment
                                         on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167);
-                                        --previous-issue also reads a rotation's old issue; a `takeover` naming the session as dead (§5.3)
-                                        leaves the three figures out
+                                        --previous-issue also reads a rotation's old issue (kept in the spec, so `post` reads it too for
+                                        re-archives, #1160); a `takeover` naming the session as dead (§5.3) leaves the three figures out
   session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id), the check, one comment on the state issue;
                                         prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
                                         `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
@@ -296,10 +296,11 @@ def check_spec(spec, path):
     """The spec `post` reads, checked; a SweepError naming every problem. `plan` checks the one it writes with the same rules."""
     if not isinstance(spec, dict):
         raise SweepError(f"{path}: expected a JSON object")
-    problems = [f"{path}: unknown key {k}" for k in spec if k not in ("issue", "repo", "sessions")]
-    issue = spec.get("issue")
-    if not isinstance(issue, int) or isinstance(issue, bool) or issue < 1:
-        problems.append(f"{path}: issue must be the state issue number")
+    problems = [f"{path}: unknown key {k}" for k in spec if k not in ("issue", "previous_issue", "repo", "sessions")]
+    for key in ("issue", "previous_issue") if "previous_issue" in spec else ("issue",):
+        number = spec.get(key)
+        if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+            problems.append(f"{path}: {key} must be a state issue number")
     if "repo" in spec and not (isinstance(spec["repo"], str) and repo_slug.valid(spec["repo"])):
         problems.append(f"{path}: repo must be OWNER/NAME")
     sessions = spec.get("sessions")
@@ -408,12 +409,18 @@ def state_comments(repo, issue, run, then):
     raise SweepError(f"state issue {issue}: more than 100 pages of comments; {then}")
 
 
-def posted_rounds(repo, issue, run):
-    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
+def both_issues(repo, previous, issue, run, then):
+    """The comments of the state issue, after those of the previous one when there was a rotation (#1160)."""
+    old = state_comments(repo, previous, run, then) if previous else []
+    return [*old, *state_comments(repo, issue, run, then)]
+
+
+def posted_rounds(repo, previous, issue, run):
+    """{(pr, round)} the state issues' comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
     round_records skips a row that is not a whole number, so every row it gives is safe for int()."""
     return {
         (int(r["pr"]), int(r["round"]))
-        for c in state_comments(repo, issue, run, "plan nothing")
+        for c in both_issues(repo, previous, issue, run, "plan nothing")
         for r in round_records(c.get("body") if isinstance(c, dict) else None)
     }
 
@@ -473,11 +480,7 @@ def plan_main(args, run):
         if r["role"] == "orchestrator":
             try:
                 if state_log is None:
-                    repo = state_repo(a.repo)
-                    state_log = [
-                        *(state_comments(repo, a.previous_issue, run, "plan nothing") if a.previous_issue else []),
-                        *state_comments(repo, a.issue, run, "plan nothing"),
-                    ]
+                    state_log = both_issues(state_repo(a.repo), a.previous_issue, a.issue, run, "plan nothing")
                 entry.update(handover_figures(r["id"], state_log))
             except SweepError as e:
                 problems.append(str(e))
@@ -490,13 +493,14 @@ def plan_main(args, run):
                 problems.append(f"{r['id']}: primary reviewer of rounds {', '.join(map(str, found))} of PR {entry['pr']}; post one")
             elif found:
                 if posted is None:
-                    posted = posted_rounds(state_repo(a.repo), a.issue, run)
+                    posted = posted_rounds(state_repo(a.repo), a.previous_issue, a.issue, run)
                 if (int(entry["pr"]), found[0]) in posted:
                     skipped[r["id"]] = f"round {found[0]} of PR {entry['pr']} already posted"
                 else:
                     entry["round"] = found[0]
         sessions.append(entry)
-    spec = {"issue": a.issue, **({"repo": a.repo} if a.repo else {}), "sessions": sessions}
+    previous = {"previous_issue": a.previous_issue} if a.previous_issue else {}
+    spec = {"issue": a.issue, **previous, **({"repo": a.repo} if a.repo else {}), "sessions": sessions}
     try:
         check_spec(spec, "plan")
     except SweepError as e:
@@ -600,7 +604,8 @@ def post_main(args, run):
     if not rows:
         return report
     comments = out_dir / "state-comments.json"
-    comments.write_text(json.dumps(state_comments(repo, spec["issue"], run, "post nothing, archive nothing")), encoding="utf-8")
+    found = both_issues(repo, spec.get("previous_issue"), spec["issue"], run, "post nothing, archive nothing")
+    comments.write_text(json.dumps(found), encoding="utf-8")
     report += re_archives("comment", "\n".join(out for _, out in rows), [str(comments)])  # M1-268.1: a lower row refuses the post
     path = out_dir / "comment.md"
     path.write_text(comment, encoding="utf-8")
