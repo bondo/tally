@@ -693,14 +693,14 @@ CI_OK = ("success", "neutral", "skipped")
 
 def _ci(runs, draft=False):
     """green, red (a finished run that is not ok) or pending; None when the PR has no check runs (CI unknown).
-    On a ready PR a skipped slow job is pending: it has not run yet (7956734919)."""
+    Only the latest run of a check counts. On a ready PR a slow job that is missing or skipped has not run yet (7956734919)."""
     if not isinstance(runs, list) or not runs:
         return None
-    done = [r for r in runs if isinstance(r, dict) and r.get("status") == "completed"]
+    latest = merge_ready.latest_runs(runs)
+    done = [r for r in latest if r.get("status") == "completed"]
     if any(r.get("conclusion") not in CI_OK for r in done):
         return "red"
-    unrun = not draft and merge_ready.slow_skipped([r for r in runs if isinstance(r, dict)])
-    return "pending" if unrun or len(done) < len(runs) else "green"
+    return "pending" if len(done) < len(latest) or not draft and merge_ready.slow_unrun(latest) else "green"
 
 
 def _delta(api, repo, reviewed, head):

@@ -491,11 +491,19 @@ SLOW_JOBS = ("firebase", "pit", "release-smoke", "screenshots", "ui")
 ACTIONS_APP_ID = 15368  # GitHub Actions
 
 
-def slow_skipped(runs):
-    """The SLOW_JOBS whose latest GitHub Actions run in <runs> was skipped, so they never ran."""
-    mine = (r for r in runs if r.get("name") in SLOW_JOBS and r.get("app", {}).get("id", ACTIONS_APP_ID) == ACTIONS_APP_ID)
-    latest = {r["name"]: r for r in sorted(mine, key=lambda r: r.get("id", 0))}
-    return sorted(n for n, r in latest.items() if r.get("conclusion") == "skipped")
+def latest_runs(runs):
+    """Per app and check name the run with the highest id: a later run of a check replaces an earlier one. A run without an id is kept."""
+    latest = {}
+    for i, r in enumerate(sorted((r for r in runs if isinstance(r, dict)), key=lambda r: r.get("id", 0))):
+        latest[((r.get("app") or {}).get("id"), r.get("name")) if "id" in r else i] = r
+    return list(latest.values())
+
+
+def slow_unrun(runs):
+    """The SLOW_JOBS that <runs> do not show as run: no GitHub Actions run, or the latest one was skipped."""
+    ran = {r.get("name") for r in latest_runs(runs)
+           if (r.get("app") or {}).get("id", ACTIONS_APP_ID) == ACTIONS_APP_ID and r.get("conclusion") != "skipped"}
+    return sorted(set(SLOW_JOBS) - ran)
 
 
 def check_problems(api, repo, base, sha):
