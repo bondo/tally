@@ -1640,7 +1640,7 @@ class LicenceGateData(RepoCopy):
                     path.unlink()
                 else:
                     path.write_text(text, encoding="utf-8")
-                self.assert_fails(".github/dependabot.yml: no gradle updates for /")
+                self.assert_fails(".github/dependabot.yml: no gradle updates for / that can be read")
 
 
 if __name__ == "__main__":

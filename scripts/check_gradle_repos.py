@@ -17,14 +17,19 @@ request run out, so a single unlucky burst fails the whole build. The setup this
 It also checks Gradle dependency verification (gradle/verification-metadata.xml, sha256 for every artifact), so a
 mirror or CDN problem cannot silently change an artifact; Gradle itself enforces it in every build.
 Settings it cannot read with confidence (an unterminated string or template) are reported, never passed.
+It also keeps .github/dependabot.yml in step with the licence gate (M2-179, #1180): the coordinates in testLicenseeGate are test input,
+so the gradle updates ignore exactly those the build does not declare as dependencies.
 Run: python3 -I scripts/check_gradle_repos.py  (exit 1 and one line per problem when the setup is off).
 """
 
 import os
 import re
 import sys
+import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import yaml
 
 MIRROR = "https://maven-central.storage-download.googleapis.com/maven2"
 BLOCKS = ("pluginManagement", "dependencyResolutionManagement")
@@ -560,6 +565,60 @@ def check_gate_command(build_text):
     return []
 
 
+DEPENDABOT = ".github/dependabot.yml"
+# `val testLicenseeGate =` and the indented or blank lines below it, up to the next top-level line.
+GATE_BLOCK = re.compile(r"(?m)^val testLicenseeGate =.*\n(?:(?:[ \t].*)?\n)*")
+COORDINATE = re.compile(r"(?<![\w.-])([A-Za-z][\w.-]*:[A-Za-z][\w.-]*):\d[\w.+-]*")  # group:artifact:version
+
+
+def _coordinates(code):
+    """The group:artifact of every versioned coordinate outside whole-line comments."""
+    return {name for ln in code.splitlines() if not ln.lstrip().startswith("//") for name in COORDINATE.findall(ln)}
+
+
+def declared_dependencies(root):
+    """The group:artifact names Dependabot has a real version update for, or that the catalog declares for a BoM to version: the
+    catalog's libraries, and coordinates written into a build script outside the licence gate."""
+    names = set()
+    for entry in tomllib.loads(_read(root / "gradle" / "libs.versions.toml") or "").get("libraries", {}).values():
+        if isinstance(entry, str):
+            names.add(":".join(entry.split(":")[:2]))
+        else:
+            names.add(entry.get("module") or f"{entry.get('group')}:{entry.get('name')}")
+    for folder, subfolders, files in os.walk(root):
+        subfolders[:] = [d for d in subfolders if d != "build" and d != "node_modules" and not d.startswith(".")]
+        plugin_code = Path(folder).relative_to(root).parts[:1] == ("build-logic",)
+        for name in files:
+            if name.endswith((".gradle", ".gradle.kts")) or (plugin_code and name.endswith(".kt")):
+                names |= _coordinates(GATE_BLOCK.sub("", _read(Path(folder) / name)))
+    return names
+
+
+def check_gate_data_ignores(dependabot_text, build_text, declared):
+    """Dependabot reads the licence gate's test coordinates as declarations and proposes false updates of them (#702, #703, #705).
+    An ignore with a name only is the one that covers them; one limited by `versions` or `update-types` is for a real dependency."""
+    block = GATE_BLOCK.search(build_text)
+    data = {n for n in _coordinates(block.group() if block else "") if not n.startswith("fixture:")}
+    if not data:
+        return ["build.gradle.kts: no licence gate test data found in testLicenseeGate, so Dependabot's ignore list cannot be checked"]
+    try:
+        updates = yaml.safe_load(dependabot_text or "")["updates"]
+        gradle = next(u for u in updates if u["package-ecosystem"] == "gradle" and u["directory"] == "/")
+        whole = {e["dependency-name"] for e in gradle.get("ignore", []) if set(e) == {"dependency-name"}}
+    except (yaml.YAMLError, KeyError, TypeError, StopIteration):
+        return [f"{DEPENDABOT}: no gradle updates for / that can be read"]
+    problems = [
+        f"{DEPENDABOT}: the gradle updates must ignore {n} (licence gate test data in build.gradle.kts, not a dependency)"
+        for n in sorted(data - declared - whole)
+    ]
+    problems += [f"{DEPENDABOT}: ignores {n}, a dependency the build declares: its real updates would stop" for n in sorted(whole & declared)]
+    problems += [
+        f"{DEPENDABOT}: ignores {n}, which is not licence gate test data in build.gradle.kts: remove the stale entry"
+        for n in sorted(whole - data - declared)
+    ]
+    return problems
+
+
 def _read(path):
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
@@ -608,7 +667,9 @@ def main(root):
         problems.append("gradle/libs.versions.toml: no licensee version")
     else:
         problems += check_fixture_metadata(_read(root / FIXTURE / "gradle" / META), catalog[1])
-    problems += check_gate_command((root / "build.gradle.kts").read_text(encoding="utf-8"))
+    build_text = (root / "build.gradle.kts").read_text(encoding="utf-8")
+    problems += check_gate_command(build_text)
+    problems += check_gate_data_ignores(_read(root / DEPENDABOT), build_text, declared_dependencies(root))
     for p in problems:
         print(f"gradle-repos: {p}")
     return 1 if problems else 0
