@@ -125,6 +125,19 @@ class OpenListViewModelTest {
             names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("Brød")
         }
 
+    // trace: M2-116
+    @Test
+    fun aListAlreadyShownGoesWhenNobodyIsSignedInAnyMore() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Brød")))
+            val model = viewModel()
+            val seen = states(model)
+            model.open("l1")
+            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("Brød")
+            me.user = null
+            seen.last() shouldBe OpenListUiState.Loading
+        }
+
     @Test
     fun nothingIsShownBeforeAListIsOpened() = runTest { states(viewModel()).last() shouldBe OpenListUiState.Loading }
 
