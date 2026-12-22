@@ -4,21 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.account.NameEdit
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.domain.account.Renaming
-import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
-import dk.bjarkebjarke.tally.household.HouseholdViewModel
-import dk.bjarkebjarke.tally.household.JoinProgress
 import dk.bjarkebjarke.tally.openlist.RenameDraft
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
-import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
-import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
-import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
@@ -48,8 +42,6 @@ class TypedTextProcessDeathTest {
     private val connectivity = FakeConnectivity()
     private val authentication = FakePasswordAuthentication()
     private val profiles = FakeProfileRepository().apply { name.value = "Sam Jensen" }
-    private val membership = FakeCurrentMembership()
-    private val households = FakeHouseholds(membership)
     private val lists =
         FakeLists("sam").apply {
             seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0))
@@ -70,9 +62,6 @@ class TypedTextProcessDeathTest {
     private fun yourName() = YourNameViewModel(profiles, connectivity, handle)
 
     private fun rename() = RenameListViewModel(lists, session, handle)
-
-    private fun household() =
-        HouseholdViewModel(membership, households, FakeHouseholdDetails(), connectivity, JoinProgress(), handle)
 
     private fun kept() = handle.keys().mapNotNull { handle.get<Any?>(it) }
 
@@ -239,37 +228,5 @@ class TypedTextProcessDeathTest {
         session.signedIn = false
         viewModel.uiState.value shouldBe null
         kept() shouldBe emptyList<Any>()
-    }
-
-    @Test
-    fun theNewHouseholdNameComesBack() {
-        household().nameChanged("Vestergade 12")
-        household().uiState.value.newName shouldBe "Vestergade 12"
-    }
-
-    @Test
-    fun aNewHouseholdNameIsNotShownToAnotherAccount() {
-        household().nameChanged("Vestergade 12")
-        membership.user = CurrentUser("kim", null)
-        household().uiState.value.newName shouldBe ""
-        kept() shouldBe emptyList<Any>()
-    }
-
-    @Test
-    fun aCreatedHouseholdEmptiesTheKeptName() {
-        val viewModel = household().apply { nameChanged("Vestergade 12") }
-        viewModel.create()
-        viewModel.uiState.value.newName shouldBe ""
-        kept() shouldBe emptyList<Any>()
-    }
-
-    @Test
-    fun signingOutEmptiesTheNewHouseholdName() {
-        val viewModel = household().apply { nameChanged("Vestergade 12") }
-        membership.user = null
-        viewModel.uiState.value.newName shouldBe ""
-        kept() shouldBe emptyList<Any>()
-        membership.user = CurrentUser("kim", null)
-        viewModel.uiState.value.newName shouldBe ""
     }
 }

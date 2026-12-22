@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
@@ -59,15 +58,7 @@ class HouseholdRouteTest {
 
     private fun show() =
         compose.setContent {
-            model =
-                HouseholdViewModel(
-                    membership,
-                    households,
-                    details,
-                    FakeConnectivity(),
-                    JoinProgress(),
-                    SavedStateHandle(),
-                )
+            model = HouseholdViewModel(membership, households, details, FakeConnectivity(), JoinProgress())
             TallyTheme(false) { HouseholdRoute(model, onBack = { back++ }) }
         }
 
