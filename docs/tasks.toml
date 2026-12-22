@@ -7424,7 +7424,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-79", "M2-33"]
+depends_on = ["M2-79", "M2-33", "M2-128.1", "M2-128.2"]
 notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. Split before review (section 7.1): all of it was 880 counted lines. M2-128.1 has U-03 and the message path of #964, M2-128.2 has D-04 and sets this row done. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after M2-128.2"
 
 [[task]]
@@ -7447,7 +7447,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.1"]
-notes = "area:sync-merge. Written and green (unit tests; the emulator tests compile and have not run) at commit 9ee6932d5231aeb10178dda7e9d8eba4a6dcd925 of the branch of M2-128.1: take ListChanges, ListCommits, their tests and the changes of FirestoreLists, FirebaseEmulator, ListModule, ListTestModule and ItemDenial (itemId null for the write of a list) from there; the red commit is f07af86. ListChanges classifies a denied create or rename, CountedWrites.after says what follows, ItemDenial goes on the flow of the session, so the message needs no app change. Lists becomes a singleton. Open point: items added offline to a new list whose first send is refused are dropped, also when the second one lands. About 490 changed lines; trim it below 500"
+notes = "area:sync-merge. Written and green (unit tests; the emulator tests compile and have not run) at commit 9ee6932d5231aeb10178dda7e9d8eba4a6dcd925 of the branch of M2-128.1 (git fetch origin pull/1256/head): take ListChanges, ListCommits, their tests and the changes of FirestoreLists, FirebaseEmulator, ListModule, ListTestModule and ItemDenial (itemId null for the write of a list) from there; the red commit is f07af86. ListChanges classifies a denied create or rename, CountedWrites.after says what follows, ItemDenial goes on the flow of the session, so the message needs no app change. Lists becomes a singleton. Open point: items added offline to a new list whose first send is refused are dropped, also when the second one lands. About 490 changed lines; trim it below 500. Also R1-07 of PR #1256: on the Lists screen 'This item was removed' and 'This list is full' do not say which item or list; name the list in the message (new strings in English and Danish, the wording is the owner's)"
 
 [[task]]
 id = "M2-118"
