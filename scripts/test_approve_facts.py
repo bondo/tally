@@ -575,6 +575,9 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (DECIS
         pr_files = [FLOW_TEST, changed(BUILD, INTENTS, "+    implementation(libs.x)")]
         self.assertIn(BUILD, self.fails([FLOW_TEST, changed(BUILD, INTENTS)], pr_files=pr_files))
 
+    def test_a_test_only_dependency_no_commit_shows_is_no_pass(self):  # R1-02 of #1317: a merge commit's, so no commit added it with its test
+        self.fails([UNIT_TEST], pr_files=[UNIT_TEST, changed(BUILD, "+    testImplementation(libs.turbine)")])
+
     def test_a_dependency_file_change_that_is_not_test_only_is_no_compile_stub_in_any_form(self):  # fail closed: no list of forms
         build_lines = (
             '+    "benchmarkImplementation"(libs.x)',
