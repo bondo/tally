@@ -671,7 +671,7 @@ orchestrator's reading, not the owner's words; their order and content are open 
 **Owner requirement (2026-11-18, #15 comment 6991020343, verbatim):** "After v1, we need to have infinite global
 undo/redo internally for each list. This should include conflict handling, so an undo after a conflict shows the
 other side of the conflict." It is M3. The first reading of it (a history of all members' changes, confirmed on 2026-12-06, 7459231100) is
-replaced: Undo takes back only my own changes (7960339699 item 3), all I ever made in the list (7960457991 item 1). The losing side of a conflict is still kept and shown.
+replaced: Undo takes back only my own changes (7960339699 item 3), all I ever made in the list (7960457991 item 1), also before it was shared (7972141982 item 1). The losing side of a conflict is still kept and shown.
 
 ## 8. What the owner needs to do (no code)
 

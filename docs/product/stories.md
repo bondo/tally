@@ -365,8 +365,8 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
 * Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
 * Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
   network returns; when the phone cannot tell whether someone else changed the same thing, nothing changes and a message says it needs a connection. <!-- ac: ITEM-06.5 M3 -->
-* Given I share a private list, then the server refuses to show what I did before to the other members (rules allow and deny
-  tests). What "Undo" does with those earlier changes is an open question to the owner (M3-O3). <!-- ac: ITEM-06.6 M3 -->
+* Given I share a private list, then I can still undo what I did before, without being asked first, and everyone sees the result: an
+  item I had removed comes back on the shared list (owner, 7972141982). The server never shows the other members the earlier changes themselves (rules tests). <!-- ac: ITEM-06.6 M3 -->
 * Given I undo a removal, then the item is back with its name, years, check and place, and the progress counts it. <!-- ac: ITEM-06.7 M3 -->
 * Given the list is full (2,000 items), when I undo a removal, then nothing changes and I see that the list is full. <!-- ac: ITEM-06.8 M3 -->
 * Given a list that is read-only for this app version (LIST-01.8), then "Undo" and "Redo" are not offered. <!-- ac: ITEM-06.9 M3 -->
