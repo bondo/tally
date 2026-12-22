@@ -6409,6 +6409,71 @@ depends_on = []
 notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
 
 # slot 3
+[[task]]
+id = "M2-163"
+title = "Checklist: correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a row (#869) (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #869 (R8-08). Docs only: docs/ANDROID-BEST-PRACTICES.md and this file. No decision, ADR or plan section gives a reason for the four deviations, so each has a todo row: M2-163.1 to M2-163.5"
+
+[[task]]
+id = "M2-163.1"
+title = "Adaptive layouts: screens follow the window size class (#869, checklist section 10)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/). No window size class or content width cap exists (at 658f313: no WindowSizeClass, widthIn or material3 adaptive in app/) and no decision or plan section says why. Follow docs/ANDROID-BEST-PRACTICES.md section 10: decide layout from the window size class, never 'is tablet'; state survives a size change. design/ and docs/product/ define no medium or expanded layout: if the work needs a width value or a layout they do not give, post needs_owner instead of choosing one. Tests first at a compact and an expanded width. Remove the checklist's open-deviation note. New goldens are recorded and committed last, pushed after the orchestrator labels the PR `golden-update`; do not add the label. Over 400 changed lines: split by screen"
+
+[[task]]
+id = "M2-163.2"
+title = "Previews for the household, account, join, home, second-factor and shared components (#869)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/, core/domain tests). Checklist section 2: every stateless screen and component has @PreviewLightDark, @PreviewFontScale and a @Preview(locale = \"da\"). Files with none at 658f313: household/HouseholdScreen, HouseholdManage, HouseholdNoticeDialog; join/JoinScreen; account/DeleteAccountDialogs, ExportDialog, YourNameDialog; home/CreateListDialog; secondfactor/SecondFactorScreen; totp/QrCodeImage; connectivity/OfflineBanner; OverhangMark. Tests first: an architecture test (core/domain architecture package) that fails for each of these files without the three previews; no allow list. Previews only, no behaviour or golden change. Over 400 changed lines: split by folder. Keep the checklist's open-deviation note until M2-163.3"
+
+[[task]]
+id = "M2-163.3"
+title = "Previews for the open-list components and the missing font-scale previews (#869)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-163.2"]
+notes = "From M2-163 (#869, review R8-08). Normal env (app/, core/domain tests). Files with no preview at 658f313, under openlist/: NoticeSnackbar, DeleteListDialog, ItemFields, ShareListDialog, RenameListDialog, HaveBox, ItemSheet, EditItemSheet, AddItemSheet, NotShownYet, ReadOnlyPrompt. Preview functions without @PreviewFontScale: account/ChangePasswordScreen, start/NameStepScreen, signin/CreateAccountScreen, EmailSignInScreen, ResetPasswordScreen, VerifyEmailScreen, TallyApp. Tests first: widen M2-163.2's architecture test to every file under app/src/main with a screen or component (no allow list). In scope: a file where a @Composable itself calls a UI-emitting composable of androidx.compose.foundation or material3 (a layout, widget, dialog, Canvas or SnackbarHost); MaterialTheme, SnackbarHostState and calls to the app's own composables alone do not put a file in scope. Remove the checklist's open-deviation note"
+
+[[task]]
+id = "M2-163.4"
+title = "Translator notes: context comments and xliff:g on the string resources (#869)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/ resources, core/domain tests). At 658f313 the default strings.xml has 291 strings and 4 plurals, 35 format arguments, no xliff:g and 17 comments (values-da/: the same 35 arguments, 15 comments). Checklist section 10: wrap each format argument (and other non-translatable parts) in xliff:g with id and example, and add a context comment where the name and text do not say where or how the string is shown. Tests first: an architecture test that fails for a format argument outside xliff:g in values/strings.xml. Rendered text does not change, so no golden changes. Remove the checklist's open-deviation note"
+
+[[task]]
+id = "M2-163.5"
+title = "Sign-in and second-factor code screens become NavDisplay entries (#869, checklist section 3)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/). signin/SignInFlow.kt switches sign-in, email sign-in, create account and reset password on a saved Int `stage`, and the second-factor code step on `codeStep`, with its own BackHandler; TallyApp's NavDisplay holds one SignIn entry. An inline comment says why there is one handler, but no decision, ADR or plan section records the deviation. secondfactor/SecondFactorHost.kt swaps the code screen in over its content the same way (account/AccountScreens.kt for Delete account and Change password, MainActivity.kt for finishing a deletion). Make these screens typed entries of a NavDisplay (checklist section 3), Back returning one screen as today; the check-your-email screen (VerifyEmailScreen, today swapped in on `checkYourEmail` with an early return) becomes a NavDisplay entry too: it still covers all of them, its flag stays in memory only, Back does not leave it through the flow and Sign out from it lands on sign-in (AUTH-10, R3-01). Tests first: SignInFlowTest cases for Back and state restoration against the back stack. No golden change expected. Remove the checklist's open-deviation note. Over 400 changed lines: split, the sign-in step first"
 
 [[task]]
 id = "M2-123"
