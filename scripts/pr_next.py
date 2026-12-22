@@ -141,7 +141,7 @@ def _owner_step(f):
 def _open_step(f):
     """Findings above nit are open on the reviewed head: the fix round, the one escalation per PR, or the owner (REVIEW.md Loop and cap item 4)."""
     esc, rnd = f["escalation"], f["batch_round"] or f["round"]
-    capped = rnd >= MAX_ROUNDS and not f["check_round"]  # what the trial's Opus check finds gets a normal fix round first (7.2.4)
+    capped = rnd > MAX_ROUNDS or (rnd == MAX_ROUNDS and not f["check_round"])  # only the Opus check after round 4 itself gets a fix round (7.2.4)
     owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
     start = f["batch_start"] or f["round"] - rnd + 1
     if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < start:  # a ruling of an earlier batch: fresh 4 (6.2)
@@ -192,7 +192,7 @@ def next_step(f):
     if _needs_opus_check(f) and f["ci"] != "red":  # a red check moves the head first
         return (
             f"reviewer (opus check): the Sonnet round is clean and this head has no Opus check; python3 -I scripts/spawn_msg.py opus-check "
-            f"--pr {f['number']} (first 10 trial PRs only, 7.2.4)"
+            f"--pr {f['number']} --orchestrator <your session id> (first 10 trial PRs only, 7.2.4)"
         )
     if f["goldens"] == "intended" and "golden-update" not in f["labels"]:
         return f'label golden-update on #{f["number"]} with the note "#{f["number"]}@{f["head"][:7]}, round {f["round"]}, goldens intended"'
