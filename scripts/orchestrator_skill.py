@@ -15,6 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "ORCHESTRATION.md"
 SKILL = ROOT / ".claude" / "skills" / "orchestrator" / "SKILL.md"
 RESOLVED = {"state_issue": "<STATE_ISSUE>", "session_id": "<PREDECESSOR>"}
+# The state issue is the one open issue with this label that the owner opened (owner decision 7929668571 item 6, M2-143).
+LOOKUP = (
+    "gh api -X GET repos/bondo/tally/issues -f labels=orchestrator-state -f state=open -f creator=bondo -f per_page=100 "
+    """--jq '[.[] | select(.pull_request == null and .user.login == "bondo") | .number]'"""
+)
 FENCE = r"^```[^\n]*\n(.*?)^```[ \t]*$"
 
 
@@ -57,7 +62,11 @@ def check(doc: str | Path = DOC, skill: str | Path = SKILL) -> list[str]:
             m = re.search(rf"^{key}:[ \t]*(\S.*)$", front.group(1), re.M)
             if not m or (want and m.group(1).strip() != want):
                 found.append(f"SKILL.md: frontmatter {key}" + (f" must be {want}" if want else " missing"))
-    for need in ("scripts/merge_ready.py", "Orchestrator:", "first backticked id", 'not the one after "predecessor"'):
+    if LOOKUP not in skill_text:
+        found.append(f"SKILL.md: the state issue lookup must be exactly: {LOOKUP}")
+    if "STATE_ISSUE = " in skill_text:
+        found.append("SKILL.md: must not read the pointer line of scripts/merge_ready.py (M2-138 removes it)")
+    for need in ("none or more than one", "say so and stop", "Orchestrator:", "first backticked id", 'not the one after "predecessor"'):
         if need not in skill_text:
             found.append(f"SKILL.md: must say where the values come from ({need})")
     head = re.search(r"^## Bootstrap[ \t]*$(.*)", skill_text, re.S | re.M)
