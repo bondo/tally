@@ -278,9 +278,11 @@ export const SELF_SERVICE = new Set([
 ]);
 const groupOf = (w: Write): string => w.batch ?? w.id;
 
-// The other forms installed apps send these writes in (#1210), each an allowed row of its groups next to the one as
-// their actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, null removes it) and
-// values over OVERRIDES. A form with values skips an alternative it has none for: that is its first form again.
+// Other forms installed apps send these writes in (#1210), each an allowed row of its groups next to the one as their
+// actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, undefined drops a field,
+// null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
+// first form again. The fields are the fixture's, so a form with other fields is not here (an item not had, which
+// writes no haveCount). compat-run.test.ts has a narrowed rule for each form and group.
 export interface Form {
     name: string;
     groups: string[];
@@ -289,18 +291,36 @@ export interface Form {
     world?: Record<string, Fields | null>;
     values?: Record<string, Fields>;
 }
-const undoOf = (createdBy: string): Record<string, Fields> => ({
-    "item.undo": { createdBy },
-    "item.undo.stamped": { createdBy },
-});
+const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
     {
         name: "a PLAIN list, the default kind",
         groups: ["list.create"],
         values: { "list.create": { kind: "PLAIN" } },
     },
-    // An Undo writes no years, so it is also what an add to a PLAIN list sends.
-    { name: "in a PLAIN list", groups: ["item.undo"], world: { [P.list]: { kind: "PLAIN" } } },
+    {
+        name: "on a PLAIN list",
+        groups: [
+            ...[
+                "list.rename",
+                "list.share",
+                "list.stopSharing",
+                "list.unshare",
+                "list.flagDeleting",
+            ],
+            "item.undo",
+        ],
+        world: { [P.list]: { kind: "PLAIN" } },
+    },
+    {
+        name: "on a PLAIN list",
+        groups: [
+            ...["list.delete.items", "list.delete", "item.tick", "item.delete"],
+            "item.anonymise.former",
+        ],
+        world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
+    },
+    // The app saves a name before the email is verified as user.create; PLAN 3.1 allows the update too.
     {
         name: "before the email is verified",
         groups: ["user.create", "user.saveName"],
@@ -311,7 +331,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete", "item.anonymise.account", "item.anonymise.former"],
+            ...["item.tick", "item.delete", "item.anonymise.former"],
         ],
         as: ALICE,
         world: { [P.list]: { sharedWith: null } },
@@ -330,13 +350,13 @@ export const FORMS: Form[] = [
     {
         name: "of an item the list's creator added",
         groups: ["item.undo"],
-        values: undoOf(ALICE),
+        values: { "item.undo": { createdBy: ALICE } },
     },
     {
         name: "of an item another member added",
         groups: ["item.undo"],
         as: ALICE,
-        values: undoOf(BOB),
+        values: { "item.undo": { createdBy: BOB } },
     },
     {
         name: "an untick",
@@ -366,7 +386,28 @@ export const FORMS: Form[] = [
     {
         name: "by the owner, of a removed member's list",
         groups: ["list.unshare"],
-        world: { [P.list]: { createdBy: BOB }, [`households/${HOME}/members/${BOB}`]: null },
+        world: {
+            [P.list]: { createdBy: BOB },
+            [P.marker]: { removedAt: T0 },
+            [`households/${HOME}/members/${BOB}`]: null,
+        },
+    },
+    {
+        name: "by its creator, once the household is deleted and cleaned up",
+        groups: ["list.unshare"],
+        as: BOB,
+        world: { ...CLEANED, [P.list]: { createdBy: BOB } },
+    },
+    {
+        name: "by its creator, once the household is deleted and cleaned up",
+        groups: ["invite.revoke"],
+        world: CLEANED,
+    },
+    { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
+    {
+        name: "by the owner",
+        groups: ["invite.create.window", "invite.create.counted", "invite.revoke"],
+        as: ALICE,
     },
 ];
 
@@ -545,7 +586,13 @@ export async function runCompat(
                     await env.clearFirestore();
                     const world: Record<string, Fields | null> = { ...BASE, ...SCENARIOS[g.key] };
                     for (const [p, over] of Object.entries(form?.world ?? {}))
-                        world[p] = over && { ...world[p], ...over };
+                        world[p] =
+                            over &&
+                            Object.fromEntries(
+                                Object.entries({ ...world[p], ...over }).filter(
+                                    ([, v]) => v !== undefined,
+                                ),
+                            );
                     await env.withSecurityRulesDisabled(async (admin) => {
                         const db = admin.firestore();
                         for (const [p, data] of Object.entries(world))
