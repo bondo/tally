@@ -32,6 +32,7 @@ def run(*args):
     return subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "approver_rules.py"), *args], capture_output=True, text=True, check=False)
 
 
+# trace: M1-277
 class SyntheticTests(unittest.TestCase):
     def excerpt(self, doc):
         return approver_rules.excerpt(doc, "1.1", {approver_rules.digest(LEFT)})
@@ -111,11 +112,18 @@ class RealDocTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
-    def test_each_section_prints(self):
+    def test_each_section_prints_with_its_own_blocks_left_out(self):
         for section in ("1.1", "7.5"):
             result = run(section)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn(f"### {section} ", result.stdout)
+            self.assertEqual(result.stdout, approver_rules.excerpt(DOC, section, approver_rules.LEFT_OUT[section]), section)
+            self.assertIn("[left out:", result.stdout, section)
+
+    def test_blocks_lists_every_block_of_both_sections(self):
+        result = run("--blocks")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = [f"{s} {approver_rules.digest(b)}" for s in approver_rules.SECTIONS for b in approver_rules.blocks(DOC, s)]
+        self.assertEqual([" ".join(line.split()[:2]) for line in result.stdout.splitlines()], expected)
 
     def test_bad_usage_exits_2(self):
         for args in ((), ("9.9",), ("1.1", "7.5")):

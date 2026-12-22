@@ -5633,6 +5633,7 @@ class FuProcessText402Tests(unittest.TestCase):
         self.assertIn("**Cap and slots", self.text(self.ORCH))
 
 
+# trace: M1-277
 class ShorterProcessReadsTests(unittest.TestCase):
     """M1-277 (#1017, #1022): the orchestrator bootstrap names no whole-file read of PLAN.md; the approver reads its sections by script."""
 
