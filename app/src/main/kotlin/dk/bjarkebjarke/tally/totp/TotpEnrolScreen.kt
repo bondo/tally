@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.totp
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,7 +64,7 @@ const val TOTP_SIGN_IN_AGAIN_TAG = "totp_sign_in_again"
 /** The six digits of a code; the field takes no more. */
 private const val CODE_LENGTH = 6
 
-/** What the warning's two buttons, typing the code and "Turn on" do. */
+/** What the warning's two buttons, "Open authenticator app", "Copy key", typing the code and "Turn on" do. */
 data class TotpEnrolEdits(
     val onCancel: () -> Unit,
     val onContinue: () -> Unit,
@@ -69,6 +72,8 @@ data class TotpEnrolEdits(
     val onTurnOn: () -> Unit,
     /** A missing recent sign-in is answered by signing out, to sign in again (M2-49.5.3). */
     val onSignInAgain: () -> Unit = {},
+    val onOpenApp: () -> Unit = {},
+    val onCopyKey: () -> Unit = {},
 )
 
 /**
@@ -105,6 +110,7 @@ fun TotpEnrolRoute(
         }
     }
     if (!state.offered) return
+    val context = LocalContext.current
     TotpEnrolScreen(
         state,
         onBack,
@@ -114,6 +120,10 @@ fun TotpEnrolRoute(
             viewModel::codeChanged,
             viewModel::turnOn,
             onSignInAgain,
+            onOpenApp = {
+                viewModel.appOpened(openAuthenticatorApp(context, state.uri))
+            },
+            onCopyKey = { copyTotpKey(context, state.key) },
         ),
         modifier,
     )
@@ -121,8 +131,9 @@ fun TotpEnrolRoute(
 
 /**
  * Wireframes 29 and 30. The warning is a dialog over Account's title; it asks nothing until "Continue". The setup step
- * has the note, the QR code, the key in groups of four, the code field (a field error for a wrong or short code), one
- * error line for the rest and "Turn on".
+ * is made for an authenticator app on the same phone (M2-168): the note, "Open authenticator app", "Copy key", then
+ * the QR code and the key in groups of four for an app on another phone, the code field (a field error for a wrong or
+ * short code), one error line for the rest, what losing the phone costs and "Turn on".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,12 +207,16 @@ private fun SetupStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        Text(
-            stringResource(R.string.totp_setup_note),
-            Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        if (state.startedOver) {
+            Text(
+                stringResource(R.string.totp_started_over),
+                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Note(R.string.totp_setup_note)
+        SamePhoneButtons(state.noApp, edits)
+        Note(R.string.totp_other_phone)
         QrCodeImage(state.uri, stringResource(R.string.totp_qr_description))
         Text(
             stringResource(R.string.totp_key_label),
@@ -223,12 +238,46 @@ private fun SetupStep(
         )
         ErrorLine(state.error, Modifier.fillMaxWidth())
         if (state.error == TotpEnrolError.RecentLoginRequired) SignInAgainButton(edits.onSignInAgain)
+        Note(R.string.totp_lose_phone)
         Button(
             edits.onTurnOn,
             Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(TOTP_TURN_ON_TAG),
             enabled = !state.busy,
         ) { Text(stringResource(R.string.totp_turn_on)) }
     }
+}
+
+@Composable
+private fun ColumnScope.SamePhoneButtons(
+    noApp: Boolean,
+    edits: TotpEnrolEdits,
+) {
+    Button(edits.onOpenApp, Modifier.fillMaxWidth().testTag(TOTP_OPEN_APP_TAG)) {
+        Text(stringResource(R.string.totp_open_app))
+    }
+    if (noApp) {
+        Text(
+            stringResource(R.string.totp_no_app),
+            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    OutlinedButton(edits.onCopyKey, Modifier.fillMaxWidth().testTag(TOTP_COPY_KEY_TAG)) {
+        Text(stringResource(R.string.totp_copy_key))
+    }
+}
+
+@Composable
+private fun Note(
+    @StringRes text: Int,
+) {
+    Text(
+        stringResource(text),
+        Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 /** The one error that no field owns; a live region so TalkBack says it. */

@@ -16,6 +16,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
+ * The account a key was last given to, until its setup finishes. Never the key or the link: the saved state outlives
+ * the process, and only says that a new key replaces one the user may have added to an authenticator app.
+ */
+private const val KEY_GIVEN_TO = "totpKeyGivenTo"
+
+/**
  * Turning two-step verification on (AUTH-09.1, AUTH-09.2, wireframes 29 and 30). It starts on the warning, which asks
  * Firebase nothing; [continueFromWarning] asks for the key and moves to the setup step, [turnOn] sends the code and
  * the factor is on only when Firebase accepts it. A Google account is not [TotpEnrolUiState.offered] (AUTH-09.5) and
@@ -23,8 +29,9 @@ import javax.inject.Inject
  * of [TotpEnrolError], among them the refusal of an enrollment (owner decision 7626168106 on #808) and a missing
  * recent sign-in, which the screen answers with the sign-in step. This view model's own state (key, URI and code) is
  * cleared on [closed], when the factor is on and when nobody is signed in any more; none of it is kept in a saved
- * state. The singleton adapter keeps the last key until the next start or a successful finish (a `cancelEnrollment()`
- * on the port is a follow-up).
+ * state. A second key for the same account is a setup that started over ([TotpEnrolUiState.startedOver]), also
+ * after Android closed the app in between (M2-168). The singleton adapter keeps the last key until the next start or a
+ * successful finish (a `cancelEnrollment()` on the port is a follow-up).
  */
 @HiltViewModel
 class TotpEnrolViewModel
@@ -49,6 +56,8 @@ class TotpEnrolViewModel
             viewModelScope.launch {
                 val start = factor.startEnrollment()
                 val setup = start.setup
+                val startedOver =
+                    start.answer == TotpAnswer.Done && setup != null && savedState.keyGivenTo(profiles.current().email)
                 state.update {
                     when {
                         start.answer == TotpAnswer.NotSignedIn -> {
@@ -61,6 +70,7 @@ class TotpEnrolViewModel
                                 step = TotpEnrolStep.Setup,
                                 uri = setup.otpauthUri(),
                                 key = setup.secret.grouped(),
+                                startedOver = startedOver,
                             )
                         }
 
@@ -72,9 +82,8 @@ class TotpEnrolViewModel
             }
         }
 
-        fun appOpened(found: Boolean) {
-            savedState["totpStub"] = found
-        }
+        /** "Open authenticator app" was tried (M2-168): without an app the screen points to "Copy key". */
+        fun appOpened(found: Boolean) = state.update { it.copy(noApp = !found) }
 
         /** "Cancel" on the warning: nothing was asked, the screen goes back to Account. */
         fun cancelled() = state.update { it.copy(closed = true) }
@@ -93,6 +102,7 @@ class TotpEnrolViewModel
             state.update { it.copy(busy = true, codeWrong = false, error = null) }
             viewModelScope.launch {
                 val answer = factor.finishEnrollment(code)
+                if (answer == TotpAnswer.Done) savedState.remove<String>(KEY_GIVEN_TO)
                 state.update { it.finished(answer, submitted, fresh()) }
             }
         }
@@ -109,6 +119,13 @@ class TotpEnrolViewModel
         /** The user was sent back to start again, for [TotpEnrolUiState.expired]: the flag is spent. */
         fun expiredShown() = state.update { it.copy(expired = false) }
     }
+
+/** Notes that [account] has a key now; true when it already had one from an unfinished setup. */
+private fun SavedStateHandle.keyGivenTo(account: String?): Boolean {
+    val before = get<String>(KEY_GIVEN_TO)
+    set(KEY_GIVEN_TO, account)
+    return before != null && before == account
+}
 
 private fun TotpEnrolUiState.finished(
     answer: TotpAnswer,
@@ -146,7 +163,9 @@ data class TotpEnrolUiState(
     val uri: String = "",
     /** The key in groups of four, for typing it into the app. */
     val key: String = "",
+    /** This key replaces one of an unfinished setup: an entry added for that one no longer works (M2-168). */
     val startedOver: Boolean = false,
+    /** "Open authenticator app" found no app (M2-168). */
     val noApp: Boolean = false,
     val code: String = "",
     /** Firebase is working: the button waits. */
