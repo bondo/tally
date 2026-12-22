@@ -612,6 +612,11 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.goldens(body)[0], "FAIL", body)
 
+    def test_the_goldens_fail_line_says_what_note_it_reads(self):  # the form is stricter since #983, so a refusal names it
+        status, text = self.goldens("handover: golden-update notes follow")
+        self.assertEqual(status, "FAIL")
+        self.assertIn(f"first line `golden-update: #7 at {HEAD[:7]}, round R`", text)
+
     def test_an_edited_golden_note_is_void(self):  # #983
         body = f"golden-update: #7 at {HEAD}, round 1: intended"
         self.assertEqual(self.goldens(body, created_at="2026-12-01T10:00:00Z", updated_at="2026-12-01T10:00:00Z")[0], "PASS")
