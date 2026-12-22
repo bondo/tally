@@ -27,7 +27,7 @@
     triggers pull_request and push to main only, has the CONCURRENCY that never cancels a run on main (M2-137),
     uploads an artifact only as the unit job's one failure-only test report (the frozen
     EXPECTED_REPORTS, after the step that runs testDebugUnitTest), the screenshots job's one
-    and the ui job's one (M2-97), and the unit job's only conditional step is that upload,
+    and the ui job's one (M2-97), and the unit job's only conditional step is that upload; guards.yml uploads none,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).
@@ -344,6 +344,8 @@ def ci_surface_problems(root):
             problems.append(
                 "ci.yml: artifact upload outside the unit test reports, the screenshots diffs and the ui job's connected test reports (once each; never an APK)"
             )
+    if any(_is_upload(s) for job in (_load(root, GUARDS_NAME).get("jobs") or {}).values() for s in _steps(job)):
+        problems.append("guards.yml: artifact upload (it runs repository scripts on pull requests and publishes nothing)")
     if steps.count(EXPECTED_REPORTS) != 1:
         problems.append("ci.yml jobs.unit must have exactly one test report upload, equal to EXPECTED_REPORTS in check_ci_hardening.py")
     else:
