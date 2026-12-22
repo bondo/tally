@@ -56,13 +56,14 @@ interface Lists {
 
 /**
  * How a [Lists.finishDeletes] ended: each of the [lists] it found with how its pass ended, and whether the server
- * [answered] the wait for the queued writes and every query. A query the server denied is answered.
+ * [answered] the wait for the queued writes and every query it sent. A query the server denied is answered; the
+ * household asked for is the one this phone knew.
  */
 data class FinishedDeletes(
     val lists: Map<String, ListDeletion>,
     val answered: Boolean,
 ) {
-    /** Whether another run would find nothing this one left: all answered, and no pass stopped in the middle. */
+    /** Whether the run counts as the process's one: all answered, and no pass stopped in the middle. */
     val complete: Boolean get() = answered && ListDeletion.Left !in lists.values
 }
 

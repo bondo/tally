@@ -24,7 +24,8 @@ import javax.inject.Singleton
  * One complete run per process ([FinishedDeletes.complete]), so a later home (a warm start) does not run it again: a
  * list flagged since waits for the next process. A run the server did not answer (a start offline with nothing queued)
  * or whose pass stopped in the middle does not count (M2-173, #874): the next home or notice, or the app coming to the
- * front at one (StartViewModel.foregrounded), runs it again.
+ * front at one (StartViewModel.foregrounded), runs it again. One that comes while a run still waits starts no other,
+ * also when that run then ends unanswered.
  */
 @Singleton
 class StartListDeletes

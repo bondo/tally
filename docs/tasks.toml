@@ -6793,14 +6793,25 @@ notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker i
 
 [[task]]
 id = "M2-173"
-title = "The start-time list delete runs again after an offline start (#874) and no longer fails the notice's unshare (#873)"
+title = "The start-time list delete runs again after an offline start (#874)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-21.2", "M2-22"]
-notes = "area:sync-merge, follow-ups #874 and #873 of #861. #874: Lists.finishDeletes answers FinishedDeletes (the lists and whether the server answered every query); StartListDeletes keeps its once-per-process latch only for a complete run, so a start offline, or one whose pass stopped in the middle, runs it again at the next home or notice or when the app comes to the front. #873: the self-heal's and Delete household's unshare of the own lists lists and sends again, up to three tries, when a page is denied because the resume deleted a listed list (Leave already did). Tests: StartListDeletesTest, ListsTest, ListResumeEmulatorTest, LeaveListsEmulatorTest."
+depends_on = ["M2-21.2"]
+notes = "area:sync-merge, follow-up #874 of #861. Lists.finishDeletes answers FinishedDeletes (the lists, and whether the server answered every query); StartListDeletes keeps its once-per-process latch only for a complete run, so a start offline, or one whose pass stopped in the middle, runs it again at the next home or notice or when the app comes to the front. #873 is M2-173.1. Tests: StartListDeletesTest, ListsTest, ListResumeEmulatorTest."
+
+[[task]]
+id = "M2-173.1"
+title = "The start-time list delete no longer fails the self-heal's unshare (#873)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-173", "M2-22"]
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. Starts once PR #1263 (M2-147) is on main: it changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
 
 # slot 4
 [[task]]
