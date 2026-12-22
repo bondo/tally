@@ -350,6 +350,9 @@ so that I know at a glance what I have.
   default font size in English or Danish. <!-- ac: ITEM-05.4 M2 -->
 * Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
 * Given I turn on "Show only missing", then only unchecked items are shown (OQ-8). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
+* Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
+  "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
+  too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
 
 ## 5. Private and shared lists
 

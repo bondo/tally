@@ -65,11 +65,12 @@ class OpenListEmptyScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun anEmptyPlainListMentionsNoYearsAndNoType() {
+    fun anEmptyPlainListMentionsNoYearsAndSaysPlainList() {
         show(empty(ListKind.PLAIN, Sharing.Shared("Anna")))
         compose.onNodeWithText("Add the first item.").assertIsDisplayed()
         compose.onNodeWithText("No items yet").assertIsDisplayed()
         compose.onNodeWithText("Shared by Anna").assertIsDisplayed()
+        compose.onNodeWithText("Plain list").assertIsDisplayed()
         compose.onNodeWithText("Collection").assertDoesNotExist()
         compose.onNodeWithText("Add the first item. You can add years now or later.").assertDoesNotExist()
     }
