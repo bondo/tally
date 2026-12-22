@@ -99,6 +99,7 @@ class FormsDoneKeyTest {
         show { SignIn(EmailSignInUiState(error = EmailSignInError.TooManyAttempts)) }
         pressDone()
         sent shouldBe 0
+        hidden shouldBe 1
     }
 
     @Test
