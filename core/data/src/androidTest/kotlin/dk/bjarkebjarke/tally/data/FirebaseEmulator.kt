@@ -70,16 +70,12 @@ object FirebaseEmulator {
         return app
     }
 
-    /**
-     * [app]'s Auth on the emulator. Its token changes tell [AuthDropReport] when Auth last answered (#1209);
-     * a user kept from before counts too.
-     */
+    /** [app]'s Auth on the emulator; its token changes tell [AuthDropReport] when Auth last answered (#1209). */
     private fun auth(app: FirebaseApp) {
         val auth = FirebaseAuth.getInstance(app)
         auth.useEmulator(HOST, AUTH_PORT)
-        auth.addIdTokenListener(
-            FirebaseAuth.IdTokenListener { if (it.currentUser != null) AuthDropReport.SHARED.answered() },
-        )
+        val onToken = AuthDropReport.SHARED.tokenListener()
+        auth.addIdTokenListener(FirebaseAuth.IdTokenListener { onToken(it.currentUser != null) })
     }
 
     private val configuredFirestore = mutableMapOf<String, FirebaseFirestore>()

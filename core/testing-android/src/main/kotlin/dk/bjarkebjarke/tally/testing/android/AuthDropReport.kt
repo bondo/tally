@@ -19,8 +19,17 @@ class AuthDropReport(
         answeredAt = nowMs()
     }
 
-    /** R1-03: not written yet; see AuthDropReportTest. */
-    fun tokenListener(): (signedIn: Boolean) -> Unit = { if (it) answered() }
+    /**
+     * What an ID token listener calls, saying whether a user is signed in. Its first call comes from being added, with
+     * no request to Auth (a user may be kept from an earlier run), so it is no answer; a sign-out is none either.
+     */
+    fun tokenListener(): (signedIn: Boolean) -> Unit {
+        var added = false
+        return { signedIn ->
+            if (added && signedIn) answered()
+            added = true
+        }
+    }
 
     /** [failure] itself, unless it or a cause of it is a dropped request: then one that says more, with it as cause. */
     fun explain(failure: Throwable): Throwable {
