@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.household
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +30,12 @@ import javax.inject.Inject
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
 
+/** What the phone holds for [HouseholdViewModel]: its [savedState] and its [clock]. */
+class PhoneState(
+    val savedState: SavedStateHandle,
+    val clock: () -> Long = System::currentTimeMillis,
+)
+
 /**
  * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
  * calls run through [Connectivity.whenOnline] (OQ-22). Hilt builds it with the phone's clock; tests pass their own.
@@ -40,7 +47,7 @@ class HouseholdViewModel(
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
     private val joins: JoinProgress,
-    private val clock: () -> Long,
+    private val phone: PhoneState,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -49,7 +56,8 @@ class HouseholdViewModel(
         details: HouseholdDetails,
         connectivity: Connectivity,
         joins: JoinProgress,
-    ) : this(me, households, details, connectivity, joins, System::currentTimeMillis)
+        savedState: SavedStateHandle,
+    ) : this(me, households, details, connectivity, joins, PhoneState(savedState))
 
     private val state = MutableStateFlow(HouseholdUiState())
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
@@ -132,7 +140,7 @@ class HouseholdViewModel(
             when {
                 it.householdId != householdId || read != inviteReads -> it
                 invites == null -> if (quietly) it else it.copy(invitesFailed = true)
-                else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
+                else -> it.copy(invites = rows(invites, phone.clock()), invitesFailed = false)
             }
         }
     }
