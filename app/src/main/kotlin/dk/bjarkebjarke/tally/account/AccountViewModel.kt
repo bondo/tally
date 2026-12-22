@@ -18,7 +18,8 @@ import javax.inject.Inject
 
 /**
  * The Account screen's state (wireframe 18): who is signed in, and "Sign out" (AUTH-03)
- * with its question (wireframes 39 and 45). A finished sign-out needs no state here: the start gates leave the screen.
+ * with its question (wireframes 39 and 45, or that of an unfinished deletion). A finished sign-out needs no state here:
+ * the start gates leave the screen.
  */
 @HiltViewModel
 class AccountViewModel
@@ -48,8 +49,14 @@ class AccountViewModel
         /** "Sign out": with an unfinished deletion it asks first, as signing out cancels it (M2-133). */
         fun signOut(): Unit = begin { if (deletion.isUnfinished()) null else signOutSteps() }
 
-        /** "Sign out anyway": whatever was not sent yet is lost. */
-        fun signOutAnyway(): Unit = begin { signOutSteps.discardingUnsentChanges() }
+        /**
+         * "Sign out anyway": whatever was not sent yet is lost. In the question of an unfinished deletion it answers
+         * the deletion only, so it signs out as "Sign out" does and unsent changes are still asked about (M2-133).
+         */
+        fun signOutAnyway() {
+            val aboutDeletion = state.value.question == SignOutQuestion.DeletionUnfinished
+            begin { if (aboutDeletion) signOutSteps() else signOutSteps.discardingUnsentChanges() }
+        }
 
         fun cancelSignOut() = state.update { it.copy(question = null) }
 
