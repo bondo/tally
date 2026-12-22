@@ -1467,19 +1467,28 @@ class NextIdTest(unittest.TestCase):
         self.assertEqual(tasks.new_id(g, "M1", ["M1-O31", "M1-182"], owner=True), "M1-O33")  # O31 taken, slot 2 busy
         self.assertEqual(tasks.new_id(g, "M1", ["M1-O32"]), "M1-183")  # an owner row in flight keeps its slot too
         self.assertEqual(tasks.new_id(g, "M0", [], owner=True), "M0-O1")  # a milestone without owner rows starts at O1
-        with self.assertRaises(tasks.TaskFileError):
-            tasks.new_id(g, "M1", [f"M1-O4{n}" for n in range(10)], owner=True)
+        with redirect_stderr(io.StringIO()) as err:  # M2-159: every slot busy still gives an id
+            self.assertEqual(tasks.new_id(g, "M1", [f"M1-O4{n}" for n in range(10)], owner=True), "M1-O50")
+        self.assertIn("warning:", err.getvalue())
 
     def test_new_id_fails_closed(self):
         g = graph(task("M1-180", milestone="M1"), task("M0-01"))
-        with self.assertRaises(tasks.TaskFileError):
-            tasks.new_id(g, "M1", [f"M1-19{n}" for n in range(10)])  # every slot in flight: wait for a merge
         with self.assertRaises(tasks.TaskFileError):
             tasks.new_id(graph(task("M0-01")), "M1", [])  # no rows yet: its planning PR numbers them
         with self.assertRaises(tasks.TaskFileError):
             tasks.new_id(g, "M9", [])
         with self.assertRaises(tasks.TaskFileError):
             tasks.new_id(graph(task("M1-999", milestone="M1")), "M1", [])
+
+    def test_with_every_slot_busy_new_id_takes_the_least_crowded_one_and_warns(self):  # M2-159
+        g = graph(task("M1-180", milestone="M1"), task("M0-01"))
+        busy = [f"M1-19{n}" for n in range(10)] + ["M0-10", "M0-11", "M0-12"]  # slots 0 to 2 hold two new rows
+        with redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(tasks.new_id(g, "M1", busy + ["M1-193", "M1-193"]), "M1-203")  # an id listed twice counts once
+        self.assertIn("warning: next-id: every slot has a new row in flight", err.getvalue())
+        with redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(tasks.new_id(g, "M1", ["M1-181"]), "M1-182")
+        self.assertEqual(err.getvalue(), "")
 
     def test_next_id_reads_the_plan_from_the_ref_and_refuses_stdin(self):
         """R3-02: the documented path is --ref; a broken ref check must not report an unplanned milestone as planned."""
@@ -1625,6 +1634,110 @@ class ReadyChainColumnTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("M0-01", err)
         self.assertIn("M0-02", err)
+
+
+class NewRowPlacementTest(unittest.TestCase):
+    """M2-159 (#527): validate compares with the base: a new top-level row goes into its slot, not above the slot lines."""
+
+    BASE = HEADER + task("M0-01") + task("M0-FU") + slots()
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp, self.repo = Path(tmp.name), Path(tmp.name, "origin")
+        self.write("docs/tasks.toml", self.BASE)
+        self.write("docs/milestones/M0.md", "M0 plan\n")
+        self.write("docs/milestones/M1.md", "M1 plan\n")
+        self.write("scripts/tasks.py", Path(tasks.__file__).read_text(encoding="utf-8"))
+        self.git("init", "-q", "-b", "main")
+        self.commit()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def write(self, rel, text):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def env(self, **extra):
+        keep = {k: v for k, v in os.environ.items() if k not in ("CI", "GUARD_BASE", "GITHUB_BASE_REF") and not k.startswith("GIT_")}
+        return {**keep, **extra}
+
+    def git(self, *args):
+        cmd = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args]
+        subprocess.run(cmd, check=True, capture_output=True, env=self.env())
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+
+    def validate(self, repo=None, **env):
+        script = (repo or self.repo) / "scripts" / "tasks.py"
+        res = subprocess.run([sys.executable, "-I", str(script), "validate"], capture_output=True, text=True, env=self.env(**env))
+        self.assertNotIn("Traceback", res.stderr)
+        return res.returncode, res.stderr
+
+    def above(self, *rows):
+        """The base file with rows added above the slot lines."""
+        return self.BASE.replace("# slot 0\n", "".join(rows) + "# slot 0\n")
+
+    def test_a_new_top_level_row_above_the_slot_lines_fails(self):
+        for tid, who, slot in (("M0-02", "implementer", 2), ("M0-O13", "owner", 3)):
+            self.write("docs/tasks.toml", self.above(task(tid, assignee=who)))
+            code, err = self.validate()
+            self.assertEqual(code, 1, tid)
+            self.assertIn(f"{tid}: a new row goes below '# slot {slot}'", err)
+
+    def test_rows_of_the_base_slot_rows_and_derived_rows_pass(self):
+        self.assertEqual(self.validate(), (0, ""))
+        derived = self.BASE.replace(task("M0-01"), task("M0-01") + task("M0-01.1"))  # directly below its parent
+        self.write("docs/tasks.toml", add_row(derived, 2, task("M0-02")))
+        self.assertEqual(self.validate(), (0, ""))
+
+    def test_a_planning_change_that_edits_the_rows_milestone_doc_may_add_rows_above(self):
+        self.write("docs/tasks.toml", self.above(task("M0-02")))
+        self.write("docs/milestones/M1.md", "M1 replanned\n")  # another milestone's plan does not count
+        self.assertEqual(self.validate()[0], 1)
+        self.write("docs/milestones/M0.md", "M0 replanned\n")
+        self.assertEqual(self.validate(), (0, ""))
+
+    def test_a_branch_behind_main_is_compared_with_its_merge_base(self):
+        self.git("switch", "-q", "-c", "branch")
+        self.git("switch", "-q", "main")
+        self.write("docs/milestones/M0.md", "M0 changed on main\n")
+        self.commit()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("switch", "-q", "branch")
+        self.write("docs/tasks.toml", self.above(task("M0-02")))
+        self.assertEqual(self.validate()[0], 1)
+
+    def test_a_missing_or_unreadable_base_is_a_message_not_a_pass(self):
+        code, err = self.validate(GUARD_BASE="origin/nowhere")
+        self.assertEqual(code, 1)
+        self.assertIn("no base 'origin/nowhere'", err)
+        self.write("docs/tasks.toml", "not toml [")
+        self.commit()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write("docs/tasks.toml", self.BASE)
+        code, err = self.validate()
+        self.assertEqual(code, 1)
+        self.assertIn("cannot check where new rows are", err)
+
+    def test_a_depth_1_ci_checkout_fetches_the_base(self):
+        self.git("switch", "-q", "-c", "branch")
+        self.write("docs/tasks.toml", self.above(task("M0-02")))
+        self.commit()
+        clone = self.tmp / "clone"
+        subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "branch", self.repo.as_uri(), str(clone)],
+                       check=True, capture_output=True, env=self.env())
+        code, err = self.validate(clone, GITHUB_BASE_REF="main")  # not in CI: no fetch
+        self.assertEqual(code, 1)
+        self.assertIn("no base 'origin/main'", err)
+        code, err = self.validate(clone, CI="true", GITHUB_BASE_REF="main")
+        self.assertEqual(code, 1)
+        self.assertIn("M0-02: a new row goes below '# slot 2'", err)
+        code, err = self.validate(clone, CI="true", GITHUB_BASE_REF="gone")  # the fetch fails
+        self.assertEqual(code, 1)
+        self.assertIn("no base 'origin/gone'", err)
 
 
 if __name__ == "__main__":
