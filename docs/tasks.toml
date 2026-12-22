@@ -7060,6 +7060,17 @@ risk = "normal"
 depends_on = []
 notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
 
+[[task]]
+id = "M1-277"
+title = "Tooling: shorter process reads for the approver (#1022) and the orchestrator bootstrap (#1017)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-ups #1017 and #1022. Only what is read changes, no rule or approval condition: scripts/approver_rules.py prints ORCHESTRATION 1.1 and 7.5 without the blocks that hold no approver rule, each pinned by digest so an edited or new block is printed; agents/prompts/approver.md reads through it (REVIEW.md stays whole); agents/prompts/orchestrator.md reads PLAN.md and roles.yaml by section only. prompt_rules pins both. Tooling env; tests first in scripts/test_approver_rules.py and scripts/test_prompt_rules.py"
+
 # slot 8
 [[task]]
 id = "M2-88"
