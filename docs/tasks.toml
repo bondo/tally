@@ -7121,12 +7121,56 @@ notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py 
 id = "M2-127"
 title = "Weekly grouped dependency bumps (Dependabot #1229 to #1236)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Weekly grouped Dependabot worker (ORCHESTRATION 7.5, DECISIONS MG2). Inputs: #1229 to #1236, #752 and #934; #703, #704 and #705 left alone. tar 8.0.2, node-gyp 13.2.0 and jsoup 1.23.2 (M2-123) stay at or above these versions. A bump that breaks the build, needs a code change or a licence acceptance is left out and named in the PR body"
+
+[[task]]
+id = "M2-127.1"
+title = "Dependency bump left out of M2-127: Kotlin 2.5.0"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Fails under -Werror on an unused return value in core/domain SignOutTest.kt (line 177 on the M2-127 branch); other modules may warn once that compiles. Check detekt and KSP with it"
+
+[[task]]
+id = "M2-127.2"
+title = "Dependency bump left out of M2-127: Compose BOM 2026.12.00"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata) and deprecates VisualTransformation, used by the four password screens in app/ (-Werror). Re-check the screenshot goldens"
+
+[[task]]
+id = "M2-127.3"
+title = "Dependency bump left out of M2-127: Firebase BoM 35.3.0"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Resolves play-services-basement 18.10.0 and play-services-tasks 18.4.1, which need their own lines in config/licensee/google-sdk-terms.txt (a licence acceptance; both groups look covered by the standing acceptance, #399 comment 7239863908, which the reviewer checks)"
+
+[[task]]
+id = "M2-127.4"
+title = "Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-127.1"]
+notes = "compose-rules 0.7.0 pulls detekt-core 2.0.0-alpha.8 (Kotlin 2.5.0), which clashes with the pinned detekt 2.0.0-alpha.6; bump detekt with it"
 
 [[task]]
 id = "M2-107"
