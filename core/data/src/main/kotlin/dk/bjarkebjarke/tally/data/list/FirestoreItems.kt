@@ -4,7 +4,14 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
+import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.ListenSource
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.SnapshotListenOptions
+import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -29,12 +36,18 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -80,14 +93,23 @@ class FirestoreItems internal constructor(
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     override fun open(listId: String): Flow<OpenList> {
-        val listeners = OpenListListeners(session, listId)
+        val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
+        val list =
+            followed("open.$listId.list", DocumentSnapshot::getMetadata, local, local::seen) { options, listener ->
+                session.list(listId).addSnapshotListener(options, listener)
+            }
+        val items =
+            followed("open.$listId.items", QuerySnapshot::getMetadata, local) { options, listener ->
+                session.items(listId).addSnapshotListener(options, listener)
+            }
         val anonymised = AtomicBoolean() // once per open, also across a retry
-        // The first Open state read from the server, with nothing unsent on the list doc, starts the anonymise of
-        // former members on the items the server holds, beside the screen and never awaited: it ends with the
-        // collector, and a page it sent stays queued (FirestoreFormerMembers). A state waits for the collector, as
-        // combine's did.
+        // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
+        // the listens, and after only one of them was denied. The first Open state read from the server, with nothing
+        // unsent on the list doc, starts the anonymise of former members on the items the server holds, beside the
+        // screen and never awaited: it ends with the collector, and a page it sent stays queued
+        // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
         return channelFlow {
-            combine(listeners.list, listeners.items, ::Pair).collect { (doc, snap) ->
+            combine(list, items, ::Pair).collect { (doc, snap) ->
                 val state = openState(doc, snap)
                 val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
                 if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
@@ -103,6 +125,78 @@ class FirestoreItems internal constructor(
                 it != OpenList.AccessLost
             }
     }
+
+    /**
+     * [register]'s listener on the server, again after a denial while [local] had a write unsent since it began; until
+     * the queued writes are sent it shows the phone's own copy (#790 R2-04). [report] gets each `hasPendingWrites`.
+     *
+     * The open list's other listener stays registered meanwhile (M2-176, #1264): the Firestore client (27.2.0) does not
+     * count the denial of a listen removed before it came as its answer, takes the server's snapshot for that answer
+     * when the query is listened to again, and drops it, so the list stays empty. A collector that leaves still
+     * removes both at once (M2-176.1).
+     */
+    private fun <S : Any> followed(
+        key: String,
+        metadata: (S) -> SnapshotMetadata,
+        local: UnsentSince,
+        report: (Boolean) -> Unit = {},
+        register: (SnapshotListenOptions, EventListener<S>) -> ListenerRegistration,
+    ): Flow<S> =
+        flow {
+            var mark = 0
+            val server =
+                listen(key, metadata, report) {
+                    report(false) // a new listener of the list doc tells by its first snapshot, at once
+                    mark = local.mark()
+                    register(listenOptions(ListenSource.DEFAULT), it)
+                }
+            val copy = listen(key, metadata, report) { register(listenOptions(ListenSource.CACHE), it) }
+            emitAll(
+                server.retryWhen { cause, _ ->
+                    cause is FirebaseFirestoreException && local.since(mark) &&
+                        emitUntil(copy, session::awaitPendingWrites)
+                },
+            )
+        }
+
+    /**
+     * [register]'s listener as a conflated flow of its latest snapshot, reporting `hasPendingWrites` under [key] (L19).
+     * An error, or a registration on the instance a sign-out terminated, ends it with a [FirebaseFirestoreException].
+     * [report] gets it too.
+     */
+    private fun <S : Any> listen(
+        key: String,
+        metadata: (S) -> SnapshotMetadata,
+        report: (Boolean) -> Unit,
+        register: (EventListener<S>) -> ListenerRegistration,
+    ): Flow<S> =
+        callbackFlow {
+            val gate = ListenerGate()
+            val listener =
+                EventListener<S> { snap, error ->
+                    if (error != null) {
+                        close(error)
+                    } else if (snap != null) {
+                        gate.report {
+                            val unsent = metadata(snap).hasPendingWrites()
+                            report(unsent)
+                            session.unsent.report(key, unsent)
+                        }
+                        trySend(snap)
+                    }
+                }
+            val registration =
+                try {
+                    register(listener)
+                } catch (expected: IllegalStateException) {
+                    null
+                }
+            if (registration == null) close(FirebaseFirestoreException("terminated", Code.ABORTED))
+            awaitClose {
+                registration?.remove()
+                gate.close { session.detachUnsent(key) }
+            }
+        }.conflate()
 
     override suspend fun add(
         listId: String,

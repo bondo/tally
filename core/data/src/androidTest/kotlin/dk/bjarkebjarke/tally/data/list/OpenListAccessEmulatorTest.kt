@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
@@ -92,6 +93,27 @@ class OpenListAccessEmulatorTest {
         }
     }
 
+    /** Till the phone's unsent changes are, or are no longer, seen (SYNC-01's banner, M2.md L19). */
+    private suspend fun untilUnsent(seen: Boolean) =
+        withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen() != seen) delay(POLL_MS) }
+
+    /**
+     * Till the server has denied the open list's listens on [listId]: it denies a later one, on a query of its own, as
+     * a second listener on the open list's own query would keep the client's listen and hide #1264.
+     */
+    private suspend fun denied(listId: String) {
+        untilUnsent(true) // the open list's listeners are registered
+        val denial = CompletableDeferred<Unit>()
+        val items = on.session.firestore().collection("lists/$listId/items")
+        val probe = items.limit(1).addSnapshotListener { _, error -> if (error != null) denial.complete(Unit) }
+        try {
+            withTimeout(WAIT_MS) { denial.await() }
+        } finally {
+            probe.remove()
+        }
+        delay(DENIED_MS)
+    }
+
     /**
      * Opens a list whose create the server does not take until [held], given the open list, has ended; then [released]
      * once it has. The watch stream runs already, as in the app (the membership listener).
@@ -107,7 +129,7 @@ class OpenListAccessEmulatorTest {
         try {
             db.enableNetwork().await()
             opened(listId) { shown ->
-                delay(DENIED_MS)
+                denied(listId)
                 held(listId, shown)
                 document.close()
                 db.waitForPendingWrites().await()
@@ -157,10 +179,12 @@ class OpenListAccessEmulatorTest {
                     shown.untilItems("Dune")
                     assertTrue(items.add(listId, ItemFields("Alien")) is ItemAdd.Added)
                     shown.untilItems("Dune", "Alien")
+                    untilUnsent(true)
                 },
                 released = { listId, shown ->
                     shown.assertFollowsTheServer(listId)
                     shown.untilItems("Dune", "Alien", "Another")
+                    untilUnsent(false)
                 },
             )
         }
@@ -196,7 +220,8 @@ class OpenListAccessEmulatorTest {
         const val WAIT_MS = 10_000L
         const val LISTS = 5
 
-        /** For both listens to be denied while the create is held; too short, and a list opens without a denial. */
-        const val DENIED_MS = 300L
+        /** A margin for the open list's two denials: the server may answer the later listen first. */
+        const val DENIED_MS = 100L
+        const val POLL_MS = 20L
     }
 }
