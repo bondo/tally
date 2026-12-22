@@ -4,7 +4,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -52,6 +55,8 @@ class JoinScreenTest {
     private fun text(value: String) = compose.onNodeWithText(value)
 
     private fun close(description: String = "Close") = compose.onNodeWithContentDescription(description)
+
+    private val announced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
     private fun colourOf(value: String): Color {
         val layouts = mutableListOf<TextLayoutResult>()
@@ -116,7 +121,8 @@ class JoinScreenTest {
         show(JoinUiState.Unusable)
         text("This invite link no longer works").assert(isHeading())
         text("It has expired, was already used or was revoked. Ask someone in the household for a new link.")
-            .assertExists()
+            .assert(announced)
+        text("This invite link no longer works").assert(announced)
         text("Join household").assertDoesNotExist()
         text("Not now").assertDoesNotExist()
         text("Go to my lists").performClick()
@@ -149,7 +155,7 @@ class JoinScreenTest {
     fun alreadyInAHouseholdSaysLeaveFirst() {
         show(JoinUiState.AlreadyInHousehold)
         text("You are already in a household").assert(isHeading())
-        text("Leave it first to join another.").assertExists()
+        text("Leave it first to join another.").assert(announced)
         text("Join household").assertDoesNotExist()
         text("Go to my lists").performClick()
         closed shouldBe 1

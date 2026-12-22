@@ -1,12 +1,13 @@
 package dk.bjarkebjarke.tally
 
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-// trace: M2-131 LANG-01.1
+// trace: M2-131
 
 /**
  * M2-131 (review finding U-07): the Danish words that are decided. An item is a "ting", never a "vare" (stories
@@ -38,7 +39,9 @@ class DanishWordingTest {
 
     @Test
     fun noDanishTextUsesAWordThatWasDecidedAgainst() {
-        texts().filterValues(banned::containsMatchIn).keys.shouldBeEmpty()
+        val texts = texts()
+        texts.shouldNotBeEmpty()
+        texts.filterValues(banned::containsMatchIn).keys.shouldBeEmpty()
     }
 
     @Test
