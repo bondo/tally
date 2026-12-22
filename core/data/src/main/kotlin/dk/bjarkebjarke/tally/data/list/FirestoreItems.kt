@@ -150,7 +150,13 @@ class FirestoreItems internal constructor(
                     mark = local.mark()
                     register(listenOptions(ListenSource.DEFAULT), it)
                 }
-            val copy = listen(key, metadata, report) { register(listenOptions(ListenSource.CACHE), it) }
+            // The client passes the denial of any server listen on a query to its cache-only listeners too, as of a
+            // Share's server read: that one is not for the copy, which goes on (R1-01 of #1324).
+            val copy =
+                listen(key, metadata, report) { register(listenOptions(ListenSource.CACHE), it) }
+                    .retryWhen { cause, _ ->
+                        cause is FirebaseFirestoreException && cause.code == Code.PERMISSION_DENIED
+                    }
             emitAll(
                 server.retryWhen { cause, _ ->
                     cause is FirebaseFirestoreException && local.since(mark) &&
