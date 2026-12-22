@@ -39,7 +39,7 @@ pitestJunit5 = "1.2.3"
 firebaseBom = "35.2.0"
 # M1-30: the Google Services plugin turns google-services.json (or the generated stand-in, app/build.gradle.kts) into resources.
 googleServices = "4.6.0"
-hilt = "2.61"
+hilt = "2.60.1"
 ksp = "2.3.15"
 # M1-60: Navigation 3 (owner decision, checklist section 3) for the start-up root.
 navigation3 = "1.2.2"
