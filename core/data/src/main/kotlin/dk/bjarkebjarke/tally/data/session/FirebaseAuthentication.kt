@@ -4,6 +4,7 @@ import com.google.firebase.FirebaseException
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -53,6 +54,9 @@ class FirebaseAuthentication internal constructor(
         return try {
             signInCall(GoogleAuthProvider.getCredential(idToken, null))
             GoogleSignInResult.SignedIn
+        } catch (expected: FirebaseAuthMultiFactorException) {
+            pending.resolver = expected.resolver
+            GoogleSignInResult.SecondFactorNeeded
         } catch (failure: FirebaseException) {
             googleAnswer(failure)
         }

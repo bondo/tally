@@ -74,8 +74,8 @@ sealed interface RecentSignIn {
  * the sign-out steps or SignedOutCleanup clear the phone's data), [TransferFirst] (the caller owns a household with
  * other members), [SignInAgain] (Firebase wants a recent sign-in for the Auth user's delete), and [NeedsConnection] or
  * [Failed] later in the run. [SecondFactorNeeded] ends it before the first write like the other re-auth results: the
- * password was right and the account has two-step verification, so the code step follows (AUTH-04.4, AUTH-09.3). A run
- * that ends in any but [Deleted] can be run again, and it goes on from where it stopped.
+ * password or the Google account was right and the account has two-step verification, so the code step follows
+ * (AUTH-04.4, AUTH-09.3). A run that ends in any but [Deleted] can be run again, and it goes on from where it stopped.
  */
 enum class DeleteAccountResult {
     Deleted,
@@ -141,5 +141,6 @@ private fun notSignedInAgain(answer: DeletionAnswer): DeleteAccountResult? =
         DeletionAnswer.Refused -> DeleteAccountResult.WrongAccount
         DeletionAnswer.TooManyAttempts -> DeleteAccountResult.TooManyAttempts
         DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+        DeletionAnswer.SecondFactorRequired -> DeleteAccountResult.SecondFactorNeeded
         else -> DeleteAccountResult.Failed
     }

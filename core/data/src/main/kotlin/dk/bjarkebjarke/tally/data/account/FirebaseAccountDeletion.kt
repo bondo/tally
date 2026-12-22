@@ -6,6 +6,7 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -51,7 +52,12 @@ class FirebaseAccountDeletion internal constructor(
         pending.resolver = null
         val user = auth.currentUser
         if (idToken.isEmpty() || user == null) return DeletionAnswer.Failed
-        return answer { reauthenticateCall(user, GoogleAuthProvider.getCredential(idToken, null)) }
+        return try {
+            answer { reauthenticateCall(user, GoogleAuthProvider.getCredential(idToken, null)) }
+        } catch (expected: FirebaseAuthMultiFactorException) {
+            pending.resolver = expected.resolver
+            DeletionAnswer.SecondFactorRequired
+        }
     }
 
     /**
@@ -120,6 +126,8 @@ private suspend fun answer(call: suspend () -> Unit): DeletionAnswer =
     try {
         call()
         DeletionAnswer.Done
+    } catch (expected: FirebaseAuthMultiFactorException) {
+        throw expected
     } catch (expected: FirebaseException) {
         deletionAnswer(expected)
     }
