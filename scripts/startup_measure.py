@@ -55,6 +55,7 @@ FULLY_DRAWN_WAIT_S = 30
 MARKER_WAIT_S = 30
 SCREEN_WAIT_S = 30
 TAGS_SHOWN = 20  # of the screen in a failure message
+SHOWN_CHARS = 200  # and of a dialog's title or a failed dump's output
 DIALOG_TITLE_ID = "android:id/alertTitle"  # a system dialog, as "isn't responding", names what it is about here
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
@@ -234,11 +235,15 @@ def _listed(values):
     return ", ".join(unique[:TAGS_SHOWN]) + more if unique else "none"
 
 
+def _one_line(text):
+    return " ".join(text.split())[:SHOWN_CHARS]
+
+
 def describe_screen(xml):
     """What a dump shows, for a failure message: the tags (resource ids), the packages and a system dialog's title; no other text."""
     nodes = _nodes(xml)
     shown = f"tags on screen: {_listed(n.get('resource-id') for n in nodes)}; packages: {_listed(n.get('package') for n in nodes)}"
-    titles = [html.unescape(n.get("text", "")) for n in nodes if n.get("resource-id") == DIALOG_TITLE_ID]
+    titles = [_one_line(html.unescape(n.get("text", ""))) for n in nodes if n.get("resource-id") == DIALOG_TITLE_ID]
     return shown + "".join(f'; dialog title: "{title}"' for title in titles if title)
 
 
@@ -259,14 +264,16 @@ class Screen:
             self.last = out
             return out
         self.failed += 1
-        self.error = f"exit {rc}: {' '.join(out.split())[:200]}"
+        self.error = f"exit {rc}: {_one_line(out)}"
         return None
 
     def seen(self):
         if self.last is None:
             return f"nothing to show of the screen: all {self.dumps} uiautomator dumps failed (the last, {self.error})"
-        failed = f" ({self.failed} of {self.dumps} dumps failed, the last, {self.error})" if self.failed else ""
-        return describe_screen(self.last) + failed
+        shown = describe_screen(self.last)
+        if not self.failed:
+            return shown
+        return f"{shown} (this is the last dump that worked; {self.failed} of {self.dumps} dumps failed, the last, {self.error})"
 
 
 def find_in(xml, tag):
@@ -426,7 +433,7 @@ def airplane_mode(adb):
     try:
         rc, out = adb.shell("cmd", "connectivity", "airplane-mode", "enable")
         if rc != 0:  # the runs would be online starts under the name of the offline set
-            raise SetFailed("the airplane-mode command was refused, so the offline set cannot run: " + out.strip()[:200])
+            raise SetFailed("set O: the airplane-mode command was refused, so the offline set cannot run: " + out.strip()[:200])
         yield
     finally:
         adb.shell("cmd", "connectivity", "airplane-mode", "disable")
