@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-128 SYNC-02.3 SYNC-02.4 SYNC-02.5 SYNC-02.6
+// trace: M2-128.1 SYNC-02.3 SYNC-02.4 SYNC-02.5 SYNC-02.6
 
 private fun list() = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
@@ -40,14 +40,13 @@ class HomeNoticeTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    /** [kind] told of on [listId]; no item: the list's own write, a new list or a rename (D-04). */
+    /** [kind] told of on [listId]. */
     private fun denied(
         kind: DeniedWrite,
         listId: String = "l2",
-        itemId: String? = "1",
     ) {
         model // the app's is there from its start: the denials are hot
-        items.denials.tryEmit(ItemDenial(listId, itemId, kind)) shouldBe true
+        items.denials.tryEmit(ItemDenial(listId, "1", kind)) shouldBe true
     }
 
     private fun home() = model.homeNotice.value?.notice
@@ -83,11 +82,11 @@ class HomeNoticeTest {
         }
 
     @Test
-    fun refusedNewListsRenamesAndItemsAreCountedInOneMessageAndCountFromOneOnceShown() =
+    fun refusedChangesOfSeveralListsAreCountedInOneMessageAndCountFromOneOnceShown() =
         runTest {
-            denied(DeniedWrite.Rejected, "new", itemId = null)
+            denied(DeniedWrite.Rejected, "l3")
             home() shouldBe OpenListNotice.ChangesDropped(1)
-            denied(DeniedWrite.Rejected, "l2", itemId = null)
+            denied(DeniedWrite.Rejected)
             denied(DeniedWrite.Rejected)
             home() shouldBe OpenListNotice.ChangesDropped(3)
             next() shouldBe null
@@ -103,13 +102,13 @@ class HomeNoticeTest {
         }
 
     @Test
-    fun aRefusedRenameOfTheOpenListIsToldThereAndNotOnTheHome() =
+    fun aRefusedChangeOfTheOpenListIsToldThereAndNotOnTheHome() =
         runTest {
             openList()
-            denied(DeniedWrite.Rejected, "l1", itemId = null)
+            denied(DeniedWrite.Rejected, "l1")
             model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
             home() shouldBe null
-            denied(DeniedWrite.Rejected, "l2", itemId = null) // another list, while this one is open: it waits
+            denied(DeniedWrite.Rejected) // another list, while this one is open: it waits
             model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
             model.close()
             home() shouldBe OpenListNotice.ChangesDropped(1)

@@ -161,12 +161,11 @@ enum class ItemUndo {
  * A lost change the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it), denied by the server or a Save of an item no
  * longer there ([gone], M2-128): [kind] is [DeniedWrite.ItemRemoved],
  * [DeniedWrite.ListFull], [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79), the
- * kinds [CountedWrites.after] shows, of [itemId] on [listId], or of the list itself, a new list or a rename, when
- * [itemId] is null (M2-128).
+ * kinds [CountedWrites.after] shows, of [itemId] on [listId].
  */
 data class ItemDenial(
     val listId: String,
-    val itemId: String?,
+    val itemId: String,
     val kind: DeniedWrite,
 ) {
     companion object {
@@ -209,7 +208,7 @@ object UndoAdder {
 interface Items {
     /**
      * The lost changes the user is told of ([ItemDenial], M2-20.2.1): the denied writes, each once it is classified,
-     * a [save] answered [ItemSave.Removed], and the new lists and renames of [Lists] denied too (M2-128):
+     * and a [save] answered [ItemSave.Removed] (M2-128):
      * hot, so a denial while nobody collects is not kept. One per denied batch, so several queued writes on one list
      * tell of several: a screen shows one message per list and kind (M2-33).
      */

@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-33 SYNC-02.4 SYNC-02.5
-// trace: M2-128 SYNC-02.3 SYNC-02.6
+// trace: M2-128.1 SYNC-02.3 SYNC-02.6
 
 /** M2-33: the home says why the open list was left, once; M2-128: and which changes were lost on lists not open. */
 @RunWith(RobolectricTestRunner::class)

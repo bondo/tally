@@ -32,7 +32,6 @@ import javax.inject.Singleton
 @TestInstallIn(components = [SingletonComponent::class], replaces = [ListModule::class])
 object ListTestModule {
     @Provides
-    @Singleton
     fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
 
     @Provides
