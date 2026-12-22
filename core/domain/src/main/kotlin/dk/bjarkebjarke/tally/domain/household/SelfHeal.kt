@@ -279,7 +279,7 @@ class SelfHealNotices(
     /** [uid]'s facts within [timeoutMs]; null when the read failed or took longer. */
     private suspend fun read(uid: String): HouseholdFacts? = withTimeoutOrNull(timeoutMs) { start.read(uid) }
 
-    override suspend fun acknowledge() {
+    override suspend fun acknowledge(notice: HouseholdNotice) {
         lock.withLock {
             val seen = held.value ?: return@withLock
             held.value = null

@@ -107,7 +107,8 @@ class StartViewModel
          * application's, so leaving the app right after does not end them halfway.
          */
         fun acknowledgeNotice() {
-            externalScope.launch { gates.notices.acknowledge() }
+            val notice = ((uiState.value as? StartUiState.Ready)?.route as? StartStep.Notice)?.notice ?: return
+            externalScope.launch { gates.notices.acknowledge(notice) }
         }
 
         /** The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. */

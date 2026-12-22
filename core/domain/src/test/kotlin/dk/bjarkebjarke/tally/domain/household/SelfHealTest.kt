@@ -142,6 +142,11 @@ private class FakeNames(
     }
 }
 
+/** OK on the notice shown, if any. */
+private suspend fun SelfHealNotices.acknowledge() {
+    pending().first()?.let { acknowledge(it) }
+}
+
 private fun removed(ownMemberDoc: Boolean = false) =
     HouseholdFacts.InHousehold(HOME, ownMemberDoc, HouseholdDoc.Refused)
 

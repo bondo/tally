@@ -247,7 +247,7 @@ class StartRoutingTest {
                     object : HouseholdNotices {
                         override fun pending() = flowOf(HouseholdNotice.Removed(null))
 
-                        override suspend fun acknowledge() = acknowledging.await()
+                        override suspend fun acknowledge(notice: HouseholdNotice) = acknowledging.await()
 
                         override suspend fun recheck(householdRefused: Boolean) = Unit
                     },
@@ -392,7 +392,7 @@ class StartRoutingTest {
         object : HouseholdNotices {
             override fun pending() = pending
 
-            override suspend fun acknowledge() = Unit
+            override suspend fun acknowledge(notice: HouseholdNotice) = Unit
 
             override suspend fun recheck(householdRefused: Boolean) = Unit
         }
