@@ -34,7 +34,7 @@ export const START: m.World = new Map<string, m.Doc>([
 const OPS = ["add", "tick", "delete", "undo", "edit", "anonymise", "share"] as const;
 const step = fc.record({
     op: fc.constantFrom(...OPS),
-    iid: fc.constantFrom("i1", "i2"),
+    iid: fc.constantFrom(h.itemId("i1"), h.itemId("i2")),
     by: fc.constantFrom(BOB, CAROL, BOB, CAROL, ALICE), // alice, whom the rules deny, 1 in 5
     have: fc.boolean(),
     behind: fc.nat(3),
