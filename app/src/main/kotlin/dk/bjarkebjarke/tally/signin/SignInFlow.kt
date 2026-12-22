@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateListOf
@@ -51,6 +54,10 @@ fun SignInFlow(
         // One entry, so Back is not the flow's while the check-your-email screen shows.
         backStack = if (checkYourEmail) listOf(SignInKey.CheckYourEmail) else backStack,
         onBack = { backStack.close(backStack.last()) },
+        // The screens swap at once: one that animated away would keep its buttons and its own back handler meanwhile.
+        transitionSpec = { swapAtOnce },
+        popTransitionSpec = { swapAtOnce },
+        predictivePopTransitionSpec = { swapAtOnce },
         entryProvider =
             entryProvider {
                 entry<SignInKey> { key ->
@@ -99,9 +106,12 @@ private fun MutableList<SignInKey>.open(
     if (last() == from) add(to)
 }
 
+// The first screen stays: two Backs before the next frame would else empty the stack.
 private fun MutableList<SignInKey>.close(screen: SignInKey) {
-    if (last() == screen) removeAt(lastIndex)
+    if (size > 1 && last() == screen) removeAt(lastIndex)
 }
+
+private val swapAtOnce = EnterTransition.None togetherWith ExitTransition.None
 
 private val SignInBackStackSaver =
     listSaver<SnapshotStateList<SignInKey>, SignInKey>(
