@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
@@ -64,6 +68,7 @@ import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import kotlin.math.roundToInt
 
 /** M2-42: the startup measurement (M2-43) finds the home by it with uiautomator (ScriptTagsTest fixes it). */
 const val HOME_TAG = "home"
@@ -283,8 +288,12 @@ private const val PERCENT = 100
 @Composable
 private fun EmptyLists(modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxSize().padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
+            .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(
@@ -310,6 +319,25 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
         )
     }
 }
+
+/**
+ * Inside a vertical scroll, for the empty state (M2-130): centres the content in the viewport, higher up if needed to
+ * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, so that content too
+ * tall for that can be scrolled out from under the button.
+ */
+private fun Modifier.centredAboveButton(
+    clearance: Dp,
+    room: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val viewport = constraints.minHeight
+        val content = measurable.measure(constraints.copy(minHeight = 0))
+        val centred = ((viewport - content.height) / 2f).roundToInt()
+        val top = minOf(centred, viewport - content.height - clearance.roundToPx()).coerceAtLeast(0)
+        layout(content.width, maxOf(viewport, top + content.height + room.roundToPx())) {
+            content.place(0, top)
+        }
+    }
 
 @Preview(locale = "da")
 @PreviewLightDark

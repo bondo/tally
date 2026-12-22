@@ -198,6 +198,31 @@ class Cli(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertNotIn("pass", Path(tmp, "up.md").read_text().lower().replace("pass-through", ""))  # a setup error leaves no pass behind
 
+    # trace: M2-126
+    def test_a_pass_prints_the_result_between_the_log_markers_and_a_failure_prints_none(self):
+        suite = FakeSuite()
+        self.addCleanup(suite.close)
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out, _ = self.run_main(self.argv(suite, tmp), UpgradeDevice(suite))
+            self.assertEqual(code, 0)
+            self.assertEqual(out, f"===== upgrade result begin =====\n{Path(tmp, 'up.md').read_text()}===== upgrade result end =====\n")
+            for expected, device in ((1, UpgradeDevice(suite, keep_session=False)), (2, UpgradeDevice(suite, install_refusal="NO"))):
+                code, out, _ = self.run_main(self.argv(suite, tmp), device)
+                self.assertEqual((code, out), (expected, ""))
+
+    # trace: M2-126
+    def test_without_out_stdout_is_the_json_alone_and_without_table_the_result_is_still_printed(self):
+        suite = FakeSuite()
+        self.addCleanup(suite.close)
+        with tempfile.TemporaryDirectory() as tmp:
+            argv = self.argv(suite, tmp)
+            without_out, without_table = argv[: argv.index("--out")], argv[: argv.index("--table")]
+            code, out, _ = self.run_main([*without_out, "--table", f"{tmp}/up.md"], UpgradeDevice(suite))
+            self.assertEqual((code, json.loads(out)["status"]), (0, "pass"))
+            code, out, _ = self.run_main(without_table, UpgradeDevice(suite))
+            self.assertEqual(code, 0)
+            self.assertRegex(out, r"\A===== upgrade result begin =====\nUpgrade over .*: pass .*\n===== upgrade result end =====\n\Z")
+
     def test_arguments(self):
         suite = FakeSuite()
         self.addCleanup(suite.close)

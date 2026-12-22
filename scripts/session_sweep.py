@@ -1,8 +1,9 @@
 """Formatter for the session sweep (agents/prompts/session-sweep.md, Mode: sweep; M2-82). Run: python3 -I scripts/session_sweep.py
 
 The MCP session tools cannot be called from a script, so the sweep subagent makes the calls, saves each reply as JSON and runs:
-  session_sweep.py ids PAGE_JSON...     the ids to fetch from the saved list_sessions pages: rows tagged tally:* or listicles:*
-                                        whose bucket is not completed, one per line, each once
+  session_sweep.py ids --state BODY     the default sweep (#1010): the id of every session row of the saved state issue body, one per line
+  session_sweep.py ids PAGE_JSON...     only with no usable state (ORCHESTRATION §5.3): the ids to fetch from the saved list_sessions
+                                        pages: rows tagged tally:* or listicles:* whose bucket is not completed, one per line, each once
   session_sweep.py lines REPLY_JSON...  the sweep lines from the saved get_session replies (completed ones are kept), sorted by
                                         bucket, then the count line
 A file is bare JSON or one <other-session nonce="N"> block around it (#906; the preamble and the closing tag are dropped).
@@ -14,13 +15,15 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--previous-issue N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
                                         the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
-                                        `ID | session-row FLAGS [| round_rows FLAGS]` per session (fetch each ID with get_session); a row it
+                                        `ID | session-row FLAGS [| round_rows FLAGS] [| reply saved]` per session (fetch each ID with get_session,
+                                        except a `reply saved` one (no orchestrator row): the newest in another DIR/../sweep.* is at most 10 minutes old, not
+                                        working, and was copied to DIR/ID.json unchanged, #1020); a row it
                                         cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan;
                                         an orchestrator row also takes the figures of the `handover-metrics:` line of its own `handover` comment
                                         on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167);
-                                        --previous-issue also reads a rotation's old issue; a `takeover` naming the session as dead (§5.3)
-                                        leaves the three figures out
-  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id), the check, one comment on the state issue;
+                                        --previous-issue also reads a rotation's old issue (kept in the spec, so `post` reads it too for
+                                        re-archives, #1160); a `takeover` naming the session as dead (§5.3) leaves the three figures out
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (own id, at most 20 minutes old), the check, one state issue comment;
                                         prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
                                         `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
@@ -36,8 +39,10 @@ import csv
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -51,6 +56,8 @@ import state_body  # noqa: E402  # justified: must follow the sys.path insert ab
 BUCKET_ORDER = ("failed", "blocked", "working", "review_ready", "completed")
 TAG_PREFIXES = ("tally:", "listicles:")
 MAX_WORDS = 15
+REUSE_SECONDS = 600  # #1020: a reply a sweep saved this recently is used again, without a second get_session
+POST_SECONDS = 2 * REUSE_SECONDS  # `post` refuses an older one: the reuse limit plus the time of the run itself
 
 
 class SweepError(Exception):
@@ -89,7 +96,19 @@ def tags_of(body):
     return [t for t in tags if isinstance(t, str)] if isinstance(tags, list) else []
 
 
+def state_rows(path):
+    """The session rows of a saved state issue body, validated (state_body.py), or a SweepError naming the file."""
+    try:
+        return state_body.load(state_body.read(path))["sessions"]
+    except state_body.StateError as e:
+        raise SweepError(f"{path}: {e}") from e
+
+
 def ids_main(paths):
+    if "--state" in paths:
+        if len(paths) != 2 or paths[0] != "--state":
+            raise SweepError("ids: usage: ids --state BODY, or ids PAGE_JSON...")
+        return "".join(f"{r['id']}\n" for r in state_rows(paths[1]))
     seen = []
     for path in paths:
         for r in rows_of(path):
@@ -278,10 +297,11 @@ def check_spec(spec, path):
     """The spec `post` reads, checked; a SweepError naming every problem. `plan` checks the one it writes with the same rules."""
     if not isinstance(spec, dict):
         raise SweepError(f"{path}: expected a JSON object")
-    problems = [f"{path}: unknown key {k}" for k in spec if k not in ("issue", "repo", "sessions")]
-    issue = spec.get("issue")
-    if not isinstance(issue, int) or isinstance(issue, bool) or issue < 1:
-        problems.append(f"{path}: issue must be the state issue number")
+    problems = [f"{path}: unknown key {k}" for k in spec if k not in ("issue", "previous_issue", "repo", "sessions")]
+    for key in ("issue", "previous_issue") if "previous_issue" in spec else ("issue",):
+        number = spec.get(key)
+        if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+            problems.append(f"{path}: {key} must be a state issue number")
     if "repo" in spec and not (isinstance(spec["repo"], str) and repo_slug.valid(spec["repo"])):
         problems.append(f"{path}: repo must be OWNER/NAME")
     sessions = spec.get("sessions")
@@ -390,12 +410,18 @@ def state_comments(repo, issue, run, then):
     raise SweepError(f"state issue {issue}: more than 100 pages of comments; {then}")
 
 
-def posted_rounds(repo, issue, run):
-    """{(pr, round)} the state issue's comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
+def both_issues(repo, previous, issue, run, then):
+    """The comments of the state issue, after those of the previous one when there was a rotation (#1160)."""
+    old = state_comments(repo, previous, run, then) if previous else []
+    return [*old, *state_comments(repo, issue, run, then)]
+
+
+def posted_rounds(repo, previous, issue, run):
+    """{(pr, round)} the state issues' comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
     round_records skips a row that is not a whole number, so every row it gives is safe for int()."""
     return {
         (int(r["pr"]), int(r["round"]))
-        for c in state_comments(repo, issue, run, "plan nothing")
+        for c in both_issues(repo, previous, issue, run, "plan nothing")
         for r in round_records(c.get("body") if isinstance(c, dict) else None)
     }
 
@@ -446,15 +472,7 @@ def plan_main(args, run):
     out_dir = Path(a.dir)
     if not out_dir.is_dir():
         raise SweepError(f"{a.dir}: not a directory; make it first")
-    try:
-        text = Path(a.state).read_text(encoding="utf-8")
-    except OSError as e:
-        raise SweepError(f"{a.state}: cannot read ({e.strerror})") from e
-    try:
-        rows = state_body.load(text)["sessions"]
-    except state_body.StateError as e:
-        raise SweepError(f"{a.state}: {e}") from e
-    rows = [r for r in rows if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
+    rows = [r for r in state_rows(a.state) if state_body.ARCHIVE_RX.match(r.get("expects", ""))]
     if not rows:
         raise SweepError(f"{a.state}: no session row has an `expects` that starts with archive; nothing to plan")
     problems, sessions, cache, skipped, posted, state_log = [], [], {}, {}, None, None
@@ -463,11 +481,7 @@ def plan_main(args, run):
         if r["role"] == "orchestrator":
             try:
                 if state_log is None:
-                    repo = state_repo(a.repo)
-                    state_log = [
-                        *(state_comments(repo, a.previous_issue, run, "plan nothing") if a.previous_issue else []),
-                        *state_comments(repo, a.issue, run, "plan nothing"),
-                    ]
+                    state_log = both_issues(state_repo(a.repo), a.previous_issue, a.issue, run, "plan nothing")
                 entry.update(handover_figures(r["id"], state_log))
             except SweepError as e:
                 problems.append(str(e))
@@ -480,13 +494,14 @@ def plan_main(args, run):
                 problems.append(f"{r['id']}: primary reviewer of rounds {', '.join(map(str, found))} of PR {entry['pr']}; post one")
             elif found:
                 if posted is None:
-                    posted = posted_rounds(state_repo(a.repo), a.issue, run)
+                    posted = posted_rounds(state_repo(a.repo), a.previous_issue, a.issue, run)
                 if (int(entry["pr"]), found[0]) in posted:
                     skipped[r["id"]] = f"round {found[0]} of PR {entry['pr']} already posted"
                 else:
                     entry["round"] = found[0]
         sessions.append(entry)
-    spec = {"issue": a.issue, **({"repo": a.repo} if a.repo else {}), "sessions": sessions}
+    previous = {"previous_issue": a.previous_issue} if a.previous_issue else {}
+    spec = {"issue": a.issue, **previous, **({"repo": a.repo} if a.repo else {}), "sessions": sessions}
     try:
         check_spec(spec, "plan")
     except SweepError as e:
@@ -501,8 +516,30 @@ def plan_main(args, run):
             line += f" | round_rows --pr {s['pr']} --batch {s['batch']} --round {s['round']}"
         elif s["id"] in skipped:
             line += f" | {skipped[s['id']]}"
+        if s["role"] != "orchestrator" and reuse_reply(out_dir, s["id"]):  # an orchestrator has turns after the handover sweep
+            line += " | reply saved"
         lines.append(line + "\n")
     return "".join(lines)
+
+
+def reuse_reply(out_dir, sid):
+    """Copies the newest reply of `sid` that a sweep saved beside `out_dir` to DIR/ID.json, its time kept, if it is at most
+    REUSE_SECONDS old, holds that id and a bucket that is not working (#1020). False: get_session is needed. A newest reply
+    already in `out_dir` is never overwritten."""
+    out_dir = out_dir.resolve()
+    try:
+        saved_at, path = max((p.stat().st_mtime, p) for p in out_dir.parent.glob(f"sweep.*/{sid}.json"))
+        # only the newest counts: a later `working` reply outdates an idle one
+        if path.parent == out_dir or not 0 <= time.time() - saved_at <= REUSE_SECONDS:
+            return False
+        body = unwrap(load(path))
+        ok = isinstance(body, dict) and body.get("id") == sid
+        if not ok or strip(body.get("status_bucket"), "SESSION_STATUS_BUCKET_") not in set(BUCKET_ORDER) - {"working"}:
+            return False
+        shutil.copy2(path, out_dir / f"{sid}.json")
+    except (ValueError, SweepError, OSError):  # ValueError: max() of no file
+        return False
+    return True
 
 
 def row_flags(s):
@@ -539,6 +576,9 @@ def post_main(args, run):
             wrong.append(f"{path} holds the reply of {got!r}, not {sid}")
     if wrong:
         raise SweepError("; ".join(wrong) + "; save each get_session reply under its own id, unchanged")
+    old = [str(p) for p in replies.values() if time.time() - p.stat().st_mtime > POST_SECONDS]
+    if old:
+        raise SweepError(f"saved more than {POST_SECONDS // 60} minutes ago: {', '.join(old)}; call get_session again and save the reply")
     repo = state_repo(spec.get("repo"))
     lines, rows, rounds, notes, failures, want = [], [], [], {}, [], 0
     for s in spec["sessions"]:
@@ -567,7 +607,8 @@ def post_main(args, run):
     if not rows:
         return report
     comments = out_dir / "state-comments.json"
-    comments.write_text(json.dumps(state_comments(repo, spec["issue"], run, "post nothing, archive nothing")), encoding="utf-8")
+    found = both_issues(repo, spec.get("previous_issue"), spec["issue"], run, "post nothing, archive nothing")
+    comments.write_text(json.dumps(found), encoding="utf-8")
     report += re_archives("comment", "\n".join(out for _, out in rows), [str(comments)])  # M1-268.1: a lower row refuses the post
     path = out_dir / "comment.md"
     path.write_text(comment, encoding="utf-8")
