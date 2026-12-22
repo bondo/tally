@@ -10,8 +10,9 @@ on:
 permissions:
   contents: read
 
+# M2-137: a new push to a PR replaces its old run; on main each run has its own group, so the next merge never cancels it (#868).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -470,6 +471,8 @@ jobs:
         run: python3 -I scripts/check_rules_deploy.py
       - name: Play internal gate tests (build and upload decisions, the owner to-do notice; M6-05)
         run: python3 -I scripts/test_play_gate.py
+      - name: Play internal wait for a green CI run tests (M2-137)
+        run: python3 -I scripts/test_play_ci_green.py
       - name: Play internal workflow tests (M6-03)
         run: python3 -I scripts/test_check_play_internal.py
       - name: Play internal workflow stays main-only, gated and keyless for the upload (M6-03)

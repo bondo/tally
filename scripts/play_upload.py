@@ -1,7 +1,8 @@
 """M6-02 (owner decision 7436548042, part 2 of 4 of the Play workflow): upload an AAB to the Play internal track through the Play
 Developer API. Opens an edit for dk.bjarkebjarke.tally, uploads the bundle, sets the internal track to that bundle's version code
-with status completed and commits the edit. On any failure it deletes the edit and exits 1 with the HTTP status and Google's error
-message.
+with status completed and commits the edit. A version code that is not above every one already on the track is refused (M2-137: a
+re-run of an older run must not replace a newer build), and so is a track that cannot be read. On any failure it deletes the edit and
+exits 1 with the HTTP status and Google's error message.
 
 The short-lived OAuth access token (androidpublisher scope) comes from the environment variable PLAY_ACCESS_TOKEN only: never an
 argument, never printed (any echo of it in a message is replaced by ***). Redirects are not followed, so the token reaches
@@ -103,6 +104,17 @@ class Client:
         return f"{base}applications/{PACKAGE}/edits"
 
 
+def highest_code(track):
+    """The highest version code in an answer to a read of the track, 0 when it holds none. ApiError when the answer is not such a track."""
+    releases = track.get("releases", []) if isinstance(track, dict) and track.get("track") == TRACK else None
+    if not isinstance(releases, list) or not all(isinstance(r, dict) and isinstance(r.get("versionCodes", []), list) for r in releases):
+        raise ApiError(f"read the {TRACK} track: the answer is not that track with its releases")
+    codes = [c for r in releases for c in r.get("versionCodes", [])]
+    if not all(isinstance(c, str) and re.fullmatch(r"[0-9]{1,10}", c) for c in codes):
+        raise ApiError(f"read the {TRACK} track: a version code is not a whole number in text")
+    return max(map(int, codes), default=0)
+
+
 def upload_bundle(client, aab):
     """Run the edit; returns (version code, problems). Deletes the edit when a step after insert fails."""
     edits = client.edits(client.api)
@@ -122,6 +134,9 @@ def upload_bundle(client, aab):
         code = bundle.get("versionCode") if isinstance(bundle, dict) else None
         if type(code) is not int or not 1 <= code <= MAX_VERSION_CODE:
             raise ApiError(f"upload bundle: no usable versionCode in the answer: {one_line(repr(code), client.token)}")
+        highest = highest_code(client.call(f"read the {TRACK} track", "GET", f"{edits}/{quoted}/tracks/{TRACK}"))
+        if code <= highest:
+            raise ApiError(f"version code {code} is not above {highest}, which the {TRACK} track already holds: an upload never goes backwards")
         track = {"track": TRACK, "releases": [{"versionCodes": [str(code)], "status": "completed"}]}
         client.call(f"set the {TRACK} track", "PUT", f"{edits}/{quoted}/tracks/{TRACK}", json.dumps(track).encode(), "application/json")
         committing = True
