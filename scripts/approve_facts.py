@@ -157,7 +157,8 @@ def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
     goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
     notes = [c.get("id") for c in state_comments if golden_note(c, n, sha)]
-    why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]}"])
+    wanted = f"an unedited comment with first line `golden-update: #{n} at {sha[:7]}, round R`"
+    why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]} ({wanted})"])
     out.append(
         (
             "2",
