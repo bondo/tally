@@ -7116,6 +7116,17 @@ risk_class = "C"
 depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
 
+[[task]]
+id = "M2-126"
+title = "The startup job prints its figures table in the job log"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Agent sessions can read a job's log but not its step summary or artifact (finding R1-03 of PR #1216). scripts/startup_measure.py prints its markdown table to stdout after a successful run, between '===== startup table begin =====' and '===== startup table end =====' (scripts/startup_upgrade.py likewise: 'upgrade result' markers); only with --out, else stdout stays the JSON. startup.yml is unchanged. Tooling env"
+
 # slot 7
 [[task]]
 id = "M2-107"
