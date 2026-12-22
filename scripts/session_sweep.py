@@ -23,7 +23,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167);
                                         --previous-issue also reads a rotation's old issue (kept in the spec, so `post` reads it too for
                                         re-archives, #1160); a `takeover` naming the session as dead (§5.3) leaves the three figures out
-  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id), the check, one comment on the state issue;
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id and is at most 20 minutes old), the check, one comment on the state issue;
                                         prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
                                         `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
@@ -57,6 +57,7 @@ BUCKET_ORDER = ("failed", "blocked", "working", "review_ready", "completed")
 TAG_PREFIXES = ("tally:", "listicles:")
 MAX_WORDS = 15
 REUSE_SECONDS = 600  # #1020: a reply a sweep saved this recently is used again, without a second get_session
+POST_SECONDS = 2 * REUSE_SECONDS  # `post` refuses an older one: the reuse limit plus the time of the run itself
 
 
 class SweepError(Exception):
@@ -522,22 +523,21 @@ def plan_main(args, run):
 
 
 def reuse_reply(out_dir, sid):
-    """Copies the newest reply of `sid` that another sweep saved beside `out_dir` to DIR/ID.json, its time kept, if it is at most
-    REUSE_SECONDS old, holds that id and a bucket that is not working (#1020). False: get_session is needed."""
+    """Copies the newest reply of `sid` that a sweep saved beside `out_dir` to DIR/ID.json, its time kept, if it is at most
+    REUSE_SECONDS old, holds that id and a bucket that is not working (#1020). False: get_session is needed. A newest reply
+    already in `out_dir` is never overwritten."""
     out_dir = out_dir.resolve()
-    found = [(p.stat().st_mtime, p) for p in out_dir.parent.glob(f"sweep.*/{sid}.json") if p.parent != out_dir]
-    if not found:
-        return False
-    saved_at, path = max(found)  # only the newest counts: a later `working` reply outdates an idle one
-    if time.time() - saved_at > REUSE_SECONDS:
-        return False
     try:
+        saved_at, path = max((p.stat().st_mtime, p) for p in out_dir.parent.glob(f"sweep.*/{sid}.json"))
+        # only the newest counts: a later `working` reply outdates an idle one
+        if path.parent == out_dir or not 0 <= time.time() - saved_at <= REUSE_SECONDS:
+            return False
         body = unwrap(load(path))
         ok = isinstance(body, dict) and body.get("id") == sid
         if not ok or strip(body.get("status_bucket"), "SESSION_STATUS_BUCKET_") not in set(BUCKET_ORDER) - {"working"}:
             return False
         shutil.copy2(path, out_dir / f"{sid}.json")
-    except (SweepError, OSError):
+    except (ValueError, SweepError, OSError):  # ValueError: max() of no file
         return False
     return True
 
@@ -576,6 +576,9 @@ def post_main(args, run):
             wrong.append(f"{path} holds the reply of {got!r}, not {sid}")
     if wrong:
         raise SweepError("; ".join(wrong) + "; save each get_session reply under its own id, unchanged")
+    old = [str(p) for p in replies.values() if time.time() - p.stat().st_mtime > POST_SECONDS]
+    if old:
+        raise SweepError(f"saved more than {POST_SECONDS // 60} minutes ago: {', '.join(old)}; call get_session again and save the reply")
     repo = state_repo(spec.get("repo"))
     lines, rows, rounds, notes, failures, want = [], [], [], {}, [], 0
     for s in spec["sessions"]:

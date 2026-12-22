@@ -66,7 +66,7 @@ you do not remember.
     sync-merge or release PR keeps its own), else, for the owner-retained list only, the owner's own batch approval. Subscribe to PR activity only
     when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every
     check-in (7457791636 item 1, narrowing 7289078829 item 1).
-12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`);
+12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`; after a state-issue rotation give it the previous state issue number too);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
 13. Write the state (§3, §3.3): one intent verb per change, `--dry-run` first: `scripts/state_body.py claim|spawned|archived|merged|trigger add|trigger drop --issue N` (`archived` needs `--sweep-comment ID`, the comment with
