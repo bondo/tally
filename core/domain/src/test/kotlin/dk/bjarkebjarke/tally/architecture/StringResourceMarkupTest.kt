@@ -88,4 +88,10 @@ class StringResourceMarkupTest {
         violationsOf(string("100 %% sure, 50 % off")).shouldBeEmpty()
         violationsOf("<!-- %s in Tally -->${string("Tallying up")}").shouldBeEmpty()
     }
+
+    @Test
+    fun readsADoubledPercentAsALiteralPercentSign() {
+        violationsOf(string("100%%sure, %%d")).shouldBeEmpty()
+        violationsOf(string("%%%s")).single() shouldContain "a: %s is outside"
+    }
 }
