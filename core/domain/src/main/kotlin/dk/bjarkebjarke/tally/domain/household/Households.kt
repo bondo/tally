@@ -299,6 +299,15 @@ suspend fun <T : Any> writeTries(
     attempt: suspend () -> T?,
 ): T = (1..WRITE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: failed
 
+/**
+ * Whether a denied page of the owner's unshare in Remove member (PLAN 3.1, M2-147) ends it, so that the marker is
+ * deleted.
+ */
+fun unshareEnds(
+    household: HouseholdState,
+    memberAgain: Boolean,
+): Boolean = household == HouseholdState.Gone || household != HouseholdState.Gone || memberAgain
+
 /** The at most this many of the leaver's invite deletes that go in the Leave batch (ADR 0002 (e)). */
 const val LEAVE_BATCH_INVITES = 8
 
