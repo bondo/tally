@@ -225,4 +225,6 @@ data class DeleteAccountUiState(
     val required: Boolean = false,
     /** The password was right and two-step verification is on: the code step follows (AUTH-04.4, wireframe 31). */
     val secondFactorNeeded: Boolean = false,
+    /** An error has shown at the password prompt: its note stays away while the user tries again (#787). */
+    val hasFailed: Boolean = false,
 )

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -78,11 +79,34 @@ class DeleteAccountDialogsOverflowTest {
     @Test
     @Config(qualifiers = PHONE)
     fun theNoteStaysAwayWhenTypingClearsTheError() {
-        var state by mutableStateOf(failed(DeleteAccountStep.Password))
+        var state by mutableStateOf(failed(DeleteAccountStep.Password).copy(hasFailed = true))
         show { state }
         compose.onNodeWithText(NOTE, substring = true).assertDoesNotExist()
         state = state.copy(password = "hunter22", error = null)
         compose.onNodeWithText(NOTE, substring = true).assertDoesNotExist()
+    }
+
+    /** After process death the view model starts empty; nothing saved may hide the note of a new flow. */
+    @Test
+    @Config(qualifiers = PHONE)
+    fun aNewFlowAfterProcessDeathShowsTheNoteAgain() {
+        var restarted = false
+        var asked by mutableStateOf(false)
+        val tester = StateRestorationTester(compose)
+        tester.setContent {
+            val state =
+                when {
+                    !restarted -> failed(DeleteAccountStep.Password).copy(hasFailed = true)
+                    asked -> DeleteAccountUiState(step = DeleteAccountStep.Password)
+                    else -> DeleteAccountUiState()
+                }
+            TallyTheme(false) { DeleteAccountDialogs(state, NoOpDeleteActions) }
+        }
+        compose.onNodeWithText(NOTE, substring = true).assertDoesNotExist()
+        restarted = true
+        tester.emulateSavedInstanceStateRestore()
+        asked = true
+        compose.onNodeWithText(NOTE, substring = true).assertExists()
     }
 
     @Test
