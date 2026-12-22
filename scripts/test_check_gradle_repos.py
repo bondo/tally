@@ -1587,12 +1587,16 @@ class LicenceGateData(RepoCopy):
                 self.edit(DEPENDABOT, ignore_line(name), "")
 
     def test_ignoring_a_declared_test_data_name_is_flagged(self):
-        # googleid has its own version in the catalog; firebase-auth is declared there with the BoM's version.
-        for name in ("com.google.android.libraries.identity.googleid:googleid", "com.google.firebase:firebase-auth"):
-            with self.subTest(name=name):
-                self.add_ignore(ignore_line(name))
-                self.assert_fails(DECLARED.format(name))
-                self.edit(DEPENDABOT, ignore_line(name), "")
+        name = "com.google.android.libraries.identity.googleid:googleid"  # it has its own version in the catalog
+        self.add_ignore(ignore_line(name))
+        self.assert_fails(DECLARED.format(name))
+
+    def test_a_catalog_entry_without_a_version_does_not_keep_a_name_off_the_list(self):
+        # firebase-auth takes its version from the BoM, so the only versions Dependabot can rewrite are the test literals.
+        name = "com.google.firebase:firebase-auth"
+        path = self.root / DEPENDABOT
+        path.write_text(path.read_text(encoding="utf-8").replace(ignore_line(name), ""), encoding="utf-8")
+        self.assert_fails(UNLISTED.format(name))
 
     def test_test_data_that_becomes_a_dependency_must_leave_the_list(self):
         catalog = (self.root / CATALOG).read_text(encoding="utf-8")
