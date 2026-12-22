@@ -1387,6 +1387,7 @@ class ListApi:
         return copy.deepcopy(answer)
 
 
+# trace: M2-138
 class StateIssueLookupTests(unittest.TestCase):
     """M2-138, owner decision 7929668571 item 6: the state issue is the one open issue labelled orchestrator-state that the owner account opened;
     the previous one is the most recently closed such issue. Every doubt refuses."""

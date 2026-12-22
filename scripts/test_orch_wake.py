@@ -699,6 +699,7 @@ class SearchGh(FakeGh):
         return subprocess.CompletedProcess(argv, 0, json.dumps(pages), "")
 
 
+# trace: M2-138
 class StateIssueByLabelTests(unittest.TestCase):
     """M2-138: the wake finds the state issue by its label, not by the number in merge_ready.py, and stops when it cannot tell."""
 
