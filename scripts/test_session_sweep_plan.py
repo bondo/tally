@@ -222,6 +222,11 @@ class ReusedReplyTests(Case):
         (folder / "session_a.json").symlink_to(self.root / "gone.json")
         self.assert_fetch()
 
+    def test_an_orchestrator_row_is_always_fetched_again(self):  # R1-01: its release turns come after the handover sweep
+        self.save("sweep.one", sid="session_o")
+        code, out, err = self.plan(state_text(row("session_o", role="orchestrator")), run=Fake(comments=[handover("session_o")]))
+        self.assertEqual((code, err, "reply saved" in out, (self.dir / "session_o.json").exists()), (0, "", False, False))
+
     def test_the_marker_follows_the_round_part(self):
         self.save("sweep.one", sid="session_r")
         code, out, err = self.plan(state_text(row("session_r", role="reviewer", pr=7)), run=Fake(rounds={"7": [(1, "session_r")]}))

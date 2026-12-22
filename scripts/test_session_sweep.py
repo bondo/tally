@@ -309,6 +309,7 @@ class LimitWordingTests(unittest.TestCase):
     def test_no_archive_mark_on_a_session_woken_since_the_sweep(self):
         rule = r"(?i)never mark `archive` a session you have messaged or that has had a turn since"
         self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5"), rule)
+        self.assertRegex(" ".join(card_step(12).split()), rule)
 
     def test_a_session_with_no_row_shows_only_in_a_full_listing(self):
         self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 5.2 ", "### 5.3"), r"(?i)session with no row.{0,80}full listing")
