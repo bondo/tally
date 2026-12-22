@@ -12,6 +12,7 @@ Screens 27, 28, 44 and 01's message got theirs in M2-140 (#1253), the unfinished
 ## Next (in order)
 1. `scripts/screenshots.sh record`, commit only the goldens below, last.
 2. Push. If the guard refuses (no golden-update label): WORKER-RESULT blocked, message the orchestrator, wait.
+3. After the review and label: delete this file in the final commit.
 
 ## Golden files expected (app/src/test/screenshots, 12)
 `SignOutNotSentYet_` and `SignOutMayNotBeSent_`, each with `en_light`, `en_dark`, `da_light`, `da_dark`,
