@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
+import dk.bjarkebjarke.tally.data.list.unshareLateShares
 import dk.bjarkebjarke.tally.data.list.unshareListsOf
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
@@ -182,19 +183,14 @@ class FirestoreHouseholds(
      * PLAN 3.1 Leave, in [writeTries]: a denied write re-reads the household and the invites and tries again. Once
      * left, the household-name copy is deleted; one that could not be stays a copy of a household the user is no longer
      * in, which no HH-06 state shows (their `householdId` is null). Then the leaver's lists are unshared once more
-     * (M2-147): until the batch landed they were a member, so their other phone could share one after the first
-     * unshare. Best effort, for nothing resumes it: the outcome stays [Leaving.Left] when it fails.
+     * ([unshareLateShares]); the outcome stays [Leaving.Left] when that fails.
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
         val outcome = writeTries(Leaving.Failed) { leaveOnce(uid, householdId) }
         if (outcome == Leaving.Left) {
             names.delete()
-            try {
-                unshareListsOf(session.firestore(), uid, householdId)
-            } catch (expected: FirebaseFirestoreException) {
-                // left all the same; a list shared in that window stays shared until its creator stops sharing it
-            }
+            unshareLateShares(session.firestore(), uid, householdId)
         }
         return outcome
     }
