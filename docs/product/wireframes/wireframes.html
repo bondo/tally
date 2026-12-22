@@ -569,7 +569,7 @@ const SCREENS = [
     f: s => auth(s.twoStep, s.tsSetup, `<span class="btn filled wide t-labelLarge">${s.openApp}</span><span class="btn outlined wide t-labelLarge">${s.copyKey}</span>
       <div class="t-bodyMedium var">${s.otherPhone}</div>${qr()}<div class="t-bodySmall var" style="text-align:center">${s.key}</div>
       <div class="t-bodyLarge" style="text-align:center;letter-spacing:1px;font-family:monospace">JBSW Y3DP EHPK 3PXP</div>
-      ${field({ label: s.code, value: '4821', state: 'focus', caret: true })}<div class="t-bodyMedium var">${s.losePhone}</div><span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.turnOn}</span>`) },
+      <div class="t-bodyMedium var">${s.losePhone}</div>${field({ label: s.code, value: '4821', state: 'focus', caret: true })}<span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.turnOn}</span>`) },
   { id: '31', t: 'Two-step code at sign-in', refs: 'AUTH-09, AUTH-04. After the password, and when signing in again before deleting the account or changing the password. Wrong code: field error.',
     f: s => auth(s.codeTitle, s.codeBody, `${field({ label: s.code, value: '', ph: '000 000', state: 'focus', caret: true })}
       <span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.verify}</span>`) },

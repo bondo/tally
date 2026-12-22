@@ -132,8 +132,8 @@ fun TotpEnrolRoute(
 /**
  * Wireframes 29 and 30. The warning is a dialog over Account's title; it asks nothing until "Continue". The setup step
  * is made for an authenticator app on the same phone (M2-168): the note, "Open authenticator app", "Copy key", then
- * the QR code and the key in groups of four for an app on another phone, the code field (a field error for a wrong or
- * short code), one error line for the rest, what losing the phone costs and "Turn on".
+ * the QR code and the key in groups of four for an app on another phone, what losing the phone costs, the code field
+ * (a field error for a wrong or short code), one error line for the rest and "Turn on".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -224,6 +224,8 @@ private fun SetupStep(
             style = MaterialTheme.typography.bodySmall,
         )
         Text(state.key, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium)
+        // Above the field, whose Done submits: it is read before finishing (M2-168).
+        Note(R.string.totp_lose_phone)
         OutlinedTextField(
             state.code,
             { edits.onCode(it.filter(Char::isDigit).take(CODE_LENGTH)) },
@@ -238,7 +240,6 @@ private fun SetupStep(
         )
         ErrorLine(state.error, Modifier.fillMaxWidth())
         if (state.error == TotpEnrolError.RecentLoginRequired) SignInAgainButton(edits.onSignInAgain)
-        Note(R.string.totp_lose_phone)
         Button(
             edits.onTurnOn,
             Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(TOTP_TURN_ON_TAG),

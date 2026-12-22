@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.totp
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -11,6 +10,9 @@ import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.core.net.toUri
 import dk.bjarkebjarke.tally.R
+
+/** `ClipDescription.EXTRA_IS_SENSITIVE`, written out because the constant is newer than the app's minSdk. */
+private const val IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
 /**
  * Hands the `otpauth://` [uri] to an authenticator app (M2-168); false when no app answers. Any app of the user's may
@@ -25,6 +27,8 @@ internal fun openAuthenticatorApp(
         true
     } catch (_: ActivityNotFoundException) {
         false
+    } catch (_: SecurityException) {
+        false // an app that answers the link but wants a permission Tally lacks
     }
 
 /**
@@ -36,13 +40,11 @@ internal fun copyTotpKey(
     key: String,
     sdk: Int = Build.VERSION.SDK_INT,
 ) {
-    if (sdk < 0) return
     val clip = ClipData.newPlainText(context.getString(R.string.totp_key_label), key.filterNot { it.isWhitespace() })
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-    }
+    // Set on every version: the platform and keyboards older than the constant read the same key.
+    clip.description.extras = PersistableBundle().apply { putBoolean(IS_SENSITIVE, true) }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+    if (sdk < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, R.string.totp_key_copied, Toast.LENGTH_SHORT).show()
     }
 }
