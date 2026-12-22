@@ -130,10 +130,11 @@ jobs:
         run: python3 -I scripts/test_check_test_results.py
 
   # M1-213.5: PIT (415 to 812 s, most of what the unit job took) has its own job, so it runs beside the unit tests, not after them. The unit job
-  # leaves it out of koverVerify with -x; this job runs only that task, with the same threshold, mutators and targets. Its only `if:` is the draft one and it has no
-  # `needs:` (scripts/test_ci_scope.py). The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
+  # leaves it out of koverVerify with -x; this job runs only that task, with the same threshold, mutators and targets. No `if:` or `needs:`
+  # (scripts/test_ci_scope.py), so the check reports on every PR. The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
   # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
   # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
+  # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
   pit:
     name: pit
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
