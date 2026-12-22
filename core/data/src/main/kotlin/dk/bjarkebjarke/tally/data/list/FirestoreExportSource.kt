@@ -19,7 +19,7 @@ import kotlinx.coroutines.tasks.await
 /**
  * [ExportSource] over Firestore (M2-28, M2.md L17): the overview's two queries (own lists, and the household's while in
  * one), then each list's items, all with `Source.SERVER`, so the file never holds a stale copy. One read per returned
- * document plus the rules' reads. About what [dk.bjarkebjarke.tally.domain.list.ReadEstimate.export] counts: the two
+ * document plus the rules' reads. About what `ReadEstimate.export` (in `core/domain`'s tests) counts: the two
  * overview queries also bill an empty answer, their rules reads, and a list shared with the household twice. A list
  * being deleted is left out. Any failure, offline included, is [ExportRead.Failed]: no partial file.
  */

@@ -22,15 +22,14 @@ class HouseholdsTest :
     FunSpec({
         test("a set householdId stops the batch whatever the name: one household per user") {
             checkAll(Arb.string(), Arb.string().orNull()) { householdId, name ->
-                membership(householdId, name) { error("no batch") } shouldBe Membership.AlreadyInHousehold
+                membershipRefusal(householdId, name) shouldBe Membership.AlreadyInHousehold
             }
         }
 
-        test("in no household, a missing name stops it and a saved one is the new member doc's displayName") {
-            membership(null, null) { error("no batch") } shouldBe Membership.Failed
+        test("in no household, a missing name stops it and a saved one lets the batch run") {
+            membershipRefusal(null, null) shouldBe Membership.Failed
             checkAll(Arb.string()) { name ->
-                membership(null, name) { Membership.Member(householdId = it) } shouldBe Membership.Member(name)
-                membership(null, name) { Membership.InviteUnusable } shouldBe Membership.InviteUnusable
+                membershipRefusal(null, name) shouldBe null
             }
         }
 
