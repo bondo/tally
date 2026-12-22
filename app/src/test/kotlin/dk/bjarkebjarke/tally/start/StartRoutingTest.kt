@@ -262,16 +262,18 @@ class StartRoutingTest {
         running.isCompleted shouldBe true
     }
 
-    // trace: M2-117 HH-06.7 HH-06.8 (review D-01): back to the front checks again, never before a start was shown.
+    // trace: M2-117 HH-06.7 HH-06.8
+    // Back to the front checks again; a new activity's first onStart asks only once its start was drawn.
     @Test
-    fun comingBackToTheFrontAsksTheSelfHealToCheckAgainOnceAStartWasShown() {
+    fun comingBackToTheFrontAsksTheSelfHealToCheckAgain() {
         val viewModel = start()
-        viewModel.foregrounded() // a cold start's first onStart: nothing before the first frame
+        viewModel.foregrounded() // a new activity: nothing before the first frame
         notices.rechecks shouldBe emptyList()
         session.signedIn = true
         compose.waitForIdle()
+        notices.rechecks shouldBe listOf(false) // also in a process whose self-heal already ran
         viewModel.foregrounded()
-        notices.rechecks shouldBe listOf(false)
+        notices.rechecks shouldBe listOf(false, false)
     }
 
     @Test

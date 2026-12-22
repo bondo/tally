@@ -45,7 +45,7 @@ private class FakeStart(
     var uid: String? = ME,
     val deletes: Boolean = true,
     var hangs: Set<String> = emptySet(), // calls that never return: read, clear, delete, markers, cleanup, unshare
-    val readGate: CompletableDeferred<Unit>? = null,
+    var readGate: CompletableDeferred<Unit>? = null,
 ) : HouseholdStart {
     val calls = mutableListOf<String>()
 
@@ -745,7 +745,9 @@ class SelfHealRecheckTest :
                 notices.recheck()
                 notices.recheck(householdRefused = true)
                 start.calls shouldBe emptyList() // the start's own check comes first: nothing before the first frame
-                notices.pending().first() // fails, offline: checked again later all the same
+                notices.pending().first() // fails, offline
+                testScheduler.advanceTimeBy(PAST_INTERVAL)
+                notices.recheck() // to the front: left to the next collection of pending(), so it is not read twice
                 for (uid in listOf(null, "other")) {
                     start.uid = uid
                     notices.recheck(householdRefused = true)
@@ -781,6 +783,23 @@ class SelfHealRecheckTest :
                 collection.await()
                 recheck.await()
                 first.calls shouldBe listOf("read $ME")
+            }
+        }
+
+        test("two refusals at once are one check; a refusal during another check gets its own") {
+            runTest {
+                for ((first, reads) in listOf(true to 1, false to 2)) {
+                    val start = FakeStart(member())
+                    val notices = running(start)
+                    val gate = CompletableDeferred<Unit>()
+                    start.readGate = gate
+                    val one = async { notices.recheck(householdRefused = first) }
+                    val refused = async { notices.recheck(householdRefused = true) }
+                    runCurrent()
+                    gate.complete(Unit)
+                    awaitAll(one, refused)
+                    start.calls.size shouldBe reads
+                }
             }
         }
 

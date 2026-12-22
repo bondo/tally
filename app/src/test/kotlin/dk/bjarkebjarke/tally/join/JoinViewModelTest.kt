@@ -206,7 +206,7 @@ class JoinViewModelTest {
         state shouldBe open
     }
 
-    // trace: M2-117 HH-06.7 HH-06.8 (review D-01): the notice's OK clears the household under an open invite.
+    // trace: M2-117 HH-06.7 HH-06.8
     @Test
     fun theHouseholdClearedWhileToldToLeaveFirstReadsTheInvite() {
         membership.user = CurrentUser("sam", "h9")

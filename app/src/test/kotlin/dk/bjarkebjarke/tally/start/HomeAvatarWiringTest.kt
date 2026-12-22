@@ -149,7 +149,7 @@ class HomeAvatarWiringTest {
         letterShown("S")
     }
 
-    // trace: M2-117 HH-06.7 HH-06.8 (review D-01): the activity coming back to the front asks the check again.
+    // trace: M2-117 HH-06.7 HH-06.8
     @Test
     fun theActivityComingBackToTheFrontAsksTheSelfHealToCheckAgain() {
         letterShown("S")

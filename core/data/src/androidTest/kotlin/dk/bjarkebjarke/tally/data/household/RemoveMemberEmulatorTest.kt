@@ -70,7 +70,7 @@ class RemoveMemberEmulatorTest {
             assertEquals(setOf(kept), invitesOf(home))
         }
 
-    // trace: M2-117 HH-06.8 (review D-01): a self-heal whose start saw a live member checks again after the removal.
+    // trace: M2-117 HH-06.8
     @Test
     fun aMemberRemovedWhileRunningGetsTheNoticeAtTheCheckAgainAndCanJoinAgain() =
         fixture {
