@@ -6044,6 +6044,17 @@ notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Dani
 # slot 1
 
 [[task]]
+id = "M2-161"
+title = "End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7928611659 on #1088: after 10 checked trial PRs the Opus check ends; #1216 was the tenth. One constant in scripts/pr_next.py; test_pr_next.py already mocks it both ways (R1-02 of M1-274). Whether the Sonnet reviews of the trial stay is still the owner's decision; ORCHESTRATION.md is unchanged."
+
+[[task]]
 id = "M2-131"
 title = "The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #784)"
 milestone = "M2"

@@ -45,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
-OPUS_CHECK = True  # the Sonnet review trial's Opus check (ORCHESTRATION 7.2.4): False ends it, after the tenth trial PR
+OPUS_CHECK = False  # the Sonnet review trial's Opus check (ORCHESTRATION 7.2.4): ended, #1216 was the tenth trial PR (True restores it)
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
 KEYS = (
