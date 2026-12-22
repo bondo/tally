@@ -12,9 +12,11 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * M2-131 (review finding U-07): the Danish words that are decided. An item is a "ting", never a "vare" (stories
  * section 10), and one becomes a member of a household ("bliv medlem"), one does not take part in it ("deltag").
+ * The verb "varer" (to last) is caught too: word such a text differently. `scripts/test_build_site.py` holds the same
+ * pattern for the site pages.
  */
 class DanishWordingTest {
-    private val banned = Regex("""\b(vare|varer|varen|varerne|deltag\w*)\b""", RegexOption.IGNORE_CASE)
+    private val banned = Regex("""\b(vare(n|r|rne)?s?|varenavn\w*|vareliste\w*|deltag\w*)\b""", RegexOption.IGNORE_CASE)
 
     private fun texts(): Map<String, String> {
         val document =
@@ -46,9 +48,13 @@ class DanishWordingTest {
 
     @Test
     fun theRuleCatchesTheOldWordingsAndLeavesOtherWordsAlone() {
-        listOf("Gem dine lister og varer", "Deltag i en husstand", "for at deltage i en anden").forEach {
-            banned.containsMatchIn(it) shouldBe true
-        }
+        listOf(
+            "Gem dine lister og varer",
+            "Deltag i en husstand",
+            "for at deltage i en anden",
+            "Varens navn",
+            "Vareliste",
+        ).forEach { banned.containsMatchIn(it) shouldBe true }
         listOf("Din konto og dine ting", "Bliv medlem", "Det kan være svært", "Varighed").forEach {
             banned.containsMatchIn(it) shouldBe false
         }
