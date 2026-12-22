@@ -133,7 +133,14 @@ class Waiting(unittest.TestCase):
         self.assertEqual(self.go(mixed)[0], 0)
 
     def test_a_bad_environment_asks_nothing(self):
-        for change in ({"GITHUB_SHA": ""}, {"GITHUB_SHA": "main"}, {"GITHUB_SHA": SHA + "\n"}, {"GITHUB_REPOSITORY": "o/r/../x"}, {"GITHUB_REF": "refs/heads/dev"}, {"GITHUB_REF": "refs/tags/main"}):
+        for change in (
+            {"GITHUB_SHA": ""},
+            {"GITHUB_SHA": "main"},
+            {"GITHUB_SHA": SHA + "\n"},
+            {"GITHUB_REPOSITORY": "o/r/../x"},
+            {"GITHUB_REF": "refs/heads/dev"},
+            {"GITHUB_REF": "refs/tags/main"},
+        ):
             with self.subTest(change):
                 code, out, polls, _ = self.go([page(ci_run())], {**ENV, **change})
                 self.assertEqual((code, polls), (1, 0), out)
