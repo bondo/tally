@@ -144,6 +144,8 @@ def _open_step(f):
     capped = rnd > MAX_ROUNDS or (rnd == MAX_ROUNDS and not f["check_round"])  # only the Opus check after round 4 itself gets a fix round (7.2.4)
     owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
     start = f["batch_start"] or f["round"] - rnd + 1
+    # #1157: a ruling `?` of an earlier batch is orch_wake.py's guess that one may have run unseen. It also fires when the earlier 4-round batch
+    # ended clean without an escalation: that cannot be decided without the old ruling, so it asks the owner early rather than escalate twice.
     if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < start:  # a ruling of an earlier batch: fresh 4 (6.2)
         if capped:
             return owner

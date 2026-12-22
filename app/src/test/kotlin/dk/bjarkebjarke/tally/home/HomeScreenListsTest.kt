@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-29 LIST-01.1 LIST-01.2 LIST-01.3 LIST-01.4
+// trace: M2-152 LIST-01.3
 
 private val ROWS =
     listOf(
@@ -40,13 +41,21 @@ class HomeScreenListsTest {
     val compose = createComposeRule()
 
     private var created = 0
+    private var retried = 0
     private val opened = mutableListOf<String>()
 
     private fun show(state: ListsUiState) =
         compose.setContent {
             TallyTheme(
                 false,
-            ) { HomeScreenNoOps(state = state, onCreateList = { created++ }, onOpenList = { opened += it }) }
+            ) {
+                HomeScreenNoOps(
+                    state = state,
+                    onCreateList = { created++ },
+                    onOpenList = { opened += it },
+                    onRetry = { retried++ },
+                )
+            }
         }
 
     @Test
@@ -116,6 +125,33 @@ class HomeScreenListsTest {
         compose.onNodeWithText("No lists yet").assertIsDisplayed()
         compose.onNodeWithText("Create list").performClick()
         created shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun listsThatCouldNotBeReadSayThatWithARetryNotThatThereAreNone() {
+        show(ListsUiState.Loaded(emptyList(), failed = true))
+        compose.onNodeWithText("No lists yet").assertDoesNotExist()
+        compose.onNodeWithText("Could not read your lists. Try again.").assertIsDisplayed()
+        compose.onNodeWithText("Try again").performClick()
+        retried shouldBe 1
+        compose.onNodeWithText("Create list").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theReadErrorIsDanish() {
+        show(ListsUiState.Loaded(emptyList(), failed = true))
+        compose.onNodeWithText("Kunne ikke hente dine lister. Prøv igen.").assertIsDisplayed()
+        compose.onNodeWithText("Prøv igen").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun listsThatWereReadShowWithoutTheErrorWhenAnotherReadFailed() {
+        show(ListsUiState.Loaded(ROWS, failed = true))
+        compose.onNodeWithText("Christmas mobiles").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
     }
 
     @Test
