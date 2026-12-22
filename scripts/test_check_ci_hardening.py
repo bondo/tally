@@ -112,11 +112,12 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(STATUS, lambda w: drop(w, "publish", "actions/setup-python@")), "publish", "setup-python")
 
     def test_a_job_that_only_calls_a_shell_script_that_runs_python_needs_it_too(self):
-        self.assertIn("python3", (ROOT / "scripts/check_owner_drift.sh").read_text())
+        script = self.root / "scripts/fixture_wrapper.sh"  # its own script: no gradlew in it, so only `python3` can ask for the pin
+        script.write_text("#!/usr/bin/env bash\npython3 -I scripts/tasks.py validate\n")
         self.assertEqual(c.problems(self.root), [])
 
         def add(w):
-            w["jobs"]["wrapper"]["steps"].append({"run": "scripts/check_owner_drift.sh"})
+            w["jobs"]["wrapper"]["steps"].append({"run": "scripts/fixture_wrapper.sh"})
 
         self.flagged(self.edit_yaml(CI, add), "wrapper", "setup-python")
 
@@ -622,6 +623,24 @@ class Rules(unittest.TestCase):
             with self.subTest(change):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
+
+    # trace: M2-137
+    def test_the_next_merge_never_cancels_a_run_on_main(self):
+        # M2-137: with one group per ref even cancel-in-progress: false drops a pending run, so each push has a group of its own.
+        pr_only = "${{ github.event_name == 'pull_request' }}"
+        for change in (
+            lambda w: w.pop("concurrency"),
+            lambda w: w["concurrency"].update(group="ci-${{ github.ref }}"),
+            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": pr_only}),
+            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": False}),
+            lambda w: w["concurrency"].update(group="ci-${{ github.workflow }}"),
+            lambda w: w["concurrency"].update({"cancel-in-progress": False}),  # a new push to a PR still replaces its old run
+            lambda w: w["jobs"]["ui"].update(concurrency={"group": "ui", "cancel-in-progress": True}),
+            lambda w: w["jobs"]["ui"].update(concurrency="ui"),
+        ):
+            with self.subTest(change):
+                self.setUp()
+                self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
 
     def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}

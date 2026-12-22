@@ -54,7 +54,10 @@ class UsersDocSlowAnswerEmulatorTest {
         }
 
     private companion object {
-        /** Twice the wait, and under the 10 s after which Firestore gives up on the server and answers from cache. */
+        /**
+         * Twice the wait. [SlowLink] holds the server's handshake too, so the answer takes about twice this; the test
+         * still passes while it is under the 10 s after which Firestore answers from cache plus [OFFLINE_FIRST_START_MS].
+         */
         const val DELAY_MS = 2 * REREGISTER_MS
     }
 }

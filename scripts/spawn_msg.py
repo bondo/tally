@@ -313,9 +313,9 @@ def build(role, dest, a):
 
 
 def batch_round(a, history, comments):
-    """This round's number within its batch (M1-263.1.1): 1 for the first round or with --new-batch, else the last round's `batch: N` plus 1
-    (a PR whose rounds carry no line is one batch so far: its round number). The trial's Opus check takes no round of the batch (M1-274):
-    it repeats the last number, so the round after it is not pushed towards the cap."""
+    """This round's number within its batch (M1-263.1.1): 1 for the first round or with --new-batch, else the last round's batch number
+    (findings.batch_round) plus 1 (a PR whose rounds carry no line is one batch so far: its round number). The trial's
+    Opus check takes no round of the batch (M1-274): it repeats the last number, so the round after it is not pushed towards the cap."""
     if a.new_batch or not history:
         return 1
     return (findings.batch_round(comments, history) or history[-1].round) + (a.role != "opus-check")
