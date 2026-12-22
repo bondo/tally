@@ -1623,6 +1623,12 @@ def places_in(source):
     return {m for literal in LITERAL.findall(code) for m in re.findall(rf"(?<![\w.$-])({PLACE})(?![\w-])", literal[1:-1])}
 
 
+def places_in_job(job):
+    """The safe-list places the parsed `ui` job names; step names are prose."""
+    text = yaml.dump([{k: v for k, v in step.items() if k != "name"} for step in job["steps"]], width=10_000)
+    return {m.rstrip(".") for m in re.findall(rf"(?<![\w/.-])({PLACE})", text)}
+
+
 class EmulatorInputs(unittest.TestCase):
     """The exceptions to the safe places are exactly the files there that the `ui` job or the build names (the lesson of #1004)."""
 
@@ -1633,9 +1639,7 @@ class EmulatorInputs(unittest.TestCase):
 
     def named(self):
         found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
-        steps = yaml.safe_load(ci_text())["jobs"]["ui"]["steps"]
-        job = yaml.dump([{k: v for k, v in step.items() if k != "name"} for step in steps], width=10_000)  # names are prose
-        return found | {m.rstrip(".") for m in re.findall(rf"(?<![\w/.-])({PLACE})", job)}
+        return found | places_in_job(yaml.safe_load(ci_text())["jobs"]["ui"])
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()
@@ -1656,6 +1660,22 @@ class EmulatorInputs(unittest.TestCase):
                        'file("myscripts/a.py")', "val scripts = 1"):
             with self.subTest(source):
                 self.assertEqual(places_in(source), set())
+
+    def test_every_spelling_of_a_path_in_the_ui_job_is_seen(self):
+        for step, place in (({"run": "../scripts/a.py"}, "scripts/a.py"), ({"run": "./scripts/a.py"}, "scripts/a.py"),
+                            ({"run": "python3 $GITHUB_WORKSPACE/scripts/a.py"}, "scripts/a.py"),
+                            ({"run": "python3 ${{ github.workspace }}/scripts/a.py"}, "scripts/a.py"),
+                            ({"with": {"script": "cd firebase && ../scripts/a.sh"}}, "scripts/a.sh"),
+                            ({"run": "echo \u00e9\nscripts/a.py"}, "scripts/a.py"),  # a dump escapes the line break to `\n`
+                            ({"working-directory": "scripts", "run": "./a.sh"}, "scripts"), ({"env": {"F": "docs/x.json"}}, "docs/x.json"),
+                            ({"run": "cat README.md."}, "README.md")):
+            with self.subTest(step):
+                self.assertEqual(places_in_job({"steps": [step]}), {place})
+        self.assertEqual(places_in_job({"env": {"F": "scripts/a.py"}, "steps": []}), {"scripts/a.py"})  # outside the steps too
+
+    def test_step_names_and_look_alikes_in_the_ui_job_are_not_paths(self):
+        job = {"name": "ui scripts", "steps": [{"name": "the gate scripts", "run": "npm ci --ignore-scripts && echo $docs myscripts/a descriptions"}]}
+        self.assertEqual(places_in_job(job), set())
 
     def test_every_named_file_runs_the_emulator_and_no_exception_is_stale(self):
         self.assertEqual(self.named(), set(ci_scope.EMULATOR_READS))
