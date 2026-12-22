@@ -155,11 +155,3 @@ val SCREEN_COVERAGE =
             "ListScreensTest#aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes",
         ),
     )
-
-/** M2-59.1: private dialogs that need a flow of their own; each is a further row if wanted. */
-val SCREEN_NOT_COVERED =
-    listOf(
-        ScreenNotCovered("TransferFirstDialog", "needs an owner with other members"),
-        ScreenNotCovered("ErrorDialog", "needs a failed delete check"),
-        ScreenNotCovered("SignOutQuestionDialog", "needs a sign out with unsynced writes"),
-    )

@@ -8,7 +8,7 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.io.File
 
-// trace: M2-59.1
+// trace: M2-59.1 M2-148
 
 /**
  * M2-59 (F12): the coverage list in :app androidTest has an entry for every screen and dialog root, naming an existing
@@ -251,11 +251,10 @@ class ScreenCoverageTest {
         val testSources = kotlinSources(File("src/androidTest/kotlin")) + kotlinSources(File("../processdeath/src"))
         val list = File("src/androidTest/kotlin/dk/bjarkebjarke/tally/ScreenCoverage.kt").readText()
         val entries = ScreenCoverageCheck.entries(list)
-        val exclusions = ScreenCoverageCheck.exclusions(list)
         entries.shouldNotBeEmpty()
-        ScreenCoverageCheck.screens(mainSources).size shouldBe entries.size + exclusions.size
+        ScreenCoverageCheck.screens(mainSources).size shouldBe entries.size
         ScreenCoverageCheck
-            .problems(ScreenCoverageCheck.appRoots(mainSources), entries, testSources, exclusions)
+            .problems(ScreenCoverageCheck.appRoots(mainSources), entries, testSources)
             .shouldBeEmpty()
     }
 
