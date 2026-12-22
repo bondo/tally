@@ -67,7 +67,7 @@ EXPECTED_UI = {
             },
         },
         {
-            "name": "emulator connect retries (M2-120.2: every run, also a passing one)",
+            "name": "emulator connect retries (M2-120.2, every run, also a passing one)",
             "if": "always()",
             "run": "python3 -I scripts/emulator_retries.py --summary \"$GITHUB_STEP_SUMMARY\" app/build/outputs core/data/build/outputs processdeath/build/outputs",
         },
