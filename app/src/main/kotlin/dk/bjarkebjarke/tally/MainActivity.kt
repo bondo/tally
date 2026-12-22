@@ -107,7 +107,10 @@ class MainActivity : ComponentActivity() {
     private val finishSecondFactor: SecondFactorSlot = { needed, content ->
         SecondFactorHost(
             needed,
-            start::secondFactorShown,
+            {
+                secondFactorModel.reset()
+                start.secondFactorShown()
+            },
             start::secondFactorDone,
             start::secondFactorExpired,
             { onBack, onDone, onStartAgain -> SecondFactorRoute(secondFactorModel, onBack, onDone, onStartAgain) },
@@ -241,6 +244,7 @@ class MainActivity : ComponentActivity() {
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
         val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
+        val googleSignIn by signInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
@@ -251,8 +255,13 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            secondFactorNeeded = emailSignIn.secondFactorNeeded,
-            spendSecondFactor = emailSignInModel::secondFactorShown,
+            secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
+            spendSecondFactor = {
+                // A new code step drops what an earlier one left, as on the account screens.
+                secondFactorModel.reset()
+                emailSignInModel.secondFactorShown()
+                signInModel.secondFactorShown()
+            },
             secondFactor = { onBack ->
                 // Done: the session turns signed in and the start gates replace this flow; expired: back to the form.
                 SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onBack)

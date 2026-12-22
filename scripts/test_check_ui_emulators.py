@@ -130,6 +130,16 @@ class Wiring(unittest.TestCase):
             "process-death task is the debug one": (PD_TASK, ":processdeath:connectedDebugAndroidTest"),
             "fallback skips processdeath": (" processdeath/build/outputs", ""),
             "report upload skips the process-death report": ("            processdeath/build/reports/androidTests\n", ""),
+            # M2-120.2: the connect retries are shown on every run, from all three modules.
+            "no retry report": ("scripts/emulator_retries.py", "scripts/nothing.py"),
+            "retry report only on failure": (
+                "a passing one)\n        if: always()\n",
+                "a passing one)\n        if: failure()\n",
+            ),
+            "retry report skips processdeath": (
+                "core/data/build/outputs processdeath/build/outputs\n",
+                "core/data/build/outputs\n",
+            ),
             "no ui job": ("  ui:\n    name: ui\n", "  ui2:\n    name: ui\n"),
         }
         for name, (old, new) in mutations.items():

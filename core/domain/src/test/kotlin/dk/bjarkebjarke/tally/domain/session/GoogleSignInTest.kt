@@ -12,6 +12,8 @@ import io.kotest.property.checkAll
 
 // trace: M1-14 AUTH-01.3 AUTH-01.6 AUTH-01.7
 
+// trace: M2-134 AUTH-09.3
+
 /** M1-14 (AUTH-01): "Continue with Google" with a fake Credential Manager wrapper and a fake Firebase. */
 class GoogleSignInTest :
     FunSpec({
@@ -27,6 +29,12 @@ class GoogleSignInTest :
                 googleSignIn(GoogleIdToken.Picked(token), authentication)() shouldBe GoogleSignInResult.SignedIn
                 authentication.googleIdTokens shouldBe listOf(token)
             }
+        }
+
+        test("an account that needs its second factor is answered as such, not as a failure") {
+            val authentication = FakeAuthentication(googleResult = GoogleSignInResult.SecondFactorNeeded)
+            googleSignIn(GoogleIdToken.Picked("token"), authentication)() shouldBe
+                GoogleSignInResult.SecondFactorNeeded
         }
 
         test("Firebase refusing the token fails the sign-in") {
