@@ -7394,6 +7394,17 @@ risk_class = "B"
 depends_on = []
 notes = "Finding U-06 of the app and UI review (#1207 comment 7929277952): Done only closed the keyboard on email sign-in, create account, reset password, change password, create household, the second-factor code and turning two-step verification on. Done now does what the main button does, as on new list, rename, item sheets, your name and delete account; nothing while the form is busy or the button is off."
 
+[[task]]
+id = "M2-138"
+title = "merge_ready.py finds the state issue by its label, not by a pointer PR (review C-04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088 (replaces the pointer rule of 7076313976): the open issue labelled `orchestrator-state` and opened by the owner account; the previous one is the most recently closed such issue; refuse unless exactly one is open. Blocked first on the /orchestrator skill in .claude/, which reads the STATE_ISSUE line of scripts/merge_ready.py."
+
 # slot 9
 [[task]]
 id = "M1-269"
