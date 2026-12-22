@@ -28,14 +28,17 @@ import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -66,7 +69,7 @@ class StartListDeletesTest {
 
     /**
      * The resume of the user signed in at the call, with each call's user in [runs]; [hang] makes it wait forever.
-     * [unfinished] is its answer instead, with nothing deleted (offline).
+     * [unfinished] is its answer instead, with nothing deleted (offline); [late] answers also after a cancellation.
      */
     private val lists =
         object : Lists by ann {
@@ -76,6 +79,7 @@ class StartListDeletesTest {
                 atEntry += composed.lastOrNull()
                 try {
                     if (hang) awaitCancellation()
+                    late?.let { return withContext(NonCancellable) { it.await() } }
                 } catch (cancelled: CancellationException) {
                     ended += if (user === ann) ANN else BO
                     throw cancelled
@@ -89,6 +93,7 @@ class StartListDeletesTest {
     private val ended = mutableListOf<String>()
     private var hang = false
     private var unfinished: FinishedDeletes? = null
+    private var late: CompletableDeferred<FinishedDeletes>? = null
     private val offline = FinishedDeletes(emptyMap(), answered = false)
     private val deletes = StartListDeletes(lists, applicationScope)
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -393,6 +398,47 @@ class StartListDeletesTest {
         }
         runs shouldBe listOf(ANN, ANN)
         ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+    }
+
+    /** The activity can start again after the home's value came and before its frame (#713). */
+    @Test
+    fun anActivityStartBeforeTheHomesFrameRunsNothingYet() {
+        session.signedIn = true
+        val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            compose.mainClock.autoAdvance = false
+            val viewModel = startViewModel(StartListDeletes(lists, atOnce))
+            compose.mainClock.stepFrames(MAX_FRAMES, { composed.lastOrNull() }) {
+                it ==
+                    StartUiState.Ready(StartStep.Home)
+            }
+            viewModel.foregrounded()
+            runs shouldBe emptyList()
+
+            compose.mainClock.advanceTimeByFrame()
+            runs shouldBe listOf(ANN)
+        } finally {
+            atOnce.cancel()
+        }
+    }
+
+    @Test
+    fun anOfflineRunThatEndsAfterASignOutLeavesTheNextUsersRunAlone() {
+        val anns = CompletableDeferred<FinishedDeletes>()
+        late = anns
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.SignIn))
+        signedIn = bo
+        hang = true
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+
+        anns.complete(offline)
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, BO)
     }
 
     @Test
