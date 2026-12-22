@@ -159,7 +159,7 @@ enum class ItemUndo {
 
 /**
  * A lost change the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it), denied by the server or a Save of an item no
- * longer there ([gone], M2-128): [kind] is [DeniedWrite.ItemRemoved],
+ * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved],
  * [DeniedWrite.ListFull], [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79), the
  * kinds [CountedWrites.after] shows, of [itemId] on [listId].
  */
@@ -208,7 +208,7 @@ object UndoAdder {
 interface Items {
     /**
      * The lost changes the user is told of ([ItemDenial], M2-20.2.1): the denied writes, each once it is classified,
-     * and a [save] answered [ItemSave.Removed] (M2-128):
+     * and a [save] answered [ItemSave.Removed] (M2-128.3):
      * hot, so a denial while nobody collects is not kept. One per denied batch, so several queued writes on one list
      * tell of several: a screen shows one message per list and kind (M2-33).
      */

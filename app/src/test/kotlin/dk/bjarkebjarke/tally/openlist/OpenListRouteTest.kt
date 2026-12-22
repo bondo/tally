@@ -221,7 +221,7 @@ class OpenListRouteTest {
         names() shouldBe listOf("Oat milk")
     }
 
-    // trace: M2-128 SYNC-02.3
+    // trace: M2-128.3 SYNC-02.3
     @Test
     fun savingAnEditOfAnItemAnotherMemberRemovedMeanwhileSaysSo() {
         items.seed(list("l1"), listOf(item("1", "Milk"), item("2", "Eggs")))

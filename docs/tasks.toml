@@ -7446,8 +7446,19 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-79", "M2-33", "M2-128.3"]
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03; the rest is in work in PR #1256, which adds its rows below this one and names them in depends_on"
+
+[[task]]
+id = "M2-128.3"
+title = "A Save of an item no longer there is told of as a lost change (part of M2-128: U-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-79", "M2-33"]
-notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. A Save answered Removed is told of on Items.denials (This item was removed). A denied new list or rename is read back, classified (ListChanges, core/domain), sent once more, then dropped and told of on the same flow (ListCommits; the session holds the flow). A loss on a list that is not open waits for the home, one message per kind. Emulator tests with stricter rules, domain and view model tests. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after it"
+notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merge. Split from PR #1256 for its size (its comment 7951455412); that PR has the other parts. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. A route test, a test of the fake, an emulator test of the Save"
 
 [[task]]
 id = "M2-118"

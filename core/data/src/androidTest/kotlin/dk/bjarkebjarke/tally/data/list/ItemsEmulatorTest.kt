@@ -372,7 +372,7 @@ class ItemsEmulatorTest {
         ).items.single()
 
     // trace: M2-76
-    // trace: M2-128 SYNC-02.3
+    // trace: M2-128.3 SYNC-02.3
     @Test
     fun aSaveUpdatesOnlyTheChangedFieldsAndSendsTheFlipAsACountedBatchOfItsOwn() =
         withOpen { listId, shown ->
