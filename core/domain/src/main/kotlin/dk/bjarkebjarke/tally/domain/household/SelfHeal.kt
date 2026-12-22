@@ -174,7 +174,7 @@ fun selfHealStep(
 /** The checks run so far, for [SelfHealNotices.recheck]. */
 private class Checked {
     var uid: String? = null // the user whose start's own check ran
-    var answeredAt = 0L // the clock at the last read that had an answer
+    var answeredAt = 0L // the clock when the last check ended with an answer, its two reads agreeing
     var refusals = 0 // the last refused recheck that a recheck's reads begun after it have answered
 
     fun lately(now: Long) = now - answeredAt in 0..<SelfHealNotices.RECHECK_INTERVAL_MS // not true of a clock set back
@@ -252,13 +252,14 @@ class SelfHealNotices(
             val again = if (step.notice == null) step else selfHealStep(uid, read(uid) ?: return@withLock, copy)
             checked.refusals = before
             val same = again.notice == step.notice && again.unshareIn == step.unshareIn // the notice of one household
-            if (again.notice != null && same) held.value = Held(uid, again.notice, again)
+            if (!same) return@withLock // the next return to the front asks again (S2-01)
+            checked.answeredAt = now()
+            if (again.notice != null) held.value = Held(uid, again.notice, again)
         }
     }
 
     /** [uid]'s facts within [timeoutMs]; null when the read failed or took longer. */
-    private suspend fun read(uid: String): HouseholdFacts? =
-        withTimeoutOrNull(timeoutMs) { start.read(uid) }?.also { checked.answeredAt = now() }
+    private suspend fun read(uid: String): HouseholdFacts? = withTimeoutOrNull(timeoutMs) { start.read(uid) }
 
     override suspend fun acknowledge() {
         lock.withLock {
@@ -304,6 +305,7 @@ class SelfHealNotices(
         if (healed == uid || held.value?.uid == uid) return
         checked.uid = uid
         val facts = read(uid) ?: return
+        checked.answeredAt = now()
         val copy = names.copy()
         // #542: a clear whose answer came after the time limit left the copy, and nothing else ends it.
         if (facts == HouseholdFacts.NoHousehold && copy != null) names.delete()
