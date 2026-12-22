@@ -150,6 +150,37 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "en-$DEVICE")
     fun droppedEnglishDark200() = captureDropped("OpenListDropped_en_dark_font200.png", true, FONT_200)
 
+    // M2-116: a list whose items this phone does not hold. The state shows only offline, so every case is offline.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun notOnPhoneEnglishLight() = captureNotOnPhone("OpenListNotOnPhone_en_light.png", false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun notOnPhoneEnglishDark() = captureNotOnPhone("OpenListNotOnPhone_en_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun notOnPhoneDanishLight() = captureNotOnPhone("OpenListNotOnPhone_da_light.png", false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun notOnPhoneDanishDark() = captureNotOnPhone("OpenListNotOnPhone_da_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun notOnPhoneDanishLight200() = captureNotOnPhone("OpenListNotOnPhone_da_light_font200.png", false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun notOnPhoneEnglishDark200() = captureNotOnPhone("OpenListNotOnPhone_en_dark_font200.png", true, FONT_200)
+
+    private fun captureNotOnPhone(
+        fileName: String,
+        dark: Boolean,
+        fontScale: Float = 1f,
+    ) = capture(fileName, OpenListUiState.NotOnPhone, dark, fontScale, BannerState.Offline)
+
     private fun capture(
         fileName: String,
         state: OpenListUiState,
