@@ -173,6 +173,12 @@ STRICT_MODULES = [
     "test_guards_mentions",
     "defer",
     "test_check_ui_emulators",
+    "accident_check",
+    "test_guard_unevaluated",
+    "test_mark_ready",
+    "test_repo_slug",
+    "status_page",
+    "test_rules_readback",
 ]
 
 
