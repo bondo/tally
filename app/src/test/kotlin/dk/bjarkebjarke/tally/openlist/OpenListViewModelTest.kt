@@ -90,7 +90,7 @@ class OpenListViewModelTest {
             shown(viewModel().apply { open("l1") }).readOnly shouldBe false
         }
 
-    // trace: M2-116 SYNC-01.1
+    // trace: M2-116
     @Test
     fun aListTheCopyDoesNotHoldIsToldApartFromOneNotAskedForYet() =
         runTest {
@@ -107,7 +107,7 @@ class OpenListViewModelTest {
             seen.last() shouldBe OpenListUiState.Loading
         }
 
-    // trace: M2-116 SYNC-01.1
+    // trace: M2-116
     @Test
     fun aListAlreadyShownStaysWhenTheCopyNoLongerAnswersWithIt() =
         runTest {

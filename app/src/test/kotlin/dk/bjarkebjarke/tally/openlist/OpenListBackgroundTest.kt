@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
 import java.time.Duration
 import java.time.Instant
 
-// trace: M2-116 ITEM-05.1 SYNC-01.1
+// trace: M2-116
 
 private fun list(
     id: String,

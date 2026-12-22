@@ -276,6 +276,7 @@ class OpenListViewModel(
             }
         return me.current().flatMapLatest { user ->
             if (user == null) {
+                loaded = null // signed out, or the membership listener failed: no rows are kept for nobody
                 flowOf(OpenListUiState.Loading)
             } else {
                 val hid = user.householdId

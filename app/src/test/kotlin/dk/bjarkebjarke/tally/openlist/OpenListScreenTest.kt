@@ -320,7 +320,7 @@ class OpenListScreenTest {
         compose.onNodeWithText(NOT_ON_PHONE_EN).assertDoesNotExist()
     }
 
-    // trace: M2-116 SYNC-01.1
+    // trace: M2-116 SYNC-01.4
     @Test
     @Config(qualifiers = "en")
     fun offlineAListThisPhoneHasNotReadSaysItNeedsAConnection() {
@@ -332,7 +332,7 @@ class OpenListScreenTest {
         backs shouldBe 1
     }
 
-    // trace: M2-116 SYNC-01.1
+    // trace: M2-116
     @Test
     @Config(qualifiers = "da")
     fun itSaysSoInDanishToo() {
@@ -340,7 +340,7 @@ class OpenListScreenTest {
         compose.onNodeWithText(NOT_ON_PHONE_DA).assertIsDisplayed()
     }
 
-    // trace: M2-116 SYNC-01.1
+    // trace: M2-116
     @Test
     @Config(qualifiers = "en")
     fun onlineAListNotReadYetIsBlankWhileItArrives() {
@@ -349,7 +349,7 @@ class OpenListScreenTest {
         compose.onNodeWithText(NOT_ON_PHONE_EN).assertDoesNotExist()
     }
 
-    // trace: M2-116 SYNC-01.4
+    // trace: M2-116
     @Test
     @Config(qualifiers = "en")
     fun whileOnlineWithChangesWaitingAListNotReadYetDoesNotAskForAConnection() {
