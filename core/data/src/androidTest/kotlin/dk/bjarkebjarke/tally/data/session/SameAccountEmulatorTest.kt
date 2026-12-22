@@ -8,6 +8,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -142,7 +143,7 @@ class SameAccountEmulatorTest {
             .toString()
 
     private fun emulatorTest(block: suspend () -> Unit) {
-        runBlocking { withTimeout(TEST_TIMEOUT_MS) { block() } }
+        AuthDropReport.SHARED.around { runBlocking { withTimeout(TEST_TIMEOUT_MS) { block() } } }
     }
 
     private companion object {

@@ -186,7 +186,7 @@ private fun DeleteAccountUiState.ended(
             copy(busy = false, error = DeleteAccountError.NeedsConnection)
         }
 
-        // The password was right: the code step follows, and the prompt stays for the run that goes on after it.
+        // The sign-in was right: the code step follows, and the dialog stays for the run that goes on after it.
         DeleteAccountResult.SecondFactorNeeded -> {
             copy(busy = false, secondFactorNeeded = true)
         }
@@ -223,6 +223,6 @@ data class DeleteAccountUiState(
     val passwordShown: Boolean = false,
     /** The start's finish of a deletion (M1-32.8): the dialog cannot be cancelled, its button tries again. */
     val required: Boolean = false,
-    /** The password was right and two-step verification is on: the code step follows (AUTH-04.4, wireframe 31). */
+    /** The sign-in was right and two-step verification is on: the code step follows (AUTH-04.4, wireframe 31). */
     val secondFactorNeeded: Boolean = false,
 )

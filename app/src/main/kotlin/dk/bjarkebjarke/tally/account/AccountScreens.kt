@@ -103,7 +103,7 @@ class AccountScreens(
         }
     }
 
-    /** The password prompt of Delete account answers that a code is needed: the code screen shows over [content]. */
+    /** A Delete account sign-in (password or Google) needs a code: the code screen shows over [content]. */
     @Composable
     private fun DeleteAccountCodeStep(content: @Composable () -> Unit) {
         val deleting = deleteAccount.uiState.collectAsStateWithLifecycle().value
