@@ -48,6 +48,9 @@ nobody uses a version the data no longer fits (M1-27).
 * Given I am offline and a minimum was read before, then the app uses that last value. <!-- ac: START-01.3 M1 -->
 * Given the minimum cannot be read (offline with no cached value), then the app starts normally: the gate never blocks
   a first offline start. <!-- ac: START-01.4 M1 -->
+* Given the app has not yet read a minimum above its version, when it starts, then it may show the home, or sign-in
+  when I am signed out, for about one round trip (signed out, about half a second longer) before the "Update the app"
+  screen replaces it. <!-- ac: START-01.5 M2 -->
 
 **AUTH-01 Sign in.** As a new user, I want to sign in with my Google account, or with an email and password if I
 prefer, so that my lists follow me to a new phone.

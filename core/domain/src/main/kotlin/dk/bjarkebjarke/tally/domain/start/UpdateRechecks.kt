@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 
@@ -20,7 +21,10 @@ class UpdateRechecks {
         asks.tryEmit(Unit)
     }
 
-    /** [gate], read at first and again at each [ask]; a read still running when asked again is replaced. */
+    /**
+     * [gate], read at first and again at each [ask]; a read still running when asked again is replaced. Only a changed
+     * answer is passed on: each read starts with the remembered one (M2-45).
+     */
     fun rechecked(gate: UpdateGate): UpdateGate = Rechecked(gate)
 
     /** [gate] read again at each [ask]; kept as a field, so the app's graph test can reach the gate it wraps. */
@@ -29,6 +33,6 @@ class UpdateRechecks {
     ) : UpdateGate {
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun updateRequired(): Flow<Boolean> =
-            asks.onStart { emit(Unit) }.flatMapLatest { gate.updateRequired() }
+            asks.onStart { emit(Unit) }.flatMapLatest { gate.updateRequired() }.distinctUntilChanged()
     }
 }

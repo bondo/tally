@@ -30,8 +30,10 @@ fun updateRequired(
 private const val FETCH_TIMEOUT_MS = 5_000L
 
 /**
- * START-01 as the [UpdateGate]: reads the minimum before sign-in, remembers it, offline uses the last one read. With
- * nothing remembered it fails open (the app starts), so a first offline start is never blocked.
+ * START-01 as the [UpdateGate]: answers at once from the last minimum read, so the first frame does not wait for
+ * `config/app` (#713, M2-45), then reads the minimum, remembers it and answers again. A read that fails or runs out of
+ * time repeats the remembered answer. With nothing remembered it fails open (the app starts), so a first offline start
+ * is never blocked. An app below a minimum it has not yet read can start for about one round trip.
  */
 class MinVersionGate(
     private val remote: MinVersionRemote,
@@ -40,12 +42,14 @@ class MinVersionGate(
 ) : UpdateGate {
     override fun updateRequired(): Flow<Boolean> =
         flow {
+            val last = store.last()
+            emit(updateRequired(installedVersionCode, last))
             val fetched = withTimeoutOrNull(FETCH_TIMEOUT_MS) { remote.fetch() }
             val min =
                 if (fetched != null && fetched.isSuccess) {
                     fetched.getOrNull().also { store.save(it) }
                 } else {
-                    store.last()
+                    last
                 }
             emit(updateRequired(installedVersionCode, min))
         }
