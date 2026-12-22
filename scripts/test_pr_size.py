@@ -229,6 +229,31 @@ class NamedDeletionTests(Case):
                     self.path(to).write_text(self.BODY.replace("min_threshold = 80\n", ""))
                     self.check(1 if renames == "true" else 2 * self.LINES - 1, ["min_threshold = 80"])
 
+    def test_a_move_beyond_the_configured_rename_limit_counts(self):
+        self.repo.git("config", "diff.renameLimit", "1")
+        for old, new in ((self.CHECKER, "scripts/a.py"), (self.ITS_TEST, "scripts/b.py")):
+            self.repo.git("mv", old, new)
+            self.path(new).write_text(self.BODY.replace("min_threshold = 80\n", f"{pathlib.Path(new).stem} = 1\n"))
+        self.check(4 * self.LINES, ["min_threshold = 80"] * 2)
+
+    def test_a_path_that_is_not_utf8_does_not_stop_the_count(self):
+        with open(os.fsencode(self.repo.dir) + b"/\xff.txt", "w") as f:
+            f.write("a\n")
+        self.check(1, [])
+
+    def test_the_guard_takes_only_deleted_files_from_the_script(self):
+        script = self.path("scripts/pr_size.py").read_text(encoding="utf-8")
+        for printed in ("tools", "tools/*", "tools/prompt_rules.py", "nope.py"):
+            with self.subTest(printed=printed):
+                self.repo.git("checkout", "-q", "-B", "work", "origin/main")
+                self.path("tools/prompt_rules.py").write_text("pass\n")
+                self.path("scripts/pr_size.py").write_text(script.replace("if a.deleted:", f"if a.deleted:\n            print({printed!r})"))
+                self.repo.commit({})
+                r = subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn(f"not a deleted file: {printed}", r.stdout + r.stderr)
+                self.assertIn("removed check setting: min_threshold = 80", r.stdout)
+
     def test_another_file_or_the_same_name_in_another_folder_counts(self):
         for rel in ("scripts/other.py", "tools/prompt_rules.py"):
             with self.subTest(rel=rel):
