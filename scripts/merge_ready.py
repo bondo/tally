@@ -72,6 +72,11 @@ GH_STATUS_RE = re.compile(r"\(HTTP (\d{3})\)|^gh: HTTP (\d{3})$", re.M)
 # PREVIOUS_STATE_ISSUE = the old one. This file is owner-only, so that PR is an owner merge; until it lands, approvals on the new issue refuse.
 STATE_ISSUE = 1088
 PREVIOUS_STATE_ISSUE = 1012
+# Owner decision 7929668571 item 6: the state issue is the one open issue with this label that the owner account opened (find_state_issues). The
+# read-only tools use that; the approval and veto checks still follow the pointer above until M2-138.1.
+STATE_LABEL = "orchestrator-state"
+STATE_PAGE, STATE_MAX_PAGES = 100, 20  # items per page of the issues list, and the pages read before the answer counts as truncated
+CLOSED_AT_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 WAIT_SECONDS, WAIT_POLL = 900, 30  # --wait: how long to wait for required checks, and the poll interval
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
@@ -132,6 +137,10 @@ LS_REMOTE_TIMEOUT = 30
 
 class ApiError(Exception):
     pass
+
+
+class StateIssueError(ValueError):
+    """The state issue cannot be told from its label, so the caller refuses."""
 
 
 class PinError(Exception):
@@ -748,6 +757,42 @@ def state_issues():
     if not number(cur) or not (prev is None or number(prev) and prev != cur):
         raise ValueError(f"bad state issue pointer STATE_ISSUE={cur!r}, PREVIOUS_STATE_ISSUE={prev!r}")
     return (cur,) if prev is None else (cur, prev)
+
+
+def find_state_issues(api, repo):
+    """(current,) or (current, previous): the open issue labelled STATE_LABEL that the owner account opened, and the most recently closed such issue.
+    Raises StateIssueError unless exactly one such issue is open, or when a page of the list cannot be read or the list does not end (fail closed).
+    The label, the author and the pull-request marker of each item are checked here again: the query's filter is not trusted."""
+    owner, found = repo.split("/")[0], {}
+    for page in range(1, STATE_MAX_PAGES + 1):
+        try:
+            items = api.get(f"repos/{repo}/issues?labels={STATE_LABEL}&state=all&per_page={STATE_PAGE}&page={page}")
+            if not isinstance(items, list):
+                raise TypeError("not a list")
+            for item in items:
+                number, state, closed = item["number"], item["state"], item.get("closed_at")
+                labels = [x["name"] for x in item["labels"]]
+                by_owner = item["user"]["login"] == owner and item["author_association"] == "OWNER"
+                if "pull_request" in item or STATE_LABEL not in labels or not by_owner:
+                    continue
+                if type(number) is not int or number <= 0 or state not in ("open", "closed"):  # type() keeps out True
+                    raise ValueError(f"issue number {number!r}, state {state!r}")
+                if state == "closed" and not (isinstance(closed, str) and CLOSED_AT_RE.fullmatch(closed)):
+                    raise ValueError(f"closed issue {number} without a readable closed_at")
+                found[number] = (state, closed)
+        except (ApiError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            raise StateIssueError(f"the {STATE_LABEL} issues cannot be read (page {page}): {type(e).__name__}: {str(e)[:150]}") from e
+        if len(items) < STATE_PAGE:
+            break
+    else:
+        raise StateIssueError(f"the list of {STATE_LABEL} issues did not end after {STATE_MAX_PAGES} pages: truncated")
+    opened = sorted(n for n, (state, _) in found.items() if state == "open")
+    if len(opened) != 1:
+        listed = ", ".join(f"#{n}" for n in opened)
+        raise StateIssueError(f"exactly one open issue labelled `{STATE_LABEL}` and opened by {owner} is needed, found {len(opened)}"
+                              + (f": {listed}" if listed else ""))
+    last = max(((closed, n) for n, (state, closed) in found.items() if state == "closed"), default=None)
+    return (opened[0],) if last is None else (opened[0], last[1])
 
 
 def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=(), content=None):

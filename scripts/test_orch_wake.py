@@ -932,9 +932,10 @@ class OnlineFetchTests(unittest.TestCase):
         with self.assertRaises(orch_wake.FetchError):
             self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(pr)}))
 
-    def test_the_state_issue_number_comes_from_merge_ready(self):
-        gh = self.fetch(FakeGh())
-        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}", self.lines(gh)[0])
+    def test_the_state_issue_number_comes_from_the_label_lookup(self):
+        lines = self.lines(self.fetch(FakeGh()))
+        self.assertIn(f"repos/{SLUG}/issues?labels=orchestrator-state", lines[0])
+        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}", lines[1])
 
     def test_tasks_py_and_the_task_file_come_from_the_tasks_ref_of_the_state(self):
         state = test_state_body.changed("tasks_ref", "claude/orchestration-review")
@@ -1167,7 +1168,7 @@ class OnlineFetchTests(unittest.TestCase):
         with self.assertRaises(orch_wake.FetchError) as cm:
             orch_wake.fetch(self.dir, gh, SLUG)
         self.assertIn("empty", str(cm.exception))
-        self.assertEqual(len(gh.calls), 1)
+        self.assertEqual(len(gh.calls), 2)  # the lookup by label and the issue itself, nothing after
 
     # --- R1-01: the collaborators list is refused (403) in cloud sessions ---
 

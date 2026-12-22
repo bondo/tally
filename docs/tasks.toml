@@ -7396,14 +7396,25 @@ notes = "Finding U-06 of the app and UI review (#1207 comment 7929277952): Done 
 
 [[task]]
 id = "M2-138"
-title = "merge_ready.py finds the state issue by its label, not by a pointer PR (review C-04)"
+title = "Find the state issue by its label; the read-only tools use it (review C-04, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: merge_ready.find_state_issues (the one open issue labelled `orchestrator-state` opened by the owner account, then the most recently closed one; every doubt refuses), used by orch_wake.py, spawn_msg.py and agent_metrics.py. Split from the whole task for size; the merge gate is M2-138.1."
+
+[[task]]
+id = "M2-138.1"
+title = "merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04, part 2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = []
-notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088 (replaces the pointer rule of 7076313976): the open issue labelled `orchestrator-state` and opened by the owner account; the previous one is the most recently closed such issue; refuse unless exactly one is open. Blocked first on the /orchestrator skill in .claude/, which reads the STATE_ISSUE line of scripts/merge_ready.py."
+depends_on = ["M2-138"]
+notes = "Owner decision 7929668571 item 6 (replaces the pointer rule of 7076313976). First needs `.claude/skills/orchestrator/SKILL.md` to stop reading the `STATE_ISSUE = ` line of scripts/merge_ready.py (a change in .claude/, merged by the owner); until that is on main this task must not merge, so give it a check in scripts/orchestrator_skill.py that fails while the skill names a line merge_ready.py no longer has. Then: merge_ready.batch_problems and approve_facts.veto_facts call find_state_issues; delete STATE_ISSUE, PREVIOUS_STATE_ISSUE and state_issues(); rewrite StateIssueRotationTests and the tests that read the constants (test_orch_wake, test_approve_facts, test_pipeline_e2e, test_spawn_msg); docstrings in state_body.py and orchestrator_skill.py; the pointer-PR rule in prompt_rules.py and agents/prompts; ORCHESTRATION 3.4, 3.5, 5.4; DECISIONS HO3 and its pointer-PR mention; the merge_ready.py pin in pretooluse_guard.py."
 
 # slot 9
 [[task]]

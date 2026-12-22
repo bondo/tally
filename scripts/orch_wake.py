@@ -23,7 +23,7 @@ Usage:
                  `takeover: session_X` (the claimant: the first session id on the first line, within 40 characters of the colon);
                  a `LOCK: claimed (waiting for handover-released)` ack is not yet the lock.
 
-The state issue is merge_ready.STATE_ISSUE; the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
+The state issue is found by its label (merge_ready.find_state_issues; the numbers are saved as state-issues.json); the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 `Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
 is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. The one exception: a collaborators
 list the proxy refuses (HTTP 403) is a `NOTE:` while the repo is user-owned (7.6 item 1: the inbox is then filtered by
@@ -34,6 +34,7 @@ inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-review
 gh_pages.fetch, #949), and the seven files
 accident_check.py reads (its docstring; `_accident_files` says how each is fetched; merges and closes are those since `Inbox since:`; the agent
 branches of item 2(e) are the `branches` rows of state.md);
+state-issues.json (a PROBLEM without it: the digest cannot name the state issue);
 optional: tasks.py (default: this checkout's), comments.txt (comment count, for `rotate:`), collaborators.json, fetched-at.txt.
 
 A missing, empty or unparsable file, and an API error body, is a problem, never "no items". Every problem prints
@@ -57,6 +58,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
@@ -69,6 +71,7 @@ import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 
+STATE_ISSUES = "state-issues.json"  # [current] or [current, previous], found by label (M2-138)
 SEARCH_FILES = ("issues.json", "prs.json", "followups.json")
 INBOX_FILES = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
 ACCIDENT_FILES = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
@@ -161,13 +164,37 @@ def _collaborators(dest, run, slug, paged):
     return [f"NOTE: collaborators not fetched ({why[0][:120]}); the inbox is filtered by author_association (7.6 item 1)"]
 
 
+def _state_issues(run, slug):
+    """[current] or [current, previous] by label (merge_ready.find_state_issues), through this digest's own runner; FetchError when it cannot be told."""
+    def get(path):
+        return _pages(_need(run, ["gh", "api", path]), path)
+
+    try:
+        return list(merge_ready.find_state_issues(SimpleNamespace(get=get), slug))
+    except merge_ready.StateIssueError as e:
+        raise FetchError(str(e)) from None
+
+
+def saved_state_issue(path):
+    """The current state issue of a saved STATE_ISSUES file; ValueError when the file is missing or is not one or two issue numbers."""
+    try:
+        numbers = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ValueError(f"{STATE_ISSUES} cannot be read ({type(e).__name__})") from None
+    if not (isinstance(numbers, list) and len(numbers) in (1, 2) and all(type(n) is int and n > 0 for n in numbers)):
+        raise ValueError(f"{STATE_ISSUES} is not a list of one or two issue numbers")
+    return numbers[0]
+
+
 def fetch(dest, run, slug):
     """Write every input file of the digest into dest and return its NOTE lines. Raises FetchError on the first failed or empty call."""
     dest = Path(dest)
     began = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     (dest / "fetched-at.txt").write_text(began + "\n", encoding="utf-8")  # before the first request
     gh = ["gh", "api"]
-    issue_call = [*gh, f"repos/{slug}/issues/{merge_ready.STATE_ISSUE}"]
+    issues = _state_issues(run, slug)
+    (dest / STATE_ISSUES).write_text(json.dumps(issues), encoding="utf-8")
+    issue_call = [*gh, f"repos/{slug}/issues/{issues[0]}"]
     issue = _pages(_need(run, issue_call), " ".join(issue_call))
     body = issue.get("body") if isinstance(issue, dict) else None
     if not isinstance(body, str) or not body.strip():
@@ -217,7 +244,7 @@ def fetch(dest, run, slug):
     numbers = [pr["number"] for pr in _listed(run, f"repos/{slug}/pulls?state=open")]
     reviews = _each(lambda number: _listed(run, f"repos/{slug}/pulls/{number}/reviews"), numbers)
     (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
-    _accident_files(dest, run, slug, since, numbers, paged, accident_check.listed_branches(block))
+    _accident_files(dest, run, slug, since, numbers, paged, accident_check.listed_branches(block), issues)
     return _collaborators(dest, run, slug, paged)
 
 
@@ -312,7 +339,7 @@ def _branch_status(run, repo, ref):
     return 200
 
 
-def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
+def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issues):
     """Write the files accident_check.py reads (its docstring): whole PR and issue objects, never the list forms, which lack merged_by,
     closed_by and mergeable_state. The commit list is fetched for the PRs whose head branch the state body lists (7.6 item 2(e))."""
 
@@ -340,7 +367,6 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
         ],
     )
     # 7.6 item 2(c): a label is recorded on the state issue current then, so a rotation must not hide it (merge_ready.py reads approvals alike)
-    issues = [merge_ready.STATE_ISSUE, *([merge_ready.PREVIOUS_STATE_ISSUE] if merge_ready.PREVIOUS_STATE_ISSUE else [])]
     state = []
     for number in issues:  # #949: each issue's comments counted against its own comments field
         state += _listed(run, f"repos/{slug}/issues/{number}/comments", get(f"repos/{slug}/issues/{number}").get("comments"))
@@ -1047,7 +1073,12 @@ def digest(dest, fetch_notes=(), follow=None, me=None):
     sections.append(next_section(texts, data, follow))
 
     ref = (data or {}).get("tasks_ref", "?")
-    lines = [f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}, tasks ref {ref}", ""]
+    try:
+        issue = saved_state_issue(dest / STATE_ISSUES)
+    except ValueError as e:
+        issue = "?"
+        problems.append(str(e))
+    lines = [f"# Wake digest: state issue #{issue}, tasks ref {ref}", ""]
     lost = False
     if me:
         lock_lines, lost = _lock_lines(me, dest, texts, data, problems)
@@ -1088,7 +1119,11 @@ def main(argv=None):
             follow = {"api": merge_ready.GhApi(), "repo": slug, "base": merge_ready.BASE, "merge_tree_for": merge_ready.GitMergeTree}
         except (repo_slug.RepoSlugError, FetchError) as e:
             what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
-            print(f"# Wake digest: state issue #{merge_ready.STATE_ISSUE}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
+            try:
+                issue = saved_state_issue(dest / STATE_ISSUES)
+            except ValueError:
+                issue = "?"
+            print(f"# Wake digest: state issue #{issue}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
             return 1
     text, code = digest(dest, fetch_notes, follow, a.me)
     sys.stdout.write(text)
