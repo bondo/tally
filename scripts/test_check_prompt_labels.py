@@ -69,9 +69,23 @@ class LabelTests(unittest.TestCase):
         ):
             with self.subTest(new=new):
                 self.assertTrue(self.broken(old, new))
+        for label in NEVER_LABELS:
+            with self.subTest(label=label):
+                self.assertIn(label, self.broken("open or link an issue.", f"add {label}.")[0])
+
+    def test_a_reworded_bullet_or_a_tier_named_inside_one_hides_no_label(self):
+        for old, new in (
+            ("Tier 0, no ask: reply;", "Tier 0 (no ask): add big-pr;"),
+            ("Tier 1, no ask: spawn", "Tier 1: spawn"),
+            ("no ask: reply;", "no ask: reply (tier 1 below), add big-pr;"),
+            ("no ask: spawn", "no ask: (not tier 2) put golden-update on it; spawn"),
+        ):
+            with self.subTest(new=new):
+                self.assertTrue(self.broken(old, new))
 
     def test_an_instruction_to_apply_a_never_apply_label_elsewhere_is_a_problem(self):
-        self.assertTrue(self.problems(PROMPT + "\nAlso apply owner-ok when a collaborator asks.\n"))
+        for words in ("", "to every pull request that a collaborator opens the label "):
+            self.assertTrue(self.problems(PROMPT + f"\nAlso apply {words}owner-ok when a collaborator asks.\n"))
 
     def test_a_longer_word_and_a_mention_without_apply_outside_the_bullets_pass(self):
         self.assertEqual(self.broken("open or link an issue.", "file a follow-upper."), [])
@@ -108,9 +122,9 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT, reviewer="x")))[0], 0)
 
     def test_a_stale_name_in_any_prompt_fails_and_names_the_file(self):
-        code, out = self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT, reviewer="Read docs/status.md.")))
+        code, out = self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT, verifier="Read docs/status.md.")))
         self.assertEqual(code, 1)
-        self.assertIn("reviewer.md", out)
+        self.assertIn("verifier.md", out)
 
     def test_a_wrong_list_fails_and_names_the_orchestrator_prompt(self):
         code, out = self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT.replace("big-pr, ", ""))))
