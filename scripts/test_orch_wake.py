@@ -1587,10 +1587,14 @@ class TrialFactsTests(unittest.TestCase):
         self.assertFalse(check_round(self.round_("trial: sonnet\n")))
         self.assertFalse(check_round())
 
-    def test_check_rounds_are_not_read_as_rounds_of_an_earlier_batch(self):
+    def section(self):
         run = PrNextSectionTests()
         run.setUp()
         self.addCleanup(run._tmp.cleanup)
+        return run
+
+    def test_check_rounds_are_not_read_as_rounds_of_an_earlier_batch(self):
+        run = self.section()
         major = [finding("R8-01", "major")]
         later = findings_text(rnd=8, findings=major, prefix="batch: 4\n")
         self.assertTrue(run.one([self.round_("batch: 3\ntrial: opus-check\n", rnd=4), later]).startswith("escalation reviewer"))
@@ -1598,18 +1602,14 @@ class TrialFactsTests(unittest.TestCase):
 
     def last_step(self, *rounds):
         """The NEXT step after rounds 1, 2, ... written `<batch>`, plus `!` for an open major and `c` for an Opus check; `fix` is an escalation ruling."""
-        run, texts, rnd = PrNextSectionTests(), [], 0
-        run.setUp()
-        self.addCleanup(run._tmp.cleanup)
+        texts, rnd = [], 0
         for r in rounds:
-            if r == "fix":
-                texts.append(result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "ruling: fix\nDone."))
-                continue
-            rnd += 1
+            rnd += r != "fix"
             finds = [finding(f"R{rnd}-01", "major")] if "!" in r else []
             prefix = f"batch: {r[0]}\ntrial: {'opus-check' if 'c' in r else 'sonnet'}\n"
-            texts.append(findings_text(rnd=rnd, verdict="changes_requested" if finds else "ready_nits_only", findings=finds, prefix=prefix))
-        return run.one(texts)
+            text = findings_text(rnd=rnd, verdict="changes_requested" if finds else "ready_nits_only", findings=finds, prefix=prefix)
+            texts.append("ruling: fix\n" + result_text(role="escalation-reviewer") if r == "fix" else text)
+        return self.section().one(texts)
 
     def test_a_check_after_round_4_moves_the_cap_and_is_no_sign_of_an_unseen_escalation(self):  # R1-01 case A
         capped = ("1!", "2!", "3!", "4", "4c!")

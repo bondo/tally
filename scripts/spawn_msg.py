@@ -40,7 +40,7 @@ Usage:
   design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
   --profile       print only the one profile line instead of the message (after building it, so a bad argument still fails): the §7.1 profile name, model and
                   effort from agents/roles.yaml (--roles FILE; reviewer: reviewer-sonnet, or reviewer for a PR labelled
-                  area:security-rules, area:sync-merge or area:release (M1-274), at max for the first two; opus-check: reviewer;
+                  area:security-rules, area:sync-merge or area:release (M1-274), at max for the first two, or for a plan PR; opus-check: reviewer;
                   recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
                   --pr, --offline, or --changed-path P, repeatable) and the §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
                   owner-only path of every PR (--pr repeats for a batch)
@@ -180,10 +180,16 @@ def fill(tpl, values):
     return "".join(line + "\n" for line in out.split("\n") if "\x00DROP\x00" not in line).rstrip("\n") + "\n"
 
 
+def plan_review(dest):
+    """Whether this PR is a plan review (ORCHESTRATION 7.2.2), which stays on Opus: it changes a docs/milestones/*.md and nothing outside docs/ and handoff/."""
+    paths = changed_paths(dest)
+    return any(re.fullmatch(r"docs/milestones/[^/]+\.md", p) for p in paths) and all(p.startswith(("docs/", "handoff/")) for p in paths)
+
+
 def trial_line(a, dest, comments, history):
     """The Sonnet review trial's line of a §8.3 message (M1-274, ORCHESTRATION 7.2.4), or None. A trial PR is one whose round 1 ran on Sonnet:
-    an ordinary PR with no round yet, or with a round that already carries a `trial:` line. The fifth §8.3 block asks for `trial: sonnet`,
-    the sixth is the Opus check."""
+    an ordinary PR (no plan review) with no round yet, or with a round that already carries a `trial:` line. The fifth §8.3 block asks for
+    `trial: sonnet`, the sixth is the Opus check."""
     if a.role not in ("reviewer", "recheck", "opus-check"):
         return None
     sensitive = sorted(pr_next.SENSITIVE & set(pr_labels(dest)))
@@ -193,7 +199,7 @@ def trial_line(a, dest, comments, history):
     else:
         cids = {r.cid for r in history}
         marked = any(findings.TRIAL_LINE_RE.search(str(c.get("body", ""))) for c in comments if isinstance(c, dict) and c.get("id") in cids)
-        if sensitive or (history and not marked):
+        if sensitive or plan_review(dest) or (history and not marked):
             return None
     found = blocks(a.doc, a.role)
     if len(found) < 6:
@@ -540,7 +546,7 @@ def profile_line(a, dest, values, dests):
     if a.role in ("reviewer", "recheck", "second", "opus-check"):
         name = {"recheck": "recheck-reviewer", "second": "second-reviewer"}.get(a.role, "reviewer")
         tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:R{values['round']}"]
-        if a.role == "reviewer" and not pr_next.SENSITIVE & set(pr_labels(dest)):
+        if a.role == "reviewer" and not pr_next.SENSITIVE & set(pr_labels(dest)) and not plan_review(dest):
             name = "reviewer-sonnet"  # the Sonnet review trial (M1-274); the tag stays role:reviewer
     elif a.role in ("implementer", "oneoff"):
         _, _, rows = task_data(a, None if a.pr is None else a.pr[0])
