@@ -37,6 +37,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.sortItems
 import dk.bjarkebjarke.tally.openlist.OPEN_LIST_ITEMS_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.json.JSONObject
 import org.junit.After
@@ -47,8 +48,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.net.HttpURLConnection
-import java.net.URL
 import java.time.Instant
 import java.util.Date
 import java.util.UUID
@@ -272,45 +271,25 @@ class ItemCapListTest {
 
     private fun string(value: String) = JSONObject().put("stringValue", value)
 
-    private fun get(path: String): JSONObject {
-        val connection =
-            URL("http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/$path")
-                .openConnection() as HttpURLConnection
-        try {
-            connection.setRequestProperty("Authorization", "Bearer owner")
-            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-        } finally {
-            connection.disconnect()
-        }
-    }
+    /** A read that fails the test when the document is not there. */
+    private fun get(path: String): JSONObject = EmulatorAdminReads.read(path, missingIsEmpty = false)
 
     private fun serverItemCount(): Int =
-        get(EmulatorRest.document("lists/$listId"))
+        get("lists/$listId")
             .getJSONObject("fields")
             .getJSONObject("itemCount")
             .getString("integerValue")
             .toInt()
 
     private fun serverHaveCount(): Int =
-        get(EmulatorRest.document("lists/$listId"))
+        get("lists/$listId")
             .getJSONObject("fields")
             .getJSONObject("haveCount")
             .getString("integerValue")
             .toInt()
 
-    /** Every item document of the list as the server holds it, read page by page past the rules. */
-    private fun serverItems(): List<JSONObject> {
-        val found = ArrayList<JSONObject>()
-        var token: String? = null
-        do {
-            val after = token?.let { "&pageToken=$it" }.orEmpty()
-            val page = get(EmulatorRest.document("lists/$listId/items") + "?pageSize=$PAGE" + after)
-            val documents = page.optJSONArray("documents")
-            for (i in 0 until (documents?.length() ?: 0)) found.add(documents!!.getJSONObject(i))
-            token = page.optString("nextPageToken").ifEmpty { null }
-        } while (token != null)
-        return found
-    }
+    /** Every item document of the list as the server holds it, read past the rules. */
+    private fun serverItems() = EmulatorAdminReads.documents("lists/$listId/items")
 
     private fun serverItemIds() = serverItems().map { it.getString("name").substringAfterLast('/') }
 
@@ -322,7 +301,6 @@ class ItemCapListTest {
         const val LIST = "Big collection"
         const val ITEM_CAP = 2000
         const val BATCH = 400
-        const val PAGE = 500
         const val ID_LENGTH = 12
         const val ID_DIGITS = 4
         const val WAIT_S = 10L
