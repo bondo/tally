@@ -522,6 +522,19 @@ class SlowJobTests(unittest.TestCase):
                 run("firebase", app=999, slug="other"), run("screenshots", status="queued", conclusion=None)]
         self.assertEqual(merge_ready.slow_unrun(runs), ["firebase", "release-smoke", "ui"])
 
+    def test_a_skip_replaces_an_earlier_run_of_a_slow_job_only(self):  # R1-04: startup.yml adds a skipped run on every unrelated label
+        cases = (
+            ("a failure stays", "startup", [("failure", 10), ("skipped", 20)], [10]),
+            ("a running one stays, whatever the order", "startup", [("skipped", 20), (None, 10)], [10]),
+            ("the latest of several stays", "startup", [("failure", 10), ("success", 15), ("skipped", 20)], [15]),
+            ("skips only: the latest", "startup", [("skipped", 10), ("skipped", 20)], [20]),
+            ("a later run replaces a skip", "startup", [("skipped", 10), ("failure", 20)], [20]),
+            ("a slow job's skip counts", "ui", [("success", 10), ("skipped", 20)], [20]),
+        )
+        for label, name, runs, want in cases:
+            with self.subTest(label):
+                self.assertEqual([r["id"] for r in merge_ready.latest_runs([run(name, conclusion=c, rid=i) for c, i in runs])], want)
+
 
 class UsageTests(unittest.TestCase):
     def cli(self, *args):

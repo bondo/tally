@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import prompt_rules  # noqa: E402  # justified: must follow the sys.path insert above
 import shard_tests
 import tasks
@@ -1138,6 +1139,8 @@ class Pr3RuleTests(unittest.TestCase):
         ("CLAUDE.md", "claude-reviews", "Max 4 rounds per batch; then stop and report to the owner."),
         ("REVIEW.md", "review-full-diff", "Round N>1: only the commits since the last round, the open findings, and this file."),
         ("REVIEW.md", "review-full-diff", "Rely on CI for the full suite. Run targeted tests only when a finding needs proof."),
+        ("REVIEW.md", "review-full-diff", "CI runs the full suite."),  # R1-03 on #1304: not on the drafts reviewers read (7956734919)
+        ("docs/PLAN.md", "plan-working-rules", "CI runs the full suite."),
         ("REVIEW.md", "review-escalation", "Fixes made after round 4 are not re-reviewed unless the owner asks."),
         ("REVIEW.md", "review-escalation", "Disputes: the reviewer either withdraws or restates; the owner breaks ties."),
         ("docs/FOLLOW-UPS.md", "followups-small-fix", "The fix is not small: more than about 15 changed lines."),
@@ -1220,11 +1223,20 @@ class Pr3RuleTests(unittest.TestCase):
             ("reviewer", "reviewer-delta", " Review that range only. Do not re-review unchanged code."),
             ("reviewer", "reviewer-proof", " Run targeted tests only to prove a finding."),
             ("second-reviewer", "reviewer-proof", " Run targeted tests only to prove a finding."),
+            ("reviewer", "reviewer-proof", " CI runs the full suite."),  # R1-03 on #1304
+            ("second-reviewer", "reviewer-proof", " CI runs the full suite."),
             ("implementer", "impl-model-and-handoff", " Sonnet, medium effort. At about 50% context write the handoff file."),
             ("planner", "planner-gaps", " Flag plan gaps for the owner instead of deciding them."),
         ):
             with self.subTest(role=role, old=old):
                 self.assertIn(rid, ids(prompt_rules.check_text(role, real(role) + old)))
+
+    def test_the_reviewer_rules_name_the_jobs_a_draft_skips(self):  # R1-03 on #1304; test_ci_scope.py ties SLOW_JOBS to ci.yml
+        *first, last = (f"`{j}`" for j in merge_ready.SLOW_JOBS)
+        want = f"on a draft ci skips {', '.join(first)} and {last}: run those that bear on the change"
+        for path in ("REVIEW.md", "agents/prompts/reviewer.md", "agents/prompts/second-reviewer.md", "docs/PLAN.md"):
+            with self.subTest(path):
+                self.assertIn(want, prompt_rules.normalize(self.doc(path)).lower())
 
     def test_the_implementer_prompt_names_the_model_split_and_rejects_the_all_opus_line(self):  # owner decision 7032210967
         norm = prompt_rules.normalize(real("implementer")).lower()

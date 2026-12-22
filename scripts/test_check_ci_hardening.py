@@ -27,6 +27,7 @@ import check_ci_hardening as c  # noqa: E402  # justified: must follow the sys.p
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
 STATUS = ".github/workflows/status.yml"
+GUARDS = ".github/workflows/guards.yml"
 CODEQL = ".github/workflows/codeql.yml"
 VERIFY = "scripts/verify.sh"
 WORKFLOW_DIR = ".github/workflows"
@@ -112,12 +113,11 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(STATUS, lambda w: drop(w, "publish", "actions/setup-python@")), "publish", "setup-python")
 
     def test_the_guards_workflow_is_held_to_the_same_rules(self):
-        guards = ".github/workflows/guards.yml"
-        self.flagged(self.edit_yaml(guards, lambda w: drop(w, "guards", "actions/setup-python@")), "guards", "setup-python")
+        self.flagged(self.edit_yaml(GUARDS, lambda w: drop(w, "guards", "actions/setup-python@")), "guards", "setup-python")
         self.setUp()
-        self.flagged(self.edit_yaml(guards, lambda w: drop_run(w, "guards", INSTALL_CI)), "guards", "requirements-ci.txt")
+        self.flagged(self.edit_yaml(GUARDS, lambda w: drop_run(w, "guards", INSTALL_CI)), "guards", "requirements-ci.txt")
         self.setUp()
-        self.flagged(self.edit_yaml(guards, lambda w: w["jobs"]["guards"].pop("timeout-minutes")), "guards", "timeout")
+        self.flagged(self.edit_yaml(GUARDS, lambda w: w["jobs"]["guards"].pop("timeout-minutes")), "guards", "timeout")
 
     def test_a_job_that_only_calls_a_shell_script_that_runs_python_needs_it_too(self):
         script = self.root / "scripts/fixture_wrapper.sh"  # its own script: no gradlew in it, so only `python3` can ask for the pin
@@ -583,6 +583,23 @@ class Rules(unittest.TestCase):
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "needs none")
         self.setUp()
         self.assertEqual([p for p in c.problems(self.root) if "secret" in p], [])
+
+    def test_the_guards_workflow_names_no_secret_at_any_level(self):  # R1-01 on #1304: it runs repository scripts on pull requests, as ci.yml does
+        env = {"T": "${{ secrets.GITHUB_TOKEN }}"}
+        cases = {
+            "the workflow env": lambda w: w.update(env=env),
+            "the workflow env, another name": lambda w: w.update(env={"T": "${{ secrets['ANY_NAME'] }}"}),
+            "the workflow defaults": lambda w: w.update(defaults={"run": {"shell": "${{ secrets.ANY_NAME }}"}}),
+            "the job env": lambda w: w["jobs"]["guards"].update(env=env),
+            "a step env": lambda w: w["jobs"]["guards"]["steps"].append({"name": "x", "env": env, "run": "true"}),
+            "a step `if`": lambda w: w["jobs"]["guards"]["steps"].append({"name": "x", "if": "secrets.ANY_NAME != ''", "run": "true"}),
+            "another job": lambda w: w["jobs"].update(zz={"runs-on": "x", "timeout-minutes": 5, "env": env, "steps": []}),
+            "secrets: inherit": lambda w: w["jobs"]["guards"].update(secrets="inherit"),
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.flagged(self.edit_yaml(GUARDS, change), "guards.yml", "needs none")
 
     def test_the_other_workflows_name_the_apk_secrets_nowhere_but_play_internal_for_google_services(self):
         for context_name in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"):

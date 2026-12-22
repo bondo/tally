@@ -745,6 +745,7 @@ class Fetch(unittest.TestCase):
         self.assertEqual(self.ci([*slow, check("guards", "failure", 2), check("guards", "success", 3)], draft=False), "passing")
         self.assertEqual(self.ci([*slow, check("guards", "success", 2), check("guards", "failure", 3)], draft=False), "failing")
         self.assertEqual(self.ci([check("guards", "success", 2)], draft=False), "pending")
+        self.assertEqual(self.ci([*slow, check("startup", "failure", 10), check("startup", "skipped", 20)], draft=False), "failing")  # R1-04
 
     def test_ci_is_none_without_runs(self):
         self.assertEqual(self.ci([]), "none")

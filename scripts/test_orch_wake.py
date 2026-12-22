@@ -1755,6 +1755,10 @@ class SlowJobCiTests(unittest.TestCase):
                 self.assertEqual(orch_wake.pr_facts({"number": 12, "head": {"sha": HEAD12}, "draft": draft}, [], {"12": self.runs(*ui)},
                                                     STATE, [], None)["ci"], want)
 
+    def test_a_skipped_label_run_does_not_hide_an_earlier_startup_failure(self):  # R1-04 on #1304
+        startup = [{"name": "startup", "status": "completed", "conclusion": c, "id": i} for c, i in (("failure", 10), ("skipped", 20))]
+        self.assertEqual(orch_wake._ci([*self.runs(("completed", "success")), *startup]), "red")
+
 
 # 7956734919 (M2-165): a ready PR is green only with every slow job run
 SLOW_OK = tuple({"name": n, "status": "completed", "conclusion": "success"} for n in merge_ready.SLOW_JOBS)

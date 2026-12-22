@@ -545,6 +545,17 @@ class SlowJobRefusalTests(unittest.TestCase):
         self.assertIn("the slow jobs have not run", out[0])
         self.assertNotIn("ci-red-check", out[0])
 
+    def test_the_recovery_of_a_ready_pr_keeps_the_head(self):  # R1-02: a push would cost a delta round and a new approval
+        skip = refusal("required check ui: skipped")
+        ready, draft = (pr_next.refusal_steps(skip, facts(draft=d))[0] for d in (False, True))
+        self.assertRegex(ready, r"pulls/7/ccr/convert_to_draft.*then scripts/mark-ready\.sh 7\b")
+        self.assertIn("scripts/mark-ready.sh 7", draft)
+        self.assertNotIn("convert_to_draft", draft)
+        for out in (ready, draft):
+            self.assertNotIn("push", out)
+        waiting = [pr_next.next_step(facts(ci="pending", draft=d)) for d in (False, True)]
+        self.assertEqual(["BRANCH-PROTECTION" in w for w in waiting], [True, False], waiting)
+
     def test_a_skip_of_another_check_or_a_red_slow_job_stays_red(self):
         for reason in ("required check static: skipped", "required check ui: failure"):
             with self.subTest(reason):
