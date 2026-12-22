@@ -5784,7 +5784,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1200 (MG8). aRenameSavedWithATickIsToldOfWhileTheTickLands failed once: expected [Rejected, Rejected] but was [Benign, Rejected] (run 50829054683, job 156871215130 on PR #1198, whose diff does not reach the test). Not reproduced here: no emulator in the agent container. Cause from the test: the rename and the tick are pipelined on one write stream; when the tick commits before the rename's denial closes it, the tick is sent again, denied (the item is ticked already) and classified Benign, a legitimate answer that is neither resent nor told of. Fix: the test allows Benign answers beside the two Rejected ones and still fails on any other or any further answer."
+notes = "Issue #1200 (MG8). aRenameSavedWithATickIsToldOfWhileTheTickLands failed once: expected [Rejected, Rejected] but was [Benign, Rejected] (run 50829054683, job 156871215130 on PR #1198, whose diff does not reach the test). Not reproduced here: no emulator in the agent container. Cause from the test: the rename and the tick are pipelined on one write stream; when the tick commits before the rename's denial closes it, the tick is sent again, denied (the item is ticked already) and classified Benign, a legitimate answer that is neither resent nor told of. Fix: aRenameSavedWithATickIsToldOfWhileTheTickLands and its sibling aRenameRenamedAgainSinceIsNotResentOverTheLaterName, open to the same race, allow at most one Benign answer beside the expected ones (Rejected twice; Superseded once) and still fail on any other answer."
 
 [[task]]
 id = "M2-100"

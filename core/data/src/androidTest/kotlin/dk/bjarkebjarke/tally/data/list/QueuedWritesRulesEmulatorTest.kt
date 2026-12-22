@@ -30,6 +30,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,7 +113,7 @@ class QueuedWritesRulesEmulatorTest {
         onSharedList { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG_NAME), false))
             assertEquals(ItemSave.Saved, items.save(listId, milk.copy(name = LONG_NAME), ItemFields("Oat milk"), true))
-            online { classified(DeniedWrite.Superseded) }
+            online { classifiedWithBenignTick(DeniedWrite.Superseded) }
             assertEquals(emptyList<ItemDenial>(), told.value)
             val server = on.read("lists/$listId/items/${milk.id}")
             assertEquals(listOf<Any?>("Oat milk", true), listOf(server.getString("name"), server.getBoolean("have")))
@@ -216,8 +217,8 @@ class QueuedWritesRulesEmulatorTest {
     /**
      * [classified] for a save that ticks too (#1200): the SDK pipelines the rename and the tick on one write stream, so
      * when the tick is committed before the rename's denial closes it, the tick is sent again and denied, and the
-     * server holds what it wanted: a [DeniedWrite.Benign] answer, not resent nor told of, that may or may not come.
-     * Every other answer must be [expected] (any order), and none more for [QUIET_MS].
+     * server holds what it wanted: a [DeniedWrite.Benign] answer, not resent nor told of, that may or may not come,
+     * and at most once, as there is one tick. Every other answer must be [expected] (any order), and none more for [QUIET_MS].
      */
     private suspend fun classifiedWithBenignTick(vararg expected: DeniedWrite) {
         val got =
@@ -228,9 +229,14 @@ class QueuedWritesRulesEmulatorTest {
             }
         assertEquals(expected.sorted(), got.filter { it != DeniedWrite.Benign }.sorted())
         db.waitForPendingWrites().await()
+        var benign = got.count { it == DeniedWrite.Benign }
         var more = withTimeoutOrNull(QUIET_MS) { kinds.receive() }
-        while (more == DeniedWrite.Benign) more = withTimeoutOrNull(QUIET_MS) { kinds.receive() }
+        if (more == DeniedWrite.Benign) {
+            benign++
+            more = withTimeoutOrNull(QUIET_MS) { kinds.receive() }
+        }
         assertNull(more)
+        assertTrue("one tick was answered Benign $benign times", benign <= 1)
     }
 
     /** The phone's copy of the list and its items, with no unsent write left, holds what the server holds. */
