@@ -171,10 +171,14 @@ fun selfHealStep(
     )
 }
 
+/** False when the member doc is there but the household refused: a removal between the two reads, not an answer. */
+private fun settled(facts: HouseholdFacts) =
+    facts !is HouseholdFacts.InHousehold || !facts.ownMemberDoc || facts.household != HouseholdDoc.Refused
+
 /** The checks run so far, for [SelfHealNotices.recheck]. */
 private class Checked {
     var uid: String? = null // the user whose start's own check ran
-    var answeredAt = 0L // the clock when the last check ended with an answer, its two reads agreeing
+    var answeredAt = 0L // the clock when the last check ended with an answer, a notice's two reads agreeing
     var refusals = 0 // the last refused recheck that a recheck's reads begun after it have answered
 
     fun lately(now: Long) = now - answeredAt in 0..<SelfHealNotices.RECHECK_INTERVAL_MS // not true of a clock set back
@@ -246,13 +250,13 @@ class SelfHealNotices(
                 }
             if (!due || held.value?.uid == uid) return@withLock
             val before = refused.get() // a refusal from here on can be of a change these reads miss
-            val facts = read(uid) ?: return@withLock // a failed read, the second too, answers no refusal
+            val facts = read(uid)?.takeIf(::settled) ?: return@withLock // a failed read, the second too, is no answer
             val copy = names.copy()
             val step = selfHealStep(uid, facts, copy)
             val again = if (step.notice == null) step else selfHealStep(uid, read(uid) ?: return@withLock, copy)
-            checked.refusals = before
             val same = again.notice == step.notice && again.unshareIn == step.unshareIn // the notice of one household
-            if (!same) return@withLock // the next return to the front asks again (S2-01)
+            if (!same) return@withLock // a waiting refusal or the next return to the front asks again (S2-01)
+            checked.refusals = before
             checked.answeredAt = now()
             if (again.notice != null) held.value = Held(uid, again.notice, again)
         }
