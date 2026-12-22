@@ -82,12 +82,12 @@ class AccountScreens(
                     onTurnOnTwoStep()
                 },
                 onGoToHousehold,
-                twoStepOn = turnOff.on,
-                onTurnOffTwoStep = {
+                {
                     // R1-02: the dialog opens clean, with nothing of an earlier attempt.
                     totpTurnOff.opened()
                     confirming = true
                 },
+                twoStepOn = turnOff.on,
             )
             if (confirming) {
                 TotpTurnOffDialog(
