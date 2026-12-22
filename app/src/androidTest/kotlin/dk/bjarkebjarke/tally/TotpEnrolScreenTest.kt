@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.account.AccountActions
 import dk.bjarkebjarke.tally.account.AccountScreen
@@ -53,7 +54,10 @@ class TotpEnrolScreenTest {
     fun theWarningThenTheSetupStepWithTheQrCodeOpen() {
         val setup = TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "ann@example.com")
         val viewModel =
-            TotpEnrolViewModel(FakeTotpMultiFactor(setup)) { AccountProfile("Ann", "ann@example.com", true) }
+            TotpEnrolViewModel(
+                FakeTotpMultiFactor(setup),
+                SavedStateHandle(),
+            ) { AccountProfile("Ann", "ann@example.com", true) }
         compose.setContent {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),

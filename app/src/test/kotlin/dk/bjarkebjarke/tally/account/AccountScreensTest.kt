@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
@@ -89,7 +90,7 @@ class AccountScreensTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor) { totpProfile },
+                TotpEnrolViewModel(factor, SavedStateHandle()) { totpProfile },
                 TotpTurnOffViewModel(factor) { AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true) },
                 SecondFactorViewModel(SecondFactor(connectivity, FakeSecondFactorResolver())),
             ),

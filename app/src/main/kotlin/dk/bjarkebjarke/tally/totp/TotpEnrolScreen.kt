@@ -52,6 +52,8 @@ import dk.bjarkebjarke.tally.submitOnDone
 const val TOTP_WARNING_TAG = "totp_warning"
 const val TOTP_SETUP_TITLE_TAG = "totp_setup_title"
 const val TOTP_CODE_TAG = "totp_code"
+const val TOTP_OPEN_APP_TAG = "totp_open_app"
+const val TOTP_COPY_KEY_TAG = "totp_copy_key"
 const val TOTP_TURN_ON_TAG = "totp_turn_on"
 const val TOTP_TURN_OFF_TAG = "totp_turn_off"
 const val TOTP_SIGN_IN_AGAIN_TAG = "totp_sign_in_again"

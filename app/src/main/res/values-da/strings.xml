@@ -308,7 +308,14 @@
     <string name="totp_cancel">Annuller</string>
     <string name="totp_continue">Fortsæt</string>
     <string name="totp_title">Totrinsbekræftelse</string>
-    <string name="totp_setup_note">Scan QR-koden med din godkendelsesapp, eller skriv nøglen. Skriv derefter den 6-cifrede kode, som appen viser.</string>
+    <string name="totp_setup_note">Tilføj Tally i din godkendelsesapp. Skriv derefter den 6-cifrede kode, som appen viser.</string>
+    <string name="totp_open_app">Åbn godkendelsesapp</string>
+    <string name="totp_no_app">Der blev ikke fundet en godkendelsesapp. Tryk på Kopiér nøgle, og tilføj nøglen i en godkendelsesapp.</string>
+    <string name="totp_copy_key">Kopiér nøgle</string>
+    <string name="totp_key_copied">Nøglen er kopieret</string>
+    <string name="totp_other_phone">Er godkendelsesappen på en anden telefon? Scan koden med den, eller skriv nøglen.</string>
+    <string name="totp_started_over">Opsætningen er startet forfra med en ny nøgle. En post, du tidligere har tilføjet i din godkendelsesapp, virker ikke længere, og du kan slette den.</string>
+    <string name="totp_lose_phone">Hvis din godkendelsesapp er på denne telefon, og du mister telefonen, mister du både Tally og koderne. Der er ingen reservekoder.</string>
     <string name="totp_qr_description">QR-kode til din godkendelsesapp</string>
     <string name="totp_key_label">Nøgle</string>
     <string name="totp_code_label">Kode</string>

@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.totp
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +31,7 @@ class TotpEnrolViewModel
     @Inject
     constructor(
         private val factor: TotpMultiFactor,
+        private val savedState: SavedStateHandle,
         private val profiles: AccountProfiles,
     ) : ViewModel() {
         private val state = MutableStateFlow(fresh())
@@ -68,6 +70,10 @@ class TotpEnrolViewModel
                     }
                 }
             }
+        }
+
+        fun appOpened(found: Boolean) {
+            savedState["totpStub"] = found
         }
 
         /** "Cancel" on the warning: nothing was asked, the screen goes back to Account. */
@@ -140,6 +146,8 @@ data class TotpEnrolUiState(
     val uri: String = "",
     /** The key in groups of four, for typing it into the app. */
     val key: String = "",
+    val startedOver: Boolean = false,
+    val noApp: Boolean = false,
     val code: String = "",
     /** Firebase is working: the button waits. */
     val busy: Boolean = false,
