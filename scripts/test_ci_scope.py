@@ -4,7 +4,7 @@ ci_scope.py decides whether the slow Gradle gate self-tests (warnings gate, JDK 
 affected by a pull request. It only ever answers `skip` when every changed path is known to be unrelated, and answers `run`
 for anything else: unknown paths, an empty list, a push, a diff that cannot be computed. The decision is made inside
 ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no job-level condition at all (no `if:`, `needs:` or `paths:`), so every
-required check always runs and reports. The `ui` job's one step condition (`emulator`, M2-121) is pinned by check_ui_emulators.py."""
+required check always runs and reports. The `ui` job's step conditions on `emulator` (M2-121) are pinned by check_ui_emulators.py."""
 
 import importlib.util
 import io
