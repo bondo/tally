@@ -263,7 +263,7 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText("This item was removed").assertIsDisplayed()
     }
 
-    // trace: M2-128.1 SYNC-02.4 SYNC-02.5
+    // trace: M2-128.1
     @Test
     fun aListTheUserDeletesIsNotToldOfAsLostNorIsAnEarlierChangeOfItDeniedLater() {
         openTheList()
@@ -282,7 +282,7 @@ class OpenListOfflineBannerWiringTest {
     // trace: M2-128.1 SYNC-02.5
     @Test
     fun aMessageThatComesWhileAListIsBeingCreatedWaitsUntilTheDialogIsClosed() {
-        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Create list").performClick()
         compose.waitForIdle()
         fakeItems.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.AccessLost))

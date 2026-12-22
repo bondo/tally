@@ -33,8 +33,8 @@ internal class LostElsewhere {
     val first: Flow<HomeNotice?> = waiting.map { it.firstOrNull() }
 
     /**
-     * The lists whose loss needs no message (any more), until they are [opened] again: a change of this or the next
-     * user can be lost only after that.
+     * The lists whose loss needs no message (any more). A change needs the list open, so a loss after the next
+     * [opened] is a new one, also for the next user.
      */
     private val known = mutableSetOf<String>()
 
