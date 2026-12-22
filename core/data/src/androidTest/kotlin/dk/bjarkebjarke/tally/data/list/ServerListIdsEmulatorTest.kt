@@ -37,8 +37,6 @@ class ServerListIdsEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    private fun fixture(block: suspend () -> Unit) = on.emulatorTest { block() }
-
     private suspend fun create(name: String) = (lists.create(ListKind.PLAIN, name) as ListCreation.Created).id
 
     private suspend fun answered(expected: Set<String>) =
@@ -48,7 +46,7 @@ class ServerListIdsEmulatorTest {
 
     @Test
     fun theIdsAreTheOwnListsAndThoseSharedWithTheHousehold() =
-        fixture {
+        on.emulatorTest {
             on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
             val code = checkNotNull(on.households.inviteCode(home))
@@ -64,7 +62,7 @@ class ServerListIdsEmulatorTest {
 
     @Test
     fun offlineItSaysNothingAlsoWithEveryListCached() =
-        fixture {
+        on.emulatorTest {
             on.signIn("Ann")
             val id = create("Films")
             answered(setOf(id))
@@ -84,7 +82,7 @@ class ServerListIdsEmulatorTest {
 
     @Test
     fun aRefusedSharedReadSaysNothing() =
-        fixture {
+        on.emulatorTest {
             on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
             val code = checkNotNull(on.households.inviteCode(home))

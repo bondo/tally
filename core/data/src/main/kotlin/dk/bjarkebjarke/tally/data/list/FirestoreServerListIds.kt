@@ -67,20 +67,16 @@ class FirestoreServerListIds(
         value: String,
     ): Flow<ListsAnswer?> =
         listening { db ->
-            val listener =
-                EventListener<QuerySnapshot> { snap, _ ->
-                    trySend(
-                        snap?.let {
-                            ListsAnswer(
-                                it.documents.map { doc -> doc.id }.toSet(),
-                                it.metadata.isFromCache,
-                                it.metadata.hasPendingWrites(),
-                            )
-                        },
-                    )
-                }
+            val listener = EventListener<QuerySnapshot> { snap, _ -> trySend(snap?.let(::answer)) }
             db.collection("lists").whereEqualTo(field, value).addSnapshotListener(MetadataChanges.INCLUDE, listener)
         }
+
+    private fun answer(snap: QuerySnapshot) =
+        ListsAnswer(
+            snap.documents.map { it.id }.toSet(),
+            snap.metadata.isFromCache,
+            snap.metadata.hasPendingWrites(),
+        )
 
     /**
      * What [register]'s listener sends, until it is removed. On the instance a sign-out terminated the registration
