@@ -54,6 +54,19 @@ class Cli(unittest.TestCase):
         r = self.run_on("app/build/outputs", "processdeath/build/outputs", "core/data/build/outputs")
         self.assertIn("emulator retries: 3 line(s) in 2 logcat file(s)", r.stdout)
 
+    def test_a_directory_without_a_logcat_file_is_named_beside_the_count(self) -> None:
+        """A module that did not run (Gradle stops at the first failing one) must not hide behind the others' count."""
+        self.log(f"{RESULTS}/logcat-a.b.OneTest-x.txt", OTHER)
+        r = self.run_on("app/build/outputs", "core/data/build/outputs")
+        self.assertIn("no logcat file under core/data/build/outputs", r.stdout)
+        self.assertNotIn("no logcat file under app/build/outputs", r.stdout)
+        self.assertIn("No logcat file under `core/data/build/outputs`.", self.summary.read_text())
+
+    def test_no_directory_is_named_when_all_have_a_logcat_file(self) -> None:
+        self.log(f"{RESULTS}/logcat-a.b.OneTest-x.txt", OTHER)
+        self.assertNotIn("no logcat file", self.run_on().stdout)
+        self.assertNotIn("No logcat file", self.summary.read_text())
+
     def test_a_run_without_a_retry_says_zero(self) -> None:
         self.log(f"{RESULTS}/logcat-a.b.SyncTest-syncs.txt", OTHER)
         r = self.run_on()
@@ -90,7 +103,7 @@ class Cli(unittest.TestCase):
     def test_a_printed_line_cannot_be_a_workflow_command(self) -> None:
         self.log(f"{RESULTS}/logcat-a.b.SyncTest-syncs.txt", "::error::x EmulatorRetry: y")
         out = self.run_on().stdout
-        self.assertFalse([ln for ln in out.splitlines() if ln.startswith("::")], out)
+        self.assertFalse([ln for ln in out.splitlines() if ln.lstrip().startswith("::")], out)
 
     def test_without_a_summary_file_it_only_prints(self) -> None:
         self.log(f"{RESULTS}/logcat-a.b.SyncTest-syncs.txt", RETRY)
