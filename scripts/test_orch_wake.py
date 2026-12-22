@@ -1611,8 +1611,7 @@ class TrialFactsTests(unittest.TestCase):
 
     def facts(self, *texts, assoc="OWNER", keys=("trial", "opus_checked")):
         comments = [{"id": i, "body": t, "author_association": assoc, "created_at": AFTER} for i, t in enumerate(texts, start=10)]
-        got = orch_wake.results_parts(acc.pr(12), comments)[1]
-        return tuple(got[k] for k in keys)
+        return tuple(orch_wake.results_parts(acc.pr(12), comments)[1][k] for k in keys)
 
     def round_(self, prefix, rnd=1, **kw):
         return findings_text(rnd=rnd, verdict="ready_nits_only", prefix=prefix, **kw)
@@ -1645,9 +1644,7 @@ class TrialFactsTests(unittest.TestCase):
         return run
 
     def test_check_rounds_are_not_read_as_rounds_of_an_earlier_batch(self):
-        run = self.section()
-        major = [finding("R8-01", "major")]
-        later = findings_text(rnd=8, findings=major, prefix="batch: 4\n")
+        run, later = self.section(), findings_text(rnd=8, findings=[finding("R8-01", "major")], prefix="batch: 4\n")
         self.assertTrue(run.one([self.round_("batch: 3\ntrial: opus-check\n", rnd=4), later]).startswith("escalation reviewer"))
         self.assertTrue(run.one([later]).startswith("owner:"))  # without a check in sight, the PR-to-batch offset is four earlier rounds
 
