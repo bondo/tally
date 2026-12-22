@@ -25,7 +25,8 @@ class Rule(NamedTuple):
     ranges: tuple[tuple[str, str], ...]  # ((first affected, first fixed), ...): every vulnerable range of the advisory, ordered and disjoint
 
 
-# One row per package; the row names the most severe advisory (grpc-js also GHSA-f596-whhp-79r4, bcprov also GHSA-qp49-qgx5-5m26).
+# One row per package; the row names the most severe advisory (grpc-js also GHSA-f596-whhp-79r4, bcprov also GHSA-qp49-qgx5-5m26;
+# tar and jsoup have several, all inside the range shown).
 # A range starts at "0" when the advisory has no lower bound. Copy every range from the advisory page, not just the first one.
 RULES = [
     Rule("npm", "@grpc/grpc-js", "GHSA-m9gg-hp2v-232j", (("0", "1.13.6"), ("1.14.0", "1.14.5"))),

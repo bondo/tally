@@ -67,7 +67,7 @@ class NpmRules(unittest.TestCase):
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.13.5"}) != [], True)
 
     def test_tar_range_edges(self):
-        # A lower release line must not pass as fixed: everything below 8.0.2 is flagged.
+        # Edges of the range in the rule: below 8.0.2 is flagged, 8.0.2 and later pass.
         for bad in ("6.2.1", "7.5.22", "7.5.24", "8.0.0", "8.0.1"):
             self.assertEqual(len(self.flagged(tar=bad)), 1, bad)
         for ok in ("8.0.2", "8.1.12", "9.0.0"):
