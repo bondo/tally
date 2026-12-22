@@ -8,8 +8,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 346/349 (99%) | 3 |
-| M2 | Inventory lists | 236/258 (91%) | 22 |
+| M1 | Accounts and households | 347/350 (99%) | 3 |
+| M2 | Inventory lists | 238/260 (91%) | 22 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 346/349 done (99%), 3 open.
+**Progress:** 347/350 done (99%), 3 open.
 
 ### Tasks
 
@@ -440,6 +440,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-256 | Tooling&#58; the ready query orders M1-FU batches oldest and most severe first and says when two ru… | done | none | implementer |  |
 | M1-256.1 | Process&#58; the review rules and reviewer prompts tell the reviewer to write the goldens verdict … | done | M1-256 | implementer |  |
 | M1-266 | Tooling&#58; state body rotation limit 15000 -&gt; 25000 bytes (owner decision 7862088239) | done | none | implementer |  |
+| M1-276 | Tooling&#58; the round's final primary comment names the round row, and the batch round follows t… | done | none | implementer |  |
 | M1-267 | Decisions&#58; the orchestrator or its delegate may make exceptions to the test-first rule (owner de… | done | none | implementer |  |
 | M1-257 | Process&#58; the instructions say the goal is to hit the weekly usage limit at the reset | done | none | implementer |  |
 | M1-247 | approve_facts.py&#58; apply the compile-stub rule, read big-pr outside --low-risk, match deferrals t… | done | none | implementer |  |
@@ -490,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 236/258 done (91%), 22 open.
+**Progress:** 238/260 done (91%), 22 open.
 
 ### Tasks
 
@@ -692,7 +693,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-122 | Privacy text matches what crash reporting sends, and email requests are answered through the ac… | done | none | implementer |  |
 | M2-163 | Checklist&#58; correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a r… | done | none | implementer |  |
 | M2-163.1 | Adaptive layouts&#58; screens follow the window size class (#869, checklist section 10) | ready | none | implementer |  |
-| M2-163.2 | Previews for the household, account, join, home, second-factor and shared components (#869) | ready | none | implementer |  |
+| M2-163.2 | Previews for the household, account, join, home, second-factor and shared components (#869) | in progress | none | implementer | [#1315](https://github.com/bondo/tally/issues/1315) |
 | M2-163.3 | Previews for the open-list components and the missing font-scale previews (#869) | blocked | M2-163.2 | implementer |  |
 | M2-163.4 | Translator notes&#58; context comments and xliff&#58;g on the string resources (#869) | ready | none | implementer |  |
 | M2-163.5 | Sign-in and second-factor code screens become NavDisplay entries (#869, checklist section 3) | ready | none | implementer |  |
@@ -734,11 +735,13 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-96.2 | Lists screen&#58; the sort menu in the top bar (Last opened, Name), strings en and da, Compose tests… | done | M2-96 | implementer |  |
 | M2-146 | Rules follow-ups&#58; Create item takes only an auto-id (#996); the fuzz of the Undo adders and the a… | done | M2-17 | implementer |  |
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
+| M2-137 | Testers get a build only after main is green (review T-06) | done | none | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
 | M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | done | M2-107 | implementer |  |
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
+| M2-158 | A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279) | done | none | implementer |  |
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-98 | Fix the flaky ListDeleteEmulatorTest 60 s timeout in the ui job | done | none | implementer |  |
 | M2-108 | Fix the flaky ItemCapListTest seed&#58; HTTP 499 from the Firestore emulator (#1147) | done | none | implementer |  |
@@ -774,7 +777,7 @@ flowchart LR
     n10["M2-131.1 The invite web page says bliv medlem… (ready)"]:::ready
     n11["M2-131.2 The Danish export text says ting, and a… (ready)"]:::ready
     n12["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
-    n13["M2-163.2 Previews for the household, account, j… (ready)"]:::ready
+    n13["M2-163.2 Previews for the household, account, j… (in progress)"]:::progress
     n14["M2-163.3 Previews for the open-list components… (blocked)"]:::blocked
     n15["M2-163.4 Translator notes: context comments an… (ready)"]:::ready
     n16["M2-163.5 Sign-in and second-factor code screens … (ready)"]:::ready
@@ -878,7 +881,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.1.1.1.… | ruff format, chunk 10&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 11&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 12&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 13&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | ready | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 13&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | in progress | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 | implementer | [#1313](https://github.com/bondo/tally/issues/1313) |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
@@ -912,7 +915,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 ruff format, chunk 13: the smallest s… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 ruff format, chunk 13: the smallest s… (in progress)"]:::progress
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n2["M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 mypy --strict, step 2m: the next six … (ready)"]:::ready
     n3["M6-05.1.2.2.4 mypy --strict: play_upload.py together… (ready)"]:::ready
@@ -1020,9 +1023,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 23 | 18 |
+| Class A | 24 | 18 |
 | Class B | 13 | 5 |
-| Class C | 31 | 56 |
+| Class C | 33 | 56 |
 
 Apart, in no slice: 474 done rows without a class, 1 docs-only rows.
 
@@ -1057,7 +1060,9 @@ Apart, in no slice: 474 done rows without a class, 1 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1225](https://github.com/bondo/tally/issues/1225): M2-121&#58; the &#96;ui&#96; job skips the emulator on a PR that cannot affect it (review T-04)
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
 - **PR to merge** [#1242](https://github.com/bondo/tally/issues/1242): M2-135&#58; delete the prompt-wording checker, keep the label lists and stale names (C-01)
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
-- **PR to merge** [#1291](https://github.com/bondo/tally/issues/1291): M2-158&#58; a slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279)
+- **PR to merge** [#1263](https://github.com/bondo/tally/issues/1263): M2-147&#58; a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once mor…
+- **PR to merge** [#1283](https://github.com/bondo/tally/issues/1283): M2-131.1, M2-131.2&#58; the decided Danish words on the invite page and in the export text
