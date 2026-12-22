@@ -47,6 +47,7 @@ ONLY_GOOGLE = re.compile(r"\s*google\s*\(\s*\)\s*;?\s*")
 # Repository URLs declared as a string literal (plain or raw), https or http, host case-insensitive, trailing slash optional.
 GOOGLE_URL = r"https?://(?:dl\.google\.com/(?:dl/)?android/maven2|maven\.google\.com)/?"
 CENTRAL_URL = r"https?://(?:repo\.maven\.apache\.org|repo1\.maven\.org)/maven2/?"
+PORTAL_URL = r"https?://plugins\.gradle\.org/m2/?"
 CALL_LAMBDA = re.compile(r"\s*\)(?:\s*\))?\s*\{")  # the `) {` after maven("<url>") or maven(uri("<url>")): a trailing lambda follows
 HARD_KEYWORDS = frozenset(
     {  # a backtick name of one of these stays backticked (see _strip)
@@ -402,8 +403,13 @@ def check_settings(text, blocks=BLOCKS):
                 problems.append(f"{name}: mavenCentral() fallback missing")
             elif first_central is not None and mirror > first_central:
                 problems.append(f"{name}: Maven Central mirror must come before mavenCentral()")
-            portal = re.search(r"\bgradlePluginPortal\b", outer)
-            if name == "pluginManagement" and portal and first_central is not None and portal.start() > first_central:
+            # The portal as a call (a bare mention declares nothing) or by its URL, whichever comes first.
+            portal = min(
+                [m.start() for m in re.finditer(r"(?<!\w)gradlePluginPortal\s*(?:\(|\{)", outer)]
+                + [s for s, _, _ in _declared_urls(outer, outer_kept, PORTAL_URL)],
+                default=None,
+            )
+            if name == "pluginManagement" and portal is not None and first_central is not None and portal > first_central:
                 problems.append(f"{name}: gradlePluginPortal() must come before mavenCentral()")
         if name in unfiltered:
             problems.append(f"{name}: google() needs a content filter")

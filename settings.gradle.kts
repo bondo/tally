@@ -3,6 +3,7 @@
 // Google's mirror of Maven Central first, and google() is asked only for the groups it hosts.
 // mavenCentral() is used only for artifacts the mirror does not have (a 404 there). If the mirror itself
 // keeps failing until its retries run out, the build fails; it does not fall through to mavenCentral().
+// In pluginManagement the Gradle Plugin Portal comes before mavenCentral() as well, so there Central is asked last (issue 870).
 // Checked by scripts/check_gradle_repos.py.
 pluginManagement {
     // M1-46: convention plugins (tally.*), so no build script configures other projects.
