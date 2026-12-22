@@ -985,6 +985,8 @@ class Verification(unittest.TestCase):
 FIXTURE = Path("config", "licensee", "fixture")
 FIXTURE_META = FIXTURE / "gradle" / "verification-metadata.xml"
 BUILD_LOGIC = Path("build-logic", "settings.gradle.kts")
+DEPENDABOT = Path(".github", "dependabot.yml")
+CATALOG = Path("gradle", "libs.versions.toml")
 COPIED = [
     "settings.gradle.kts",
     "gradle.properties",
@@ -995,11 +997,12 @@ COPIED = [
     str(BUILD_LOGIC),
     str(FIXTURE / "settings.gradle.kts"),
     str(FIXTURE / "gradle.properties"),
+    str(DEPENDABOT),
 ]
 
 
-class NestedBuilds(unittest.TestCase):
-    """M1-69 (issue 217 item 4): build-logic and the licensee fixture build get the same repository and verification checks."""
+class RepoCopy(unittest.TestCase):
+    """A copy of the files main() reads, to break one at a time."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -1042,6 +1045,11 @@ class NestedBuilds(unittest.TestCase):
         self.assertEqual(code, 1, out)
         for needle in needles:
             self.assertIn(needle, out)
+
+
+
+class NestedBuilds(RepoCopy):
+    """M1-69 (issue 217 item 4): build-logic and the licensee fixture build get the same repository and verification checks."""
 
     def test_copy_of_the_real_repo_passes(self):
         self.assertEqual(self.run_main(), (0, ""))
@@ -1527,6 +1535,112 @@ class Wiring(unittest.TestCase):
     def test_tests_missing_from_verify(self):
         got = self.mutated(verify=[(f"step gradle-repos-tests {TEST_CMD}", "")])
         self.assertEqual(got, [f"verify.sh does not run `{TEST_CMD}` as a top-level step"])
+
+
+def ignore_line(name):
+    return f'      - dependency-name: "{name}"\n'
+
+
+# The version-scoped PIT ignore of the real file: new entries are added below it.
+PIT_IGNORE = ignore_line("org.pitest:pitest-command-line") + '        versions: [">1.22.1"]\n'
+STUB = '"com.google.re2j:re2j:1.6",\n'  # a line of the 17-artifact list in the licence gate
+UNLISTED = "must ignore {} (licence gate test data"
+DECLARED = "ignores {}, a dependency the build declares"
+STALE = "ignores {}, which is not licence gate test data"
+
+
+class LicenceGateData(RepoCopy):
+    """M2-179 (#1180): the coordinates in testLicenseeGate are test input, so Dependabot must ignore exactly those the build does
+    not declare as dependencies (a declared one keeps its updates).
+
+    trace: M2-179
+    """
+
+    def add_ignore(self, entry):
+        self.edit(DEPENDABOT, PIT_IGNORE, PIT_IGNORE + entry)
+
+    def test_each_false_update_of_the_issue_needs_its_ignore(self):
+        real = (self.root / DEPENDABOT).read_text(encoding="utf-8")
+        for name in (  # the pull requests 702, 703 and 705
+            "com.google.android.play:core-common",
+            "com.google.android.gms:play-services-auth",
+            "com.google.android.gms:play-services-identity-credentials",
+        ):
+            with self.subTest(name=name):
+                (self.root / DEPENDABOT).write_text(real, encoding="utf-8")
+                self.edit(DEPENDABOT, ignore_line(name), "")
+                self.assert_fails(UNLISTED.format(name))
+
+    def test_new_test_data_needs_an_ignore(self):
+        self.edit("build.gradle.kts", STUB, STUB + '                "com.example:new-stub:1.0-alpha01",\n')
+        self.assert_fails(UNLISTED.format("com.example:new-stub"))
+
+    def test_an_ignore_scoped_to_versions_does_not_cover_test_data(self):
+        name = "com.google.re2j:re2j"
+        self.edit(DEPENDABOT, ignore_line(name), ignore_line(name) + '        versions: [">1.6"]\n')
+        self.assert_fails(UNLISTED.format(name))
+
+    def test_a_stale_ignore_is_flagged(self):
+        for name in ("com.example:gone", "com.google.android.gms:*"):
+            with self.subTest(name=name):
+                self.add_ignore(ignore_line(name))
+                self.assert_fails(STALE.format(name))
+                self.edit(DEPENDABOT, ignore_line(name), "")
+
+    def test_ignoring_a_declared_test_data_name_is_flagged(self):
+        # googleid has its own version in the catalog; firebase-auth is declared there with the BoM's version.
+        for name in ("com.google.android.libraries.identity.googleid:googleid", "com.google.firebase:firebase-auth"):
+            with self.subTest(name=name):
+                self.add_ignore(ignore_line(name))
+                self.assert_fails(DECLARED.format(name))
+                self.edit(DEPENDABOT, ignore_line(name), "")
+
+    def test_test_data_that_becomes_a_dependency_must_leave_the_list(self):
+        catalog = (self.root / CATALOG).read_text(encoding="utf-8")
+        for entry in (
+            'module = "com.google.re2j:re2j", version = "1.6"',
+            'group = "com.google.re2j", name = "re2j", version = "1.6"',
+        ):
+            with self.subTest(entry=entry):
+                (self.root / CATALOG).write_text(catalog, encoding="utf-8")
+                self.edit(CATALOG, "[libraries]\n", f"[libraries]\nre2j = {{ {entry} }}\n")
+                self.assert_fails(DECLARED.format("com.google.re2j:re2j"))
+
+    def test_a_coordinate_written_in_a_build_file_is_a_declared_dependency(self):
+        line = 'dependencies { implementation("com.google.re2j:re2j:1.6") }\n'
+        for rel in ("app/build.gradle.kts", "core/data/build.gradle", "build.gradle.kts"):
+            with self.subTest(rel=rel):
+                path = self.root / rel
+                before = path.read_text(encoding="utf-8") if path.is_file() else None
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text((before or "") + line, encoding="utf-8")
+                self.assert_fails(DECLARED.format("com.google.re2j:re2j"))
+                if before is None:
+                    path.unlink()
+                else:
+                    path.write_text(before, encoding="utf-8")
+
+    def test_comments_and_build_output_declare_nothing(self):
+        line = 'implementation("com.google.re2j:re2j:1.6")\n'
+        (self.root / "app" / "build" / "generated").mkdir(parents=True)
+        (self.root / "app" / "build" / "generated" / "x.gradle.kts").write_text(line, encoding="utf-8")
+        (self.root / "app" / "build.gradle.kts").write_text("// " + line, encoding="utf-8")
+        self.assertEqual(self.run_main(), (0, ""))
+
+    def test_a_gate_without_test_data_is_flagged(self):
+        # Not vacuous: a renamed or moved gate must not leave the list unchecked.
+        self.edit("build.gradle.kts", "val testLicenseeGate =", "val licenceCases =")
+        self.assert_fails("build.gradle.kts: no licence gate test data")
+
+    def test_a_missing_or_unreadable_dependabot_file_is_flagged(self):
+        path = self.root / DEPENDABOT
+        for text in (None, "updates: [", "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n"):
+            with self.subTest(text=text):
+                if text is None:
+                    path.unlink()
+                else:
+                    path.write_text(text, encoding="utf-8")
+                self.assert_fails(".github/dependabot.yml: no gradle updates for /")
 
 
 if __name__ == "__main__":
