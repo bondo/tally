@@ -214,7 +214,7 @@ class AccountScreenTest {
     @Config(qualifiers = "en")
     fun signOutCallsBackAndThePrivacyLinkOpensTheEnglishText() {
         show()
-        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
         calls shouldBe listOf("signOut")
         opened shouldBe listOf("https://tally.bjarkebjarke.dk/privacy/en/")

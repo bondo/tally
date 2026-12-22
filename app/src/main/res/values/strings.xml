@@ -91,6 +91,7 @@
     <string name="account_two_step_is_on">Two-step verification is on</string>
     <string name="account_two_step_is_off">Two-step verification is off</string>
     <string name="account_password_changed">Password changed</string>
+    <string name="account_household">Household</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
@@ -134,6 +135,7 @@
     <string name="second_factor_failed">Could not check the code. Try again.</string>
     <!-- AUTH-04, wireframes 18, 19 and 38: Delete account (M1-32.6, M1-32.6.2). account_delete matches site/delete-account. -->
     <string name="account_delete">Delete account</string>
+    <string name="account_version">Tally %1$s</string>
     <string name="delete_account_title">Delete your account?</string>
     <string name="delete_account_body">Your account and every list you created, private and shared, are deleted. Household members lose the lists you shared. This cannot be undone.</string>
     <string name="delete_account_cancel">Cancel</string>

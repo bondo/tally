@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
@@ -73,7 +74,7 @@ class SignUpSmokeTest {
         // R1-02: the sign-up is finished only when its last network step (the verification email) is done; signing
         // out earlier can leave the second run on Check your email.
         compose.waitUntil(TIMEOUT_MS) { AuthEmulator.oobCodes(email, "VERIFY_EMAIL").isNotEmpty() }
-        compose.onNodeWithText(context.getString(R.string.account_sign_out)).performClick()
+        compose.onNodeWithText(context.getString(R.string.account_sign_out)).performScrollTo().performClick()
         awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
 
         createAccount(email, PASSWORD)

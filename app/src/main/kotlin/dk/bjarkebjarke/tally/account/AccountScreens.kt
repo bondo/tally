@@ -97,6 +97,7 @@ class AccountScreens(
                     confirming = true
                 },
                 twoStepOn = turnOff.on,
+                householdName = householdRow.name.collectAsStateWithLifecycle().value,
             )
             if (confirming) {
                 TotpTurnOffDialog(

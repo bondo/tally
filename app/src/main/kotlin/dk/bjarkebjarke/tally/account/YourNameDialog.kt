@@ -1,11 +1,9 @@
 package dk.bjarkebjarke.tally.account
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,7 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
 
@@ -39,24 +36,13 @@ const val YOUR_NAME_DIALOG_TAG = "your_name_dialog"
 internal fun YourNameRow(
     saved: String?,
     onEdit: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(enabled = saved != null, role = Role.Button, onClick = onEdit)
-            .heightIn(min = Sizes.listRowMin)
-            .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            stringResource(R.string.account_your_name),
-            color = colors.onSurface,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        saved?.let { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
-    }
-}
+) = ActionRow(
+    R.string.account_your_name,
+    saved,
+    RowIcons(R.drawable.ic_badge, R.drawable.ic_edit),
+    enabled = saved != null,
+    onClick = onEdit,
+)
 
 /**
  * Wireframe 43 (AUTH-12): the name field with create account's errors (wireframe 26), and why the last "Save" did not
