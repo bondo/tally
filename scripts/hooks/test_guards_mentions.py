@@ -307,6 +307,14 @@ class KotlinErrorArgumentInAppCode(Case):
         self.assertIn(f"rename from {old}", self.repo.git("diff", "-M", "origin/main", "HEAD"))
         self.assertPasses()
 
+    def test_the_exception_ends_at_the_next_file_of_the_same_diff(self) -> None:
+        app, build = "app/src/main/kotlin/A.kt", "core/data/build.gradle.kts"  # git lists the app file first
+        self.base(app, ARG_LINE + "\n")
+        self.base(build, 'x = 1\n        error += "MissingTranslation"\n')
+        self.change(app, ARG_LINE.replace("SecondFactorExpired", "Offline") + "\n")
+        self.change(build, "x = 1\n")
+        self.assertFails(REMOVED + ' error += "MissingTranslation"')
+
     def test_a_path_with_spaces_still_fails(self) -> None:
         # The diff header splits on spaces, so the first two words here must not read as two app source paths.
         self.removed("app/src/x.kt b/app/src/y.kt z/build.gradle", ARG_LINE)
