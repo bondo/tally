@@ -114,8 +114,9 @@ class RemoveMemberEmulatorTest {
             assertNull(notices.pending().first())
 
             val member = EmulatorRest.document("households/$home/members/$bob") // removed from another phone
-            EmulatorRest.commitAsAdmin(JSONObject().put("delete", member))
+            EmulatorRest.commitAsAdmin(JSONObject().put("delete", member), idempotent = true)
             notices.recheck(householdRefused = true)
+            assertTrue(screen.value is HouseholdState.Live) // so the check did not get it from the listener
             assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
         }
 

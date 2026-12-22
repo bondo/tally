@@ -818,7 +818,9 @@ class SelfHealRecheckTest :
 
         test("a removal after a running check has read is raised by a refusal that waited, also when a read fails") {
             runTest {
-                for (failing in listOf(emptyList(), listOf(null), listOf(removed(), null))) {
+                val between = listOf(removed(ownMemberDoc = true)) // removed between the read's docs
+                val disagree = listOf(removed(), member())
+                for (failing in listOf(emptyList(), listOf(null), listOf(removed(), null), between, disagree)) {
                     val gate = CompletableDeferred<Unit>()
                     val start = FakeStart(member())
                     val notices = running(start)
