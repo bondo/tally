@@ -535,8 +535,7 @@ class RefusalTests(unittest.TestCase):
         self.assertEqual(pr_next.refusal_steps("merge_ready: usage: x\n", facts()), ["NEXT: read the refusal"])
 
 
-# trace: M1-274
-@mock.patch.object(pr_next, "OPUS_CHECK", True)  # ending the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
+# trace: M2-165
 class SlowJobRefusalTests(unittest.TestCase):
     """7956734919 (M2-165): a skipped slow job is not a red check to triage; the full set has not run on the head."""
 
@@ -552,6 +551,8 @@ class SlowJobRefusalTests(unittest.TestCase):
                 self.assertIn("ci-red-check", pr_next.refusal_steps(refusal(reason), facts())[0])
 
 
+# trace: M1-274
+@mock.patch.object(pr_next, "OPUS_CHECK", True)  # ending the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
 class SonnetTrialTests(unittest.TestCase):
     """M1-274 (owner decision 7928611659 on #1088): a trial PR whose Sonnet round is clean gets an Opus check before ready."""
 

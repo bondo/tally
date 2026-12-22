@@ -1695,8 +1695,9 @@ class SlowJobCiTests(unittest.TestCase):
     """7956734919 (M2-165): a draft's slow jobs are skipped by design; on a ready PR a skipped one is not green."""
 
     def runs(self, *ui):
-        ok = {"name": "static", "status": "completed", "conclusion": "success", "id": 1}
-        return [ok, *({"name": "ui", "status": s, "conclusion": c, "id": i} for i, (s, c) in enumerate(ui, 2))]
+        ok = ("static", *merge_ready.SLOW_JOBS)
+        rest = [{"name": n, "status": "completed", "conclusion": "success", "id": 1} for n in ok if n != "ui"]
+        return [*rest, *({"name": "ui", "status": s, "conclusion": c, "id": i} for i, (s, c) in enumerate(ui, 2))]
 
     def test_ci_of_a_draft_and_of_a_ready_pr(self):
         skipped, ok = ("completed", "skipped"), ("completed", "success")
@@ -1706,6 +1707,9 @@ class SlowJobCiTests(unittest.TestCase):
             ("ready, still queued", (skipped, ("queued", None)), False, "pending"),
             ("ready, skipped then success", (skipped, ok), False, "green"),
             ("ready, failed", (skipped, ("completed", "failure")), False, "red"),
+            ("ready, a slow job not reported yet", (), False, "pending"),
+            ("failed, then a later run succeeded", (("completed", "failure"), ok), False, "green"),
+            ("cancelled, then a later run succeeded", (("completed", "cancelled"), ok), True, "green"),
         )
         for label, ui, draft, want in cases:
             with self.subTest(label):
@@ -1714,13 +1718,17 @@ class SlowJobCiTests(unittest.TestCase):
                                                     STATE, [], None)["ci"], want)
 
 
+# 7956734919 (M2-165): a ready PR is green only with every slow job run
+SLOW_OK = tuple({"name": n, "status": "completed", "conclusion": "success"} for n in merge_ready.SLOW_JOBS)
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
 
-    def next(self, comments=(), pr=None, runs=({"status": "completed", "conclusion": "success"},), api=None, state=STATE, state_comments=(), **files):
+    def next(self, comments=(), pr=None, runs=({"status": "completed", "conclusion": "success"}, *SLOW_OK), api=None, state=STATE, state_comments=(), **files):
         pages = [[api_comment(i, "bondo", 1, "OWNER", text, created=f"2026-11-23T06:{i:02d}:00Z", issue=12) for i, text in enumerate(comments, start=10)]]
         write_dir(self.dir, state, **{"inbox-comments.json": json.dumps(pages), "open-prs.json": json.dumps([pr or acc.pr(12, draft=False)]),
                                       "pr-checks.json": json.dumps({"12": list(runs)} if runs is not None else {}),

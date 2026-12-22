@@ -516,10 +516,10 @@ class SlowJobTests(unittest.TestCase):
     def test_a_skip_inside_a_job_is_still_a_success(self):  # scripts/ci_scope.py skips steps, the job reports success
         self.assertEqual(go(make_api(checks=[*(run(c) for c in REQUIRED), run("analyze (java-kotlin)", conclusion="skipped")]))[0], 0)
 
-    def test_slow_skipped_names_the_jobs_whose_latest_run_was_skipped(self):
+    def test_slow_unrun_names_the_jobs_that_are_missing_or_whose_latest_run_was_skipped(self):
         runs = [run("ui", conclusion="skipped"), run("pit", conclusion="skipped"), run("pit", rid=2), run("static", conclusion="skipped"),
-                run("firebase", conclusion="skipped", app=999, slug="other")]
-        self.assertEqual(merge_ready.slow_skipped(runs), ["ui"])
+                run("firebase", app=999, slug="other"), run("screenshots", status="queued", conclusion=None)]
+        self.assertEqual(merge_ready.slow_unrun(runs), ["firebase", "release-smoke", "ui"])
 
 
 class UsageTests(unittest.TestCase):

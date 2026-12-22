@@ -715,8 +715,8 @@ class Fetch(unittest.TestCase):
     def fetch(self, api, sleeps=None):
         return status_fetch.fetch(api, "o/r", sleep=(sleeps if sleeps is not None else []).append)
 
-    def ci(self, runs):
-        api = FakeApi(pulls=[api_pr(1, "sha1")], runs={"sha1": runs})
+    def ci(self, runs, draft=True):  # a draft: no slow job is expected (7956734919)
+        api = FakeApi(pulls=[api_pr(1, "sha1", draft=draft)], runs={"sha1": runs})
         return self.fetch(api)["prs"][0]["ci"]
 
     def test_ci_is_failing_when_any_run_failed(self):
@@ -735,9 +735,16 @@ class Fetch(unittest.TestCase):
 
     def test_a_ready_pr_with_a_skipped_slow_job_is_pending_not_passing(self):  # 7956734919 (M2-165)
         skipped, ok = run("completed", "skipped", name="ui"), run("completed", "success")
-        self.assertEqual(self.ci([ok, skipped]), "pending")
-        api = FakeApi(pulls=[api_pr(1, "sha1", draft=True)], runs={"sha1": [ok, skipped]})
-        self.assertEqual(self.fetch(api)["prs"][0]["ci"], "passing")
+        self.assertEqual(self.ci([ok, skipped], draft=False), "pending")
+        self.assertEqual(self.ci([ok, skipped]), "passing")
+
+    def test_the_latest_run_of_a_check_counts_and_a_ready_pr_needs_every_slow_job(self):  # 7956734919 (M2-165)
+        def check(name, conclusion, rid):
+            return {**run("completed", conclusion, name=name), "id": rid}
+        slow = [check(n, "success", 1) for n in status_fetch.merge_ready.SLOW_JOBS]
+        self.assertEqual(self.ci([*slow, check("guards", "failure", 2), check("guards", "success", 3)], draft=False), "passing")
+        self.assertEqual(self.ci([*slow, check("guards", "success", 2), check("guards", "failure", 3)], draft=False), "failing")
+        self.assertEqual(self.ci([check("guards", "success", 2)], draft=False), "pending")
 
     def test_ci_is_none_without_runs(self):
         self.assertEqual(self.ci([]), "none")
