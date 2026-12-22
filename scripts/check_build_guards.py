@@ -71,9 +71,10 @@ build file cannot make the check pass vacuously. Comments and strings are ignore
    Every module in settings.gradle.kts
    `include(...)` applies exactly one module convention plugin (MODULE_CONVENTION) and does not set again what they own (see OWNED). build-logic/ sets no
    targetSdk (check 1 reads Gradle files only).
-   M2-113 (issue 1202): a Kotlin test source that names a path Gradle does not track (outside its module, such as `"../../app/src/main"`, or an own source set other
-   than main and test; a read of `../..` stands for every other module's src) needs that directory (or a parent, or a `dir/**` glob) as a string in an `inputs.dir(...)`/`inputs.files(...)` call of the module's build.gradle.kts; Gradle cannot see a File built at run
-   time, so the test task would stay UP-TO-DATE or cached after a change there.
+   M2-113 (issue 1202): a Kotlin test source that names a path Gradle does not track (outside its module, such as `"../../app/src/main"`,
+   or an own source set other than main and test; a read of `../..` stands for every other module's src) needs that directory (or a parent,
+   or a `dir/**` glob) as a string in an `inputs.dir(...)`/`inputs.files(...)` call of the module's build.gradle.kts; Gradle cannot see a
+   File built at run time, so the test task would stay UP-TO-DATE or cached after a change there.
    No settings.gradle.kts: the module part is skipped (the real-repository test reads four).
    The root build's `val tallyModules = listOf(...)` names exactly the settings modules, and detekt depends on each one's
    `tallyChecks` by task path (aggregation_problems; M1-68 part B2: each module runs its own checks, the root reads none).
