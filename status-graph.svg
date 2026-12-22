@@ -32,7 +32,7 @@
 <path d="M298 838 H313" class="edge s5" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah5)"/>
 <path d="M298 719 H302 V480 H313" class="edge s2" data-from="MO-O8" data-to="M2-78.1" marker-end="url(#ah2)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 345/348 done, 3 open</text>
-<text x="34" y="272" class="fg h">M2 Inventory lists: 209/223 done, 14 open</text>
+<text x="34" y="272" class="fg h">M2 Inventory lists: 210/224 done, 14 open</text>
 <text x="34" y="530" class="fg h">M6 Release: 35/40 done, 5 open</text>
 <text x="34" y="692" class="fg h">MO Owner backlog: 17/31 done, 14 open</text>
 <g data-id="M1-FU" data-state="ready"><title>M1-FU: Follow-up burn-down for M1 (ready)</title><rect x="34" y="154" width="264" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-FU</text></g>
@@ -50,7 +50,7 @@
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1149" y="408" width="264" height="24" rx="4" class="nd-blocked"/><rect x="1155" y="416" width="8" height="8" class="warn mk-blocked"/><text x="1169" y="425" class="fg n">M2-FU</text></g>
 <g data-id="M2-120.1" data-state="blocked"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (blocked)</title><rect x="314" y="346" width="264" height="24" rx="4" class="nd-blocked"/><rect x="320" y="354" width="8" height="8" class="warn mk-blocked"/><text x="334" y="363" class="fg n">M2-120.1</text></g>
 <g data-id="M2-120.2" data-state="ready"><title>M2-120.2: Tooling: the ui job shows the emulator connect retries of every run (review T-03) (ready)</title><rect x="34" y="346" width="264" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="358" r="4.5" class="ok mk-ready"/><text x="54" y="363" class="fg n">M2-120.2</text></g>
-<g data-id="M2-120.3" data-state="ready"><title>M2-120.3: Move the five copies of the emulator REST code to the shared helpers (review T-03) (ready)</title><rect x="34" y="378" width="264" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="390" r="4.5" class="ok mk-ready"/><text x="54" y="395" class="fg n">M2-120.3</text></g>
+<g data-id="M2-120.3" data-state="review"><title>M2-120.3: Move the five copies of the emulator REST code to the shared helpers (review T-03) (in progress)</title><rect x="34" y="378" width="264" height="24" rx="4" class="nd-review"/><polygon points="39,394 49,394 44,385" class="info mk-progress"/><text x="54" y="395" class="fg n">M2-120.3</text></g>
 <g data-id="M2-99.1" data-state="ready"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (ready)</title><rect x="34" y="408" width="264" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="420" r="4.5" class="ok mk-ready"/><text x="54" y="425" class="fg n">M2-99.1</text></g>
 <g data-id="M6-05.1.1.1.1.1.1.1.1.2.1.1.1" data-state="ready"><title>M6-05.1.1.1.1.1.1.1.1.2.1.1.1: ruff format, chunk 11: the smallest still-unformatted files by a fresh whole-tree ranking (issu… (ready)</title><rect x="34" y="574" width="264" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="586" r="4.5" class="ok mk-ready"/><text x="54" y="591" class="fg n">M6-05.1.1.…</text></g>
 <g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="544" width="264" height="24" rx="4" class="nd-parked"/><rect x="39" y="555" width="10" height="3" class="muted mk-parked"/><text x="54" y="561" class="fg n">M6-05.1.1.5</text></g>
@@ -91,5 +91,5 @@
 <text x="24" y="1072" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1092" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1112" class="muted s">10 transitive arrows hidden.</text>
-<text x="24" y="1132" class="muted s">Also not drawn: 748 dependencies on done or dropped tasks, 0 on whole milestones.</text>
+<text x="24" y="1132" class="muted s">Also not drawn: 749 dependencies on done or dropped tasks, 0 on whole milestones.</text>
 </svg>
