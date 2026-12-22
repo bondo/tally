@@ -277,7 +277,7 @@ def refusal_steps(text, f):
     elif "wait" in tags:
         out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
     if "notrun" in tags:
-        out.append(f"NEXT: the slow jobs have not run on this head (7956734919): a draft is marked ready (scripts/mark-ready.sh {n}); else rerun orch_wake.py")
+        out.append(f"NEXT: the slow jobs have not run on this head (7956734919): a draft is marked ready (scripts/mark-ready.sh {n}); else wait, and if they stay skipped update the branch or push (a re-run keeps the draft's skip)")
     if "earlier" in tags:
         out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
     if "approval" in tags:

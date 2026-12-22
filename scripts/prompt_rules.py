@@ -1927,8 +1927,8 @@ RULES = (
             r"request \(7956734919\)",
             r"do not loop-wait for ci after every fix push \(reviews start on push, §7\.1\)",
         ),
-        "the orchestrator spawns the reviewer on the push, the implementer does not loop-wait for CI, CI must be green before READY and the merge request "
-        "(owner decision, #15 comment 7075952806; ORCHESTRATION 7.1)",
+        "the orchestrator spawns the reviewer on the push, the implementer does not loop-wait for CI, the quick checks must be green before READY, the full set before the merge "
+        "(7956734919; owner decision, #15 comment 7075952806; ORCHESTRATION 7.1)",
         forbidden=PUSH_WORDING_STALE,
     ),
     Rule(
@@ -2557,7 +2557,7 @@ DOC_RULES = (
             r"without waiting for ci \(`docs/orchestration\.md` §7\.1; the quick checks must be green before the pr is marked ready, the full set before the merge request, 7956734919\)",
         ),
         "PLAN section 6 follows REVIEW.md: whole-diff rounds, minors fixed by default, the single escalation (#129 R1-02); the review starts on "
-        "the push, CI green before READY (#15 comment 7075952806)",
+        "the push, quick checks green before READY (#15 comment 7075952806, 7956734919)",
         forbidden=(r"deferred minors", r"sees only the commits since the last", r"doesn't re-review unchanged code", r"the loop stops and you decide",
                    r"after ci is green, a \*\*fresh claude session\*\*"),
     ),
@@ -3127,7 +3127,7 @@ DOC_RULES = (
             r"\(reviews start on push, §7\.1\)",
             r"after every fix push do not wait in a loop for ci: the reviewer starts on your push \(orchestration §7\.1\)",
         ),
-        "ORCHESTRATION 7.1 (home), 7.5, 7.8 and 8.2: reviews start on push, no loop-wait for CI, CI green before READY and the merge request "
+        "ORCHESTRATION 7.1 (home), 7.5, 7.8 and 8.2: reviews start on push, no loop-wait for CI, quick checks green before READY, the full set before the merge (7956734919) "
         "(owner decision, #15 comment 7075952806)",
         forbidden=PUSH_WORDING_STALE,
     ),

@@ -25,7 +25,7 @@ Agents cannot do it: it needs repo admin in GitHub Settings.
 
 ## 1. Before you start
 1. Run CI once on a PR so GitHub knows the check names (the status-check picker only lists names seen
-   in the last week). Names must match `ci.yml` job `name:` exactly, lowercase, no workflow prefix.
+   in the last week). Names must match the `ci.yml` / `guards.yml` job `name:` exactly, lowercase, no workflow prefix.
 2. Settings > General > Pull Requests: tick **Allow squash merging**, untick **Allow merge commits** and
    **Allow rebase merging**. Tick **Automatically delete head branches**. Optional: default commit message
    "Pull request title and description".
@@ -99,7 +99,8 @@ Try these in order; stop at the first that works.
 2. A run stuck **queued** (cancel returns 409, and "Re-run failed jobs" is not offered while it is queued;
    seen in `docs/reviews/m0-process-tooling-review.md`): start a new run instead. Remove and re-add a label
    on the PR (`guards` only), or click **Update branch** (the triggers include `synchronize`, and
-   `cancel-in-progress` replaces the old run; no commit needed).
+   `cancel-in-progress` replaces the old run; no commit needed). Slow jobs still skipped on a ready PR: a re-run keeps
+   the draft's event, so update the branch or push (7956734919).
 3. Still stuck: force-cancel the run, then re-run it:
    `gh api -X POST repos/bondo/tally/actions/runs/<run-id>/force-cancel`
 4. Still stuck and you have verified the change locally (`scripts/verify.sh`): **temporary owner bypass**.
@@ -139,5 +140,5 @@ Try these in order; stop at the first that works.
 5. Delete the throwaway branches/PRs.
 
 ## 6. Keep in sync
-When a CI job is added, renamed or removed in `ci.yml`, update the required list here and in the ruleset
+When a CI job is added, renamed or removed in `ci.yml` or `guards.yml`, update the required list here and in the ruleset
 in the same sitting. A renamed job silently becomes "expected, never reported" and blocks every PR.
