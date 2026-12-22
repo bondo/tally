@@ -359,6 +359,103 @@ class ShowLine(unittest.TestCase):
         self.assertIn("coverage-impact.log", out)
 
 
+def totals(line=(1, 9), branch=(2, 8)):
+    """A report with only the report-level counters, each (missed, covered); None leaves one out. A package counter differs."""
+    out = ['<report name="Kover"><package name="p"><counter type="LINE" missed="500" covered="500"/></package>']
+    out += [f'<counter type="{k}" missed="{v[0]}" covered="{v[1]}"/>' for k, v in (("LINE", line), ("BRANCH", branch)) if v]
+    return "".join(out) + "</report>"
+
+
+def mutations(*detected):
+    return "<mutations>" + "".join(f'<mutation detected="{d}"/>' for d in detected) + "</mutations>"
+
+
+class Figures(unittest.TestCase):
+    """M2-149 (issue 865): the Kover and PIT figures per module that R8 item 2 compares between milestones."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        git(self.repo, "init", "-q", "-b", "main")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "base")
+        for path in ci.FIGURE_REPORTS.values():
+            self.write(path, totals())
+        self.write(ci.PIT_REPORT, mutations("true", "true", "false"))
+
+    def write(self, path, text):
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text(text)
+
+    def run_figures(self):
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), "--figures"], cwd=self.repo, capture_output=True, text=True)
+
+    def test_every_module_is_reported(self):
+        self.assertEqual(list(ci.FIGURE_REPORTS), ["overall", "app", "core/domain", "core/data"])
+
+    def test_counts_come_from_the_report_counters_and_pit_is_on_core_domain_only(self):
+        self.write(ci.FIGURE_REPORTS["core/data"], totals(line=(30, 10), branch=(7, 0)))
+        r = self.run_figures()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rows = [line.split(",") for line in r.stdout.splitlines()]
+        self.assertEqual([x[2:] for x in rows], [
+            ["overall", "9", "10", "8", "10", "", ""],
+            ["app", "9", "10", "8", "10", "", ""],
+            ["core/domain", "9", "10", "8", "10", "2", "3"],
+            ["core/data", "10", "40", "0", "7", "", ""],
+        ])
+        self.assertRegex(rows[0][0], r"^\d{4}-\d\d-\d\d$")
+        self.assertRegex(rows[0][1], r"^[0-9a-f]{12}$")
+        self.assertEqual(ci.figure_problems("\n".join([ci.FIGURES_HEADER, *r.stdout.splitlines()]) + "\n"), [])
+
+    def test_missing_or_unusable_input_prints_nothing(self):
+        data = ci.FIGURE_REPORTS["core/data"]
+        cases = [
+            (data, None),
+            (ci.PIT_REPORT, None),
+            (data, "<report"),
+            (data, "<html/>"),
+            (data, totals(line=None)),
+            (data, totals(branch=None)),
+            (data, totals(line=(0, 0))),
+            (ci.PIT_REPORT, mutations()),
+        ]
+        for path, text in cases:
+            with self.subTest(path=path, text=text):
+                good = (self.repo / path).read_text()
+                (self.repo / path).unlink() if text is None else self.write(path, text)
+                r = self.run_figures()
+                self.assertEqual((r.returncode, r.stdout), (2, ""), r.stderr)
+                self.assertIn("coverage_impact:", r.stderr)
+                self.write(path, good)
+
+    def test_checked_in_figures_are_well_formed(self):
+        self.assertEqual(ci.figure_problems((ROOT / "docs/metrics/coverage.csv").read_text(encoding="utf-8")), [])
+
+    def test_malformed_figure_files_are_flagged(self):
+        rows = [f"2026-12-22,abcdef012345,{s},9,10,8,10,{'2,3' if s == 'core/domain' else ','}" for s in ci.FIGURE_REPORTS]
+        good = "\n".join([ci.FIGURES_HEADER, *rows]) + "\n"
+        self.assertEqual(ci.figure_problems(good), [])
+        cases = [
+            good.replace(ci.FIGURES_HEADER, "date,commit"),
+            ci.FIGURES_HEADER + "\n",  # no rows: no baseline
+            good.replace("9,10", "11,10", 1),
+            good.replace("9,10", "x,10", 1),
+            good.replace("9,10", "0,0", 1),
+            good.replace("2,3", ","),
+            good.replace("2026-12-22", "today", 1),
+            good.replace(rows[3] + "\n", ""),  # a module is missing
+            good + rows[0] + "\n",  # a module twice
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertNotEqual(ci.figure_problems(text), [])
+
+    def test_core_data_applies_kover(self):
+        text = (ROOT / "core/data/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn("\n    alias(libs.plugins.kover)\n", text)
+
+
 class Wiring(unittest.TestCase):
     def test_repo_wiring_has_no_problems(self):
         self.assertEqual(verify_problems("\n".join(active_lines(ROOT / "scripts" / "verify.sh")) + "\n"), [])
