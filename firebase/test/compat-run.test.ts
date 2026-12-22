@@ -268,7 +268,17 @@ const NARROWED: [string, string, string, string, string[]][] = [
         FOLLOWS.replace("return ", "return list.kind == 'COLLECTION' && (").replace(";", ");"),
         [
             ...["list.delete.items", "list.delete", "item.undo", "item.tick", "item.delete"],
-            "item.anonymise.former",
+            ...["item.anonymise.account", "item.anonymise.former"],
+        ],
+    ],
+    [
+        "on a list with a countedItem",
+        "to lists that never counted an item",
+        "allow update: if signedIn() && updatesList(lid);",
+        "allow update: if signedIn() && !('countedItem' in resource.data) && updatesList(lid);",
+        [
+            ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
+            ...["list.flagDeleting", "item.undo", "item.tick", "item.delete"],
         ],
     ],
     [
@@ -385,8 +395,38 @@ const NARROWED: [string, string, string, string, string[]][] = [
         LEFT,
         "to a live household's lists",
         "&& (after.sharedWith == null\n",
-        "&& ((after.sharedWith == null && inLiveHousehold(before.sharedWith))\n",
+        "&& ((after.sharedWith == null && get(householdDoc(before.sharedWith)).data.deleted == false)\n",
         ["list.unshare"],
+    ],
+    [
+        "by its creator, removed from the household",
+        "to the household's members, or under a tombstone",
+        "&& (after.sharedWith == null\n",
+        `&& ((after.sharedWith == null && (exists(memberDoc(before.sharedWith, request.auth.uid))
+              || get(householdDoc(before.sharedWith)).data.deleted == true))\n`,
+        ["list.unshare"],
+    ],
+    [
+        "under a tombstone",
+        "to a live household's users docs",
+        "&& !existsAfter(memberDoc(before, request.auth.uid)));",
+        "&& !existsAfter(memberDoc(before, request.auth.uid)) && get(householdDoc(before)).data.deleted == false);",
+        ["user.clearHousehold"],
+    ],
+    [
+        "of a doc already gone",
+        "to a users doc that exists",
+        "(resource == null || resource.data.householdId == null)",
+        "resource.data.householdId == null",
+        ["user.delete"],
+    ],
+    [
+        "by a member, not the owner",
+        "to the household's owner",
+        "(before.sharedWith == null && inLiveHousehold(after.sharedWith))",
+        `(before.sharedWith == null && inLiveHousehold(after.sharedWith)
+                && get(householdDoc(after.sharedWith)).data.ownerUid == request.auth.uid)`,
+        ["list.share"],
     ],
     [
         LEFT,
@@ -446,6 +486,7 @@ test.each(NARROWED)(
             // Only the alternative that names the adder from the item has the form.
             .filter((g) => !form.startsWith("of an item") || g.writes[0]?.id === "item.undo")
             .map((g) => `compat-1 ${g.name} ${form}`);
+        expect(rows).not.toEqual([]);
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
     },
     h.SETUP_TIMEOUT,
