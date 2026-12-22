@@ -197,6 +197,23 @@ class AccountViewModelTest {
         viewModel.signOut()
         viewModel.signOutAnyway()
         viewModel.uiState.value.question shouldBe null
+        steps shouldBe
+            listOf("awaitPendingWrites", "clear", "cleared", "signOut", "clearCredentialState")
+    }
+
+    /** "Sign out anyway" answers the deletion only: changes that may not have been sent are still asked about. */
+    @Test
+    fun anUnsentChangeIsStillAskedAboutAfterTheDeletionQuestion() {
+        connectivity.online = false
+        userData.unsentChangesSeen = true
+        marker.saved = "me"
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.signOutAnyway()
+        viewModel.uiState.value.question shouldBe SignOutQuestion.NotSentYet
+        steps shouldBe emptyList()
+        viewModel.signOutAnyway()
+        viewModel.uiState.value.question shouldBe null
         steps shouldBe listOf("clear", "cleared", "signOut", "clearCredentialState")
     }
 

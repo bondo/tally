@@ -274,8 +274,8 @@ class AccountScreenTest {
         compose.onNodeWithText("Sign out?").assertExists()
         compose
             .onNodeWithText(
-                "The deletion of your account is not finished. If you sign out now, it is cancelled. " +
-                    "Changes not sent yet may be lost.",
+                "The deletion of your account is not finished. If you sign out now, your account is not deleted. " +
+                    "Anything already deleted stays deleted.",
             ).assertExists()
         compose.onNodeWithText("Finish deletion").performClick()
         calls shouldBe listOf("cancel", "deleteAccount")
@@ -291,8 +291,8 @@ class AccountScreenTest {
         show(AccountUiState(profile, question = SignOutQuestion.DeletionUnfinished))
         compose
             .onNodeWithText(
-                "Sletningen af din konto er ikke færdig. Hvis du logger ud nu, annulleres den. " +
-                    "Ændringer, der ikke er sendt endnu, kan gå tabt.",
+                "Sletningen af din konto er ikke færdig. Hvis du logger ud nu, bliver din konto ikke slettet. " +
+                    "Det, der allerede er slettet, forbliver slettet.",
             ).assertExists()
         compose.onNodeWithText("Gør sletningen færdig").assertExists()
         compose.onNodeWithText("Log ud alligevel").assertExists()

@@ -120,6 +120,25 @@ class AccountRouteTest {
         marker.saved shouldBe "me"
     }
 
+    /** M2-133: offline the deletion cannot go on: the check says so, and the deletion stays unfinished. */
+    @Test
+    @Config(qualifiers = "en")
+    fun finishingAnUnfinishedDeletionOfflineSaysItNeedsAConnection() {
+        marker.saved = "me"
+        connectivity.online = false
+        compose.setContent {
+            TallyTheme(
+                false,
+            ) { AccountRoute(account, yourName, deleteAccount, idleExportViewModel(connectivity), {}, {}, {}, {}, {}) }
+        }
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Finish deletion").performClick()
+        compose.waitForIdle()
+        deleteAccount.uiState.value.error shouldBe DeleteAccountError.NeedsConnection
+        marker.saved shouldBe "me"
+    }
+
     /** M1-32.6.2: the route draws the dialog of the view model's step, and its Cancel empties it. */
     @Test
     fun theRouteShowsTheConfirmDialogAndCancelClosesIt() {
