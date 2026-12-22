@@ -924,12 +924,13 @@ class SelfHealStaleNoticeTest :
                     val invites = listOf("invites $ME $HOME").filter { deleted }
                     val p6 = listOf("delete $ME $HOME").filter { deleted && same.ownMemberDoc }
                     val writes = listOf("unshare $ME $HOME") + invites + p6 + "clear $ME"
-                    start.calls shouldBe listOf("read $ME") + if (gone || deleted) writes else emptyList()
-                    // the copy goes exactly when householdId did, here or on another phone (HH-06 name)
                     val cleared = gone || deleted || now == HouseholdFacts.NoHousehold
+                    val other = now?.let { selfHealStep(ME, it, copy).notice }.takeIf { !cleared }
+                    val again = listOf("read $ME").filter { other != null } // another notice needs two reads
+                    start.calls shouldBe listOf("read $ME") + again + if (gone || deleted) writes else emptyList()
+                    // the copy goes exactly when householdId did, here or on another phone (HH-06 name)
                     names.saved shouldBe copy.takeIf { !cleared }
-                    val other = now?.let { selfHealStep(ME, it, copy).notice }
-                    notices.pending().first() shouldBe other.takeIf { !cleared }
+                    notices.pending().first() shouldBe other
                 }
             }
         }
@@ -943,13 +944,54 @@ class SelfHealStaleNoticeTest :
                 start.facts = tombstone(ownMemberDoc = true) // rejoined on the phone, then the owner deleted it
                 start.calls.clear()
                 notices.acknowledge()
-                start.calls shouldBe listOf("read $ME") // nothing written before the user saw the deletion
+                start.calls shouldBe listOf("read $ME", "read $ME") // no write before the user saw the deletion
                 notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
                 notices.acknowledge()
-                start.calls.drop(1) shouldBe
+                start.calls.drop(2) shouldBe
                     listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
                 names.saved shouldBe null
                 notices.pending().first() shouldBe null
+            }
+        }
+
+        test("another notice at OK needs a second read that gives it too: the other phone's OK can be in between") {
+            runTest {
+                val away = removed().copy(householdId = "away")
+                for (second in listOf(HouseholdFacts.NoHousehold, member(), away, null)) {
+                    val start = FakeStart(member())
+                    val notices = running(start, FakeNames(null)) // no name tells the two households apart
+                    start.facts = tombstone(ownMemberDoc = false)
+                    notices.recheck()
+                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted(null)
+                    start.calls.clear()
+                    start.answers += removed() // the other phone's clear landed after this read's users doc
+                    start.answers += second
+                    notices.acknowledge()
+                    start.calls shouldBe listOf("read $ME", "read $ME")
+                    notices.pending().first() shouldBe null
+                    testScheduler.advanceTimeBy(PAST_INTERVAL)
+                    notices.recheck() // still deleted after all: offered again
+                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted(null)
+                }
+            }
+        }
+
+        test("a second OK on the old notice, during its check or after it, does not end the notice the check raised") {
+            runTest {
+                val gate = CompletableDeferred<Unit>()
+                val start = FakeStart(removed())
+                val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
+                val old = checkNotNull(notices.pending().first())
+                start.facts = tombstone(ownMemberDoc = true)
+                start.calls.clear()
+                start.readGate = gate
+                val taps = List(2) { async { notices.acknowledge(old) } }
+                runCurrent() // the first is in its read, the second waits for it
+                gate.complete(Unit)
+                taps.awaitAll()
+                notices.acknowledge(old) // the old dialog is still fading out
+                notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                start.calls shouldBe listOf("read $ME", "read $ME") // nothing written
             }
         }
 
