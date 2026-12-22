@@ -1005,6 +1005,9 @@ def resolve_permissions(text):
     return found
 
 
+# 7956734919 (M2-165): what a reviewer of a draft cannot leave to CI (merge_ready.SLOW_JOBS; test_prompt_rules.py ties the two)
+DRAFT_SKIPS = r"on a draft ci skips `firebase`, `pit`, `release-smoke`, `screenshots` and `ui`: run those that bear on the change"
+
 # Stale or widened forms of the push decision (#15 comment 7075952806 item 2): the old loop-wait recipe, and "after a push" for "after every fix push".
 PUSH_WORDING_STALE = (
     r"wait for ci and verify\.sh with a monitor/until-loop", r"do not end the turn while waiting",
@@ -1838,9 +1841,9 @@ RULES = (
     ),
     Rule(
         "reviewer-proof", ("reviewer", "second-reviewer"),
-        (r"run any test, the app's jvm screenshots or a script when it helps",),
-        "reviewers run whatever proves a finding, not only targeted tests (rev 46 row 6)",
-        forbidden=(r"targeted tests only", r"rely on ci for the full suite"),
+        (r"run any test, the app's jvm screenshots or a script when it helps", DRAFT_SKIPS),
+        "reviewers run whatever proves a finding, not only targeted tests (rev 46 row 6), and know which jobs a draft skips (7956734919)",
+        forbidden=(r"targeted tests only", r"rely on ci for the full suite", r"ci runs the full suite"),
     ),
     Rule(
         "reviewer-ids", ("reviewer",),
@@ -2483,10 +2486,10 @@ DOC_RULES = (
         (
             r"every round, delta reviews included: the whole pr diff", r"the findings json of all earlier rounds",
             r"focus on the commits since the last round", r"how the fixes interact with the old code",
-            r"run whatever proves a finding: any test, the app's jvm screenshots, or a script",
+            r"run whatever proves a finding: any test, the app's jvm screenshots, or a script", DRAFT_SKIPS,
         ),
         "REVIEW.md: every round gets the whole PR diff and the findings JSON; reviewers run whatever proves a finding (rows 3, 6)",
-        forbidden=(r"round n>1: only the commits since", r"targeted tests only", r"do not re-review unchanged code"),
+        forbidden=(r"round n>1: only the commits since", r"targeted tests only", r"do not re-review unchanged code", r"ci runs the full suite"),
     ),
     DocRule(
         "review-verified", "REVIEW.md",
@@ -2564,9 +2567,9 @@ DOC_RULES = (
     ),
     DocRule(
         "plan-working-rules", "docs/PLAN.md",
-        (r"read what you need to understand the change", r"run whatever proves a finding: any test"),
+        (r"read what you need to understand the change", r"run whatever proves a finding: any test", DRAFT_SKIPS),
         "PLAN 9.2 follows CLAUDE.md: read what you need, reviewers run whatever proves a finding (#129 R1-02)",
-        forbidden=(r"search narrowly", r"only run targeted tests", r"never reads child transcripts"),
+        forbidden=(r"search narrowly", r"only run targeted tests", r"never reads child transcripts", r"ci runs the full suite"),
     ),
     DocRule(
         "plan-handoff", "docs/PLAN.md",
