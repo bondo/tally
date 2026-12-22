@@ -39,7 +39,20 @@ UI_EMULATORS_128 = '            ":core:data must run its unit tests on the JUnit
 
 
 class Case(base.DiffCase):
-    def removed(self, rel, line, needle=REMOVED):
+    # Typed wrappers over the untyped DiffCase helpers, so the calls below need no ignore of their own.
+    def base(self, rel: str, text: str) -> None:
+        super().base(rel, text)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def change(self, rel: str, text: str) -> None:
+        super().change(rel, text)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def assertFails(self, needle: str, *args: str, **env: str) -> None:
+        super().assertFails(needle, *args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def assertPasses(self, *args: str, **env: str) -> None:
+        super().assertPasses(*args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def removed(self, rel: str, line: str, needle: str | None = REMOVED) -> None:
         """`line` (one line of `rel`) is removed by the PR."""
         self.base(rel, "x = 1\n" + line + "\n")
         self.change(rel, "x = 1\n")
@@ -50,12 +63,12 @@ class Case(base.DiffCase):
 
 
 class PluralThresholdsInMarkdownProse(Case):
-    def test_the_pr_322_edit_of_orchestrator_md_line_103_passes(self):
+    def test_the_pr_322_edit_of_orchestrator_md_line_103_passes(self) -> None:
         self.base("agents/prompts/orchestrator.md", "# Orchestrator\n" + OLD_103)
         self.change("agents/prompts/orchestrator.md", "# Orchestrator\n" + NEW_103)
         self.assertPasses()
 
-    def test_plural_prose_with_a_digit_on_the_line_passes(self):
+    def test_plural_prose_with_a_digit_on_the_line_passes(self) -> None:
         for line in (
             "Owner-only (§7.5): guard thresholds, branch protection and 2 more.",
             "Raise guard thresholds only with the owner (#15).",
@@ -65,7 +78,7 @@ class PluralThresholdsInMarkdownProse(Case):
             with self.subTest(line=line):
                 self.removed("agents/prompts/x.md", line, needle=None)
 
-    def test_a_real_threshold_in_markdown_still_fails(self):
+    def test_a_real_threshold_in_markdown_still_fails(self) -> None:
         for line in (
             "threshold: 80",
             "thresholds: 80",
@@ -83,19 +96,19 @@ class PluralThresholdsInMarkdownProse(Case):
             with self.subTest(line=line):
                 self.removed("agents/prompts/x.md", line)
 
-    def test_lowering_a_threshold_in_markdown_still_fails(self):
+    def test_lowering_a_threshold_in_markdown_still_fails(self) -> None:
         self.base("agents/prompts/x.md", "coverage thresholds: 80\n")
         self.change("agents/prompts/x.md", "coverage thresholds: 70\n")
         self.assertFails(LOWERED)
 
-    def test_the_same_prose_outside_markdown_still_fails(self):
+    def test_the_same_prose_outside_markdown_still_fails(self) -> None:
         for rel in ("agents/roles.yaml", "config/x.toml", "scripts/gate.txt", "scripts/x.sh"):
             with self.subTest(rel=rel):
                 self.removed(rel, "owner-only (7.5): guard thresholds, branch protection")
 
 
 class CheckKeywordMentionsInPython(Case):
-    def test_the_m1_68_part_b_lines_pass(self):
+    def test_the_m1_68_part_b_lines_pass(self) -> None:
         for rel, line in (
             ("scripts/check_build_guards.py", BUILD_GUARDS_526),
             ("scripts/check_ui_emulators.py", UI_EMULATORS_126),
@@ -104,7 +117,7 @@ class CheckKeywordMentionsInPython(Case):
             with self.subTest(rel=rel, line=line):
                 self.removed(rel, line.rstrip("\n"), needle=None)
 
-    def test_mentions_in_comments_and_plain_strings_pass(self):
+    def test_mentions_in_comments_and_plain_strings_pass(self) -> None:
         for line in (
             "x = 2  # failOnNoDiscoveredTests and useJUnitPlatform() move to build-logic",
             "msg = 'set failOnNoDiscoveredTests = true'  # useJUnitPlatform",
@@ -114,7 +127,7 @@ class CheckKeywordMentionsInPython(Case):
             with self.subTest(line=line):
                 self.removed("scripts/tool.py", line, needle=None)
 
-    def test_a_real_setting_in_a_build_file_still_fails(self):
+    def test_a_real_setting_in_a_build_file_still_fails(self) -> None:
         for rel, line in (
             ("app/build.gradle.kts", "        unitTests.all { it.useJUnitPlatform() }"),
             ("app/build.gradle.kts", "    failOnNoDiscoveredTests = true"),
@@ -126,7 +139,7 @@ class CheckKeywordMentionsInPython(Case):
             with self.subTest(rel=rel, line=line):
                 self.removed(rel, line)
 
-    def test_a_mention_removed_from_a_gate_test_still_fails(self):
+    def test_a_mention_removed_from_a_gate_test_still_fails(self) -> None:
         for rel in (
             "scripts/test_check_ui_emulators.py",
             "scripts/hooks/test_guards_x.py",
@@ -137,7 +150,7 @@ class CheckKeywordMentionsInPython(Case):
                 self.removed(rel, UI_EMULATORS_128.rstrip("\n"))
                 self.removed(rel, '        self.assertIn("failOnNoDiscoveredTests = true", out)  # pinned')
 
-    def test_a_rename_to_or_from_a_test_or_non_python_file_still_fails(self):
+    def test_a_rename_to_or_from_a_test_or_non_python_file_still_fails(self) -> None:
         filler = "".join(f"value_{i} = compute_something_long({i})\n" for i in range(40))
         for old, new, line in (
             ("scripts/test_gate.py", "scripts/gate.py", UI_EMULATORS_128),
@@ -152,11 +165,11 @@ class CheckKeywordMentionsInPython(Case):
                 self.assertIn(f"rename from {old}", self.repo.git("diff", "-M", "origin/main", "HEAD"))
                 self.assertFails(REMOVED)
 
-    def test_a_gate_test_in_a_path_with_spaces_still_fails(self):
+    def test_a_gate_test_in_a_path_with_spaces_still_fails(self) -> None:
         # The diff header splits on spaces, so `a/scripts/dir.py` and `x/y.py` must not read as the two paths.
         self.removed("scripts/dir.py x/y.py z/test_gate.py", UI_EMULATORS_128.rstrip("\n"))
 
-    def test_a_keyword_in_code_still_fails(self):
+    def test_a_keyword_in_code_still_fails(self) -> None:
         for line in (
             "useJUnitPlatform()  # the JUnit Platform runs every engine",
             "failOnNoDiscoveredTests = True  # see failOnNoDiscoveredTests",
@@ -172,7 +185,7 @@ class CheckKeywordMentionsInPython(Case):
             with self.subTest(line=line):
                 self.removed("scripts/tool.py", line)
 
-    def test_other_keywords_in_comments_and_strings_still_count(self):
+    def test_other_keywords_in_comments_and_strings_still_count(self) -> None:
         for line in (
             "x = 2  # useJUnitPlatform and warningsAsErrors",
             '"failOnNoDiscoveredTests at threshold 80",',

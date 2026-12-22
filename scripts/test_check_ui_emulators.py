@@ -32,7 +32,7 @@ EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
 
 
 class Wiring(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -40,43 +40,43 @@ class Wiring(unittest.TestCase):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
 
-    def mutated(self, name, old, new, count=1):
+    def mutated(self, name: str, old: str, new: str, count: int = 1) -> list[str]:
         path = self.root / name
         text = path.read_text()
         self.assertIn(old, text, f"{name} no longer contains {old!r}: update the test")
         path.write_text(text.replace(old, new, count))
         return c.problems(self.root)
 
-    def test_the_repository_wiring_is_complete(self):
+    def test_the_repository_wiring_is_complete(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
 
-    def test_firebase_json_must_start_the_auth_emulator(self):
+    def test_firebase_json_must_start_the_auth_emulator(self) -> None:
         path = self.root / FIREBASE
         config = json.loads(path.read_text())
         del config["emulators"]["auth"]
         path.write_text(json.dumps(config))
         self.assertEqual(c.problems(self.root), ["firebase.json has no emulators.auth entry with a host and a port"])
 
-    def test_firebase_json_must_start_the_firestore_emulator(self):
+    def test_firebase_json_must_start_the_firestore_emulator(self) -> None:
         path = self.root / FIREBASE
         config = json.loads(path.read_text())
         del config["emulators"]["firestore"]
         path.write_text(json.dumps(config))
         self.assertEqual(c.problems(self.root), ["firebase.json has no emulators.firestore entry with a host and a port"])
 
-    def test_the_auth_port_must_match_the_one_the_tests_use(self):
+    def test_the_auth_port_must_match_the_one_the_tests_use(self) -> None:
         got = self.mutated(FIREBASE, '"port": 9099', '"port": 9199')
         self.assertEqual(got, ["firebase.json emulators.auth port 9199 differs from AUTH_PORT 9099 in EmulatorRest.kt"])
 
-    def test_the_firestore_port_must_match_the_one_the_tests_use(self):
+    def test_the_firestore_port_must_match_the_one_the_tests_use(self) -> None:
         got = self.mutated(HELPER, "FIRESTORE_PORT = 8080", "FIRESTORE_PORT = 8081")
         self.assertEqual(got, ["firebase.json emulators.firestore port 8080 differs from FIRESTORE_PORT 8081 in EmulatorRest.kt"])
 
-    def test_the_project_must_be_demo_tally(self):
+    def test_the_project_must_be_demo_tally(self) -> None:
         got = self.mutated(HELPER, 'PROJECT_ID = "demo-tally"', 'PROJECT_ID = "other-project"')
         self.assertEqual(got, ["EmulatorRest.kt PROJECT_ID must be demo-tally (a demo- project never reaches the real Firebase)"])
 
-    def test_the_ui_job_is_exactly_the_pinned_one(self):
+    def test_the_ui_job_is_exactly_the_pinned_one(self) -> None:
         # Fail closed (R1-01, R2-01, R2-02, R3-01): the parsed job must equal EXPECTED_UI, so no deny list can be bypassed.
         tasks = ":core:data:connectedDebugAndroidTest"
         mutations = {
@@ -138,7 +138,7 @@ class Wiring(unittest.TestCase):
                 self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
 
     # trace: M2-121
-    def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self):
+    def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
         # M2-121: the scope step decides, the emulator step alone carries the condition, and a missing answer runs it (`!= 'skip'`).
         condition = "if: steps.scope.outputs.emulator != 'skip'"
         decide = 'run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"'
@@ -159,23 +159,23 @@ class Wiring(unittest.TestCase):
                 (self.root / CI).write_text((ROOT / CI).read_text().replace(ui, ui.replace(old, new, 1), 1))
                 self.assertEqual(c.problems(self.root), [c.UI_PROBLEM])
 
-    def test_verify_sh_must_run_the_check(self):
+    def test_verify_sh_must_run_the_check(self) -> None:
         got = self.mutated(VERIFY, "step ui-emulators python3 -I scripts/check_ui_emulators.py\n", "")
         self.assertEqual(got, ["verify.sh has no active step: step ui-emulators python3 -I scripts/check_ui_emulators.py"])
 
-    def test_a_commented_out_verify_step_does_not_count(self):
+    def test_a_commented_out_verify_step_does_not_count(self) -> None:
         got = self.mutated(VERIFY, "step ui-emulators-tests", "# step ui-emulators-tests")
         self.assertEqual(got, ["verify.sh has no active step: step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py"])
 
-    def test_verify_sh_must_compile_the_data_tests(self):
+    def test_verify_sh_must_compile_the_data_tests(self) -> None:
         got = self.mutated(VERIFY, " :core:data:assembleDebugAndroidTest", "")
         self.assertEqual(got, ["verify.sh build step does not compile :core:data:assembleDebugAndroidTest"])
 
-    def test_the_tasks_job_must_run_the_check_and_its_tests(self):
+    def test_the_tasks_job_must_run_the_check_and_its_tests(self) -> None:
         got = self.mutated(CI, "run: python3 -I scripts/check_ui_emulators.py", "run: true")
         self.assertEqual(got, ["ci.yml tasks job has no step running: python3 -I scripts/check_ui_emulators.py"])
 
-    def test_the_data_module_must_apply_the_android_library_convention(self):
+    def test_the_data_module_must_apply_the_android_library_convention(self) -> None:
         # M1-68 part B: :core:testing and the JUnit Platform come from the convention plugin, not the module build file.
         for new in ("alias(libs.plugins.android.library)", "// alias(libs.plugins.tally.android.library)", "alias(libs.plugins.listicles.android.library)"):
             with self.subTest(new):
@@ -183,7 +183,7 @@ class Wiring(unittest.TestCase):
                 got = self.mutated(BUILD, "alias(libs.plugins.tally.android.library)", new)
                 self.assertEqual(got, [c.CONVENTION_PROBLEM])
 
-    def test_the_plugin_must_put_the_test_support_module_on_every_unit_test_classpath(self):
+    def test_the_plugin_must_put_the_test_support_module_on_every_unit_test_classpath(self) -> None:
         for old, new in (
             ('dependencies.add("testImplementation", ', '// dependencies.add("testImplementation", '),
             ('dependencies.add("testImplementation", ', 'dependencies.add("implementation", '),
@@ -193,14 +193,14 @@ class Wiring(unittest.TestCase):
                 shutil.copy(ROOT / PLUGIN, self.root / PLUGIN)
                 self.assertEqual(self.mutated(PLUGIN, old, new), [c.CLASSPATH_PROBLEM])
 
-    def test_the_plugin_must_run_unit_tests_on_the_junit_platform(self):
+    def test_the_plugin_must_run_unit_tests_on_the_junit_platform(self) -> None:
         # R1-02: the :core:testing network block is a JUnit Platform listener; on Gradle's JUnit 4 runner it never installs.
         for old, new in (("useJUnitPlatform()", "useJUnit()"), ("useJUnitPlatform()", "// useJUnitPlatform()")):
             with self.subTest(new):
                 shutil.copy(ROOT / PLUGIN, self.root / PLUGIN)
                 self.assertEqual(self.mutated(PLUGIN, old, new), [c.JUNIT_PROBLEM])
 
-    def test_a_module_level_junit_line_does_not_stand_in_for_the_plugin(self):
+    def test_a_module_level_junit_line_does_not_stand_in_for_the_plugin(self) -> None:
         # M1-68 part B: the old :core:data form, as it was or weakened, does not count; only the plugin's call does.
         self.mutated(PLUGIN, "        useJUnitPlatform()\n", "")
         build = self.root / BUILD
@@ -210,15 +210,15 @@ class Wiring(unittest.TestCase):
             with self.subTest(new):
                 self.assertEqual(self.mutated(BUILD, old, new), [c.JUNIT_PROBLEM])
 
-    def test_verify_sh_must_compile_the_process_death_module(self):
+    def test_verify_sh_must_compile_the_process_death_module(self) -> None:
         got = self.mutated(VERIFY, " :processdeath:assembleBenchmark", "")
         self.assertEqual(got, ["verify.sh build step does not compile :processdeath:assembleBenchmark"])
 
-    def test_settings_must_include_the_process_death_module(self):
+    def test_settings_must_include_the_process_death_module(self) -> None:
         got = self.mutated(SETTINGS, ', ":processdeath"', "")
         self.assertEqual(got, [c.MODULE_INCLUDE_PROBLEM])
 
-    def test_the_process_death_module_must_be_a_self_instrumenting_test_of_the_app(self):
+    def test_the_process_death_module_must_be_a_self_instrumenting_test_of_the_app(self) -> None:
         for old, new in (
             ("alias(libs.plugins.tally.android.test)", "alias(libs.plugins.tally.android.library)"),
             ("alias(libs.plugins.tally.android.test)", "// alias(libs.plugins.tally.android.test)"),
@@ -230,18 +230,18 @@ class Wiring(unittest.TestCase):
                 shutil.copy(ROOT / PD_BUILD, self.root / PD_BUILD)
                 self.assertEqual(self.mutated(PD_BUILD, old, new), [c.MODULE_BUILD_PROBLEM])
 
-    def test_the_process_death_module_must_test_the_benchmark_build(self):
+    def test_the_process_death_module_must_test_the_benchmark_build(self) -> None:
         got = self.mutated(PD_BUILD, 'create("benchmark")', 'create("other")')
         self.assertEqual(got, [c.MODULE_BUILD_PROBLEM])
 
-    def test_the_process_death_module_must_have_a_test_that_kills_the_process(self):
+    def test_the_process_death_module_must_have_a_test_that_kills_the_process(self) -> None:
         got = self.mutated(PD_TEST, "@Test", "// not a test", count=9)
         self.assertEqual(got, [c.MODULE_TEST_PROBLEM])
         shutil.copy(ROOT / PD_TEST, self.root / PD_TEST)
         got = self.mutated(PD_TEST, "killProcess(", "pressHome(", count=9)
         self.assertEqual(got, [c.MODULE_TEST_PROBLEM])
 
-    def test_the_smoke_test_must_exist_and_have_a_test(self):
+    def test_the_smoke_test_must_exist_and_have_a_test(self) -> None:
         got = self.mutated(SMOKE, "@Test", "// not a test", count=3)
         self.assertEqual(got, ["core/data androidTest has no @Test that talks to the emulators (EmulatorSmokeTest)"])
 

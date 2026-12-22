@@ -48,6 +48,10 @@ def facts(**kw):
         "escalation": None,
         "accepted": None,
         "disputed": 0,
+        "trial": False,
+        "opus_checked": False,
+        "check_round": False,
+        "batch_start": None,
     }
     return {**base, **kw}
 
@@ -529,6 +533,76 @@ class RefusalTests(unittest.TestCase):
 
     def test_a_usage_error_of_merge_ready_is_not_a_refusal(self):
         self.assertEqual(pr_next.refusal_steps("merge_ready: usage: x\n", facts()), ["NEXT: read the refusal"])
+
+
+# trace: M1-274
+@mock.patch.object(pr_next, "OPUS_CHECK", True)  # ending the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
+class SonnetTrialTests(unittest.TestCase):
+    """M1-274 (owner decision 7928611659 on #1088): a trial PR whose Sonnet round is clean gets an Opus check before ready."""
+
+    def step(self, **kw):
+        return pr_next.next_step(facts(**{"trial": True, **kw}))
+
+    def assert_check(self, **kw):
+        out = self.step(**kw)
+        self.assertTrue(out.startswith("reviewer (opus check)"), (kw, out))
+        self.assertIn("spawn_msg.py opus-check --pr 7 --orchestrator <your session id> ", out)
+
+    def test_a_clean_trial_round_gets_the_check_instead_of_ready_or_merge(self):
+        record = [{"id": 5, "head": HEAD}]
+        for kw in (
+            {"draft": True},
+            {},
+            {"ci": "pending"},
+            {"draft": True, "ci": "pending"},
+            {"files": [TOOLING]},
+            {"ci": "pending", "approvals": record},
+            {"files": [RETAINED], "approvals": record},
+            {"goldens": "intended"},
+        ):
+            self.assert_check(**kw)
+
+    def test_a_checked_head_goes_on_as_before(self):
+        self.assertTrue(self.step(opus_checked=True, draft=True).startswith("mark ready"))
+        self.assertTrue(self.step(opus_checked=True).startswith("merge:"))
+
+    def test_a_pr_outside_the_trial_is_never_checked(self):
+        self.assertTrue(pr_next.next_step(facts(draft=True)).startswith("mark ready"))
+
+    def test_a_pr_in_one_of_the_three_areas_is_never_checked(self):
+        for label in pr_next.SENSITIVE:
+            out = self.step(labels=[label], verdicts=["R:ready_nits_only", "S:ready_nits_only"], draft=True)
+            self.assertTrue(out.startswith("mark ready"), (label, out))
+
+    def test_open_findings_a_moved_head_a_red_check_and_a_running_round_come_first(self):
+        self.assertTrue(self.step(verdicts=["R:changes_requested"], above_nit=1).startswith("fix round"))
+        self.assertTrue(self.step(goldens="not_intended").startswith("fix round"))
+        self.assertTrue(self.step(reviewed=OLD, delta=delta(3)).startswith("recheck-reviewer"))
+        self.assertIn("ci-red-check", self.step(ci="red"))
+        self.assertTrue(self.step(progress=True).startswith("wait"))
+        self.assertTrue(self.step(needs_owner=["x"]).startswith("owner"))
+
+    def test_findings_of_the_check_are_a_normal_fix_round_also_after_round_4(self):
+        cap = {"verdicts": ["R:changes_requested"], "above_nit": 1, "round": 5, "batch_round": pr_next.MAX_ROUNDS, "opus_checked": True}
+        self.assertTrue(self.step(check_round=True, **cap).startswith("fix round"))
+        earlier = {"ruling": "?", "round": 1}
+        self.assertTrue(self.step(check_round=True, escalation=earlier, **cap).startswith("fix round"))
+        self.assertTrue(self.step(check_round=False, **cap).startswith("escalation reviewer"))  # an ordinary round 4 still escalates
+        ruled = {"ruling": "fix", "round": 4}
+        self.assertTrue(self.step(check_round=True, escalation=ruled, **cap).startswith("owner"))  # no rounds after the ruling's one
+
+    def test_the_check_can_be_switched_off_in_one_line(self):
+        with mock.patch.object(pr_next, "OPUS_CHECK", False):
+            self.assertTrue(self.step(draft=True).startswith("mark ready"))
+            self.assertIn("then mark ready", self.step(verdicts=["R:changes_requested"]))
+
+    def test_accept_names_the_check_as_the_step_after_it(self):
+        kw = {"verdicts": ["R:changes_requested"]}
+        self.assertIn("then the Opus check", self.step(**kw))
+        self.assertNotIn("mark ready", self.step(**kw))
+        self.assertIn("then mark ready", self.step(opus_checked=True, **kw))
+        self.assertIn("then mark ready", pr_next.next_step(facts(**kw)))
+        self.assert_check(accepted=HEAD, **kw)
 
 
 class CliTests(unittest.TestCase):

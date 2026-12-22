@@ -93,8 +93,7 @@ class StopSharingTest {
         steps.createList(list, collection = false)
         steps.addItem(ITEM)
         steps.shareList()
-        compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.listId(list) != null }
-        val id = checkNotNull(AdminReads.listId(list))
+        val id = steps.awaitListId(list)
         // The household id comes from A's own user document, not from the list.
         val household = checkNotNull(AdminReads.field("users/$uidA", "householdId"))
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { AdminReads.field("lists/$id", "sharedWith") == household }

@@ -60,6 +60,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.submitOnDone
 import java.util.Date
 
 const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
@@ -180,6 +181,8 @@ private fun CreateForm(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Done,
                 ),
+            keyboardActions =
+                submitOnDone(!state.busy, actions.onCreate),
         )
         Button(
             actions.onCreate,
