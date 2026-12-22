@@ -66,13 +66,12 @@ private fun writesSeen(): String {
     return "writes: $writes; email_verified claim: $claim"
 }
 
-/** One read of the collection; the list waited for comes first, so the report's line limit cannot cut it off. */
+/** The list waited for comes first, so the report's line limit cannot cut it off. */
 private fun listsSeen(name: String): String =
     runCatching {
-        val documents = AdminReads.get("lists?pageSize=1000").optJSONArray("documents")
         val lists =
-            (0 until (documents?.length() ?: 0)).map {
-                val fields = documents?.getJSONObject(it)?.optJSONObject("fields")
+            AdminReads.documents("lists").map {
+                val fields = it.optJSONObject("fields")
                 val listName = fields?.optJSONObject("name")?.optString("stringValue").orEmpty()
                 listName to if (fields.isDeleting()) " (deleting)" else ""
             }

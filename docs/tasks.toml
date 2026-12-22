@@ -6650,14 +6650,14 @@ notes = "Tooling env. Owner decision 7861921972 item M1-264 on #1088. Each verb 
 # slot 5
 [[task]]
 id = "M2-125"
-title = "Make the ListScreensTest list-id wait say what it saw (#1228)"
+title = "Fix the flaky ListScreensTest list-id wait (#1228)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1228 (MG8). Run 50941846458: the 20 s wait for the new list on the server timed out; the log and the uploaded report hold no more than that, so the cause is open and the wait is not lengthened. awaitListId (ListWait.kt, also used by StopSharingTest) now fails with the polls and the slowest, whether the app's writes were acknowledged, the email_verified claim, the emulator's lists and the screen. Test first in ListWaitReportTest (ui job). Issue stays open (Refs, not Fixes)."
+notes = "Issue #1228 (MG8). Cause: the Firestore emulator answers a collection in pages of at most 150 documents and AdminReads read only the first; the ui job runs core:data's tests on the same emulator before the app's, so there are more than 150 lists and a new list with a random id could be on a later page. AdminReads.documents now follows nextPageToken (AdminReadsTest). A timed-out list wait also reports the polls, the app's unanswered writes, the email_verified claim, the emulator's lists and the screen (ListWait.kt, ListWaitReportTest)."
 
 [[task]]
 id = "M2-95"
