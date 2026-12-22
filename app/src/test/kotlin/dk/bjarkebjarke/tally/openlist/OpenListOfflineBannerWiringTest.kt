@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.openlist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.google.firebase.FirebaseApp
@@ -145,8 +146,9 @@ class OpenListOfflineBannerWiringTest {
     private val fakeLists = FakeLists("sam", "h1")
     private val fakeItems = FakeItems("sam")
 
+    private val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
+
     init {
-        val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
         fakeLists.seed(list)
         fakeItems.seed(list)
     }
@@ -259,6 +261,35 @@ class OpenListOfflineBannerWiringTest {
         fakeItems.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.ItemRemoved))
         compose.waitForIdle()
         compose.onNodeWithText("This item was removed").assertIsDisplayed()
+    }
+
+    // trace: M2-128.1 SYNC-02.4 SYNC-02.5
+    @Test
+    fun aListTheUserDeletesIsNotToldOfAsLostNorIsAnEarlierChangeOfItDeniedLater() {
+        openTheList()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Delete list").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        fakeItems.seed(list.copy(deleting = true)) // the list's listener has the flag while the screen animates out
+        compose.waitForIdle()
+        compose.onNodeWithText(GONE).assertDoesNotExist()
+        fakeItems.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost)) // #920
+        compose.waitForIdle()
+        compose.onNodeWithText(GONE).assertDoesNotExist()
+    }
+
+    // trace: M2-128.1 SYNC-02.5
+    @Test
+    fun aMessageThatComesWhileAListIsBeingCreatedWaitsUntilTheDialogIsClosed() {
+        compose.waitForIdle()
+        compose.onNodeWithText("Create list").performClick()
+        compose.waitForIdle()
+        fakeItems.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.AccessLost))
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(GONE).assertIsDisplayed()
     }
 
     private companion object {

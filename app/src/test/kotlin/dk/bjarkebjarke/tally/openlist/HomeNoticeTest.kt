@@ -128,6 +128,26 @@ class HomeNoticeTest {
         }
 
     @Test
+    fun aLostListIsToldOnceHoweverLateItsOtherChangesAreDeniedUntilItIsOpenAgain() =
+        runTest {
+            openList()
+            denied(DeniedWrite.AccessLost, "l1")
+            model.close()
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
+            denied(DeniedWrite.AccessLost, "l1") // its next change, once the message is over
+            home() shouldBe null
+            denied(DeniedWrite.AccessLost, "l2") // another list
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
+            denied(DeniedWrite.AccessLost, "l2")
+            home() shouldBe null
+            model.open("l1") // shared again, and lost again
+            denied(DeniedWrite.AccessLost, "l1")
+            home() shouldBe OpenListNotice.ListGone
+        }
+
+    @Test
     fun theLossOfTheOpenListAndOfAnotherOneIsOneMessage() =
         runTest {
             openList()
