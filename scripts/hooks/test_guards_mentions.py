@@ -1,11 +1,10 @@
-"""Tests for narrow exceptions of the guards.sh check-setting scan (1 and 2: task 1b, owner decision on #15 comment 7085808506;
-3: issue #1310).
+"""Tests for two narrow exceptions of the guards.sh threshold scan (task 1b, owner decision on #15 comment 7085808506).
 
 1. Plural `thresholds` in markdown prose is prose, even on a line with a digit (see #322 comment 7085656155).
 2. A removed line of a non-test .py file that mentions useJUnitPlatform or failOnNoDiscoveredTests only in a comment or a string
    literal is not a check setting (M1-68 part B). Real settings, every other keyword and gate tests (test files) still count.
-3. A removed `error =` or `error +=` of a Kotlin source file of the app or a core module is a named argument, not a check
-   setting. Every other file and every other keyword, on the same line too, still counts.
+3. A third exception (issue #1310): a removed `error =` or `error +=` of a Kotlin source file of the app or a core module is
+   a named argument, not a check setting. Every other file and every other keyword, on the same line too, still counts.
 
 Run: python3 -I -m unittest discover -s scripts/hooks
 """
