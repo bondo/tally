@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
 import dk.bjarkebjarke.tally.signin.EmailSignInUiState
 import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
+import dk.bjarkebjarke.tally.signin.ResetPasswordUiState
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
@@ -153,16 +154,22 @@ class TypedTextProcessDeathTest {
     }
 
     @Test
-    fun aSentResetLinkEmptiesTheKeptEmailAndAFailedOneKeepsIt() {
+    fun aSentResetLinkComesBackWithItsAddressUntilSignInAndAFailedOneWithoutTheMessage() {
         authentication.resetAnswer = PasswordAnswer.TooManyAttempts
         val viewModel = reset().apply { emailChanged("sam@example.com") }
         viewModel.sendLink()
-        kept() shouldBe listOf("sam@example.com")
+        reset().uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com")
 
         authentication.resetAnswer = PasswordAnswer.Done
         viewModel.sendLink()
+        reset().uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com", sent = true)
+
+        viewModel.emailChanged("kim@example.com")
+        reset().uiState.value shouldBe ResetPasswordUiState(email = "kim@example.com")
+
+        viewModel.sendLink()
+        session.signedIn = true
         kept() shouldBe emptyList<Any>()
-        viewModel.uiState.value.email shouldBe "sam@example.com"
     }
 
     @Test
