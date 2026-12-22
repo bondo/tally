@@ -6430,6 +6430,17 @@ risk_class = "C"
 depends_on = []
 notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
 
+[[task]]
+id = "M2-172"
+title = "Screenshot goldens for check your email, reset password, the sign-out question and the sign-in messages (#788)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #788. Tests and goldens only. M2-140 and M2-133 had added all but the sign-out question with and without a known unsent change (wireframes 39, 45), which this adds on GoldenCases.online."
+
 # slot 3
 [[task]]
 id = "M2-163"
