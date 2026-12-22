@@ -44,7 +44,7 @@ class AddReportEmulatorTest {
         return (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
     }
 
-    private fun report(id: String) = addReport(ItemAdd.Failed, on.session, on.auth, id)
+    private suspend fun report(id: String) = addReport(ItemAdd.Failed, on.session, on.auth, id)
 
     private fun assertContains(
         message: String,
@@ -74,6 +74,15 @@ class AddReportEmulatorTest {
         on.emulatorTest {
             on.signIn("Ann")
             assertContains(report("never-read"), "copy: not read: UNAVAILABLE")
+        }
+
+    @Test
+    fun aListTheCopyKnowsAsGoneIsReportedAsNoSuchList() =
+        on.emulatorTest {
+            val id = list()
+            db.disableNetwork().await()
+            db.document("lists/$id").delete()
+            assertContains(report(id), "copy: no such list")
         }
 
     @Test
