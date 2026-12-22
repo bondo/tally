@@ -1672,8 +1672,8 @@ class NewRowPlacementTest(unittest.TestCase):
         self.git("commit", "-q", "-m", "x")
 
     def validate(self, repo=None, **env):
-        script = (repo or self.repo) / "scripts" / "tasks.py"
-        res = subprocess.run([sys.executable, "-I", str(script), "validate"], capture_output=True, text=True, env=self.env(**env))
+        cmd = [sys.executable, "-I", str((repo or self.repo) / "scripts" / "tasks.py"), "validate"]
+        res = subprocess.run(cmd, capture_output=True, text=True, env=self.env(**env))
         self.assertNotIn("Traceback", res.stderr)
         return res.returncode, res.stderr
 
@@ -1696,7 +1696,7 @@ class NewRowPlacementTest(unittest.TestCase):
 
     def test_a_planning_change_that_edits_the_rows_milestone_doc_may_add_rows_above(self):
         self.write("docs/tasks.toml", self.above(task("M0-02")))
-        self.write("docs/milestones/M1.md", "M1 replanned\n")  # another milestone's plan does not count
+        self.write("docs/milestones/M1.md", "M1 replanned\n")  # not this row's milestone
         self.assertEqual(self.validate()[0], 1)
         self.write("docs/milestones/M0.md", "M0 replanned\n")
         self.assertEqual(self.validate(), (0, ""))
@@ -1730,15 +1730,12 @@ class NewRowPlacementTest(unittest.TestCase):
         clone = self.tmp / "clone"
         subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "branch", self.repo.as_uri(), str(clone)],
                        check=True, capture_output=True, env=self.env())
-        code, err = self.validate(clone, GITHUB_BASE_REF="main")  # not in CI: no fetch
-        self.assertEqual(code, 1)
-        self.assertIn("no base 'origin/main'", err)
-        code, err = self.validate(clone, CI="true", GITHUB_BASE_REF="main")
-        self.assertEqual(code, 1)
-        self.assertIn("M0-02: a new row goes below '# slot 2'", err)
-        code, err = self.validate(clone, CI="true", GITHUB_BASE_REF="gone")  # the fetch fails
-        self.assertEqual(code, 1)
-        self.assertIn("no base 'origin/gone'", err)
+        for env, want in (({"GITHUB_BASE_REF": "main"}, "no base 'origin/main'"),  # not in CI: no fetch
+                          ({"GITHUB_BASE_REF": "main", "CI": "true"}, "M0-02: a new row goes below '# slot 2'"),
+                          ({"GITHUB_BASE_REF": "gone", "CI": "true"}, "no base 'origin/gone'")):  # the fetch fails
+            code, err = self.validate(clone, **env)
+            self.assertEqual(code, 1, env)
+            self.assertIn(want, err)
 
 
 if __name__ == "__main__":

@@ -8,10 +8,8 @@ Usage:
                    [--in-review IDS | --state BODY] [--assignee owner|agent|ROLE] [--json]
                    {validate,ready,review,status,drift}
 
-  validate  schema, ids, dependencies and cycles; exit 1 on any error. Without --file and --ref also where new rows are
-            (M2-159): compared with the base $GUARD_BASE, else origin/$GITHUB_BASE_REF, else origin/main (in CI a missing
-            one is fetched), a new top-level row above the slot lines is an error unless the change edits its
-            docs/milestones/<M>.md (a planning PR). No base: an error too.
+  validate  schema, ids, dependencies and cycles; exit 1 on any error. Without --file and --ref also: a new top-level row
+            above the slot lines is an error unless the change edits its docs/milestones/<M>.md (M2-159; base_commit)
   ready     todo tasks whose dependencies are all satisfied and that nobody has claimed or delivered
   review    todo tasks delivered on a branch and awaiting review or merge (the pick list for review rounds)
   status    every task with its derived state and unmet dependencies
@@ -298,10 +296,9 @@ def git_out(root: Path, *args: str) -> str | None:
     return res.stdout if res.returncode == 0 else None
 
 
-def base_commits(root: Path) -> list[str]:
-    """What rows are compared with (M2-159): the merge base of HEAD and the base (the base itself without one), and its tip.
-
-    CI's `tasks` job has a depth-1 checkout without the base, so in CI a missing base is fetched.
+def base_commit(root: Path) -> str:
+    """What new rows are told by (M2-159): the merge base of HEAD and $GUARD_BASE, else origin/$GITHUB_BASE_REF, else
+    origin/main; that ref itself without history. CI's `tasks` job has a depth-1 checkout, so in CI a missing ref is fetched.
     """
     branch = os.environ.get("GITHUB_BASE_REF") or "main"
     ref = os.environ.get("GUARD_BASE") or f"origin/{branch}"
@@ -309,32 +306,25 @@ def base_commits(root: Path) -> list[str]:
         if os.environ.get("CI") != "true" or git_out(root, "fetch", "-q", "--no-tags", "--depth=1", "origin", branch) is None:
             raise TaskFileError([f"cannot check where new rows are: no base {ref!r} (run `git fetch origin {branch}`)"])
         ref = "FETCH_HEAD"
-    merge_base = git_out(root, "merge-base", ref, "HEAD")
-    return [merge_base.strip() if merge_base else ref, ref]
+    return (git_out(root, "merge-base", ref, "HEAD") or ref).strip()
 
 
 def misplaced_new_rows(root: Path, text: str) -> list[str]:
-    """New top-level rows above the slot lines that no planning change explains (M2-159, #527).
-
-    text has passed parse. New: an id that neither base commit has. Derived and burn-down rows have their own places.
-    """
+    """New top-level rows above the slot lines that no planning change explains (M2-159, #527); text has passed parse."""
+    base = base_commit(root)
+    try:
+        old = {row["id"] for row in tomllib.loads(git_out(root, "show", f"{base}:{DEFAULT_FILE}") or "?")["task"]}
+    except (tomllib.TOMLDecodeError, KeyError, TypeError):
+        raise TaskFileError([f"cannot check where new rows are: no readable {DEFAULT_FILE} at the base {base}"]) from None
     rows = tomllib.loads(text)["task"]
-    slot_of, _ = slot_rows(text, len(rows))
-    commits = base_commits(root)
-    old: set[str] = set()
-    for commit in commits:
-        try:
-            old |= {row["id"] for row in tomllib.loads(git_out(root, "show", f"{commit}:{DEFAULT_FILE}") or "?")["task"]}
-        except (tomllib.TOMLDecodeError, KeyError, TypeError):
-            raise TaskFileError([f"cannot check where new rows are: no readable {DEFAULT_FILE} at the base {commit}"]) from None
     errors: list[str] = []
-    for row, slot in zip(rows, slot_of, strict=True):
-        number = re.fullmatch(r"[A-Za-z0-9.]+-O?(\d+)", row["id"])
+    for row, slot in zip(rows, slot_rows(text, len(rows))[0], strict=True):
+        number = re.fullmatch(r"[A-Za-z0-9.]+-O?(\d+)", row["id"])  # top-level: derived and burn-down rows have their places
         if slot is not None or number is None or row["id"] in old:
             continue
         plan = f"docs/milestones/{row['milestone']}.md"
         now = (root / plan).read_text(encoding="utf-8") if (root / plan).is_file() else None
-        if now == git_out(root, "show", f"{commits[0]}:{plan}"):
+        if now == git_out(root, "show", f"{base}:{plan}"):
             errors.append(f"{row['id']}: a new row goes below '# slot {int(number.group(1)) % 10}' at the end of the file "
                           f"(above the slot lines only when the change also edits {plan}: a planning PR)")
     return errors
@@ -929,9 +919,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         text = read_text(a.file, a.ref)
         graph = parse(text)
-        if a.command == "validate" and not a.file and not a.ref:
-            if misplaced := misplaced_new_rows(Path(__file__).resolve().parent.parent, text):
-                raise TaskFileError(misplaced)
+        own_file = a.command == "validate" and not a.file and not a.ref
+        if own_file and (misplaced := misplaced_new_rows(Path(__file__).resolve().parent.parent, text)):
+            raise TaskFileError(misplaced)
     except TaskFileError as e:
         for msg in e.errors:
             print(f"error: {msg}", file=sys.stderr)
