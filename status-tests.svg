@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="808" viewBox="0 0 880 808" role="img" aria-labelledby="ti de"><title id="ti">Test coverage</title><desc id="de">milestone-M1: 73 traced, 6 charter-only, 0 untraced; milestone-M2: 60 traced, 1 charter-only, 12 untraced; class-A: 19 covered, 18 not covered; class-B: 8 covered, 5 not covered; class-C: 17 covered, 49 not covered; areas: 1 with a system test, 7 without; stories: 2 system level, 34 only below, 1 untraced</desc><style>.bg{fill:#fff}.fg{fill:#1f2328}.muted{fill:#59636e}.rule{stroke:#d1d9e0}.empty{fill:none;stroke:#d1d9e0;stroke-width:20}.s0{fill:none;stroke:#1a7f37;stroke-width:20}.s1{fill:none;stroke:#0969da;stroke-width:20}.s2{fill:none;stroke:#cf222e;stroke-width:20}.k0{fill:#1a7f37}.k1{fill:#0969da}.k2{fill:#cf222e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.c{font-size:16px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.fg{fill:#e6edf3}.muted{fill:#9198a1}.rule{stroke:#30363d}.empty{stroke:#30363d}.s0{stroke:#3fb950}.s1{stroke:#4493f8}.s2{stroke:#f85149}.k0{fill:#3fb950}.k1{fill:#4493f8}.k2{fill:#f85149}}</style><rect width="880" height="808" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="808" viewBox="0 0 880 808" role="img" aria-labelledby="ti de"><title id="ti">Test coverage</title><desc id="de">milestone-M1: 73 traced, 6 charter-only, 0 untraced; milestone-M2: 60 traced, 1 charter-only, 12 untraced; class-A: 20 covered, 18 not covered; class-B: 8 covered, 5 not covered; class-C: 17 covered, 49 not covered; areas: 1 with a system test, 7 without; stories: 2 system level, 34 only below, 1 untraced</desc><style>.bg{fill:#fff}.fg{fill:#1f2328}.muted{fill:#59636e}.rule{stroke:#d1d9e0}.empty{fill:none;stroke:#d1d9e0;stroke-width:20}.s0{fill:none;stroke:#1a7f37;stroke-width:20}.s1{fill:none;stroke:#0969da;stroke-width:20}.s2{fill:none;stroke:#cf222e;stroke-width:20}.k0{fill:#1a7f37}.k1{fill:#0969da}.k2{fill:#cf222e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.c{font-size:16px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.fg{fill:#e6edf3}.muted{fill:#9198a1}.rule{stroke:#30363d}.empty{stroke:#30363d}.s0{stroke:#3fb950}.s1{stroke:#4493f8}.s2{stroke:#f85149}.k0{fill:#3fb950}.k1{fill:#4493f8}.k2{fill:#f85149}}</style><rect width="880" height="808" class="bg"/>
 <text x="24" y="36" class="fg t">Test coverage</text>
 <text x="24" y="64" class="fg h">Acceptance lines by milestone</text>
 <line x1="24" y1="72" x2="856" y2="72" class="rule"/>
@@ -31,11 +31,11 @@
 <line x1="24" y1="332" x2="856" y2="332" class="rule"/>
 <g data-donut="class-A">
 <text x="128" y="358" class="fg h" text-anchor="middle">Class A</text>
-<path d="M 128.00 376.00 A 44 44 0 1 1 124.93 463.89" class="s0"/>
-<path d="M 124.93 463.89 A 44 44 0 0 1 128.00 376.00" class="s2"/>
-<text x="128" y="426" class="fg c" text-anchor="middle">37</text>
+<path d="M 128.00 376.00 A 44 44 0 1 1 121.12 463.46" class="s0"/>
+<path d="M 121.12 463.46 A 44 44 0 0 1 128.00 376.00" class="s2"/>
+<text x="128" y="426" class="fg c" text-anchor="middle">38</text>
 <rect x="52" y="483" width="10" height="10" class="k0"/>
-<text x="68" y="492" class="fg">19 covered</text>
+<text x="68" y="492" class="fg">20 covered</text>
 <rect x="52" y="499" width="10" height="10" class="k2"/>
 <text x="68" y="508" class="fg">18 not covered</text>
 </g>
