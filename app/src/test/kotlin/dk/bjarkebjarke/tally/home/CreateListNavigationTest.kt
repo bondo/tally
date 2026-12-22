@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -23,8 +24,10 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +38,7 @@ import java.time.Instant
 /** M2-30.4 (LIST-02): Create list opens the dialog; a created list opens on the open list's empty state (M2-31). */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
+@OptIn(ExperimentalCoroutinesApi::class)
 class CreateListNavigationTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -49,6 +53,7 @@ class CreateListNavigationTest {
             FakeCurrentMembership().apply { user = CurrentUser("sam", null) },
             FakeHouseholdDetails(),
             UpdateRechecks(),
+            AppDispatchers(default = UnconfinedTestDispatcher()),
         )
 
     private fun stored() = runBlocking { lists.overview().first() }
