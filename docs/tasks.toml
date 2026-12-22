@@ -5997,6 +5997,17 @@ risk_class = "C"
 depends_on = ["M2-120"]
 notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest and TwoClientSyncTest in :app and Seed in :processdeath open their own connections, without the connect retry. The work is written: commit 650f91e0 in the history of M2-120's PR (reverted there for the PR size limit; after the merge, fetch it from refs/pull/1214/head). It adds EmulatorAccounts and EmulatorAdminReads.read and query; take its code, not its docs/tasks.toml hunk. Those new helpers have no tests there: each needs a failing test first. To state in the PR: the copies then give up on a connect after 3 x 2 s, where Seed waited 20 s and three of the :app tests set no timeout. Not run on an emulator yet: the ui job checks it"
 
+[[task]]
+id = "M2-130"
+title = "The empty Lists screen, sign-in and update screens scroll at large text (review U-05)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
+
 # slot 1
 
 [[task]]
