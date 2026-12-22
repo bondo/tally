@@ -1236,6 +1236,11 @@ class BatchRoundTest(Base):
         rounds = [comment(11, 5, findings=ROUND1, head=MID, prefix="batch: 1\n"), comment(12, 6, findings=ROUND1, head=MID, prefix="trial: opus-check\n")]
         self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 2."))
 
+    def test_a_round_that_cannot_be_read_still_counts(self):  # R1-02 of #1275
+        broken = owner_comment(12, 'ROUND\n```json\n{"round": 6, "findings": [],}\n```\n\nWORKER-RESULT\nrole: reviewer\n')
+        rounds = [comment(11, 5, findings=ROUND1, head=MID, prefix="batch: 1\n"), broken, comment(13, 7, findings=ROUND1, head=MID)]
+        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 4."))
+
     def test_a_non_owners_line_is_no_mark(self):
         rounds = [comment(11, 5, assoc="NONE", findings=ROUND1, head=MID, prefix="batch: 1\n"), comment(12, 6, findings=ROUND1, head=MID)]
         self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 7."))

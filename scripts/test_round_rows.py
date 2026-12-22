@@ -391,11 +391,19 @@ class PrimaryReviewerTest(Base):
         new = comment(12, 1, f"{R0}..{R2}", [], verdict="ready_nits_only")
         self.assertEqual(self.row([old, new])[9], "1")  # minor
 
-    def test_a_second_reviewer_restating_r_ids_later_is_not_the_final_primary_comment(self):
-        r = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r", verdict="ready_nits_only")
-        s = comment(12, 1, f"{R0}..{R2}", [finding("R1-01"), finding("S1-01")], session="session_s", role="second-reviewer")
-        f = self.row([r, s])
-        self.assertEqual((f[4], f[6], f[-1]), ("session_r", R1, "changes_requested"))  # the second reviewer's request still counts
+    def test_a_second_or_design_reviewer_restating_r_ids_later_is_not_the_final_primary_comment(self):
+        for role, own in (("second-reviewer", "S1-01"), ("design-reviewer", "D1-01")):
+            with self.subTest(role=role):
+                r = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r", verdict="ready_nits_only")
+                o = comment(12, 1, f"{R0}..{R2}", [finding("R1-01"), finding(own)], session="session_o", role=role)
+                f = self.row([r, o])
+                self.assertEqual((f[4], f[6], f[-1]), ("session_r", R1, "changes_requested"))  # its request still counts
+
+    def test_with_no_reviewer_comment_the_one_that_carries_r_ids_names_the_row(self):  # R1-01 of #1275: the `or primary` fallback
+        d = comment(11, 1, f"{R0}..{R1}", [finding("D1-01")], session="session_d", role="design-reviewer")
+        s = comment(12, 1, f"{R0}..{R2}", [finding("R1-01")], session="session_s", role="second-reviewer")
+        f = self.row([d, s])
+        self.assertEqual((f[4], f[6]), ("session_s", R2))
 
     def test_a_recheck_of_a_later_round_does_not_name_an_earlier_round(self):
         r = comment(11, 1, f"{R0}..{R1}", [finding("R1-01")], session="session_r")
