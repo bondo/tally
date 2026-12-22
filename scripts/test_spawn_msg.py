@@ -1566,8 +1566,8 @@ AREAS = ("area:security-rules", "area:sync-merge", "area:release")
 class SonnetTrialTest(Base):
     """M1-274 (owner decision 7928611659 on #1088): ordinary full rounds run on Sonnet, an Opus check on a trial PR."""
 
-    def go(self, role="reviewer", comments=(), labels=(), extra=()):
-        write_review_dir(self.dir, comments=comments)
+    def go(self, role="reviewer", comments=(), labels=(), extra=(), files=None):
+        write_review_dir(self.dir, comments=comments, files=files)
         (self.dir / "pr.json").write_text(json.dumps(dict(pr_json(), labels=[{"name": n} for n in labels])), encoding="utf-8")
         return run(role, "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
 
@@ -1586,6 +1586,20 @@ class SonnetTrialTest(Base):
     def test_a_pr_in_one_of_the_three_areas_is_not_in_the_trial(self):
         for label in AREAS:
             self.assertNotIn("trial:", self.out(labels=(label,)), label)
+
+    def test_a_plan_review_is_the_opus_reviewer_without_the_trial_line(self):  # R1-03
+        def both(*names):
+            args = {"files": [{"filename": n, "patch": STATUS_PATCH} for n in names]}
+            return self.out(**args), self.out(extra=("--profile",), **args)
+
+        for names in (("docs/milestones/M3.md",), ("docs/milestones/M3.md", "docs/tasks.toml", "handoff/m3-plan.md")):
+            message, profile = both(*names)
+            self.assertNotIn("trial:", message, names)
+            self.assertIn("profile: reviewer model=opus effort=high ", profile, names)
+        for names in (("docs/PLAN.md",), ("docs/milestones/M2.md", "scripts/x.py"), ("docs/milestones/notes/a.txt",), ("handoff/x.md",)):
+            message, profile = both(*names)
+            self.assertIn(SONNET_LINE, message, names)
+            self.assertIn("profile: reviewer-sonnet model=sonnet ", profile, names)
 
     def test_later_rounds_and_rechecks_of_a_trial_pr_keep_the_line(self):
         r1 = [self.rounds("trial: sonnet", [finding("R1-01")])]
