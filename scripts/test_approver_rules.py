@@ -82,8 +82,9 @@ class RealDocTests(unittest.TestCase):
             "1.1": ("Delegated decisions (", "Approver scope, widened (", "Approver scope, widened again (", "Standing acceptance of",
                     "Approver scope, goldens (", "Approver model (", "Approver scope, all owner-only merges (", "Stays with the owner (",
                     "Orchestrator merges and low-risk approvals (", "Low-risk records gated by", "**Approvals are given directly.**",
-                    "**Labels:**", "**It must stop and ask the owner**"),
-            "7.5": ("* **PR convention:**", "* **Before the merge request**", "* **Who merges what:**", "* **Approver ("),
+                    "**Labels:**", "**It must stop and ask the owner**", "**Collaborator input**"),
+            "7.5": ("* **PR convention:**", "* **Before the merge request**", "* **Who merges what:**", "* **Approver (",
+                    "* **Dependabot weekly routine:**"),
         }
         for section, leads in wanted.items():
             out = approver_rules.excerpt(DOC, section, approver_rules.LEFT_OUT[section])
@@ -92,6 +93,23 @@ class RealDocTests(unittest.TestCase):
                 self.assertTrue(found, start)
                 for block in found:
                     self.assertIn(block, out, start)
+
+
+    def test_the_left_out_blocks_are_exactly_these(self):
+        # Pinning one more block means changing this list, so a reviewer sees what the approver stops reading.
+        expected = {
+            "1.1": ("The orchestrator runs **unattended", "Batch approvals the orchestrator posts", "**Stop condition:**",
+                    "**Where things live:**"),
+            "7.5": ("* **The orchestrator merges (", "* **Orchestrator-posted batch approval", "* **Marking a PR ready:**",
+                    "* **Updating a branch (", "* **Branches need not be up to date", "* **Merge call (", "* **Attaching the repository",
+                    "* **Linter permission (", "* **Owner-run push tests:**"),
+        }
+        self.assertEqual(set(approver_rules.LEFT_OUT), set(expected))
+        for section, leads in expected.items():
+            self.assertEqual(len(approver_rules.LEFT_OUT[section]), len(leads), section)
+            left = [b for b in approver_rules.blocks(DOC, section) if approver_rules.digest(b) in approver_rules.LEFT_OUT[section]]
+            for block in left:
+                self.assertTrue(block.startswith(leads), approver_rules.lead(block))
 
 
 class CliTests(unittest.TestCase):

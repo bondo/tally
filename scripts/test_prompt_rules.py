@@ -5642,6 +5642,12 @@ class ShorterProcessReadsTests(unittest.TestCase):
         for text in (real("orchestrator") + "\n" + self.OLD + "\n", real("orchestrator") + "\nRead `docs/PLAN.md` whole.\n"):
             self.assertIn("orchestrator-plan-by-section", ids(prompt_rules.check_text("orchestrator", text)))
 
+    def test_other_whole_file_reads_are_rejected(self):
+        for line in ("First read `docs/PLAN.md`, the state issue.", "Read: `docs/PLAN.md`, `CLAUDE.md`.", "Then read `docs/PLAN.md`."):
+            self.assertIn("orchestrator-plan-by-section", ids(prompt_rules.check_text("orchestrator", real("orchestrator") + "\n" + line)), line)
+        for line in ("Read `docs/ORCHESTRATION.md` whole.", "Read `docs/ORCHESTRATION.md` §1.1 and §7.5."):
+            self.assertIn("approver-reads-excerpt", ids(prompt_rules.check_text("approver", real("approver") + "\n" + line)), line)
+
     def test_the_new_rules_exist(self):
         by_id = {r.id: r.roles for r in prompt_rules.RULES}
         self.assertEqual(by_id["orchestrator-plan-by-section"], ("orchestrator",))
