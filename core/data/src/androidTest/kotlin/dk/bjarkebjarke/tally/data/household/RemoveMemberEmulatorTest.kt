@@ -47,6 +47,7 @@ class RemoveMemberEmulatorTest {
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
     // trace: M2-76
+    // trace: M2-46 HH-06.10
     @Test
     fun theOwnerRemovesAMemberWithTheirInvitesAndTheMarkerGoesAndAgainAfterARejoin() =
         fixture {
@@ -65,7 +66,7 @@ class RemoveMemberEmulatorTest {
 
             signIn("Bob") // the removal self-heal, then a rejoin
             val notices = SelfHealNotices(start, names, on.appScope)
-            assertEquals(HouseholdNotice.Removed("Home"), notices.startCheck())
+            assertEquals(listOf(null, HouseholdNotice.Removed("Home")), notices.pending().take(2).toList())
             notices.acknowledge()
             assertEquals(Membership.Member(home), households.join(again))
 
@@ -74,26 +75,6 @@ class RemoveMemberEmulatorTest {
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
             assertFalse(read("households/$home/removed/$bob").exists())
             assertEquals(setOf(kept), invitesOf(home))
-        }
-
-    // trace: M2-46 HH-06.10
-    @Test
-    fun aRemovedMembersStartGoesOnAtOnceAndTheNoticeFollowsOnceTheServerAnswered() =
-        fixture {
-            signIn("Ann")
-            val home = member(households.create("Home"))
-            val (toBob, again) = List(2) { checkNotNull(households.inviteCode(home)) }
-            val bob = signIn("Bob")
-            assertEquals(Membership.Member(home), households.join(toBob))
-            signIn("Ann")
-            assertEquals(Removal.Removed, households.removeMember(home, bob))
-
-            signIn("Bob")
-            val notices = SelfHealNotices(start, names, on.appScope)
-            val seen = notices.pending().take(2).toList()
-            assertEquals(listOf(null, HouseholdNotice.Removed("Home")), seen)
-            notices.acknowledge()
-            assertEquals(Membership.Member(home), households.join(again)) // the clear landed
         }
 
     // trace: M2-117 HH-06.8
