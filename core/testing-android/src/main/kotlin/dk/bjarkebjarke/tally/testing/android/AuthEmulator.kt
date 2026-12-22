@@ -71,13 +71,13 @@ object AuthEmulator {
         return answer.optJSONArray("users") ?: JSONArray()
     }
 
-    private fun adminAuth(method: String) =
+    internal fun adminAuth(method: String) =
         URL("http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/projects/$PROJECT_ID/$method")
 
-    private fun identityToolkit(method: String) =
+    internal fun identityToolkit(method: String) =
         URL("http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/$method?key=$API_KEY")
 
-    private fun send(
+    internal fun send(
         method: String,
         url: URL,
         body: JSONObject?,
