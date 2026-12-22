@@ -149,6 +149,54 @@ class Alternating(Env):
         self.assertEqual(list(result["apks"]), ["head"])
 
 
+class UninstallRefused(AltDevice):
+    """The app's data survives the uninstall, so the set starts on the home instead of the sign-in screen."""
+
+    def __call__(self, args):
+        if args[:1] == ["uninstall"]:
+            self.screen = "home"
+            return 1, "Failure [DELETE_FAILED_INTERNAL_ERROR]"
+        return super().__call__(args)
+
+
+# trace: M2-124
+class FailureNames(Env):
+    """A failed set names the set and the APK (#1204)."""
+
+    def message(self, device, kind=sm.MeasureError, **kwargs):
+        with self.assertRaises(kind) as ctx:
+            self.pair(device, **kwargs)
+        self.assertIs(type(ctx.exception), kind)  # the type decides what a caller does with it, so it is kept
+        return str(ctx.exception)
+
+    def test_a_sign_in_failure_names_the_set_the_apk_and_the_tags(self):
+        message = self.message(UninstallRefused(self.suite))
+        self.assertTrue(message.startswith("set P, base APK (base.apk): no node tagged 'signin_email_button'"), message)
+        self.assertIn("tags on screen: home", message)
+
+    def test_the_offline_set_is_named_o(self):
+        message = self.message(UninstallRefused(self.suite), name="O", offline=True)
+        self.assertTrue(message.startswith("set O, base APK (base.apk): "), message)
+        self.assertEqual(message.count("set O"), 1)
+
+    def test_a_refused_airplane_command_names_the_set_and_no_apk(self):
+        device = AltDevice(self.suite, airplane_refused=True, cold_start_deletes=False)
+        message = self.message(device, kind=sm.SetFailed, name="O", offline=True)
+        self.assertTrue(message.startswith("set O: the airplane-mode command was refused"), message)
+        self.assertNotIn("APK", message)
+
+    def test_a_failed_install_of_the_second_apk_names_it(self):
+        device = AltDevice(self.suite)
+        device.failed_installs = {"head.apk"}
+        message = self.message(device)
+        self.assertTrue(message.startswith("set P, head APK (head.apk): adb install failed"), message)
+
+    def test_a_failed_owner_path_keeps_its_type_and_shows_the_tags(self):
+        message = self.message(AltDevice(self.suite, fast_apks=("head.apk",)), kind=sm.SetFailed)
+        self.assertTrue(message.startswith("set P, head APK (head.apk): the run did not take the owner path"), message)
+        self.assertIn("tags on screen: ", message)
+
+
 class Offline(Env):
     def test_the_marker_is_not_checked_offline_so_the_same_device_passes_set_o(self):
         device = AltDevice(self.suite, keeps_marker_apks=("head.apk",), cold_start_deletes=False)

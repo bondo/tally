@@ -29,6 +29,22 @@ dependencies {
 tasks.test {
     // The shared test-JVM network block has its own tests; running the domain tests runs them too.
     dependsOn(":core:testing:test")
+    // M2-113 (issues 1202, 1207 T-01): the architecture tests read every module's sources through relative Files, which Gradle cannot
+    // see. Declared here, a change anywhere in them reruns this task and misses the build cache, so CI cannot stay green on a stale
+    // result. scripts/check_build_guards.py check 7 fails a test that reads a path no input names.
+    inputs
+        .files(
+            fileTree(isolated.rootProject.projectDirectory) {
+                include(
+                    "app/src/**",
+                    "core/data/src/**",
+                    "core/testing/src/**",
+                    "core/testing-android/src/**",
+                    "processdeath/src/**",
+                )
+            },
+        ).withPropertyName("moduleSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 kover {

@@ -14,13 +14,13 @@ class SettleCachedAbsenceTest {
 
     @Test
     fun `a cached absence with no later snapshot is emitted after the wait`() =
-        runBlocking {
+        runBlocking<Unit> {
             flowOf("cached-absent").settleCachedAbsence(::absent, 20).toList() shouldBe listOf("cached-absent")
         }
 
     @Test
     fun `a snapshot that is not a cached absence passes at once`() =
-        runBlocking {
+        runBlocking<Unit> {
             flowOf("server-absent", "doc").settleCachedAbsence(::absent, 10_000).toList() shouldBe
                 listOf("server-absent", "doc")
         }

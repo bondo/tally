@@ -247,21 +247,23 @@ class OpenListRouteTest {
         compose.onNodeWithText("Already in this list").assertIsDisplayed()
     }
 
-    /** R1-01: a transient Loading (the app back after 5 s in the background) is not Gone: the sheet keeps its text. */
+    /** R1-01: Loading is not Gone: a sheet that is open while the list is still being read keeps its text. */
     @Test
-    fun theSheetKeepsItsTextThroughALoadingAndBackToLoaded() {
-        val gate = MutableStateFlow(false)
-        val flaky =
+    fun theSheetKeepsItsTextWhileTheListIsStillBeingRead() {
+        val reading = MutableStateFlow(true)
+        val slow =
             object : Items by items {
                 override fun open(listId: String) =
-                    gate.flatMapLatest { loading -> if (loading) flowOf(OpenList.Loading) else items.open(listId) }
+                    reading.flatMapLatest { wait -> if (wait) flowOf(OpenList.Loading) else items.open(listId) }
             }
-        val flakySheet = ItemSheetViewModel(flaky, { 9_000L }, SavedStateHandle())
-        val flakyModel = OpenListViewModel(flaky, opened, me, FakeHouseholdDetails()) { 9_000L }
+        val slowSheet = ItemSheetViewModel(slow, { 9_000L }, SavedStateHandle())
+        val slowModel = OpenListViewModel(slow, opened, me, FakeHouseholdDetails()) { 9_000L }
         items.seed(list("l1"), listOf(item("1", "Milk")))
+        slowSheet.openAdd("l1", ListKind.PLAIN, emptyList())
+        slowSheet.setName("Bre")
         compose.setContent {
             TallyTheme(false) {
-                OpenListRoute(flakyModel, "l1", flakySheet, onBack = { backs++ }, onRename = {}, onDelete = {
+                OpenListRoute(slowModel, "l1", slowSheet, onBack = { backs++ }, onRename = {}, onDelete = {
                     _,
                     _,
                     ->
@@ -269,14 +271,10 @@ class OpenListRouteTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Add item").performClick()
+        slowSheet.uiState.value.name shouldBe "Bre"
+        reading.value = false
         compose.waitForIdle()
-        compose.onNodeWithText("Name").performTextInput("Bre")
-        gate.value = true
-        compose.waitForIdle()
-        gate.value = false
-        compose.waitForIdle()
-        flakySheet.uiState.value.name shouldBe "Bre"
+        slowSheet.uiState.value.name shouldBe "Bre"
         compose.onNodeWithText("Done").assertIsDisplayed()
         backs shouldBe 0
     }

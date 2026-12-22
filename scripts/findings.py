@@ -37,6 +37,8 @@ PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
 ROUND_ROLES = PRIMARY_ROLES + ("second-reviewer", "design-reviewer")  # the only WORKER-RESULT roles whose comment's round block counts (#937 M2, M1-251)
 # M1-263.1.1: a reviewer's `batch: N` line, N the round's number within its batch
 BATCH_LINE_RE = re.compile(r"^[ \t]*`?batch:[ \t]+([1-9][0-9]*)`?[ \t]*$", re.M)
+# M1-274, the Sonnet review trial (ORCHESTRATION 7.2.4): a reviewer's `trial: sonnet` (a round of a trial PR) or `trial: opus-check` line
+TRIAL_LINE_RE = re.compile(r"^[ \t]*`?trial:[ \t]+(sonnet|opus-check)`?[ \t]*$", re.M)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,

@@ -2,9 +2,11 @@ package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSchema
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -16,7 +18,10 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -83,6 +88,54 @@ class OpenListViewModelTest {
             shown(viewModel().apply { open("l1") }).readOnly shouldBe false
             items.seed(list(), listOf(item("1", "Brød")))
             shown(viewModel().apply { open("l1") }).readOnly shouldBe false
+        }
+
+    // trace: M2-116
+    @Test
+    fun aListTheCopyDoesNotHoldIsToldApartFromOneNotAskedForYet() =
+        runTest {
+            val unread =
+                object : Items by items {
+                    override fun open(listId: String) = flowOf<OpenList>(OpenList.Loading)
+                }
+            val model = OpenListViewModel(unread, opened, me, details) { 5_000L }
+            val seen = states(model)
+            seen.last() shouldBe OpenListUiState.Loading
+            model.open("l1")
+            seen.last() shouldBe OpenListUiState.NotOnPhone
+            model.close()
+            seen.last() shouldBe OpenListUiState.Loading
+        }
+
+    // trace: M2-116
+    @Test
+    fun aListAlreadyShownStaysWhenTheCopyNoLongerAnswersWithIt() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Brød")))
+            val answers = MutableSharedFlow<OpenList>(replay = 1)
+            answers.emit(items.open("l1").first())
+            val forgetful =
+                object : Items by items {
+                    override fun open(listId: String) = answers
+                }
+            val model = OpenListViewModel(forgetful, opened, me, details) { 5_000L }
+            val seen = states(model)
+            model.open("l1")
+            answers.emit(OpenList.Loading)
+            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("Brød")
+        }
+
+    // trace: M2-116
+    @Test
+    fun aListAlreadyShownGoesWhenNobodyIsSignedInAnyMore() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Brød")))
+            val model = viewModel()
+            val seen = states(model)
+            model.open("l1")
+            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("Brød")
+            me.user = null
+            seen.last() shouldBe OpenListUiState.Loading
         }
 
     @Test

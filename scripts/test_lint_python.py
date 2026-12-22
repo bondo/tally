@@ -167,6 +167,12 @@ STRICT_MODULES = [
     "frame_budget",
     "test_guard_hardening4",
     "test_guard_wrapper_forms",
+    "startup_upgrade",
+    "docs_check",
+    "test_guard_update_branch",
+    "test_guards_mentions",
+    "defer",
+    "test_check_ui_emulators",
 ]
 
 

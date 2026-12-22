@@ -66,6 +66,15 @@ class NpmRules(unittest.TestCase):
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.13.6"}), [])
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.13.5"}) != [], True)
 
+    # trace: M2-123
+    def test_tar_range_edges(self):
+        # Edges of the range in the rule: below 8.0.2 is flagged, 8.0.2 and later pass.
+        for bad in ("6.2.1", "7.5.22", "7.5.24", "8.0.0", "8.0.1"):
+            self.assertEqual(len(self.flagged(tar=bad)), 1, bad)
+        for ok in ("8.0.2", "8.1.12", "9.0.0"):
+            self.assertEqual(self.flagged(tar=ok), [], ok)
+        self.assertEqual(self.flagged(**{"tar-stream": "3.1.7"}), [])
+
     def test_minimatch_range_edges(self):
         for bad in ("7.0.0", "9.0.9", "10.2.6", "11.0.0"):
             self.assertEqual(len(self.flagged(minimatch=bad)), 1, bad)
@@ -150,6 +159,13 @@ class GradleRules(unittest.TestCase):
         for ok in ("3.6.1", "3.9.0", "4.0.3", "4.1.0"):
             self.assertEqual(self.flagged(("org.codehaus.plexus", "plexus-utils", ok, ["jar", "pom"])), [], ok)
 
+    # trace: M2-123
+    def test_jsoup_range_edges(self):
+        for bad in ("1.14.3", "1.15.3", "1.23.1"):
+            self.assertEqual(len(self.flagged(("org.jsoup", "jsoup", bad, ["jar", "pom"]))), 1, bad)
+        for ok in ("1.23.2", "1.24.1"):
+            self.assertEqual(self.flagged(("org.jsoup", "jsoup", ok, ["jar", "pom"])), [], ok)
+
     def test_pom_only_entry_is_not_a_used_artifact(self):
         self.assertEqual(self.flagged(("org.jdom", "jdom2", "2.0.6", ["pom"])), [])
 
@@ -175,6 +191,7 @@ ALERT_VERSIONS = [
     ("npm", "minimatch", "9.0.9", "11.0.0", "11.0.1"),
     ("npm", "minimatch", "10.2.6", "11.0.0", "11.0.1"),
     ("npm", "uuid", "9.0.1", "11.1.0", "11.1.1"),
+    ("npm", "tar", "7.5.22", "8.0.1", "8.0.2"),
     ("gradle", "org.freemarker:freemarker", "2.3.32", "2.3.34", "2.3.35"),
     ("gradle", "org.bouncycastle:bcprov-jdk18on", "1.80.2", "1.84", "1.85"),
     ("gradle", "org.bouncycastle:bcpkix-jdk18on", "1.80.2", "1.83", "1.84"),
@@ -184,6 +201,7 @@ ALERT_VERSIONS = [
     ("gradle", "org.jdom:jdom2", "2.0.6", "2.0.6", "2.0.6.1"),
     ("gradle", "org.apache.commons:commons-lang3", "3.16.0", "3.17.0", "3.18.0"),
     ("gradle", "org.apache.httpcomponents:httpclient", "4.5.6", "4.5.12", "4.5.13"),
+    ("gradle", "org.jsoup:jsoup", "1.15.1", "1.23.1", "1.23.2"),
 ]
 
 

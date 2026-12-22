@@ -167,6 +167,7 @@ NEW_ROLES = {
     "approver": ("opus", "high"),  # owner decision 7075812943 on #15: approves owner-only tooling, build, CI and gate PRs (ORCHESTRATION 7.5)
     "approver-sonnet": ("sonnet", "medium"),  # owner decision 7254118509 item 4 on #431: a PR whose only owner-only path is docs/tasks.toml
     "reviewer": ("opus", "high"),
+    "reviewer-sonnet": ("sonnet", "high"),  # owner decision 7928611659 on #1088: the Sonnet review trial (ORCHESTRATION 7.2.4)
     "recheck-reviewer": ("sonnet", "medium"),  # owner decision 7070278995 on #15: the cheap re-check (ORCHESTRATION 7.2.3)
     "second-reviewer": ("opus", "high"),
     "escalation-reviewer": ("opus", "max"),

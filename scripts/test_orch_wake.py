@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
@@ -777,6 +779,10 @@ class OnlineFetchTests(unittest.TestCase):
 
     # --- #948: the merged-PR search stays under the search API's cap of 1000 results ---
 
+    OLD = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+        {"body": test_state_body.body(test_state_body.changed("inbox_since", "2020-01-01T00:00:00Z", listing("claude/a"))), "comments": 2}),
+        f"repos/{SLUG}/pulls/299": json.dumps(acc.merged(299, "bondo"))}  # an old cursor also reaches the PR merged on 2026-11-01
+
     def merged_days(self, count, per_day):
         today = datetime.now(UTC).date()
         return [(i + 1, (today - timedelta(days=i // per_day)).isoformat()) for i in range(count)]
@@ -787,14 +793,65 @@ class OnlineFetchTests(unittest.TestCase):
     def merged_queries(self, gh):
         return [a[2:] for c in gh.calls for a in c if a.startswith("q=") and "is:pr is:merged" in a]
 
-    def test_a_merged_set_under_the_cap_is_one_probe_and_one_paged_read_without_a_date(self):
-        gh = self.fetch(SearchGh(self.merged_days(599, 7)))
+    def test_a_merged_set_under_the_cap_is_one_probe_and_one_paged_read_without_a_date(self):  # #1018: a date from the cursor, never an open start
+        gh = self.fetch(SearchGh(self.merged_days(599, 7), answers=self.OLD))
         self.assertEqual(sorted(self.prs_numbers()), list(range(1, 600)))
         self.assertEqual(len(self.merged_queries(gh)), 2)
-        self.assertFalse([q for q in self.merged_queries(gh) if "merged:" in q])
+        self.assertTrue(all(re.search(r"merged:2020-01-01\.\.", q) for q in self.merged_queries(gh)), self.merged_queries(gh))
+
+    # --- #1018: the merged-PR search starts at the `Inbox since:` day; the per-PR calls run in parallel, in a fixed output order ---
+
+    def test_the_merged_search_starts_at_the_inbox_since_day_and_older_merges_are_not_read(self):
+        today = datetime.now(UTC).date()
+        old, new = (today - timedelta(days=400)).isoformat(), today.isoformat()
+        since = f"{(today - timedelta(days=30)).isoformat()}T00:00:00Z"
+        state = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+            {"body": test_state_body.body(test_state_body.changed("inbox_since", since, listing("claude/a"))), "comments": 2})}
+        gh = self.fetch(SearchGh([(1, old), (2, new)], answers=state))
+        self.assertEqual(self.prs_numbers(), [2])
+        for q in self.merged_queries(gh):
+            self.assertIn(f"merged:{since[:10]}..", q)
+
+    def test_an_unreadable_cursor_reads_every_merged_pr_as_before(self):
+        today = datetime.now(UTC).date().isoformat()
+        bad = {f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}": json.dumps(
+            {"body": test_state_body.body(test_state_body.changed("inbox_since", "garbage", listing("claude/a"))), "comments": 2})}
+        gh = SearchGh([(1, "2021-01-01"), (2, today)], answers=bad)
+        orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertEqual(sorted(self.prs_numbers()), [1, 2])
+
+    def test_the_per_pr_calls_of_different_prs_overlap(self):
+        barrier = threading.Barrier(2)
+
+        class Overlap(FakeGh):
+            def __call__(self, argv):
+                if "check-runs" in " ".join(argv):
+                    barrier.wait(timeout=10)  # a sequential run never gets a second caller here: BrokenBarrierError
+                return super().__call__(argv)
+
+        self.fetch(Overlap())
+        self.assertEqual(list(json.loads((self.dir / "pr-checks.json").read_text())), ["319", "331"])
+
+    def test_the_output_order_is_the_pr_order_whichever_call_finishes_first(self):
+        class Slow(FakeGh):
+            def __call__(self, argv):
+                if "pulls/319" in " ".join(argv) or "commits/" + acc.SHA in " ".join(argv):
+                    time.sleep(0.3)  # the first PR answers last
+                return super().__call__(argv)
+
+        self.fetch(Slow())
+        self.assertEqual([p["number"] for p in json.loads((self.dir / "open-prs.json").read_text())], [319, 331])
+        for name in ("pr-checks.json", "pr-branches.json"):
+            self.assertEqual(list(json.loads((self.dir / name).read_text())), ["319", "331"], name)
+        reviews = json.loads((self.dir / "inbox-reviews.json").read_text())
+        self.assertEqual(len(reviews), 2)
+
+    def test_a_failed_per_pr_call_is_still_a_fetch_error_naming_the_call(self):
+        with self.assertRaisesRegex(orch_wake.FetchError, "branches/m1/b"):
+            self.fetch(FakeGh(fail=("branches/m1/b",)))
 
     def test_a_merged_set_over_the_cap_is_read_in_date_windows_and_none_is_lost_or_doubled(self):
-        gh = self.fetch(SearchGh(self.merged_days(2500, 10)))
+        gh = self.fetch(SearchGh(self.merged_days(2500, 10), answers=self.OLD))
         self.assertEqual(sorted(self.prs_numbers()), list(range(1, 2501)))
         paged = [c for c in gh.calls if "--paginate" in c and any("merged:" in a for a in c)]
         self.assertGreaterEqual(len(paged), 3)
@@ -805,7 +862,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_one_day_with_more_than_the_cap_fails_closed(self):
         today = datetime.now(UTC).date().isoformat()
         with self.assertRaisesRegex(orch_wake.FetchError, "1000"):
-            self.fetch(SearchGh([(n, today) for n in range(1, 1102)]))
+            self.fetch(SearchGh([(n, today) for n in range(1, 1102)], answers=self.OLD))
 
     def test_a_probe_without_a_total_count_fails_closed(self):
         class NoTotal(SearchGh):
@@ -816,7 +873,7 @@ class OnlineFetchTests(unittest.TestCase):
                 return p
 
         with self.assertRaisesRegex(orch_wake.FetchError, "total_count"):
-            self.fetch(NoTotal(self.merged_days(5, 5)))
+            self.fetch(NoTotal(self.merged_days(5, 5), answers=self.OLD))
 
     def test_commits_short_of_the_pr_count_fail_closed(self):
         pr = dict(acc.pr(319, "claude/a", acc.SHA), commits=4)
@@ -1546,6 +1603,92 @@ class BatchRoundTests(unittest.TestCase):
         self.assertTrue(step(7, "batch: 4\n").startswith("escalation reviewer"))  # round 4 of the batch
         self.assertTrue(step(8).startswith("owner:"))  # no marker: the old per-PR count
         self.assertTrue(step(4).startswith("escalation reviewer"))
+
+
+# trace: M1-274
+class TrialFactsTests(unittest.TestCase):
+    """M1-274: the `trial:` line of a findings comment makes `trial` and, at the current head only, `opus_checked`."""
+
+    def facts(self, *texts, assoc="OWNER", keys=("trial", "opus_checked")):
+        comments = [{"id": i, "body": t, "author_association": assoc, "created_at": AFTER} for i, t in enumerate(texts, start=10)]
+        return tuple(orch_wake.results_parts(acc.pr(12), comments)[1][k] for k in keys)
+
+    def round_(self, prefix, rnd=1, **kw):
+        return findings_text(rnd=rnd, verdict="ready_nits_only", prefix=prefix, **kw)
+
+    def test_no_line_is_no_trial(self):
+        self.assertEqual(self.facts(), (False, False))
+        self.assertEqual(self.facts(self.round_("")), (False, False))
+
+    def test_a_sonnet_round_is_a_trial_pr_not_yet_checked(self):
+        for prefix in ("trial: sonnet\n", "  `trial: sonnet`  \n"):
+            self.assertEqual(self.facts(self.round_(prefix)), (True, False), prefix)
+
+    def test_a_check_of_the_head_counts_also_after_a_later_round(self):
+        check = self.round_("trial: opus-check\n", rnd=2)
+        self.assertEqual(self.facts(self.round_("trial: sonnet\n"), check), (True, True))
+        self.assertEqual(self.facts(self.round_("trial: sonnet\n"), check, self.round_("trial: sonnet\n", rnd=3)), (True, True))
+
+    def test_a_check_of_an_older_head_does_not_count(self):
+        self.assertEqual(self.facts(self.round_("trial: opus-check\n", rng="aaaaaaa..bbbbbbb")), (True, False))
+
+    def test_check_round_says_whether_the_latest_round_is_the_check(self):
+        first, check, later = (self.round_(f"trial: {t}\n", rnd=n) for n, t in ((1, "sonnet"), (2, "opus-check"), (3, "sonnet")))
+        for texts, want in (((first, check), True), ((check, later), False), ((first,), False), ((), False)):
+            self.assertEqual(self.facts(*texts, keys=("check_round",)), (want,))
+
+    def section(self):
+        run = PrNextSectionTests()
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        return run
+
+    def test_check_rounds_are_not_read_as_rounds_of_an_earlier_batch(self):
+        run, later = self.section(), findings_text(rnd=8, findings=[finding("R8-01", "major")], prefix="batch: 4\n")
+        self.assertTrue(run.one([self.round_("batch: 3\ntrial: opus-check\n", rnd=4), later]).startswith("escalation reviewer"))
+        self.assertTrue(run.one([later]).startswith("owner:"))  # without a check in sight, the PR-to-batch offset is four earlier rounds
+
+    def last_step(self, *rounds, first=1):
+        """The NEXT step after PR rounds `first`, ... written `<batch>`, plus `!` for an open major and `c` for an Opus check; `fix` is an escalation ruling."""
+        texts, rnd = [], first - 1
+        for r in rounds:
+            rnd += r != "fix"
+            finds = [finding(f"R{rnd}-01", "major")] if "!" in r else []
+            prefix = f"batch: {r[0]}\ntrial: {'opus-check' if 'c' in r else 'sonnet'}\n"
+            text = findings_text(rnd=rnd, verdict="changes_requested" if finds else "ready_nits_only", findings=finds, prefix=prefix)
+            texts.append("ruling: fix\n" + result_text(role="escalation-reviewer") if r == "fix" else text)
+        return self.section().one(texts)
+
+    def test_a_check_after_round_4_moves_the_cap_and_is_no_sign_of_an_unseen_escalation(self):  # R1-01 case A
+        capped = ("1!", "2!", "3!", "4", "4c!")
+        self.assertTrue(self.last_step(*capped).startswith("fix round"))
+        self.assertTrue(self.last_step(*capped, "5!").startswith("escalation reviewer"))
+        self.assertTrue(self.last_step(*capped, "5", "5c!").startswith("escalation reviewer"))  # R3-01: only the check after round 4 is exempt
+        self.assertTrue(self.last_step(*capped, "5", "5c!", "6!").startswith("escalation reviewer"))
+
+    def test_a_clean_round_4_whose_head_moved_before_the_check_is_no_sign_of_an_unseen_escalation(self):
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5", "5c!").startswith("escalation reviewer"))
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5!").startswith("escalation reviewer"))
+        self.assertTrue(self.last_step("4c!", "5!", first=5).startswith("escalation reviewer"))  # the check alone in the window shows that round 4 was clean
+
+    def test_a_check_that_does_not_explain_the_round_past_the_cap_still_means_an_unseen_escalation(self):
+        self.assertTrue(self.last_step("1", "1c!", "2!", "3!", "4!", "5!").startswith("owner:"))
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4!", "5", "5c!", "6!").startswith("owner:"))
+        self.assertTrue(self.last_step("1", "1c!", "2!", "3!", "4!").startswith("escalation reviewer"))
+
+    def test_a_check_does_not_make_a_ruling_of_this_batch_an_earlier_batchs(self):  # R1-01 case B
+        self.assertTrue(self.last_step("1!", "fix", "2", "3!").startswith("owner:"))
+        self.assertTrue(self.last_step("1!", "fix", "2", "2c!", "3!").startswith("owner:"))
+        self.assertTrue(self.last_step("1!", "fix", "2", "2c", "1!").startswith("fix round"))  # a new batch gets its own rounds
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "1", "1c!").startswith("fix round"))  # also when an unseen ruling may be the earlier batch's
+        self.assertTrue(self.last_step("1", "1c!", "2!", "fix", "3", "1!", "2!").startswith("fix round"))  # an earlier batch's check moves nothing
+
+    def test_a_mention_a_stranger_and_an_unfinished_check_do_not_count(self):
+        for prefix in ("write the line `trial: opus-check` in it\n", "trial: opus-check done\n", "trial:\n", "trial: opus\n"):
+            self.assertEqual(self.facts(self.round_(prefix)), (False, False), prefix)
+        self.assertEqual(self.facts(self.round_("trial: opus-check\n"), assoc="NONE"), (False, False))
+        self.assertEqual(self.facts(self.round_("ROUND IN PROGRESS\ntrial: opus-check\n")), (False, False))
+        self.assertEqual(self.facts("trial: opus-check"), (False, False))
 
 
 class PrNextSectionTests(unittest.TestCase):

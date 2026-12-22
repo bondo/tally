@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -46,6 +47,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.submitOnDone
 
 const val SIGN_IN_BUTTON_TAG = "email_signin_button"
 
@@ -108,6 +110,7 @@ fun EmailSignInScreen(
     modifier: Modifier = Modifier,
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
+    val canSignIn = !state.busy && state.error != EmailSignInError.TooManyAttempts
     Scaffold(
         modifier,
         topBar = {
@@ -143,13 +146,14 @@ fun EmailSignInScreen(
                 edits.onTogglePassword,
                 state.error == EmailSignInError.WrongEmailOrPassword,
                 state.error?.let { stringResource(it.text(googleEnabled)) },
-                Modifier.testTag(PASSWORD_FIELD_TAG),
+                submitOnDone(canSignIn, edits.onSignIn),
+                modifier = Modifier.testTag(PASSWORD_FIELD_TAG),
             )
             ErrorLine(state.error, googleEnabled)
             Button(
                 edits.onSignIn,
                 Modifier.fillMaxWidth().padding(top = Spacing.l).testTag(SIGN_IN_BUTTON_TAG),
-                enabled = !state.busy && state.error != EmailSignInError.TooManyAttempts,
+                enabled = canSignIn,
             ) { Text(stringResource(R.string.email_signin_button)) }
             Links(actions)
         }
@@ -168,6 +172,7 @@ internal fun PasswordField(
     onToggle: () -> Unit,
     isError: Boolean,
     errorText: String?,
+    keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
@@ -187,6 +192,7 @@ internal fun PasswordField(
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        keyboardActions = keyboardActions,
     )
 }
 
