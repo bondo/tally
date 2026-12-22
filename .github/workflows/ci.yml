@@ -1,8 +1,7 @@
 name: CI
 
-# 7956734919 (M2-165): a draft runs the quick jobs only. The jobs with a `draft` condition (firebase, pit, release-smoke, screenshots, ui) run on a
-# ready PR (marking it ready runs everything again on the same head) and on main. GitHub counts their skip as passed; scripts/merge_ready.py
-# (SLOW_JOBS) does not. Labels do not restart this workflow: the one job that reads them, guards, is in guards.yml.
+# 7956734919 (M2-165): a draft skips firebase, pit, release-smoke, screenshots and ui; marking it ready runs everything on the same head.
+# GitHub counts a skip as passed, scripts/merge_ready.py (SLOW_JOBS) does not. Labels restart only guards.yml.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

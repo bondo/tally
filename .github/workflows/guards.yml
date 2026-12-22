@@ -1,7 +1,6 @@
 name: Guards
 
-# 7956734919 (M2-165): the guards job reads the golden-update and big-pr labels, so it has its own workflow: a label change runs it again and
-# nothing else, and cancels no run of ci.yml. The required check `guards` is the latest run of this job, so it ends with the current labels.
+# 7956734919 (M2-165): guards reads the golden-update and big-pr labels, so a label change runs this workflow only and cancels no run of ci.yml.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
