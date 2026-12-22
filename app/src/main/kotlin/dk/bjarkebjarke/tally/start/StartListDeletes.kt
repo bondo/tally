@@ -15,6 +15,8 @@ import javax.inject.Singleton
  * have passed; StartViewModel.shown). So the resume never holds the start or its first frame (#713), and offline,
  * where its wait does not answer, it just waits. A value back at sign-in (signed out) ends a resume still running and
  * lets the next signed-in value run it again, for whoever signs in next; every switch of user passes through it.
+ * The update gate answers from the stored minimum before it has read the live one (M2-45), so an app below a newer
+ * minimum can start the resume in that round trip; the update gate that follows does not end it.
  * Values that change nothing: loading, the update gate, the verify and name steps, the finish of an account deletion.
  * One per process, so a recreated activity's start (a warm start) does not run it again: a list flagged since waits
  * for the next process.
