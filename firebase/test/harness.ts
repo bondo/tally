@@ -57,8 +57,8 @@ const IDS: Record<string, string> = {
     uid: UID,
     hid: HID,
     code: CODE,
-    lid: "l1",
-    iid: "i1",
+    lid: "list0000000000000001",
+    iid: "item0000000000000001",
     doc: "x",
 };
 const OTHER = { ...IDS, uid: "bob" };

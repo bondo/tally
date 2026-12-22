@@ -35,7 +35,9 @@ test("itemId gives each label an id of its own, of the auto-id shape", () => {
 });
 
 test("instantiate gives each variable the id of its name and throws on an unknown name", () => {
-    expect(h.instantiate("lists/{lid}/items/{iid}")).toBe("lists/l1/items/i1");
+    expect(h.instantiate("lists/{lid}/items/{iid}")).toBe(
+        "lists/list0000000000000001/items/item0000000000000001",
+    );
     expect(h.instantiate("config/app")).toBe("config/app");
     expect(h.instantiate("users/{uid}/unplanned/{doc}", { uid: "bob", doc: "x" })).toBe(
         "users/bob/unplanned/x",
@@ -93,7 +95,11 @@ test("mutate adds one block right under the documents match and changes nothing 
 const others: h.Mutant = { ...exact, template: "users/{uid}", who: "others" };
 const self: h.Mutant = { ...others, who: "self" };
 const [first, second] = h.CLIENT_NAMES;
-const probe = (op: h.Op, client: h.Client = first, path = "lists/l1/items/i1"): h.Probe => ({
+const probe = (
+    op: h.Op,
+    client: h.Client = first,
+    path = "lists/list0000000000000001/items/item0000000000000001",
+): h.Probe => ({
     client,
     op,
     path,
@@ -103,7 +109,12 @@ const cases: [string, h.Mutant, h.Probe, h.Outcome][] = [
     ["exact, a query on the collection", exact, probe("list"), "allowed"],
     ["exact, no collection-group query", exact, probe("group"), "denied"],
     ["group, the collection-group query", group, probe("group"), "allowed"],
-    ["exact, another collection", exact, probe("get", first, "lists/l1"), "denied"],
+    [
+        "exact, another collection",
+        exact,
+        probe("get", first, "lists/list0000000000000001"),
+        "denied",
+    ],
     ["one client, that client", { ...exact, who: first }, probe("get", first), "allowed"],
     ["one client, another client", { ...exact, who: first }, probe("get", second), "denied"],
     ["list only, a query", { ...exact, methods: ["list"] }, probe("list"), "allowed"],
