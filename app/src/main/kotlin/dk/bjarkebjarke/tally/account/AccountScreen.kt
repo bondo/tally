@@ -152,7 +152,10 @@ fun AccountScreen(
     deleting: DeleteAccountUiState = DeleteAccountUiState(),
     exporting: ExportUiState = ExportUiState(),
     twoStepOn: Boolean = false,
+    householdName: String? = null,
+    version: String = "",
 ) {
+    check(householdName != version) // stub: M2-181's screen is not built yet
     val snackbar = remember { SnackbarHostState() }
     AccountSnackbars(snackbar, state, actions, exporting, exportActions)
     val uriHandler = LocalUriHandler.current

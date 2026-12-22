@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -39,6 +40,7 @@ import org.robolectric.annotation.Config
 // trace: M1-48.3 AUTH-10.4
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.5
 // trace: M2-133
+// trace: M2-181
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)
@@ -61,6 +63,7 @@ class AccountScreenTest {
     private fun show(
         state: AccountUiState = AccountUiState(profile),
         name: YourNameUiState = YourNameUiState(),
+        householdName: String? = null,
     ) = compose.setContent {
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             TallyTheme(false) {
@@ -79,11 +82,14 @@ class AccountScreenTest {
                         onTurnOnTwoStep = { calls += "turnOnTwoStep" },
                         onTurnOffTwoStep = {},
                         onTwoStepMessageShown = {},
+                        onHousehold = { calls += "household" },
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
                     deleteActions = NoOpDeleteActions,
                     exportActions = NoOpExportActions,
+                    householdName = householdName,
+                    version = "1.0",
                 )
             }
         }
@@ -142,10 +148,11 @@ class AccountScreenTest {
                 "Your name",
                 "Change password",
                 "Turn on two-step verification",
-                "Sign out",
+                "Household",
                 "Export lists",
                 "Send crash reports",
                 "Privacy policy",
+                "Sign out",
                 "Delete account",
                 "Back",
             )
@@ -158,10 +165,11 @@ class AccountScreenTest {
         rowTitles() shouldBe
             listOf(
                 "Your name",
-                "Sign out",
+                "Household",
                 "Export lists",
                 "Send crash reports",
                 "Privacy policy",
+                "Sign out",
                 "Delete account",
                 "Back",
             )
@@ -455,6 +463,41 @@ class AccountScreenTest {
     fun aGoogleAccountHasNoTurnOnTwoStepRow() {
         show(AccountUiState(profile.copy(hasPassword = false)))
         compose.onNodeWithText("Turn on two-step verification").assertDoesNotExist()
+    }
+
+    /** Wireframe 18: the Household row names the household and is a button that opens it. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theHouseholdRowNamesTheHouseholdAndOpensIt() {
+        show(householdName = "Vestergade 12")
+        compose.onNodeWithText("Vestergade 12").assertExists()
+        compose
+            .onNodeWithText("Household")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performScrollTo()
+            .performClick()
+        calls shouldBe listOf("household")
+    }
+
+    /** With no household read, the row stands without a name and still opens the household screen. */
+    @Test
+    @Config(qualifiers = "da")
+    fun theHouseholdRowWithoutAHouseholdInDanish() {
+        show()
+        compose.onNodeWithText("Husstand").performScrollTo().performClick()
+        compose.onNodeWithText("Vestergade 12").assertDoesNotExist()
+        calls shouldBe listOf("household")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theVersionLineNamesTheAppAndItsVersion() {
+        show()
+        compose
+            .onNodeWithText("Tally 1.0")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHasNoClickAction()
     }
 
     @Test

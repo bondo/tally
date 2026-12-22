@@ -18,6 +18,7 @@ data class AccountActions(
     val onTurnOnTwoStep: () -> Unit,
     val onTurnOffTwoStep: () -> Unit,
     val onTwoStepMessageShown: () -> Unit,
+    val onHousehold: () -> Unit = {},
 )
 
 /** What the two-step row does: ask before turning it off, or open the warning to turn it on. */
