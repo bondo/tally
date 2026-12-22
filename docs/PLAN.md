@@ -664,8 +664,9 @@ tester other than the owner counts as an external tester (7436548042).
 
 **Order after v1.** Packing, trips and barcodes are not part of M1 or M2 (OQ-36, 2026-11-17; OQ-15, 2026-11-18); v1 is M1, M2 and M6.
 On 2026-12-22 the owner put undo and redo first (7959054333), so M3 is undo and redo, and M4 takes both packing milestones (the old M3
-and M4). Neither had agent tasks, so no id in `docs/tasks.toml` moves; M3-O1 and M3-O2 (Google sign-in, done) keep theirs. Trips and
-barcodes are kept (7959124518); their order and content are open until they are planned.
+and M4). Neither had agent tasks, so no id in `docs/tasks.toml` moves; M3-O1 and M3-O2 (Google sign-in, done) keep theirs. Whether
+trips and barcodes stay (OQ-36, OQ-15) is answered: both are kept (7959124518). Trips with packing lists in M4 and barcodes in M5 is the
+orchestrator's reading, not the owner's words; their order and content are open until they are planned.
 
 **Owner requirement (2026-11-18, #15 comment 6991020343, verbatim):** "After v1, we need to have infinite global
 undo/redo internally for each list. This should include conflict handling, so an undo after a conflict shows the
