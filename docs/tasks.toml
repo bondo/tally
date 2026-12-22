@@ -7268,6 +7268,17 @@ depends_on = []
 notes = "Batch A of the triage 7964442408 on #1207. FirestoreItems.open(): a denial of one listener no longer drops the other, whose own denial the Firestore client then never counted as an answer, so the next listen stayed without one (#1264); each listens again after its own denial, and shows the phone's own copy until the queued writes are sent (R2-04 of #790). Tests first in a new file, OpenListAccessEmulatorTest, with a list unshared while open (#790). R1-06 of #790 (a listener on the member doc) is left out. Class A: sync-merge. Normal env"
 
 [[task]]
+id = "M2-176.1"
+title = "A list closed or refused before the server answered both its listeners opens the next time (from #1264)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-176"]
+notes = "Found in M2-176, already on main before it. The same Firestore client bug (27.2.0: the denial of a listen that was removed before it came is not counted as an answer) on the way out: core/data OpenListListeners removes a listener at once when the open list is closed or ends at AccessLost. (1) The create is still unsent and the list is closed a few ms after it was opened: opened again once the create landed, it stays on Loading (4 of 4 runs of 4 lists on the emulators under Robolectric, closed after 3 ms; 0 of 4 when closed after 30 ms). (2) An open refused, then the list is shared and opened again: 1 of 4 runs of 4 opens. Test first: both with HeldDocument or an administrator's write as in OpenListAccessEmulatorTest. Possible fix (not tried): keep a listener registered after the flow ended until it was answered or denied, with a time limit, reporting nothing. Class A: sync-merge. Normal env"
+
+[[task]]
 id = "M2-136"
 title = "A closed owner to-do no longer turns every PR red (review C-02)"
 milestone = "M2"

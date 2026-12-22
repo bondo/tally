@@ -146,6 +146,7 @@ class OpenListAccessEmulatorTest {
             }
         }
 
+    /** Not with the network off as well (#790): that cuts the held write, and the emulator then hangs a later test. */
     @Test
     fun aListDeniedWhileItsCreateIsQueuedShowsTheChangesMadeMeanwhile() =
         asAnn {
@@ -164,8 +165,9 @@ class OpenListAccessEmulatorTest {
             )
         }
 
-    /** A list of Ann's on her phone, shared with Bob, who is signed in on [on]'s phone; [block] as Bob. */
-    private fun withAnnsSharedList(block: suspend CoroutineScope.(listId: String, anns: FirestoreLists) -> Unit) =
+    /** Ann, on a second phone, stops sharing the list Bob has open on [on]'s (#790). */
+    @Test
+    fun aListItsOwnerStopsSharingWhileItIsOpenIsAccessLost() =
         on.emulatorTest {
             on.signIn("Ann")
             val code = checkNotNull(on.households.inviteCode(on.member(on.households.create("Home"))))
@@ -174,41 +176,20 @@ class OpenListAccessEmulatorTest {
             val phone2 = SecondPhone(on)
             try {
                 phone2.signIn("Ann")
-                val anns =
-                    FirestoreLists(phone2.session, phone2.auth, FirestoreCurrentMembership(phone2.session, phone2.auth))
+                val member = FirestoreCurrentMembership(phone2.session, phone2.auth)
+                val anns = FirestoreLists(phone2.session, phone2.auth, member)
                 val listId = (anns.create(ListKind.PLAIN, "Groceries") as ListCreation.Created).id
-                phone2.session
-                    .firestore()
-                    .waitForPendingWrites()
-                    .await()
+                assertTrue(phone2.session.awaitPendingWrites())
                 assertEquals(ListSharing.Done, anns.share(listId))
-                block(listId, anns)
+                opened(listId) { shown ->
+                    shown.assertFollowsTheServer(listId)
+                    assertEquals(ListSharing.Done, anns.stopSharing(listId))
+                    shown.until("access lost") { it == OpenList.AccessLost }
+                }
             } finally {
                 phone2.session.clear()
                 phone2.auth.signOut()
             }
-        }
-
-    @Test
-    fun aListItsOwnerStopsSharingWhileItIsOpenIsAccessLost() =
-        withAnnsSharedList { listId, anns ->
-            opened(listId) { shown ->
-                shown.until("the shared list") { it is OpenList.Open }
-                assertEquals(ListSharing.Done, anns.stopSharing(listId))
-                shown.until("access lost") { it == OpenList.AccessLost }
-            }
-        }
-
-    @Test
-    fun aListSharedAgainAfterItWasLostWhileOpenOpensAndFollowsTheServer() =
-        withAnnsSharedList { listId, anns ->
-            opened(listId) { shown ->
-                shown.until("the shared list") { it is OpenList.Open }
-                assertEquals(ListSharing.Done, anns.stopSharing(listId))
-                shown.until("access lost") { it == OpenList.AccessLost }
-            }
-            assertEquals(ListSharing.Done, anns.share(listId))
-            opened(listId) { shown -> shown.assertFollowsTheServer(listId) }
         }
 
     private companion object {
