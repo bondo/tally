@@ -1002,8 +1002,8 @@ Working recipes of the orchestrator (owner decisions, #15 comment 7001335975); `
 
 The role rules live in `agents/prompts/<role>.md` (models and effort in `agents/roles.yaml`).
 A spawn message points at the role prompt and adds only the per-task parameters below, so
-rules are never copied into prompts. Reviewers read every prompt change; `scripts/check_prompt_labels.py` holds only the two label lists and the
-stale state-file names of F14 (M2-135). Where a prompt and the bodies
+rules are never copied into prompts. Reviewers read every prompt change; `scripts/check_prompt_labels.py` holds only the two label lists, no
+never-apply label in the Tier 0 and Tier 1 bullets, and the stale state-file names of F14 (M2-135). Where a prompt and the bodies
 below still disagree, the bodies win. Placeholders are `{…}`.
 
 **`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3, and `recheck`, its delta re-check), fix round (§8.8) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**

@@ -6921,7 +6921,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Finding C-01 of #1207 (comment 7929133630); the owner said to start it (7929522068 and 7943281870 on #1088). Deleted scripts/prompt_rules.py and its tests, with their CI and verify.sh steps; the shard runner only those tests used goes in M2-135.2. scripts/check_prompt_labels.py keeps the two label lists and the stale state-file names of ORCHESTRATION F14. Tooling env."
+notes = "Finding C-01 of #1207 (comment 7929133630); the owner said to start it (7929522068 and 7943281870 on #1088). Deleted scripts/prompt_rules.py and its tests, with their CI and verify.sh steps; the shard runner only those tests used goes in M2-135.2. scripts/check_prompt_labels.py keeps the two label lists, no never-apply label in the Tier 0 and Tier 1 bullets, and the stale state-file names of ORCHESTRATION F14. Tooling env."
 
 [[task]]
 id = "M2-135.1"

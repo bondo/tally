@@ -18,6 +18,8 @@ from pathlib import Path
 TIER0_LABELS = ("feedback", "idea", "decision", "needs-collaborator", "needs-owner")
 NEVER_LABELS = ("golden-update", "big-pr", "owner-todo", "orchestrator-state", "follow-up", "severity:*", "target:*", "owner-ok", "area:*")
 LISTS = (("Tier 0 labels (only these):", TIER0_LABELS), ("Never apply:", NEVER_LABELS))
+# Each bullet that must name no never-apply label, as (its start, the start of the next one, which ends it).
+TIER_BULLETS = (("tier 0, no ask:", "tier 1, no ask:"), ("tier 1, no ask:", "tier 2 needs"))
 STALE_NAMES = ("docs/status.md", "handoff/orchestrator.md")
 ORCHESTRATOR = "orchestrator.md"
 
@@ -31,7 +33,7 @@ def normalize(text: str) -> str:
 def never_labels_in_use(norm: str) -> list[str]:
     """Never-apply labels named in the Tier 0 and Tier 1 bullets or within 80 characters after "apply", the never list itself aside."""
     rest = re.sub(r"never apply:[^.]*\.", " never-list ", norm, flags=re.I)
-    segments = re.findall(r"tier [01], no ask:.*?(?=tier [12]\b|$)", rest, re.I)
+    segments = [m for start, end in TIER_BULLETS for m in re.findall(rf"{start}.*?(?={end}|$)", rest, re.I)]
     segments += re.findall(r"\bapply\b[^.]{0,80}", rest, re.I)
     found = []
     for label in NEVER_LABELS:
@@ -51,6 +53,7 @@ def label_problems(text: str) -> list[str]:
         ]
         if lists != [sorted(want)]:
             problems.append(f"`{marker}` must be there once with exactly: {', '.join(want)}; found {lists}")
+    problems += [f"no bullet starts with `{start}`" for start, _ in TIER_BULLETS if start not in norm.lower()]
     used = never_labels_in_use(norm)
     if used:
         problems.append(f"a never-apply label is named in a Tier 0 or Tier 1 bullet or after `apply`: {', '.join(used)}")

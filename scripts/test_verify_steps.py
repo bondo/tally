@@ -314,14 +314,14 @@ class RealVerify(unittest.TestCase):
         self.assertTrue(all(re.match(rf"^ok +{n} ", lines[at[n][0]]) for n in SLOW), out)
 
     def test_a_failing_slow_step_fails_the_run_keeps_its_log_and_does_not_hide_the_others(self):
-        p = self.start(STUB_FAIL="firebase-rules")
+        p = self.start(STUB_FAIL="hook-tests")
         out, _ = p.communicate(timeout=300)
         self.assertEqual(p.returncode, 1)
-        self.assertRegex(out, r"FAIL  firebase-rules +\d+s\n")
+        self.assertRegex(out, r"FAIL  hook-tests +\d+s\n")
         self.assertIn("Error: stub failed", out)
-        self.assertRegex(out, r"ok    hook-tests ")
+        self.assertRegex(out, r"ok    firebase-rules ")
         self.assertTrue(out.rstrip().endswith("verify: FAILED"))
-        with open(os.path.join(self.repo, "tally-verify", "firebase-rules.log"), encoding="utf-8") as f:
+        with open(os.path.join(self.repo, "tally-verify", "hook-tests.log"), encoding="utf-8") as f:
             self.assertIn("Error: stub failed", f.read())
 
     def test_a_signal_ends_the_running_slow_steps_too(self):
