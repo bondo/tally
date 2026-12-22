@@ -248,6 +248,14 @@ class TypedTextProcessDeathTest {
     }
 
     @Test
+    fun aNewHouseholdNameIsNotShownToAnotherAccount() {
+        household().nameChanged("Vestergade 12")
+        membership.user = CurrentUser("kim", null)
+        household().uiState.value.newName shouldBe ""
+        kept() shouldBe emptyList<Any>()
+    }
+
+    @Test
     fun aCreatedHouseholdEmptiesTheKeptName() {
         val viewModel = household().apply { nameChanged("Vestergade 12") }
         viewModel.create()

@@ -18,7 +18,8 @@ import javax.inject.Inject
  * The email sign-in screen's state (AUTH-07): [signIn] runs [PasswordAccount.signIn] and leaves the one error the user
  * must hear about. A signed-in session needs no state here: the start gates leave sign-in (AUTH-02) or show the verify
  * screen (AUTH-06). Editing a field clears the error, so the user can try again after "too many attempts" and the
- * server decides whether they may.
+ * server decides whether they may. The typed email survives process death in [savedState];
+ * the password never does (#866).
  */
 @HiltViewModel
 class EmailSignInViewModel
@@ -28,7 +29,7 @@ class EmailSignInViewModel
         session: SessionState,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(EmailSignInUiState())
+        private val state = MutableStateFlow(EmailSignInUiState(email = savedState[EMAIL_KEY] ?: ""))
         val uiState: StateFlow<EmailSignInUiState> = state.asStateFlow()
 
         init {
@@ -41,7 +42,10 @@ class EmailSignInViewModel
             state.update { it.copy(email = "", password = "", passwordVisible = false) }
         }
 
-        fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
+        fun emailChanged(email: String) {
+            savedState[EMAIL_KEY] = email
+            state.update { it.copy(email = email, error = null) }
+        }
 
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }
 

@@ -22,7 +22,8 @@ import javax.inject.Inject
 /**
  * Account's "Your name" (AUTH-12, wireframe 43, M1-39.4): the saved name, followed live, and its edit dialog. "Save"
  * checks the name as create account does (wireframe 26) and runs [ProfileRepository.rename] only with a connection
- * (SYNC-03); the dialog closes once the rename is done and stays open with a message when it is not.
+ * (SYNC-03); the dialog closes once the rename is done and stays open with a message when it is not. An open
+ * dialog and its typed name survive process death in [savedState] (#866).
  */
 @HiltViewModel
 class YourNameViewModel
@@ -32,7 +33,8 @@ class YourNameViewModel
         private val connectivity: Connectivity,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(YourNameUiState())
+        private val state =
+            MutableStateFlow(YourNameUiState(editing = savedState.get<String>(NAME_KEY)?.let(::NameEdit)))
         val uiState: StateFlow<YourNameUiState> = state.asStateFlow()
         private var renaming: Job? = null
 
@@ -53,17 +55,19 @@ class YourNameViewModel
          * The "Your name" row: the dialog opens with the saved name. Nothing opens before the name is read (the field
          * would be empty), and an open dialog stays as it is.
          */
-        fun edit() =
-            state.update {
-                if (it.saved == null || it.editing != null) it else it.copy(editing = NameEdit(it.saved))
-            }
+        fun edit() {
+            val current = state.value
+            if (current.saved == null || current.editing != null) return
+            savedState[NAME_KEY] = current.saved
+            state.update { it.copy(editing = NameEdit(current.saved)) }
+        }
 
         /** The text typed; ignored while a rename runs, whose result closes the dialog with the name it sent. */
-        fun nameChanged(name: String) =
-            state.update {
-                val open = it.editing?.takeUnless { edit -> edit.saving }
-                it.copy(editing = open?.copy(name = name, error = null, message = null) ?: it.editing)
-            }
+        fun nameChanged(name: String) {
+            val open = state.value.editing?.takeUnless { it.saving } ?: return
+            savedState[NAME_KEY] = name
+            state.update { it.copy(editing = open.copy(name = name, error = null, message = null)) }
+        }
 
         fun save() {
             val edit = state.value.editing?.takeUnless { it.saving } ?: return

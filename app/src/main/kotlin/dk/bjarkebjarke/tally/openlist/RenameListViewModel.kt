@@ -27,7 +27,9 @@ data class RenameListActions(
     val onCancel: () -> Unit,
 )
 
-/** The rename-list dialog's state (LIST-03); null while closed. The draft lives here, so it survives a rotation. */
+/** The rename-list dialog's state (LIST-03); null while closed. The draft lives here, so it survives a rotation, and in
+ * [SavedStateHandle], so it survives process death (#866).
+ */
 @HiltViewModel
 class RenameListViewModel
     @Inject
@@ -36,8 +38,9 @@ class RenameListViewModel
         session: SessionState,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private var listId: String? = null
-        private val state = MutableStateFlow<RenameDraft?>(null)
+        private var listId: String? = savedState[LIST_KEY]
+        private val state =
+            MutableStateFlow(savedState.get<String>(NAME_KEY)?.let { RenameDraft(it, null) })
         val uiState: StateFlow<RenameDraft?> = state
 
         init {
@@ -53,13 +56,18 @@ class RenameListViewModel
             // A draft for another list is dropped: it must not reappear over this one (R1-01).
             val same = this.listId == listId
             this.listId = listId
-            state.update { if (same) it ?: RenameDraft(currentName, null) else RenameDraft(currentName, null) }
+            val draft = state.value?.takeIf { same } ?: RenameDraft(currentName, null)
+            savedState[LIST_KEY] = listId
+            savedState[NAME_KEY] = draft.name
+            state.value = draft
         }
 
         /** Whether the draft, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
         fun nameChanged(name: String) {
+            if (state.value == null) return
+            savedState[NAME_KEY] = name
             state.update { it?.copy(name = name, error = null) }
         }
 

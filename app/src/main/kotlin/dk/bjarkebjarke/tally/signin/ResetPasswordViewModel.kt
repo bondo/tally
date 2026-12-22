@@ -18,6 +18,7 @@ import javax.inject.Inject
  * The reset password screen's state (AUTH-08, AUTH-10): [sendLink] runs [PasswordAccount.resetPassword] and leaves
  * either the same "if an account exists" message, whether or not the email has an account, or one error. Editing the
  * email clears both, so the user can ask again.
+ * The typed email survives process death in [savedState] until a link is sent (#866).
  */
 @HiltViewModel
 class ResetPasswordViewModel
@@ -27,7 +28,7 @@ class ResetPasswordViewModel
         session: SessionState,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(ResetPasswordUiState())
+        private val state = MutableStateFlow(ResetPasswordUiState(email = savedState[EMAIL_KEY] ?: ""))
         val uiState: StateFlow<ResetPasswordUiState> = state.asStateFlow()
 
         init {
@@ -42,7 +43,10 @@ class ResetPasswordViewModel
             }
         }
 
-        fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
+        fun emailChanged(email: String) {
+            savedState[EMAIL_KEY] = email
+            state.update { it.copy(email = email, sent = false, error = null) }
+        }
 
         fun sendLink() {
             val current = state.value
