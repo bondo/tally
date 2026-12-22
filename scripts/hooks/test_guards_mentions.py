@@ -46,11 +46,11 @@ class Case(base.DiffCase):
     def change(self, rel: str, text: str) -> None:
         super().change(rel, text)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
 
-    def assertFails(self, needle: str) -> None:
-        super().assertFails(needle)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+    def assertFails(self, needle: str, *args: str, **env: str) -> None:
+        super().assertFails(needle, *args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
 
-    def assertPasses(self) -> None:
-        super().assertPasses()  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+    def assertPasses(self, *args: str, **env: str) -> None:
+        super().assertPasses(*args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
 
     def removed(self, rel: str, line: str, needle: str | None = REMOVED) -> None:
         """`line` (one line of `rel`) is removed by the PR."""

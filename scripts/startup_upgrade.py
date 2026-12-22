@@ -57,7 +57,8 @@ def version_code(adb: sm.Adb, package: str) -> int:
 
 def crashed(adb: sm.Adb, package: str) -> bool:
     """A FATAL EXCEPTION of this package in logcat (the line after it names the process)."""
-    _, log = adb.shell("logcat", "-d", "-b", "crash")  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet; the crash buffer alone, so no line lands between
+    # the crash buffer alone, so no other line lands between the two
+    _, log = adb.shell("logcat", "-d", "-b", "crash")  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
     return re.search(rf"FATAL EXCEPTION[^\n]*\n[^\n]*Process: {re.escape(package)}[,:\s]", log) is not None
 
 
@@ -94,8 +95,15 @@ def _household_name_shown(adb: sm.Adb, home_xml: str, name: str, sleep: Callable
 
 
 def run_upgrade(
-    adb: sm.Adb, emulators: sm.Emulators, base_apk: str, head_apk: str, package: str, base_rev: str, head_rev: str,
-    sleep: Callable[[float], object], clock: Callable[[], float],
+    adb: sm.Adb,
+    emulators: sm.Emulators,
+    base_apk: str,
+    head_apk: str,
+    package: str,
+    base_rev: str,
+    head_rev: str,
+    sleep: Callable[[float], object],
+    clock: Callable[[], float],
 ) -> dict[str, Any]:
     same = base_rev == head_rev
     adb.run("uninstall", package)  # type: ignore[no-untyped-call]  # justified: startup_measure is not typed yet
