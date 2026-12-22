@@ -133,7 +133,7 @@ class Wiring(unittest.TestCase):
             # M2-120.2: the connect retries are shown on every run, from all three modules.
             "no retry report": ("scripts/emulator_retries.py", "scripts/nothing.py"),
             "retry report only on failure": (
-                "a passing one)\n        if: always()\n",
+                "a passing one)\n        if: always() && steps.scope.outputs.emulator != 'skip'\n",
                 "a passing one)\n        if: failure()\n",
             ),
             "retry report skips processdeath": (
@@ -149,13 +149,15 @@ class Wiring(unittest.TestCase):
 
     # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
-        # M2-121: the scope step decides, the emulator step alone carries the condition, and a missing answer runs it (`!= 'skip'`).
+        # M2-121: the scope step decides; the emulator step and the retry report skip on its `skip` only, so a missing answer runs both.
         condition = "if: steps.scope.outputs.emulator != 'skip'"
+        report = "if: always() && steps.scope.outputs.emulator != 'skip'"
         decide = 'run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"'
         mutations = {
             "fails open on a missing answer": (condition, "if: steps.scope.outputs.emulator == 'run'"),
             "skips on a push": (condition, "if: github.event_name == 'pull_request'"),
             "no condition": (f"        {condition}\n", ""),
+            "the retry report runs on a skip": (report, "if: always()"),
             "no scope step id": ("        id: scope\n", ""),
             "answer written elsewhere": (decide, decide.replace("$GITHUB_OUTPUT", "/dev/null")),
             "the answer is fixed": (decide, 'run: echo emulator=skip >> "$GITHUB_OUTPUT"'),

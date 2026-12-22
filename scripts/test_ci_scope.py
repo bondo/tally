@@ -1537,7 +1537,8 @@ class EmulatorScope(unittest.TestCase):
 
     def test_a_script_the_job_or_the_build_reads_runs_it(self):
         for p in ("scripts/ci_scope.py", "scripts/requirements-ci.txt", "scripts/failing_tests.py", "scripts/check_java_api_level.py",
-                  "scripts/check_test_results.py", "scripts/new.gradle.kts", "scripts/x.gradle", "docs/x.properties"):
+                  "scripts/check_test_results.py", "scripts/emulator_retries.py", "scripts/new.gradle.kts", "scripts/x.gradle",
+                  "docs/x.properties"):
             self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
 
     def test_unknown_and_odd_paths_run_it(self):
