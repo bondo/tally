@@ -5169,12 +5169,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1.1.1.1.1"
 title = "mypy --strict, step 2k: the next six modules, one per-module section each (issue 40; about 275 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1.1"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (accident_check 44, hooks/test_guard_unevaluated 44, hooks/test_mark_ready 44, test_repo_slug 44, status_page 47, test_rules_readback 47); as long as the change stays about 400 lines or less add more. Leave out modules changed by open PRs. hooks/test_guards_mentions is strict already; the 2 errors the global --strict run still shows there go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. play_upload is M6-05.1.2.2.4, not part of these steps. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task) and M6-05.1.2.2.4 (play_upload)"
+
+[[task]]
+id = "M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1"
+title = "mypy --strict, step 2l: the next six modules, one per-module section each (issue 40; about 310 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_install_linters 50, findings 51, test_check_test_results 51, hooks/test_guards_yaml_fold 52, pr_next 54, collab_inbox 55; test_check_action_pins 55 and hooks/test_guards_annotations 56 follow); as long as the change stays about 400 lines or less add more. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions is strict already; the 2 errors the global --strict run still shows there go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. play_upload is M6-05.1.2.2.4, not part of these steps. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task) and M6-05.1.2.2.4 (play_upload)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -6899,6 +6910,17 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1204 (DECISIONS MG8). A failure of scripts/startup_measure.py names the set (P, O, or P-RTT with its delay way), the APK and the tags, packages and system dialog title on screen (or that no uiautomator dump worked), test first. A cause is fixed only when it can be shown, never by a longer wait; without one this row is the diagnosis alone and #1204 stays open. Environment: scripts/startup_measure.py and its tests. Size: about 300 changed lines. Result: the diagnosis alone, no cause shown; #1204 stays open (Refs) and the next failure's message is where the cause is read (a new row then, MG8). A second sign-in failure with no issue of its own: run 50673650877 (push to main at a3db985), no node tagged email_signin_email."
 
+[[task]]
+id = "M2-134"
+title = "Continue with Google asks for the code when two-step verification is on (review P-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-49.5"]
+notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and the Google re-auth before a deletion keep Firebase's second-factor resolver where the password path keeps it, and show the same code screen. Change password re-auths with the password only. The Auth emulator does not exercise TOTP, so the resolver is hand-made in tests; that Firebase joins the two sign-ins into one account is for the owner's try-out M2-O4 (#1211)."
+
 # slot 5
 
 [[task]]
@@ -7536,6 +7558,28 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed failed on the 499 of a small lists/ document write (ui job of PR #1144), so the request was not too large: the emulator closed it. Fix: EmulatorRest retries a 499 up to 3 attempts in all, for seed writes (seedDocument, seedFields) and for commitAsAdmin only when the caller says its writes are idempotent (ItemCapListTest does); no timeout is raised. Test first in EmulatorRestTimeoutTest, with negative cases (not asked for, other status codes, bounded). Tooling env"
+
+[[task]]
+id = "M2-128"
+title = "Say so when a change is lost: an edit to a removed item, a refused new list or rename (review U-03, D-04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33", "M2-128.3"]
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03; the rest is in work in PR #1256, which adds its rows below this one and names them in depends_on"
+
+[[task]]
+id = "M2-128.3"
+title = "A Save of an item no longer there is told of as a lost change (part of M2-128: U-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33"]
+notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merge. Split from PR #1256 for its size (its comment 7951455412); that PR has the other parts. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. A route test, a test of the fake, an emulator test of the Save"
 
 [[task]]
 id = "M2-118"
