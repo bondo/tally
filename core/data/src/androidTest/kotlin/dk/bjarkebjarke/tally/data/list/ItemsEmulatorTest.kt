@@ -37,11 +37,13 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -372,11 +374,9 @@ class ItemsEmulatorTest {
         ).items.single()
 
     // trace: M2-76
-    // trace: M2-128.3 SYNC-02.3
     @Test
     fun aSaveUpdatesOnlyTheChangedFieldsAndSendsTheFlipAsACountedBatchOfItsOwn() =
         withOpen { listId, shown ->
-            val told = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() } // no Saved one tells
             val id = (items.add(listId, ItemFields("Dune", 1984)) as ItemAdd.Added).id
             val opened = shown.item()
             synced()
@@ -421,12 +421,10 @@ class ItemsEmulatorTest {
             assertEquals(saved, on.read("lists/$listId/items/$id").getTimestamp("updatedAt"))
             val counted = on.read("lists/$listId")
             assertEquals(listOf(1L, 1L), listOf(counted["itemCount"], counted["haveCount"]))
-            val gone = opened.copy(id = "noSuchItem0000000000")
-            assertEquals(ItemSave.Removed, items.save(listId, gone, fields, false))
-            val removed = ItemDenial(listId, gone.id, DeniedWrite.ItemRemoved)
-            assertEquals(removed, withTimeout(WAIT_MS) { told.await() })
+            assertEquals(ItemSave.Removed, items.save(listId, opened.copy(id = "noSuchItem0000000000"), fields, false))
         }
 
+    // trace: M2-128.3 SYNC-02.3
     @Test
     fun anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack() =
         withOpen { listId, shown ->
@@ -458,7 +456,30 @@ class ItemsEmulatorTest {
             assertFalse(on.read("lists/$listId/items/$id").exists())
             val list = on.read("lists/$listId")
             assertEquals(listOf(0L, 0L), listOf(list["itemCount"], list["haveCount"]))
+            // A Save now sends nothing and is told of, also by another repository on this session (M2-128.3).
+            val other = FirestoreItems(on.session, on.auth)
+            val told = async(start = CoroutineStart.UNDISPATCHED) { other.denials.first() }
             assertEquals(ItemSave.Removed, items.save(listId, opened, ItemFields("Dune again"), false))
+            assertEquals(ItemDenial(listId, id, DeniedWrite.ItemRemoved), withTimeout(WAIT_MS) { told.await() })
+        }
+
+    // trace: M2-128.3 SYNC-02.3
+    @Test
+    fun aSaveWhoseInstanceASignOutTerminatesBeforeItReadsTheItemFailsAndTellsOfNoRemovedItem() =
+        withOpen { listId, shown ->
+            items.add(listId, ItemFields("Dune"))
+            val opened = shown.item()
+            synced()
+            // Save asks for the year between its read of the list and its read of the item.
+            val leaving =
+                FirestoreItems(on.session, on.auth) {
+                    Tasks.await(on.session.firestore().terminate(), WAIT_MS, MILLISECONDS)
+                    YEAR
+                }
+            val told = async(start = CoroutineStart.UNDISPATCHED) { leaving.denials.first() }
+            assertEquals(ItemSave.Failed, leaving.save(listId, opened, ItemFields("Dune Part One"), false))
+            assertNull(withTimeoutOrNull(QUIET_MS) { told.await() })
+            told.cancel()
         }
 
     // trace: M2-80.4 LIST-01.8
@@ -520,6 +541,7 @@ class ItemsEmulatorTest {
         val PHANTOM = ListItem("noSuchItem0000000000", "X", false, null, null, null, Instant.EPOCH, Instant.EPOCH, null)
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val QUIET_MS = 1_000L // time for the denials to reach their collector
         const val NANOS_PER_MS = 1_000_000L
         const val MANY = 70 // more snapshots than a callbackFlow's buffer of 64
     }
