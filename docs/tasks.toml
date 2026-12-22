@@ -5831,6 +5831,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
 [[task]]
+id = "M2-140"
+title = "Goldens for the screens and dialogs that have none (#788, #1195)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-ups #788 and #1195. Goldens and screenshot tests only, on the six cases of GoldenCases.online: screens 27 and 28, the sign-in screen's messages (44 and 01's no-connection), the turn-off dialog, the sign-in-again states of the two-step setup and the Account row reading Turn off. The sign-out question (39, 45; #788), the join screen and the empty Lists screen are left out (M2-133, M2-131, M2-130)."
+
+[[task]]
 id = "M2-110"
 title = "Fix the flaky QueuedWritesRulesEmulatorTest rename-with-tick classification (#1200)"
 milestone = "M2"
