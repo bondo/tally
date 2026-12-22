@@ -168,7 +168,7 @@ class CountedRacesEmulatorTest {
 
         /**
          * The denials this phone's items told of, once there are [count]; with none, those so far, which after a
-         * [classified] are all: a denial is told of before it is classified.
+         * [classified] or a [drained] are all: a denial is told of before it is classified.
          */
         suspend fun toldOf(count: Int = 0) = withTimeout(WAIT_MS) { denials.first { it.size >= count } }
 

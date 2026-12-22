@@ -6885,10 +6885,10 @@ title = "Tests: the Undo-after-delete resend race (#1237); the no-members-read b
 milestone = "M2"
 status = "done"
 assignee = "implementer"
-risk = "high"
-risk_class = "A"
+risk = "normal"
+risk_class = "C"
 depends_on = []
-notes = "area:sync-merge, test only. #1237: anUndoAfterAnotherPhonesDeleteBringsTheItemBackWithItsAdder (CountedRacesEmulatorTest) used the strict helper; an Undo the SDK sends again is denied and classified Benign, so the test now takes Superseded once and at most one Benign beside it, and asserts that nothing is told of. #849: no change, main already covers it since M2-25.1 (FormerMembersEmulatorTest.aMemberWhoIsNotTheCreatorKeepsTheirOwnUidsWhereOnlyTheyAndTheCreatorWrote asserts that no server read is made; the members read records its path first)."
+notes = "Test only (as M2-110). #1237: anUndoAfterAnotherPhonesDeleteBringsTheItemBackWithItsAdder (CountedRacesEmulatorTest) used the strict helper; an Undo the SDK sends again is denied and classified Benign, so the test now takes Superseded once and at most one Benign beside it, and asserts that nothing is told of. #849: no change, main already covers it since M2-25.1 (FormerMembersEmulatorTest.aMemberWhoIsNotTheCreatorKeepsTheirOwnUidsWhereOnlyTheyAndTheCreatorWrote asserts that no server read is made; the members read records its path first)."
 
 [[task]]
 id = "M1-275"
