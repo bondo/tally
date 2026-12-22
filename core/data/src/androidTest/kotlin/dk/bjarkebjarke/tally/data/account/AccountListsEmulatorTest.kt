@@ -319,6 +319,12 @@ class AccountListsEmulatorTest {
             val home = home()
             val bobsOwn = newList("Bob", null) // not shared: the anonymise's query does not return it
             on.read("lists/$bobsOwn") // into the copy, as an open list holds it
+            db.disableNetwork().await()
+            assertTrue(items.add(bobsOwn, ItemFields("Offline")) is ItemAdd.Added)
+            // The list query comes first: offline the call fails at once, also with a write queued.
+            assertFalse(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
+            db.enableNetwork().await()
+            synced()
             val call =
                 HeldDocument("lists/$bobsOwn").use {
                     assertTrue(items.add(bobsOwn, ItemFields("Queued")) is ItemAdd.Added) // the server holds its batch

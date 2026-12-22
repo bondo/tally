@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.export.DataExport
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import dk.bjarkebjarke.tally.domain.export.ExportOutcome
 import dk.bjarkebjarke.tally.domain.export.ExportRead
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -23,6 +24,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.junit.After
@@ -212,6 +214,27 @@ class ExportEmulatorTest {
                     .map { "Films,collection,$it" },
                 rows.filter { it.startsWith("Films,") },
             )
+        }
+
+    // trace: M2-142
+    @Test
+    fun onTheInstanceASignOutTerminatedTheReadFailsAndThrowsNothing() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val ending =
+                object : CurrentMembership {
+                    override fun current() =
+                        flow {
+                            val user = checkNotNull(membership.current().first())
+                            on.session
+                                .firestore()
+                                .terminate()
+                                .await() // the first step of a sign-out's clear(), not finished yet
+                            emit(user)
+                        }
+                }
+
+            assertEquals(ExportRead.Failed, FirestoreExportSource(on.session, ending).read())
         }
 
     private companion object {
