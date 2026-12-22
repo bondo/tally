@@ -4924,7 +4924,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = []
-notes = "area:security-rules. Test-only rules block as in M1-09, nothing deployed. The planner probes of M3.md section 2 as committed tests: my log newest first, another log from historyFrom only, a former member log read and deleted from historyFrom on only, an entry in another log denied with its edit, a counted batch with its entry, a denied second tick leaves no entry, two blind renames. New: 50 changes queued offline in the JS SDK keep their order, also within one millisecond (H7 id); pending entries sort last; calls per batch counted by hand (H15); 100 own entries deleted in one batch. ADR 0005 takes over the design comparison of comment 7964533042 on #1299. Leaves the rules text and a script for M3-O8 and M3-07. If the range rule fails in some shape: a path per sharing period, written up in the ADR"
+notes = "area:security-rules. Test-only rules block as in M1-09, nothing deployed. The planner probes of M3.md section 2 as committed tests: my log newest first, another log from historyFrom only, a former member log read and deleted from historyFrom on only, an entry in another log denied with its edit, a counted batch with its entry, a denied second tick leaves no entry, two blind renames. New: 50 changes queued offline in the JS SDK keep their order, also within one millisecond (H7 id); pending entries sort last; calls per batch counted by hand (H15); 100 own entries deleted in one batch. ADR 0005 takes over the design comparison of comment 7964533042 on #1299. Leaves the rules text (without the verified-email check, as the made-up accounts have none) and a script for M3-O8 and M3-07. If the range rule fails in some shape: a path per sharing period, written up in the ADR"
 
 [[task]]
 id = "M3-07"
@@ -5056,7 +5056,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05", "M3-16"]
-notes = "area:sync-merge. File of open PR #1256. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04. An item brought back from the log has me as adder if I added it, else null. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5"
+notes = "area:sync-merge. File of open PR #1256. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04. A step from before the share follows M3-O3 (A: a typed answer that asks first). An item brought back from the log has me as adder if I added it, else null. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5"
 
 [[task]]
 id = "M3-17.1"
@@ -5067,7 +5067,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-17"]
-notes = "area:sync-merge. File of open PR #1256. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited it; a late Undo that landed on a newer value. The snackbar Undo writes an entry too and keeps the adder (7000527780). With option A of M3-O3: the answer that asks before a step from before the share. SYNC-04.1 to .4, .6, ITEM-06.6"
+notes = "area:sync-merge. File of open PR #1256. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited it; a late Undo that landed on a newer value. The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6"
 
 [[task]]
 id = "M3-18"
