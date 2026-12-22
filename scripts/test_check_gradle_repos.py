@@ -333,6 +333,47 @@ def with_head(head, plugin_head=""):
     )
 
 
+PORTAL = "gradlePluginPortal()\n"
+PORTAL_LATE = ["pluginManagement: gradlePluginPortal() must come before mavenCentral()"]
+
+
+class PluginPortalOrder(unittest.TestCase):
+    """M2-151 (issue 870): plugin markers such as org.gradle.kotlin.kotlin-dsl live on the Plugin Portal only. Gradle stops at a
+    repository that answers 429 instead of asking the next one, so a portal listed after Maven Central is never reached then
+    (submit-gradle starts with an empty cache). trace: M2-151"""
+
+    def plugins(self, repos):
+        return c.check_settings(settings(plugin_repos=repos))
+
+    def test_portal_between_the_mirror_and_central_passes(self):
+        self.assertEqual(self.plugins(MIRROR_CALL + PORTAL + "mavenCentral()\n"), [])
+
+    def test_portal_after_central_is_flagged_in_every_form(self):
+        for repos in (
+            MIRROR_CALL + "mavenCentral()\n" + PORTAL,
+            MIRROR_CALL + "mavenCentral { }\n" + PORTAL,
+            MIRROR_CALL + 'maven("https://repo.maven.apache.org/maven2/")\n' + PORTAL,
+            MIRROR_CALL + "mavenCentral()\n" + PORTAL + "mavenCentral()\n",
+        ):
+            with self.subTest(repos=repos):
+                self.assertEqual(self.plugins(repos), PORTAL_LATE)
+
+    def test_a_commented_or_quoted_portal_before_central_does_not_count(self):
+        for decoy in ("// " + PORTAL, f'val x = "{PORTAL.strip()}"\n'):
+            with self.subTest(decoy=decoy):
+                self.assertEqual(self.plugins(MIRROR_CALL + decoy + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
+
+    def test_dependency_repositories_are_not_held_to_the_order(self):
+        self.assertEqual(c.check_settings(settings(dep_repos=MIRROR_CALL + "mavenCentral()\n" + PORTAL)), [])
+
+    def test_the_real_settings_list_the_portal_in_plugin_management(self):
+        for rel in ("settings.gradle.kts", "build-logic/settings.gradle.kts"):
+            with self.subTest(rel=rel):
+                text = c._strip((ROOT / rel).read_text(encoding="utf-8"), blank_strings=True)
+                repos, _ = c._repositories(text, text, "pluginManagement")
+                self.assertRegex(repos, r"(?s)gradlePluginPortal\(\).*mavenCentral\(\)")
+
+
 class MirrorOrder(unittest.TestCase):
     """R1-03: mavenCentral() written outside the braced repositories block still has to come after the mirror."""
 
