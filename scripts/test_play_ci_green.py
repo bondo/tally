@@ -183,10 +183,10 @@ class Fits(unittest.TestCase):
         self.assertLess(g.DEADLINE + 5 * 60, job["timeout-minutes"] * 60)
         self.assertGreater(g.DEADLINE, 2 * 60 * max(j["timeout-minutes"] for j in ci["jobs"].values()))
 
-    def test_the_workflows_it_waits_for_run_on_every_push_to_main(self):
-        for path in (".github/workflows/ci.yml", ".github/workflows/guards.yml"):
-            with self.subTest(path):
-                self.assertEqual(yaml.safe_load((ROOT / path).read_text())[True]["push"], {"branches": ["main"]})  # no path filter: every commit gets a run
+    def test_the_ci_workflow_it_waits_for_runs_on_every_push_to_main(self):
+        ci = yaml.safe_load((ROOT / g.CI_PATH).read_text())
+        self.assertEqual(ci[True]["push"], {"branches": ["main"]})  # no path filter: every main commit gets a run
+        self.assertEqual(yaml.safe_load((ROOT / g.GUARDS_PATH).read_text())[True]["push"], {"branches": ["main"]})
 
 
 if __name__ == "__main__":

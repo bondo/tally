@@ -1,10 +1,11 @@
 """M2-137 (owner decision 7929668571 item 2 on #1088): wait until the CI run on this commit is green, or fail.
 
 The first job of .github/workflows/play-internal.yml runs this with no arguments; the build and the upload need that job, so testers
-get only a commit whose own CI run on main passed. It asks for the runs of ci.yml, then guards.yml (M2-165), for a push to main on GITHUB_SHA,
-the commit the same workflow run then builds, and never for another commit's. Exit 0 only when the newest such run of each is completed with
-the conclusion success. A run that is not done, or not there yet, is asked for again every INTERVAL seconds. Any other conclusion, DEADLINE seconds
+get only a commit whose own CI run on main passed. It asks for the runs of ci.yml for a push to main on GITHUB_SHA, the commit the same
+workflow run then builds, and never for another commit's. Exit 0 only when the newest such run is completed with the conclusion
+success. A run that is not done, or not there yet, is asked for again every INTERVAL seconds. Any other conclusion, DEADLINE seconds
 without an answer, MAX_FAILED_READS failed reads in a row and a bad environment all exit 1 with one ::error:: line.
+Then the same must hold for guards.yml, a required check outside ci.yml (M2-165).
 It reads the API through `gh` with GH_TOKEN, the job's own token (actions: read), and reaches no secret. Standard library only.
 Run: python3 -I scripts/play_ci_green.py   Tests: scripts/test_play_ci_green.py."""
 

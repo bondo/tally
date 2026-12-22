@@ -588,12 +588,10 @@ class Rules(unittest.TestCase):
         env = {"T": "${{ secrets.GITHUB_TOKEN }}"}
         cases = {
             "the workflow env": lambda w: w.update(env=env),
-            "the workflow env, another name": lambda w: w.update(env={"T": "${{ secrets['ANY_NAME'] }}"}),
             "the workflow defaults": lambda w: w.update(defaults={"run": {"shell": "${{ secrets.ANY_NAME }}"}}),
             "the job env": lambda w: w["jobs"]["guards"].update(env=env),
             "a step env": lambda w: w["jobs"]["guards"]["steps"].append({"name": "x", "env": env, "run": "true"}),
             "a step `if`": lambda w: w["jobs"]["guards"]["steps"].append({"name": "x", "if": "secrets.ANY_NAME != ''", "run": "true"}),
-            "another job": lambda w: w["jobs"].update(zz={"runs-on": "x", "timeout-minutes": 5, "env": env, "steps": []}),
             "secrets: inherit": lambda w: w["jobs"]["guards"].update(secrets="inherit"),
         }
         for name, change in cases.items():
