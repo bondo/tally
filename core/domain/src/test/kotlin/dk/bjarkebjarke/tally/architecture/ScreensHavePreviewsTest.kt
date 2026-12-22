@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.architecture
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -90,5 +91,12 @@ class ScreensHavePreviewsTest {
             .shouldContainExactly("Screen.kt: no preview function")
         violationsOf(preview("@PreviewLightDark\n@PreviewFontScale\n// @Preview(locale = \"da\")\n"))
             .shouldContainExactly("Screen.kt: ScreenPreview has no @Preview(locale = \"da\")")
+    }
+
+    @Test
+    fun checksAFunctionWithAnotherMultipreviewToo() {
+        listOf("@PreviewScreenSizes\n", "@PreviewDynamicColors\n").forEach { annotation ->
+            violationsOf(preview(all) + preview(annotation, "OtherPreview")).shouldHaveSize(3)
+        }
     }
 }
