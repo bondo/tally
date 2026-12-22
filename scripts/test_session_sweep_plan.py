@@ -440,6 +440,26 @@ def handover(sid, metrics=METRICS, head="handover: orchestrator #175"):
 
 
 # trace: M1-270
+class PreviousIssueSpecTests(Case):
+    """#1160 (M1-275): `plan` records the previous state issue for `post`, and a round posted there is not planned again."""
+
+    def test_the_previous_issue_goes_into_the_spec_only_when_given(self):
+        self.plan(state_text(row("session_a")))
+        self.assertNotIn("previous_issue", self.spec())
+        self.plan(state_text(row("session_a")), extra=("--date", DATE, "--previous-issue", "9"))
+        self.assertEqual(self.spec()["previous_issue"], 9)
+
+    def test_a_round_posted_on_the_previous_issue_is_not_planned_again(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        rounds = {"7": [(1, "session_r")]}
+        previous = [round_block(7, 1, "session_r")]
+        code, out, err = self.plan(text, run=Fake(rounds=rounds, previous=previous), extra=("--date", DATE, "--previous-issue", "9"))
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("round 1 of PR 7 already posted", out)
+        self.plan(text, run=Fake(rounds=rounds, previous=previous))
+        self.assertEqual(self.spec()["sessions"][0]["round"], 1)  # without the flag the old issue is not read
+
+
 class OrchestratorHandoverTests(Case):
     """M1-270 (#1167): an orchestrator's row carries the three figures of its own handover comment (ORCHESTRATION 5.2 step 7)."""
 
