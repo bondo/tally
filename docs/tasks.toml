@@ -7383,6 +7383,17 @@ notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alo
 
 # slot 8
 [[task]]
+id = "M2-158"
+title = "Find the cause of the slow round in ListDeleteEmulatorTest (#1279)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1279. The 15.5 s were the wait for the server to acknowledge the round's writes on a new Firestore instance, not a listener; the job log has no SDK or emulator line, so the cause is not shown. Likely: a connect through 10.0.2.2 that did not complete until the SDK reset its channel after 15 s (review T-03), which M2-120.1 is to try to avoid, so no fix here. The failure message now credits a time to the step that took it and adds the SDK's connection log of the round (core/testing-android StepTimes and SdkConnectionLog, test first). Test code only"
+
+[[task]]
 id = "M2-88"
 title = "Fix: a tap on a list in the Lists screen opens it (bug #945)"
 milestone = "M2"
