@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollAction
@@ -68,11 +71,42 @@ class DeleteAccountDialogsOverflowTest {
         show(failed(DeleteAccountStep.None).copy(error = DeleteAccountError.SecondFactorExpired))
         compose.onNodeWithTag(MORE_BELOW).assertExists()
         compose.onNodeWithText(FINISHES).performScrollTo().assertFullyShown()
+        compose.onNodeWithTag(MORE_ABOVE).assertExists()
+        compose.onNodeWithTag(MORE_BELOW).assertDoesNotExist()
     }
 
-    private fun show(state: DeleteAccountUiState) {
+    @Test
+    @Config(qualifiers = PHONE)
+    fun theNoteStaysAwayWhenTypingClearsTheError() {
+        var state by mutableStateOf(failed(DeleteAccountStep.Password))
+        show { state }
+        compose.onNodeWithText(NOTE, substring = true).assertDoesNotExist()
+        state = state.copy(password = "hunter22", error = null)
+        compose.onNodeWithText(NOTE, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun theWrongPasswordPromptShowsItsErrorWithoutScrolling() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", passwordWrong = true))
+        compose.onNodeWithText(NOTE, substring = true).assertExists()
+        compose.onNodeWithText("Forkert adgangskode.", useUnmergedTree = true).assertFullyShown()
+        compose.onNodeWithTag(MORE_BELOW).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun theLongestErrorInThePasswordPromptIsReachable() {
+        show(failed(DeleteAccountStep.Password).copy(error = DeleteAccountError.SecondFactorExpired))
+        compose.onNodeWithText(FINISHES).performScrollTo().assertFullyShown()
+        compose.onNodeWithTag(MORE_BELOW).assertDoesNotExist()
+    }
+
+    private fun show(state: DeleteAccountUiState) = show { state }
+
+    private fun show(state: () -> DeleteAccountUiState) {
         RuntimeEnvironment.setFontScale(2f)
-        compose.setContent { TallyTheme(false) { DeleteAccountDialogs(state, NoOpDeleteActions) } }
+        compose.setContent { TallyTheme(false) { DeleteAccountDialogs(state(), NoOpDeleteActions) } }
     }
 
     private fun failed(step: DeleteAccountStep) =
@@ -94,7 +128,8 @@ class DeleteAccountDialogsOverflowTest {
         const val PHONE = "da-w360dp-h640dp-xhdpi"
         const val SHORT_PHONE = "da-w360dp-h360dp-xhdpi"
         const val FINISHES = "Sletningen bliver færdig, næste gang du åbner Tally."
-        const val MORE_ABOVE = "delete_account_more_above"
-        const val MORE_BELOW = "delete_account_more_below"
+        const val MORE_ABOVE = DELETE_ACCOUNT_MORE_ABOVE_TAG
+        const val MORE_BELOW = DELETE_ACCOUNT_MORE_BELOW_TAG
+        const val NOTE = "For at beskytte din konto"
     }
 }
