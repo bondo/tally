@@ -6326,10 +6326,21 @@ title = "The crash-report choice ends at sign-out and account deletion (review P
 milestone = "M2"
 status = "done"
 assignee = "implementer"
-risk = "normal"
-risk_class = "B"
+risk = "high"
+risk_class = "A"
 depends_on = []
-notes = "Review finding P-02 (#1207); owner decision 7929668571 item 1 (#1088). CrashReportsLocalUserData turns Send crash reports off first in the session's clear (sign-out, account deletion, signed-out start), which also stops Crashlytics' collection."
+notes = "Review finding P-02 (#1207); owner decision 7929668571 item 1 (#1088). CrashReportsLocalUserData turns Send crash reports off first in the session's clear (sign-out, account deletion, signed-out start), which also stops Crashlytics' collection. Class A (docs/TESTING.md section 3, review R1-01): impact High (a privacy hole: crash reports sent without consent) and likelihood high (auth state: the sign-out and signed-out transitions)."
+
+[[task]]
+id = "M2-132.1"
+title = "Privacy text says the crash-report choice ends when you are signed out (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-132"]
+notes = "Review finding R1-02 on PR 1260. The owner approves the text. In section 5 of docs/privacy/privacy-en.md and privacy-da.md, after 'You can turn them off again at any time.' add, en: 'They are also turned off when you are signed out of the app, for example when you sign out or delete your account, so each person who signs in on this phone decides for themselves.' da: 'De slås også fra, når du bliver logget ud af appen, for eksempel når du logger ud eller sletter din konto, så hver person, der logger ind på telefonen, selv bestemmer.'"
 
 # slot 3
 
