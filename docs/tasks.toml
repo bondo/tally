@@ -7383,6 +7383,17 @@ risk = "normal"
 depends_on = []
 notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed failed on the 499 of a small lists/ document write (ui job of PR #1144), so the request was not too large: the emulator closed it. Fix: EmulatorRest retries a 499 up to 3 attempts in all, for seed writes (seedDocument, seedFields) and for commitAsAdmin only when the caller says its writes are idempotent (ItemCapListTest does); no timeout is raised. Test first in EmulatorRestTimeoutTest, with negative cases (not asked for, other status codes, bounded). Tooling env"
 
+[[task]]
+id = "M2-118"
+title = "Forms: the keyboard's Done key does what the main button does (review U-06)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding U-06 of the app and UI review (#1207 comment 7929277952): Done only closed the keyboard on email sign-in, create account, reset password, change password, create household, the second-factor code and turning two-step verification on. Done now does what the main button does, as on new list, rename, item sheets, your name and delete account; nothing while the form is busy or the button is off."
+
 # slot 9
 [[task]]
 id = "M1-269"

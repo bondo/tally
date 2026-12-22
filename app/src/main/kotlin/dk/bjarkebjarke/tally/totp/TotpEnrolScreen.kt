@@ -47,6 +47,7 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.rememberConfigurationChange
+import dk.bjarkebjarke.tally.submitOnDone
 
 const val TOTP_WARNING_TAG = "totp_warning"
 const val TOTP_SETUP_TITLE_TAG = "totp_setup_title"
@@ -215,6 +216,8 @@ private fun SetupStep(
             isError = wrong != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            keyboardActions =
+                submitOnDone(!state.busy, edits.onTurnOn),
         )
         ErrorLine(state.error, Modifier.fillMaxWidth())
         if (state.error == TotpEnrolError.RecentLoginRequired) SignInAgainButton(edits.onSignInAgain)
