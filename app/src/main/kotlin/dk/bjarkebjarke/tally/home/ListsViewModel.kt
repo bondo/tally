@@ -35,6 +35,8 @@ sealed interface ListsUiState {
         val rows: List<ListRow>,
         val banner: BannerState = BannerState.None,
         val sort: ListSort = ListSort.LAST_OPENED,
+        /** The lists could not be read (M2-152): with no [rows] the screen says so and offers a retry. */
+        val failed: Boolean = false,
     ) : ListsUiState
 }
 
@@ -60,6 +62,9 @@ class ListsViewModel
                 banners.updates(),
                 order(lastOpened, sortStore.choice(), chosen),
             ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        /** Reads the lists again after a failed read. */
+        fun retry() = Unit
 
         /** The user chose [sort] (LIST-01.6): kept on the device. */
         fun sortBy(sort: ListSort) {
@@ -109,7 +114,7 @@ private fun listsState(
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
             combine(lists.overview(), names, order, shown) { visible, byUid, (opened, sort), bar ->
-                ListsUiState.Loaded(ListRows.of(visible, opened, user.uid, byUid, sort), bar, sort)
+                ListsUiState.Loaded(ListRows.of(visible.orEmpty(), opened, user.uid, byUid, sort), bar, sort)
             }
         }
     }

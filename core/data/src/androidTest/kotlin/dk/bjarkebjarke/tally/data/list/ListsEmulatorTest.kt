@@ -7,6 +7,8 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -20,6 +22,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -56,7 +59,7 @@ class ListsEmulatorTest {
     private fun fixture(block: suspend () -> Unit) = on.emulatorTest { block() }
 
     private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
-        withTimeout(WAIT_MS) { lists.overview().first(until) }
+        checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it != null && until(it) } })
 
     // trace: M2-76
     @Test
@@ -149,6 +152,23 @@ class ListsEmulatorTest {
             assertEquals(mapOf(newer to true, equal to false), rows)
         }
 
+    // trace: M2-152 LIST-01.3
+    @Test
+    fun aRefusedQueryWithNothingElseToShowIsNotReadAndWithOwnListsKeepsThem() =
+        fixture {
+            val uid = on.signIn("Ann")
+            // A household Ann is not in: the rules refuse the `sharedWith` query, as after being removed from one.
+            val outside =
+                object : CurrentMembership {
+                    override fun current() = flowOf(CurrentUser(uid, "notAnnsHousehold00"))
+                }
+            val refused = FirestoreLists(on.session, on.auth, outside)
+            assertNull(withTimeout(WAIT_MS) { refused.overview().first { it.isNullOrEmpty() } })
+            val id = (lists.create(ListKind.PLAIN, "Mine") as ListCreation.Created).id
+            val shown = withTimeout(WAIT_MS) { refused.overview().first { !it.isNullOrEmpty() } }
+            assertEquals(listOf(id), shown?.map { it.id })
+        }
+
     @Test
     fun anInvalidNameWritesNothing() =
         fixture {
@@ -199,7 +219,7 @@ class ListsEmulatorTest {
             val db = on.session.firestore()
             coroutineScope {
                 val shown = MutableStateFlow(emptyList<TallyList>())
-                val collector = launch { lists.overview().collect { shown.value = it } }
+                val collector = launch { lists.overview().collect { shown.value = it.orEmpty() } }
                 try {
                     db.disableNetwork().await()
                     val id = (lists.create(ListKind.PLAIN, "Offline") as ListCreation.Created).id

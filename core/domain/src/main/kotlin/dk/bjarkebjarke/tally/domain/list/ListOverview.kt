@@ -11,4 +11,10 @@ object ListOverview {
         own: List<TallyList>,
         shared: List<TallyList>,
     ): List<TallyList> = (own + shared).distinctBy { it.id }.filterNot { it.deleting }
+
+    /** [visible] of the two queries, each null when it could not be read (stub). */
+    fun readable(
+        own: List<TallyList>?,
+        shared: List<TallyList>?,
+    ): List<TallyList>? = visible(own.orEmpty(), shared.orEmpty())
 }

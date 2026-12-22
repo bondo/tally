@@ -51,7 +51,7 @@ class CreateListNavigationTest {
             UpdateRechecks(),
         )
 
-    private fun stored() = runBlocking { lists.overview().first() }
+    private fun stored() = runBlocking { lists.overview().first()!! }
 
     private fun show() =
         compose.setContent {

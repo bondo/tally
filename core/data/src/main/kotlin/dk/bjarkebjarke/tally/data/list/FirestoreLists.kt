@@ -67,7 +67,7 @@ class FirestoreLists internal constructor(
     ) : this(session, FirebaseAuth.getInstance(), FirestoreCurrentMembership(session))
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun overview(): Flow<List<TallyList>> =
+    override fun overview(): Flow<List<TallyList>?> =
         membership.current().flatMapLatest { user ->
             if (user == null) {
                 flowOf(emptyList())
