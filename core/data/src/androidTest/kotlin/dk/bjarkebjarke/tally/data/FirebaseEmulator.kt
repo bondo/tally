@@ -6,6 +6,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 
 /**
@@ -56,7 +57,7 @@ object FirebaseEmulator {
                     .build(),
                 APP_NAME,
             )
-        FirebaseAuth.getInstance(app).useEmulator(HOST, AUTH_PORT)
+        auth(app)
         firestore(app)
         return app
     }
@@ -67,9 +68,17 @@ object FirebaseEmulator {
         val existing = FirebaseApp.getApps(context).firstOrNull { it.name == SECOND_APP_NAME }
         if (existing != null) return existing
         val app = FirebaseApp.initializeApp(context, app(context).options, SECOND_APP_NAME)
-        FirebaseAuth.getInstance(app).useEmulator(HOST, AUTH_PORT)
+        auth(app)
         firestore(app)
         return app
+    }
+
+    /** [app]'s Auth on the emulator; its token changes tell [AuthDropReport] when Auth last answered (#1209). */
+    private fun auth(app: FirebaseApp) {
+        val auth = FirebaseAuth.getInstance(app)
+        auth.useEmulator(HOST, AUTH_PORT)
+        val onToken = AuthDropReport.SHARED.tokenListener()
+        auth.addIdTokenListener(FirebaseAuth.IdTokenListener { onToken(it.currentUser != null) })
     }
 
     private val configuredFirestore = mutableMapOf<String, FirebaseFirestore>()

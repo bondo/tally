@@ -21,6 +21,7 @@ import org.junit.Test
 
 // trace: M1-16 AUTH-01.3 AUTH-01.6 AUTH-01.7
 // trace: M1-130 AUTH-10.3
+// trace: M2-134 AUTH-09.3
 
 /** M1-16 (AUTH-01, SYNC-03): what "Continue with Google" leaves on the sign-in screen, with fakes for every outcome. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,6 +58,35 @@ class SignInViewModelTest {
         viewModel.continueWithGoogle()
         viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.NeedsConnection)
         credentials.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun aNeededSecondFactorAsksForTheCodeStepOnceWithNoMessage() {
+        authentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        val viewModel = viewModel()
+        viewModel.continueWithGoogle()
+        viewModel.uiState.value shouldBe SignInUiState(secondFactorNeeded = true)
+        viewModel.secondFactorShown()
+        viewModel.uiState.value shouldBe SignInUiState()
+    }
+
+    @Test
+    fun noOtherOutcomeAsksForTheCodeStep() {
+        val others =
+            listOf(
+                GoogleSignInResult.SignedIn,
+                GoogleSignInResult.Cancelled,
+                GoogleSignInResult.NoAccount,
+                GoogleSignInResult.NeedsConnection,
+                GoogleSignInResult.EmailHasPasswordAccount,
+                GoogleSignInResult.Failed,
+            )
+        for (result in others) {
+            authentication.googleResult = result
+            val viewModel = viewModel()
+            viewModel.continueWithGoogle()
+            viewModel.uiState.value.secondFactorNeeded shouldBe false
+        }
     }
 
     @Test

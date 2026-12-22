@@ -29,22 +29,33 @@ CHAR, NODE_PAD = 8, 24  # node width = id width * CHAR + NODE_PAD (marker and pa
 SWEEPS = 4
 TRACK, LEAD, TAIL, CHANNEL_MIN = 4, 4, 10, 6  # px between parallel arrows; a gap holds LEAD, its tracks, then TAIL (room for the arrowhead)
 WORDS = {"ready": "ready", "review": "in progress", "blocked": "blocked", "owner": "owner to-do", "parked": "parked"}
-MARKS = (("ready", "ok", "mk-ready"), ("review", "info", "mk-progress"), ("blocked", "warn", "mk-blocked"), ("owner", "bad", "mk-owner"),
-         ("parked", "muted", "mk-parked"))
+MARKS = (
+    ("ready", "ok", "mk-ready"),
+    ("review", "info", "mk-progress"),
+    ("blocked", "warn", "mk-blocked"),
+    ("owner", "bad", "mk-owner"),
+    ("parked", "muted", "mk-parked"),
+)
 MARK = {state: (cls, shape) for state, cls, shape in MARKS}
 TITLE = "Open tasks and their dependencies"
 CRITICAL_END = "M1-FU"  # the critical path is the longest chain of open tasks to this task (task M1-76)
 CONFLICT = 6  # px: arrows of two sources this close (side by side or crossing) get different colours where the palette allows
 # Okabe and Ito, "Color Universal Design" (2008), without black (the text colour) and yellow (no contrast on the light band): distinct for
 # normal vision and for protan, deutan and tritan colour blindness (checked by the tests), the same values in light and dark mode.
-PALETTE = (("orange", "#e69f00"), ("sky blue", "#56b4e9"), ("bluish green", "#009e73"),
-           ("blue", "#0072b2"), ("vermillion", "#d55e00"), ("reddish purple", "#cc79a7"))
+PALETTE = (
+    ("orange", "#e69f00"),
+    ("sky blue", "#56b4e9"),
+    ("bluish green", "#009e73"),
+    ("blue", "#0072b2"),
+    ("vermillion", "#d55e00"),
+    ("reddish purple", "#cc79a7"),
+)
 
 CSS = (
     ".bg{fill:#ffffff}.card{fill:#f6f8fa}.fg{fill:#1f2328}.muted{fill:#59636e}.ok{fill:#1a7f37}.info{fill:#0969da}"
     ".warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}"
-    + "".join(f".s{k}{{stroke:{c}}}.f{k}{{fill:{c}}}" for k, (_, c) in enumerate(PALETTE)) +
-    ".nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}"
+    + "".join(f".s{k}{{stroke:{c}}}.f{k}{{fill:{c}}}" for k, (_, c) in enumerate(PALETTE))
+    + ".nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}"
     ".nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}"
     "text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}"
     ".t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}"
@@ -101,8 +112,12 @@ def plural(n, one, many):
 
 def open_graph(model):
     """The open tasks (model order), the reduced edges and what is left out, from status_visual.build_model()."""
-    nodes = [{"id": t["id"], "title": t["title"], "state": t["state"], "milestone": m["id"]}
-             for m in model["milestones"] for t in m["tasks"] if t["state"] not in status_visual.FINISHED]
+    nodes = [
+        {"id": t["id"], "title": t["title"], "state": t["state"], "milestone": m["id"]}
+        for m in model["milestones"]
+        for t in m["tasks"]
+        if t["state"] not in status_visual.FINISHED
+    ]
     open_ids = {n["id"] for n in nodes}
     by_state = {n["id"]: n["state"] for n in nodes}
     raw, outside_done, outside_milestone = [], 0, 0
@@ -121,12 +136,21 @@ def open_graph(model):
                 else:
                     outside_done += 1
     edges, dropped = reduce(raw)
-    bands = [{"id": m["id"], "title": m["title"], "done": m["done"], "total": m["total"]}
-             for m in model["milestones"] if any(n["milestone"] == m["id"] for n in nodes)]
-    return {"nodes": nodes, "edges": edges, "dropped_transitive": dropped, "outside_done": outside_done,
-            "outside_milestone": outside_milestone, "bands": bands,
-            "finished": [m for m in model["milestones"] if not m["planned"] and m["done"] == m["total"]],
-            "planned": [m["id"] for m in model["milestones"] if m["planned"]]}
+    bands = [
+        {"id": m["id"], "title": m["title"], "done": m["done"], "total": m["total"]}
+        for m in model["milestones"]
+        if any(n["milestone"] == m["id"] for n in nodes)
+    ]
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "dropped_transitive": dropped,
+        "outside_done": outside_done,
+        "outside_milestone": outside_milestone,
+        "bands": bands,
+        "finished": [m for m in model["milestones"] if not m["planned"] and m["done"] == m["total"]],
+        "planned": [m["id"] for m in model["milestones"] if m["planned"]],
+    }
 
 
 def _near(graph):
@@ -166,8 +190,9 @@ def crossings(graph, layer, cells):
         return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
     lines = [(point[a], point[b]) for a, b in graph["edges"]]
-    return sum(side(q1, q2, p1) * side(q1, q2, p2) < 0 and side(p1, p2, q1) * side(p1, p2, q2) < 0
-               for k, (p1, p2) in enumerate(lines) for q1, q2 in lines[k + 1:])
+    return sum(
+        side(q1, q2, p1) * side(q1, q2, p2) < 0 and side(p1, p2, q1) * side(p1, p2, q2) < 0 for k, (p1, p2) in enumerate(lines) for q1, q2 in lines[k + 1 :]
+    )
 
 
 def order_cells(graph, layer, sweeps=SWEEPS):
@@ -223,12 +248,12 @@ def source_colours(points, colours=None):
     colours = colours or len(PALETTE)
     boxes = {}
     for (a, _), pts in points.items():
-        boxes.setdefault(a, []).extend((min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1]))
-                                       for p, q in zip(pts, pts[1:], strict=False) if p != q)
+        boxes.setdefault(a, []).extend(
+            (min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1])) for p, q in zip(pts, pts[1:], strict=False) if p != q
+        )
     near = {a: set() for a in boxes}
     for a, b in ((a, b) for a in boxes for b in boxes if a < b):
-        if any(p[0] <= q[2] + CONFLICT and q[0] <= p[2] + CONFLICT and p[1] <= q[3] + CONFLICT and q[1] <= p[3] + CONFLICT
-               for p in boxes[a] for q in boxes[b]):
+        if any(p[0] <= q[2] + CONFLICT and q[0] <= p[2] + CONFLICT and p[1] <= q[3] + CONFLICT and q[1] <= p[3] + CONFLICT for p in boxes[a] for q in boxes[b]):
             near[a].add(b)
             near[b].add(a)
     out, used = {}, [0] * colours
@@ -358,9 +383,15 @@ def _route(graph, layer, cells, width_of, top):
         elif e not in flat:
             pts += [(lane((e, 0)), y_from[e]), (lane((e, 0)), y_to[e])]
         points[e] = [*pts, (col_x[layer[e[1]]] - 1, y_to[e])]
-    return {"band_top": band_top, "band_h": band_h, "end": top - BAND_GAP, "right": col_x[-1] + width_of if columns else 0,
-            "node": {i: (col_x[layer[i]], row_y[(band_of[i], rows[i])]) for i in rows},
-            "node_h": {i: row_h[(band_of[i], rows[i])] for i in rows}, "points": points}
+    return {
+        "band_top": band_top,
+        "band_h": band_h,
+        "end": top - BAND_GAP,
+        "right": col_x[-1] + width_of if columns else 0,
+        "node": {i: (col_x[layer[i]], row_y[(band_of[i], rows[i])]) for i in rows},
+        "node_h": {i: row_h[(band_of[i], rows[i])] for i in rows},
+        "points": points,
+    }
 
 
 def _d(pts):
@@ -383,8 +414,10 @@ def render_graph_svg(model):
 
     text(PAD, 36, TITLE, "fg t")
     y = 56
-    lines = [f"{plural(len(nodes), 'open task', 'open tasks')} in {plural(len(graph['bands']), 'milestone', 'milestones')}. "
-             "Task ids only; titles are on the status detail page."]
+    lines = [
+        f"{plural(len(nodes), 'open task', 'open tasks')} in {plural(len(graph['bands']), 'milestone', 'milestones')}. "
+        "Task ids only; titles are on the status detail page."
+    ]
     if graph["finished"]:
         lines.append("All done: " + "; ".join(f"{m['id']} {m['done']}/{m['total']}" for m in graph["finished"]))
     if graph["planned"]:
@@ -414,17 +447,21 @@ def render_graph_svg(model):
         colour = source_colours(geo["points"])
         for (a, b), pts in sorted(geo["points"].items(), key=lambda kv: ((kv[0] in thick), kv[0])):  # the thick arrows last, on top
             kind = "c" if (a, b) in thick else "h"
-            edge_paths.append(f'<path d="{_d(pts)}" class="edge s{colour[a]}{" crit" if kind == "c" else ""}" data-from="{attr(a)}" data-to="{attr(b)}" '
-                              f'marker-end="url(#a{kind}{colour[a]})"/>')
+            edge_paths.append(
+                f'<path d="{_d(pts)}" class="edge s{colour[a]}{" crit" if kind == "c" else ""}" data-from="{attr(a)}" data-to="{attr(b)}" '
+                f'marker-end="url(#a{kind}{colour[a]})"/>'
+            )
         for n in nodes:
             x, ny = geo["node"][n["id"]]
             nh = geo["node_h"][n["id"]]
             mid = ny + nh // 2
-            node_svg.append(f'<g data-id="{attr(n["id"])}" data-state="{n["state"]}">'
-                            f'<title>{escape(n["id"] + ": " + status_visual.clip(n["title"], 100) + " (" + WORDS[n["state"]] + ")")}</title>'
-                            f'<rect x="{x}" y="{ny}" width="{width_of}" height="{nh}" rx="4" class="nd-{n["state"]}"/>'
-                            f'{_marker(n["state"], x + 10, mid, *MARK[n["state"]])}'
-                            f'<text x="{x + 20}" y="{mid + 5}" class="fg n">{escape(status_visual.clip(n["id"], 12))}</text></g>')
+            node_svg.append(
+                f'<g data-id="{attr(n["id"])}" data-state="{n["state"]}">'
+                f"<title>{escape(n['id'] + ': ' + status_visual.clip(n['title'], 100) + ' (' + WORDS[n['state']] + ')')}</title>"
+                f'<rect x="{x}" y="{ny}" width="{width_of}" height="{nh}" rx="4" class="nd-{n["state"]}"/>'
+                f"{_marker(n['state'], x + 10, mid, *MARK[n['state']])}"
+                f'<text x="{x + 20}" y="{mid + 5}" class="fg n">{escape(status_visual.clip(n["id"], 12))}</text></g>'
+            )
         y = geo["end"]
     y += 4
     legend_y = y + 14
@@ -445,21 +482,32 @@ def render_graph_svg(model):
         shapes.append(f'<path d="M{PAD} {row - 4} H{PAD + 24}" class="edge crit key"/>')
         shapes.append(f'<text x="{PAD + 32}" y="{row}" class="fg s">critical path: the longest chain of open tasks{end} ({len(chain)} tasks)</text>')
     legend_y = row
-    notes = ["Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.",
-             "Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:",
-             f"{plural(graph['dropped_transitive'], 'transitive arrow', 'transitive arrows')} hidden.",
-             "Also not drawn: " + plural(graph["outside_done"], "dependency", "dependencies") + " on done or dropped tasks, "
-             + ("1 on a whole milestone." if graph["outside_milestone"] == 1 else f"{graph['outside_milestone']} on whole milestones.")]
+    notes = [
+        "Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.",
+        "Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:",
+        f"{plural(graph['dropped_transitive'], 'transitive arrow', 'transitive arrows')} hidden.",
+        "Also not drawn: "
+        + plural(graph["outside_done"], "dependency", "dependencies")
+        + " on done or dropped tasks, "
+        + ("1 on a whole milestone." if graph["outside_milestone"] == 1 else f"{graph['outside_milestone']} on whole milestones."),
+    ]
     for k, ln in enumerate(notes):
         shapes.append(f'<text x="{PAD}" y="{legend_y + 24 + 20 * k}" class="muted s">{escape(ln)}</text>')
     height = legend_y + 24 + 20 * len(notes) + 12
     summary = f"{plural(len(nodes), 'open task', 'open tasks')}, {plural(len(edges), 'dependency', 'dependencies')}"
-    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
-            f'aria-labelledby="ti de"><title id="ti">{TITLE}</title><desc id="de">{escape(summary)}</desc><style>{CSS}</style>'
-            '<defs>' + "".join(f'<marker id="a{kind}{k}" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="{size}" '
-                               f'markerHeight="{size}" orient="auto"><path d="M0 0L8 4L0 8z" class="f{k}"/></marker>'
-                               for kind, size in (("h", 8), ("c", 11)) for k in range(len(PALETTE))) + '</defs>'
-            f'<rect width="{width}" height="{height}" class="bg"/>')
+    head = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-labelledby="ti de"><title id="ti">{TITLE}</title><desc id="de">{escape(summary)}</desc><style>{CSS}</style>'
+        "<defs>"
+        + "".join(
+            f'<marker id="a{kind}{k}" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="{size}" '
+            f'markerHeight="{size}" orient="auto"><path d="M0 0L8 4L0 8z" class="f{k}"/></marker>'
+            for kind, size in (("h", 8), ("c", 11))
+            for k in range(len(PALETTE))
+        )
+        + "</defs>"
+        f'<rect width="{width}" height="{height}" class="bg"/>'
+    )
     return head + "\n" + "\n".join([*out, *bands_svg, *edge_paths, *node_svg, *shapes]) + "\n</svg>\n"
 
 

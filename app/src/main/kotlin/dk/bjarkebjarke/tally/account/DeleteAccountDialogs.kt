@@ -35,6 +35,8 @@ import dk.bjarkebjarke.tally.Spacing
 
 const val DELETE_ACCOUNT_DIALOG_TAG = "delete_account_dialog"
 const val DELETE_ACCOUNT_PASSWORD_TAG = "delete_account_password_dialog"
+const val DELETE_ACCOUNT_TRANSFER_TAG = "delete_account_transfer_dialog"
+const val DELETE_ACCOUNT_ERROR_TAG = "delete_account_error_dialog"
 
 /**
  * The Delete account dialog of [state] (AUTH-04): transfer first (wireframe 38), the confirm (wireframe 19), the
@@ -69,6 +71,7 @@ fun DeleteAccountDialogs(
 private fun TransferFirstDialog(actions: DeleteAccountActions) {
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(DELETE_ACCOUNT_TRANSFER_TAG),
         title = { Text(stringResource(R.string.delete_account_transfer_title)) },
         text = { Text(stringResource(R.string.delete_account_transfer_body)) },
         dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.delete_account_ok)) } },
@@ -85,6 +88,7 @@ private fun ErrorDialog(
 ) {
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(DELETE_ACCOUNT_ERROR_TAG),
         title = { Text(stringResource(R.string.account_delete)) },
         text = { Messages(state) },
         confirmButton = {
