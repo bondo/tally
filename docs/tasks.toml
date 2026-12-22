@@ -7384,6 +7384,17 @@ depends_on = []
 notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed failed on the 499 of a small lists/ document write (ui job of PR #1144), so the request was not too large: the emulator closed it. Fix: EmulatorRest retries a 499 up to 3 attempts in all, for seed writes (seedDocument, seedFields) and for commitAsAdmin only when the caller says its writes are idempotent (ItemCapListTest does); no timeout is raised. Test first in EmulatorRestTimeoutTest, with negative cases (not asked for, other status codes, bounded). Tooling env"
 
 [[task]]
+id = "M2-128"
+title = "Say so when a change is lost: an edit to a removed item, a refused new list or rename (review U-03, D-04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33"]
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. A Save answered Removed is told of on Items.denials (This item was removed). A denied new list or rename is read back, classified (ListChanges, core/domain), sent once more, then dropped and told of on the same flow (ListCommits; the session holds the flow). A loss on a list that is not open waits for the home, one message per kind. Emulator tests with stricter rules, domain and view model tests. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after it"
+
+[[task]]
 id = "M2-118"
 title = "Forms: the keyboard's Done key does what the main button does (review U-06)"
 milestone = "M2"

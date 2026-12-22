@@ -36,6 +36,7 @@ import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
@@ -81,7 +82,7 @@ class FirestoreItems internal constructor(
 
     private val commits = ItemCommits(session, auth, classified, seams)
 
-    override val denials: Flow<ItemDenial> get() = commits.denials
+    override val denials: Flow<ItemDenial> = session.told.asSharedFlow()
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -234,7 +235,7 @@ class FirestoreItems internal constructor(
             uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
-            item == null -> ItemSave.Removed
+            item == null -> ItemSave.Removed.also { session.told.tryEmit(ItemDenial.gone(listId, opened)) }
             else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
         }
     }
