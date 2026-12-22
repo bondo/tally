@@ -148,6 +148,8 @@
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>
+    <string name="sign_out_deletion_unfinished">Sletningen af din konto er ikke færdig. Hvis du logger ud nu, annulleres den. Ændringer, der ikke er sendt endnu, kan gå tabt.</string>
+    <string name="sign_out_finish_deletion">Gør sletningen færdig</string>
     <string name="sign_out_cancel">Annuller</string>
     <string name="sign_out_anyway">Log ud alligevel</string>
     <string name="household_title">Husstand</string>

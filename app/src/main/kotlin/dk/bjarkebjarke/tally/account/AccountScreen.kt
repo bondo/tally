@@ -322,6 +322,10 @@ private fun RowText(
     }
 }
 
+/**
+ * The "Sign out?" question. That of an unfinished account deletion (M2-133) also offers to finish it, which goes to
+ * "Delete account": the question closes and the deletion starts as from its row.
+ */
 @Composable
 private fun SignOutQuestionDialog(
     question: SignOutQuestion,
@@ -335,14 +339,22 @@ private fun SignOutQuestionDialog(
                 when (question) {
                     SignOutQuestion.NotSentYet -> R.string.sign_out_not_sent
                     SignOutQuestion.MayNotBeSent -> R.string.sign_out_may_not_be_sent
-                    SignOutQuestion.DeletionUnfinished -> R.string.sign_out_may_not_be_sent
+                    SignOutQuestion.DeletionUnfinished -> R.string.sign_out_deletion_unfinished
                 }
-            Text(stringResource(text))
+            // At a large font size the text does not fit the dialog above its three buttons, so it scrolls.
+            Text(stringResource(text), Modifier.verticalScroll(rememberScrollState()))
         },
         dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.sign_out_cancel)) } },
+        // Both buttons go straight into the dialog's button flow, which wraps them when they do not fit one line.
         confirmButton = {
             TextButton(actions.onSignOutAnyway) {
                 Text(stringResource(R.string.sign_out_anyway), color = MaterialTheme.colorScheme.error)
+            }
+            if (question == SignOutQuestion.DeletionUnfinished) {
+                TextButton({
+                    actions.onCancel()
+                    actions.onDeleteAccount()
+                }) { Text(stringResource(R.string.sign_out_finish_deletion)) }
             }
         },
     )
