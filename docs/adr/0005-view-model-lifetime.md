@@ -1,6 +1,7 @@
 # ADR 0005: View models live as long as the activity
 
-Status: accepted (M2-180, issue #863). Line numbers are those of `main` at `dc046b5`.
+Status: accepted (M2-180, issue #863). Line numbers are those of `main` at `825d89f`. Short paths are
+under `app/src/main/kotlin/dk/bjarkebjarke/tally/`.
 
 ## Context
 `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:80-104` creates all 25 view models with `by viewModels()`, so
@@ -13,13 +14,15 @@ M1-218 (old household listeners after a join) was such a defect.
 The view models stay with the activity. A view model whose state must not outlive its screen resets itself: when the
 screen opens (`opened()`, `open(...)`), when it closes (`close()`, `cancel()`, `closed()`), or when the session changes.
 A configuration change is not a close (`openlist/OpenListRoute.kt:47-56`).
+A call that answers after the user has left its screen must not open a dialog or the share sheet at the next opening.
+The result of something the user asked for may still be told then (a changed password, a finished export).
 
 ## Why
 * Several hold state that several screens read or that must outlive a screen:
   * `AccountViewModel` is told of a password or two-step change made on the screens above Account, also one answered
     after Back (`account/AccountScreens.kt:22-25`, `:150`, `:169`).
   * `SecondFactorViewModel` serves the code step of sign-in, Change password, Delete account and the start's finish of a
-    deletion (`MainActivity.kt:107-117`, `:260-269`, `account/AccountScreens.kt:38-41`).
+    deletion (`MainActivity.kt:107-119`, `:260-269`, `account/AccountScreens.kt:38-41`).
   * The root reads `OpenListViewModel.notice`, so "list gone" shows after the list has closed (`MainActivity.kt:186`,
     `:194`), and reads the name, banner and lists (`:185`, `:187`, `:191`).
 * Only a few show old state (below), and each needs a small reset. Moving all of them is a much larger change.
@@ -36,14 +39,13 @@ A configuration change is not a close (`openlist/OpenListRoute.kt:47-56`).
 
 ## Consequences
 * A new view model states in its PR how its state is reset, or why it need not be.
-* Listeners started in a view model can live as long as the activity: `household/HouseholdViewModel.kt:78-121` listens
+* Listeners started in a view model can live as long as the activity: `household/HouseholdViewModel.kt:98-146` listens
   from the first opening of the household screen on.
 * Revisit if a second defect like M1-218 comes from a missing reset, or when the sign-in screens become entries.
 
 ## The 25 view models
 "Yes": it needs a reset and has one. "No": it needs none. "Missing": it can show old state; the row in
-`docs/tasks.toml` fixes it. Paths are under `app/src/main/kotlin/dk/bjarkebjarke/tally/`. Read from the code, not
-reproduced on a device.
+`docs/tasks.toml` fixes it. Read from the code, not reproduced on a device.
 
 | View model | Reset needed on opening again | Evidence | Row |
 |---|---|---|---|
@@ -52,18 +54,18 @@ reproduced on a device.
 | `EmailSignInViewModel` | Missing: password and error stay after Back; after a failed try and a Google sign-in the form stays filled | only a successful password sign-in empties it, `signin/EmailSignInViewModel.kt:55-57` | M2-180.2 |
 | `SecondFactorViewModel` | Yes: `reset()` at the start of every code step | `secondfactor/SecondFactorViewModel.kt:52`; `MainActivity.kt:111`, `:261`; `account/AccountScreens.kt:163` | |
 | `CreateAccountViewModel` | Missing: the form and its errors stay after Back | emptied only after "check your email", `signin/CreateAccountViewModel.kt:94-100` | M2-180.2 |
-| `ResetPasswordViewModel` | Missing: the email, message and error are never cleared | `signin/ResetPasswordViewModel.kt:26-50` | M2-180.2 |
+| `ResetPasswordViewModel` | Missing: the error stays after Back. The email and the sent message are kept until a sign-in once #1262 is in, on purpose | `signin/ResetPasswordViewModel.kt:26-50` | M2-180.2 |
 | `VerifyEmailViewModel` | Yes: `opened()` | `signin/VerifyEmailViewModel.kt:36`, `signin/VerifyEmailScreen.kt:63` | |
 | `NameStepViewModel` | Yes: `opened()` starts another account afresh; the same account keeps its typed name on purpose | `start/NameStepViewModel.kt:45-56`, `start/NameStepScreen.kt:62` | |
-| `HouseholdViewModel` | Missing: the old error message, name error, invite limit and "invites failed" stay; invites are not read again on opening | `household/HouseholdViewModel.kt:83-93` rebuilds the state only on a membership change | M2-180.1 |
+| `HouseholdViewModel` | Missing: the old error message, name error, invite limit and "invites failed" stay, and invites are not read again on opening. An invite that answers after Back opens the share sheet at the next opening (`household/HouseholdScreen.kt:101`) | `household/HouseholdViewModel.kt:103-118` rebuilds the state only on a membership change; `:199-222` stores the share code | M2-180.1 |
 | `JoinViewModel` | Yes: `close()` on every way out | `join/JoinViewModel.kt:82-86`, `join/JoinActions.kt:18`; after a forced sign-out see M2-180.4 | M2-180.4 |
-| `AccountViewModel` | Yes: `opened()` reads the account again; messages are spent when shown. The sign-out question stays after a forced sign-out | `account/AccountViewModel.kt:38-41`, `:61-77`; `account/AccountScreen.kt:80` | M2-180.4 |
+| `AccountViewModel` | Missing: the sign-out question stays when it arrives after Back, or after a forced sign-out; `opened()` does not clear it (other messages are spent when shown) | `account/AccountViewModel.kt:38-41`, `:61-77`, `:99-108` | M2-180.4 |
 | `YourNameViewModel` | Yes: `cancel()` closes the dialog, and it goes when nobody is signed in | `account/YourNameViewModel.kt:40-43`, `:82-85` | |
 | `ChangePasswordViewModel` | Yes: `closed()` whenever Account is on top, unless a change runs | `account/ChangePasswordViewModel.kt:59-62`, `account/AccountScreens.kt:55` | |
 | `TotpEnrolViewModel` | Yes: `opened()` and `closed()` | `totp/TotpEnrolViewModel.kt:41`, `:95`; `account/AccountScreens.kt:81`; `totp/TotpEnrolScreen.kt:90` | |
-| `TotpTurnOffViewModel` | Yes: `opened()` | `totp/TotpTurnOffViewModel.kt:34-42`; `account/AccountScreens.kt:59`, `:87`, `:151` | |
-| `DeleteAccountViewModel` | Yes: `cancel()` on every way out of its dialogs. A dialog and typed password stay after a forced sign-out | `account/DeleteAccountViewModel.kt:53-56`, `account/DeleteAccountActions.kt:22-25` | M2-180.4 |
-| `ExportViewModel` | Missing: after Sign out during an export, its file or message waits for the next account, and a waiting file opens the file picker | `account/ExportViewModel.kt:55-75`, `account/AccountScreen.kt:103-117` | M2-180.3 |
+| `TotpTurnOffViewModel` | Yes: `opened()`; the old on or off value shows until the new one is read, which is accepted | `totp/TotpTurnOffViewModel.kt:34-42`; `account/AccountScreens.kt:59`, `:87`, `:151` | |
+| `DeleteAccountViewModel` | Missing: every way out of an open dialog calls `cancel()`, but a check that answers after Back opens its dialog at the next visit, and a dialog with a typed password stays after a forced sign-out | `account/DeleteAccountViewModel.kt:44-56`, `account/DeleteAccountActions.kt:17-25` | M2-180.4 |
+| `ExportViewModel` | Missing: after Sign out during an export, its file or message waits for the next account, and a waiting file opens the file picker. After a plain Back the same account gets its picker at the next visit, which is kept | `account/ExportViewModel.kt:55-75`, `account/AccountScreen.kt:103-117` | M2-180.3 |
 | `ListsViewModel` | No: it follows the signed-in user; the sort choice is a device setting | `home/ListsViewModel.kt:98-100`, `list/ListModule.kt:56` | |
 | `CreateListViewModel` | Yes: `cancel()` and a create close the dialog. The draft stays after a forced sign-out | `home/CreateListViewModel.kt:66-68`, `:79-81` | M2-180.4 |
 | `OpenListViewModel` | Yes: `open(id)` and `close()` | `openlist/OpenListViewModel.kt:231-244`, `openlist/OpenListRoute.kt:48-56` | |
@@ -76,8 +78,6 @@ reproduced on a device.
 A forced sign-out is one that Firebase does by itself (`core/domain/.../session/SignedOutCleanup.kt:12-16`): the screen
 goes away without its close or cancel.
 
-## Open pull requests that change this
-* #1262 (M2-141) empties `EmailSignInViewModel` and `ResetPasswordViewModel` at a sign-in (a sent reset link is kept
-  until then, on purpose) and cancels the rename draft at a sign-out.
-* #1288 (M2-157) empties the typed household name at a sign-out, which today passes to the next account
-  (`household/HouseholdViewModel.kt:89`).
+## Open pull request that changes this
+#1262 (M2-141) empties `EmailSignInViewModel` and `ResetPasswordViewModel` at a sign-in (a sent reset link is kept until
+then, on purpose) and cancels the rename draft at a sign-out. The table describes `main` without it.

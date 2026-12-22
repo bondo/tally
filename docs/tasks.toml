@@ -5894,12 +5894,12 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = []
-notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again. Start only after #1288 (M2-157) has merged; #1288 covers the typed name. HouseholdViewModel and HouseholdRoute: on opening, clear message, nameError and inviteLimitResetsAt and read the invites again (which also settles invitesFailed); a configuration change is not an opening, and a create or a change that runs keeps its state"
+depends_on = ["M2-157"]
+notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again; tap Invite and Back before the answer, then open it again: no share sheet. M2-157 covers the typed name. HouseholdViewModel and HouseholdRoute: on opening, clear message, nameError and inviteLimitResetsAt drop a shareCode that arrived while the screen was closed, and read the invites again (which also settles invitesFailed); a configuration change is not an opening, and a create or a change that runs keeps its state"
 
 [[task]]
 id = "M2-180.2"
-title = "The sign-in forms start clean when they are opened again (#863, part 2)"
+title = "The sign-in forms drop old errors and passwords when they are opened again (#863, part 2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
@@ -5917,18 +5917,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again. ExportViewModel: sign out while an export is read, then sign in: no file picker opens and no export message shows. Empty the state and cancel the read when nobody is signed in (Sign out and a forced sign-out alike)"
+notes = "Part 2 of #863 (ADR 0005). Test first: sign out while an export is read. ExportViewModel: after that sign-out, sign in: no file picker opens and no export message shows. Empty the state and cancel the read when nobody is signed in (Sign out and a forced sign-out alike). A plain Back keeps the export (ADR 0005)"
 
 [[task]]
 id = "M2-180.4"
-title = "Dialogs left open do not come back after the list is lost or a forced sign-out (#863, part 2)"
+title = "No old dialog opens after Back, a lost list or a forced sign-out (#863, part 2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again. Start only after #1262 (M2-141) has merged; it cancels the rename draft at a sign-out. (1) RenameListViewModel, DeleteListViewModel, ShareListViewModel: a dialog is closed when its list closes, not on a configuration change. (2) When nobody is signed in, also empty DeleteAccountViewModel (dialog and typed password), the question of AccountViewModel, the draft of CreateListViewModel, the ask of ShareListViewModel and the read of JoinViewModel (keep the pending invite)"
+notes = "Part 2 of #863 (ADR 0005). Test first: lose the list with a dialog open and open it again; sign out by the session, not the button; answer a call after Back. Start only after #1262 (M2-141) has merged; it cancels the rename draft at a sign-out. (1) RenameListViewModel, DeleteListViewModel, ShareListViewModel: a dialog is closed when its list closes, not on a configuration change. (2) When nobody is signed in, also empty DeleteAccountViewModel (dialog and typed password), the question of AccountViewModel, the draft of CreateListViewModel, the ask of ShareListViewModel and the read of JoinViewModel (keep the pending invite). (3) A Delete account check or a sign-out question that answers after Back opens no dialog at the next visit to Account"
 
 [[task]]
 id = "M2-140"
