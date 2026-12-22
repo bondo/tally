@@ -177,6 +177,13 @@ class FailureNames(Env):
     def test_the_offline_set_is_named_o(self):
         message = self.message(UninstallRefused(self.suite), name="O", offline=True)
         self.assertTrue(message.startswith("set O, base APK (base.apk): "), message)
+        self.assertEqual(message.count("set O"), 1)
+
+    def test_a_refused_airplane_command_names_the_set_and_no_apk(self):
+        device = AltDevice(self.suite, airplane_refused=True, cold_start_deletes=False)
+        message = self.message(device, kind=sm.SetFailed, name="O", offline=True)
+        self.assertTrue(message.startswith("set O: the airplane-mode command was refused"), message)
+        self.assertNotIn("APK", message)
 
     def test_a_failed_install_of_the_second_apk_names_it(self):
         device = AltDevice(self.suite)

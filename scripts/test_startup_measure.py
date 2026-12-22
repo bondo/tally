@@ -601,6 +601,12 @@ class ScreenInFailures(unittest.TestCase):
         self.assertIn("android:id/aerr_wait", message)
         self.assertIn("packages: android", message)
 
+    def test_a_dialog_title_stays_on_one_line_and_is_cut(self):
+        title = full_node("android:id/alertTitle", "android", "Process system&#10;isn&apos;t " + "x" * 300)
+        message = self.failure(dumped(title))  # `failure` asserts that the message has no newline
+        self.assertIn("Process system isn't xxx", message)
+        self.assertNotIn("x" * 200, message)
+
     def test_other_text_on_screen_is_not_printed(self):
         message = self.failure(dumped(full_node("email_signin_email", text="owner-1234@example.test")))
         self.assertNotIn("example.test", message)
@@ -624,7 +630,7 @@ class ScreenInFailures(unittest.TestCase):
         message = self.failure(dumped(full_node("old")), dumped(full_node("home")), DUMP_ERROR)
         self.assertIn("tags on screen: home", message)
         self.assertNotIn("old", message)
-        self.assertIn("29 of 31 dumps failed", message)
+        self.assertIn("this is the last dump that worked; 29 of 31 dumps failed", message)
 
     def test_still_on_the_sign_in_screen_lists_its_tags(self):
         suite = FakeSuite()
