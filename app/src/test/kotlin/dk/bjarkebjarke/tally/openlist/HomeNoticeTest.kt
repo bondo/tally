@@ -109,9 +109,12 @@ class HomeNoticeTest {
             model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
             home() shouldBe null
             denied(DeniedWrite.Rejected) // another list, while this one is open: it waits
+            denied(DeniedWrite.ItemRemoved)
             model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            denied(DeniedWrite.Rejected, "l1")
             model.close() // left before its message was over: the home says both
-            home() shouldBe OpenListNotice.ChangesDropped(2)
+            home() shouldBe OpenListNotice.ChangesDropped(3)
+            next() shouldBe OpenListNotice.ItemRemoved
             next() shouldBe null
         }
 

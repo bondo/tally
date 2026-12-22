@@ -261,6 +261,9 @@ class OpenListOfflineBannerWiringTest {
         fakeItems.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.ItemRemoved))
         compose.waitForIdle()
         compose.onNodeWithText("This item was removed").assertIsDisplayed()
+        openTheList() // cuts the message off: it is shown again on return
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
     }
 
     // trace: M2-128.1
