@@ -38,8 +38,10 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.join.PendingInvite
+import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -211,6 +213,23 @@ class SignedOutStartTest {
         compose.onNodeWithText(compose.activity.getString(R.string.create_account_name)).assertExists()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.auth_password)).assertExists()
+    }
+
+    /**
+     * M2-141: the view models that empty kept text are built while the sign-in flow shows, not only with their own
+     * screen, so text a process death left is seen by a sign-in or a sign-out.
+     *
+     * trace: M2-141
+     */
+    @Test
+    fun theViewModelsThatEmptyKeptTextAreBuiltWithTheSignInFlow() {
+        gateAnswers.complete(Unit)
+        val useEmail = compose.activity.getString(R.string.signin_email)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
+        val built = compose.activity.viewModelStore.keys()
+        for (model in listOf(ResetPasswordViewModel::class, RenameListViewModel::class)) {
+            built.any { it.endsWith(model.java.canonicalName!!) } shouldBe true
+        }
     }
 
     /**

@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally
 
 import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
+import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.NameEdit
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.domain.account.Renaming
@@ -10,6 +12,8 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.openlist.RenameDraft
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.secondfactor.SecondFactorViewModel
+import dk.bjarkebjarke.tally.signin.EmailSignInUiState
 import dk.bjarkebjarke.tally.signin.EmailSignInViewModel
 import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -18,6 +22,8 @@ import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
+import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -113,6 +119,31 @@ class TypedTextProcessDeathTest {
         session.signedIn = true
         reset.uiState.value.email shouldBe ""
         kept() shouldBe emptyList<Any>()
+    }
+
+    @Test
+    fun signingInAnotherWayAlsoDropsTheSignInError() {
+        authentication.signInAnswer = PasswordAnswer.Refused
+        val viewModel =
+            signIn().apply {
+                emailChanged("sam@example.com")
+                signIn()
+            }
+        session.signedIn = true
+        viewModel.uiState.value shouldBe EmailSignInUiState()
+    }
+
+    /** Codes, the authenticator secret and the other passwords: their view models have nowhere to keep them. */
+    @Test
+    fun theViewModelsWithCodesSecretsOrPasswordsTakeNoSavedState() {
+        listOf(
+            SecondFactorViewModel::class,
+            TotpEnrolViewModel::class,
+            TotpTurnOffViewModel::class,
+            ChangePasswordViewModel::class,
+            DeleteAccountViewModel::class,
+        ).flatMap { model -> model.java.constructors.flatMap { it.parameterTypes.toList() } }
+            .contains(SavedStateHandle::class.java) shouldBe false
     }
 
     @Test
