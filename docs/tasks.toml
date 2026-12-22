@@ -4844,12 +4844,12 @@ notes = "M3.md section 1: about 0.6 KB a change instead of 2.7 KB. Firebase cons
 
 [[task]]
 id = "M3-O6"
-title = "Raise the minimum app version to the first build with shared undo"
+title = "Raise the minimum app version to the first build that writes the history"
 milestone = "M3"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M3-17"]
+depends_on = ["M3-15"]
 notes = "M3.md H14, docs/TESTING.md section 10. In the console, once that build is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to compat-2 with its version code"
 
 [[task]]
