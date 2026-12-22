@@ -435,6 +435,14 @@ class OneSet(unittest.TestCase):
         self.assertIn("marker", str(ctx.exception))
         self.assertGreaterEqual(self.clock.now, 30)
 
+    def test_an_install_may_replace_a_newer_version_so_base_and_head_can_alternate(self):
+        # M2-61's head is version code 2 and its base 1: installing the base over the head is a downgrade, which `adb install` refuses
+        # (INSTALL_FAILED_VERSION_DOWNGRADE) without -d.
+        device = FakeDevice(self.suite)
+        self.run_set(device)
+        install = next(c for c in device.calls if c[0] == "install")
+        self.assertIn("-d", install)
+
     def test_a_failed_install_fails_the_set_before_any_seed(self):
         def device(args):
             return (1, "Failure") if "install" in args else (0, "")

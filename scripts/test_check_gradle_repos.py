@@ -27,10 +27,7 @@ GOOD_PROPS = f"{c.TENTATIVES}=6\n{c.BACKOFF}=1000\n"
 
 
 def settings(plugin_repos=GOOD_REPOS, dep_repos=GOOD_REPOS):
-    return (
-        f"pluginManagement {{\n    repositories {{{plugin_repos}    }}\n}}\n"
-        f"dependencyResolutionManagement {{\n    repositories {{{dep_repos}    }}\n}}\n"
-    )
+    return f"pluginManagement {{\n    repositories {{{plugin_repos}    }}\n}}\ndependencyResolutionManagement {{\n    repositories {{{dep_repos}    }}\n}}\n"
 
 
 class Settings(unittest.TestCase):
@@ -109,7 +106,7 @@ class Settings(unittest.TestCase):
         )
 
     def test_missing_block(self):
-        self.assertIn("pluginManagement: no repositories block", c.check_settings("rootProject.name = \"x\"\n"))
+        self.assertIn("pluginManagement: no repositories block", c.check_settings('rootProject.name = "x"\n'))
 
 
 GOOGLE = 'google { content { includeGroup("androidx") } }\n'
@@ -182,8 +179,15 @@ class Hardening(unittest.TestCase):
     def test_forrepository_body_must_be_exactly_google(self):
         # Gradle applies the exclusive filter only to the repository the lambda returns, so any other repository
         # or statement in the body means a google() there may be asked first for every group.
-        for body in ('google(); maven("https://x.example")', 'maven { url = uri("https://x.example"); google() }',
-                     'maven("https://x.example"); google()', "google(); google()", "val g = google()", "this.google()", "google"):
+        for body in (
+            'google(); maven("https://x.example")',
+            'maven { url = uri("https://x.example"); google() }',
+            'maven("https://x.example"); google()',
+            "google(); google()",
+            "val g = google()",
+            "this.google()",
+            "google",
+        ):
             with self.subTest(body=body):
                 bad = f'exclusiveContent {{ forRepository {{ {body} }} filter {{ includeGroup("x") }} }}\n'
                 self.assertEqual(self.dep(bad + MIRROR_CALL + "mavenCentral()\n"), UNFILTERED)
@@ -370,10 +374,7 @@ PLUGIN_REACHES_DEP = ["pluginManagement: refers to dependencyResolutionManagemen
 
 def dep_text(repos, head=""):
     """Good pluginManagement, and a dependencyResolutionManagement with `head` statements before `repositories { repos }`."""
-    return (
-        f"pluginManagement {{\n    repositories {{{GOOD_REPOS}    }}\n}}\n"
-        f"dependencyResolutionManagement {{\n{head}\n    repositories {{{repos}    }}\n}}\n"
-    )
+    return f"pluginManagement {{\n    repositories {{{GOOD_REPOS}    }}\n}}\ndependencyResolutionManagement {{\n{head}\n    repositories {{{repos}    }}\n}}\n"
 
 
 class MirrorIsARepository(unittest.TestCase):
@@ -385,10 +386,17 @@ class MirrorIsARepository(unittest.TestCase):
         self.assertEqual(c.check_settings(dep_text(GOOGLE + "mavenCentral()\n", head=val.replace("centralMirror", "unused"))), MISSING)
 
     def test_vals_named_url_do_not_count(self):
-        for decl in (f'val url = "{c.MIRROR}"', f'var url = "{c.MIRROR}"', f'val url = uri("{c.MIRROR}")', f'val url: String = "{c.MIRROR}"',
-                     f'val setUrl = "{c.MIRROR}"', f'val x = 1; val url = "{c.MIRROR}"', f'{{ val url = "{c.MIRROR}" }}'):
+        for decl in (
+            f'val url = "{c.MIRROR}"',
+            f'var url = "{c.MIRROR}"',
+            f'val url = uri("{c.MIRROR}")',
+            f'val url: String = "{c.MIRROR}"',
+            f'val setUrl = "{c.MIRROR}"',
+            f'val x = 1; val url = "{c.MIRROR}"',
+            f'{{ val url = "{c.MIRROR}" }}',
+        ):
             with self.subTest(decl=decl):
-                self.assertEqual(c.check_settings(dep_text(GOOGLE + "mavenCentral()\nmaven(url) { name = \"m\" }\n", head=decl)), MISSING)
+                self.assertEqual(c.check_settings(dep_text(GOOGLE + 'mavenCentral()\nmaven(url) { name = "m" }\n', head=decl)), MISSING)
                 self.assertEqual(c.check_settings(dep_text(GOOGLE + "mavenCentral()\n" + decl + "\nmaven(url)\n")), MISSING)
 
     def test_url_assignment_outside_a_maven_block_does_not_count(self):
@@ -560,7 +568,7 @@ class PluginManagementReachesDependencies(unittest.TestCase):
             "with(getDependencyResolutionManagement().repositories) { mavenCentral() }",
             "val d = settings::getDependencyResolutionManagement",
             "val d by settings::dependencyResolutionManagement",
-            "settings.dependencyResolutionManagement { repositories.maven(\"https://example.invalid\") }",
+            'settings.dependencyResolutionManagement { repositories.maven("https://example.invalid") }',
         ):
             with self.subTest(extra=extra):
                 got = c.check_settings(with_extra("", plugin_extra=f"    {extra}\n"))
@@ -627,7 +635,7 @@ class Strings(unittest.TestCase):
             'val s = """a\n}\n"{"\n"""\n',
             'val s = """${ "}" }"""\n',
             'val s = "${ "${ "}" }" }"\n',
-            'val s = "${ if (c) \'}\' else \'{\' }"\n',
+            "val s = \"${ if (c) '}' else '{' }\"\n",
             'val s = "$x and ${y} and \\$z and \\${w}"\n',
             'val s = """$ $x ${\'$\'}"""\n',
             'val s = "// /* \\" \'"\n',
@@ -830,9 +838,7 @@ class Verification(unittest.TestCase):
         self.assertEqual(self.check(meta=bad), ["verification-metadata.xml: artifact n-1.jar of g:n:1 has no sha256"])
 
     def aapt2(self, oses):
-        arts = "".join(
-            f'<artifact name="aapt2-9-{o}.jar"><sha256 value="{HASH}" origin="Generated by Gradle"/></artifact>' for o in oses
-        )
+        arts = "".join(f'<artifact name="aapt2-9-{o}.jar"><sha256 value="{HASH}" origin="Generated by Gradle"/></artifact>' for o in oses)
         return GOOD_META.replace("</components>", f'<component group="com.android.tools.build" name="aapt2" version="9">{arts}</component></components>')
 
     def test_aapt2_for_all_three_operating_systems_passes(self):
@@ -871,9 +877,14 @@ class Verification(unittest.TestCase):
                 self.assertEqual(len(self.check(props=GOOD_PROPS + line + "\n")), 1)
 
     def test_cli_flags_in_verify_script(self):
-        for text in ("./gradlew -F off build", "./gradlew -F=lenient build", "./gradlew --dependency-verification=lenient x",
-                     "./gradlew --dependency-verification off x", "./gradlew -Dorg.gradle.dependency.verification=off x",
-                     "./gradlew --DEPENDENCY-VERIFICATION=Off x"):
+        for text in (
+            "./gradlew -F off build",
+            "./gradlew -F=lenient build",
+            "./gradlew --dependency-verification=lenient x",
+            "./gradlew --dependency-verification off x",
+            "./gradlew -Dorg.gradle.dependency.verification=off x",
+            "./gradlew --DEPENDENCY-VERIFICATION=Off x",
+        ):
             with self.subTest(text=text):
                 self.assertEqual(
                     c.check_verification(GOOD_META, GOOD_PROPS, text),
@@ -881,8 +892,13 @@ class Verification(unittest.TestCase):
                 )
 
     def test_quoted_and_attached_flag_forms(self):
-        for text in ('./gradlew -F "lenient" x', "./gradlew -F 'off' x", './gradlew --dependency-verification="lenient" x',
-                     "./gradlew -Flenient x", "./gradlew -F=off x"):
+        for text in (
+            './gradlew -F "lenient" x',
+            "./gradlew -F 'off' x",
+            './gradlew --dependency-verification="lenient" x',
+            "./gradlew -Flenient x",
+            "./gradlew -F=off x",
+        ):
             with self.subTest(text=text):
                 self.assertEqual(
                     c.check_verification(GOOD_META, GOOD_PROPS, text),
@@ -913,8 +929,15 @@ FIXTURE = Path("config", "licensee", "fixture")
 FIXTURE_META = FIXTURE / "gradle" / "verification-metadata.xml"
 BUILD_LOGIC = Path("build-logic", "settings.gradle.kts")
 COPIED = [
-    "settings.gradle.kts", "gradle.properties", "build.gradle.kts", "scripts/verify.sh", "gradle/verification-metadata.xml",
-    "gradle/libs.versions.toml", str(BUILD_LOGIC), str(FIXTURE / "settings.gradle.kts"), str(FIXTURE / "gradle.properties"),
+    "settings.gradle.kts",
+    "gradle.properties",
+    "build.gradle.kts",
+    "scripts/verify.sh",
+    "gradle/verification-metadata.xml",
+    "gradle/libs.versions.toml",
+    str(BUILD_LOGIC),
+    str(FIXTURE / "settings.gradle.kts"),
+    str(FIXTURE / "gradle.properties"),
 ]
 
 
@@ -933,11 +956,15 @@ class NestedBuilds(unittest.TestCase):
     def write_meta(self):
         """A good fixture metadata file with the catalog's licensee version, as Gradle records a remote artifact."""
         version = re.search(r'(?m)^licensee = "([^"]+)"', (self.root / "gradle" / "libs.versions.toml").read_text(encoding="utf-8"))[1]
-        parts = [f'<component group="app.cash.licensee" name="licensee-gradle-plugin" version="{version}">'
-                 f'<artifact name="licensee-gradle-plugin-{version}.jar"><sha256 value="{HASH}" origin="Generated by Gradle"/></artifact></component>']
-        meta = ('<?xml version="1.0" encoding="UTF-8"?>\n<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">'
-                "<configuration><verify-metadata>true</verify-metadata><verify-signatures>false</verify-signatures></configuration>"
-                f"<components>{''.join(parts)}</components></verification-metadata>\n")
+        parts = [
+            f'<component group="app.cash.licensee" name="licensee-gradle-plugin" version="{version}">'
+            f'<artifact name="licensee-gradle-plugin-{version}.jar"><sha256 value="{HASH}" origin="Generated by Gradle"/></artifact></component>'
+        ]
+        meta = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">'
+            "<configuration><verify-metadata>true</verify-metadata><verify-signatures>false</verify-signatures></configuration>"
+            f"<components>{''.join(parts)}</components></verification-metadata>\n"
+        )
         (self.root / FIXTURE_META).parent.mkdir(parents=True, exist_ok=True)
         (self.root / FIXTURE_META).write_text(meta, encoding="utf-8")
 
@@ -1069,7 +1096,7 @@ class NestedBuilds(unittest.TestCase):
     def test_pure_function_good_and_bad_inputs(self):
         meta = (
             '<verification-metadata xmlns="https://schema.gradle.org/dependency-verification"><configuration><verify-metadata>true</verify-metadata>'
-            '</configuration><components>'
+            "</configuration><components>"
             '<component group="app.cash.licensee" name="licensee-gradle-plugin" version="1.2">'
             f'<artifact name="p-1.2.jar"><sha256 value="{HASH}"/></artifact></component>'
             "</components></verification-metadata>"
@@ -1081,7 +1108,7 @@ class NestedBuilds(unittest.TestCase):
         self.assertEqual(len(c.check_fixture_metadata("<oops", "1.2")), 1)
 
     def test_a_groovy_settings_file_next_to_the_kotlin_one_is_flagged(self):
-        (self.root / "settings.gradle").write_text('dependencyResolutionManagement { repositories { google(); mavenCentral() } }\n', encoding="utf-8")
+        (self.root / "settings.gradle").write_text("dependencyResolutionManagement { repositories { google(); mavenCentral() } }\n", encoding="utf-8")
         self.assert_fails("gradle-repos: settings.gradle exists: Gradle selects it instead of settings.gradle.kts")
 
     def test_a_groovy_settings_file_next_to_a_nested_kotlin_one_is_flagged(self):
@@ -1292,7 +1319,7 @@ class ScriptsNotRead(unittest.TestCase):
     def test_apply_that_cannot_add_a_script_is_fine(self):
         for stmt in (
             'apply(plugin = "com.example.plugin")',
-            'apply(plugin = libs.plugins.x.get().pluginId)',
+            "apply(plugin = libs.plugins.x.get().pluginId)",
             "apply<FooPlugin>()",
             'rootProject.name = "x"\nrootProject.apply { name = "y" }',
             '// apply(from = "repos.gradle")',
@@ -1300,7 +1327,7 @@ class ScriptsNotRead(unittest.TestCase):
             'val s = "apply(from = \\"repos.gradle\\")"',
             'val s = """apply(from = "repos.gradle")"""',
             'val reapply = 1\nreapply(from = "x")',
-            'val applied = from',
+            "val applied = from",
             'rootProject.apply {\n    name = "from"\n    val from = 1\n}',
             'apply { plugin("x") }',
             '`my apply`(from = "repos.gradle")',
@@ -1354,6 +1381,7 @@ def wiring_problems(verify, ci):
     if re.search(r"(?m)^    permissions:", static) or not re.search(r"(?m)^permissions:\n  contents: read\n(?!  )", ci):
         problems.append("ci.yml permissions must stay contents: read only, with no job-level override on static")
     return problems
+
 
 GOOD_VERIFY = f"step gradle-repos {CHECK_CMD}\nstep gradle-repos-tests {TEST_CMD}\nif [ x ]; then\n  step unit-tests gradle test\nfi\n"
 GOOD_CI = (
@@ -1417,8 +1445,11 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got, ["ci.yml static job has if: or continue-on-error"])
 
     def test_next_job_key_with_a_comment_still_ends_the_static_job(self):
-        moved = [(f"      - name: gradle repos\n        run: {CHECK_CMD}\n", ""), ("  python-lint:\n", "  python-lint: # lint\n"),
-                 ("      - run: echo hi\n", f"      - run: {CHECK_CMD}\n")]
+        moved = [
+            (f"      - name: gradle repos\n        run: {CHECK_CMD}\n", ""),
+            ("  python-lint:\n", "  python-lint: # lint\n"),
+            ("      - run: echo hi\n", f"      - run: {CHECK_CMD}\n"),
+        ]
         self.assertEqual(self.mutated(ci=moved), [f"ci.yml static job does not run `{CHECK_CMD}`"])
 
     def test_job_level_permissions_on_static_are_flagged(self):
