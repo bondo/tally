@@ -65,8 +65,8 @@ class FirebaseRuleTest {
 
     /**
      * After a panic terminate() never completes, so a close that just waits would hang the run and hide the error. It
-     * gives up and throws the panic, with its cause. The instance is panicked before it opens its database, so it leaves
-     * no lock behind for the tests after this one.
+     * gives up and throws the panic, with its cause. The instance is panicked before it opens its database, so it
+     * leaves no lock behind for the tests after this one.
      */
     @Test(timeout = HUNG_MS)
     fun closingAPanickedInstanceFailsWithTheCauseAndDoesNotHang() {
