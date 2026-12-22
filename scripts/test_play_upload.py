@@ -232,6 +232,7 @@ class Upload(unittest.TestCase):
                 fake = self.fake(insert=(200, body))
                 self.assertEqual((self.run_main(fake)[0], fake.calls()), (1, ["insert"]))
 
+    # trace: M2-137
     def test_an_upload_never_goes_backwards_in_version_code(self):
         # M2-137: a re-run of an older run (its CI went green late) must not replace a newer build that testers already have.
         several = json.dumps({"track": "internal", "releases": [{"versionCodes": ["3"]}, {"status": "draft"}, {"versionCodes": ["9", "43"]}]}).encode()

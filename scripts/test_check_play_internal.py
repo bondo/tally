@@ -73,6 +73,7 @@ class Workflow(unittest.TestCase):
                 self.flagged(lambda w, j=job: w["jobs"][j].update(environment="firebase-prod"), "environment")
         self.flagged(lambda w: w["jobs"].update(x={"steps": []}), "job x: environment")
 
+    # trace: M2-137
     def test_nothing_is_built_before_the_commits_own_ci_run_is_green(self):
         # M2-137 (owner decision 7929668571 item 2): the green job waits for CI on github.sha; build needs it, upload needs build.
         green = lambda w: w["jobs"]["green"]  # noqa: E731  # justified: a short accessor reused by the cases below

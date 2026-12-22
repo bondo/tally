@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import play_ci_green as g  # noqa: E402  # justified: must follow the sys.path insert above
 
+# trace: M2-137
 SHA = "a" * 40
 OTHER = "b" * 40
 ENV = {"GITHUB_SHA": SHA, "GITHUB_REPOSITORY": "o/r", "GITHUB_REF": "refs/heads/main"}
@@ -105,7 +106,7 @@ class Waiting(unittest.TestCase):
         code, out, polls, _ = self.go([page(ci_run(conclusion="failure"))])
         self.assertEqual((code, polls), (1, 1))
         self.assertIn("::error title=No Play upload::", out)
-        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run failed jobs"):
+        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run failed jobs", "no newer play-internal run is running or waiting"):
             self.assertIn(word, out)
 
     def test_it_gives_up_at_the_deadline_without_a_green(self):

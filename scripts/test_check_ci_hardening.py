@@ -623,6 +623,7 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
 
+    # trace: M2-137
     def test_the_next_merge_never_cancels_a_run_on_main(self):
         # M2-137: with one group per ref even cancel-in-progress: false drops a pending run, so each push has a group of its own.
         pr_only = "${{ github.event_name == 'pull_request' }}"
