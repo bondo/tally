@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
 // trace: M1-25 AUTH-03.3 AUTH-03.4
 // trace: M1-48.3 AUTH-10.4
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.5
-// trace: M2-133 AUTH-03.1 AUTH-03.2
+// trace: M2-133
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)

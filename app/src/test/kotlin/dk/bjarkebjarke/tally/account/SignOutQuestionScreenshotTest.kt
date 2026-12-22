@@ -17,7 +17,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// trace: M2-133 AUTH-03.2
+// trace: M2-133
 
 /**
  * M2-133 goldens of the "Sign out?" question of an unfinished account deletion, with its three buttons, over the

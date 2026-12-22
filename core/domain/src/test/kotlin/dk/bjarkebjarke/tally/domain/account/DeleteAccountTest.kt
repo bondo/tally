@@ -48,7 +48,7 @@ private fun nothingWritten(
 // trace: M1-32 AUTH-04.1 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-24 AUTH-04.1
-// trace: M2-133 AUTH-04.1
+// trace: M2-133
 
 /** The process ends right after a write; thrown as the only exception the interfaces let through. */
 private class Crash : CancellationException("crash")

@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-133 AUTH-03.2
+// trace: M2-133
 
 /** M1-202: the route reads the signed-in account at every opening, because its view model outlives a sign-out. */
 @RunWith(RobolectricTestRunner::class)
