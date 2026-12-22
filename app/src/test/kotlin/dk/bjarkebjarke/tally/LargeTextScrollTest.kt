@@ -19,7 +19,6 @@ import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.signin.SignInScreen
 import dk.bjarkebjarke.tally.signin.SignInUiState
 import dk.bjarkebjarke.tally.update.UpdateScreen
-import io.kotest.matchers.floats.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.floats.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -29,10 +28,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// trace: M2-130 LIST-01.3 AUTH-01.2 START-01.1
+// trace: M2-130 LIST-01.3
 
 private const val SMALL_PHONE = "da-w320dp-h568dp-xhdpi"
 private const val PHONE = "da-w360dp-h640dp-xhdpi"
+
+// The text fits above the button here, but not when it is centred in the whole screen.
+private const val JUST_FITS = "da-w360dp-h580dp-xhdpi"
 private const val LANDSCAPE = "da-w640dp-h360dp-land-xhdpi"
 private const val LISTS_BODY = "Lav en liste over det"
 private const val LISTS_TITLE = "Ingen lister endnu"
@@ -74,15 +76,8 @@ class LargeTextScrollTest {
         val node = fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        val bounds = node.boundsInRoot
-        val root =
-            compose
-                .onRoot()
-                .fetchSemanticsNode()
-                .boundsInRoot
-        layouts.single().multiParagraph.height shouldBeLessThanOrEqual bounds.height + 1
-        bounds.top shouldBeGreaterThanOrEqual root.top
-        bounds.bottom shouldBeLessThanOrEqual root.bottom
+        // boundsInRoot is clipped, so a text that is squeezed or partly off screen is shorter than its lines.
+        layouts.single().multiParagraph.height shouldBeLessThanOrEqual node.boundsInRoot.height + 1
     }
 
     private fun listsBodyClearsTheButton(banner: BannerState) {
@@ -116,6 +111,16 @@ class LargeTextScrollTest {
     @Test
     @Config(qualifiers = LANDSCAPE)
     fun emptyListsInLandscape() = listsBodyClearsTheButton(BannerState.None)
+
+    @Test
+    @Config(qualifiers = JUST_FITS)
+    fun emptyListsTextThatFitsAboveTheButtonStartsClearOfIt() {
+        lists()
+        node(LISTS_BODY).shouldBeWhole()
+        val body = node(LISTS_BODY).fetchSemanticsNode().boundsInRoot
+        val button = node("Opret liste").fetchSemanticsNode().boundsInRoot
+        body.bottom shouldBeLessThanOrEqual button.top
+    }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
