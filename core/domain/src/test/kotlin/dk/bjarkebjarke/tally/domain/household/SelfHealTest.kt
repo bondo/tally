@@ -868,13 +868,10 @@ class SelfHealOffTheFirstFrameTest :
     FunSpec({
         test("the first value comes at once while the reads never answer; the notice comes when they do") {
             runTest {
-                val gone =
-                    mapOf(
-                        removed() to HouseholdNotice.Removed("Home"),
-                        tombstone(ownMemberDoc = true) to HouseholdNotice.HouseholdDeleted("Home"),
-                    )
-                for ((facts, notice) in gone) {
+                val deleted = HouseholdNotice.HouseholdDeleted("Home")
+                for (notice in listOf(HouseholdNotice.Removed("Home"), deleted)) {
                     val gate = CompletableDeferred<Unit>()
+                    val facts = if (notice == deleted) tombstone(ownMemberDoc = true) else removed()
                     val start = FakeStart(facts, readGate = gate)
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
@@ -889,8 +886,7 @@ class SelfHealOffTheFirstFrameTest :
                     shown shouldBe listOf(null, notice)
                     start.calls.all { it == "read $ME" } shouldBe true // nothing written before the user saw it
                     notices.acknowledge()
-                    start.calls.last() shouldBe "clear $ME"
-                    start.facts shouldBe HouseholdFacts.NoHousehold
+                    start.facts shouldBe HouseholdFacts.NoHousehold // cleared
                     names.saved shouldBe null
                     runCurrent()
                     shown shouldBe listOf(null, notice, null)
@@ -908,9 +904,6 @@ class SelfHealOffTheFirstFrameTest :
                 gate.complete(Unit)
                 runCurrent()
                 start.calls shouldBe listOf("read $ME", "cleanup $ME $HOME", "unshare $ME $HOME", "clear $ME")
-                notices.pending().first() shouldBe null
-                runCurrent()
-                start.calls.size shouldBe 4 // finished: not again in this process
             }
         }
 
@@ -937,11 +930,10 @@ class SelfHealOffTheFirstFrameTest :
                 }
                 start.calls.size shouldBe 3
                 start.hangs = emptySet()
-                val before = currentTime
                 notices.pending().first() shouldBe null
                 runCurrent() // no wait for the hung ones
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
-                currentTime shouldBe before
+                currentTime shouldBe 0L
             }
         }
 

@@ -5,7 +5,6 @@ import dk.bjarkebjarke.tally.domain.config.MinVersionGate
 import dk.bjarkebjarke.tally.domain.config.MinVersionRemote
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
-import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
@@ -143,13 +142,12 @@ class StartUpdateGateTest {
     fun theStartIsReadyWhileTheSelfHealNeverAnswersAndItsNoticeComesOverTheHome() =
         runTest(dispatcher) {
             val online = CompletableDeferred<Unit>()
-            val names = FakeHouseholdNameStore(HouseholdNameCopy("home", "Home"))
-            val notices = SelfHealNotices(RemovedMember(online), names, backgroundScope)
+            val notices = SelfHealNotices(RemovedMember(online), FakeHouseholdNameStore(), backgroundScope)
             val viewModel = start(FakeMinVersionRemote.hanging(), stored = INSTALLED, notices)
             viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
             currentTime shouldBe 0L
             online.complete(Unit)
             runCurrent()
-            viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
+            viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed(null)))
         }
 }
