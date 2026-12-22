@@ -6,14 +6,13 @@ Delete this file in the PR's final commit (squash merge keeps it off `main`).
 The update gate answers from the stored minimum first, then the fetched one (#713 fix 2a; docs/milestones/M2.md section 6).
 
 ## Done
-- Gate, `UpdateRechecks` (changed answers only), START-01.5 and P10 wording, task status done.
-- Self-review (verifier) done at d41a779; its two majors (emulator test race, signed-out cleanup order) and the
-  `UpdateScreenTest` minor are fixed with `UpdateGate.firstRead()`.
-- `SignedOutStartTest` initialises `FirebaseApp` itself (on main it fails when run alone).
+- Gate, `UpdateRechecks` (changed answers only), START-01.5 and P10 wording, task status done; draft PR #1216.
+- Round 1 (comment 7932118222): main merged; R1-01 fixed (cleanup starts at Ready again, the cut config read is made
+  again, #407); R1-02 moot (`firstRead()` removed).
 
 ## Next (in order)
-1. After the orchestrator's `measure:startup` label: put the figures (P, P-RTT, O; base and head) in the PR body.
-2. Review rounds; delete this file before the PR is ready.
+1. Startup figures (R1-03; P, P-RTT, O; base and head) into the PR body once the job has run.
+2. Later review rounds; delete this file before the PR is ready.
 
 ## Decisions made
 - A successful fetch replaces the stored answer, so a lowered minimum lets the app in again after one round trip.

@@ -5,9 +5,6 @@ import kotlinx.coroutines.flow.Flow
 /** START-01: whether this app version is too old to run. M1-27 implements it; until then nothing blocks the start. */
 fun interface UpdateGate {
     fun updateRequired(): Flow<Boolean>
-
-    /** Returns once the gate's first read of the minimum has ended, however it ended (M2-45). */
-    suspend fun firstRead() = Unit
 }
 
 /** AUTH-06: whether the signed-in account's email is verified. M1-129 implements it. Asked while signed in. */

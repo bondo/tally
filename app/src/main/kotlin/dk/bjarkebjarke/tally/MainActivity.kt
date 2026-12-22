@@ -140,7 +140,6 @@ class MainActivity : ComponentActivity() {
     private fun cleanUpWhenSignedOut() {
         lifecycleScope.launch {
             start.uiState.first { it is StartUiState.Ready }
-            start.awaitConfigRead()
             signedOutCleanup.start()
         }
     }
@@ -156,11 +155,10 @@ class MainActivity : ComponentActivity() {
         } else {
             pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
         }
-        // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before
-        // the update gate's first read of config/app (M1-82) has ended: it goes through the Firestore instance that a
-        // clear terminates, and the root is ready without it (M2-45). Only that first read is ordered: a later one
-        // (back in the app after 5 s or more) can meet the clear of Firebase's own sign-out, and then reads again on
-        // the new instance once that clear has ended (#407).
+        // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in: at once,
+        // since sign-in may be on screen and a copy left behind goes before anyone signs in (#357). The update gate's
+        // read of config/app (M1-82) may still run through the Firestore instance the clear terminates (M2-45): it then
+        // reads again on the new instance once the clear has ended (#407).
         cleanUpWhenSignedOut()
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)

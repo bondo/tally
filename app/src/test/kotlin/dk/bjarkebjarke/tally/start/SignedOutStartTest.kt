@@ -144,14 +144,11 @@ class SignedOutStartTest {
     @BindValue
     @JvmField
     val update: UpdateGate =
-        object : UpdateGate {
-            override fun updateRequired() =
-                flow {
-                    emit(false)
-                    gateAnswers.await()
-                }
-
-            override suspend fun firstRead() = gateAnswers.await()
+        UpdateGate {
+            flow {
+                emit(false)
+                gateAnswers.await()
+            }
         }
 
     @BindValue
