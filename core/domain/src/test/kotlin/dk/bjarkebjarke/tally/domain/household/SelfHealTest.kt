@@ -698,15 +698,30 @@ class SelfHealRecheckTest :
 
         test("a second read that disagrees or fails raises nothing: a change in flight, ours or another phone's") {
             runTest {
-                for (second in listOf(null, HouseholdFacts.NoHousehold, member(), removed(ownMemberDoc = true))) {
+                val otherHousehold = removed().copy(householdId = "away")
+                val live = listOf(HouseholdFacts.NoHousehold, member(), removed(ownMemberDoc = true))
+                for (second in live + listOf(null, tombstone(ownMemberDoc = false), otherHousehold)) {
                     val start = FakeStart(member())
-                    val notices = running(start)
+                    val notices = running(start, FakeNames(null)) // no name tells the two households apart
                     start.answers += removed()
                     start.answers += second
                     notices.recheck()
                     notices.pending().first() shouldBe null
                     start.calls shouldBe listOf("read $ME", "read $ME")
                 }
+            }
+        }
+
+        test("two reads of the same deletion raise it though the cleanup deleted the own member doc between them") {
+            runTest {
+                val start = FakeStart(member())
+                val notices = running(start)
+                start.answers += tombstone(ownMemberDoc = true)
+                start.facts = tombstone(ownMemberDoc = false)
+                notices.recheck(householdRefused = true)
+                notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                notices.acknowledge() // by the second read: no delete of a member doc that is gone
+                start.calls.drop(2) shouldBe listOf("unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
             }
         }
 
