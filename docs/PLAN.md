@@ -5,7 +5,7 @@ Status: working draft, matched to the owner-approved stories and flow and to the
 
 Android app for shared household lists. In v1 every list is private to its creator until the creator shares it
 with their household; lists are *plain* or *collection* lists (`docs/product/stories.md`). Changes sync in real
-time between members. After v1 (M1, M2 and M6) come undo and redo (M3), then packing lists and barcodes (M4 and M5; section 7, OQ-36, OQ-15).
+time between members. After v1 (M1, M2 and M6) come undo and redo (M3), then packing lists, trips and barcodes (M4 and M5; section 7, OQ-36, OQ-15).
 
 ## 1. Decisions
 
@@ -351,7 +351,7 @@ after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check en
   an undo after a conflict show the other side (stories section 9, #15 comment 6991020343). v1 keeps no history and
   stays last write wins per field, as above; the only constraint on the sync-merge design is that it must not rule
   out adding, later, a per-list change history and keeping the losing side of a conflict. The M3 plan (`docs/milestones/M3.md`)
-  proposes that history; M3-07 writes it into this section and 3 to 3.3 once the owner has answered M3-O3.
+  proposes that history, one log per person in each list; M3-07 writes it into this section and 3 to 3.3.
 * Timestamps use `serverTimestamp()`. They are read with
   `ServerTimestampBehavior.ESTIMATE` so pending local writes still sort correctly.
 * Losing access while offline (stop sharing, removal, household deleted): the queued writes are rejected
@@ -650,8 +650,8 @@ enforce the rules rather than goodwill.
 | M0.5 | **Product design** (no code): user stories with acceptance criteria (`docs/product/stories.md`), app-flow diagram (`docs/product/flow.md`, Mermaid), screen wireframes and design tokens (colors, type, spacing, dark mode) published as an artifact for review | You approve stories, flow and design (owner-only sign-off; the collaborator comments and reviews, `docs/COLLABORATING.md`). Each later milestone's acceptance tests are traced to story IDs |
 | M1 | Accounts + households: Google and email + password sign-in (verification, reset, change password), the non-Gmail collision message, create household, single-use invite link, join, leave, remove member, transfer ownership, delete account; rules requiring a verified email (`email_verified`, also to read an invite) + allow and deny tests; `LocaleConfig`; Crashlytics opt-in; App Check (monitoring); privacy text draft (OQ-30). The rules and sign-in PRs are `risk:high` (`area:security-rules` for rules). The list parts of leaving, removal, household deletion and account deletion wait for M2. Plan: the M1 milestone doc (task M1-01) | Two verified emulator users (one Google, one password) join one household; an unverified user and an outsider are denied (rules allow and deny tests) |
 | M2 | Lists and items (v1), plus optional TOTP two-step verification (AUTH-09, task M2-49, moved from M1 by owner decision 7575777540): lists without a household, private by default, plain and collection types (`kind`), items with "I have it" and years, sorting per type, "show only missing", progress, "most recently used" kept on the device (OQ-35), duplicate-name hint (OQ-11), Undo snackbar (OQ-39), share and stop sharing, the creator and household-member access rules, real-time sync, offline banner, export of every list I can see to JSON or CSV (OQ-38), en/da; plus the list parts of HH-05, HH-06 and AUTH-04 (unsharing on leave, the `removed` marker unsharing, the creators' self-heal after deletion, anonymising the user's items on other people's lists and deleting the deleted account's lists, OQ-18) with their rules tests. The list rules, sharing and sync PRs are `risk:high` with `area:security-rules` or `area:sync-merge` | A UI test shows an edit on client A appearing on client B through the emulator; rules tests deny reading another user's private list and allow and deny each list part of HH-05, HH-06 and AUTH-04 |
-| M3 | *After v1, first (owner decision 7959054333).* Undo and redo in each list, without a step limit, across members and offline; an undo after a conflict shows its other side. Plan: `docs/milestones/M3.md` | A UI test with two phones: both rename one item offline, then Undo shows the other name and a second Undo the first one; rules tests deny a member the history from before the share |
-| M4 | *After M3 (OQ-36, OQ-15, 7959054333).* Packing lists: scaling, per-person templates and merging in `core/domain`, then the screens; trips only if kept (open) | Coverage and mutation floors met, all invariants property-tested; an end-to-end UI test from templates to the expected amounts |
+| M3 | *After v1, first (owner decision 7959054333).* Undo and redo of my own changes in each list (7960339699), without a step limit and on every phone of mine (7960457991); an undo after a conflict shows its other side. Plan: `docs/milestones/M3.md` | A UI test with two phones: both rename one item offline, then Undo where the name won shows the other name and a second Undo the first one; rules tests deny a member what others did before the share |
+| M4 | *After M3 (OQ-36, OQ-15, 7959054333).* Packing lists and trips: scaling, per-person templates and merging in `core/domain`, then the screens | Coverage and mutation floors met, all invariants property-tested; an end-to-end UI test from templates to a trip with the expected amounts |
 | M5 | *After v1 (OQ-36, OQ-15, decided).* Barcode: CameraX + ML Kit scanning, UPCitemdb lookup | Scanner logic tested with an injected fake decoder, and lookup failure falls back to manual entry |
 | M6 | Release: **Play internal track first** (owner decision 7436548042): every merge to `main` uploads an upload-key-signed AAB to the internal testing track (version code from the CI run number; off until the owner's Play setup exists, owner to-dos M6-O5 and MO-O10 to MO-O14); no GitHub Release (the GitHub APK was dropped, 7459587617); App Check enforcement after the monitoring period | A merge to `main` puts a new build on the Play internal track; the app is installable from the Play internal track |
 
@@ -664,13 +664,13 @@ tester other than the owner counts as an external tester (7436548042).
 
 **Order after v1.** Packing, trips and barcodes are not part of M1 or M2 (OQ-36, 2026-11-17; OQ-15, 2026-11-18); v1 is M1, M2 and M6.
 On 2026-12-22 the owner put undo and redo first (7959054333), so M3 is undo and redo, and M4 takes both packing milestones (the old M3
-and M4). Neither had agent tasks, so no id in `docs/tasks.toml` moves; M3-O1 and M3-O2 (Google sign-in, done) keep theirs. Whether
-trips and barcodes are kept, reshaped or dropped is still open; it is decided when M4 is planned.
+and M4). Neither had agent tasks, so no id in `docs/tasks.toml` moves; M3-O1 and M3-O2 (Google sign-in, done) keep theirs. Trips and
+barcodes are kept (7959124518); their order and content are open until they are planned.
 
 **Owner requirement (2026-11-18, #15 comment 6991020343, verbatim):** "After v1, we need to have infinite global
 undo/redo internally for each list. This should include conflict handling, so an undo after a conflict shows the
-other side of the conflict." It is M3. The orchestrator's reading (per-list history across all members' changes; a conflict keeps
-the losing side) was confirmed on 2026-12-06 (7459231100 on #640, M2-O1 Q3 A), but 7959054333 calls it unconfirmed, so M3-O3 asks again.
+other side of the conflict." It is M3. The first reading of it (a history of all members' changes, confirmed on 2026-12-06, 7459231100) is
+replaced: Undo takes back only my own changes (7960339699 item 3), all I ever made in the list (7960457991 item 1). The losing side of a conflict is still kept and shown.
 
 ## 8. What the owner needs to do (no code)
 

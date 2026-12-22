@@ -42,12 +42,12 @@ purpose = "Private and shared lists, plain and collection items, real-time sync 
 [[milestone]]
 id = "M3"
 title = "Undo and redo"
-purpose = "Undo and redo in each list without a step limit, across members and offline; a conflict shows its other side."
+purpose = "Undo and redo of my own changes in each list, without a step limit; a conflict shows its other side."
 
 [[milestone]]
 id = "M4"
-title = "Packing lists"
-purpose = "(After M3.) Packing rules and templates; whether trips stay in is still open."
+title = "Packing lists and trips"
+purpose = "(After M3.) Packing rules and templates, create a trip, trip checklist and one-off items."
 
 [[milestone]]
 id = "M5"
@@ -4814,13 +4814,13 @@ notes = "Owner decision 7959054333 on #1088 (undo and redo first); requirement #
 
 [[task]]
 id = "M3-O3"
-title = "Answer the M3 planning questions Q1-Q4 (docs/milestones/M3.md section 4)"
+title = "Answer the M3 planning questions (docs/milestones/M3.md section 4)"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Q1 whose changes Undo takes back, Q2 what Undo shows after a conflict, Q3 whether the history remembers who, Q4 whether undo starts over when a private list is shared. The orchestrator opens the owner-todo issue"
+notes = "Answered 2026-12-22: 7960339699 items 3 and 4 (only my own changes; show the other version, then the value before both), 7960457991 item 1 (all my changes, also on a new phone; who made a change is stored), 7959124518 (trips and barcodes stay). Undo after sharing follows from these (H10)"
 
 [[task]]
 id = "M3-O4"
@@ -4840,7 +4840,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-08"]
-notes = "M3.md section 1: about 0.6 KB a change instead of 2.7 KB. Firebase console, Firestore, Indexes, single-field exemptions for the collection changes: item, base, before, after, undoes, redoes; the field at keeps its index. The orchestrator writes the steps in the issue. Can also be done later; it then shrinks what is stored"
+notes = "M3.md section 1: about 0.75 KB a change instead of 3.9 KB. Firebase console, Firestore, Indexes, single-field exemptions for the collection changes: every field but at. The orchestrator writes the steps in the issue. Can also be done later; it then shrinks what is stored"
 
 [[task]]
 id = "M3-O6"
@@ -4860,7 +4860,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-18", "M3-19"]
-notes = "As M2-O2. Suggested charter: two phones, airplane mode, both rename one item, then Undo and Redo on each"
+notes = "As M2-O2. Suggested charter: two phones, airplane mode, both rename one item, then Undo and Redo on each; Undo on a new phone"
 
 [[task]]
 id = "M3-02"
@@ -4871,7 +4871,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = []
-notes = "area:sync-merge. M3.md H1, H2, H5, H7. Pure Kotlin in core/domain: the entry; the fold of entries in order (at, then id) into the two stacks; the ItemChange that takes an entry back or puts it on again, planned as M2-06 batches. ITEM-06.1 to .3, ITEM-07.1 to .4. Property tests: undoing all gives the first state, redoing all the last; any order of arrival gives the same stacks; a double undo counts once; a raced undo on another item keeps its place; counts equal a recount. Negative: an undoes that names no known entry"
+notes = "area:sync-merge. M3.md H1, H2, H4, H6, H7. Pure Kotlin in core/domain: the entry; the fold of one person's entries in order (at, then id) into the two stacks; the ItemChange that takes a step back or puts it on again, planned as M2-06 batches, or the answer that someone else changed the item since. ITEM-06.1 to .3, ITEM-07.1 to .4. Property tests: undoing all gives back every value nobody else touched, redoing all the last state; any order of arrival gives the same stacks; a double undo counts once; no step ever writes over a value someone else left; counts equal a recount. Negative: an undoes that names no known entry"
 
 [[task]]
 id = "M3-03"
@@ -4881,18 +4881,18 @@ status = "todo"
 assignee = "planner"
 risk = "normal"
 depends_on = ["M3-O3"]
-notes = "M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the message that says what was undone, the conflict message (Q2), light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
+notes = "M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, and for a step someone else changed since; light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
 
 [[task]]
 id = "M3-04"
-title = "Data, step 1: undo and redo of this phone's own changes since the list was opened"
+title = "Data, step 1: undo and redo of my own changes since the list was opened, in memory"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-02", "M2-128"]
-notes = "area:sync-merge. Files of open PRs #1256 and #1245: start after they merge. In memory behind Items (FirestoreItems, FakeItems, the Items contract tests): add, save, setHave and delete note an entry; undo and redo go through ItemCommits as the same batches. A step whose item was changed elsewhere since is dropped with a typed outcome, never written over. Cleared on close and sign-out. ITEM-06.1, .2, .4, .5, .7, .8, ITEM-07.1, .2. Emulator tests: each change kind undone and redone, offline too; a full list; the snackbar Undo and the new Undo do not both act on one removal"
+notes = "area:sync-merge. Files of open PRs #1256 and #1245: start after they merge. In memory behind Items (FirestoreItems, FakeItems, the Items contract tests): add, save, setHave and delete note an entry; undo and redo go through ItemCommits as the same batches. H4: a step on an item someone else changed since is dropped with a typed answer, never written over. Cleared on close and sign-out. ITEM-06.1, .3, .4, .5, .7, .8, ITEM-07.1, .2, .3. Emulator tests: each change kind undone and redone, offline too; a second phone changed the item; a full list; the snackbar Undo and the new Undo do not both act on one removal"
 
 [[task]]
 id = "M3-05"
@@ -4903,18 +4903,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-04", "M3-O4"]
-notes = "Files of open PRs #1256, #1245, #1251 and #1283 (strings): start after they merge. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the message that says what was undone, en and da, TalkBack labels. ITEM-06.1, .2, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+notes = "Files of open PRs #1256, #1245, #1251 and #1283 (strings): start after they merge, and after M2-170, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M3-06"
-title = "Spike: history entries in the rules, the call counts and the offline queue; ADR 0005"
+title = "Spike: history logs in the rules, the call counts and the offline queue; ADR 0005"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = []
-notes = "area:security-rules. Test-only rules block as in M1-09, nothing deployed. The planner probe of M3.md section 2 as committed tests: the member range query from historyFrom, with paging, and its denials; a counted batch with its entry; an entry that does not match; a denied second tick leaves no entry; two blind renames. New: 50 changes queued offline in the JS SDK keep their order, also within one millisecond (H7 id); pending entries sort last; calls per batch counted by hand (H17). If the range rule fails in some shape: a path per sharing period, written up in the ADR"
+notes = "area:security-rules. Test-only rules block as in M1-09, nothing deployed. The planner probes of M3.md section 2 as committed tests: my log newest first, another log from historyFrom only, a former member log read and deleted, an entry in another log denied with its edit, a counted batch with its entry, a denied second tick leaves no entry, two blind renames. New: 50 changes queued offline in the JS SDK keep their order, also within one millisecond (H7 id); pending entries sort last; calls per batch counted by hand (H15). If the range rule fails in some shape: a path per sharing period, written up in the ADR"
 
 [[task]]
 id = "M3-07"
@@ -4925,29 +4925,29 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-O3", "M3-06"]
-notes = "area:security-rules. Open PRs #1263, #1269 and #1289 change docs/PLAN.md: start after they merge. M3.md H2, H3, H7 to H14 and H17 into PLAN 3 (lists/{lid}/changes/{cid}, historyFrom, historyCleared), 3.1 rows with allow and deny tests, 3.2, 3.3. The harness reads the PLAN 3 block, so its default-deny probes cover the new path at once"
+notes = "area:security-rules. Open PRs #1263, #1269 and #1289 change docs/PLAN.md: start after they merge. M3.md H2 to H4, H7 to H13 and H15 into PLAN 3 (lists/{lid}/history/{uid} and its changes/{cid}, historyFrom, historyPrivate, historyCleared), 3.1 rows with allow and deny tests, 3.2, 3.3. The harness reads the PLAN 3 block, so its default-deny probes cover the new paths at once"
 
 [[task]]
 id = "M3-08"
-title = "Rules 1: turn the history on, write and read entries"
+title = "Rules 1: a person's log, write and read entries"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-07"]
-notes = "area:security-rules. File of open PR #1269. H7 to H10, H17. Allow: historyFrom set once to the request time; an entry with its item write (add, edit, tick, remove, undo, redo), alone in a list without other history; a member reading from historyFrom, the creator reading all. Deny: historyFrom changed or removed, an entry without historyFrom, with another key, a uid, a wrong type or length, at not the request time, after not equal to the item, an update of an entry, an entry on a deleting list, a non-member, a tombstone member, an unverified token, a member query that starts earlier. ITEM-06.6. Existing item writes without an entry still pass"
+notes = "area:security-rules. File of open PR #1269. H7, H8, H10, H15. Allow: historyFrom set to the request time on a list without it; my log document once; an entry in my log with its item write (add, edit, tick, remove, undo, redo); reading my whole log, another member log from historyFrom, any log as the creator. Deny: a log or entry under another uid, an entry without the log document, with another key, a wrong type or length, at not the request time, after not equal to the item, an update of an entry, an entry on a deleting list, a non-member, a tombstone member, an unverified token, a query of another log that starts earlier. ITEM-06.6. Item writes without an entry still pass"
 
 [[task]]
 id = "M3-09"
-title = "Rules 2: sharing starts the history over, deleting a list clears it"
+title = "Rules 2: the logs when a list is shared, left or deleted"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-08"]
-notes = "area:security-rules. File of open PR #1269. H10, H12, H14. Allow: share with historyFrom at the request time; delete of an entry while the list is deleting, or by the creator before historyFrom; historyCleared while deleting; then the list delete. Deny: a share of a list with history that leaves historyFrom, an entry delete otherwise, historyCleared on a list not deleting, the list delete with history and no historyCleared. A list without history shares and deletes as today. ITEM-06.6, ITEM-06.10"
+notes = "area:security-rules. File of open PR #1269. H9 to H11, H13. Allow: share with historyFrom at the request time and historyPrivate; delete of my own entries and log; of a former member by anyone who can read the list; of any while the list is deleting; historyCleared while deleting, with historyPrivate only by the creator; then the list delete. Deny: a share of a list with history that leaves historyFrom, a delete of a current member log, historyCleared otherwise, the list delete with history and no historyCleared. A list without history shares and deletes as today. ITEM-06.6, ITEM-06.10"
 
 [[task]]
 id = "M3-10"
@@ -4958,7 +4958,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:security-rules. Files of open PRs #1269 and #1273. model.ts and fuzz.ts: entries, historyFrom, historyCleared; the model and the rules agree on random batches, and no entry before historyFrom reaches a member. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H14) and pass without history"
+notes = "area:security-rules. Files of open PRs #1269 and #1273. model.ts and fuzz.ts: logs, entries, historyFrom, historyPrivate, historyCleared; the model and the rules agree on random batches, and no entry before historyFrom reaches another member. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
 
 [[task]]
 id = "M3-11"
@@ -4969,73 +4969,73 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-02"]
-notes = "area:sync-merge. H3 to H5. The conflict of an entry from the entries between base and it (base null: from the oldest entry held), the other side, what Undo then writes. SyncSimulationTest gains entries, undo and redo on several phones offline: every phone ends with the same stacks, counts equal a recount, and no value another person wrote is lost from the history. SYNC-04.1 to .6. Negative: a write without an entry (older version) is not called a conflict"
+notes = "area:sync-merge. H3 to H5. The conflict of my edit from the other entries between base and it (base null: from historyFrom), the other side, the two steps of Undo and Redo. SyncSimulationTest gains entries, undo and redo on several phones and people offline: the phones of one person end with the same stacks, counts equal a recount, no undo writes over a change its author had not made. SYNC-04.1 to .6. Negative: a write without an entry (older version) is not called a conflict"
 
 [[task]]
 id = "M3-12"
-title = "Data: deleting a list or an account clears its history"
+title = "Data: deleting a list clears its logs, sharing hides the earlier ones"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:sync-merge. Files of open PRs #1272 and #1291. H12: ListDeletePass deletes entries in pages of 5 after the items, sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; ReadEstimate.deletePass counts entries. Emulator tests: a crash after each page, two finishers, a list with no history, a member finishing the delete. ITEM-06.10"
+notes = "area:sync-merge. Files of open PRs #1272 and #1291. H10, H11: ListDeletePass deletes the logs in pages after the items, sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; with historyPrivate a member leaves the last step to the creator; ReadEstimate.deletePass counts entries. Lists.share sends historyFrom and historyPrivate. Emulator tests: a crash after each page, two finishers, no history, a member deletes a list with earlier entries and the creator finishes at the next start. ITEM-06.6, ITEM-06.10"
 
 [[task]]
 id = "M3-13"
-title = "Data: sharing a list starts its history over"
+title = "Data: a person's logs go when they leave, are removed or delete their account"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-12"]
-notes = "area:sync-merge. File of open PR #1272. H10: Lists.share deletes the entries oldest first with server reads, then shares with a new historyFrom in one update; the open list of the creator deletes leftovers before historyFrom. Emulator tests: cut off halfway the list is still private; a member finds nothing older; stop sharing keeps the history for the creator; share again starts over. ITEM-06.6"
+notes = "area:sync-merge. File of open PR #1263. H9: before Leave and account deletion the own logs on other lists are deleted in pages, beside the own-uid anonymise of M2-40 (account deletion waits, Leave does not); the open list deletes former members logs beside FirestoreFormerMembers. Emulator tests: leave, removal, stop sharing, a deleted household, a crash after a page, a person who rejoined keeps the new log; no uid of a former member is left on the list after someone opens it. ITEM-06.12"
 
 [[task]]
 id = "M3-14"
-title = "Privacy text en and da: what the history holds, who sees it and when it goes (docs)"
+title = "Privacy text en and da: the history says who changed what, who can see it and when it goes (docs)"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M3-07"]
-notes = "docs/privacy sections 2, 3 and 7: removed items and old names stay until the list is deleted or shared, everyone who sees the list can bring them back, no account ids in the history (Q3 A), the export leaves it out. Approver; merged before M3-15"
+notes = "docs/privacy sections 2, 3 and 7: each change is stored with the account id of who made it; removed items and old names stay in it until the list is deleted; what others can and cannot see (H10); when a log goes and what can remain (H9); the export leaves it out. Approver; merged before M3-15"
 
 [[task]]
 id = "M3-15"
-title = "Data: every item change writes its history entry; compat-2"
+title = "Data: every item change writes its entry; compat-2"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04", "M3-10", "M3-13", "M3-14"]
-notes = "area:sync-merge. Files of open PRs #1256, #1245 and #1273. H7, H9, H14. Builders in Payloads and WriteShapes, the compat-2 fixture (compat-1 unchanged), OldShape for a list without historyFrom, label test:upgrade. ItemCommits puts the entry in the change batch, also in a resend. Emulator tests on the Android SDK: 20 offline changes arrive in order; a benign denial leaves no entry; after a process death the queued entry is still sent. The shared entries are not read yet"
+notes = "area:sync-merge. Files of open PRs #1256, #1245 and #1273. H7, H8, H13. Builders in Payloads and WriteShapes, the compat-2 fixture (compat-1 unchanged), OldShape for a list without historyFrom, label test:upgrade. The log document and historyFrom before the first entry; ItemCommits puts the entry in the change batch, also in a resend. Emulator tests on the Android SDK: 20 offline changes arrive in order; a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet"
 
 [[task]]
 id = "M3-16"
-title = "Data: the open list reads the shared history, older entries in pages, and the read estimate"
+title = "Data: the open list reads my log, older entries in pages, and the other side"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-11", "M3-15"]
-notes = "area:sync-merge. File of open PR #1245. A listener on the newest 20 entries from historyFrom while the list is open, 20 older ones at a time when Undo needs them; base from the newest entry the server sent; the PLAN 3.3 row and ReadEstimate. Emulator tests: a second phone sees the same next Undo; offline only what the phone holds; no history yet; access lost. ITEM-06.2, .3, .5"
+notes = "area:sync-merge. File of open PR #1245. A listener on my newest 20 entries while the list is open, 20 older ones at a time when Undo needs them; after a saved edit or removal, the other logs between base and it (H3); the PLAN 3.3 row and ReadEstimate. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost. ITEM-06.2, .5"
 
 [[task]]
 id = "M3-17"
-title = "Data: Undo and Redo act on the shared history"
+title = "Data: Undo and Redo act on my log"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05", "M3-16"]
-notes = "area:sync-merge. File of open PR #1256. H1 to H6, H8, H13, H14. Replaces the memory of M3-04; the snackbar Undo writes an entry too and keeps the adder (7000527780). An item brought back from the history has createdBy null. Two-phone emulator tests: both press Undo at once, a late Undo over a newer value, an older version changed the item, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.1 to .6"
+notes = "area:sync-merge. File of open PR #1256. H1 to H6, H8, H12, H13. Replaces the memory of M3-04; the snackbar Undo writes an entry too and keeps the adder (7000527780). An item brought back from the log has me as adder if I added it, else null. Emulator tests: my two phones press Undo at once, someone else changed the item in between, an older version changed it, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.1 to .6"
 
 [[task]]
 id = "M3-18"
@@ -5046,7 +5046,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-17"]
-notes = "Files of open PRs #1256, #1251 and #1283 (strings). The message of the approved wireframe, en and da, for a name, a year and an item that was removed while someone edited it. SYNC-04.1 to .4. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+notes = "Files of open PRs #1256, #1251 and #1283 (strings). The message of the approved wireframe with the name from the members list, without a name when there is none, en and da, for a name, a year and an item that was removed while someone edited it. SYNC-04.1 to .4. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M3-19"
@@ -5057,7 +5057,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-17"]
-notes = "area:security-rules. area:sync-merge. Files of open PRs #1269 and #1272. H13: an entry with item null and the name before and after, in the rename batch; Undo and Redo of a rename. Allow and deny tests as M3-08; the fuzz model; a compat fixture. ITEM-06.11. Split rules from data above 400 lines"
+notes = "area:security-rules. area:sync-merge. Files of open PRs #1269 and #1272. H12: an entry with item null and the name before and after, in the rename batch; Undo and Redo of my rename, dropped when the name is no longer the one I left. Allow and deny tests as M3-08; the fuzz model; a compat fixture. ITEM-06.11. Split rules from data above 400 lines"
 
 [[task]]
 id = "M3-20"
@@ -5068,7 +5068,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-18"]
-notes = "On the M2-36 harness (a second FirebaseApp): both offline rename one item; online again, Undo on the open-list screen shows the other name, a second Undo the first name, Redo goes forward. SYNC-04.1 to .3, system level"
+notes = "On the M2-36 harness (a second FirebaseApp): both offline rename one item; online again, Undo on the open-list screen of the phone whose name won shows the other name, a second Undo the first name, Redo goes forward. SYNC-04.1 to .3, system level"
 
 [[task]]
 id = "M3-21"

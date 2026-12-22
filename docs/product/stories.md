@@ -351,32 +351,34 @@ so that I know at a glance what I have.
 * Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
 * Given I turn on "Show only missing", then only unchecked items are shown (OQ-8). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
 
-**ITEM-06 Undo a change** *(draft for M3, not owner-approved; docs/milestones/M3.md)*. As a user, I want to take back changes in a
-list one at a time, so that a wrong tap or edit never costs me anything.
-* Given I added, edited, checked, unchecked or removed an item, when I tap "Undo", then the list is as it was before that
-  change, and a message says what was undone. <!-- ac: ITEM-06.1 M3 -->
-* Given several changes, when I tap "Undo" again and again, then they are taken back one at a time, newest first, with no
-  limit on the number of steps. <!-- ac: ITEM-06.2 M3 -->
-* Given another member made the latest change in a shared list, when I tap "Undo", then that change is taken back, for
-  everyone. <!-- ac: ITEM-06.3 M3 -->
-* Given there is nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
+**ITEM-06 Undo my changes** *(draft for M3, not owner-approved; docs/milestones/M3.md)*. As a user, I want to take back my own changes in a
+list one at a time, so that a wrong tap or edit never costs me anything (owner, 7960339699 and 7960457991).
+* Given I added, edited, checked, unchecked or removed an item, when I tap "Undo", then that change is taken back, and a message
+  says what was undone. <!-- ac: ITEM-06.1 M3 -->
+* Given several changes of mine, also from before I closed the app or on another phone, when I tap "Undo" again and again, then they
+  are taken back one at a time, newest first, with no limit on the number of steps. <!-- ac: ITEM-06.2 M3 -->
+* Given a shared list, when I tap "Undo", then only my own newest change is taken back, never someone else's; when someone else has
+  changed the same item since, then that step is left alone and a message says so. <!-- ac: ITEM-06.3 M3 -->
+* Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
 * Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
   network returns. <!-- ac: ITEM-06.5 M3 -->
-* Given I share a private list, then nobody, me included, can undo a change from before the share, and the server refuses to
-  show those changes to members (rules allow and deny tests). <!-- ac: ITEM-06.6 M3 -->
+* Given I share a private list, then I can still undo what I did before, and the server refuses to show those earlier changes to the
+  other members (rules allow and deny tests). <!-- ac: ITEM-06.6 M3 -->
 * Given I undo a removal, then the item is back with its name, years, check and place, and the progress counts it. <!-- ac: ITEM-06.7 M3 -->
 * Given the list is full (2,000 items), when I undo a removal, then nothing changes and I see that the list is full. <!-- ac: ITEM-06.8 M3 -->
 * Given a list that is read-only for this app version (LIST-01.8), then "Undo" and "Redo" are not offered. <!-- ac: ITEM-06.9 M3 -->
 * Given a list is deleted, then its history is deleted too, and the deletion itself cannot be undone (LIST-04). <!-- ac: ITEM-06.10 M3 -->
-* Given a list was renamed, when I tap "Undo", then it has its old name again. Sharing and stopping a share are never
-  undone this way. <!-- ac: ITEM-06.11 M3 -->
+* Given I renamed a list, when I tap "Undo", then it has its old name again. Sharing and stopping a share are never undone this
+  way. <!-- ac: ITEM-06.11 M3 -->
+* Given I leave the household, am removed, delete my account, or a list stops being shared with me, then my history in that list is
+  deleted, at the latest when someone next opens the list; if I come back, it starts again. <!-- ac: ITEM-06.12 M3 -->
 
 **ITEM-07 Redo** *(draft for M3, not owner-approved)*. As a user, I want to put back what I undid, so that I can go too far without worry.
 * Given I undid a change, when I tap "Redo", then the change is back, and a message says what was redone. <!-- ac: ITEM-07.1 M3 -->
 * Given I undid several changes, when I tap "Redo" again and again, then they come back in the opposite order. <!-- ac: ITEM-07.2 M3 -->
-* Given I undid a change, when someone then changes another item, then I can still redo it; when they change the same item, then
-  that redo is no longer offered. <!-- ac: ITEM-07.3 M3 -->
-* Given there is nothing to redo, then "Redo" is shown but off. <!-- ac: ITEM-07.4 M3 -->
+* Given I undid a change, when I then make a new change, then "Redo" is off; when someone else changes another item, then I can
+  still redo mine. <!-- ac: ITEM-07.3 M3 -->
+* Given I have nothing to redo, then "Redo" is shown but off. <!-- ac: ITEM-07.4 M3 -->
 
 ## 5. Private and shared lists
 
@@ -448,14 +450,14 @@ I don't wait for nothing.
 
 **SYNC-04 See the other side of a conflict** *(draft for M3, not owner-approved)*. As a member of a shared list, I want "Undo" to show
 what the other person wrote when we both changed the same thing, so that neither version is lost (owner, #15 comment 6991020343).
-* Given two people changed the same name or year without seeing each other's change, when one taps "Undo", then the version that
-  lost is shown, and a message says that it is the other version. <!-- ac: SYNC-04.1 M3 -->
+* Given two people changed the same name or year without seeing each other's change, when the one whose version won taps "Undo", then
+  the other person's version is shown at once, and a message says so. <!-- ac: SYNC-04.1 M3 -->
 * Given that, when I tap "Redo", then the version that won is back. <!-- ac: SYNC-04.2 M3 -->
 * Given that, when I tap "Undo" once more instead, then the value from before both changes is shown. <!-- ac: SYNC-04.3 M3 -->
 * Given I removed an item that someone else had edited without my seeing it, when I tap "Undo", then the item is back with their
   edit. <!-- ac: SYNC-04.4 M3 -->
-* Given two members tap "Undo" at the same time, then one change is taken back, not two. <!-- ac: SYNC-04.5 M3 -->
-* Given my "Undo" was sent late and landed on a newer value from someone else, then their value is not lost: "Undo" shows it. <!-- ac: SYNC-04.6 M3 -->
+* Given I tap "Undo" on two of my phones at the same time, then one change is taken back, not two. <!-- ac: SYNC-04.5 M3 -->
+* Given my "Undo" was sent late and landed on a newer value from someone else, when I tap "Undo" again, then their value is shown. <!-- ac: SYNC-04.6 M3 -->
 
 ## 7. Language
 
