@@ -13,7 +13,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 object StringResourceRules {
     private const val XLIFF = "urn:oasis:names:tc:xliff:document:1.2"
     private const val OUTSIDE = "\u0000"
-    private val formatArgument = Regex("""%(\d+\$)?[-#+0,(]*\d*(\.\d+)?([a-zA-Z])""")
+    private val formatArgument = Regex("""%%|%(\d+\$)?[-#+0,(]*\d*(\.\d+)?([a-zA-Z])""")
     private val fixedName = Regex("""\b(Tally|Google Play|Google|JSON|CSV)\b""")
 
     fun violations(file: File): List<String> {
@@ -37,9 +37,12 @@ object StringResourceRules {
         // Text outside every xliff:g, each group replaced by a mark so that text on its two sides cannot join up.
         val bare = textOutside(element, groups)
         val unwrapped =
-            (formatArgument.findAll(bare) + fixedName.findAll(bare)).map { "${it.value} is outside xliff:g" }.toList()
+            (arguments(bare) + fixedName.findAll(bare)).map { "${it.value} is outside xliff:g" }.toList()
         return unwrapped + groups.flatMap(::attributeViolations)
     }
+
+    // `%%` is matched first and dropped, so the second percent sign cannot start an argument.
+    private fun arguments(text: String) = formatArgument.findAll(text).filter { it.value != "%%" }
 
     private fun textOutside(
         node: Node,
@@ -70,7 +73,7 @@ object StringResourceRules {
 
     private fun attributeViolations(group: Element): List<String> {
         val needed =
-            if (formatArgument.containsMatchIn(group.textContent)) listOf("id", "example") else listOf("id")
+            if (arguments(group.textContent).any()) listOf("id", "example") else listOf("id")
         return needed
             .filter { group.getAttribute(it).isBlank() }
             .map { "xliff:g around ${group.textContent} has no $it" }

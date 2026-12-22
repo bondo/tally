@@ -86,7 +86,7 @@
     <string name="account_title">Account</string>
     <!-- Screen reader label of the button on the Lists screen that opens Account. -->
     <string name="account_open">Account</string>
-    <!-- Screen reader label of the back arrow on every screen that has one. -->
+    <!-- Screen reader label of the back arrow on every screen except an open list. -->
     <string name="account_back">Back</string>
     <!-- AUTH-12, wireframe 43: "Your name" in Account (M1-39.4); its field errors are create account's. -->
     <string name="account_your_name">Your name</string>
@@ -192,7 +192,7 @@
     <string name="household_revoke_failed">The invite could not be revoked. Try again.</string>
     <!-- Under the household name on the Household screen. -->
     <plurals name="household_member_count">
-        <item quantity="one"><xliff:g id="member_count" example="3">%d</xliff:g> member</item>
+        <item quantity="one"><xliff:g id="member_count" example="1">%d</xliff:g> member</item>
         <item quantity="other"><xliff:g id="member_count" example="3">%d</xliff:g> members</item>
     </plurals>
     <!-- Member list: marks the reader's own name. -->
@@ -204,7 +204,7 @@
     <!-- Title of one open invite in the list; its expiry is the line below. -->
     <string name="household_invite_link">Invite link</string>
     <plurals name="household_invite_expires">
-        <item quantity="one">Expires in <xliff:g id="days_left" example="5">%d</xliff:g> day</item>
+        <item quantity="one">Expires in <xliff:g id="days_left" example="1">%d</xliff:g> day</item>
         <item quantity="other">Expires in <xliff:g id="days_left" example="5">%d</xliff:g> days</item>
     </plurals>
     <!-- Button on an open invite that makes its link stop working. -->
@@ -212,7 +212,7 @@
     <!-- Button that makes an invite link, and the title of the phone's share sheet. -->
     <string name="household_invite">Invite someone</string>
     <!-- The message sent to the invited person; %1$s is the invite link. -->
-    <string name="household_share_text">Join my household on <xliff:g id="app_name">Tally</xliff:g>: <xliff:g id="invite_link" example="https://example.com/join/abc123">%1$s</xliff:g></string>
+    <string name="household_share_text">Join my household on <xliff:g id="app_name">Tally</xliff:g>: <xliff:g id="invite_link" example="https://tally.bjarkebjarke.dk/invite/abc123">%1$s</xliff:g></string>
     <!-- Cancel button of the household confirm dialogs (remove a member, make owner, leave, delete). -->
     <string name="household_cancel">Cancel</string>
     <string name="household_remove">Remove</string>
@@ -257,13 +257,14 @@
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_read_failed">The invite could not be read</string>
     <string name="join_to_lists">Go to my lists</string>
+    <!-- Screen reader label of the X button on the invite screen. -->
     <string name="join_close">Close</string>
     <!-- Screen reader label of the sort button, then the two choices in its menu. -->
     <string name="lists_sort">Sort lists</string>
     <string name="lists_sort_last_opened">Last opened</string>
     <string name="lists_sort_name">Name</string>
     <string name="lists_create">Create list</string>
-    <!-- Progress of a list: %1$d items the user has of %2$d in total. -->
+    <!-- Progress of a list: %1$d items ticked off of %2$d in total. -->
     <string name="lists_progress"><xliff:g id="have_count" example="12">%1$d</xliff:g> of <xliff:g id="total_count" example="30">%2$d</xliff:g></string>
     <string name="lists_no_items">No items yet</string>
     <!-- Short labels under a list's name saying who can see or edit it. -->
@@ -287,6 +288,7 @@
     <string name="open_list_read_only">Update the app to edit this list</string>
     <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
     <string name="open_list_not_on_phone">The items of this list are not on this phone yet. It needs a connection.</string>
+    <!-- Screen reader label of the back arrow on an open list. -->
     <string name="open_list_back">Back</string>
     <!-- Screen reader label of an item's checkbox; %1$s is the item's name. -->
     <string name="open_list_have_it">I have it: <xliff:g id="item_name" example="Volume 3">%1$s</xliff:g></string>
@@ -313,8 +315,9 @@
     <!-- Hint under the item name field; adding is still allowed. -->
     <string name="item_sheet_duplicate">Already in this list</string>
     <string name="item_sheet_full">This list is full</string>
-    <!-- Screen reader label of the button that closes the item sheet. -->
+    <!-- Screen reader label of the dimmed area behind the add and edit item sheets; a tap on it closes the sheet. -->
     <string name="item_sheet_close">Close sheet</string>
+    <!-- Buttons side by side in the add item sheet: Done closes it, Add saves the item. -->
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
     <!-- Screen reader label of the menu button on an open list. -->
@@ -325,7 +328,7 @@
     <string name="delete_list_title">Delete list?</string>
     <!-- Confirm dialog; %1$s is the list's name, %2$d the number of items in it. -->
     <plurals name="delete_list_body">
-        <item quantity="one">“<xliff:g id="list_name" example="Comics">%1$s</xliff:g>” and its <xliff:g id="item_count" example="7">%2$d</xliff:g> item will be deleted for everyone who can see it. This cannot be undone.</item>
+        <item quantity="one">“<xliff:g id="list_name" example="Comics">%1$s</xliff:g>” and its <xliff:g id="item_count" example="1">%2$d</xliff:g> item will be deleted for everyone who can see it. This cannot be undone.</item>
         <item quantity="other">“<xliff:g id="list_name" example="Comics">%1$s</xliff:g>” and its <xliff:g id="item_count" example="7">%2$d</xliff:g> items will be deleted for everyone who can see it. This cannot be undone.</item>
     </plurals>
     <string name="delete_list_cancel">Cancel</string>
@@ -353,7 +356,7 @@
     <string name="open_list_gone">This list is no longer available</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">
-        <item quantity="one"><xliff:g id="change_count" example="2">%d</xliff:g> change could not be saved</item>
+        <item quantity="one"><xliff:g id="change_count" example="1">%d</xliff:g> change could not be saved</item>
         <item quantity="other"><xliff:g id="change_count" example="2">%d</xliff:g> changes could not be saved</item>
     </plurals>
     <string name="item_sheet_save">Save</string>
