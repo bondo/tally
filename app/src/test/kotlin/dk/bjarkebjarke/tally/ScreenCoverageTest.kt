@@ -182,10 +182,9 @@ class ScreenCoverageTest {
     private fun problemsWith(
         vararg extraMain: String,
         entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
-        exclusions: List<ScreenExclusion> = emptyList(),
     ): List<String> {
         val sources = main + extraMain
-        return ScreenCoverageCheck.problems(ScreenCoverageCheck.appRoots(sources), entries, listOf(tests), exclusions)
+        return ScreenCoverageCheck.problems(ScreenCoverageCheck.appRoots(sources), entries, listOf(tests))
     }
 
     @Test
@@ -195,42 +194,8 @@ class ScreenCoverageTest {
     }
 
     @Test
-    fun aPrivateDialogWithNoEntryOrExclusionFails() {
+    fun aPrivateDialogWithNoEntryFails() {
         problemsWith(privateDialog).single() shouldContain "HiddenDialog"
-    }
-
-    @Test
-    fun aPrivateDialogWithAnExclusionHasNoProblems() {
-        problemsWith(privateDialog, exclusions = listOf(ScreenExclusion("HiddenDialog", "no flow reaches it yet")))
-            .shouldBeEmpty()
-    }
-
-    @Test
-    fun anExclusionForNoScreenFails() {
-        problemsWith(exclusions = listOf(ScreenExclusion("GoneDialog", "no flow reaches it yet")))
-            .single() shouldContain "GoneDialog"
-    }
-
-    @Test
-    fun aScreenBothExcludedAndListedFails() {
-        problemsWith(exclusions = listOf(ScreenExclusion("HomeScreen", "no flow reaches it yet")))
-            .single() shouldContain "both"
-    }
-
-    @Test
-    fun anExclusionReasonOfFewerThanThreeWordsFails() {
-        problemsWith(privateDialog, exclusions = listOf(ScreenExclusion("HiddenDialog", "later")))
-            .single() shouldContain "reason"
-        problemsWith(privateDialog, exclusions = listOf(ScreenExclusion("HiddenDialog", "no flow 12 3")))
-            .single() shouldContain "reason"
-    }
-
-    @Test
-    fun theExclusionsAreReadFromTheListSource() {
-        val source = "ScreenNotCovered(\n \"AErrorDialog\",\n \"a failed check has no flow\",\n)"
-        ScreenCoverageCheck.exclusions(source).shouldContainExactly(
-            ScreenExclusion("AErrorDialog", "a failed check has no flow"),
-        )
     }
 
     @Test
