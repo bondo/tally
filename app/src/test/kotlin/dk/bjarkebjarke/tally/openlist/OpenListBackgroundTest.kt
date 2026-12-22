@@ -74,7 +74,8 @@ class OpenListBackgroundTest {
     private val stored = FakeItems("sam").apply { seed(list("l1", "Shopping"), many) }
     private val items = SlowItems(stored)
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 1L }
+    private val model =
+        OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), offTheCallersThread()) { 1L }
     private val sheet = ItemSheetViewModel(items, { 1L }, SavedStateHandle())
     private var backs = 0
 
