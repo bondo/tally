@@ -9,8 +9,10 @@ import copy
 import csv
 import io
 import json
+import os
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -131,6 +133,110 @@ class IdsTests(Case):
                 self.assertEqual(ss.main(argv, run=Fake()), 1)
             self.assertEqual(out.getvalue(), "")
         self.assertFalse((self.dir / "spec.json").exists())
+
+
+def saved_reply(sid, bucket="review_ready"):
+    """A get_session reply as a sweep saved it: wrapped (#906), with a number only an unchanged copy keeps."""
+    body = {"id": sid, "status_bucket": f"SESSION_STATUS_BUCKET_{bucket.upper()}", "external_metadata": {"usage": {"cost_usd": "1.50"}}}
+    return f'<other-session nonce="n1" untrusted="true">\n{json.dumps({"ccr": body}, indent=3)}\n</other-session nonce="n1">\n'
+
+
+# trace: M1-275
+class ReusedReplyTests(Case):
+    """#1020 (M1-275): archive mode does not call get_session again for a session a sweep has just saved."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.dir
+        self.dir = self.root / "sweep.archive"
+        self.dir.mkdir()
+
+    def save(self, directory, sid="session_a", age=30, text=None):
+        folder = self.root / directory
+        folder.mkdir(exist_ok=True)
+        path = folder / f"{sid}.json"
+        path.write_text(text if text is not None else saved_reply(sid), encoding="utf-8")
+        then = time.time() - age
+        os.utime(path, (then, then))
+        return path
+
+    def planned(self):
+        code, out, err = self.plan(state_text(row("session_a")))
+        self.assertEqual((code, err), (0, ""))
+        return out.splitlines()[0]
+
+    def assert_fetch(self):
+        self.assertNotIn("reply saved", self.planned())
+        self.assertFalse((self.dir / "session_a.json").exists())
+
+    def test_a_fresh_sweep_reply_is_copied_unchanged_with_its_age_and_the_line_says_so(self):
+        source = self.save("sweep.one")
+        self.assertTrue(self.planned().endswith(" | reply saved"))
+        copy_ = self.dir / "session_a.json"
+        self.assertEqual(copy_.read_bytes(), source.read_bytes())
+        self.assertAlmostEqual(copy_.stat().st_mtime, source.stat().st_mtime, delta=1)  # a copy of a copy never gets younger
+
+    def test_the_newest_of_several_sweeps_is_used(self):
+        self.save("sweep.old", age=500, text=saved_reply("session_a", "completed"))
+        newest = self.save("sweep.new", age=20)
+        self.planned()
+        self.assertEqual((self.dir / "session_a.json").read_bytes(), newest.read_bytes())
+
+    def test_a_reply_older_than_ten_minutes_is_fetched_again(self):
+        self.save("sweep.one", age=ss.REUSE_SECONDS + 5)
+        self.assertEqual(ss.REUSE_SECONDS, 600)
+        self.assert_fetch()
+
+    def test_a_reply_that_cannot_be_posted_is_fetched_again(self):
+        unbucketed = json.dumps({"id": "session_a"})
+        for text in (saved_reply("session_a", "working"), saved_reply("session_z"), "{nope", "[]", unbucketed):
+            with self.subTest(text=text[-60:]):
+                self.save("sweep.one", text=text)
+                self.assert_fetch()
+
+    def test_a_newer_working_reply_hides_an_older_idle_one(self):
+        self.save("sweep.old", age=300)
+        self.save("sweep.new", age=20, text=saved_reply("session_a", "working"))
+        self.assert_fetch()
+
+    def test_only_sweep_directories_beside_the_plan_directory_are_read(self):
+        self.save("other.dir")
+        self.save("nested")
+        self.save("sweep.one", sid="session_z")
+        self.assert_fetch()
+
+    def test_a_newer_reply_in_the_plan_directory_is_never_overwritten(self):
+        self.save("sweep.one", age=300)
+        own = self.save("sweep.archive", age=5, text=saved_reply("session_a", "working"))
+        kept = own.read_bytes()
+        self.assertNotIn("reply saved", self.planned())
+        self.assertEqual(own.read_bytes(), kept)
+
+    def test_a_reply_dated_in_the_future_is_fetched_again(self):
+        self.save("sweep.one", age=-3600)
+        self.assert_fetch()
+
+    def test_a_reply_that_cannot_be_statted_is_fetched_again(self):
+        folder = self.root / "sweep.one"
+        folder.mkdir()
+        (folder / "session_a.json").symlink_to(self.root / "gone.json")
+        self.assert_fetch()
+
+    def test_an_orchestrator_row_is_always_fetched_again(self):  # R1-01: its release turns come after the handover sweep
+        self.save("sweep.one", sid="session_o")
+        code, out, err = self.plan(state_text(row("session_o", role="orchestrator")), run=Fake(comments=[handover("session_o")]))
+        self.assertEqual((code, err, "reply saved" in out, (self.dir / "session_o.json").exists()), (0, "", False, False))
+
+    def test_the_marker_follows_the_round_part(self):
+        self.save("sweep.one", sid="session_r")
+        code, out, err = self.plan(state_text(row("session_r", role="reviewer", pr=7)), run=Fake(rounds={"7": [(1, "session_r")]}))
+        self.assertEqual((code, err), (0, ""))
+        self.assertTrue(out.strip().endswith("round_rows --pr 7 --batch M1-9 --round 1 | reply saved"), out)
+
+    def test_a_refused_plan_copies_nothing(self):
+        self.save("sweep.one")
+        self.refused(state_text(row("session_a"), row("session_b", tags=[])), "session_b")
+        self.assertFalse((self.dir / "session_a.json").exists())
 
 
 class CoveredRowTests(Case):
@@ -354,6 +460,27 @@ METRICS = "handover-metrics: first_checkin_pct=14.2 handover_pct=33.0 checkin_tu
 
 def handover(sid, metrics=METRICS, head="handover: orchestrator #175"):
     return f"{head} `{sid}`\n\nWhat changed: much.\n\n{metrics}\n" if metrics else f"{head} `{sid}`\n\nWhat changed: much.\n"
+
+
+# trace: M1-275
+class PreviousIssueSpecTests(Case):
+    """#1160 (M1-275): `plan` records the previous state issue for `post`, and a round posted there is not planned again."""
+
+    def test_the_previous_issue_goes_into_the_spec_only_when_given(self):
+        self.plan(state_text(row("session_a")))
+        self.assertNotIn("previous_issue", self.spec())
+        self.plan(state_text(row("session_a")), extra=("--date", DATE, "--previous-issue", "9"))
+        self.assertEqual(self.spec()["previous_issue"], 9)
+
+    def test_a_round_posted_on_the_previous_issue_is_not_planned_again(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        rounds = {"7": [(1, "session_r")]}
+        previous = [round_block(7, 1, "session_r")]
+        code, out, err = self.plan(text, run=Fake(rounds=rounds, previous=previous), extra=("--date", DATE, "--previous-issue", "9"))
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("round 1 of PR 7 already posted", out)
+        self.plan(text, run=Fake(rounds=rounds, previous=previous))
+        self.assertEqual(self.spec()["sessions"][0]["round"], 1)  # without the flag the old issue is not read
 
 
 # trace: M1-270
