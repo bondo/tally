@@ -152,7 +152,7 @@ class ListsEmulatorTest {
             assertEquals(mapOf(newer to true, equal to false), rows)
         }
 
-    // trace: M2-152 LIST-01.3
+    // trace: M2-152
     @Test
     fun aRefusedQueryWithNothingElseToShowIsNotReadAndWithOwnListsKeepsThem() =
         fixture {

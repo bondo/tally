@@ -15,7 +15,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
-// trace: M2-152 LIST-01.3
+// trace: M2-152
 
 /**
  * M2-152 goldens of the Lists screen when the lists could not be read, in the six cases of [GoldenCases.online]
