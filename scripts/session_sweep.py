@@ -16,7 +16,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
                                         the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
                                         `ID | session-row FLAGS [| round_rows FLAGS] [| reply saved]` per session (fetch each ID with get_session,
-                                        except a `reply saved` one, never an orchestrator row: its newest one in another DIR/../sweep.* is at most 10 minutes old, not
+                                        except a `reply saved` one (no orchestrator row): the newest in another DIR/../sweep.* is at most 10 minutes old, not
                                         working, and was copied to DIR/ID.json unchanged, #1020); a row it
                                         cannot fill (no batch tag, still running, a tag that disagrees with the row) refuses the whole plan;
                                         an orchestrator row also takes the figures of the `handover-metrics:` line of its own `handover` comment
