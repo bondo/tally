@@ -16,7 +16,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.2
-// trace: M2-140 AUTH-09.1
+// trace: M2-140 AUTH-09.1 AUTH-09.2
 
 /**
  * M2-49.5.5 goldens of wireframes 29 (the warning, a dialog: the second root) and 30 (the setup step with its QR code,
@@ -61,7 +61,7 @@ class TotpEnrolScreenScreenshotTest(
                 "SetupWrongCode" to SETUP.copy(code = "482100", codeWrong = true),
                 "SetupError" to SETUP.copy(error = TotpEnrolError.NeedsConnection),
                 "WarningSignInAgain" to TotpEnrolUiState(error = TotpEnrolError.RecentLoginRequired),
-                "SetupSignInAgain" to SETUP.copy(error = TotpEnrolError.RecentLoginRequired),
+                "SetupSignInAgain" to SETUP.copy(code = "482100", error = TotpEnrolError.RecentLoginRequired),
             )
 
         @JvmStatic
