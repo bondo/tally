@@ -101,6 +101,10 @@ kover {
             excludes {
                 // Same exclusions as app/build.gradle.kts (the aggregate report does not inherit them).
                 annotatedBy("androidx.compose.runtime.Composable", "androidx.compose.ui.tooling.preview.Preview")
+                // Preview code too (PLAN section 4): the classes that only feed a preview its states.
+                inheritedFrom( // justified: preview data only, never shipped logic
+                    "androidx.compose.ui.tooling.preview.PreviewParameterProvider",
+                )
                 classes(
                     "dk.bjarkebjarke.tally.MainActivity",
                     "dk.bjarkebjarke.tally.R",

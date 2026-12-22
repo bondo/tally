@@ -18,7 +18,8 @@ object PreviewRules {
     private val lightDark = Regex("""@(?:[\w.]+\.)?PreviewLightDark\b""")
     private val fontScale = Regex("""@(?:[\w.]+\.)?PreviewFontScale\b""")
     private val plainPreview = Regex("""@(?:[\w.]+\.)?Preview\s*\(([^()]*)\)""")
-    private val danish = Regex("""\blocale\s*=\s*"da"""")
+    private val locale = Regex("""\blocale\b""")
+    private val danish = Regex("""locale\s*=\s*"da"""")
 
     /** One line per fault in [files], each given relative to [dir]; a file that is not there is a fault too. */
     fun violations(
@@ -59,7 +60,20 @@ object PreviewRules {
             "@PreviewLightDark".takeUnless { lightDark.containsMatchIn(code) },
             "@PreviewFontScale".takeUnless { fontScale.containsMatchIn(code) },
             "@Preview(locale = \"da\")".takeUnless {
-                plainPreview.findAll(code).any { match -> danish.containsMatchIn(source.substring(match.range)) }
+                plainPreview.findAll(code).any { match -> namesDanish(code, source, match.range) }
             },
         )
+
+    // `locale` must be in the code (a comment is blanked there) and be followed by "da" as written.
+    private fun namesDanish(
+        code: String,
+        source: String,
+        annotation: IntRange,
+    ): Boolean =
+        locale.findAll(code.substring(annotation)).any {
+            danish.matchesAt(
+                source,
+                annotation.first + it.range.first,
+            )
+        }
 }

@@ -562,6 +562,10 @@ kover {
             excludes {
                 // UI is covered by Compose UI tests and screenshot tests, not by JVM line coverage.
                 annotatedBy("androidx.compose.runtime.Composable", "androidx.compose.ui.tooling.preview.Preview")
+                // Preview code too (PLAN section 4): the classes that only feed a preview its states.
+                inheritedFrom( // justified: preview data only, never shipped logic
+                    "androidx.compose.ui.tooling.preview.PreviewParameterProvider",
+                )
                 // Android entry points and generated classes have no JVM-testable logic.
                 classes(
                     "dk.bjarkebjarke.tally.MainActivity",
