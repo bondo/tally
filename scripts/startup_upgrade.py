@@ -24,6 +24,8 @@ import startup_measure as sm  # noqa: E402  # justified: must follow the sys.pat
 UPGRADE_WAIT_S = 30
 LOCAL_STATE_WAIT_S = 3  # the home's first values reach the household-name copy and the last-opened store before the app is stopped
 HOUSEHOLD_ICON = ("Household", "Husstand")  # the home's icon (home_household, values and values-da); it opens the household screen
+RESULT_BEGIN = "===== upgrade result begin ====="  # fixed, to grep the result out of the job log (M2-126)
+RESULT_END = "===== upgrade result end ====="
 SIGN_IN_TAGS = (sm.EMAIL_BUTTON_TAG, sm.EMAIL_FIELD_TAG)
 HOUSEHOLD_NAME = "Benchmark home"  # what startup_measure's seed gives the household
 
@@ -191,6 +193,8 @@ def main(argv: list[str] | None = None, adb: sm.Adb | None = None, clock: Any = 
     text = json.dumps(result, indent=2) + "\n"
     if args.out:
         Path(args.out).write_text(text)
+        if not code:  # a failure is on stderr already; without --out, stdout is the JSON
+            print(f"{RESULT_BEGIN}\n{markdown(result)}{RESULT_END}", flush=True)
     else:
         sys.stdout.write(text)
     return code

@@ -62,6 +62,8 @@ SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
 PHONE_SETS = ("P", "O")
 PHONE_LABEL = "phone"
+TABLE_BEGIN = "===== startup table begin ====="  # fixed, to grep the table out of the job log (M2-126)
+TABLE_END = "===== startup table end ====="
 
 
 class MeasureError(Exception):
@@ -874,6 +876,8 @@ def main(argv=None):
     if args.out:
         with open(args.out, "w") as handle:
             handle.write(text)
+        # The log carries the table too: an agent session cannot read the job summary or the artifact. Without --out, stdout is the JSON.
+        print(f"{TABLE_BEGIN}\n{markdown_table(result)}{TABLE_END}", flush=True)
     else:
         sys.stdout.write(text)
     return 0
