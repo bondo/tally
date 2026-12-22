@@ -23,7 +23,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167);
                                         --previous-issue also reads a rotation's old issue (kept in the spec, so `post` reads it too for
                                         re-archives, #1160); a `takeover` naming the session as dead (§5.3) leaves the three figures out
-  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (each holds its own id and is at most 20 minutes old), the check, one comment on the state issue;
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (own id, at most 20 minutes old), the check, one state issue comment;
                                         prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
                                         `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)

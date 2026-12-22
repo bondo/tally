@@ -295,7 +295,8 @@ class PreviousIssueWordingTests(unittest.TestCase):
         for path, start, end in ((SWEEP, "## Mode: archive", "## "), ("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5")):
             with self.subTest(path=path):
                 text = " ".join(section(read(path), start, end).split())
-                self.assertRegex(text, r"(?i)every archive run after a state-issue rotation.{0,200}`?--previous-issue|--previous-issue.{0,80}every archive run after a state-issue rotation")
+                rule = r"every archive run after a state-issue rotation"
+                self.assertRegex(text, rf"(?i){rule}.{{0,200}}--previous-issue|--previous-issue.{{0,80}}{rule}")
 
 
 # trace: M1-275
@@ -306,7 +307,8 @@ class LimitWordingTests(unittest.TestCase):
         return " ".join(section(read(path), start, end).split())
 
     def test_no_archive_mark_on_a_session_woken_since_the_sweep(self):
-        self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5"), r"(?i)never mark `archive` a session you have messaged or that has had a turn since")
+        rule = r"(?i)never mark `archive` a session you have messaged or that has had a turn since"
+        self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 7.4 ", "### 7.5"), rule)
 
     def test_a_session_with_no_row_shows_only_in_a_full_listing(self):
         self.assertRegex(self.part("docs/ORCHESTRATION.md", "### 5.2 ", "### 5.3"), r"(?i)session with no row.{0,80}full listing")
