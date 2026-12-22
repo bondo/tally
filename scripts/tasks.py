@@ -298,13 +298,16 @@ def git_out(root: Path, *args: str) -> str | None:
 
 def base_commit(root: Path) -> str:
     """What new rows are told by (M2-159): the merge base of HEAD and $GUARD_BASE, else origin/$GITHUB_BASE_REF, else
-    origin/main; that ref itself without history. CI's `tasks` job has a depth-1 checkout, so in CI a missing ref is fetched.
+    origin/main; that ref itself without history. CI's `tasks` job has a depth-1 checkout, so in CI a missing origin ref is
+    fetched (a $GUARD_BASE that does not resolve is an error, never swapped for another base).
     """
     branch = os.environ.get("GITHUB_BASE_REF") or "main"
-    ref = os.environ.get("GUARD_BASE") or f"origin/{branch}"
+    override = os.environ.get("GUARD_BASE")
+    ref = override or f"origin/{branch}"
     if git_out(root, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}") is None:
-        if os.environ.get("CI") != "true" or git_out(root, "fetch", "-q", "--no-tags", "--depth=1", "origin", branch) is None:
-            raise TaskFileError([f"cannot check where new rows are: no base {ref!r} (run `git fetch origin {branch}`)"])
+        if override or os.environ.get("CI") != "true" or git_out(root, "fetch", "-q", "--no-tags", "--depth=1", "origin", branch) is None:
+            hint = "GUARD_BASE does not resolve" if override else f"`git fetch origin {branch}:refs/remotes/origin/{branch}` brings it"
+            raise TaskFileError([f"cannot check where new rows are: no base {ref!r} ({hint})"])
         ref = "FETCH_HEAD"
     return (git_out(root, "merge-base", ref, "HEAD") or ref).strip()
 
@@ -324,7 +327,7 @@ def misplaced_new_rows(root: Path, text: str) -> list[str]:
             continue
         plan = f"docs/milestones/{row['milestone']}.md"
         now = (root / plan).read_text(encoding="utf-8") if (root / plan).is_file() else None
-        if now == git_out(root, "show", f"{base}:{plan}"):
+        if now is None or now == git_out(root, "show", f"{base}:{plan}"):
             errors.append(f"{row['id']}: a new row goes below '# slot {int(number.group(1)) % 10}' at the end of the file "
                           f"(above the slot lines only when the change also edits {plan}: a planning PR)")
     return errors

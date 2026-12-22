@@ -283,8 +283,9 @@ A row whose work records screenshot goldens words that step as "recorded and com
   digit, a burn-down row or a non-`[[task]]` table below them, and a `[[task]]` line inside a string (rows cannot be placed)
 * a derived row (`M1-184.1`) whose parent has no row, or that is not directly below its parent or a row derived from it
 * when it reads the checkout's own file (no `--file` or `--ref`; M2-159): a new top-level row above the slot lines, unless
-  the change also edits `docs/milestones/<M>.md` of the row's milestone (a planning PR). New means not in the base
-  (`GUARD_BASE`, else `origin/main`; CI fetches it when its checkout lacks it); without a base `validate` fails
+  the change also edits `docs/milestones/<M>.md` of the row's milestone (a planning PR; any edit of that file counts, so
+  a reviewer still checks placement there). New means not in the base (`GUARD_BASE`, else `origin/<PR base>`, else
+  `origin/main`; CI fetches the branch when its checkout lacks it); without a base `validate` fails
 
 A `milestone:` dependency is satisfied only when the milestone has at least one task and all of
 them are done, dropped or parked (§4.3). A milestone with no tasks yet (not planned) blocks its dependents.
