@@ -15,6 +15,7 @@ private const val PASSWORD = "correct horse battery"
 
 // trace: M1-32 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-134 AUTH-04.4 AUTH-09.3
 
 /** Firebase's Google re-auth answering [answer]; [steps] and [tokens] record the calls. */
 private class FakeAccountDeletion(
@@ -97,6 +98,7 @@ class ReauthenticationTest :
                     DeletionAnswer.Refused to DeleteAccountResult.WrongAccount,
                     DeletionAnswer.TooManyAttempts to DeleteAccountResult.TooManyAttempts,
                     DeletionAnswer.NoConnection to DeleteAccountResult.NeedsConnection,
+                    DeletionAnswer.SecondFactorRequired to DeleteAccountResult.SecondFactorNeeded,
                 )
             DeletionAnswer.entries.forEach { answer ->
                 val phone = Phone()

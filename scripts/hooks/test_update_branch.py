@@ -43,7 +43,7 @@ class UpdateBranch(unittest.TestCase):
         self.assertEqual(len(GH_DIRS_LINE.findall(src)), 1, 'scripts/update-branch.sh needs exactly one line: gh_dirs="<absolute dirs>"')
         shutil.rmtree(os.path.join(self.tmp.name, "checkout"), ignore_errors=True)
         copy = GH_DIRS_LINE.sub(lambda _: f'gh_dirs="{self.fixed if dirs is None else dirs}"', src)
-        root = fixture_checkout(self.tmp.name, {"update-branch.sh": copy}, remote)  # type: ignore[no-untyped-call]  # justified: test_mark_ready is not typed yet
+        root = fixture_checkout(self.tmp.name, {"update-branch.sh": copy}, remote)
         e = {"PATH": self.decoy + os.pathsep + "/usr/bin:/bin", "FAKE_GH_OUT": self.out, **(env or {})}
         p = subprocess.run(["bash", "scripts/update-branch.sh", *args], capture_output=True, text=True, env=e, cwd=root, timeout=30)
         return p, os.path.exists(self.out)
@@ -117,7 +117,7 @@ class UpdateBranch(unittest.TestCase):
                 with open(os.path.join(ROOT, "scripts", name), encoding="utf-8") as f:
                     src = f.read()
                 shutil.rmtree(os.path.join(self.tmp.name, "checkout"), ignore_errors=True)
-                root = fixture_checkout(self.tmp.name, {name: GH_DIRS_LINE.sub(lambda _: f'gh_dirs="{self.fixed}"', src)})  # type: ignore[no-untyped-call]  # justified: test_mark_ready is not typed yet
+                root = fixture_checkout(self.tmp.name, {name: GH_DIRS_LINE.sub(lambda _: f'gh_dirs="{self.fixed}"', src)})
                 if os.path.exists(self.out):
                     os.remove(self.out)
                 env = {"PATH": "/usr/bin:/bin", "FAKE_GH_OUT": self.out, "BASH_ENV": rc, "ENV": rc, "BASH_FUNC_exec%%": f"() {{ touch {marker}; }}"}
