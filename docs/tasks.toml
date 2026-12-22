@@ -6791,6 +6791,17 @@ risk_class = "B"
 depends_on = []
 notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker is the signed-in user's, Account's sign-out asks first, also with every change sent: signing out cancels the deletion, \"Finish deletion\" opens the Delete account flow, \"Sign out anyway\" stays. With no unfinished deletion the question is unchanged. Not C-09 (one state holder for the deletion dialogs), which comes after."
 
+[[task]]
+id = "M2-173"
+title = "The start-time list delete runs again after an offline start (#874) and no longer fails the notice's unshare (#873)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-21.2", "M2-22"]
+notes = "area:sync-merge, follow-ups #874 and #873 of #861. #874: Lists.finishDeletes answers FinishedDeletes (the lists and whether the server answered every query); StartListDeletes keeps its once-per-process latch only for a complete run, so a start offline, or one whose pass stopped in the middle, runs it again at the next home or notice or when the app comes to the front. #873: the self-heal's and Delete household's unshare of the own lists lists and sends again, up to three tries, when a page is denied because the resume deleted a listed list (Leave already did). Tests: StartListDeletesTest, ListsTest, ListResumeEmulatorTest, LeaveListsEmulatorTest."
+
 # slot 4
 [[task]]
 id = "M2-154"

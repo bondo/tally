@@ -48,9 +48,22 @@ interface Lists {
      * flagged lists of the user's own and (in a household) its shared lists from the server, and [delete]'s pass on
      * each, one by one; each list found with how its pass ended. A list flagged only by a write still queued here is
      * left to the call that queued it. Offline the wait never answers while a write is queued, nor the household's
-     * read while the user's doc is not cached; else it finds nothing. M2-21.2 runs it in the app's scope.
+     * read while the user's doc is not cached; else it finds nothing. M2-21.2 runs it in the app's scope, and again at
+     * a later start in the same process unless it was [FinishedDeletes.complete] (M2-173).
      */
-    suspend fun finishDeletes(): Map<String, ListDeletion>
+    suspend fun finishDeletes(): FinishedDeletes
+}
+
+/**
+ * How a [Lists.finishDeletes] ended: each of the [lists] it found with how its pass ended, and whether the server
+ * [answered] the wait for the queued writes and every query. A query the server denied is answered.
+ */
+data class FinishedDeletes(
+    val lists: Map<String, ListDeletion>,
+    val answered: Boolean,
+) {
+    /** Whether another run would find nothing this one left: all answered, and no pass stopped in the middle. */
+    val complete: Boolean get() = answered && ListDeletion.Left !in lists.values
 }
 
 /** How a share or a stop sharing ended (VIS-02, VIS-04). */

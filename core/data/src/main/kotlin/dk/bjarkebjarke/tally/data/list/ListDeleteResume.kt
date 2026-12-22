@@ -8,7 +8,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
-import dk.bjarkebjarke.tally.domain.list.ListDeletion
+import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 
@@ -27,10 +27,10 @@ internal class ListDeleteResume(
     private val membership: CurrentMembership,
     private val after: suspend (PassStep) -> Unit,
 ) {
-    suspend fun run(): Map<String, ListDeletion> {
+    suspend fun run(): FinishedDeletes {
         val uid = auth.currentUser?.uid
         val db = session.firestore()
-        if (uid == null || !acknowledged(db)) return emptyMap()
+        if (uid == null || !acknowledged(db)) return FinishedDeletes(emptyMap(), answered = true)
         val own = flagged(db, "createdBy", uid) // before membership, whose first read can wait for the server (S1-02)
         val household =
             membership
@@ -39,7 +39,8 @@ internal class ListDeleteResume(
                 ?.takeIf { it.uid == uid }
                 ?.householdId
         val found = own + household?.let { flagged(db, "sharedWith", it) }.orEmpty()
-        return found.distinctBy { it.id }.associate { it.id to ListDeletePass(it, after).run {} }
+        val ended = found.distinctBy { it.id }.associate { it.id to ListDeletePass(it, after).run {} }
+        return FinishedDeletes(ended, answered = true)
     }
 
     /** Whether the server holds every write [db] queued; false when the user changed first or a sign-out ended it. */

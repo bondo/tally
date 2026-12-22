@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -124,7 +125,7 @@ class ListResumeEmulatorTest {
                     done1.await() // Bob's pages wait until Ann's pass has deleted the list
                 }
             }
-            var resume2: Deferred<Map<String, ListDeletion>>? = null
+            var resume2: Deferred<FinishedDeletes>? = null
             atStep = {
                 if (it == PassStep.FLAG) {
                     db.waitForPendingWrites().await() // the flag on the server, so Bob's start finds the list
@@ -134,7 +135,7 @@ class ListResumeEmulatorTest {
             }
             assertEquals(ListDeletion.Deleted, lists.delete(id))
             done1.complete(Unit)
-            assertEquals(mapOf(id to ListDeletion.Deleted), withTimeout(WAIT_MS) { checkNotNull(resume2).await() })
+            assertEquals(finished(id), withTimeout(WAIT_MS) { checkNotNull(resume2).await() })
             assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
             assertEquals(listOf(PassStep.READ), steps2) // its page and the re-read denied: finished, no retry
             assertGone(id)
@@ -150,16 +151,16 @@ class ListResumeEmulatorTest {
             delay(WAIT_OFFLINE_MS)
             assertFalse(resume.isCompleted) // still waiting: offline a server query would fail at once
             db.enableNetwork().await()
-            assertEquals(mapOf(first to ListDeletion.Deleted), withTimeout(WAIT_MS) { resume.await() })
+            assertEquals(finished(first), withTimeout(WAIT_MS) { resume.await() })
             assertEquals(listOf(PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
             assertGone(first)
 
             val second = listWith(7)
             deleteEndingAfter(second, PassStep.PAGE) // 5 items gone, 2 left
-            assertEquals(mapOf(second to ListDeletion.Deleted), lists.finishDeletes())
+            assertEquals(finished(second), lists.finishDeletes())
             assertEquals(listOf(PassStep.READ, PassStep.PAGE), steps)
             assertGone(second)
-            assertEquals(emptyMap<String, ListDeletion>(), lists.finishDeletes())
+            assertEquals(finished(), lists.finishDeletes())
         }
 
     @Test
@@ -177,7 +178,7 @@ class ListResumeEmulatorTest {
             assertEquals(ListDeletion.Deleted, lists.delete(deleted))
             assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
             steps.clear()
-            assertEquals(mapOf(flagged to ListDeletion.Deleted), lists.finishDeletes())
+            assertEquals(finished(flagged), lists.finishDeletes())
             assertEquals(listOf(PassStep.READ, PassStep.PAGE, PassStep.PAGE), steps)
             assertGone(deleted)
             assertGone(flagged)
@@ -199,10 +200,10 @@ class ListResumeEmulatorTest {
             on.signIn("Ann")
             on.removeMember(home, bob) // Bob's users doc still names Home: his shared query is denied
             on.signIn("Bob")
-            assertEquals(mapOf(own to ListDeletion.Deleted), lists.finishDeletes())
+            assertEquals(finished(own), lists.finishDeletes())
             assertGone(own)
             on.signIn("Ann") // the creator finishes the shared one at her next start
-            assertEquals(mapOf(shared to ListDeletion.Deleted), lists.finishDeletes())
+            assertEquals(finished(shared), lists.finishDeletes())
             assertGone(shared)
         }
 
@@ -222,7 +223,7 @@ class ListResumeEmulatorTest {
             if (add !is ItemAdd.Added) fail(addReport(add, phone2.session, phone2.auth, id))
             db2.waitForPendingWrites().await() // the server refused the batch
             assertEquals(true to 2, onServer(id))
-            assertEquals(mapOf(id to ListDeletion.Deleted), lists.finishDeletes())
+            assertEquals(finished(id), lists.finishDeletes())
             assertGone(id)
         }
 
@@ -233,10 +234,10 @@ class ListResumeEmulatorTest {
             deleteEndingAfter(id, PassStep.FLAG)
             db.waitForPendingWrites().await()
             db.terminate().await() // the first step of a sign-out's clear()
-            assertEquals(emptyMap<String, ListDeletion>(), lists.finishDeletes())
+            assertEquals(FinishedDeletes(emptyMap(), answered = false), lists.finishDeletes())
             check(on.session.clear())
             on.auth.signOut()
-            assertEquals(emptyMap<String, ListDeletion>(), lists.finishDeletes())
+            assertEquals(FinishedDeletes(emptyMap(), answered = false), lists.finishDeletes())
             assertTrue(steps.isEmpty())
             assertEquals(true to 1, onServer(id)) // left for Ann's next start
         }
@@ -273,12 +274,61 @@ class ListResumeEmulatorTest {
                     withTimeout(WAIT_MS) { flagSent.await() }
                     answer.complete(Unit) // the shared query now finds the list, flagged by the pending write only
                     // A resume that takes the list would time out here: its pass waits behind the held flag.
-                    assertEquals(emptyMap<String, ListDeletion>(), withTimeout(WAIT_MS) { resume.await() })
+                    assertEquals(finished(), withTimeout(WAIT_MS) { resume.await() })
                     delete
                 }
             assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { delete.await() })
             assertGone(id)
         }
+
+    // trace: M2-173 LIST-04.1
+    @Test
+    fun aStartOfflineWithNothingQueuedSaysTheServerDidNotAnswerAndTheNextOneFinishesTheLists() =
+        on.emulatorTest {
+            val home = homeWithBob()
+            val shared = listWith(1, home)
+            deleteEndingAfter(shared, PassStep.FLAG)
+            db.waitForPendingWrites().await() // flagged by Ann, on the server
+            val bob = on.signIn("Bob")
+            on.read("users/$bob") // cached: offline the resume must not wait for the household
+            db.disableNetwork().await()
+            val offline = withTimeout(WAIT_MS) { lists.finishDeletes() }
+            assertEquals(FinishedDeletes(emptyMap(), answered = false), offline)
+            assertTrue(steps.isEmpty())
+            db.enableNetwork().await()
+            assertEquals(finished(shared), lists.finishDeletes())
+            assertGone(shared)
+        }
+
+    // trace: M2-173 LIST-04.1
+    @Test
+    fun aConnectionLostAfterTheOwnQueryIsNotAnsweredAndTheListItFoundIsLeft() =
+        on.emulatorTest {
+            homeWithBob()
+            val own = listWith(1)
+            deleteEndingAfter(own, PassStep.FLAG)
+            db.waitForPendingWrites().await()
+            on.read("users/${on.auth.currentUser?.uid}")
+            val real = FirestoreCurrentMembership(on.session, on.auth)
+            val dropping =
+                object : CurrentMembership {
+                    override fun current() =
+                        flow {
+                            db.disableNetwork().await() // asked for after the own query, before the shared one
+                            emitAll(real.current())
+                        }
+                }
+            val resuming = FirestoreLists(on.session, on.auth, dropping) {}
+            val dropped = withTimeout(WAIT_MS) { resuming.finishDeletes() }
+            assertEquals(FinishedDeletes(mapOf(own to ListDeletion.Left), answered = false), dropped)
+            db.enableNetwork().await()
+            assertEquals(finished(own), lists.finishDeletes())
+            assertGone(own)
+        }
+
+    /** A resume the server answered in full that finished exactly [ids]. */
+    private fun finished(vararg ids: String) =
+        FinishedDeletes(ids.associateWith { ListDeletion.Deleted }, answered = true)
 
     /** Whether [listId] is on the server, and its items there, read past the rules (an item needs its list). */
     private suspend fun onServer(listId: String): Pair<Boolean, Int> {
