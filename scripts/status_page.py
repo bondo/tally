@@ -9,10 +9,13 @@ stripped of control characters and escaped for a Markdown table cell or a quoted
 
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status_visual  # noqa: E402  # justified: must follow the sys.path insert above
+import tasks  # noqa: E402  # justified: must follow the sys.path insert above
 
 MAX_PAGE_TITLE = 100
 MAX_DEPS_CELL = 2000  # ids are short; a burn-down task lists a whole milestone and must not lose any
@@ -61,37 +64,37 @@ class PageError(Exception):
     pass
 
 
-def _escape(text, table):
+def _escape(text: str, table: dict[str, str]) -> str:
     return "".join(table.get(c, c) for c in text)
 
 
-def cell(text, n=MAX_PAGE_TITLE):
+def cell(text: object, n: int = MAX_PAGE_TITLE) -> str:
     """Text safe inside a Markdown table cell or list item: one line, clipped, no markup characters."""
-    return WWW.sub(r"\1&#46;", _escape(status_visual.clip(text, n), CELL_ESCAPES))
+    return WWW.sub(r"\1&#46;", _escape(status_visual.clip(text, n), CELL_ESCAPES))  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
 
 
-def mermaid_label(text):
+def mermaid_label(text: object) -> str:
     """Text safe inside a double-quoted Mermaid label: every special character becomes an entity (#quot; #35; ...)."""
-    return _escape(status_visual.clip(text, 200), LABEL_ESCAPES)
+    return _escape(status_visual.clip(text, 200), LABEL_ESCAPES)  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
 
 
-def _ref(number, repo):
+def _ref(number: int | str, repo: str | None) -> str:
     return f"[#{int(number)}](https://github.com/{repo}/issues/{int(number)})" if repo else f"#{int(number)}"
 
 
-def _deps(t):
-    deps = [("all of " + d[len(status_visual.tasks.MILESTONE_DEP) :]) if d.startswith(status_visual.tasks.MILESTONE_DEP) else d for d in t["deps"]]
+def _deps(t: dict[str, Any]) -> str:
+    deps = [("all of " + d[len(tasks.MILESTONE_DEP) :]) if d.startswith(tasks.MILESTONE_DEP) else d for d in t["deps"]]
     return cell(", ".join(deps), MAX_DEPS_CELL) if deps else "none"
 
 
-def _status(t, repo):
+def _status(t: dict[str, Any], repo: str | None) -> str:
     word = WORDS[t["state"]]
     if t["flag"] and t["state"] == "blocked":
         return f"blocked by {_ref(int(t['flag'][1:]), repo)}"
     return word
 
 
-def _task_table(m, repo):
+def _task_table(m: dict[str, Any], repo: str | None) -> list[str]:
     out = ["| Task | Title | Status | Depends on | Who | PR |", "|---|---|---|---|---|---|"]
     for t in m["tasks"]:
         number = t["pr"] or t["toml_pr"]
@@ -102,19 +105,21 @@ def _task_table(m, repo):
     return out
 
 
-def _graph(m, by_id, home):
+def _graph(m: dict[str, Any], by_id: dict[str, dict[str, Any]], home: dict[str, str]) -> list[str]:
     """Mermaid flowchart of the open tasks of one milestone; an arrow points from what is waited on to the waiting task."""
     open_tasks = [t for t in m["tasks"] if t["state"] not in status_visual.FINISHED]
-    nodes, lines, edges = {}, ["flowchart LR"], []
+    nodes: dict[str, str] = {}
+    lines = ["flowchart LR"]
+    edges: list[str] = []
 
-    def node(key, label, cls):
+    def node(key: str, label: str, cls: str) -> str:
         if key not in nodes:
             nodes[key] = f"n{len(nodes)}"
             lines.append(f'    {nodes[key]}["{label}"]:::{cls}')
         return nodes[key]
 
-    def task_node(t, cls=None):
-        label = f"{mermaid_label(t['id'])} {mermaid_label(status_visual.clip(t['title'], MAX_GRAPH_TITLE))} ({WORDS[t['state']]})"
+    def task_node(t: dict[str, Any], cls: str | None = None) -> str:
+        label = f"{mermaid_label(t['id'])} {mermaid_label(status_visual.clip(t['title'], MAX_GRAPH_TITLE))} ({WORDS[t['state']]})"  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
         return node(t["id"], label, cls or NODE_CLASS[t["state"]])
 
     for t in open_tasks:
@@ -122,7 +127,7 @@ def _graph(m, by_id, home):
     for t in open_tasks:
         for u in t["unmet"]:
             if u["milestone"]:
-                src = node(u["ref"], "all of " + mermaid_label(u["ref"][len(status_visual.tasks.MILESTONE_DEP) :]), "ext")
+                src = node(u["ref"], "all of " + mermaid_label(u["ref"][len(tasks.MILESTONE_DEP) :]), "ext")
             else:
                 src = task_node(by_id[u["ref"]], None if home[u["ref"]] == m["id"] else "ext")  # other milestones: dashed grey, status word kept
             edge = f"    {src} --> {nodes[t['id']]}"
@@ -131,11 +136,11 @@ def _graph(m, by_id, home):
     return lines + edges + [f"    {d}" for d in CLASS_DEFS]
 
 
-def _table(head, rows):
+def _table(head: list[str], rows: Iterable[Iterable[object]]) -> list[str]:
     return ["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *["| " + " | ".join(str(c) for c in r) + " |" for r in rows], ""]
 
 
-def _coverage(cov, model):
+def _coverage(cov: dict[str, Any], model: dict[str, Any]) -> list[str]:
     """The Test coverage section: the donut picture and the same numbers as tables (its text alternative)."""
     titles = {m["id"]: m["title"] for m in model["milestones"]}
     alt = "Test coverage donuts: acceptance lines per milestone, done rows per risk class, system-level coverage"
@@ -155,7 +160,7 @@ def _coverage(cov, model):
     return out[:-1]
 
 
-def render_page(model, repo=None, coverage=None):
+def render_page(model: dict[str, Any], repo: str | None = None, coverage: dict[str, Any] | None = None) -> str:
     if repo is not None and not (isinstance(repo, str) and REPO.fullmatch(repo) and ".." not in repo):
         raise PageError("repo must look like OWNER/NAME")
     by_id = {t["id"]: t for m in model["milestones"] for t in m["tasks"]}

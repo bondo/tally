@@ -162,7 +162,7 @@ class ItemSheetViewModel(
         write {
             // The item as the sheet opened it, never the open list's item now (M2-19.1).
             val saved = items.save(target.listId, target.opened, fields, sheet.have)
-            // Saved, Removed (M2-33's message) and Failed close; a refusal the draft check rules out does not
+            // Saved, Removed (told of on Items.denials) and Failed close; a refusal the draft check rules out does not
             if (saved !is ItemSave.InvalidName && saved !is ItemSave.InvalidYears) close()
         }
     }
