@@ -43,6 +43,7 @@ import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -108,7 +109,7 @@ class StartResumeRoutingTest {
             StartViewModel(
                 FakeUpdateGate(),
                 session,
-                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices()),
+                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer),
                 scope,
                 ResumeDeletion(deleteAccount, FakeAccountProfiles(profile)),
                 StartListDeletes(FakeLists("me"), scope),

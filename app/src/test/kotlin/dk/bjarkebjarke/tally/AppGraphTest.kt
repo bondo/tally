@@ -60,6 +60,9 @@ import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.start.LaterGates
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
+import dk.bjarkebjarke.tally.trace.SectionTracer
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -86,6 +89,8 @@ import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlin.coroutines.ContinuationInterceptor
+
+// trace: M2-153
 
 /** M1-30: the app is a Hilt app, its activity is an entry point, and the graph binds the app's own implementations. */
 @HiltAndroidTest
@@ -192,6 +197,15 @@ class AppGraphTest {
     @Inject
     lateinit var firestoreEmulator: Optional<FirestoreEmulator>
 
+    @Inject
+    lateinit var sectionTracer: SectionTracer
+
+    @Inject
+    lateinit var laterGates: LaterGates
+
+    @Inject
+    lateinit var householdStart: HouseholdStart
+
     /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
     @Before
     fun firebase() {
@@ -225,6 +239,15 @@ class AppGraphTest {
 
         fun Any.call(name: String): Any = checkNotNull(javaClass.getMethod(name).invoke(this))
         return (instance.call("getFirestoreSettings").call("getHost") as String).also { instance.call("terminate") }
+    }
+
+    /** M2-153: every traced class gets the graph's tracer, the system trace. */
+    @Test
+    fun theSectionsGoToTheSystemTrace() {
+        hilt.inject()
+        sectionTracer shouldBeSameInstanceAs AndroidSectionTracer
+        laterGates.sections shouldBeSameInstanceAs AndroidSectionTracer
+        field<SectionTracer>(householdStart, "tracer") shouldBeSameInstanceAs AndroidSectionTracer
     }
 
     /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */

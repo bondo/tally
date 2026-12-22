@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.job
@@ -40,7 +41,7 @@ open class HouseholdsEmulatorFixture {
     internal val names = MemoryNameStore()
     internal val households by lazy { FirestoreHouseholds(session, auth, names) { now } }
     internal val details by lazy { FirestoreHouseholdDetails(session, auth, names) { now } }
-    internal val start by lazy { FirestoreHouseholdStart(session, auth, names) }
+    internal val start by lazy { FirestoreHouseholdStart(session, auth, names, AndroidSectionTracer) }
 
     /** The application scope of the self-heal's marker delete (#574), standing in for the app's. */
     internal val appScope = CoroutineScope(SupervisorJob())
