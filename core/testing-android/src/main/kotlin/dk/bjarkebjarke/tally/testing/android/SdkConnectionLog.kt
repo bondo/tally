@@ -13,6 +13,8 @@ object SdkConnectionLog {
     private const val RESET = "connectivityAttemptTimer elapsed"
     private const val MAX_LINES = 30
 
+    internal val COMMAND = listOf("logcat", "-d", "-v", "time", "-s", "Firestore:D", "$TAG:I")
+
     fun mark(mark: String) {
         Log.i(TAG, mark)
     }
@@ -23,15 +25,13 @@ object SdkConnectionLog {
         read: () -> List<String> = ::logcat,
     ): String = runCatching { describe(mark, read()) }.getOrElse { "SDK connection: logcat not read (${it.message})" }
 
-    private fun logcat(): List<String> {
-        val command = arrayOf("logcat", "-d", "-v", "time", "-s", "Firestore:D", "$TAG:I")
-        return Runtime
+    private fun logcat(): List<String> =
+        Runtime
             .getRuntime()
-            .exec(command)
+            .exec(COMMAND.toTypedArray())
             .inputStream
             .bufferedReader()
             .use { it.readLines() }
-    }
 
     /** A summary line, then the SDK's connection lines after the last [mark] line of [logcat], the newest kept. */
     fun describe(

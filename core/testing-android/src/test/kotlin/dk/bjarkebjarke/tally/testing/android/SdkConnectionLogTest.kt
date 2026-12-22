@@ -15,9 +15,12 @@ import java.io.IOException
 class SdkConnectionLogTest {
     private val mark = "round 1 begins"
 
-    private fun marked(text: String) = "12-21 03:00:00.000 I/TallySteps( 9): $text"
+    private fun marked(text: String) = "12-21 03:00:00.000     9    11 I TallySteps: $text"
 
-    private fun sdk(text: String) = "12-21 03:00:01.000 I/Firestore( 9): (27.2.0) [GrpcCallProvider]: $text"
+    private fun sdk(text: String) = "12-21 03:00:01.000     9    12 I Firestore: (27.2.0) [GrpcCallProvider]: $text"
+
+    private val resetLogged =
+        "SDK connection: a channel reset was logged (by any Firestore instance of the process: see the thread ids)"
 
     private val connecting = sdk("Current gRPC connectivity state: CONNECTING")
     private val reset = sdk("connectivityAttemptTimer elapsed. Resetting the channel.")
@@ -26,10 +29,7 @@ class SdkConnectionLogTest {
     @Test
     fun aResetSinceTheMarkIsSaidAndItsLinesFollow() {
         val report = SdkConnectionLog.describe(mark, listOf(marked(mark), connecting, reset, ready))
-        assertEquals(
-            listOf("SDK connection: it gave up on a connect and reset its channel", connecting, reset, ready),
-            report.lines(),
-        )
+        assertEquals(listOf(resetLogged, connecting, reset, ready), report.lines())
     }
 
     @Test
@@ -48,7 +48,7 @@ class SdkConnectionLogTest {
 
     @Test
     fun linesOfOtherPartsOfTheSdkAreLeftOut() {
-        val stream = "12-21 03:00:01.000 I/Firestore( 9): (27.2.0) [WriteStream]: (1) Stream sending: x"
+        val stream = "12-21 03:00:01.000     9    12 I Firestore: (27.2.0) [WriteStream]: (1) Stream sending: x"
         val report = SdkConnectionLog.describe(mark, listOf(marked(mark), stream, ready))
         assertFalse(report.contains("WriteStream"), report)
         assertTrue(report.contains(ready), report)
@@ -65,9 +65,29 @@ class SdkConnectionLogTest {
     @Test
     fun aMarkNoLongerInLogcatIsSaidSoTheLinesMayBeOlder() {
         val report = SdkConnectionLog.describe(mark, listOf(reset))
+        assertEquals("$resetLogged (mark not found: the lines may be older)", report.lines().first())
+    }
+
+    /** logcat drops its oldest lines first: without the mark, the start of the round and a reset in it may be gone. */
+    @Test
+    fun aMarkGoneWithNoResetLineLeftIsNeverReadAsNoReset() {
+        val report = SdkConnectionLog.describe(mark, listOf(connecting, ready))
         assertEquals(
-            "SDK connection: it gave up on a connect and reset its channel (mark not found: the lines may be older)",
-            report.lines().first(),
+            listOf(
+                "SDK connection: mark not found, so the start of the round is gone and a reset may be lost with it",
+                connecting,
+                ready,
+            ),
+            report.lines(),
+        )
+    }
+
+    /** Debug logging is process-wide: only the thread id tells one Firestore instance's lines from another's. */
+    @Test
+    fun theLogcatReadKeepsTheThreadId() {
+        assertEquals(
+            listOf("logcat", "-d", "-v", "threadtime", "-s", "Firestore:D", "TallySteps:I"),
+            SdkConnectionLog.COMMAND,
         )
     }
 
@@ -83,7 +103,7 @@ class SdkConnectionLogTest {
     fun aResetOlderThanTheThirtyPrintedLinesIsStillSaid() {
         val later = (1..30).map { sdk("state $it") }
         val report = SdkConnectionLog.describe(mark, listOf(marked(mark), reset) + later).lines()
-        assertEquals("SDK connection: it gave up on a connect and reset its channel", report.first())
+        assertEquals(resetLogged, report.first())
         assertEquals(31, report.size)
     }
 
