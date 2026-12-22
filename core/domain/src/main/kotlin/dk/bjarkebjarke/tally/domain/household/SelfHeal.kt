@@ -136,7 +136,7 @@ data class SelfHealStep(
  * gone. Every clear unshares the user's own lists shared with the stale household first, before P6's delete too (PLAN
  * 3.1 users/{uid}, self-heal order). A notice carries the copy's name only when the copy is of that household (HH-06
  * household name). No notice for no household, a member of a live one, reads that disagree (a change between the two;
- * the next start sees it), and the tombstone's own owner, whose start resumes the cleanup, then unshares and clears
+ * the next check sees it), and the tombstone's own owner, whose start resumes the cleanup, then unshares and clears
  * (PLAN 3.1 Delete household). The live household's owner deletes the removed markers a Remove member left (PLAN 3.1
  * Remove member; M2-23 unshares the removed member's lists before each delete).
  */
@@ -228,8 +228,9 @@ class SelfHealNotices(
 
     /**
      * Never before the start's own check. To the front also only once that check finished (a failed one is [pending]'s
-     * to run again) and not lately: a read costs up to three server reads. A notice needs two reads that agree, as a
-     * change between a read's docs, this phone's own too, can look like a removal, and its OK unshares lists first.
+     * to run again) and not lately: a read costs up to three server reads. A notice needs two reads that both give
+     * it, as a change between a read's docs, this phone's own too, can look like a removal, and its OK unshares lists
+     * first; the writes are the second read's.
      */
     override suspend fun recheck(householdRefused: Boolean) {
         val uid = start.signedInUid() ?: return
@@ -244,9 +245,14 @@ class SelfHealNotices(
             if (due && held.value?.uid != uid) {
                 val facts = read(uid)
                 if (facts != null && householdRefused) checked.refusals++
-                val step = facts?.let { selfHealStep(uid, it, names.copy()) }
+                val copy = names.copy()
+                val step = facts?.let { selfHealStep(uid, it, copy) }
                 val notice = step?.notice
-                if (notice != null && read(uid) == facts) held.value = Held(uid, notice, step)
+                if (notice != null) {
+                    val again = read(uid)?.let { selfHealStep(uid, it, copy) }
+                    val same = again?.notice == notice && again.unshareIn == step.unshareIn // of one household
+                    if (same) held.value = Held(uid, notice, again)
+                }
             }
         }
     }
