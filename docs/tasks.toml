@@ -5078,7 +5078,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-17.1"]
-notes = "Files of open PRs #1256, #1283, #1308 and #1309 (OpenListScreen, strings). The message of the approved wireframe with the name from the members list, without a name when there is none, en and da, for a name, a year and an item that was removed while someone edited it. SYNC-04.1 to .4. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+notes = "Files of open PRs #1256, #1283, #1308 and #1309 (OpenListScreen, strings). The message of the approved wireframe with the name from the members list, without a name when there is none, en and da, for a name, a year and an item that was removed while someone edited it; and the message that a step needs a connection (H4). ITEM-06.5, SYNC-04.1 to .4. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M3-19"
