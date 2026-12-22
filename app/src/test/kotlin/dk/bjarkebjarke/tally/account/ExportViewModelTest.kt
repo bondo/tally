@@ -14,6 +14,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -188,6 +189,26 @@ class ExportViewModelTest {
         viewModel.start()
         viewModel.uiState.value shouldBe ExportUiState(working = true)
         gate.complete(Unit)
+        source.reads shouldBe 1
+        viewModel.uiState.value.ready
+            ?.name shouldBe "tally-export.json"
+    }
+
+    // trace: M2-115
+
+    /** M2-115: sorting and serializing thousands of items must not hold up the main thread. */
+    @Test
+    fun theFileIsPreparedOffTheMainThread() {
+        val background = StandardTestDispatcher()
+        val viewModel =
+            ExportViewModel(
+                DataExport(connectivity, source) { at },
+                AppDispatchers(UnconfinedTestDispatcher(), background),
+            )
+        viewModel.choose(ExportFormat.Json)
+        source.reads shouldBe 0
+        viewModel.uiState.value shouldBe ExportUiState(working = true)
+        background.scheduler.advanceUntilIdle()
         source.reads shouldBe 1
         viewModel.uiState.value.ready
             ?.name shouldBe "tally-export.json"

@@ -29,6 +29,7 @@ Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P
 
 import argparse
 import contextlib
+import html
 import json
 import queue
 import re
@@ -53,11 +54,16 @@ SIGN_IN_TAG = "email_signin_button"
 FULLY_DRAWN_WAIT_S = 30
 MARKER_WAIT_S = 30
 SCREEN_WAIT_S = 30
+TAGS_SHOWN = 20  # of the screen in a failure message
+SHOWN_CHARS = 200  # and of a dialog's title or a failed dump's output
+DIALOG_TITLE_ID = "android:id/alertTitle"  # a system dialog, as "isn't responding", names what it is about here
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
 PHONE_SETS = ("P", "O")
 PHONE_LABEL = "phone"
+TABLE_BEGIN = "===== startup table begin ====="  # fixed, to grep the table out of the job log (M2-126)
+TABLE_END = "===== startup table end ====="
 
 
 class MeasureError(Exception):
@@ -210,21 +216,71 @@ def input_text_arg(text):
     return re.sub(r"([&|;<>()$`\\\"'*?!#~^{}\[\]])", r"\\\1", text.replace(" ", "%s"))
 
 
+def _dump(adb):
+    rc, out = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
+    return rc, out, rc == 0 and "<hierarchy" in out
+
+
 def dump_screen(adb):
     """The uiautomator hierarchy as text, or None when the dump failed (a transition can fail it): a failed dump says nothing."""
-    rc, xml = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
-    return xml if rc == 0 and "<hierarchy" in xml else None
+    _, xml, worked = _dump(adb)
+    return xml if worked else None
 
 
-def find_node(adb, tag):
-    """The centre of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None (absent, or the dump failed)."""
-    xml = dump_screen(adb)
-    return None if xml is None else find_in(xml, tag)
+def _nodes(xml):
+    return [dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0))) for match in re.finditer(r"<node\b[^>]*>", xml)]
+
+
+def _listed(values):
+    unique = list(dict.fromkeys(v for v in values if v))
+    more = f" (+{len(unique) - TAGS_SHOWN} more)" if len(unique) > TAGS_SHOWN else ""
+    return ", ".join(unique[:TAGS_SHOWN]) + more if unique else "none"
+
+
+def _one_line(text):
+    return " ".join(text.split())[:SHOWN_CHARS]
+
+
+def describe_screen(xml):
+    """What a dump shows, for a failure message: the tags (resource ids), the packages and a system dialog's title; no other text."""
+    nodes = _nodes(xml)
+    shown = f"tags on screen: {_listed(n.get('resource-id') for n in nodes)}; packages: {_listed(n.get('package') for n in nodes)}"
+    titles = [_one_line(html.unescape(n.get("text", ""))) for n in nodes if n.get("resource-id") == DIALOG_TITLE_ID]
+    return shown + "".join(f'; dialog title: "{title}"' for title in titles if title)
+
+
+class Screen:
+    """The dumps of one wait: `dump` as dump_screen, and `seen` says for a failure what the last dump that worked showed."""
+
+    def __init__(self, adb):
+        self.adb = adb
+        self.dumps = 0
+        self.failed = 0
+        self.last = None
+        self.error = ""
+
+    def dump(self):
+        rc, out, worked = _dump(self.adb)
+        self.dumps += 1
+        if worked:
+            self.last = out
+            return out
+        self.failed += 1
+        self.error = f"exit {rc}: {_one_line(out)}"
+        return None
+
+    def seen(self):
+        if self.last is None:
+            return f"nothing to show of the screen: all {self.dumps} uiautomator dumps failed (the last, {self.error})"
+        shown = describe_screen(self.last)
+        if not self.failed:
+            return shown
+        return f"{shown} (this is the last dump that worked; {self.failed} of {self.dumps} dumps failed, the last, {self.error})"
 
 
 def find_in(xml, tag):
-    for match in re.finditer(r"<node\b[^>]*>", xml):
-        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0)))
+    """The centre of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None."""
+    for attrs in _nodes(xml):
         rid = attrs.get("resource-id", "")
         bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", attrs.get("bounds", ""))
         if (rid == tag or rid.endswith("/" + tag)) and bounds:
@@ -235,12 +291,14 @@ def find_in(xml, tag):
 
 def wait_for(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
     deadline = clock() + seconds
+    screen = Screen(adb)
     while True:
-        found = find_node(adb, tag)
+        xml = screen.dump()
+        found = None if xml is None else find_in(xml, tag)
         if found:
             return found
         if clock() >= deadline:
-            raise MeasureError(f"no node tagged {tag!r} within {seconds} s")
+            raise MeasureError(f"no node tagged {tag!r} within {seconds} s; {screen.seen()}")
         sleep(1)
 
 
@@ -259,12 +317,14 @@ def sign_in(adb, seed, package, sleep, clock):
     _tap_and_type(adb, PASSWORD_FIELD_TAG, seed.password, sleep, clock)
     _tap_and_type(adb, SIGN_IN_TAG, None, sleep, clock)
     deadline = clock() + SCREEN_WAIT_S
+    screen = Screen(adb)
     while True:
-        xml = dump_screen(adb)  # signed in only on a dump that worked and no longer shows the button, never on a failed dump
+        xml = screen.dump()  # signed in only on a dump that worked and no longer shows the button, never on a failed dump
         if xml is not None and find_in(xml, SIGN_IN_TAG) is None:
             return
         if clock() >= deadline:
-            raise MeasureError(f"still on the email sign-in screen {SCREEN_WAIT_S} s after the sign-in tap (rejected credentials?)")
+            why = f"still on the email sign-in screen {SCREEN_WAIT_S} s after the sign-in tap (rejected credentials?)"
+            raise MeasureError(f"{why}; {screen.seen()}")
         sleep(1)
 
 
@@ -314,7 +374,7 @@ def check_owner_path(adb, emulators, seed, sleep, clock, check_marker=True):
     try:
         wait_for(adb, HOME_TAG, sleep, clock, seconds=10)
     except MeasureError as error:
-        raise SetFailed("the run did not take the owner path: the home's tag is not on screen") from error
+        raise SetFailed(f"the run did not take the owner path: the home's tag is not on screen ({error})") from error
     if not check_marker:
         return
     deadline = clock() + MARKER_WAIT_S
@@ -375,30 +435,41 @@ def airplane_mode(adb):
     try:
         rc, out = adb.shell("cmd", "connectivity", "airplane-mode", "enable")
         if rc != 0:  # the runs would be online starts under the name of the offline set
-            raise SetFailed("the airplane-mode command was refused, so the offline set cannot run: " + out.strip()[:200])
+            raise SetFailed("set O: the airplane-mode command was refused, so the offline set cannot run: " + out.strip()[:200])
         yield
     finally:
         adb.shell("cmd", "connectivity", "airplane-mode", "disable")
 
 
-def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=False):
+@contextlib.contextmanager
+def _named(where):
+    """A failure of the body says where it happened and keeps its type, which decides what the caller does with it."""
+    try:
+        yield
+    except MeasureError as error:
+        raise type(error)(f"{where}: {error}") from error
+
+
+def measure_pair(adb, emulators, apks, package, name, runs, sleep, clock, offline=False, delayed_by=None):
     """One set for one or two APKs (label -> path, base first): the runs alternate base, head, base, head on the same device, so
-    device drift hits both alike. Each APK's first run is its warm-up with its own owner-path check (a faster path must fail the set)."""
+    device drift hits both alike. Each APK's first run is its warm-up with its own owner-path check (a faster path must fail the set).
+    A failure names the set (`delayed_by`: P-RTT's way and delay) and the APK it happened on."""
     labels = list(apks)
-    seed = _prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
+    shown = f"set {name} ({delayed_by})" if delayed_by else f"set {name}"
+    where = {label: f"{shown}, {label} APK ({apks[label]})" for label in labels}
+    with _named(where[labels[0]]):
+        seed = _prepare(adb, emulators, apks[labels[0]], package, sleep, clock)
     results = {label: [] for label in labels}
     with airplane_mode(adb) if offline else contextlib.nullcontext():
         for index in range(runs):
             for label in labels:
-                if not (index == 0 and label == labels[0]):  # the first APK is still installed from the prepare
-                    _install(adb, apks[label])
-                try:
+                with _named(where[label]):
+                    if not (index == 0 and label == labels[0]):  # the first APK is still installed from the prepare
+                        _install(adb, apks[label])
                     if index == 0:
                         results[label].append(_warm_up(adb, emulators, seed, package, sleep, clock, not offline))
                     else:
                         results[label].append(run_once(adb, package, sleep, clock))
-                except SetFailed as error:
-                    raise SetFailed(f"{label} APK: {error}") from error
     return {"set": name, "apks": {label: _entry(apks[label], results[label]) for label in labels}}
 
 
@@ -635,7 +706,7 @@ def measure_prtt(adb, emulators, apks, package, runs, sleep, clock, delay, onlin
     for method, make in ways:
         try:
             with make():
-                entry = measure_pair(adb, emulators, apks, package, PRTT, runs, sleep, clock)
+                entry = measure_pair(adb, emulators, apks, package, PRTT, runs, sleep, clock, delayed_by=f"{method} delay {delay.ms} ms")
         except DelayUnavailable as error:
             reasons.append(f"{method}: {error}")
             continue
@@ -805,6 +876,8 @@ def main(argv=None):
     if args.out:
         with open(args.out, "w") as handle:
             handle.write(text)
+        # The log carries the table too: an agent session cannot read the job summary or the artifact. Without --out, stdout is the JSON.
+        print(f"{TABLE_BEGIN}\n{markdown_table(result)}{TABLE_END}", flush=True)
     else:
         sys.stdout.write(text)
     return 0

@@ -19,6 +19,9 @@ object Export {
     private const val UNICODE_ESCAPE_DIGITS = 4
     private const val CSV_SPECIAL = ",\"\n\r"
     private val formulaCellStart = Regex("(?<=^|[;\\r\\n])(?=\"*[=+\\-@\\t\\r])")
+
+    /** The UTF-8 byte order mark: without it Excel reads the file in the system's code page and garbles æ, ø, å. */
+    private const val UTF8_BOM = "\uFEFF"
     private const val CSV_HEADER = "list,type,item,have,releaseYear,reReleaseYear"
 
     fun toJson(
@@ -38,7 +41,7 @@ object Export {
 
     fun toCsv(lists: List<ExportedList>): String =
         buildString {
-            append(CSV_HEADER).append("\r\n")
+            append(UTF8_BOM).append(CSV_HEADER).append("\r\n")
             for (exported in lists) {
                 for (item in exported.items) {
                     append(csvField(exported.list.name)).append(',')

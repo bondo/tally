@@ -52,6 +52,32 @@ class DataExportTest :
             source.reads shouldBe 2
         }
 
+        // trace: M2-115
+        test("each list's items are written in the app's order (ITEM-05), in both formats; lists stay as read") {
+            fun named(
+                name: String,
+                year: Int? = null,
+            ) = item.copy(id = "id-$name", name = name, releaseYear = year)
+            // As the server may answer: no order. Plain goes by name (å after z); a collection by year, none last.
+            val plain = ExportedList(list, listOf(named("Åse"), named("zebra", 2001), named("Alien")))
+            val films =
+                ExportedList(
+                    list.copy(id = "lid-2", kind = ListKind.COLLECTION, name = "Discs"),
+                    listOf(named("No year"), named("Alien", 2001), named("Zulu", 1964)),
+                )
+            val export = DataExport({ true }, Source(ExportRead.Lists(listOf(plain, films)))) { at }
+            val ordered =
+                listOf(
+                    plain.copy(items = listOf(plain.items[2], plain.items[1], plain.items[0])),
+                    films.copy(items = listOf(films.items[2], films.items[1], films.items[0])),
+                )
+
+            suspend fun content(format: ExportFormat) =
+                ((export.prepare(format) as ConnectionResult.Done).value as ExportOutcome.Ready).file.content
+            content(ExportFormat.Json) shouldBe Export.toJson(at, ordered)
+            content(ExportFormat.Csv) shouldBe Export.toCsv(ordered)
+        }
+
         test("a failed read is a failure, not an empty file") {
             val export = DataExport({ true }, Source(ExportRead.Failed)) { at }
             export.prepare(ExportFormat.Csv) shouldBe ConnectionResult.Done(ExportOutcome.Failed)

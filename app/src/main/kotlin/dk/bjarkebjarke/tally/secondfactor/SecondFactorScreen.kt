@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.submitOnDone
 
 const val SECOND_FACTOR_TITLE_TAG = "second_factor_title"
 const val SECOND_FACTOR_CODE_TAG = "second_factor_code"
@@ -132,6 +133,8 @@ fun SecondFactorScreen(
                 singleLine = true,
                 keyboardOptions =
                     KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                keyboardActions =
+                    submitOnDone(!state.busy, onVerify),
             )
             state.error?.let {
                 Text(

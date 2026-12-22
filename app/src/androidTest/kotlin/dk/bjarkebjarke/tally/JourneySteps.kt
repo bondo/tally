@@ -198,16 +198,23 @@ class JourneySteps(
 
     /**
      * M2-107 (#1141): waits for [condition]; a timeout names [what] and the screen the wait saw (the tags and texts of
-     * every root), so a flaky wait shows what the screen held instead of only that the time passed.
+     * every root), so a flaky wait shows what the screen held instead of only that the time passed. What
+     * [seen] answers, asked only at a timeout, comes before the screen (M2-125).
      */
     fun await(
         what: String,
+        timeoutMs: Long = TIMEOUT_MS,
+        seen: () -> String = { "" },
         condition: () -> Boolean,
     ) {
         try {
-            compose.waitUntil(TIMEOUT_MS, condition)
+            compose.waitUntil(timeoutMs, condition)
         } catch (e: ComposeTimeoutException) {
-            throw AssertionError("timed out after $TIMEOUT_MS ms waiting for $what; screen:\n${screenForReport()}", e)
+            val saw = seen().let { if (it.isEmpty()) " " else "\n$it\n" }
+            throw AssertionError(
+                "timed out after $timeoutMs ms waiting for $what;${saw}screen:\n${screenForReport()}",
+                e,
+            )
         }
     }
 

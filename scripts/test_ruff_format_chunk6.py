@@ -59,6 +59,10 @@ CHUNK = [
     "test_startup_upgrade",
     "test_status_graph",
     "test_check_gradle_repos",
+    # chunk 10 (M6-05.1.1.1.1.1.1.1.1.2.1.1)
+    "test_check_java_api_level",
+    "test_firebase_ts",
+    "test_round_rows",
     # M6-05.1.1.4.1 (a process file, owner merge)
     "test_repo_slug",
 ]

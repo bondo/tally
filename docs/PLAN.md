@@ -128,6 +128,7 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   a removal, or under a tombstone once the user's own member doc is gone: P6 deletes it first or in the same batch,
   and the owner's cleanup deletes the owner's). The owner never writes another user's doc: a removed member's or a
   deleted household's former member's app sees the stale value at start and clears it itself (self-heal; the tombstone's own owner clears it after the cleanup instead, see Delete household).
+  While the app runs it checks again when it comes to the front or a household read is refused, and shows the notice after two server reads that both give it (M2-117).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
   re-share their lists, before the unsharing has finished (OQ-5).
@@ -717,7 +718,7 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 | **Planner** | Opus / high | Fresh session, once per milestone | `PLAN.md`, the milestone, the relevant code | `docs/milestones/Mx.md`: PR breakdown, acceptance tests per PR; the PR-sized tasks with dependencies in `docs/tasks.toml` |
 | **Implementer (Opus)** | Opus / high | Fresh session per PR, across its review rounds until it hands off at about 30% (§9.3) | Its PR's section of `Mx.md`, `CLAUDE.md` | Branch + PR; tests written first; `verify.sh` green. For the cases in the split below |
 | **Implementer (Sonnet)** | Sonnet / medium (high for tooling) | Same | Same | Same. For every other task |
-| **Reviewer** | Opus / high (max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`) | Fresh session per review round | Diff, PR description, `REVIEW.md`, previous findings | Findings labeled `blocker / major / minor / nit`, with the file and line; never edits or pushes to the PR branch (`docs/ORCHESTRATION.md` §7.2) |
+| **Reviewer** | Opus / high (max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`); an ordinary full round is Sonnet / high (trial, `docs/ORCHESTRATION.md` §7.2.4) | Fresh session per review round | Diff, PR description, `REVIEW.md`, previous findings | Findings labeled `blocker / major / minor / nit`, with the file and line; never edits or pushes to the PR branch (`docs/ORCHESTRATION.md` §7.2) |
 | **Re-check reviewer** | Sonnet / medium | Fresh session for the re-check of a small fix-only or docs-only commit (the delta review) | The inputs of any delta review (whole PR diff, description, previous findings, `REVIEW.md`) | The same findings block, focused on the fixed findings (`docs/ORCHESTRATION.md` §7.2.3) |
 | **Second reviewer** | Opus / high | Fresh session in the same round, for the security-rules, sync-merge and release areas only | Diff, PR description, `REVIEW.md`; not the first reviewer's findings | Findings (`S<round>-<nn>`), merged with the reviewer's |
 | **Escalation reviewer** | Opus / max | Fresh session, once per PR after round 4 or on a dispute | The whole review thread | `fix`, `split` or `owner` (`REVIEW.md`, Loop and cap) |
@@ -729,7 +730,7 @@ members' changes; a conflict keeps the losing side; so v1 sync design should lea
 Implementer split (owner decision, #15 comment 7032210967): Sonnet is the default since owner decision 7457791636 item 2 on #640. The Sonnet implementer
 takes everything not named here: spikes, design or architecture tasks, docs, strings, UI from an approved design, small fixes, dependency bumps, mechanical
 refactors and ordinary features with a clear spec. The Opus implementer takes only a `risk:high` task in the security-rules, sync-merge or release area, and
-guard, hook and command-parsing tooling (or other tooling) after a failed review round. Running sessions keep their model. Reviewers stay fresh Opus. The lists are `agents/roles.yaml` (`use_when`).
+guard, hook and command-parsing tooling (or other tooling) after a failed review round. Running sessions keep their model. Reviewers stay fresh Opus, except the ordinary full rounds of the Sonnet review trial (`docs/ORCHESTRATION.md` §7.2.4). The lists are `agents/roles.yaml` (`use_when`).
 
 Escalation rules (written down so agents don't decide on their own):
 * Model and effort come from `agents/roles.yaml`. An agent that needs more asks in its `WORKER-RESULT`, and the orchestrator decides within that file.

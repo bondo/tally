@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -41,6 +42,7 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.submitOnDone
 
 const val CREATE_ACCOUNT_BUTTON_TAG = "create_account_button"
 
@@ -137,6 +139,7 @@ private fun Fields(
             state.nameError?.text(),
             R.string.create_account_name_note,
             KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            KeyboardActions.Default,
             Modifier.testTag(CREATE_ACCOUNT_NAME_TAG),
         )
         Field(
@@ -146,6 +149,7 @@ private fun Fields(
             if (state.emailInvalid) R.string.create_account_email_invalid else null,
             null,
             KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            KeyboardActions.Default,
             Modifier.testTag(CREATE_ACCOUNT_EMAIL_TAG),
         )
         Field(
@@ -155,6 +159,7 @@ private fun Fields(
             if (state.passwordTooShort) R.string.create_account_password_short else null,
             null,
             KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            submitOnDone(!state.busy, edits.onCreate),
             Modifier.testTag(CREATE_ACCOUNT_PASSWORD_TAG),
             if (state.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             visibilityToggle(state.passwordVisible, edits.onTogglePassword),
@@ -193,6 +198,7 @@ private fun Field(
     @StringRes error: Int?,
     @StringRes note: Int?,
     keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
     transformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
@@ -211,6 +217,7 @@ private fun Field(
         singleLine = true,
         visualTransformation = transformation,
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
     )
 }
 

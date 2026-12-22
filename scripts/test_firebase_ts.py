@@ -21,8 +21,20 @@ EXACT = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 COOLDOWN_ECOSYSTEMS = ("gradle", "npm", "pip", "github-actions")
 COOLDOWN_DAYS = 7
 REQUIRED_DEV = {
-    "@eslint/js", "@firebase/rules-unit-testing", "@types/jest", "@types/node", "eslint", "fast-check", "firebase", "firebase-tools",
-    "jest", "prettier", "semver", "ts-jest", "typescript", "typescript-eslint",
+    "@eslint/js",
+    "@firebase/rules-unit-testing",
+    "@types/jest",
+    "@types/node",
+    "eslint",
+    "fast-check",
+    "firebase",
+    "firebase-tools",
+    "jest",
+    "prettier",
+    "semver",
+    "ts-jest",
+    "typescript",
+    "typescript-eslint",
 }
 SCRIPTS = {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -32,7 +44,9 @@ SCRIPTS = {
 # Every verify.sh step and CI step this task adds. verify.sh runs them in this order: install first, the rules emulator test last.
 NPM = "bash -c 'cd firebase && npm {} --silent'"
 VERIFY = [NPM.format(c) for c in ("ci --ignore-scripts", "run typecheck", "run lint", "run format:check")] + [
-    "python3 -I scripts/test_firebase_ts.py", NPM.format("test")]
+    "python3 -I scripts/test_firebase_ts.py",
+    NPM.format("test"),
+]
 # M1-213.6 (check-speed item 7): the rules tests have the `firebase` job to themselves; the rest of its serial setup and the Nix check run
 # beside them in `firebase-tooling`. Both jobs install first (the rules tests need node_modules, so do the checks).
 INSTALL = "npm ci --ignore-scripts --silent"
@@ -55,14 +69,22 @@ SDK_PATTERNS = ["firebase", "@firebase/rules-unit-testing"]
 # isolatedModules must be true (issue 210 item 7): with module nodenext ts-jest warns TS151002 on every run unless it compiles each file
 # on its own. ts-jest then only transpiles; tsc --noEmit, which verify.sh and CI run before Jest, stays the type check.
 TS_OPTIONS = {
-    "target", "lib", "module", "strict", "noEmit", "types", "noUncheckedIndexedAccess", "noImplicitOverride", "noImplicitReturns",
+    "target",
+    "lib",
+    "module",
+    "strict",
+    "noEmit",
+    "types",
+    "noUncheckedIndexedAccess",
+    "noImplicitOverride",
+    "noImplicitReturns",
     "isolatedModules",
 }
 # firebase 12.19 and later declarations reference the Temporal namespace, which TypeScript 6 provides only through lib esnext.temporal.
 # Setting lib replaces the default (lib.es2022.full: es2022, dom, dom.iterable, dom.asynciterable, webworker.importscripts, scripthost),
 # so the list is the subset of that default that firebase's types need (es2022, dom, dom.iterable), plus esnext.temporal.
 TS_LIB = ["es2022", "dom", "dom.iterable", "esnext.temporal"]
-CLEAN_TS = 'export function add(a: number, b: number): number {\n    return a + b;\n}\n'
+CLEAN_TS = "export function add(a: number, b: number): number {\n    return a + b;\n}\n"
 # Each violation must fail tsc and name its error code.
 TSC_VIOLATIONS = {
     "TS2322": 'export const n: number = "not a number";\n',
@@ -120,15 +142,25 @@ def base_ref_wired(body):
     steps = re.split(r"(?m)^      - ", body)
     checkout = next((st for st in steps if st.startswith("uses: actions/checkout@")), "")
     tests = next((st for st in steps if re.search(r"(?m)^\s+run: npm test --silent$", st)), "")
-    return bool(
-        re.search(r"(?m)^\s+fetch-depth: 0$", checkout)
-        and re.search(r"(?m)^\s+GUARD_BASE: origin/\$\{\{ github\.base_ref \|\| 'main' \}\}$", tests)
-    )
+    return bool(re.search(r"(?m)^\s+fetch-depth: 0$", checkout) and re.search(r"(?m)^\s+GUARD_BASE: origin/\$\{\{ github\.base_ref \|\| 'main' \}\}$", tests))
 
 
 REQUIRED_CHECKS = (
-    "wrapper", "static", "selftests", "unit", "pit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks", "python-lint",
-    "workflow-lint", TOOLING_JOB,
+    "wrapper",
+    "static",
+    "selftests",
+    "unit",
+    "pit",
+    "firebase",
+    "ui",
+    "screenshots",
+    "release-smoke",
+    "guards",
+    "secrets",
+    "tasks",
+    "python-lint",
+    "workflow-lint",
+    TOOLING_JOB,
 )  # kept in sync with the ruleset on main (docs/BRANCH-PROTECTION.md sections 2 and 6; issue 184)
 
 
@@ -328,8 +360,7 @@ def mutant_problems(listing, mutant_files=MUTANT_FILES, minimum=MIN_MUTANTS):
         for t in titles:
             seen.setdefault(t, []).append(name)
     problems += [f"listed {len(files)} times: {t}" for t, files in seen.items() if len(files) > 1]
-    problems += [f"{name} runs a mutant test: {t}" for name, titles in listing.items() if name not in mutant_files
-                 for t in titles if t.startswith(MUTANT_TEST)]
+    problems += [f"{name} runs a mutant test: {t}" for name, titles in listing.items() if name not in mutant_files for t in titles if t.startswith(MUTANT_TEST)]
     if len(seen) < minimum:
         problems.append(f"{len(seen)} mutants, at least {minimum} needed")
     return problems
@@ -344,10 +375,10 @@ def project_id_problems(files):
     for name, text in files.items():
         code = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.DOTALL)
         for call in re.finditer(r"initializeTestEnvironment\(", code):
-            args = code[call.end():]
+            args = code[call.end() :]
             own = re.match(r"\s*\{\s*projectId: h\.PROJECT\b", args)
             bind = r"const projectId = `\$\{h\.PROJECT\}[^`]*`;\s*(?:(?:const|let|var)\s+\w+\s*=\s*)?(?:await\s+)?\Z"
-            bound = re.match(r"\s*\{\s*projectId\s*[,}]", args) and re.search(bind, code[:call.start()])
+            bound = re.match(r"\s*\{\s*projectId\s*[,}]", args) and re.search(bind, code[: call.start()])
             if not (own or bound):
                 problems.append(f"{name}: initializeTestEnvironment without projectId: h.PROJECT")
     return problems
@@ -362,8 +393,9 @@ def collected_tests():
     """Every test of the rules suite as jest collects it, without running one (no emulator): a name pattern nothing matches skips all."""
     with tempfile.TemporaryDirectory() as out:
         report = os.path.join(out, "report.json")
-        done = subprocess.run([os.path.join(BIN, "jest"), "--json", f"--outputFile={report}", "--testNamePattern=^(?!)$"],
-                              cwd=FB, capture_output=True, text=True, check=False)
+        done = subprocess.run(
+            [os.path.join(BIN, "jest"), "--json", f"--outputFile={report}", "--testNamePattern=^(?!)$"], cwd=FB, capture_output=True, text=True, check=False
+        )
         if not os.path.exists(report):
             raise AssertionError(done.stdout + done.stderr)
         with open(report, encoding="utf-8") as f:
@@ -486,7 +518,12 @@ class HelperNegativeCases(unittest.TestCase):
     def test_tsconfig_allowlist_rejects_every_weakening(self):
         good = {
             "compilerOptions": {
-                "strict": True, "noEmit": True, "noUncheckedIndexedAccess": True, "isolatedModules": True, "lib": TS_LIB, "types": ["jest"],
+                "strict": True,
+                "noEmit": True,
+                "noUncheckedIndexedAccess": True,
+                "isolatedModules": True,
+                "lib": TS_LIB,
+                "types": ["jest"],
             },
             "include": ["**/*.ts"],
             "exclude": ["node_modules"],
@@ -564,25 +601,37 @@ class Config(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(FB, "test", "rules.test.js")))
         parts = {
             # Own and other users' documents of each {uid} collection; the self and others mutants need one each (R2-02 of PR 301).
-            "harness.ts": ('export const CLIENT_NAMES = ["anonymous", "unverified", "verified"] as const;',
-                           'export const OPS = ["get", "list", "group", "create", "update", "delete"] as const;',
-                           "...TEMPLATES.map((t) => instantiate(t)),",
-                           '...TEMPLATES.filter((t) => t.endsWith("/{uid}")).map((t) => instantiate(t, OTHER)),',
-                           'if (template.endsWith("/{uid}")) whos.push("others", "self");',
-                           "...UNPLANNED.map((t) => instantiate(t)),"),
+            "harness.ts": (
+                'export const CLIENT_NAMES = ["anonymous", "unverified", "verified"] as const;',
+                'export const OPS = ["get", "list", "group", "create", "update", "delete"] as const;',
+                "...TEMPLATES.map((t) => instantiate(t)),",
+                '...TEMPLATES.filter((t) => t.endsWith("/{uid}")).map((t) => instantiate(t, OTHER)),',
+                'if (template.endsWith("/{uid}")) whos.push("others", "self");',
+                "...UNPLANNED.map((t) => instantiate(t)),",
+            ),
             # The deny suite runs exactly h.PROBES, the probes the mutant check runs: no filter of its own (review of PR 301).
-            "rules.test.ts": ("expect(h.TEMPLATES).toEqual([", "expect(h.UNPLANNED).toEqual([",
-                              'test.each(h.PROBES)("default deny: $client $op $path", async (probe) => {',
-                              "await assertFails(h.attempt(admin.firestore(), dbs[probe.client], probe));"),
+            "rules.test.ts": (
+                "expect(h.TEMPLATES).toEqual([",
+                "expect(h.UNPLANNED).toEqual([",
+                'test.each(h.PROBES)("default deny: $client $op $path", async (probe) => {',
+                "await assertFails(h.attempt(admin.firestore(), dbs[probe.client], probe));",
+            ),
             # Every mutant needs a probe that it allows, so none passes vacuously (R1-02 of PR 301).
-            "mutants.test.ts": ("...h.methodMutants(h.UNPLANNED_ROOT),", "h.mutate(h.RULES, mutant)", "expect(got).toEqual(want);",
-                                "expect(want).toContainEqual(expect.stringMatching(/: allowed$/));"),
+            "mutants.test.ts": (
+                "...h.methodMutants(h.UNPLANNED_ROOT),",
+                "h.mutate(h.RULES, mutant)",
+                "expect(got).toEqual(want);",
+                "expect(want).toContainEqual(expect.stringMatching(/: allowed$/));",
+            ),
             "harness.test.ts": ("planTemplates throws on %s", "expected: %s", "a collection no probe touches"),
             # M1-06 (P17): the row check, the fuzz with the base cases first, its run count, the seeded mutants it must find.
             "fuzz.test.ts": ("expect(ROWS).toEqual(h.allowedMethods(h.RULES));", "examples, ...(seed"),
             # M1-213.2: the mutants and RUNS live in one shared file; fuzz-mutants-0..2.test.ts each run a third of the list.
-            "fuzz-mutants.ts": ("export const RUNS = 3000;", "numRuns: 3 * RUNS, endOnFailure: true",
-                                'rejects.toThrow("the emulator says allowed, the model denied")'),
+            "fuzz-mutants.ts": (
+                "export const RUNS = 3000;",
+                "numRuns: 3 * RUNS, endOnFailure: true",
+                'rejects.toThrow("the emulator says allowed, the model denied")',
+            ),
         }
         for name, needles in parts.items():
             lines = [ln for ln in read("firebase", "test", name).splitlines() if not ln.strip().startswith("//")]
@@ -876,6 +925,7 @@ class ParallelRulesTests(unittest.TestCase):
 
 class NoLeftovers(unittest.TestCase):
     """Alphabetical class order puts this after Behaviour, which creates the fixture directories."""
+
     def test_no_fixture_directory_is_left_behind(self):
         self.assertEqual([d for d in os.listdir(FB) if d.startswith("fixture-tmp-")], [])
 

@@ -132,6 +132,11 @@ class MainActivity : ComponentActivity() {
         pendingInvite.offer(intent.dataString)
     }
 
+    override fun onStart() {
+        super.onStart()
+        start.foregrounded()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }

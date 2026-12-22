@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -40,6 +41,9 @@ import javax.inject.Inject
 sealed interface OpenListUiState {
     /** Nothing read yet, or no list chosen. */
     data object Loading : OpenListUiState
+
+    /** A read answered that this phone does not hold the list: it needs the server (M2-116). */
+    data object NotOnPhone : OpenListUiState
 
     /** The list is gone or no longer readable (SYNC-02): the screen leaves it. */
     data object Gone : OpenListUiState
@@ -118,6 +122,9 @@ class OpenListViewModel(
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
     private val missingOnly = MutableStateFlow(false)
+
+    /** The open whose list has been shown: reading it again starts from that list, not from Loading. */
+    private var loaded: Request? = null
 
     val uiState: StateFlow<OpenListUiState> =
         listState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
@@ -249,6 +256,10 @@ class OpenListViewModel(
                             state
                         }
                     }.onStart { emit(OpenListUiState.Loading) }
+                    // Back after 5 s in the background: what was last shown stays, with its scroll position, until
+                    // the list is read again (M2-116)
+                    .filter { loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone }
+                    .onEach { if (it is OpenListUiState.Loaded) loaded = request }
             }
         }
 
@@ -265,6 +276,7 @@ class OpenListViewModel(
             }
         return me.current().flatMapLatest { user ->
             if (user == null) {
+                loaded = null // signed out, or the membership listener failed: no rows are kept for nobody
                 flowOf(OpenListUiState.Loading)
             } else {
                 val hid = user.householdId
@@ -297,7 +309,7 @@ class OpenListViewModel(
     ): OpenListUiState =
         when (read) {
             OpenList.Loading -> {
-                OpenListUiState.Loading
+                OpenListUiState.NotOnPhone
             }
 
             OpenList.AccessLost -> {

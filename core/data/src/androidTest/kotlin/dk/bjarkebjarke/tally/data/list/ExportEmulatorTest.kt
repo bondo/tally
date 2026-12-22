@@ -1,0 +1,111 @@
+package dk.bjarkebjarke.tally.data.list
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
+import dk.bjarkebjarke.tally.domain.export.DataExport
+import dk.bjarkebjarke.tally.domain.export.ExportFormat
+import dk.bjarkebjarke.tally.domain.export.ExportOutcome
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Instant
+
+// trace: M2-115
+
+/**
+ * [DataExport] over [FirestoreExportSource] against the Auth and Firestore emulators (`ui` job) with the project's
+ * rules: items added out of order come out of the file in the app's order (ITEM-05), after the UTF-8 marker.
+ */
+@RunWith(AndroidJUnit4::class)
+class ExportEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+    private val membership by lazy { FirestoreCurrentMembership(on.session, on.auth) }
+    private val lists by lazy { FirestoreLists(on.session, on.auth, membership) }
+    private val items by lazy { FirestoreItems(on.session, on.auth) { YEAR } }
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() = on.tearDown()
+
+    /** A new list of [kind] with [fields] added in the order given, each write on the server. */
+    private suspend fun filled(
+        kind: ListKind,
+        name: String,
+        vararg fields: ItemFields,
+    ) {
+        val listId = (lists.create(kind, name) as ListCreation.Created).id
+        val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+        coroutineScope {
+            val collector =
+                launch(start = CoroutineStart.UNDISPATCHED) { items.open(listId).collect { shown.value = it } }
+            shown.first { it is OpenList.Open }
+            fields.forEach { check(items.add(listId, it) is ItemAdd.Added) { "not added: ${it.name}" } }
+            shown.first { (it as? OpenList.Open)?.items?.size == fields.size }
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await()
+            collector.cancel()
+        }
+    }
+
+    @Test
+    fun theCsvHoldsEachListsItemsInTheAppsOrder() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            filled(
+                ListKind.PLAIN,
+                "Food",
+                ItemFields("Åse"),
+                ItemFields("zebra"),
+                ItemFields("Apple"),
+                ItemFields("milk"),
+            )
+            filled(
+                ListKind.COLLECTION,
+                "Films",
+                ItemFields("No year"),
+                ItemFields("Alien", releaseYear = 1979),
+                ItemFields("Zulu", releaseYear = 1964),
+                ItemFields("Brazil", releaseYear = 1985),
+            )
+
+            val export = DataExport({ true }, FirestoreExportSource(on.session, membership)) { Instant.EPOCH }
+            val done = export.prepare(ExportFormat.Csv) as ConnectionResult.Done
+            val content = (done.value as ExportOutcome.Ready).file.content
+
+            assertEquals("\uFEFFlist,type,item,have,releaseYear,reReleaseYear", content.substringBefore("\r\n"))
+            val rows = content.trimEnd().split("\r\n").drop(1)
+            // The order of the lists is not the subject; the order of the rows within each is.
+            assertEquals(
+                listOf("Apple", "milk", "zebra", "Åse").map { "Food,plain,$it,false,," },
+                rows.filter { it.startsWith("Food,") },
+            )
+            assertEquals(
+                listOf("Zulu,false,1964,", "Alien,false,1979,", "Brazil,false,1985,", "No year,false,,")
+                    .map { "Films,collection,$it" },
+                rows.filter { it.startsWith("Films,") },
+            )
+        }
+
+    private companion object {
+        const val YEAR = 2026
+    }
+}

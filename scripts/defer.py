@@ -30,6 +30,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -52,12 +53,14 @@ class Refused(Exception):
     pass
 
 
-def open_ids(history, links):
+def open_ids(history: list[findings.Round], links: dict[str, str]) -> dict[str, dict[str, Any]]:
     """Finding id -> latest record, for the findings still open above nit: open, or disputed until the reviewer withdraws it (FOLLOW-UPS 2)."""
-    return findings.open_above_nit(findings.latest_findings(history), links)
+    latest = findings.latest_findings(history)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    still: dict[str, dict[str, Any]] = findings.open_above_nit(latest, links)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    return still
 
 
-def issue_links(issues, number):
+def issue_links(issues: list[Any], number: Any) -> dict[str, str]:
     """Finding id -> issue, from the owner's follow-up issues whose Source is PR `number` (one closed as not planned defers nothing)."""
     keep = [
         i
@@ -72,13 +75,13 @@ def issue_links(issues, number):
     return {f.group(0): str(i["number"]) for i in keep if (m := FINDING_RE.search(i["body"])) for f in FINDING_ID_RE.finditer(m.group(1))}
 
 
-def decide(history, links, fid, risk):
+def decide(history: list[findings.Round], links: dict[str, str], fid: str, risk: str) -> tuple[dict[str, Any], bool]:
     """(record, owner_ok) of a finding that may be deferred by FOLLOW-UPS 2; a Refused naming the rule otherwise."""
-    latest = findings.latest_findings(history)
+    latest = findings.latest_findings(history)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     rec = latest.get(fid)
     if rec is None:
         raise Refused(f"{fid} is in no findings block of the PR")
-    if findings.is_deferred(rec, fid, links):
+    if findings.is_deferred(rec, fid, links):  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
         raise Refused(f"{fid} is already deferred" + (f" to #{links[fid]}" if fid in links else "") + ": there is nothing to defer")
     if rec["status"] != "open":
         raise Refused(f"{fid} is {rec['status']}, not open: there is nothing to defer")
@@ -96,7 +99,7 @@ def decide(history, links, fid, risk):
     return rec, sev == "major" or area in PROTECTED_AREAS or risk == "high"
 
 
-def task_risk(task_id, title, tasks_file):
+def task_risk(task_id: str | None, title: str | None, tasks_file: str | Path) -> tuple[str, str]:
     tid = task_id
     if tid is None:
         m = TASK_RE.match(title or "")
@@ -112,22 +115,22 @@ def task_risk(task_id, title, tasks_file):
     return tid, graph.by_id[tid].risk
 
 
-def labels_for(rec, owner_ok, target):
+def labels_for(rec: dict[str, Any], owner_ok: bool, target: str) -> list[str]:
     area = rec.get("area", "general")
     out = ["follow-up", f"severity:{rec['severity']}", f"target:{target}"]
     return out + ([f"area:{area}"] if area in PROTECTED_AREAS else []) + (["owner-ok"] if owner_ok else [])
 
 
-def issue_body(rec, number, batch, why, fix, target, owner_ok, decider):
+def issue_body(rec: dict[str, Any], number: Any, batch: str, why: list[str], fix: str, target: str, owner_ok: bool, decider: str) -> str:
     """The body of .github/ISSUE_TEMPLATE/follow-up.md, filled."""
     where = f"{rec['file']}:{rec['line']}" if rec.get("file") and rec.get("line") is not None else str(rec.get("file", "unknown"))
-    problem = findings.one_line(f"{rec.get('title', '')}. {rec.get('detail', '')}") if rec.get("detail") else findings.one_line(rec.get("title", ""))
+    problem = findings.one_line(f"{rec.get('title', '')}. {rec.get('detail', '')}") if rec.get("detail") else findings.one_line(rec.get("title", ""))  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     return (
         "\n".join(
             [
                 f"**Finding:** {rec['id']} ({rec['severity']}, area: {rec.get('area', 'general')})",
                 f"**Where:** `{where}`",
-                f"**Source:** PR #{number}, review round {findings.round_of(rec['id'])}, batch {batch}",
+                f"**Source:** PR #{number}, review round {findings.round_of(rec['id'])}, batch {batch}",  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
                 f"**Problem:** {problem}",
                 f"**Why deferred:** not small: {why[0]}; acceptance criteria and tests do not depend on it: {why[1]}; not a regression of this PR: {why[2]}"
                 + (f"; reviewer: {rec['recommend_reason']}" if rec.get("recommend_reason") else ""),
@@ -141,7 +144,7 @@ def issue_body(rec, number, batch, why, fix, target, owner_ok, decider):
     )
 
 
-def file_issue(run, slug, title, body, labels):
+def file_issue(run: Any, slug: str, title: str, body: str, labels: list[str]) -> int:
     """Create the issue with every label in one call, re-read it, and close it when a label is missing. Returns the issue number."""
     with tempfile.TemporaryDirectory(prefix="defer-") as tmp:
         payload = Path(tmp) / "issue.json"
@@ -160,9 +163,9 @@ def file_issue(run, slug, title, body, labels):
     return number
 
 
-def _json(run, argv):
+def _json(run: Any, argv: list[str]) -> dict[str, Any]:
     try:
-        text = orch_wake._need(run, argv)
+        text = orch_wake._need(run, argv)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
         data = json.loads(text)
     except (findings.FetchError, json.JSONDecodeError) as e:
         raise Refused(f"{' '.join(argv[:4])}: {e}") from None
@@ -171,9 +174,9 @@ def _json(run, argv):
     return data
 
 
-def accepted_line(history, links, fid, pr, issue):
+def accepted_line(history: list[findings.Round], links: dict[str, str], fid: str, pr: dict[str, Any], issue: int | str) -> str:
     """The accepted: line, or a one-line reason there is none (FOLLOW-UPS 4 step 3)."""
-    latest = findings.latest_findings(history)
+    latest = findings.latest_findings(history)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     still = sorted(i for i, f in open_ids(history, links).items() if i != fid and f["severity"] != "nit")
     if still:
         return f"not accepted yet: {', '.join(still)} above nit still open"
@@ -184,16 +187,16 @@ def accepted_line(history, links, fid, pr, issue):
     nums = {
         i: links.get(i) or (issue if i == fid else None)
         for i, f in latest.items()
-        if f["severity"] != "nit" and (i == fid or findings.is_deferred(f, i, links))
+        if f["severity"] != "nit" and (i == fid or findings.is_deferred(f, i, links))  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     }
     if not nums or None in nums.values():
         unknown = ", ".join(sorted(i for i, n in nums.items() if n is None))
         return f"not accepted yet: no follow-up issue names {unknown}" if unknown else "no accepted line: nothing above nit was deferred"
-    above = sorted(nums.values(), key=lambda n: int(n) if str(n).isdigit() else 10**9)
+    above = sorted(nums.values(), key=lambda n: int(str(n)) if str(n).isdigit() else 10**9)
     return "accepted: all findings above nit deferred (" + ", ".join(f"#{n}" for n in above) + ")"
 
 
-def main(argv=None, run=None):
+def main(argv: list[str] | None = None, run: Any = None) -> int:
     ap = argparse.ArgumentParser(description="Defer a review finding to a follow-up issue by FOLLOW-UPS section 2.")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--offline", metavar="DIR")
@@ -211,7 +214,7 @@ def main(argv=None, run=None):
     a = ap.parse_args(argv)
     if (a.pr is None) == (a.offline is None):
         ap.error("exactly one of --pr and --offline is required")
-    run = run or orch_wake.make_runner()
+    run = run or orch_wake.make_runner()  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
     try:
         with tempfile.TemporaryDirectory(prefix="defer-read-") as tmp:
             dest = Path(a.offline) if a.offline is not None else Path(tmp)
@@ -220,7 +223,7 @@ def main(argv=None, run=None):
             slug = a.repo or repo_slug.resolve()
             if a.offline is None:
                 round_rows.fetch(tmp, run, slug, a.pr)
-                issues = findings.fetch_list(run, f"repos/{slug}/issues?labels=follow-up&state=all")
+                issues = findings.fetch_list(run, f"repos/{slug}/issues?labels=follow-up&state=all")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
                 (dest / "issues.json").write_text(json.dumps(issues), encoding="utf-8")
             return _run(a, dest, slug, run)
     except (Refused, findings.FindingsError, repo_slug.RepoSlugError, findings.FetchError) as e:
@@ -228,14 +231,14 @@ def main(argv=None, run=None):
         return 1
 
 
-def _run(a, dest, slug, run):
-    pr = findings.read_json(dest, "pr.json")
-    comments = findings.read_json(dest, "comments.json", need_list=True)
-    history = findings.rounds(comments, strict=True)
+def _run(a: argparse.Namespace, dest: Path, slug: str, run: Any) -> int:
+    pr = findings.read_json(dest, "pr.json")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    comments = findings.read_json(dest, "comments.json", need_list=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    history = findings.rounds(comments, strict=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     if not history:
         raise Refused("no findings blocks in the comments")
     number = pr.get("number")
-    links = {**findings.deferral_links(pr, comments), **issue_links(findings.read_json(dest, "issues.json", need_list=True), number)}
+    links = {**findings.deferral_links(pr, comments), **issue_links(findings.read_json(dest, "issues.json", need_list=True), number)}  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     reasons = [("--not-small", a.not_small), ("--criteria-independent", a.criteria_independent), ("--not-regression", a.not_regression)]
     for flag, text in reasons:
         if not text.strip():
@@ -247,8 +250,8 @@ def _run(a, dest, slug, run):
     task, risk = task_risk(a.task, pr.get("title"), a.tasks)
     rec, owner_ok = decide(history, links, a.finding, risk)
     labels = labels_for(rec, owner_ok, a.target)
-    body = issue_body(rec, number, task, [findings.one_line(t) for _, t in reasons], findings.one_line(a.suggested_fix), a.target, owner_ok, a.decider)
-    title = f"Follow-up from PR #{number}: {findings.one_line(rec.get('title', a.finding))}"
+    body = issue_body(rec, number, task, [findings.one_line(t) for _, t in reasons], findings.one_line(a.suggested_fix), a.target, owner_ok, a.decider)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    title = f"Follow-up from PR #{number}: {findings.one_line(rec.get('title', a.finding))}"  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
     issue = "?" if a.dry_run else file_issue(run, slug, title, body, labels)
     out = [
         f"decision: deferrals of #{number}",  # the header findings.pr_scoped reads: the line below counts for this PR only (#917, R1-03 of #1103)
