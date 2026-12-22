@@ -58,7 +58,7 @@ class StaleNoticeEmulatorTest {
         }
 
     @Test
-    fun okOnBothDevicesWithoutARejoinCleansUpOnceAndEndsBothNotices() =
+    fun okOnBothDevicesWithoutARejoinLeavesTheCleanupDoneAndBothNoticesEnded() =
         fixture {
             val removed = removedBob()
             val (phone, tablet) = noticeOnBoth(removed)
@@ -69,6 +69,7 @@ class StaleNoticeEmulatorTest {
             assertNull(tabletNames.copy())
             assertNull(names.copy())
             assertNull(phone.pending().first())
+            assertNull(tablet.pending().first())
         }
 
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }

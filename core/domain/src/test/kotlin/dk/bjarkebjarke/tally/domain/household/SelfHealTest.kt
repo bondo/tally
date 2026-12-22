@@ -872,7 +872,7 @@ class SelfHealRecheckTest :
 private val noticed =
     Arb.element(removed(), tombstone(ownMemberDoc = false), tombstone(ownMemberDoc = true))
 
-// trace: M2-156 HH-06.1 HH-06.6
+// trace: M2-156 HH-06.1 HH-06.6 HH-06.7
 
 /** M2-156 (#1240): a notice left open while the membership changed, on another phone or by the owner. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -902,7 +902,7 @@ class SelfHealStaleNoticeTest :
             }
         }
 
-        test("OK writes only while the server still says removed from, or deleted, the notice's household") {
+        test("OK writes only while the server still gives the same notice of the same household; another is raised") {
             checkAll(noticed, anyFacts.orNull(), copies) { then, now, copy ->
                 runTest {
                     val start = FakeStart(then)
@@ -912,9 +912,10 @@ class SelfHealStaleNoticeTest :
                     start.facts = now
                     start.calls.clear()
                     notices.acknowledge()
+                    val wasRemoved = then.household == HouseholdDoc.Refused
                     val same = (now as? HouseholdFacts.InHousehold)?.takeIf { it.householdId == HOME }
-                    val gone = same?.household == HouseholdDoc.Refused && !same.ownMemberDoc
-                    val deleted = same?.household == HouseholdDoc.Tombstone("owner")
+                    val gone = wasRemoved && same?.household == HouseholdDoc.Refused && !same.ownMemberDoc
+                    val deleted = !wasRemoved && same?.household == HouseholdDoc.Tombstone("owner")
                     val invites = listOf("invites $ME $HOME").filter { deleted }
                     val p6 = listOf("delete $ME $HOME").filter { deleted && same.ownMemberDoc }
                     val writes = listOf("unshare $ME $HOME") + invites + p6 + "clear $ME"
@@ -922,8 +923,28 @@ class SelfHealStaleNoticeTest :
                     // the copy goes exactly when householdId did, here or on another phone (HH-06 name)
                     val cleared = gone || deleted || now == HouseholdFacts.NoHousehold
                     names.saved shouldBe copy.takeIf { !cleared }
-                    notices.pending().first() shouldBe null
+                    val other = now?.let { selfHealStep(ME, it, copy).notice }
+                    notices.pending().first() shouldBe other.takeIf { !cleared }
                 }
+            }
+        }
+
+        test("a removal's OK after a rejoin and the household's deletion raises HH-06, whose OK cleans up (HH-06.7)") {
+            runTest {
+                val start = FakeStart(removed())
+                val names = FakeNames()
+                val notices = SelfHealNotices(start, names, backgroundScope)
+                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                start.facts = tombstone(ownMemberDoc = true) // rejoined on the phone, then the owner deleted it
+                start.calls.clear()
+                notices.acknowledge()
+                start.calls shouldBe listOf("read $ME") // nothing written before the user saw the deletion
+                notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                notices.acknowledge()
+                start.calls.drop(1) shouldBe
+                    listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
+                names.saved shouldBe null
+                notices.pending().first() shouldBe null
             }
         }
 
