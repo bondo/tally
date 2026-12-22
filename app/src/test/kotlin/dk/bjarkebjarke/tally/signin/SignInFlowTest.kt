@@ -5,9 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M1-134 AUTH-01.4
+// trace: M1-134 M2-163.5 AUTH-01.4
 
 /**
  * M1-134 (AUTH-01, AUTH-07): "Use email and password" opens the email screen slot, and its Back returns to sign-in.
@@ -39,17 +42,22 @@ class SignInFlowTest {
     private var checkYourEmail by mutableStateOf(false)
     private var secondFactorNeeded by mutableStateOf(false)
     private var shown = 0
+    private var staleCreate: () -> Unit = {}
+    private val restoration = StateRestorationTester(compose)
 
     private fun show() {
         val connectivity = FakeConnectivity()
         val signIn =
             SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), FakeAuthentication(), NothingToClear))
-        compose.setContent {
+        restoration.setContent {
             TallyTheme(false) {
                 SignInFlow(
                     signIn = { onEmail -> SignInRoute(signIn, onEmail) },
                     emailSignIn = { onBack, onCreate, onForgot ->
+                        staleCreate = onCreate
+                        var taps by rememberSaveable { mutableIntStateOf(0) }
                         Column {
+                            Text("Taps $taps", Modifier.clickable { taps++ })
                             Text("Email screen", Modifier.clickable(onClick = onBack))
                             Text("Create link", Modifier.clickable(onClick = onCreate))
                             Text("Forgot link", Modifier.clickable(onClick = onForgot))
@@ -252,5 +260,85 @@ class SignInFlowTest {
         compose.onNodeWithText("Use email and password").performClick()
         compose.onNodeWithText("Code screen").assertDoesNotExist()
         shown shouldBe 0
+    }
+
+    // M2-163.5: the screens are entries of one saved back stack (checklist section 3).
+
+    private fun openCreate() {
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Create link").performClick()
+    }
+
+    // trace: M2-163.5 AUTH-05.6
+    @Test
+    fun aScreenUnderAnotherKeepsItsSavedState() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Taps 0").performClick()
+        compose.onNodeWithText("Create link").performClick()
+        systemBack()
+        compose.onNodeWithText("Taps 1").assertExists()
+    }
+
+    // trace: M2-163.5
+    @Test
+    fun aScreenThatBackLeftStartsAfresh() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Taps 0").performClick()
+        systemBack()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Taps 0").assertExists()
+    }
+
+    // trace: M2-163.5
+    @Test
+    fun theBackStackIsRestoredAndBackStillReturnsOneScreen() {
+        show()
+        openCreate()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Create screen").assertExists()
+        systemBack()
+        compose.onNodeWithText("Email screen").assertExists()
+        systemBack()
+        compose.onNodeWithText("Use email and password").assertExists()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
+    }
+
+    // trace: M2-163.5 AUTH-09.3
+    @Test
+    fun theCodeScreenIsRestoredOverTheScreenThatAsked() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Code screen").assertExists()
+        systemBack()
+        compose.onNodeWithText("Email screen").assertExists()
+    }
+
+    // trace: M2-163.5 AUTH-10.1
+    @Test
+    fun theCheckYourEmailScreenIsNotSavedAndARestoreLandsOnSignIn() {
+        show()
+        openCreate()
+        compose.runOnIdle { checkYourEmail = true }
+        compose.waitForIdle()
+        checkYourEmail = false // as after process death: the flag lived in memory only
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Check screen").assertDoesNotExist()
+        compose.onNodeWithText("Use email and password").assertExists()
+    }
+
+    // trace: M2-163.5
+    @Test
+    fun aLateCallFromAScreenThatIsNoLongerOnTopOpensNothing() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.onNodeWithText("Forgot link").performClick()
+        compose.runOnIdle { staleCreate() }
+        compose.onNodeWithText("Reset screen").assertExists()
+        compose.onNodeWithText("Create screen").assertDoesNotExist()
     }
 }
