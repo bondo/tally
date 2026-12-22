@@ -1,12 +1,16 @@
-"""Tests for two narrow exceptions of the guards.sh threshold scan (task 1b, owner decision on #15 comment 7085808506).
+"""Tests for narrow exceptions of the guards.sh check-setting scan (1 and 2: task 1b, owner decision on #15 comment 7085808506;
+3: issue #1310).
 
 1. Plural `thresholds` in markdown prose is prose, even on a line with a digit (see #322 comment 7085656155).
 2. A removed line of a non-test .py file that mentions useJUnitPlatform or failOnNoDiscoveredTests only in a comment or a string
    literal is not a check setting (M1-68 part B). Real settings, every other keyword and gate tests (test files) still count.
+3. A removed `error =` or `error +=` of a Kotlin source file of the app or a core module is a named argument, not a check
+   setting. Every other file and every other keyword, on the same line too, still counts.
 
 Run: python3 -I -m unittest discover -s scripts/hooks
 """
 
+import os
 import unittest
 
 import test_guards_sh as base
@@ -193,6 +197,108 @@ class CheckKeywordMentionsInPython(Case):
         ):
             with self.subTest(line=line):
                 self.removed("scripts/tool.py", line)
+
+
+# The three lines #1310 quotes, verbatim, with the file each one is in.
+APP = "app/src/main/kotlin/dk/bjarkebjarke/tally/"
+ERROR_ARGS = (
+    (APP + "account/DeleteAccountViewModel.kt", "        state.update { it.copy(error = DeleteAccountError.SecondFactorExpired) }"),
+    (APP + "start/ResumeDeletion.kt", "        state.change { it.copy(error = DeleteAccountError.SecondFactorExpired) }"),
+    (
+        "app/src/test/kotlin/dk/bjarkebjarke/tally/start/ResumeDeletionTest.kt",
+        "        blocked((before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired))",
+    ),
+)
+ARG_LINE = ERROR_ARGS[0][1]
+
+
+# trace: M2-171
+class KotlinErrorArgumentInAppCode(Case):
+    def test_the_issue_1310_lines_pass_when_removed_or_changed(self) -> None:
+        for rel, line in ERROR_ARGS:
+            with self.subTest(rel=rel, how="removed"):
+                self.removed(rel, line, needle=None)
+            with self.subTest(rel=rel, how="changed"):
+                self.base(rel, line + "\n")
+                self.change(rel, line.replace("SecondFactorExpired", "Offline") + "\n")
+                self.assertPasses()
+
+    def test_every_kotlin_source_set_of_the_app_and_a_core_module_passes(self) -> None:
+        for rel in (
+            "app/src/main/kotlin/A.kt",
+            "app/src/debug/java/B.kt",
+            "app/src/androidTest/kotlin/C.kt",
+            "core/data/src/main/kotlin/D.kt",
+            "core/domain/src/test/kotlin/E.kt",
+        ):
+            for line in ("    error = null,", '    error += "second"', "    val failed = result.error == null"):
+                with self.subTest(rel=rel, line=line):
+                    self.removed(rel, line, needle=None)
+
+    def test_the_same_line_in_any_other_file_still_fails(self) -> None:
+        for rel in (
+            "app/build.gradle.kts",
+            "build.gradle",
+            "core/data/build.gradle.kts",
+            "build-logic/src/main/kotlin/Convention.kt",
+            "build-logic/src/main/kotlin/android.gradle.kts",
+            "app/src/main/kotlin/script.kts",
+            "app/lint.gradle.kts",
+            "app/helper.kt",
+            "app/src/main/java/F.java",
+            "app/src/main/res/xml/lint.xml",
+            "core/src/main/kotlin/G.kt",
+            "benchmark/src/main/java/H.kt",
+            "tools/app/src/main/kotlin/I.kt",
+            "config/detekt/detekt.yml",
+            "lint.xml",
+        ):
+            with self.subTest(rel=rel):
+                self.removed(rel, ARG_LINE)
+                self.removed(rel, '        error += "MissingTranslation"')
+
+    def test_every_other_keyword_still_counts_in_app_kotlin(self) -> None:
+        for line in (
+            "it.copy(error = e, threshold = 80)",
+            "it.copy(error = e) // useJUnitPlatform",
+            "error = warningsAsErrors",
+            "error += maxIssues",
+            "f(error = e, fail_under = 1)",
+            "f(error = e, failOnNoDiscoveredTests = true)",
+            "f(error = e, failOnSeverity = s)",
+            "f(error = e, fatal = true)",
+            "f(error = e, minBound(80))",
+            "fatal += error",
+        ):
+            with self.subTest(line=line):
+                self.removed("app/src/main/kotlin/A.kt", line)
+
+    def test_lowering_a_threshold_on_an_error_line_still_fails(self) -> None:
+        self.base("core/data/src/main/kotlin/A.kt", "f(error = e, threshold = 80)\n")
+        self.change("core/data/src/main/kotlin/A.kt", "f(error = e, threshold = 70)\n")
+        self.assertFails(LOWERED)
+
+    def test_a_rename_does_not_open_a_way_around(self) -> None:
+        filler = "".join(f"val value{i} = computeSomethingLong({i})\n" for i in range(40))
+        for n, (old, new) in enumerate((
+            ("app/build.gradle.kts", "app/src/main/kotlin/Moved{n}.kt"),
+            ("app/src/main/kotlin/Old{n}.kt", "app/moved{n}.gradle.kts"),
+            ("app/src/main/kotlin/Old{n}.kt", "build-logic/src/main/kotlin/Moved{n}.kt"),
+            ("lib{n}/settings.gradle", "core/data/src/main/kotlin/Moved{n}.kt"),
+        )):
+            old, new = old.format(n=n), new.format(n=n)
+            with self.subTest(old=old, new=new):
+                body = filler.replace("value", f"v{n}x")
+                self.base(old, body + ARG_LINE + "\n")
+                os.makedirs(os.path.dirname(os.path.join(self.repo.dir, new)), exist_ok=True)
+                self.repo.git("mv", old, new)
+                self.change(new, body)
+                self.assertIn(f"rename from {old}", self.repo.git("diff", "-M", "origin/main", "HEAD"))
+                self.assertFails(REMOVED)
+
+    def test_a_path_with_spaces_still_fails(self) -> None:
+        # The diff header splits on spaces, so the first two words here must not read as two app source paths.
+        self.removed("app/src/x.kt b/app/src/y.kt z/build.gradle", ARG_LINE)
 
 
 if __name__ == "__main__":
