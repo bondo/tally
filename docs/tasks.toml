@@ -6464,6 +6464,17 @@ risk_class = "C"
 depends_on = []
 notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
 
+[[task]]
+id = "M2-182"
+title = "Rules compat suite: the rarer forms and writes at a limit (#1281, #1282)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-150"]
+notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test), tests only. More FORMS in firebase/test/compat.ts, each with a rule narrowed on a copy that fails exactly its rows: deletes of a doc already gone, an owner who did not create the household, and forms with other fields than the fixture's (an add or an edit without years, an edit of one field, a delete or an Undo of an item not had, an Undo with years). At a limit: names of 50, 80 and 200 code points, the 20th invite, the 2,000th item, the first and last year."
+
 # slot 3
 [[task]]
 id = "M2-163"

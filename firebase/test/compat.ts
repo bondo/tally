@@ -281,8 +281,9 @@ const groupOf = (w: Write): string => w.batch ?? w.id;
 // Other forms installed apps send these writes in (#1210), each an allowed row of its groups next to the one as their
 // actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, undefined drops a field,
 // null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
-// first form again. The fields are the fixture's, so a form with other fields is not here: an add or an edit on a PLAIN
-// list (no years), a delete or an Undo of an item not had (no haveCount). compat-run.test.ts narrows a rule for each.
+// first form again. The fields are the fixture's, but the app leaves out what is not set or not changed (Payloads.kt):
+// a value undefined drops its field, and `adds` holds fields the fixture's write does not have (#1281). The last forms
+// are at a limit the app allows (#1282). compat-run.test.ts narrows a rule for each.
 export interface Form {
     name: string;
     groups: string[];
@@ -292,6 +293,19 @@ export interface Form {
     values?: Record<string, Fields>;
     adds?: Record<string, Fields>;
 }
+const NO_YEARS: Fields = { releaseYear: undefined, reReleaseYear: undefined };
+const YEARLESS = { "item.create": NO_YEARS, "item.create.had": NO_YEARS };
+// The three alternatives of an Undo, each with these fields.
+const undo = (fields: Fields): Record<string, Fields> => ({
+    ...{ "item.undo": fields, "item.undo.stamped": fields, "item.undo.noAdder": fields },
+});
+// The three writes of an item that take years, each with both set to this one.
+const inYear = (year: number): Record<string, Fields> => {
+    const years = { releaseYear: year, reReleaseYear: year };
+    return { "item.create": years, "item.create.had": years, "item.edit": years };
+};
+// A name of n code points, each two UTF-16 units, since the limits count code points.
+const longest = (n: number): string => "\u{1F600}".repeat(n);
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
     {
@@ -435,6 +449,121 @@ export const FORMS: Form[] = [
         name: "by the owner",
         groups: ["invite.create.window", "invite.create.counted", "invite.revoke"],
         as: ALICE,
+    },
+    // What another device, or this one before it lost the connection, already deleted.
+    {
+        name: "of a doc already gone",
+        groups: ["list.delete.items"],
+        world: { [P.item]: null },
+    },
+    {
+        name: "of a doc already gone",
+        groups: [
+            ...["household.cleanup.removed", "household.cleanup.members"],
+            ...["household.selfHeal.markers", "household.selfHeal.member"],
+            "member.remove.markerDelete",
+        ],
+        world: { [P.marker]: null, [`households/${HOME}/members/${BOB}`]: null },
+    },
+    {
+        name: "by an owner who did not create the household",
+        groups: [
+            ...["household.transfer", "household.delete"],
+            ...["member.remove", "member.remove.markerDelete"],
+        ],
+        world: { [P.home]: { createdBy: BOB } },
+    },
+    {
+        name: "on a PLAIN list",
+        groups: ["item.create", "item.create.had"],
+        world: { [P.list]: { kind: "PLAIN" } },
+        values: YEARLESS,
+    },
+    {
+        name: "on a PLAIN list",
+        groups: ["item.edit"],
+        world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
+        values: { "item.edit": NO_YEARS },
+    },
+    {
+        name: "with no years, on a COLLECTION list",
+        groups: ["item.create", "item.create.had"],
+        values: YEARLESS,
+    },
+    {
+        name: "with no years, on a COLLECTION list",
+        groups: ["item.edit"],
+        world: { [P.item]: { releaseYear: undefined } },
+        values: { "item.edit": NO_YEARS },
+    },
+    { name: "of the name alone", groups: ["item.edit"], values: { "item.edit": NO_YEARS } },
+    {
+        name: "of a year alone",
+        groups: ["item.edit", "item.edit.clearYear"],
+        values: {
+            "item.edit": { name: undefined, reReleaseYear: undefined },
+            "item.edit.clearYear": { name: undefined },
+        },
+    },
+    {
+        name: "with an item not had",
+        groups: ["item.delete"],
+        world: { [P.item]: { have: false }, [P.list]: { haveCount: 0 } },
+        values: { "item.delete.list": { haveCount: undefined } },
+    },
+    {
+        name: "with an item not had",
+        groups: ["item.undo"],
+        values: { ...undo({ have: false }), "item.undo.list": { haveCount: undefined } },
+    },
+    {
+        name: "with the deleted item's years",
+        groups: ["item.undo"],
+        adds: undo({ releaseYear: 2000, reReleaseYear: 2001 }),
+    },
+    {
+        name: "with a name at the limit",
+        groups: [
+            ...["user.saveName", "user.create", "user.rename", "household.create"],
+            ...["household.join", "list.create", "list.rename", "item.create"],
+            ...["item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+        ],
+        values: {
+            "user.saveName": { name: longest(50) },
+            "user.create": { name: longest(50) },
+            "user.rename": { name: longest(50) },
+            "user.rename.member": { displayName: longest(50) },
+            "household.create": { name: longest(50) },
+            "household.create.member": { displayName: longest(50) },
+            "household.join.member": { displayName: longest(50) },
+            "list.create": { name: longest(80) },
+            "list.rename": { name: longest(80) },
+            "item.create": { name: longest(200) },
+            "item.create.had": { name: longest(200) },
+            ...undo({ name: longest(200) }),
+            "item.edit": { name: longest(200) },
+            "item.edit.clearYear": { name: longest(200) },
+        },
+    },
+    {
+        name: "as the last of its window",
+        groups: ["invite.create.counted"],
+        world: { [P.home]: { invitesInWindow: 19 } },
+    },
+    {
+        name: "as the last item of a full list",
+        groups: ["item.create", "item.create.had", "item.undo"],
+        world: { [P.list]: { itemCount: 1999 } },
+    },
+    {
+        name: "with the first year",
+        groups: ["item.create", "item.create.had", "item.edit"],
+        values: inYear(1900),
+    },
+    {
+        name: "with the last year",
+        groups: ["item.create", "item.create.had", "item.edit"],
+        values: inYear(new Date().getUTCFullYear() + 50),
     },
 ];
 
@@ -638,12 +767,11 @@ export async function runCompat(
                         for (const w of writes) {
                             const ids = idsOf(w, own ? uid : null);
                             const ref = db.doc(resolve(w.path, ids));
-                            const data = Object.fromEntries(
-                                Object.entries(w.fields).map(([f, t]) => [
-                                    f,
-                                    valueOf(w, f, t, ids, form),
-                                ]),
-                            );
+                            const values = form?.values?.[w.id] ?? {};
+                            const data: Fields = { ...form?.adds?.[w.id] };
+                            for (const [f, t] of Object.entries(w.fields))
+                                if (!(f in values) || values[f] !== undefined)
+                                    data[f] = valueOf(w, f, t, ids, form);
                             if (w.method === "delete") batch.delete(ref);
                             else if (w.method === "update") batch.update(ref, data);
                             else
