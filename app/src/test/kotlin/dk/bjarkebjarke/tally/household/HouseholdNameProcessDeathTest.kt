@@ -47,8 +47,10 @@ class HouseholdNameProcessDeathTest {
         Dispatchers.resetMain()
     }
 
-    private fun model(me: CurrentMembership = membership) =
-        HouseholdViewModel(me, households, FakeHouseholdDetails(), FakeConnectivity(), joins, handle)
+    private fun model(
+        me: CurrentMembership = membership,
+        server: FakeHouseholds = households,
+    ) = HouseholdViewModel(me, server, FakeHouseholdDetails(), FakeConnectivity(), joins, handle)
 
     private fun typed(name: String = NAME) = model().apply { nameChanged(name) }
 
@@ -122,6 +124,15 @@ class HouseholdNameProcessDeathTest {
     fun aCreatedHouseholdEmptiesTheKeptName() {
         val viewModel = typed()
         viewModel.create()
+        viewModel.name shouldBe ""
+        kept() shouldBe emptyList<Any>()
+    }
+
+    @Test
+    fun aCreateEmptiesTheKeptNameBeforeTheUserDocShowsTheHousehold() {
+        val viewModel = model(server = FakeHouseholds(null)).apply { nameChanged(NAME) }
+        viewModel.create()
+        viewModel.uiState.value.householdId shouldBe null
         viewModel.name shouldBe ""
         kept() shouldBe emptyList<Any>()
     }
