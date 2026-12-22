@@ -49,6 +49,7 @@ BAD = {
 CRITICAL = "junit.platform.discovery.issue.severity.critical"
 DISCOVERY_MESSAGE = "must fail on JUnit discovery warnings"
 LENIENT = {
+    "discovery-issues-android-app": (":app:testDebugUnitTest", f"systemProperty('{CRITICAL}', 'ERROR')"),
     "discovery-issues-only-errors-fail": (":core:data:testDebugUnitTest", f"systemProperty('{CRITICAL}', 'ERROR')"),
     "discovery-issues-setting-removed": (":core:testing:test", f"systemProperties.remove('{CRITICAL}')"),
 }
@@ -100,10 +101,14 @@ def gradle(*args: str, init: tuple[str, str] | None = None, script: str | None =
             os.unlink(tmp.name)
 
 
+def domain_report_paths() -> list[str]:
+    return glob.glob(os.path.join(ROOT, "core", "domain", "build", "test-results", "test", "*.xml"))
+
+
 def domain_reports() -> str:
     """The :core:domain result files: JUnit writes why discovery failed there, not to Gradle's quiet output."""
     text = ""
-    for path in glob.glob(os.path.join(ROOT, "core", "domain", "build", "test-results", "test", "*.xml")):
+    for path in domain_report_paths():
         with open(path) as f:
             text += f.read()
     return text
@@ -133,6 +138,8 @@ class TestSettingsGateTest(unittest.TestCase):
         self.assertNotIn(DISCOVERY_MESSAGE, out)
 
     def run_probe(self, rest: str) -> tuple[int, str]:
+        for path in domain_report_paths():
+            os.remove(path)  # an earlier run's reason must not satisfy this one
         with tempfile.TemporaryDirectory() as src:
             with open(os.path.join(src, "DiscoveryProbeTest.kt"), "w") as f:
                 f.write(PROBE % rest)

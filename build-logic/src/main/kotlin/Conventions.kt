@@ -82,6 +82,7 @@ internal fun Project.configureKotlinModule(
 /**
  * M1-68 (PR 320 R2-01): checkTestSettings reads the settings every Test task of this module ends up with, after
  * the module build file and any later configuration, and every Test task depends on it.
+ * M2-119: it also reads whether each of them fails on JUnit discovery warnings.
  * Tested by scripts/test_test_settings_gate.py.
  */
 private fun Project.registerTestSettingsCheck() {
