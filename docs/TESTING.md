@@ -119,8 +119,10 @@ From M1 on (M1-48, M2-39), the R8 worker checks these and puts the report in its
 
 **Figures (E4, M2-149).** `docs/metrics/coverage.csv` holds the Kover line and branch counts per module and PIT's detected and
 total mutants on `core/domain`; the trend is read from it. At each milestone R8 takes new figures on `main`
-(`./gradlew koverXmlReport :core:domain:pitest`, then `python3 -I scripts/coverage_impact.py --figures`) and reports the drop or rise
-against the previous milestone's rows; the new rows go into the file through a PR. `overall` (`:app` and `:core:domain`) carries the
+(a clean checkout, `./gradlew koverXmlReport :core:domain:pitest`, then at once
+`python3 -I scripts/coverage_impact.py --figures`; `scripts/test_coverage_impact.py` checks the file) and reports the drop or rise
+against the previous milestone's rows. M1 was never measured, so the first baseline is the rows of `main` at `b464d36` (during M2),
+which M2's R8 compares with. The new rows go into the file through a PR. `overall` (`:app` and `:core:domain`) carries the
 80 % floor. `core/data` is in no floor: the figure counts its JVM tests only, and its Firestore and Auth layer is tested on the
 emulator, which Kover does not measure yet (row M2-149.1).
 
