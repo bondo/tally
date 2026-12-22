@@ -4986,12 +4986,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1 (chunk 11): re-rank the wh
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1"
 title = "ruff format, chunk 13: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 (chunk 12): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1"
+title = "ruff format, chunk 14: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 (chunk 13): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
