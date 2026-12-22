@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -21,14 +22,21 @@ fun JourneySteps.awaitListId(
     var id: String? = null
     var polls = 0
     var slowestMs = 0L
+    var failed: Throwable? = null
     await(
         "the list \"$name\" on the server",
         timeoutMs,
         // scripts/failing_tests.py keeps the first lines of a failure, 300 characters each: one fact per line.
-        seen = { "polls: $polls, slowest $slowestMs ms\n${writesSeen()}\n${listsSeen(name)}" },
+        seen = {
+            val error = failed?.let { ", last failed read: $it" }.orEmpty()
+            "polls: $polls, slowest $slowestMs ms$error\n${writesSeen()}\n${listsSeen(name)}"
+        },
     ) {
         val start = System.currentTimeMillis()
-        id = read(name)
+        // A read that fails (no answer, an error answer) is a failed poll: thrown here it would end without a report.
+        runCatching { read(name) }
+            .onSuccess { id = it }
+            .onFailure { if (it is IOException) failed = it else throw it }
         polls++
         slowestMs = maxOf(slowestMs, System.currentTimeMillis() - start)
         id != null
