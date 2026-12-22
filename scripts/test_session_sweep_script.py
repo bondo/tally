@@ -92,6 +92,7 @@ def state_body(*ids_and_status):
     return tsb.body(data)
 
 
+# trace: M1-275
 class StateIdsTests(unittest.TestCase):
     """#1010 (M1-275): the default sweep takes its ids from the state body's session rows, not from the whole session history."""
 

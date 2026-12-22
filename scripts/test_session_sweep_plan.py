@@ -141,6 +141,7 @@ def saved_reply(sid, bucket="review_ready"):
     return f'<other-session nonce="n1" untrusted="true">\n{json.dumps({"ccr": body}, indent=3)}\n</other-session nonce="n1">\n'
 
 
+# trace: M1-275
 class ReusedReplyTests(Case):
     """#1020 (M1-275): archive mode does not call get_session again for a session a sweep has just saved."""
 
@@ -202,6 +203,23 @@ class ReusedReplyTests(Case):
         self.save("other.dir")
         self.save("nested")
         self.save("sweep.one", sid="session_z")
+        self.assert_fetch()
+
+    def test_a_newer_reply_in_the_plan_directory_is_never_overwritten(self):
+        self.save("sweep.one", age=300)
+        own = self.save("sweep.archive", age=5, text=saved_reply("session_a", "working"))
+        kept = own.read_bytes()
+        self.assertNotIn("reply saved", self.planned())
+        self.assertEqual(own.read_bytes(), kept)
+
+    def test_a_reply_dated_in_the_future_is_fetched_again(self):
+        self.save("sweep.one", age=-3600)
+        self.assert_fetch()
+
+    def test_a_reply_that_cannot_be_statted_is_fetched_again(self):
+        folder = self.root / "sweep.one"
+        folder.mkdir()
+        (folder / "session_a.json").symlink_to(self.root / "gone.json")
         self.assert_fetch()
 
     def test_the_marker_follows_the_round_part(self):
@@ -439,7 +457,7 @@ def handover(sid, metrics=METRICS, head="handover: orchestrator #175"):
     return f"{head} `{sid}`\n\nWhat changed: much.\n\n{metrics}\n" if metrics else f"{head} `{sid}`\n\nWhat changed: much.\n"
 
 
-# trace: M1-270
+# trace: M1-275
 class PreviousIssueSpecTests(Case):
     """#1160 (M1-275): `plan` records the previous state issue for `post`, and a round posted there is not planned again."""
 
@@ -460,6 +478,7 @@ class PreviousIssueSpecTests(Case):
         self.assertEqual(self.spec()["sessions"][0]["round"], 1)  # without the flag the old issue is not read
 
 
+# trace: M1-270
 class OrchestratorHandoverTests(Case):
     """M1-270 (#1167): an orchestrator's row carries the three figures of its own handover comment (ORCHESTRATION 5.2 step 7)."""
 

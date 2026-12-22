@@ -10,6 +10,7 @@ import json
 import sys
 import tempfile
 import os
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -303,6 +304,7 @@ class ReArchivePostTests(Case):
         self.assertFalse(self.gh_calls())
 
 
+# trace: M1-275
 class PreviousIssuePostTests(Case):
     """#1160 (M1-275): after a state-issue rotation the posted row of a re-archived session is on the previous issue."""
 
@@ -363,6 +365,28 @@ class PreviousIssuePostTests(Case):
                 code, out, err = self.go(["post", self.put("spec.json", spec(sess("session_a"), previous_issue=bad)), "--dir", str(self.dir)], fake)
                 self.assertEqual((code, out, fake.calls), (1, "", []))
                 self.assertIn("previous_issue", err)
+
+
+# trace: M1-275
+class OldReplyPostTests(Case):
+    """#1020: `plan` checks the age when it copies; `post` can run later, so it checks too."""
+
+    def post_aged(self, age):
+        fake = Fake()
+        path = self.put("session_a.json", reply("session_a"))
+        then = time.time() - age
+        os.utime(path, (then, then))
+        self.fake = fake
+        return self.go(["post", self.put("spec.json", spec(sess("session_a"))), "--dir", str(self.dir)], fake)
+
+    def test_a_reply_older_than_twenty_minutes_posts_nothing_and_asks_for_a_new_one(self):
+        code, out, err = self.post_aged(1205)
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
+        self.assertIn("session_a.json", err)
+        self.assertIn("get_session", err)
+
+    def test_a_reply_within_twenty_minutes_is_posted(self):
+        self.assertEqual(self.post_aged(900)[0], 0)
 
 
 class PostedFileTests(Case):
