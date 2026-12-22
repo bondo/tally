@@ -91,7 +91,7 @@ fun HomeScreen(
 ) {
     val accountDescription = stringResource(R.string.account_open)
     val snackbar = remember { SnackbarHostState() }
-    NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() })
+    NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)
     Scaffold(
         modifier.testTag(HOME_TAG),
         snackbarHost = { SnackbarHost(snackbar) },

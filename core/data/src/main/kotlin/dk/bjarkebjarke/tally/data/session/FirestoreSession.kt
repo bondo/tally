@@ -74,7 +74,7 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     /**
-     * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128): `Items.denials`.
+     * The lost changes the user is told of (SYNC-02), of the items (`Items.denials`), and from M2-128.2 the lists.
      * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
      */
     internal val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)

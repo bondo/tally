@@ -141,12 +141,8 @@ class OpenListViewModel(
 
     private val elsewhere = LostElsewhere()
 
-    /** What the home says of lost changes (#964): that the open list is gone, then those of the lists not open. */
-    val homeNotice: StateFlow<HomeNotice?> =
-        combine(info, elsewhere.notices) { message, waiting ->
-            message?.takeIf { it == OpenListNotice.ListGone }?.let { HomeNotice(it, ::dismissNotice) }
-                ?: waiting.firstOrNull()?.let { HomeNotice(it) { elsewhere.over(it) } }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
+    val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         viewModelScope.launch { elsewhere.clearAtSignOut(me) }
@@ -154,12 +150,7 @@ class OpenListViewModel(
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
                 if (denial.kind == DeniedWrite.Rejected) rechecks.ask()
-                if (denial.listId != request.value?.id) {
-                    // The loss of the list just left may still be on the home: it is said once
-                    val said = denial.kind == DeniedWrite.AccessLost && info.value == OpenListNotice.ListGone
-                    if (!said) elsewhere.denied(denial.kind)
-                    return@collect
-                }
+                if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial.kind)
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
                         info.value = OpenListNotice.ItemRemoved
@@ -173,6 +164,7 @@ class OpenListViewModel(
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
                         lost.value = request.value?.n
                         info.value = OpenListNotice.ListGone
+                        elsewhere.tell(OpenListNotice.ListGone)
                     }
 
                     DeniedWrite.Rejected -> {
@@ -229,9 +221,13 @@ class OpenListViewModel(
     /** The screen has left the list: nothing is shown until the next [open]. */
     fun close() {
         request.value = null
-        // The Undo goes with the list; the message of a list that is gone outlives its screen (SYNC-02.4)
+        // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
+        // does (SYNC-02.4)
         undoable.value = null
-        if (info.value != OpenListNotice.ListGone) info.value = null
+        info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
+            info.value = null
+            elsewhere.tell(it)
+        }
     }
 
     /** Whether [id] is the list being shown: a recreated screen keeps it instead of opening it again. */
@@ -283,7 +279,10 @@ class OpenListViewModel(
         var stamped = false
         val open =
             items.open(id).onEach {
-                if (it == OpenList.AccessLost) info.value = OpenListNotice.ListGone
+                if (it == OpenList.AccessLost) {
+                    info.value = OpenListNotice.ListGone
+                    elsewhere.tell(OpenListNotice.ListGone)
+                }
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
                     viewModelScope.launch { lastOpened.save(id, now()) }

@@ -7403,7 +7403,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-79", "M2-33"]
-notes = "area:sync-merge. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. LostElsewhere keeps the SYNC-02 messages of lists that are not open, one per kind with the dropped changes counted, until the Lists screen has shown them; a sign-out clears them. View model, screen and route tests, an emulator test of the Save. About 440 changed lines"
+notes = "area:sync-merge. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. LostElsewhere keeps the SYNC-02 messages for the Lists screen (a list that is not open, the loss of the open one, one not over when the list is left), one per kind with the dropped changes counted, until they were shown; a sign-out clears them. View model, screen, route and activity tests, an emulator test of the Save. About 480 changed lines"
 
 [[task]]
 id = "M2-128.2"
