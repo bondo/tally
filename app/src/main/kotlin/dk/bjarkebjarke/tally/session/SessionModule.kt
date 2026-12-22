@@ -163,8 +163,8 @@ object SignInAndSignOutModule {
     ): SignOut = SignOut(connectivity, userData, authentication, credentials, scope)
 
     /**
-     * One per process, in the application scope: MainActivity starts it once its start-up root is ready (after the
-     * update gate's read), and only the first start watches (M1-89). Whatever comes to use Firestore without
+     * One per process, in the application scope: MainActivity starts it once its start-up root is ready, and only
+     * the first start watches (M1-89). Whatever comes to use Firestore without
      * MainActivity (a worker, say) starts it too.
      */
     @Provides

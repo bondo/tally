@@ -58,6 +58,11 @@ SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 WORKERS = 8  # concurrent commit lookups of one PR
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
+# A golden note's first line: `golden-update: #N at <head>` or `golden-update: #N@<head>`, the head 7 to 40 hex digits (#983).
+NOTE_RE = re.compile(r"golden-update: #(\d+)(?:\s+at\s+|\s*@\s*)([0-9a-f]{7,40})(?!\w)")
+ROUND_RE = re.compile(r"\bround\s*\d+|\bR\d+\b", re.I)
+# A veto comment's first line: `veto #A, #B`; also `veto PR #A`, `veto of #A`, `, and` and `or` (#888).
+VETO_RE = re.compile(r"[\W_]*veto(?:\W+of\b)?\W*((?:(?:PRs?\b\W*)?#\d+(?:\s*(?:,\s*(?:and|or)\b|,|and\b|&|or\b)\s*)?)+)", re.I)
 
 
 class RecordError(Exception):
@@ -115,6 +120,21 @@ def task_rows(api, repo, base, sha):
     return sorted(b.keys() - a.keys()), [f"changes existing rows beyond a todo-to-done flip of an agent task: {', '.join(bad)}"] if bad else []
 
 
+def golden_note(comment, n, sha):
+    """Whether a state-issue comment is the owner account's unedited golden note for PR n at sha: its first line names both and the round (#983).
+    A comment that only mentions `golden-update` (a handover), names an older head, or was edited since (void) is none."""
+    line = (comment.get("body") or "").split("\n", 1)[0]
+    m = NOTE_RE.match(line)
+    return (
+        bool(m)
+        and m.group(1) == str(n)  # as written: int() would also read `#007`, which the earlier rule refused
+        and sha.startswith(m.group(2))
+        and bool(ROUND_RE.search(line))
+        and comment.get("author_association") == "OWNER"
+        and comment.get("created_at") == comment.get("updated_at")
+    )
+
+
 def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
     """Item 2 as facts for the orchestrator's own record (7680868799): scope and labels (merge_ready.low_risk_scope), goldens and task rows."""
     labels = {x.get("name") for x in pr.get("labels") or []}
@@ -136,16 +156,9 @@ def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
     ]
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
     goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
-    notes = [
-        c.get("id")
-        for c in state_comments
-        if c.get("author_association") == "OWNER"
-        and "golden-update" in (b := c.get("body") or "")
-        and re.search(rf"#{n}\b", b)
-        and sha[:7] in b
-        and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)
-    ]
-    why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]}"])
+    notes = [c.get("id") for c in state_comments if golden_note(c, n, sha)]
+    wanted = f"an unedited comment with first line `golden-update: #{n} at {sha[:7]}, round R`"
+    why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]} ({wanted})"])
     out.append(
         (
             "2",
@@ -200,13 +213,13 @@ def veto_facts(api, repo, n, state_issue, cache=None):
         issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())
     except ValueError as e:
         return "FAIL", str(e), []
-    pattern, hits, texts = re.compile(r"[\W_]*veto\W*((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I), [], []  # a veto comment: first line `veto #A, #B`
+    hits, texts = [], []
     for issue in sorted(issues, reverse=True):
         if issue not in cache:
             cache[issue] = all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"])
         for c in cache[issue]:
             texts.append(c)
-            if (m := pattern.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
+            if (m := VETO_RE.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
                 hits.append(f"#{issue} comment {c.get('id')}")
     where = ", ".join(f"#{i}" for i in sorted(issues, reverse=True))
     return ("FAIL", f"veto #{n} at {', '.join(hits)}", texts) if hits else ("PASS", f"no veto #{n} on {where}", texts)
