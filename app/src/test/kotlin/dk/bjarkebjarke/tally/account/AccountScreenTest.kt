@@ -76,6 +76,8 @@ class AccountScreenTest {
                         onPasswordChangedShown = { calls += "passwordChangedShown" },
                         onDeleteAccount = { calls += "deleteAccount" },
                         onTurnOnTwoStep = { calls += "turnOnTwoStep" },
+                        onTurnOffTwoStep = {},
+                        onTwoStepMessageShown = {},
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
