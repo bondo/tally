@@ -9,6 +9,8 @@ failing on that warning, and a probe test shows that the build really fails.
 Each bad setting is injected with a Gradle init script (-I) after the module is configured, so no source file changes.
 """
 
+# trace: M2-119
+
 import glob
 import os
 import subprocess

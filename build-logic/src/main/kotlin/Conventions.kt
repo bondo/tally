@@ -104,7 +104,9 @@ private fun Project.registerTestSettingsCheck() {
     val check =
         tasks.register("checkTestSettings") {
             group = "verification"
-            description = "Fails if a Test task here is not on the JUnit Platform with failOnNoDiscoveredTests on."
+            description =
+                "Fails if a Test task here is not on the JUnit Platform with failOnNoDiscoveredTests on, " +
+                "or does not fail on JUnit discovery warnings."
             inputs.property("testTasks", testTasks)
             inputs.property("offenders", offenders)
             inputs.property("lenient", lenient)
