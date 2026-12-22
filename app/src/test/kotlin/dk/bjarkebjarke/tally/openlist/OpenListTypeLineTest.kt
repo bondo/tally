@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
-// trace: ITEM-05.7
+// trace: M2-169 ITEM-05.7
 
 private val ITEM = ListItem("1", "Bell", true, null, null, "u", Instant.EPOCH, Instant.EPOCH, "u")
 
