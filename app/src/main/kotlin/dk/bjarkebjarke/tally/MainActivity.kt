@@ -236,8 +236,9 @@ class MainActivity : ComponentActivity() {
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
         val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
-        // Built with the flow, not with its screen: a sign-in by another route must empty its kept email (#866).
-        remember { resetPasswordModel }
+        // Built with the flow, not with their screens: text a process death kept is emptied by the next sign-in or
+        // sign-out only if its view model exists then (#866).
+        remember { listOf(resetPasswordModel, renameListModel) }
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->

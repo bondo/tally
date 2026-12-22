@@ -27,7 +27,8 @@ data class RenameListActions(
     val onCancel: () -> Unit,
 )
 
-/** The rename-list dialog's state (LIST-03); null while closed. The draft lives here, so it survives a rotation, and in
+/**
+ * The rename-list dialog's state (LIST-03); null while closed. The draft lives here, so it survives a rotation, and in
  * [SavedStateHandle], so it survives process death (#866).
  */
 @HiltViewModel
@@ -44,7 +45,17 @@ class RenameListViewModel
         val uiState: StateFlow<RenameDraft?> = state
 
         init {
-            // Signed out (the view model outlives it): the next person does not see what was typed (#866).
+            viewModelScope.launch {
+                state.collect {
+                    if (it == null) {
+                        savedState.remove<String>(LIST_KEY)
+                        savedState.remove<String>(NAME_KEY)
+                    } else {
+                        savedState[NAME_KEY] = it.name
+                    }
+                }
+            }
+            // Signed out (the view model outlives it): the next person does not see what was typed.
             viewModelScope.launch { session.signedIn().collect { if (!it) cancel() } }
         }
 
@@ -56,24 +67,18 @@ class RenameListViewModel
             // A draft for another list is dropped: it must not reappear over this one (R1-01).
             val same = this.listId == listId
             this.listId = listId
-            val draft = state.value?.takeIf { same } ?: RenameDraft(currentName, null)
             savedState[LIST_KEY] = listId
-            savedState[NAME_KEY] = draft.name
-            state.value = draft
+            state.update { if (same) it ?: RenameDraft(currentName, null) else RenameDraft(currentName, null) }
         }
 
         /** Whether the draft, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
         fun nameChanged(name: String) {
-            if (state.value == null) return
-            savedState[NAME_KEY] = name
             state.update { it?.copy(name = name, error = null) }
         }
 
         fun cancel() {
-            savedState.remove<String>(LIST_KEY)
-            savedState.remove<String>(NAME_KEY)
             state.value = null
         }
 
@@ -86,7 +91,7 @@ class RenameListViewModel
             val name = state.value?.name ?: return
             viewModelScope.launch {
                 when (val result = lists.rename(id, name)) {
-                    ListRename.Renamed -> cancel()
+                    ListRename.Renamed -> state.value = null
                     is ListRename.InvalidName -> state.update { it?.copy(error = result.error) }
                     ListRename.Failed, ListRename.ReadOnly -> Unit
                 }

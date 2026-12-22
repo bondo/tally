@@ -18,7 +18,7 @@ import javax.inject.Inject
  * The reset password screen's state (AUTH-08, AUTH-10): [sendLink] runs [PasswordAccount.resetPassword] and leaves
  * either the same "if an account exists" message, whether or not the email has an account, or one error. Editing the
  * email clears both, so the user can ask again.
- * The typed email survives process death in [savedState] until a link is sent (#866).
+ * The typed email survives process death in the saved state until a link is sent (#866).
  */
 @HiltViewModel
 class ResetPasswordViewModel
@@ -26,27 +26,28 @@ class ResetPasswordViewModel
     constructor(
         private val account: PasswordAccount,
         session: SessionState,
-        private val savedState: SavedStateHandle,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
         private val state = MutableStateFlow(ResetPasswordUiState(email = savedState[EMAIL_KEY] ?: ""))
         val uiState: StateFlow<ResetPasswordUiState> = state.asStateFlow()
 
         init {
-            // Signed in: nobody is resetting a password any more, so the address goes (#866).
+            // A sent link finishes the form: the address stays on the screen and is no longer kept.
             viewModelScope.launch {
-                session.signedIn().collect { signedIn ->
-                    if (signedIn) {
+                state.collect {
+                    if (it.sent || it.email.isEmpty()) {
                         savedState.remove<String>(EMAIL_KEY)
-                        state.update { ResetPasswordUiState() }
+                    } else {
+                        savedState[EMAIL_KEY] = it.email
                     }
                 }
             }
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn -> if (signedIn) state.update { ResetPasswordUiState() } }
+            }
         }
 
-        fun emailChanged(email: String) {
-            savedState[EMAIL_KEY] = email
-            state.update { it.copy(email = email, sent = false, error = null) }
-        }
+        fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
 
         fun sendLink() {
             val current = state.value
@@ -54,15 +55,12 @@ class ResetPasswordViewModel
             state.update { it.copy(busy = true, sent = false, error = null) }
             viewModelScope.launch {
                 val result = account.resetPassword(current.email)
-                val sent = result == PasswordResetResult.SentIfAccountExists
-                // A sent link finishes the form: the address is not kept past it.
-                if (sent && state.value.email == current.email) savedState.remove<String>(EMAIL_KEY)
                 // The answer belongs to the address that was sent; an email edited meanwhile shows neither.
                 state.update {
                     if (it.email == current.email) {
                         it.copy(
                             busy = false,
-                            sent = sent,
+                            sent = result == PasswordResetResult.SentIfAccountExists,
                             error = result.error(),
                         )
                     } else {

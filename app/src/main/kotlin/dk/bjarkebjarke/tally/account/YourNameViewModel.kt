@@ -23,7 +23,7 @@ import javax.inject.Inject
  * Account's "Your name" (AUTH-12, wireframe 43, M1-39.4): the saved name, followed live, and its edit dialog. "Save"
  * checks the name as create account does (wireframe 26) and runs [ProfileRepository.rename] only with a connection
  * (SYNC-03); the dialog closes once the rename is done and stays open with a message when it is not. An open
- * dialog and its typed name survive process death in [savedState] (#866).
+ * dialog and its typed name survive process death in the saved state (#866).
  */
 @HiltViewModel
 class YourNameViewModel
@@ -31,7 +31,7 @@ class YourNameViewModel
     constructor(
         private val profiles: ProfileRepository,
         private val connectivity: Connectivity,
-        private val savedState: SavedStateHandle,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
         private val state =
             MutableStateFlow(YourNameUiState(editing = savedState.get<String>(NAME_KEY)?.let(::NameEdit)))
@@ -40,12 +40,15 @@ class YourNameViewModel
 
         init {
             viewModelScope.launch {
+                state.collect {
+                    val typed = it.editing?.name
+                    if (typed == null) savedState.remove<String>(NAME_KEY) else savedState[NAME_KEY] = typed
+                }
+            }
+            viewModelScope.launch {
                 profiles.savedName().collect { name ->
                     // No name: signed out (the view model outlives a sign-out in its activity), so the dialog goes.
-                    if (name == null) {
-                        renaming?.cancel()
-                        savedState.remove<String>(NAME_KEY)
-                    }
+                    if (name == null) renaming?.cancel()
                     state.update { it.copy(saved = name, editing = if (name == null) null else it.editing) }
                 }
             }
@@ -55,19 +58,17 @@ class YourNameViewModel
          * The "Your name" row: the dialog opens with the saved name. Nothing opens before the name is read (the field
          * would be empty), and an open dialog stays as it is.
          */
-        fun edit() {
-            val current = state.value
-            if (current.saved == null || current.editing != null) return
-            savedState[NAME_KEY] = current.saved
-            state.update { it.copy(editing = NameEdit(current.saved)) }
-        }
+        fun edit() =
+            state.update {
+                if (it.saved == null || it.editing != null) it else it.copy(editing = NameEdit(it.saved))
+            }
 
         /** The text typed; ignored while a rename runs, whose result closes the dialog with the name it sent. */
-        fun nameChanged(name: String) {
-            val open = state.value.editing?.takeUnless { it.saving } ?: return
-            savedState[NAME_KEY] = name
-            state.update { it.copy(editing = open.copy(name = name, error = null, message = null)) }
-        }
+        fun nameChanged(name: String) =
+            state.update {
+                val open = it.editing?.takeUnless { edit -> edit.saving }
+                it.copy(editing = open?.copy(name = name, error = null, message = null) ?: it.editing)
+            }
 
         fun save() {
             val edit = state.value.editing?.takeUnless { it.saving } ?: return
@@ -81,7 +82,6 @@ class YourNameViewModel
                 viewModelScope.launch {
                     val result = connectivity.whenOnline { profiles.rename(Validation.normalizedName(edit.name)) }
                     state.update { it.copy(editing = it.editing?.let { open -> ended(open, result) }) }
-                    if (state.value.editing == null) savedState.remove<String>(NAME_KEY)
                 }
         }
 
@@ -91,7 +91,6 @@ class YourNameViewModel
          */
         fun cancel() {
             renaming?.cancel()
-            savedState.remove<String>(NAME_KEY)
             state.update { it.copy(editing = null) }
         }
 

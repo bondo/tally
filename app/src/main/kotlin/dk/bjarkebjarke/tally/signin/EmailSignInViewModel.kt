@@ -18,7 +18,7 @@ import javax.inject.Inject
  * The email sign-in screen's state (AUTH-07): [signIn] runs [PasswordAccount.signIn] and leaves the one error the user
  * must hear about. A signed-in session needs no state here: the start gates leave sign-in (AUTH-02) or show the verify
  * screen (AUTH-06). Editing a field clears the error, so the user can try again after "too many attempts" and the
- * server decides whether they may. The typed email survives process death in [savedState];
+ * server decides whether they may. The typed email survives process death in the saved state;
  * the password never does (#866).
  */
 @HiltViewModel
@@ -27,25 +27,28 @@ class EmailSignInViewModel
     constructor(
         private val account: PasswordAccount,
         session: SessionState,
-        private val savedState: SavedStateHandle,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
         private val state = MutableStateFlow(EmailSignInUiState(email = savedState[EMAIL_KEY] ?: ""))
         val uiState: StateFlow<EmailSignInUiState> = state.asStateFlow()
 
         init {
-            // Signed in by any route: the form is done with, so a later sign-out finds it empty (#866).
-            viewModelScope.launch { session.signedIn().collect { if (it) empty() } }
+            viewModelScope.launch {
+                state.collect {
+                    if (it.email.isEmpty()) savedState.remove<String>(EMAIL_KEY) else savedState[EMAIL_KEY] = it.email
+                }
+            }
+            // Signed in by any route: the form is done with, so a later sign-out finds it empty.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn ->
+                    if (signedIn) {
+                        state.update { it.copy(email = "", password = "", passwordVisible = false, error = null) }
+                    }
+                }
+            }
         }
 
-        private fun empty() {
-            savedState.remove<String>(EMAIL_KEY)
-            state.update { it.copy(email = "", password = "", passwordVisible = false) }
-        }
-
-        fun emailChanged(email: String) {
-            savedState[EMAIL_KEY] = email
-            state.update { it.copy(email = email, error = null) }
-        }
+        fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }
 
@@ -71,7 +74,6 @@ class EmailSignInViewModel
                 // A signed-in form is emptied: the view model outlives the sign-in entry. The code step follows for an
                 // account with two-step verification (AUTH-09); Firebase holds the password's sign-in meanwhile.
                 if (error == null) {
-                    savedState.remove<String>(EMAIL_KEY)
                     state.value =
                         EmailSignInUiState(secondFactorNeeded = result == PasswordSignInResult.SecondFactorNeeded)
                 } else {
