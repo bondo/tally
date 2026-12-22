@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,11 +32,26 @@ internal class LostElsewhere {
     /** The message to show now; null for none. */
     val first: Flow<HomeNotice?> = waiting.map { it.firstOrNull() }
 
-    fun denied(kind: DeniedWrite) {
-        when (kind) {
+    /**
+     * The lists whose loss needs no message (any more), until they are [opened] again: a change of this or the next
+     * user can be lost only after that.
+     */
+    private val known = mutableSetOf<String>()
+
+    fun opened(listId: String) {
+        known -= listId
+    }
+
+    /** The list [listId] is lost: said once, however many of its unsent changes are denied after it. */
+    fun lost(listId: String) {
+        if (known.add(listId)) tell(OpenListNotice.ListGone)
+    }
+
+    fun denied(denial: ItemDenial) {
+        when (denial.kind) {
             DeniedWrite.ItemRemoved -> tell(OpenListNotice.ItemRemoved)
             DeniedWrite.ListFull -> tell(OpenListNotice.ListFull)
-            DeniedWrite.AccessLost -> tell(OpenListNotice.ListGone)
+            DeniedWrite.AccessLost -> lost(denial.listId)
             DeniedWrite.Rejected -> tell(OpenListNotice.ChangesDropped(1))
             else -> Unit // benign, stale and the rest show nothing (SYNC-02)
         }

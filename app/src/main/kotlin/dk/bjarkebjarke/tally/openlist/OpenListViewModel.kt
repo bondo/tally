@@ -150,7 +150,7 @@ class OpenListViewModel(
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
                 if (denial.kind == DeniedWrite.Rejected) rechecks.ask()
-                if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial.kind)
+                if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial)
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
                         info.value = OpenListNotice.ItemRemoved
@@ -164,7 +164,7 @@ class OpenListViewModel(
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
                         lost.value = request.value?.n
                         info.value = OpenListNotice.ListGone
-                        elsewhere.tell(OpenListNotice.ListGone)
+                        elsewhere.lost(denial.listId)
                     }
 
                     DeniedWrite.Rejected -> {
@@ -215,6 +215,7 @@ class OpenListViewModel(
         missingOnly.value = false
         undoable.value = null
         info.value = null
+        elsewhere.opened(id)
         request.value = Request(id, ++requests)
     }
 
@@ -281,7 +282,7 @@ class OpenListViewModel(
             items.open(id).onEach {
                 if (it == OpenList.AccessLost) {
                     info.value = OpenListNotice.ListGone
-                    elsewhere.tell(OpenListNotice.ListGone)
+                    elsewhere.lost(id)
                 }
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
