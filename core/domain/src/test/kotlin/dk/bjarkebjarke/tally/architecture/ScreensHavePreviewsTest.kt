@@ -91,6 +91,9 @@ class ScreensHavePreviewsTest {
             .shouldContainExactly("Screen.kt: no preview function")
         violationsOf(preview("@PreviewLightDark\n@PreviewFontScale\n// @Preview(locale = \"da\")\n"))
             .shouldContainExactly("Screen.kt: ScreenPreview has no @Preview(locale = \"da\")")
+        violationsOf(
+            preview("@Preview(showBackground = true /* , locale = \"da\" */)\n@PreviewLightDark\n@PreviewFontScale\n"),
+        ).shouldContainExactly("Screen.kt: ScreenPreview has no @Preview(locale = \"da\")")
     }
 
     @Test
