@@ -28,7 +28,7 @@ DOC = (
 )
 SKILL = (
     "---\nname: orchestrator\ndescription: Start the orchestrator.\ndisable-model-invocation: true\n---\n"
-    f"The state issue: `{LOOKUP}`; with none or more than one, say so and stop.\n"
+    f"The state issue: `{LOOKUP}`; with none or more than one, or if the call fails, say so and stop.\n"
     "The predecessor is on the Orchestrator: line: the first backticked id,\n"
     'not the one after "predecessor".\n\n## Bootstrap\n\n'
     "```\nYou are the orchestrator. Read state issue #<STATE_ISSUE>. Predecessor: <PREDECESSOR>.\n```\n"
@@ -94,7 +94,7 @@ class SkillTest(unittest.TestCase):
             self.assertProblem(problems(skill=SKILL.replace(old, new)), "state issue lookup")
 
     def test_the_skill_stops_unless_exactly_one_state_issue_is_open(self):
-        for gone in ("none or more than one", "say so and stop"):
+        for gone in ("none or more than one", "if the call fails", "say so and stop"):
             self.assertProblem(problems(skill=SKILL.replace(gone, "elsewhere")), gone)
 
     def test_the_skill_no_longer_reads_the_pointer_line(self):
