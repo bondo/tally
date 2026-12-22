@@ -549,6 +549,7 @@ def results_parts(pr, comments):
         "trial": False,
         "opus_checked": False,
         "check_round": False,
+        "batch_start": None,
     }
     if not (results or rounds or progress or unparsed):
         return None, facts
@@ -586,11 +587,19 @@ def results_parts(pr, comments):
         checks = {r.round for r in rounds if "opus-check" in trial[r.cid]}  # they take no round of a batch (7.2.4)
         marks = [n for r in cur for n in findings.batch_marks(bodies.get(r.cid, ""), top)]
         facts["batch_round"] = brd = max(marks, default=None)
+        start, left = top + 1, brd or 0
+        while left:  # back over the batch's `brd` ordinary rounds and the checks between them
+            start -= 1
+            left -= start not in checks
+        facts["batch_start"] = start if brd else None
+        checked = {n for r in rounds if r.round in checks and r.round >= start for n in findings.batch_marks(bodies.get(r.cid, ""), r.round)}
+        # past the cap without an escalation: only when a check followed round 4 and every later round before this one
+        over = any(n not in checked for n in range(pr_next.MAX_ROUNDS, brd)) if brd else top > pr_next.MAX_ROUNDS
         # a ruling older than the inbox window is not seen: never a second escalation (R1-01). In a later batch it is the earlier batch's
-        # (top - brd rounds before this one, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
+        # (the rounds before this one's start, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
         if esc is None and brd and top - brd - len(checks) >= pr_next.MAX_ROUNDS:
-            facts["escalation"] = {"ruling": "?", "round": top - brd}
-        elif esc is None and (brd or top) > pr_next.MAX_ROUNDS:
+            facts["escalation"] = {"ruling": "?", "round": start - 1}
+        elif esc is None and over:
             facts["escalation"] = {"ruling": "?", "round": None}
         if esc and isinstance(esc[0], int):
             facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}

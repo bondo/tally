@@ -27,7 +27,8 @@ needs_owner (list), trial (a round comment
 carries a `trial:` line, ORCHESTRATION 7.2.4), opus_checked (a comment of the current head carries `trial: opus-check`), check_round (the latest
 round is that check), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
-cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
+cap is per batch, 6.2), batch_start (the PR round the batch began at, its Opus checks counted too, null: round - batch_round + 1),
+escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
 (null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3).
 `above_nit` counts only findings that are not deferred; disputed counts those of them the author disputed after the reviewed round (REVIEW.md item 5).
@@ -72,6 +73,7 @@ KEYS = (
     "trial",
     "opus_checked",
     "check_round",
+    "batch_start",
 )
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
@@ -141,7 +143,8 @@ def _open_step(f):
     esc, rnd = f["escalation"], f["batch_round"] or f["round"]
     capped = rnd >= MAX_ROUNDS and not f["check_round"]  # what the trial's Opus check finds gets a normal fix round first (7.2.4)
     owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
-    if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < f["round"] - rnd + 1:  # a ruling of an earlier batch: fresh 4 (6.2)
+    start = f["batch_start"] or f["round"] - rnd + 1
+    if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < start:  # a ruling of an earlier batch: fresh 4 (6.2)
         if capped:
             return owner
     elif esc is None:

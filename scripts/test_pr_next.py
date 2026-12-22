@@ -51,6 +51,7 @@ def facts(**kw):
         "trial": False,
         "opus_checked": False,
         "check_round": False,
+        "batch_start": None,
     }
     return {**base, **kw}
 
