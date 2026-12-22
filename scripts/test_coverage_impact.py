@@ -449,6 +449,29 @@ class Figures(unittest.TestCase):
         git(self.repo, "add", "docs")
         self.assertEqual(self.run_figures().returncode, 0)  # the file the rows go into may be edited
 
+    def assert_refused(self):
+        r = self.run_figures()
+        self.assertEqual((r.returncode, r.stdout), (2, ""), r.stderr)
+        self.assertIn("uncommitted", r.stderr)
+
+    def test_untracked_sources_are_refused(self):
+        """Gradle compiles and counts a file git does not track yet (R1-01); ignored build output is not a source."""
+        self.write(".gitignore", "build/\n")
+        self.write("core/domain/build/generated/Gen.kt", "a\n")
+        self.assertEqual(self.run_figures().returncode, 0)
+        for name in ("core/domain/src/test/kotlin/NewTest.kt", "core/data/src/main/res/values/new.xml"):
+            with self.subTest(name=name):
+                self.write(name, "a\n")
+                self.assert_refused()
+                (self.repo / name).unlink()
+
+    def test_modified_properties_are_refused(self):
+        self.write("gradle.properties", "a=1\n")
+        git(self.repo, "add", "gradle.properties")
+        git(self.repo, "commit", "-qm", "properties")
+        self.write("gradle.properties", "a=2\n")
+        self.assert_refused()
+
     def test_checked_in_figures_are_well_formed(self):
         self.assertEqual(ci.figure_problems((ROOT / "docs/metrics/coverage.csv").read_text(encoding="utf-8")), [])
 
