@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -176,6 +177,7 @@ class QueuedWritesRulesEmulatorTest {
             EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(NEWER)))
             online { classified(DeniedWrite.Rejected) } // one answer: a resend would be denied too
             assertEquals(listOf(ItemDenial(listId, milk.id, DeniedWrite.Rejected)), told.value)
+            shownReadOnly()
             assertCopyEqualsServer(listId)
         }
 
@@ -191,38 +193,57 @@ class QueuedWritesRulesEmulatorTest {
             online { classified(DeniedWrite.Rejected) }
             assertEquals(listOf(ItemDenial(listId, milk.id, DeniedWrite.Rejected)), told.value)
             assertEquals("Milk", on.read("lists/$listId/items/${milk.id}").getString("name"))
+            shownReadOnly()
             assertCopyEqualsServer(listId)
             on.assertCountsEqualARecount(listId, 1, 1)
         }
 
-    // #1137: what a denied add held, found on the server with a newer version, is not given back, but told of.
+    // #1137: what a denied add held, found on the server with a newer version, is not given back; the rename is told
+    // of, the tick is not, as the server holds it already.
     @Test
     fun aRenameHeldByAnAddFoundOnAListANewerAppWroteIsNotGivenBackButToldOf() =
         onSharedList { listId, milk ->
-            val writes = renameHeldByAFoundAdd(listId, milk, NEWER, DeniedWrite.Benign)
-            assertEquals(listOf(ItemWrite.Create, ItemWrite.Update), writes)
-        }
-
-    // The negative of the one above: on the known version the held rename is given back, denied again and told of.
-    @Test
-    fun aRenameHeldByAnAddFoundOnAListOfTheKnownVersionIsGivenBack() =
-        onSharedList { listId, milk ->
-            val known = ListSchema.KNOWN_VERSION
-            val writes = renameHeldByAFoundAdd(listId, milk, known, DeniedWrite.Benign, DeniedWrite.Rejected)
+            val writes = changesHeldByAFoundAdd(listId, milk, NEWER) { classified(DeniedWrite.Benign) }
             assertEquals(listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Update), writes)
         }
 
+    // #1137: the same, but the rename and the tick are answered after the add was found: each is read back itself.
+    @Test
+    fun aRenameAnsweredAfterItsAddWasFoundOnAListANewerAppWroteIsNotResentButToldOf() =
+        onSharedList { listId, milk ->
+            val answers = TaskCompletionSource<Unit>()
+            val writes =
+                changesHeldByAFoundAdd(listId, milk, NEWER, answers) {
+                    assertEquals(DeniedWrite.Benign, withTimeout(WAIT_MS) { kinds.receive() }) // the add, found
+                    answers.setResult(Unit)
+                    classified(DeniedWrite.Rejected, DeniedWrite.Benign)
+                }
+            assertEquals(listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Update), writes)
+        }
+
+    // The negative of the two above: on the known version the held rename is given back, denied again and told of.
+    @Test
+    fun aRenameHeldByAnAddFoundOnAListOfTheKnownVersionIsGivenBack() =
+        onSharedList { listId, milk ->
+            val writes =
+                changesHeldByAFoundAdd(listId, milk, ListSchema.KNOWN_VERSION) {
+                    classified(DeniedWrite.Benign, DeniedWrite.Rejected)
+                }
+            assertEquals(listOf(ItemWrite.Create) + List(3) { ItemWrite.Update }, writes)
+        }
+
     /**
-     * Ann's add of Eggs, on the server already (as when its answer was lost and the SDK sends it again) on the list
-     * now at [version], and her rename of it are denied; the add's read-back waits till the rename was answered, so
-     * the add holds it. Once the denials were classified as [expected] and the rename was told of once: what Ann's
-     * phone queued, in order.
+     * Ann's add of Eggs, on the server already and ticked there (as when its answer was lost and the SDK sends it
+     * again) on the list now at [version], and her rename and tick of it are denied; the add's read-back waits till
+     * the server answered both, whose answers reach the phone's code once [answers], if any, is done. Once
+     * [classified] ran and the rename alone was told of, once: what Ann's phone queued, in order.
      */
-    private suspend fun renameHeldByAFoundAdd(
+    private suspend fun changesHeldByAFoundAdd(
         listId: String,
         milk: ListItem,
         version: Int,
-        vararg expected: DeniedWrite,
+        answers: TaskCompletionSource<Unit>? = null,
+        classified: suspend () -> Unit,
     ): List<ItemWrite> {
         val queued = LinkedBlockingQueue<ItemWrite>()
         val seams =
@@ -232,7 +253,7 @@ class QueuedWritesRulesEmulatorTest {
                 },
                 gate = { batch ->
                     queued.put(batch.write)
-                    null
+                    answers?.task.takeIf { batch.write == ItemWrite.Update }
                 },
             )
         val former = FirestoreFormerMembers(on.session, on.auth)
@@ -242,17 +263,26 @@ class QueuedWritesRulesEmulatorTest {
             }
         val eggs = (phone.add(listId, ItemFields("Eggs")) as ItemAdd.Added).id
         val opened = milk.copy(id = eggs, name = "Eggs")
-        assertEquals(ItemSave.Saved, phone.save(listId, opened, ItemFields(LONG_NAME), false))
+        assertEquals(ItemSave.Saved, phone.save(listId, opened, ItemFields(LONG_NAME), true))
         EmulatorRest.commitAsAdmin(
-            update("lists/$listId/items/$eggs", "name" to str("Eggs"), "have" to bool(false)),
-            update("lists/$listId", "itemCount" to int(2), "schemaVersion" to int(version)),
+            update("lists/$listId/items/$eggs", "name" to str("Eggs"), "have" to bool(true)),
+            update(
+                "lists/$listId",
+                "itemCount" to int(2),
+                "haveCount" to int(1),
+                "schemaVersion" to int(version),
+            ),
         )
-        online { classified(*expected) }
+        online(classified)
         assertEquals(listOf(ItemDenial(listId, eggs, DeniedWrite.Rejected)), told.value)
         assertEquals("Eggs", on.read("lists/$listId/items/$eggs").getString("name"))
-        on.assertCountsEqualARecount(listId, 2, 0)
+        on.assertCountsEqualARecount(listId, 2, 1)
         return queued.toList()
     }
+
+    /** The open list shows the version a newer app wrote: the phone's copy of the list doc has it. */
+    private suspend fun shownReadOnly() =
+        withTimeout(WAIT_MS) { open.first { (it as? OpenList.Open)?.list?.editable == false } }
 
     /** A REST boolean value. */
     private fun bool(value: Boolean) = JSONObject().put("booleanValue", value)

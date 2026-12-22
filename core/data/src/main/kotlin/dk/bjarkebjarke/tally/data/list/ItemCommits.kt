@@ -46,9 +46,10 @@ internal class CommitSeams(
  * held ([DeniedCreates]), not read back nor classified, and planned again on the item once it exists
  * ([CountedWrites.replay]), or dropped with the create, whose item then shows no "removed". M2-20.4.2: every tick or
  * edit's answer is noted ([DeniedCreates.answered]), so a create found on the server by its read-back gives back once
- * the ticks and edits queued before are answered. #1137: once a read-back finds the list read-only for this app
- * (LIST-01.8), nothing is resent or given back, and what is dropped so is told of. Only while the process lives: a
- * write queued before a restart is resent by Firestore, unseen here. [classified], [seams]: the tests' seams.
+ * the ticks and edits queued before are answered. #1137: a denied write whose read-back finds the list read-only for
+ * this app (LIST-01.8) is not resent and gives nothing back; what is dropped so is told of. A give-back whose create
+ * was read back before a newer app's write is still sent, as any write queued before it. Only while the process lives:
+ * a write queued before a restart is resent by Firestore, unseen here. [classified], [seams]: the tests' seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
