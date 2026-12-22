@@ -6793,6 +6793,17 @@ notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker i
 
 # slot 4
 [[task]]
+id = "M2-174"
+title = "Tooling: approve_facts.py accepts a compile stub and a test-only dependency in the failing-test commit (#898)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #898 with its comments (owner decisions 7688187519 item 1, 7688560645, 7804682580). The compile stub and the `escalation` round were already on main (tests pin the latter). Adds: a test-only dependency (testImplementation or androidTestImplementation with its catalog and verification-metadata lines, DECISIONS RA5) is no code in the test-first fact, and a commit with tests and an ordinary dependency is no stub; findings.py reads a block whose closing fence follows the JSON's last brace. Tooling env"
+
+[[task]]
 id = "M2-154"
 title = "Tooling: approve_facts.py reads only a real golden note (#983) and more veto forms (#888); #1021"
 milestone = "M2"
