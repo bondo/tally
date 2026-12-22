@@ -27,7 +27,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-23 M2-147 HH-06.1
+// trace: M2-23 HH-06.1
+// trace: M2-147 HH-06.1
 
 /**
  * M2-23 against the Auth and Firestore emulators (`ui` job) with the project's rules: the list part of Remove member
