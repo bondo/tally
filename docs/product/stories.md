@@ -364,7 +364,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
   says so. Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
 * Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
 * Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
-  network returns. <!-- ac: ITEM-06.5 M3 -->
+  network returns; when the phone cannot tell whether someone else changed the same thing, nothing changes and a message says it needs a connection. <!-- ac: ITEM-06.5 M3 -->
 * Given I share a private list, then the server refuses to show what I did before to the other members (rules allow and deny
   tests). What "Undo" does with those earlier changes is an open question to the owner (M3-O3). <!-- ac: ITEM-06.6 M3 -->
 * Given I undo a removal, then the item is back with its name, years, check and place, and the progress counts it. <!-- ac: ITEM-06.7 M3 -->
