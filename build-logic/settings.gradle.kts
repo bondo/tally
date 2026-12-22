@@ -3,8 +3,9 @@
 pluginManagement {
     repositories {
         maven("https://maven-central.storage-download.googleapis.com/maven2") { name = "MavenCentralMirror" }
-        mavenCentral()
+        // Before mavenCentral(): plugin markers are on the portal only, and a 429 from Central ends the search (issue 870).
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 

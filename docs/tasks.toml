@@ -6055,6 +6055,17 @@ notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Dani
 # slot 1
 
 [[task]]
+id = "M2-151"
+title = "CI follow-ups: benchmark compile on app changes (#762), submit-gradle and the kotlin-dsl plugin (#870)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Tooling env. #762 was already fixed by M2-64 (#1044): the ui job's :processdeath:connectedBenchmarkAndroidTest compiles :app's benchmark variant on every PR and main run, and check_ui_emulators.py freezes that job; no ci.yml change. #870: the kotlin-dsl plugin marker is on the Plugin Portal only, and with an empty cache a 429 from Maven Central ended the search before the portal; pluginManagement of both settings files now lists gradlePluginPortal() before mavenCentral(), and check_gradle_repos.py requires that order. Tests first"
+
+[[task]]
 id = "M2-131"
 title = "The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #784)"
 milestone = "M2"
