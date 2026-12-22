@@ -291,7 +291,7 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .centredWithRoomBelow(Sizes.fab * 2 - Spacing.xl)
+            .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
             .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -321,14 +321,19 @@ private fun EmptyLists(modifier: Modifier = Modifier) {
 }
 
 /**
- * Inside a vertical scroll: centres the content in the viewport, and lets it scroll until [room] is free below it, so
- * that large text can be scrolled out from under the Create list button (M2-130).
+ * Inside a vertical scroll, for the empty state (M2-130): centres the content in the viewport, higher up if needed to
+ * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, so that content too
+ * tall for that can be scrolled out from under the button.
  */
-private fun Modifier.centredWithRoomBelow(room: Dp) =
+private fun Modifier.centredAboveButton(
+    clearance: Dp,
+    room: Dp,
+): Modifier =
     layout { measurable, constraints ->
         val viewport = constraints.minHeight
         val content = measurable.measure(constraints.copy(minHeight = 0))
-        val top = ((viewport - content.height) / 2f).roundToInt().coerceAtLeast(0)
+        val centred = ((viewport - content.height) / 2f).roundToInt()
+        val top = minOf(centred, viewport - content.height - clearance.roundToPx()).coerceAtLeast(0)
         layout(content.width, maxOf(viewport, top + content.height + room.roundToPx())) {
             content.place(0, top)
         }
