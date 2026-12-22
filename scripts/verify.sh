@@ -222,6 +222,8 @@ step build-site-tests python3 -I scripts/test_build_site.py
 step pages-deploy-tests python3 -I scripts/test_pages_deploy.py
 step pages-deploy python3 -I scripts/check_pages_deploy.py
 step prompt-rules python3 -I scripts/prompt_rules.py
+step prompt-labels-tests python3 -I scripts/test_check_prompt_labels.py
+step prompt-labels python3 -I scripts/check_prompt_labels.py
 step tasks-validate python3 -I scripts/tasks.py validate
 step owner-drift-tests python3 -I scripts/test_owner_drift_check.py
 step metrics-tests python3 -I scripts/test_agent_metrics.py
