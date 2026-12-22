@@ -5863,6 +5863,18 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+
+[[task]]
+id = "M2-160"
+title = "A test that the real rememberConfigurationChange is true in a configuration change (#896)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #896 (R2-01 on #891): OpenListRouteTest injects the value and TotpEnrolRecreationTest sees the flag only through the view model. ConfigurationChangeTest (Robolectric): a recreate for a configuration change reads true; leaving the screen and finishing the activity read false; OpenListRoute with its default keeps the list and sheet through one. Test only, no app code change"
+
 [[task]]
 id = "M2-140"
 title = "Goldens for the screens and dialogs that have none (#788, #1195)"
