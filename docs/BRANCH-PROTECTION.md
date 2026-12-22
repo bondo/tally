@@ -99,8 +99,9 @@ Try these in order; stop at the first that works.
 2. A run stuck **queued** (cancel returns 409, and "Re-run failed jobs" is not offered while it is queued;
    seen in `docs/reviews/m0-process-tooling-review.md`): start a new run instead. Remove and re-add a label
    on the PR (`guards` only), or click **Update branch** (the triggers include `synchronize`, and
-   `cancel-in-progress` replaces the old run; no commit needed). Slow jobs still skipped on a ready PR: a re-run keeps
-   the draft's event, so update the branch or push (7956734919).
+   `cancel-in-progress` replaces the old run; no commit needed). Slow jobs still skipped on a ready PR
+   with no `ci.yml` run in progress: a re-run keeps the draft's event, so convert the PR to draft (the PR page, or POST
+   `pulls/<N>/ccr/convert_to_draft`), then `scripts/mark-ready.sh <N>` again. The head and its approval stay (7956734919).
 3. Still stuck: force-cancel the run, then re-run it:
    `gh api -X POST repos/bondo/tally/actions/runs/<run-id>/force-cancel`
 4. Still stuck and you have verified the change locally (`scripts/verify.sh`): **temporary owner bypass**.

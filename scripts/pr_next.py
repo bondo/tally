@@ -208,7 +208,8 @@ def next_step(f):
     if f["ci"] == "red":
         return "ci-red-check (7.3a): a check is red on the head"
     if f["ci"] == "pending":
-        return "wait: CI is pending on the head"
+        stuck = "" if f["draft"] else "; if every run has finished and a slow job is still skipped: docs/BRANCH-PROTECTION.md, escape hatch 2"
+        return f"wait: CI is pending on the head{stuck}"
     if f["draft"]:
         return f"mark ready: scripts/mark-ready.sh {f['number']}"
     return _owner_step(f) or f"merge: python3 -I scripts/merge_ready.py --wait {f['number']} {f['head']} general"
@@ -277,7 +278,8 @@ def refusal_steps(text, f):
     elif "wait" in tags:
         out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
     if "notrun" in tags:
-        out.append(f"NEXT: the slow jobs have not run on this head: mark a draft ready (scripts/mark-ready.sh {n}), else wait, then push")
+        redraft = "" if f["draft"] else f"wait for a running ci.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
+        out.append(f"NEXT: the slow jobs have not run on this head: {redraft}scripts/mark-ready.sh {n} (keeps the head and its approval)")
     if "earlier" in tags:
         out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
     if "approval" in tags:
