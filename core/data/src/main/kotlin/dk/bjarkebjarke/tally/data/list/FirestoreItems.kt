@@ -36,6 +36,7 @@ import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
@@ -61,7 +62,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
  * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
- * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1).
+ * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a Save of an item
+ * no longer there is told of there too (M2-128.3).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -81,7 +83,7 @@ class FirestoreItems internal constructor(
 
     private val commits = ItemCommits(session, auth, classified, seams)
 
-    override val denials: Flow<ItemDenial> get() = commits.denials
+    override val denials: Flow<ItemDenial> = session.told.asSharedFlow()
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -234,9 +236,22 @@ class FirestoreItems internal constructor(
             uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
-            item == null -> ItemSave.Removed
+            item == null -> removed(listId, opened)
             else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
         }
+    }
+
+    /**
+     * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
+     * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
+     */
+    private suspend fun removed(
+        listId: String,
+        opened: ListItem,
+    ): ItemSave {
+        if (session.cachedList(listId) == null) return ItemSave.Failed
+        session.told.tryEmit(ItemDenial.gone(listId, opened))
+        return ItemSave.Removed
     }
 
     /**

@@ -24,10 +24,6 @@ import dk.bjarkebjarke.tally.domain.list.LaterChanges
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 
 /** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
 internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
@@ -44,7 +40,7 @@ internal class CommitSeams(
 /**
  * The item writes of [FirestoreItems] (M2.md L2), each noted in a [ChangeRecord], and what follows a denial (M2-20.2):
  * M2-06's [CountedWrites.classify] on the list and item read in a transaction, whose reads skip the phone's copy and
- * so this client's pending writes ([ServerView]), then a drop, a resend or an [ItemDenial] on [denials]
+ * so this client's pending writes ([ServerView]), then a drop, a resend or an [ItemDenial] on the session
  * ([CountedWrites.after]). M2-20.4.1: a tick or edit denied while this client's own create of its item is denied is
  * held ([DeniedCreates]), not read back nor classified, and planned again on the item once it exists
  * ([CountedWrites.replay]), or dropped with the create, whose item then shows no "removed". M2-20.4.2: every tick or
@@ -60,15 +56,6 @@ internal class ItemCommits(
 ) {
     private val record = ChangeRecord()
     private val creates = DeniedCreates<Sent>()
-
-    /** Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped. */
-    private val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
-
-    /**
-     * The denials the user is told of (ItemRemoved, ListFull, AccessLost, and Rejected once dropped after its resend:
-     * M2-79), each once; hot: none is kept for later.
-     */
-    val denials: Flow<ItemDenial> = told.asSharedFlow()
 
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
@@ -125,11 +112,11 @@ internal class ItemCommits(
 
     /**
      * [sent], denied: the server's state read and classified with this client's later change of its item, then what
-     * [CountedWrites.after] says: a Show is told of ([denials]) before it is [classified]. A denied read is a list this
-     * client cannot read. Nothing when another user signed in or a sign-out came between (the instance of the read is
-     * no longer the session's), or when the read fails otherwise (no connection): there is nothing to classify on, and
-     * the listener shows the server's state. M2-20.4.1: a create's denial is noted first; a held tick or edit is not
-     * read back ([DeniedCreates.updateDenied]).
+     * [CountedWrites.after] says: a Show is told of ([FirestoreSession.told]) before it is [classified]. A denied read
+     * is a list this client cannot read. Nothing when another user signed in or a sign-out came between (the instance
+     * of the read is no longer the session's), or when the read fails otherwise (no connection): there is nothing to
+     * classify on, and the listener shows the server's state. M2-20.4.1: a create's denial is noted first; a held tick
+     * or edit is not read back ([DeniedCreates.updateDenied]).
      */
     private fun denied(sent: Sent) {
         val itemId = sent.batch.change.itemId
@@ -186,7 +173,11 @@ internal class ItemCommits(
                 }
 
                 AfterDenial.Show -> {
-                    if (!quiet || kind != DeniedWrite.ItemRemoved) told.tryEmit(ItemDenial(sent.listId, itemId, kind))
+                    if (!quiet ||
+                        kind != DeniedWrite.ItemRemoved
+                    ) {
+                        session.told.tryEmit(ItemDenial(sent.listId, itemId, kind))
+                    }
                     false
                 }
 
@@ -295,10 +286,6 @@ internal class ItemCommits(
         val number: Long,
         val sends: Int,
     )
-
-    private companion object {
-        const val DENIALS = 16
-    }
 }
 
 private const val ITEM_COUNT = "itemCount"
