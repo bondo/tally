@@ -7787,7 +7787,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1180, batch E of the triage comment 7964442408 on #1207. The version strings in testLicenseeGate (build.gradle.kts) are test input, so .github/dependabot.yml ignores the names among them that the build does not declare; firebase-auth and googleid are declared in the version catalog and are not ignored. scripts/check_gradle_repos.py keeps the list and the test data in step (tests in scripts/test_check_gradle_repos.py, already in verify.sh and CI). Tooling env"
+notes = "Issue #1180, batch E of the triage comment 7964442408 on #1207. The version strings in testLicenseeGate (build.gradle.kts) are test input, so .github/dependabot.yml ignores the names among them that the build declares no version for (firebase-auth included: the catalog declares it without one, the BoM versions it); googleid has its own version in the catalog and is not ignored. scripts/check_gradle_repos.py keeps the list and the test data in step (tests in scripts/test_check_gradle_repos.py, already in verify.sh and CI). Tooling env"
 
 [[task]]
 id = "M2-129"

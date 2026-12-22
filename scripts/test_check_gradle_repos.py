@@ -1549,8 +1549,8 @@ STALE = "ignores {}, which is not licence gate test data"
 
 
 class LicenceGateData(RepoCopy):
-    """M2-179 (#1180): the coordinates in testLicenseeGate are test input, so Dependabot must ignore exactly those the build does
-    not declare as dependencies (a declared one keeps its updates).
+    """M2-179 (#1180): the coordinates in testLicenseeGate are test input, so Dependabot must ignore exactly those the build
+    declares no version for (a versioned one keeps its updates).
 
     trace: M2-179
     """

@@ -18,7 +18,7 @@ It also checks Gradle dependency verification (gradle/verification-metadata.xml,
 mirror or CDN problem cannot silently change an artifact; Gradle itself enforces it in every build.
 Settings it cannot read with confidence (an unterminated string or template) are reported, never passed.
 It also keeps .github/dependabot.yml in step with the licence gate (M2-179, #1180): the coordinates in testLicenseeGate are test input,
-so the gradle updates ignore exactly those the build does not declare as dependencies.
+so the gradle updates ignore exactly those the build declares no version for.
 Run: python3 -I scripts/check_gradle_repos.py  (exit 1 and one line per problem when the setup is off).
 """
 
@@ -577,13 +577,13 @@ def _coordinates(code):
 
 
 def declared_dependencies(root):
-    """The group:artifact names Dependabot has a real version update for, or that the catalog declares for a BoM to version: the
-    catalog's libraries, and coordinates written into a build script outside the licence gate."""
+    """The group:artifact names Dependabot has a real version update for: catalog libraries with a version (not those a BoM
+    versions, which Dependabot skips) and versioned coordinates written into a build script outside the licence gate."""
     names = set()
     for entry in tomllib.loads(_read(root / "gradle" / "libs.versions.toml") or "").get("libraries", {}).values():
         if isinstance(entry, str):
             names.add(":".join(entry.split(":")[:2]))
-        else:
+        elif "version" in entry:  # also version.ref
             names.add(entry.get("module") or f"{entry.get('group')}:{entry.get('name')}")
     for folder, subfolders, files in os.walk(root):
         subfolders[:] = [d for d in subfolders if d != "build" and d != "node_modules" and not d.startswith(".")]
@@ -596,8 +596,8 @@ def declared_dependencies(root):
 
 def check_gate_data_ignores(dependabot_text, build_text, declared):
     """Dependabot reads the licence gate's test coordinates as declarations and proposes false updates of them (#702, #703, #705).
-    An ignore with a name only is the one that covers them. A declared dependency must never have one (it would stop every update,
-    security updates too); limit such an ignore by `versions` or `update-types`, as the PIT one is."""
+    An ignore with a name only is the one that covers them. A declared (versioned) dependency must never have one (it would stop every
+    update, security updates too); limit such an ignore by `versions` or `update-types`, as the PIT one is."""
     block = GATE_BLOCK.search(build_text)
     data = {n for n in _coordinates(block.group() if block else "") if not n.startswith("fixture:")}
     if not data:
@@ -609,10 +609,10 @@ def check_gate_data_ignores(dependabot_text, build_text, declared):
     except (yaml.YAMLError, KeyError, TypeError, StopIteration):
         return [f"{DEPENDABOT}: no gradle updates for / that can be read"]
     problems = [
-        f"{DEPENDABOT}: the gradle updates must ignore {n} (licence gate test data in build.gradle.kts, not a dependency)"
+        f"{DEPENDABOT}: the gradle updates must ignore {n} (licence gate test data in build.gradle.kts, with no declared version to update)"
         for n in sorted(data - declared - whole)
     ]
-    problems += [f"{DEPENDABOT}: ignores {n}, a dependency the build declares: its real updates would stop" for n in sorted(whole & declared)]
+    problems += [f"{DEPENDABOT}: ignores {n}, a dependency the build declares with a version: its real updates would stop" for n in sorted(whole & declared)]
     problems += [
         f"{DEPENDABOT}: ignores {n}, which is not licence gate test data in build.gradle.kts: remove the stale entry" for n in sorted(whole - data - declared)
     ]
