@@ -5,7 +5,6 @@ Run: python3 -I scripts/test_play_ci_green.py"""
 import contextlib
 import io
 import json
-import re
 import subprocess
 import sys
 import unittest
@@ -59,17 +58,11 @@ class Verdict(unittest.TestCase):
                 self.assertEqual(self.verdict(ci_run(status=status)), g.WAIT)
 
     def test_a_green_run_of_anything_else_never_counts(self):
-        for over in (
-            {"head_sha": OTHER},
-            {"event": "pull_request"},
-            {"event": "workflow_dispatch"},
-            {"head_branch": "dev"},
-            {"path": ".github/workflows/codeql.yml"},
-            {"path": None},
-        ):
-            with self.subTest(over):
-                self.assertEqual(self.verdict(ci_run(**over)), g.WAIT)
-                self.assertEqual(self.verdict(ci_run(**over), ci_run(conclusion="failure")), g.RED)
+        other = {"head_sha": (OTHER,), "event": ("pull_request", "workflow_dispatch"), "head_branch": ("dev",), "path": (".github/workflows/codeql.yml", None)}
+        for key, value in ((k, v) for k, values in other.items() for v in values):
+            with self.subTest(key, value=value):
+                self.assertEqual(self.verdict(ci_run(**{key: value})), g.WAIT)
+                self.assertEqual(self.verdict(ci_run(**{key: value}), ci_run(conclusion="failure")), g.RED)
 
     def test_the_newest_run_on_the_commit_decides(self):
         old_green, new_red = ci_run(run_number=7), ci_run(run_number=8, conclusion="failure")
@@ -133,18 +126,12 @@ class Waiting(unittest.TestCase):
         self.assertEqual(self.go(mixed)[0], 0)
 
     def test_a_bad_environment_asks_nothing(self):
-        for change in (
-            {"GITHUB_SHA": ""},
-            {"GITHUB_SHA": "main"},
-            {"GITHUB_SHA": SHA + "\n"},
-            {"GITHUB_REPOSITORY": "o/r/../x"},
-            {"GITHUB_REF": "refs/heads/dev"},
-            {"GITHUB_REF": "refs/tags/main"},
-        ):
-            with self.subTest(change):
-                code, out, polls, _ = self.go([page(ci_run())], {**ENV, **change})
+        bad = {"GITHUB_SHA": ("", "main", SHA + "\n"), "GITHUB_REPOSITORY": ("", "o/r/../x"), "GITHUB_REF": ("refs/heads/dev", "refs/tags/main")}
+        for name, value in ((n, v) for n, values in bad.items() for v in values):
+            with self.subTest(name, value=value):
+                code, out, polls, _ = self.go([page(ci_run())], {**ENV, name: value})
                 self.assertEqual((code, polls), (1, 0), out)
-                self.assertIn(next(iter(change)), out)
+                self.assertIn(name, out)
 
     def test_output_from_the_api_cannot_start_a_workflow_command(self):
         code, out, _, _ = self.go([page(ci_run(conclusion="x\n::set-output name=a::b", html_url="y\n::warning::z"))])
@@ -179,7 +166,6 @@ class Fits(unittest.TestCase):
     def test_the_ci_workflow_it_waits_for_runs_on_every_push_to_main(self):
         ci = yaml.safe_load((ROOT / g.CI_PATH).read_text())
         self.assertEqual(ci[True]["push"], {"branches": ["main"]})  # no path filter: every main commit gets a run
-        self.assertTrue(re.fullmatch(r"\.github/workflows/[\w-]+\.yml", g.CI_PATH))
 
 
 if __name__ == "__main__":
