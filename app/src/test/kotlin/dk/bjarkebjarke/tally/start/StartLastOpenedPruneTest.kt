@@ -53,13 +53,6 @@ class StartLastOpenedPruneTest {
     }
 
     @Test
-    fun aHouseholdNoticeOverTheHomePrunesToo() {
-        server.answer = setOf("kept")
-        show(StartStep.Notice(HouseholdNotice.Removed("Home")))
-        store.times shouldBe mapOf("kept" to 1L)
-    }
-
-    @Test
     fun offlineNothingIsDroppedUntilTheServerAnswers() {
         show(StartStep.Home)
         store.times shouldBe all

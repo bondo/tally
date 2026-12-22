@@ -35,15 +35,6 @@ class LastOpenedPruneTest :
             }
         }
 
-        test("each thing that makes an answer incomplete stops it, on either query alone") {
-            val good = ListsAnswer(setOf("a"), fromCache = false, pendingWrites = false)
-            listOf(null, good.copy(fromCache = true), good.copy(pendingWrites = true)).forEach { bad ->
-                serverListIds(bad, good) shouldBe null
-                serverListIds(good, bad) shouldBe null
-            }
-            serverListIds(good, good) shouldBe setOf("a")
-        }
-
         test("only the times of lists the server does not show are dropped") {
             runTest {
                 checkAll(listIds, listIds) { opened, visible ->

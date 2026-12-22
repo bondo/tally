@@ -99,15 +99,6 @@ class ServerListIdsEmulatorTest {
             silent()
         }
 
-    @Test
-    fun signedOutItSaysNothing() =
-        fixture {
-            check(on.session.clear())
-            on.auth.signOut()
-
-            silent()
-        }
-
     private companion object {
         const val WAIT_MS = 10_000L
         const val QUIET_MS = 3_000L

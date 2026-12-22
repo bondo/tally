@@ -165,9 +165,16 @@ sealed interface InviteLookup {
 }
 
 /**
- * Why `users/{uid}` stops a create or join, or null when its batch may run (M1-39.5): a set [householdId] (one
- * household per user), then a missing [name], the new member doc's `displayName` (AUTH-12, P9).
+ * A create or join as the caller's `users/{uid}` allows it: a set [householdId] stops it (one household per user), and
+ * so does a missing [name] (AUTH-12); otherwise [batch] runs with the name as the new member doc's `displayName` (P9).
  */
+suspend fun membership(
+    householdId: String?,
+    name: String?,
+    batch: suspend (displayName: String) -> Membership,
+): Membership = membershipRefusal(householdId, name) ?: batch(checkNotNull(name))
+
+/** The refusal [membership] gives for these two fields of `users/{uid}`, or null when the batch may run (M1-39.5). */
 fun membershipRefusal(
     householdId: String?,
     name: String?,
