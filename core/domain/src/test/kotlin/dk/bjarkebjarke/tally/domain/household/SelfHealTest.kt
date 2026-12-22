@@ -777,7 +777,7 @@ class SelfHealRecheckTest :
         }
 
         test(
-            "checks at once are one, unless a refusal comes after the other's read; the start's check is waited for",
+            "checks at once are one, unless a refusal comes once the other reads; the start's check is waited for",
         ) {
             runTest {
                 val checks =
@@ -812,22 +812,22 @@ class SelfHealRecheckTest :
             }
         }
 
-        test("a removal after a running check has read the membership is raised by the refusal that waited for it") {
+        test("a removal after a running check has read is raised by a refusal that waited, also when a read fails") {
             runTest {
-                val gate = CompletableDeferred<Unit>()
-                val start = FakeStart(member())
-                val notices = running(start)
-                start.readGate = gate
-                start.answers += member() // what the running check has read
-                start.facts = removed()
-                val running = async { notices.recheck(householdRefused = true) }
-                runCurrent()
-                val refusal = async { notices.recheck(householdRefused = true) }
-                runCurrent()
-                gate.complete(Unit)
-                awaitAll(running, refusal)
-                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
-                start.calls.size shouldBe 3
+                for (failing in listOf(emptyList(), listOf(null), listOf(removed(), null))) {
+                    val gate = CompletableDeferred<Unit>()
+                    val start = FakeStart(member())
+                    val notices = running(start)
+                    start.readGate = gate
+                    start.answers += listOf(member()) + failing // what the running check, then a refusal, has read
+                    start.facts = removed()
+                    val checks = List(3) { async { notices.recheck(householdRefused = true) } }
+                    runCurrent() // the first is in its read, the others wait
+                    gate.complete(Unit)
+                    checks.awaitAll()
+                    notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                    start.calls.size shouldBe 3 + failing.size
+                }
             }
         }
 
