@@ -325,6 +325,24 @@ class InviteAndDeletionPages(unittest.TestCase):
         self.assertIn('href="../privacy/en/"', text)
         self.assertIn('href="../privacy/da/"', text)
 
+    @staticmethod
+    def names_email_code(page, lang):
+        """True when the page's `lang` section says an email request waits for a code sent to the account's address."""
+        section = re.search(rf'<section lang="{lang}">(.*?)</section>', page, re.DOTALL)[1]
+        return {"en": "one-time code", "da": "engangskode"}[lang] in section
+
+    # trace: M2-122
+    def test_the_deletion_page_says_an_email_request_waits_for_the_one_time_code(self):
+        text = self.page("delete-account", "index.html")
+        for lang in ("en", "da"):
+            with self.subTest(lang):
+                self.assertTrue(self.names_email_code(text, lang))
+
+    def test_the_one_time_code_check_fails_for_a_section_without_it(self):
+        page = '<section lang="en"><p>write to us</p></section><section lang="da"><p>skriv til os</p></section>'
+        self.assertFalse(self.names_email_code(page, "en"))
+        self.assertFalse(self.names_email_code(page, "da"))
+
     def account_title(self, lang):
         folder = "values" if lang == "en" else "values-da"
         text = (ROOT / "app" / "src" / "main" / "res" / folder / "strings.xml").read_text(encoding="utf-8")
