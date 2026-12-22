@@ -30,7 +30,7 @@ app classes left in the APK, 2 had their own name. Collection is off until the u
     shows in `HaveBoxKt`), but a merged lambda's frame says only `invoke` in the other class.
 * Nearly every frame carries the build's mapping ID (`r8-map-id-...`, `pg_map_id` in `mapping.txt`) and each Play build has its own version
   code, so reports can be told apart by build, and a report can be retraced by hand (`retrace`) with the mapping of that build:
-  the AAB uploaded to Play carries it (`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`); CI keeps no copy.
+  the AAB uploaded to Play carries it in its bundle metadata (`proguard.map`); CI keeps no copy.
 * The later step, for exact lines and classes: apply the Crashlytics Gradle plugin, delete `crashlytics.xml` and its `tools:keep`,
   upload the mapping from the release workflow, keep `firebase_crashlytics_collection_enabled=false` and the debug build not
   uploading.
