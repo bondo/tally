@@ -110,7 +110,7 @@ class FirebasePasswordAuthentication internal constructor(
         ) { reauthenticateCall(user, EmailAuthProvider.getCredential(email, password)) }
     }
 
-    /** Completes the sign-in or re-auth that answered [PasswordAnswer.SecondFactorRequired] (M2-49.3.2, M2-49.3.3). */
+    /** Completes whatever waits for its code, from a password or a Google sign-in or re-auth (M2-49.3.2, M2-49.3.3). */
     override suspend fun resolve(code: TotpCode): TotpAnswer {
         val resolver = pending.resolver ?: return TotpAnswer.NotSignedIn
         val hint = resolver.hints.firstOrNull { it.factorId == TotpMultiFactorGenerator.FACTOR_ID }
