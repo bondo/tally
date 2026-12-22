@@ -4975,12 +4975,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1 (chunk 10): re-rank the whol
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1"
 title = "ruff format, chunk 12: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1 (chunk 11): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1"
+title = "ruff format, chunk 13: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 (chunk 12): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -6055,6 +6066,17 @@ depends_on = []
 notes = "Finding T-04 of the tests and CI review on #1207: 147 of 364 finished ui runs on PRs since 2026-12-18 (about 24 minutes each) were for PRs that touch only docs, scripts, prompts and the like. Decided inside the job, as selftests does with scripts/ci_scope.py, so the required check still reports: `ci_scope.py emulator` answers `skip` only when every changed path is in a short list of safe places and none is a file the ui job or the build names (a test keeps that set equal to what they name, the lesson of #1004). Unknown paths, an empty or unreadable file list and every push run the emulator; the job summary says when and why it was skipped. Tooling env (ci.yml). About 250 changed lines"
 
 [[task]]
+id = "M2-151"
+title = "CI follow-ups: benchmark compile on app changes (#762), submit-gradle and the kotlin-dsl plugin (#870)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Tooling env. #762 was already fixed by M2-64 (#1044): the ui job's :processdeath:connectedBenchmarkAndroidTest compiles :app's benchmark variant on every PR and main run, and check_ui_emulators.py freezes that job; no ci.yml change. #870: the kotlin-dsl plugin marker is on the Plugin Portal only, and with an empty cache a 429 from Maven Central ended the search before the portal; pluginManagement of both settings files now lists gradlePluginPortal() before mavenCentral(), and check_gradle_repos.py requires that order. Tests first"
+
+[[task]]
 id = "M2-131"
 title = "The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #784)"
 milestone = "M2"
@@ -6230,6 +6252,17 @@ depends_on = []
 notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
 # slot 2
+
+[[task]]
+id = "M2-142"
+title = "Tests for the queued-writes wait, the delete resume with a pending write, and the export source (#908, #860, #828)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Tests only; no main source changed. #908: AccountListsEmulatorTest holds a list on the server (core/testing-android HeldDocument, a REST transaction) so a write of this phone stays queued, and the account's list call must not end. #860: ListResumeEmulatorTest queues a delete's flag the same way between the resume's two queries; the resume must leave that list. #828: ExportEmulatorTest covers own and household lists once each, a list being deleted, another user's private list, offline with a filled copy, and items the rules deny. Class A: the area is sync-merge, a protected area, which is always class A (docs/TESTING.md section 3), also for a tests-only row."
 
 [[task]]
 id = "M2-112"
@@ -6409,6 +6442,71 @@ depends_on = []
 notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
 
 # slot 3
+[[task]]
+id = "M2-163"
+title = "Checklist: correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a row (#869) (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #869 (R8-08). Docs only: docs/ANDROID-BEST-PRACTICES.md and this file. No decision, ADR or plan section gives a reason for the four deviations, so each has a todo row: M2-163.1 to M2-163.5"
+
+[[task]]
+id = "M2-163.1"
+title = "Adaptive layouts: screens follow the window size class (#869, checklist section 10)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/). No window size class or content width cap exists (at 658f313: no WindowSizeClass, widthIn or material3 adaptive in app/) and no decision or plan section says why. Follow docs/ANDROID-BEST-PRACTICES.md section 10: decide layout from the window size class, never 'is tablet'; state survives a size change. design/ and docs/product/ define no medium or expanded layout: if the work needs a width value or a layout they do not give, post needs_owner instead of choosing one. Tests first at a compact and an expanded width. Remove the checklist's open-deviation note. New goldens are recorded and committed last, pushed after the orchestrator labels the PR `golden-update`; do not add the label. Over 400 changed lines: split by screen"
+
+[[task]]
+id = "M2-163.2"
+title = "Previews for the household, account, join, home, second-factor and shared components (#869)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/, core/domain tests). Checklist section 2: every stateless screen and component has @PreviewLightDark, @PreviewFontScale and a @Preview(locale = \"da\"). Files with none at 658f313: household/HouseholdScreen, HouseholdManage, HouseholdNoticeDialog; join/JoinScreen; account/DeleteAccountDialogs, ExportDialog, YourNameDialog; home/CreateListDialog; secondfactor/SecondFactorScreen; totp/QrCodeImage; connectivity/OfflineBanner; OverhangMark. Tests first: an architecture test (core/domain architecture package) that fails for each of these files without the three previews; no allow list. Previews only, no behaviour or golden change. Over 400 changed lines: split by folder. Keep the checklist's open-deviation note until M2-163.3"
+
+[[task]]
+id = "M2-163.3"
+title = "Previews for the open-list components and the missing font-scale previews (#869)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-163.2"]
+notes = "From M2-163 (#869, review R8-08). Normal env (app/, core/domain tests). Files with no preview at 658f313, under openlist/: NoticeSnackbar, DeleteListDialog, ItemFields, ShareListDialog, RenameListDialog, HaveBox, ItemSheet, EditItemSheet, AddItemSheet, NotShownYet, ReadOnlyPrompt. Preview functions without @PreviewFontScale: account/ChangePasswordScreen, start/NameStepScreen, signin/CreateAccountScreen, EmailSignInScreen, ResetPasswordScreen, VerifyEmailScreen, TallyApp. Tests first: widen M2-163.2's architecture test to every file under app/src/main with a screen or component (no allow list). In scope: a file where a @Composable itself calls a UI-emitting composable of androidx.compose.foundation or material3 (a layout, widget, dialog, Canvas or SnackbarHost); MaterialTheme, SnackbarHostState and calls to the app's own composables alone do not put a file in scope. Remove the checklist's open-deviation note"
+
+[[task]]
+id = "M2-163.4"
+title = "Translator notes: context comments and xliff:g on the string resources (#869)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/ resources, core/domain tests). At 658f313 the default strings.xml has 291 strings and 4 plurals, 35 format arguments, no xliff:g and 17 comments (values-da/: the same 35 arguments, 15 comments). Checklist section 10: wrap each format argument (and other non-translatable parts) in xliff:g with id and example, and add a context comment where the name and text do not say where or how the string is shown. Tests first: an architecture test that fails for a format argument outside xliff:g in values/strings.xml. Rendered text does not change, so no golden changes. Remove the checklist's open-deviation note"
+
+[[task]]
+id = "M2-163.5"
+title = "Sign-in and second-factor code screens become NavDisplay entries (#869, checklist section 3)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "From M2-163 (#869, review R8-08). Normal env (app/). signin/SignInFlow.kt switches sign-in, email sign-in, create account and reset password on a saved Int `stage`, and the second-factor code step on `codeStep`, with its own BackHandler; TallyApp's NavDisplay holds one SignIn entry. An inline comment says why there is one handler, but no decision, ADR or plan section records the deviation. secondfactor/SecondFactorHost.kt swaps the code screen in over its content the same way (account/AccountScreens.kt for Delete account and Change password, MainActivity.kt for finishing a deletion). Make these screens typed entries of a NavDisplay (checklist section 3), Back returning one screen as today; the check-your-email screen (VerifyEmailScreen, today swapped in on `checkYourEmail` with an early return) becomes a NavDisplay entry too: it still covers all of them, its flag stays in memory only, Back does not leave it through the flow and Sign out from it lands on sign-in (AUTH-10, R3-01). Tests first: SignInFlowTest cases for Back and state restoration against the back stack. No golden change expected. Remove the checklist's open-deviation note. Over 400 changed lines: split, the sign-in step first"
 
 [[task]]
 id = "M2-123"
@@ -6693,6 +6791,17 @@ risk_class = "C"
 depends_on = []
 notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval. Tooling env"
 
+[[task]]
+id = "M2-133"
+title = "Sign-out says so when an account deletion is unfinished, and offers to finish it (review P-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker is the signed-in user's, Account's sign-out asks first, also with every change sent: signing out cancels the deletion, \"Finish deletion\" opens the Delete account flow, \"Sign out anyway\" stays. With no unfinished deletion the question is unchanged. Not C-09 (one state holder for the deletion dialogs), which comes after."
+
 # slot 4
 [[task]]
 id = "M2-144"
@@ -6935,6 +7044,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 # slot 5
 
 [[task]]
+id = "M2-155"
+title = "Tests: the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Test only (as M2-110). #1237: anUndoAfterAnotherPhonesDeleteBringsTheItemBackWithItsAdder (CountedRacesEmulatorTest) used the strict helper; an Undo the SDK sends again is denied and classified Benign, so the test now takes Superseded once and at most one Benign beside it, and asserts that nothing is told of. #849: no change, main already covers it since M2-25.1 (FormerMembersEmulatorTest.aMemberWhoIsNotTheCreatorKeepsTheirOwnUidsWhereOnlyTheyAndTheCreatorWrote asserts that no server read is made; the members read records its path first)."
+
+[[task]]
 id = "M1-275"
 title = "M1-FU batch: a cheaper session sweep (#1010, #1020, #1160)"
 milestone = "M1"
@@ -7125,6 +7245,27 @@ depends_on = []
 notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
 
 # slot 6
+[[task]]
+id = "M2-136"
+title = "A closed owner to-do no longer turns every PR red (review C-02)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-02 of the review on #1207 (comment 7929133630): the CI gate of #92 failed every PR while a closed owner to-do still had a todo row (79 failed runs on 52 branches). Removes the CI steps, scripts/check_owner_drift.sh, its test and the tasks job's issue and PR read permissions; the wake digest's Drift section reports the drift (scripts/test_orch_wake.py). Tooling env, process files."
+
+[[task]]
+id = "M2-136.1"
+title = "Tooling: remove tasks.py drift --check, which lost its only caller with the owner drift gate"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-136"]
+notes = "M2-136 removed scripts/check_owner_drift.sh, the only caller of `tasks.py drift --check` and of owner_drift(). Remove both with their tests (OwnerDriftCheckTest and OwnerDriftCliTest in scripts/test_tasks.py), test first, and the 'not part of `--check`' words in ORCHESTRATION 4.4. Plain `drift` stays. Tooling env."
 
 [[task]]
 id = "M2-116"
@@ -7291,6 +7432,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
+
+[[task]]
+id = "M2-146"
+title = "Rules follow-ups: Create item takes only an auto-id (#996); the fuzz of the Undo adders and the anonymise checked (#792)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-17"]
+notes = "area:security-rules. #996: createsItem checks iid.matches('^[A-Za-z0-9]{20}$'); only a create checks it, so a stored item under another id stays editable (an Undo of its delete is denied). No app version writes another id: the add takes CollectionReference.document() (20 of A-Z, a-z, 0-9 in the only Firestore SDK shipped) and the Undo the deleted item's own id. #792: M2-17 and M2-13 already added the templates, variants and mutants it asks for; checked with model mutants on both paths, no code left to write"
 
 [[task]]
 id = "M2-126"
@@ -7571,6 +7723,28 @@ depends_on = []
 notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed failed on the 499 of a small lists/ document write (ui job of PR #1144), so the request was not too large: the emulator closed it. Fix: EmulatorRest retries a 499 up to 3 attempts in all, for seed writes (seedDocument, seedFields) and for commitAsAdmin only when the caller says its writes are idempotent (ItemCapListTest does); no timeout is raised. Test first in EmulatorRestTimeoutTest, with negative cases (not asked for, other status codes, bounded). Tooling env"
 
 [[task]]
+id = "M2-128"
+title = "Say so when a change is lost: an edit to a removed item, a refused new list or rename (review U-03, D-04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33", "M2-128.3"]
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03; the rest is in work in PR #1256, which adds its rows below this one and names them in depends_on"
+
+[[task]]
+id = "M2-128.3"
+title = "A Save of an item no longer there is told of as a lost change (part of M2-128: U-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33"]
+notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merge. Split from PR #1256 for its size (its comment 7951455412); that PR has the other parts. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. A route test, a test of the fake, an emulator test of the Save"
+
+[[task]]
 id = "M2-118"
 title = "Forms: the keyboard's Done key does what the main button does (review U-06)"
 milestone = "M2"
@@ -7593,6 +7767,17 @@ depends_on = ["M2-59.1"]
 notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Firebase itself (the activity's household sources ask for FirebaseAuth). #1133 was fixed by M2-59.1 (NameStepTest). #1134: DialogFlowTest opens SignOutQuestionDialog, ErrorDialog and TransferFirstDialog, and ScreenNotCovered is gone, so every dialog root needs an emulator test"
 
 # slot 9
+[[task]]
+id = "M2-129"
+title = "Sort long lists off the main thread (review U-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding U-04 (minor) of the app and UI review, comment 7929277952 on #1207. The open list's items are converted and sorted on AppDispatchers.default, and OrderHold holds a long order with sets instead of comparing every key with every other. Performance metric (MT1): main-thread time per tick and per held arrival, 200 and 2,000 items. The duplicate-name check while typing still runs on the main thread (3 ms at 2,000 in the review) and is not part of this row"
+
 [[task]]
 id = "M2-139"
 title = "Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209)"
