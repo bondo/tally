@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import session_sweep as ss  # noqa: E402  # justified: must follow the sys.path insert above
+import test_state_body as tsb  # noqa: E402  # justified: must follow the sys.path insert above
 
 SCRIPT = Path(__file__).resolve().parent / "session_sweep.py"
 P, B = "SESSION_STATUS_", "SESSION_STATUS_BUCKET_"
@@ -78,6 +79,57 @@ def run(cmd, paths):
     with redirect_stdout(out), redirect_stderr(err):
         code = ss.main([cmd, *paths])
     return code, out.getvalue(), err.getvalue()
+
+
+def state_body(*ids_and_status):
+    """A valid state issue body with one session row per (id, status)."""
+    data = json.loads(json.dumps(tsb.STATE))
+    data["sessions"] = [
+        {"id": sid, "role": "implementer", "tags": [], "spawned": "2026-12-19T01:00Z", "status": status, "expects": "WORKER-RESULT"}
+        for sid, status in ids_and_status
+    ]
+    data["branches"] = []
+    return tsb.body(data)
+
+
+# trace: M1-275
+class StateIdsTests(unittest.TestCase):
+    """#1010 (M1-275): the default sweep takes its ids from the state body's session rows, not from the whole session history."""
+
+    def setUp(self):
+        self.f = Files()
+        self.addCleanup(self.f.dir.cleanup)
+
+    def test_every_session_row_is_printed_once_in_body_order_whatever_its_status(self):
+        path = self.f.save(None, raw=state_body(("session_b", "running"), ("session_a", "idle-with-result"), ("session_c", "failed")))
+        self.assertEqual(run("ids", ["--state", path]), (0, "session_b\nsession_a\nsession_c\n", ""))
+
+    def test_a_body_with_no_session_row_is_usable_and_prints_nothing(self):
+        path = self.f.save(None, raw=state_body())
+        self.assertEqual(run("ids", ["--state", path]), (0, "", ""))
+
+    def test_an_unusable_body_is_refused_naming_the_file_and_nothing_is_printed(self):
+        good = state_body(("session_a", "running"))
+        for raw in ("", "no json block here\n", good + good, good.replace('"running"', '"sleeping"')):
+            with self.subTest(raw=raw[:30]):
+                path = self.f.save(None, raw=raw)
+                code, out, err = run("ids", ["--state", path])
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn(path, err)
+
+    def test_a_missing_body_file_is_refused(self):
+        code, out, err = run("ids", ["--state", self.f.dir.name + "/absent.md"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("absent.md", err)
+
+    def test_state_takes_exactly_one_body_and_no_page(self):
+        path = self.f.save(None, raw=state_body(("session_a", "running")))
+        page = self.f.save({"data": [row("session_z")]})
+        for args in (["--state"], ["--state", path, page], [page, "--state", path]):
+            with self.subTest(args=len(args)):
+                code, out, err = run("ids", args)
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn("usage", err)
 
 
 class IdsTests(unittest.TestCase):

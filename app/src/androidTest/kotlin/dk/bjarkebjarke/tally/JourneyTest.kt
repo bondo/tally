@@ -72,8 +72,8 @@ class JourneyTest {
         // A link whose code is changed in one character is not an invite (HH-03): B stays without a household.
         signUpAndVerify(emailB, NAME_B)
         steps.openInviteLink(tampered(link))
-        steps.awaitText(R.string.join_unusable)
-        steps.text(R.string.join_close).performClick()
+        steps.awaitText(R.string.join_unusable_title)
+        steps.text(R.string.join_to_lists).performClick()
         steps.awaitTag(HOME_TAG)
         steps.openHousehold()
         steps.awaitTag(CREATE_HOUSEHOLD_BUTTON_TAG)
@@ -82,7 +82,7 @@ class JourneyTest {
         // The real link joins.
         steps.openInviteLink(link)
         steps.awaitText(R.string.join_confirm)
-        compose.onNodeWithText(context.getString(R.string.join_body, HOUSEHOLD)).assertExists()
+        compose.onNodeWithText(HOUSEHOLD).assertExists()
         checkScreen()
         steps.text(R.string.join_confirm).performClick()
         steps.awaitTag(HOME_TAG)

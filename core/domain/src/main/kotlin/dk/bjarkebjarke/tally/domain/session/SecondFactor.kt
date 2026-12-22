@@ -4,7 +4,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 
 /**
  * The code step of a sign-in or re-auth for an account with two-step verification (AUTH-09, wireframe 31; M2-49.3.1).
- * [resolve] completes the sign-in or re-auth that last answered [PasswordAnswer.SecondFactorRequired]; M2-49.3.2
+ * [resolve] completes whatever waits for its code, from a password or a Google sign-in or re-auth; M2-49.3.2
  * implements it over Firebase. Throws nothing but `CancellationException`.
  */
 fun interface SecondFactorResolver {
