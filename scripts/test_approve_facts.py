@@ -520,7 +520,7 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (DECIS
             [changed(BUILD, INTENTS), bump],
         ):
             with self.subTest(extra=extra):
-                self.assertIn("non-test dependency", self.fails([FLOW_TEST, *extra], [PRODUCTION]))
+                self.assertIn("no compile stub", self.fails([FLOW_TEST, *extra], [PRODUCTION]))
 
     def test_a_build_file_change_beyond_test_dependency_lines_is_not_test_only(self):
         for lines in (
@@ -572,7 +572,50 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (DECIS
 
     def test_a_dependency_change_only_a_merge_commit_shows_is_not_passed_over(self):
         pr_files = [FLOW_TEST, changed(BUILD, INTENTS, "+    implementation(libs.x)")]
-        self.fails([FLOW_TEST, changed(BUILD, INTENTS)], pr_files=pr_files)
+        self.assertIn(BUILD, self.fails([FLOW_TEST, changed(BUILD, INTENTS)], pr_files=pr_files))
+
+    def test_a_dependency_file_change_that_is_not_test_only_is_no_compile_stub_in_any_form(self):  # fail closed: no list of forms
+        build_lines = (
+            '+    "benchmarkImplementation"(libs.x)',
+            '+    dependencies.add("releaseImplementation", libs.x)',
+            "+    detektPlugins(libs.x)",
+            "+    implementation (libs.x)",
+            "+    dependencies { implementation(libs.x) }",
+            "+    testImplementation(libs.a); implementation(libs.x)",
+            "+        libs.x,",
+            "+    testFixturesApi(libs.x)",
+            "+    alias(libs.plugins.x)",
+        )
+        files = [changed(BUILD, line) for line in build_lines]
+        files += [changed(BUILD), changed(CATALOG, '+    "some-library",'), changed(METADATA, '+         <trust group=".*"/>')]
+        for file in files:
+            with self.subTest(file=file):
+                self.assertIn("no compile stub", self.fails([FLOW_TEST, file], [PRODUCTION]))
+
+    def test_a_character_that_ends_a_line_elsewhere_hides_nothing(self):  # str.splitlines splits on more than the diff does
+        for file in (
+            changed(BUILD, INTENTS + "\x0c; implementation(libs.x)"),
+            changed(BUILD, INTENTS, "+    // why\r    implementation(libs.x)"),
+            changed(BUILD, INTENTS + "\u2028implementation(libs.x)"),
+            changed(BUILD, INTENTS, "+    // why\x85implementation(libs.x)"),
+        ):
+            with self.subTest(file=file):
+                self.fails([FLOW_TEST, file])
+                self.fails([FLOW_TEST, file], [PRODUCTION])
+        for end in ("\u2028", "\r"):
+            with self.subTest(end=end):
+                hidden = changed(METADATA, "+      </component>" + end + '<trust group=".*" regex="true"/>')
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS), hidden])
+
+    def test_a_deleted_test_a_resource_or_another_source_set_is_no_test_of_the_dependency(self):
+        line = changed(BUILD, "+    testImplementation(libs.turbine)")
+        for other in (
+            {**UNIT_TEST, "status": "removed"},
+            changed("app/src/test/resources/a.txt", "+a"),
+            changed("app/src/testDebug/kotlin/x/ThingTest.kt", "+class ThingTest"),
+        ):
+            with self.subTest(other=other["filename"], status=other["status"]):
+                self.fails([other, line])
 
 
 class Record(unittest.TestCase):
