@@ -720,8 +720,8 @@ The one home of these rules; `REVIEW.md`, `agents/roles.yaml` and the orchestrat
 ### 7.2.4 Sonnet for ordinary review rounds (owner decision 7956655498 on #1088)
 
 * **On Sonnet:** ordinary full review rounds stay on `reviewer-sonnet` (Sonnet, high) for good (session tag `role:reviewer`; `spawn_msg.py reviewer --profile` picks it) (7956655498).
-* **Unchanged, on Opus:** PRs in the security-rules, sync-merge and release areas (role `reviewer`), plan review (role `reviewer`; the script takes a PR that changes a `docs/milestones/*.md` and nothing outside `docs/` and `handoff/` for one), second and escalation reviewers, the approver, the orchestrator (7956655498).
-* **Trial ended:** the trial of 7928611659 and its Opus check are over; M2-161 switches the check off and M2-164.1 removes the trial code and lines still left; until M2-161 merges, ignore a `reviewer (opus check)` line from `pr_next.py` (7956655498).
+* **Unchanged, on Opus:** PRs in the security-rules, sync-merge and release areas (role `reviewer`), plan review (role `reviewer`; the script takes a PR that changes a `docs/milestones/*.md` and nothing outside `docs/` and `handoff/` for one), second and escalation reviewers, the approver (except `approver-sonnet`, §7.5), the orchestrator (7956655498).
+* **Trial ended:** the trial of 7928611659 and its Opus check are over; M2-161 switches the check off and M2-164.1 removes the trial code and lines still left; until M2-161 merges, skip the check that a `reviewer (opus check)` line from `pr_next.py` names and take the step it replaces: mark ready, then the approver or the merge (§7.5) (7956655498).
 
 ### 7.3 Results
 
