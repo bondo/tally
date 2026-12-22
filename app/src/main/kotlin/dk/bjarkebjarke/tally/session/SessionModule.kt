@@ -15,6 +15,8 @@ import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.CrashReports
+import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
@@ -89,7 +91,7 @@ object SessionModule {
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened
-     * times; M1-32.4: then the marker.
+     * times; M1-32.4: then the marker. M2-132: before all of it, "Send crash reports" goes off.
      */
     @Provides
     fun localUserData(
@@ -97,10 +99,14 @@ object SessionModule {
         notices: SelfHealNotices,
         lastOpened: LastOpenedStore,
         marker: DeletionMarker,
+        crashReports: CrashReports,
     ): LocalUserData =
-        DeletionMarkerLocalUserData(
-            LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened),
-            marker,
+        CrashReportsLocalUserData(
+            DeletionMarkerLocalUserData(
+                LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened),
+                marker,
+            ),
+            crashReports,
         )
 
     /** The account picker opens in MainActivity while it is started ([StartedActivity]). */

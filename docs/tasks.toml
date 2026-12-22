@@ -6298,6 +6298,17 @@ risk_class = "C"
 depends_on = ["M1-262.2"]
 notes = "Bug #1156, owner decision 7895738973 on #1088 (folded into PR 1159). `round_records` handed everything after `# metrics:round` to csv.DictReader, so an archive comment (a round block followed by session blocks) gave the session rows as round rows, `int()` failed and `plan --state` refused on the live state issue. The block now ends at the first blank line, `#` line or fence (as agent_metrics._parse_block does), a row without a whole-number pr and round is not counted, and `message()` is bounded so a refusal no longer prints a whole page of JSON. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI). Environment: tooling (scripts/session_sweep.py is in the ruff-format set)"
 
+[[task]]
+id = "M2-132"
+title = "The crash-report choice ends at sign-out and account deletion (review P-02)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Review finding P-02 (#1207); owner decision 7929668571 item 1 (#1088). CrashReportsLocalUserData turns Send crash reports off first in the session's clear (sign-out, account deletion, signed-out start), which also stops Crashlytics' collection."
+
 # slot 3
 
 [[task]]

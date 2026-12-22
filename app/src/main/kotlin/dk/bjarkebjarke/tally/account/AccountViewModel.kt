@@ -78,7 +78,8 @@ class AccountViewModel
                         }
 
                         SignOutResult.Failed -> {
-                            it.copy(signingOut = false, failed = true)
+                            // M2-132: the failed clear turned "Send crash reports" off already.
+                            it.copy(signingOut = false, failed = true, sendCrashReports = crashReports.isSending())
                         }
 
                         is SignOutResult.ConfirmUnsentChanges -> {

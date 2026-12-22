@@ -415,7 +415,8 @@ class AppGraphTest {
     fun theDeletionAndTheSignOutShareOneMarker() {
         hilt.inject()
         val marker = field<DeletionMarker>(deleteAccount, "marker").shouldBeInstanceOf<PreferencesDeletionMarker>()
-        field<DeletionMarker>(userData, "marker") shouldBeSameInstanceAs marker
+        val marked = field<LocalUserData>(userData, "userData")
+        field<DeletionMarker>(marked, "marker") shouldBeSameInstanceAs marker
     }
 
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */
