@@ -361,6 +361,37 @@ class OfflineDigestTests(unittest.TestCase):
                 self.assertIn("#527: follow-up has no severity:<level> label", out.split("## Drift")[1].split("\n## ")[0])
                 self.assertNotIn("tasks.py drift failed", out)
 
+    # --- M2-136 (review C-02): the wake is the only place a closed owner to-do on a todo row is reported ---
+    # trace: M2-136
+
+    def owner_drift(self, state="closed", reason=None, status="todo", linked_by="title"):
+        """(exit status, digest, Drift section) for one owner row M1-O1 and its [owner] issue #12."""
+        title = "[owner] M1-O1: x" if linked_by == "title" else "Set up the thing"
+        item = {"number": 12, "title": title, "state": state, "state_reason": reason, "labels": [{"name": "owner-todo"}]}
+        row = test_tasks.task("M1-O1", "M1", assignee="owner", status=status, **({"issue": 12} if linked_by == "number" else {}))
+        search = [{"total_count": 1, "incomplete_results": False, "items": [item]}]
+        code, out, _ = self.wake(**{"tasks.toml": TASKS_TOML + "\n" + row, "issues.json": json.dumps(search)})
+        return code, out, out.split("## Drift")[1].split("\n## ")[0]
+
+    def test_a_closed_owner_issue_on_a_todo_row_is_a_drift_line(self):
+        for linked_by in ("title", "number"):
+            with self.subTest(linked_by=linked_by):
+                code, out, drift = self.owner_drift(reason="completed", linked_by=linked_by)
+                self.assertEqual(code, 0, out)
+                self.assertIn("M1-O1: issue closed but status is todo", drift)
+                self.assertNotIn("no drift", drift)
+
+    def test_an_owner_issue_closed_without_completion_is_a_drift_line(self):
+        code, out, drift = self.owner_drift(reason="not_planned")
+        self.assertEqual(code, 0, out)
+        self.assertIn("M1-O1: issue closed without completion", drift)
+
+    def test_no_closed_issue_line_for_an_open_issue_or_a_done_row(self):
+        for case in ({"state": "open"}, {"reason": "completed", "status": "done"}):
+            with self.subTest(case=case):
+                _, out, drift = self.owner_drift(**case)
+                self.assertNotIn("M1-O1: issue closed", drift, out)
+
     # --- M1-271: a follow-up that a merged PR names is still open ---
 
     def merged_naming(self, number, body, at=AFTER):
@@ -708,6 +739,13 @@ class OnlineFetchTests(unittest.TestCase):
             self.assertTrue((self.dir / name).is_file(), name)
         self.assertEqual((self.dir / "comments.txt").read_text().strip(), "2")
         self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
+
+    # trace: M2-136
+    def test_the_issue_search_reads_closed_issues_too(self):  # a closed owner to-do must reach the Drift section
+        queries = [c for c in self.lines(self.fetch(FakeGh())) if f"q=repo:{SLUG} is:issue -label:follow-up" in c]
+        self.assertTrue(queries)
+        for query in queries:
+            self.assertNotRegex(query, r"is:open|is:closed|state:|label:owner-todo")
 
     def test_check_runs_short_of_total_count_fail_closed(self):
         short = json.dumps([{"total_count": 5, "check_runs": [{"name": "build"}]}])

@@ -41,6 +41,13 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // former-member variants (the anonymise's (n >> 2) % 13), seeds 1 to 3: a current member's uid
 // nulled 4675, 635, 732; the creator's 2432, 3748, 1129; a former member's uid set to another 1639,
 // 7390, 1831; M2-12's five again, each within 4965 (deleting: 2723, 4965, 2140).
+// M2-146's auto-id items (the id tweaks try IIDS) and its 21-character variant of the item create
+// ((n >> 2) % 12), seeds 1 to 3: the id of 21 characters 984, 1155, 283 (6976 and 7896 on seeds 1
+// and 2 by the rename tweak alone); the near ones as before (a year in a plain list 3125, 1223,
+// 6411; a former member's uid set to another 1639, 7390, 1831; deleting: 2224, 4965, 2140).
+// Three item mutants need more cases than before it: two items with one count 5148, 1980, 537 (10,
+// 1877, 482); a name of 201 code points 4915, 1389, 527 (522, 1388, 239); the 2,001st item 2866,
+// 2295, 1571 (98, 1200, 126).
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -229,6 +236,11 @@ export const MUTANTS: [string, string, string][] = [
         "Items: a year in a plain list",
         "(list.kind == 'COLLECTION' && validYear(item.releaseYear))",
         "validYear(item.releaseYear)",
+    ],
+    [
+        "Create item: an id of 21 characters (P3, #996)",
+        "iid.matches('^[A-Za-z0-9]{20}",
+        "iid.matches('^[A-Za-z0-9]{20,21}",
     ],
     ["Items: a name of 201 code points", "'(?s).{1,200}'", "'(?s).{1,201}'"],
     [

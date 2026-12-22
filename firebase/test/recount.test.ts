@@ -71,7 +71,7 @@ test.each<[string, boolean, string | null]>([
 ])("bob's Undo of carol's item, %s", async (_what, unshare, adder) => {
     const step = (op: Step["op"], by: string): Step => ({
         op,
-        iid: "i1",
+        iid: h.itemId("i1"),
         by,
         have: false,
         behind: 0,
@@ -87,7 +87,7 @@ test.each<[string, boolean, string | null]>([
         },
     );
     expect(undos).toEqual(["allowed"]);
-    expect(world.get(`${LIST}/items/i1`)?.createdBy).toBe(adder);
+    expect(world.get(`${LIST}/items/${h.itemId("i1")}`)?.createdBy).toBe(adder);
 });
 
 test("in a sample of the runs every step kind is allowed and denied, bob's only when stale", async () => {
