@@ -83,7 +83,8 @@ def batch_marks(body, rnd):
 
 def batch_round(comments, history):
     """The batch number of the last round of `history` (a Round list): the highest `batch: N` of the latest round that has one, plus the round
-    numbers after it (#1158; a round that cannot be read counts too; an Opus check, `trial: opus-check`, takes none, M1-274). None when no round has a line (a one-batch PR)."""
+    numbers after it (#1158; a round that cannot be read counts too; an Opus check, `trial: opus-check`, takes none, M1-274). None when no round has
+    a line (a one-batch PR)."""
     bodies = {c.get("id"): str(c.get("body", "")) for c in comments if isinstance(c, dict)}
     checks = set()
     for n in sorted({r.round for r in history}, reverse=True):
