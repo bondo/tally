@@ -15,7 +15,14 @@ import build_site as b  # noqa: E402  # justified: must follow the sys.path inse
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "build_site.py"
+# The words of app/src/test/.../DanishWordingTest.kt (U-07): an item is a "ting", one becomes a member ("bliv medlem").
+DECIDED_AGAINST = re.compile(r"\b(vare|varer|varen|varerne|deltag\w*)\b", re.IGNORECASE)
 EXTERNAL = re.compile(r"https?://|//[\w.-]+\.\w|<script|<link|<img|<iframe|@import|url\(|\bsrc=", re.IGNORECASE)
+
+
+def danish_texts(html):
+    """The Danish parts of a page of site/: every lang="da" section."""
+    return re.findall(r'<section lang="da">(.*?)</section>', html, re.DOTALL)
 
 
 def tree(root):
@@ -463,6 +470,21 @@ class Command(unittest.TestCase):
         for args in ((), ("--out",), ("--out", "a", "b"), ("--other", "x")):
             with self.subTest(args):
                 self.assertEqual(self.run_cli(*args).returncode, 2)
+
+
+class DanishWording(unittest.TestCase):
+    # trace: M2-131.1
+    def test_no_danish_text_under_site_uses_a_word_that_was_decided_against(self):
+        texts = {str(p.relative_to(ROOT)): danish_texts(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "site").rglob("*.html"))}
+        self.assertGreaterEqual(len([t for found in texts.values() for t in found]), 4)
+        self.assertEqual([], [name for name, found in texts.items() if any(map(DECIDED_AGAINST.search, found))])
+
+    def test_the_rule_catches_the_old_wording_in_danish_sections_only(self):
+        for text in ("For at deltage skal du installere Tally", "Gem dine varer", "Deltag i en husstand"):
+            self.assertRegex(text, DECIDED_AGAINST)
+        for text in ("For at blive medlem", "Din konto og dine ting", "Det kan være svært", "Varighed"):
+            self.assertNotRegex(text, DECIDED_AGAINST)
+        self.assertEqual(["<p>to</p>"], danish_texts('<section lang="en">deltag</section><section lang="da"><p>to</p></section>'))
 
 
 if __name__ == "__main__":
