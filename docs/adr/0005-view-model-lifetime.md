@@ -1,7 +1,6 @@
 # ADR 0005: View models live as long as the activity
 
-Status: accepted (M2-180, issue #863). Line numbers are those of `main` at `825d89f`. Short paths are
-under `app/src/main/kotlin/dk/bjarkebjarke/tally/`.
+Status: accepted (M2-180, issue #863). Line numbers are those of `main` at `825d89f`.
 
 ## Context
 `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:80-104` creates all 25 view models with `by viewModels()`, so
@@ -13,17 +12,17 @@ M1-218 (old household listeners after a join) was such a defect.
 ## Decision
 The view models stay with the activity. A view model whose state must not outlive its screen resets itself: when the
 screen opens (`opened()`, `open(...)`), when it closes (`close()`, `cancel()`, `closed()`), or when the session changes.
-A configuration change is not a close (`openlist/OpenListRoute.kt:47-56`).
+A configuration change is not a close (`app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:47-56`).
 A call that answers after the user has left its screen must not open a dialog or the share sheet at the next opening.
 The result of something the user asked for may still be told then (a changed password, a finished export).
 
 ## Why
 * Several hold state that several screens read or that must outlive a screen:
   * `AccountViewModel` is told of a password or two-step change made on the screens above Account, also one answered
-    after Back (`account/AccountScreens.kt:22-25`, `:150`, `:169`).
+    after Back (`app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:22-25`, `:150`, `:169`).
   * `SecondFactorViewModel` serves the code step of sign-in, Change password, Delete account and the start's finish of a
-    deletion (`MainActivity.kt:107-119`, `:260-269`, `account/AccountScreens.kt:38-41`).
-  * The root reads `OpenListViewModel.notice`, so "list gone" shows after the list has closed (`MainActivity.kt:186`,
+    deletion (`app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:107-119`, `:260-269`, `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:38-41`).
+  * The root reads `OpenListViewModel.notice`, so "list gone" shows after the list has closed (`app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:186`,
     `:194`), and reads the name, banner and lists (`:185`, `:187`, `:191`).
 * Only a few show old state (below), and each needs a small reset. Moving all of them is a much larger change.
 
@@ -34,12 +33,12 @@ The result of something the user asked for may still be told then (a changed pas
   shared as above needs a named owner or moves its shared state into an injected holder.
 * The sign-in screens are not `NavDisplay` entries yet (M2-163.5), and dialogs have no entry of their own.
 * Popping an entry cancels its `viewModelScope`. A write still running (rename, share, a password change) would need the
-  application scope, as `openlist/DeleteListViewModel.kt:28` already uses, and its answer a place to be shown.
+  application scope, as `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/DeleteListViewModel.kt:28` already uses, and its answer a place to be shown.
 * A test per screen that leaving and entering again gives a fresh state. This is several PRs.
 
 ## Consequences
 * A new view model states in its PR how its state is reset, or why it need not be.
-* Listeners started in a view model can live as long as the activity: `household/HouseholdViewModel.kt:98-146` listens
+* Listeners started in a view model can live as long as the activity: `app/src/main/kotlin/dk/bjarkebjarke/tally/household/HouseholdViewModel.kt:98-146` listens
   from the first opening of the household screen on.
 * Revisit if a second defect like M1-218 comes from a missing reset, or when the sign-in screens become entries.
 
@@ -49,33 +48,33 @@ The result of something the user asked for may still be told then (a changed pas
 
 | View model | Reset needed on opening again | Evidence | Row |
 |---|---|---|---|
-| `StartViewModel` | No: the activity's root, never left | `start/StartViewModel.kt:36-73` | |
-| `SignInViewModel` | No: message and code flag are spent when shown, `busy` ends with the answer | `signin/SignInViewModel.kt:48-60`, `signin/SignInScreen.kt:72`, `MainActivity.kt:263` | |
-| `EmailSignInViewModel` | Missing: password and error stay after Back; after a failed try and a Google sign-in the form stays filled | only a successful password sign-in empties it, `signin/EmailSignInViewModel.kt:55-57` | M2-180.2 |
-| `SecondFactorViewModel` | Yes: `reset()` at the start of every code step | `secondfactor/SecondFactorViewModel.kt:52`; `MainActivity.kt:111`, `:261`; `account/AccountScreens.kt:163` | |
-| `CreateAccountViewModel` | Missing: the form and its errors stay after Back | emptied only after "check your email", `signin/CreateAccountViewModel.kt:94-100` | M2-180.2 |
-| `ResetPasswordViewModel` | Missing: the error stays after Back. The email and the sent message are kept until a sign-in once #1262 is in, on purpose | `signin/ResetPasswordViewModel.kt:26-50` | M2-180.2 |
-| `VerifyEmailViewModel` | Yes: `opened()` | `signin/VerifyEmailViewModel.kt:36`, `signin/VerifyEmailScreen.kt:63` | |
-| `NameStepViewModel` | Yes: `opened()` starts another account afresh; the same account keeps its typed name on purpose | `start/NameStepViewModel.kt:45-56`, `start/NameStepScreen.kt:62` | |
-| `HouseholdViewModel` | Missing: the old error message, name error, invite limit and "invites failed" stay, and invites are not read again on opening. An invite that answers after Back opens the share sheet at the next opening (`household/HouseholdScreen.kt:101`) | `household/HouseholdViewModel.kt:103-118` rebuilds the state only on a membership change; `:199-222` stores the share code | M2-180.1 |
-| `JoinViewModel` | Yes: `close()` on every way out | `join/JoinViewModel.kt:82-86`, `join/JoinActions.kt:18`; after a forced sign-out see M2-180.4 | M2-180.4 |
-| `AccountViewModel` | Missing: the sign-out question stays when it arrives after Back, or after a forced sign-out; `opened()` does not clear it (other messages are spent when shown) | `account/AccountViewModel.kt:38-41`, `:61-77`, `:99-108` | M2-180.4 |
-| `YourNameViewModel` | Yes: `cancel()` closes the dialog, and it goes when nobody is signed in | `account/YourNameViewModel.kt:40-43`, `:82-85` | |
-| `ChangePasswordViewModel` | Yes: `closed()` whenever Account is on top, unless a change runs | `account/ChangePasswordViewModel.kt:59-62`, `account/AccountScreens.kt:55` | |
-| `TotpEnrolViewModel` | Yes: `opened()` and `closed()` | `totp/TotpEnrolViewModel.kt:41`, `:95`; `account/AccountScreens.kt:81`; `totp/TotpEnrolScreen.kt:90` | |
-| `TotpTurnOffViewModel` | Yes: `opened()`; the old on or off value shows until the new one is read, which is accepted | `totp/TotpTurnOffViewModel.kt:34-42`; `account/AccountScreens.kt:59`, `:87`, `:151` | |
-| `DeleteAccountViewModel` | Missing: every way out of an open dialog calls `cancel()`, but a check that answers after Back opens its dialog at the next visit, and a dialog with a typed password stays after a forced sign-out | `account/DeleteAccountViewModel.kt:44-56`, `account/DeleteAccountActions.kt:17-25` | M2-180.4 |
-| `ExportViewModel` | Missing: after Sign out during an export, its file or message waits for the next account, and a waiting file opens the file picker. After a plain Back the same account gets its picker at the next visit, which is kept | `account/ExportViewModel.kt:55-75`, `account/AccountScreen.kt:103-117` | M2-180.3 |
-| `ListsViewModel` | No: it follows the signed-in user; the sort choice is a device setting | `home/ListsViewModel.kt:98-100`, `list/ListModule.kt:56` | |
-| `CreateListViewModel` | Yes: `cancel()` and a create close the dialog. The draft stays after a forced sign-out | `home/CreateListViewModel.kt:66-68`, `:79-81` | M2-180.4 |
-| `OpenListViewModel` | Yes: `open(id)` and `close()` | `openlist/OpenListViewModel.kt:231-244`, `openlist/OpenListRoute.kt:48-56` | |
-| `OfflineBannerViewModel` | No: it only mirrors the banner updates | `connectivity/OfflineBannerViewModel.kt:23-26` | |
-| `ItemSheetViewModel` | Yes: `openAdd`, `openEdit` and `close()` | `itemsheet/ItemSheetViewModel.kt:80-105`, `:170`; `openlist/OpenListRoute.kt:53` | |
-| `RenameListViewModel` | Missing: a dialog open when the list is lost comes back with it | `openlist/RenameListViewModel.kt:40-59`; closing the list does not call `cancel()` | M2-180.4 |
-| `DeleteListViewModel` | Missing: as `RenameListViewModel` | `openlist/DeleteListViewModel.kt:35-50` | M2-180.4 |
-| `ShareListViewModel` | Missing: as above, after a forced sign-out (only the creator shares) | `openlist/ShareListViewModel.kt:49-64` | M2-180.4 |
+| `StartViewModel` | No: the activity's root, never left | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/StartViewModel.kt:36-73` | |
+| `SignInViewModel` | No: message and code flag are spent when shown, `busy` ends with the answer | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInViewModel.kt:48-60`, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInScreen.kt:72`, `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:263` | |
+| `EmailSignInViewModel` | Missing: password and error stay after Back; after a failed try and a Google sign-in the form stays filled | only a successful password sign-in empties it, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/EmailSignInViewModel.kt:55-57` | M2-180.2 |
+| `SecondFactorViewModel` | Yes: `reset()` at the start of every code step | `app/src/main/kotlin/dk/bjarkebjarke/tally/secondfactor/SecondFactorViewModel.kt:52`; `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:111`, `:261`; `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:163` | |
+| `CreateAccountViewModel` | Missing: the form and its errors stay after Back | emptied only after "check your email", `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/CreateAccountViewModel.kt:94-100` | M2-180.2 |
+| `ResetPasswordViewModel` | Missing: the error stays after Back. The email and the sent message are kept until a sign-in once #1262 is in, on purpose | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/ResetPasswordViewModel.kt:26-50` | M2-180.2 |
+| `VerifyEmailViewModel` | Yes: `opened()` | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/VerifyEmailViewModel.kt:36`, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/VerifyEmailScreen.kt:63` | |
+| `NameStepViewModel` | Yes: `opened()` starts another account afresh; the same account keeps its typed name on purpose | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/NameStepViewModel.kt:45-56`, `app/src/main/kotlin/dk/bjarkebjarke/tally/start/NameStepScreen.kt:62` | |
+| `HouseholdViewModel` | Missing: the old error message, name error, invite limit and "invites failed" stay, and invites are not read again on opening. An invite that answers after Back opens the share sheet at the next opening (`app/src/main/kotlin/dk/bjarkebjarke/tally/household/HouseholdScreen.kt:101`) | `app/src/main/kotlin/dk/bjarkebjarke/tally/household/HouseholdViewModel.kt:103-118` rebuilds the state only on a membership change; `:199-222` stores the share code | M2-180.1 |
+| `JoinViewModel` | Yes: `close()` on every way out | `app/src/main/kotlin/dk/bjarkebjarke/tally/join/JoinViewModel.kt:82-86`, `app/src/main/kotlin/dk/bjarkebjarke/tally/join/JoinActions.kt:18`; after a forced sign-out see M2-180.4 | M2-180.4 |
+| `AccountViewModel` | Missing: the sign-out question stays when it arrives after Back, or after a forced sign-out; `opened()` does not clear it (other messages are spent when shown) | `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountViewModel.kt:38-41`, `:61-77`, `:99-108` | M2-180.4 |
+| `YourNameViewModel` | Yes: `cancel()` closes the dialog, and it goes when nobody is signed in | `app/src/main/kotlin/dk/bjarkebjarke/tally/account/YourNameViewModel.kt:40-43`, `:82-85` | |
+| `ChangePasswordViewModel` | Yes: `closed()` whenever Account is on top, unless a change runs | `app/src/main/kotlin/dk/bjarkebjarke/tally/account/ChangePasswordViewModel.kt:59-62`, `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:55` | |
+| `TotpEnrolViewModel` | Yes: `opened()` and `closed()` | `app/src/main/kotlin/dk/bjarkebjarke/tally/totp/TotpEnrolViewModel.kt:41`, `:95`; `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:81`; `app/src/main/kotlin/dk/bjarkebjarke/tally/totp/TotpEnrolScreen.kt:90` | |
+| `TotpTurnOffViewModel` | Yes: `opened()`; the old on or off value shows until the new one is read, which is accepted | `app/src/main/kotlin/dk/bjarkebjarke/tally/totp/TotpTurnOffViewModel.kt:34-42`; `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:59`, `:87`, `:151` | |
+| `DeleteAccountViewModel` | Missing: every way out of an open dialog calls `cancel()`, but a check that answers after Back opens its dialog at the next visit, and a dialog with a typed password stays after a forced sign-out | `app/src/main/kotlin/dk/bjarkebjarke/tally/account/DeleteAccountViewModel.kt:44-56`, `app/src/main/kotlin/dk/bjarkebjarke/tally/account/DeleteAccountActions.kt:17-25` | M2-180.4 |
+| `ExportViewModel` | Missing: after Sign out during an export, its file or message waits for the next account, and a waiting file opens the file picker. After a plain Back the same account gets its picker at the next visit, which is kept | `app/src/main/kotlin/dk/bjarkebjarke/tally/account/ExportViewModel.kt:55-75`, `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreen.kt:103-117` | M2-180.3 |
+| `ListsViewModel` | No: it follows the signed-in user; the sort choice is a device setting | `app/src/main/kotlin/dk/bjarkebjarke/tally/home/ListsViewModel.kt:98-100`, `app/src/main/kotlin/dk/bjarkebjarke/tally/list/ListModule.kt:56` | |
+| `CreateListViewModel` | Yes: `cancel()` and a create close the dialog. The draft stays after a forced sign-out | `app/src/main/kotlin/dk/bjarkebjarke/tally/home/CreateListViewModel.kt:66-68`, `:79-81` | M2-180.4 |
+| `OpenListViewModel` | Yes: `open(id)` and `close()` | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListViewModel.kt:231-244`, `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:48-56` | |
+| `OfflineBannerViewModel` | No: it only mirrors the banner updates | `app/src/main/kotlin/dk/bjarkebjarke/tally/connectivity/OfflineBannerViewModel.kt:23-26` | |
+| `ItemSheetViewModel` | Yes: `openAdd`, `openEdit` and `close()` | `app/src/main/kotlin/dk/bjarkebjarke/tally/itemsheet/ItemSheetViewModel.kt:80-105`, `:170`; `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:53` | |
+| `RenameListViewModel` | Missing: a dialog open when the list is lost comes back with it | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/RenameListViewModel.kt:40-59`; closing the list does not call `cancel()` | M2-180.4 |
+| `DeleteListViewModel` | Missing: as `RenameListViewModel` | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/DeleteListViewModel.kt:35-50` | M2-180.4 |
+| `ShareListViewModel` | Missing: as above, after a forced sign-out (only the creator shares) | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/ShareListViewModel.kt:49-64` | M2-180.4 |
 
-A forced sign-out is one that Firebase does by itself (`core/domain/.../session/SignedOutCleanup.kt:12-16`): the screen
+A forced sign-out is one that Firebase does by itself (`core/domain/src/main/kotlin/dk/bjarkebjarke/tally/domain/session/SignedOutCleanup.kt:12-16`): the screen
 goes away without its close or cancel.
 
 ## Open pull request that changes this
