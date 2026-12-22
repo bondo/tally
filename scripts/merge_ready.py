@@ -760,10 +760,12 @@ def state_issues():
 
 
 def find_state_issues(api, repo):
-    """(current,) or (current, previous): the open issue labelled STATE_LABEL that the owner account opened, and the most recently closed such issue.
+    """(current,) or (current, previous): the open issue labelled STATE_LABEL that the OWNER account opened, and the most recently closed such issue.
     Raises StateIssueError unless exactly one such issue is open, or when a page of the list cannot be read or the list does not end (fail closed).
-    The label, the author and the pull-request marker of each item are checked here again: the query's filter is not trusted."""
-    owner, found = repo.split("/")[0], {}
+    The label, the author and the pull-request marker of each item are checked here again: the query's filter is not trusted. The list carries no
+    count, so only an empty page ends it (a short page does not); an item the server leaves out of a page cannot be seen.
+    Its own page loop, not gh_pages: this script imports only repo_slug.py, which the guard pins with it."""
+    found = {}
     for page in range(1, STATE_MAX_PAGES + 1):
         try:
             items = api.get(f"repos/{repo}/issues?labels={STATE_LABEL}&state=all&per_page={STATE_PAGE}&page={page}")
@@ -772,7 +774,7 @@ def find_state_issues(api, repo):
             for item in items:
                 number, state, closed = item["number"], item["state"], item.get("closed_at")
                 labels = [x["name"] for x in item["labels"]]
-                by_owner = item["user"]["login"] == owner and item["author_association"] == "OWNER"
+                by_owner = item["user"]["login"] == OWNER and item["author_association"] == "OWNER"
                 if "pull_request" in item or STATE_LABEL not in labels or not by_owner:
                     continue
                 if type(number) is not int or number <= 0 or state not in ("open", "closed"):  # type() keeps out True
@@ -782,14 +784,14 @@ def find_state_issues(api, repo):
                 found[number] = (state, closed)
         except (ApiError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             raise StateIssueError(f"the {STATE_LABEL} issues cannot be read (page {page}): {type(e).__name__}: {str(e)[:150]}") from e
-        if len(items) < STATE_PAGE:
+        if not items:
             break
     else:
         raise StateIssueError(f"the list of {STATE_LABEL} issues did not end after {STATE_MAX_PAGES} pages: truncated")
     opened = sorted(n for n, (state, _) in found.items() if state == "open")
     if len(opened) != 1:
         listed = ", ".join(f"#{n}" for n in opened)
-        raise StateIssueError(f"exactly one open issue labelled `{STATE_LABEL}` and opened by {owner} is needed, found {len(opened)}"
+        raise StateIssueError(f"exactly one open issue labelled `{STATE_LABEL}` and opened by {OWNER} is needed, found {len(opened)}"
                               + (f": {listed}" if listed else ""))
     last = max(((closed, n) for n, (state, closed) in found.items() if state == "closed"), default=None)
     return (opened[0],) if last is None else (opened[0], last[1])

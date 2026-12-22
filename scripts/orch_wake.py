@@ -23,7 +23,8 @@ Usage:
                  `takeover: session_X` (the claimant: the first session id on the first line, within 40 characters of the colon);
                  a `LOCK: claimed (waiting for handover-released)` ack is not yet the lock.
 
-The state issue is found by its label (merge_ready.find_state_issues; the numbers are saved as state-issues.json); the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
+The state issue is found by its label (merge_ready.find_state_issues; the numbers are saved as state-issues.json);
+the tasks ref (tasks.toml and tasks.py are read from it, as in 4.3) and the
 `Inbox since:` come from the state body's JSON block. The fetch writes every file below; an empty answer or a failed call
 is a fetch error naming the call (`PROBLEM: FETCH FAILED: ...`, exit 1), never no items. The one exception: a collaborators
 list the proxy refuses (HTTP 403) is a `NOTE:` while the repo is user-owned (7.6 item 1: the inbox is then filtered by
@@ -166,6 +167,7 @@ def _collaborators(dest, run, slug, paged):
 
 def _state_issues(run, slug):
     """[current] or [current, previous] by label (merge_ready.find_state_issues), through this digest's own runner; FetchError when it cannot be told."""
+
     def get(path):
         return _pages(_need(run, ["gh", "api", path]), path)
 

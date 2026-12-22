@@ -394,7 +394,7 @@ DEFAULT_WORKER_RATE = "4"  # r, dollars per worker-hour, when none is given (own
 PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 7.1 (Cap and slots); owner decisions 7140524328 and 7159312200;
 docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly budget at the next reset, the cap rounded up).
 
-With no file it reads the state-issue chain itself (gh api): from --state-issue (default the pointer of ORCHESTRATION 3.4) back
+With no file it reads the state-issue chain itself (gh api): from --state-issue (default the open issue labelled orchestrator-state) back
 through each body's 'replaces #N' line until an issue whose comments are all older than min(week start, now - 24 h); an
 unreadable issue or a dangling or looping chain is an error naming the issue. A session_id twice with the same figures counts once.
 A re-archived session (M1-268: archived, unarchived for more work, archived again) has several rows: the row of the latest comment
@@ -1302,7 +1302,7 @@ listed. An idle or completed (also archived or failed) session whose id is in no
 each, in the order given, the cost as reported; no line when every session has its row, and no row is read when there is no reply.
 
 Rows are read as `pacing` reads them: the ledger files (--ledger, default docs/metrics/*.txt) and either the saved gh api comment
-lists of --comments or, with none, the state-issue chain (from --state-issue, default the pointer of ORCHESTRATION 3.4, back
+lists of --comments or, with none, the state-issue chain (from --state-issue, default the open issue labelled orchestrator-state, back
 through each 'replaces #N' line until an issue whose comments are all older than --since, default 7 days before --now, which
 defaults to the current time). A row with no cost_usd still counts as the session's row. Malformed JSON, an input that is no reply,
 an unknown status, a cost that is not a non-negative number or an unreadable row source is an error naming the file (exit 1, nothing

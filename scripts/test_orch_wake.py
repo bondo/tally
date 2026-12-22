@@ -659,6 +659,8 @@ class FakeGh:
             return subprocess.CompletedProcess(argv, 0, self.exact[line], "")
         if any(f in line for f in self.fail):
             return subprocess.CompletedProcess(argv, 1, "", "gh: HTTP 502")
+        if "issues?labels=" in line and not line.endswith("&page=1"):  # the list by label ends with an empty page
+            return subprocess.CompletedProcess(argv, 0, "[]", "")
         # the longest key wins, so .../issues/comments beats .../issues
         keys = sorted((k for k in self.answers if k in line), key=len, reverse=True)
         if not keys:
@@ -935,7 +937,7 @@ class OnlineFetchTests(unittest.TestCase):
     def test_the_state_issue_number_comes_from_the_label_lookup(self):
         lines = self.lines(self.fetch(FakeGh()))
         self.assertIn(f"repos/{SLUG}/issues?labels=orchestrator-state", lines[0])
-        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}", lines[1])
+        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}", lines[2])
 
     def test_tasks_py_and_the_task_file_come_from_the_tasks_ref_of_the_state(self):
         state = test_state_body.changed("tasks_ref", "claude/orchestration-review")
@@ -1168,7 +1170,7 @@ class OnlineFetchTests(unittest.TestCase):
         with self.assertRaises(orch_wake.FetchError) as cm:
             orch_wake.fetch(self.dir, gh, SLUG)
         self.assertIn("empty", str(cm.exception))
-        self.assertEqual(len(gh.calls), 2)  # the lookup by label and the issue itself, nothing after
+        self.assertEqual(len(gh.calls), 3)  # the two pages of the lookup by label and the issue itself, nothing after
 
     # --- R1-01: the collaborators list is refused (403) in cloud sessions ---
 
