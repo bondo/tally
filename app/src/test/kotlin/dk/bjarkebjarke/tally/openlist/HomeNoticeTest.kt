@@ -110,8 +110,9 @@ class HomeNoticeTest {
             home() shouldBe null
             denied(DeniedWrite.Rejected) // another list, while this one is open: it waits
             model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
-            model.close()
-            home() shouldBe OpenListNotice.ChangesDropped(1)
+            model.close() // left before its message was over: the home says both
+            home() shouldBe OpenListNotice.ChangesDropped(2)
+            next() shouldBe null
         }
 
     @Test
@@ -124,6 +125,28 @@ class HomeNoticeTest {
             denied(DeniedWrite.AccessLost, "l1")
             home() shouldBe OpenListNotice.ListGone
             next() shouldBe null
+        }
+
+    @Test
+    fun theLossOfTheOpenListAndOfAnotherOneIsOneMessage() =
+        runTest {
+            openList()
+            denied(DeniedWrite.AccessLost, "l2")
+            items.seed(list().copy(deleting = true))
+            model.close()
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
+        }
+
+    @Test
+    fun theLossOfTheOpenListNotShownBeforeTheSignOutIsNotForTheNextUser() =
+        runTest {
+            openList()
+            items.seed(list().copy(deleting = true))
+            model.close()
+            me.user = null
+            me.user = CurrentUser("eva", null)
+            home() shouldBe null
         }
 
     @Test
