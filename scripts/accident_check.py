@@ -61,7 +61,7 @@ def agent_pr(pr: dict[str, Any], names: Container[str]) -> bool:
 def _since(value: object, since: object) -> bool | None:
     """True when the API time `value` is at or after the cursor; None when it is no time."""
     try:
-        return bool(collab_inbox.parse_ts(value) >= collab_inbox.parse_ts(since))  # type: ignore[no-untyped-call]  # justified: collab_inbox is not typed yet
+        return bool(collab_inbox.parse_ts(value) >= collab_inbox.parse_ts(since))
     except ValueError:
         return None
 
