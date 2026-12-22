@@ -59,6 +59,9 @@ def comment(cid, body, assoc="OWNER", login="bondo"):
     }
 
 
+SLOW_OK = [{"id": 10 + i, "name": n, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for i, n in enumerate(merge_ready.SLOW_JOBS)]
+
+
 def make_world(comments, labels=()):
     pr = {
         "number": 7,
@@ -83,8 +86,7 @@ def make_world(comments, labels=()):
         "issues": {},
         "next_issue": 100,
         "tasks_toml": {},
-        "check_runs": [run, *({"id": 10 + i, "name": n, "status": "completed", "conclusion": "success", "app": {"id": 15368}}
-                              for i, n in enumerate(merge_ready.SLOW_JOBS))],
+        "check_runs": [run, *SLOW_OK],
         "statuses": [],
         "rules": [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "unit"}]}}],
         "compare": {"status": "ahead", "merge_base_commit": {"sha": BASE}, "base_commit": {"sha": BASE}},

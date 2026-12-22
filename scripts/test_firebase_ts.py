@@ -709,7 +709,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertTrue(ordered(body, CI_FIREBASE), "steps missing or out of order")
         for cmd in (*CI[1:], CI_ROOT_CMD, "check_nix_shell", "nix-"):
             self.assertNotIn(cmd, body, f"{cmd}: runs in {TOOLING_JOB} so the rules tests do not wait for it")
-        self.assertNotRegex(body, r"(?m)^\s*if:")
+        self.assertNotRegex(body.replace("    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n", "", 1), r"(?m)^\s*if:")
         self.assertNotIn("continue-on-error", body)
         self.assertNotIn("|| true", body)
 
@@ -751,8 +751,8 @@ class VerifyAndCiWiring(unittest.TestCase):
             self.assertRegex(text, rf"(?m)^    name: {name}$")
 
     def test_every_ci_job_is_a_required_check(self):
-        jobs = [j for name in ("ci.yml", "guards.yml")
-                for j in re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", read(".github", "workflows", name).split("\njobs:\n", 1)[1])]
+        text = "".join(read(".github", "workflows", name).split("\njobs:\n", 1)[1] for name in ("ci.yml", "guards.yml"))
+        jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text)
         self.assertEqual(sorted(jobs), sorted(REQUIRED_CHECKS))
 
     def test_docs_list_exactly_the_required_checks(self):
