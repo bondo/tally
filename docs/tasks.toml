@@ -4131,7 +4131,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-23"]
-notes = "area:sync-merge. Finding D-01 of the data and sync review (comment 7929355211 on #1207); HH-06.7, HH-06.8. SelfHealNotices.recheck() checks again when the app comes to the front (at most once a minute after an answered read) and when a household read is refused; it only raises the notice, after two reads that agree, and the writes stay the acknowledgement's. The join screen reads the invite once the household is cleared under it. M2-46 builds on this: recheck() publishes through the same held state pending() would"
+notes = "area:sync-merge. Finding D-01 of the data and sync review (comment 7929355211 on #1207); HH-06.7, HH-06.8. SelfHealNotices.recheck() checks again when the app comes to the front (at most once a minute after a check that ended with an answer) and when a household read is refused; it only raises the notice, after two reads that agree, and the writes stay the acknowledgement's. The join screen reads the invite once the household is cleared under it. M2-46 builds on this: recheck() publishes through the same held state pending() would"
 
 [[task]]
 id = "M2-46"
