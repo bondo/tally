@@ -16,12 +16,12 @@ Usage:
   python3 -I scripts/spawn_msg.py opus-check --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block for the trial's Opus check (M1-274)
   python3 -I scripts/spawn_msg.py second --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the second-reviewer role line (S ids, #1005)
   python3 -I scripts/spawn_msg.py fixround --orchestrator SESSION (--pr N | --offline DIR)   the §8.8 block: open findings above nit, deferred ones apart
-  python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json, comments.json and, without --state-issue, state-issues.json)
+  python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json and comments.json only)
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION (--pr N | --offline DIR) --task ID [--task ID ...] --inputs TEXT [options]
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --branch B --task ID [--task ID ...] [--title TEXT] --inputs TEXT [options]
   --pr N          fetch the PR's data with `gh api` (REST only, paged with per_page and page; a failed or empty answer is an error) into a temp dir
   --offline DIR   saved `gh api repos/O/R/pulls/N` JSON in DIR/pr.json (no network)
-  --state-issue N approver: the current state issue (default: the open issue labelled orchestrator-state; --offline: DIR/state-issues.json)
+  --state-issue N approver: the current state issue (default merge_ready.STATE_ISSUE)
   --orchestrator  the orchestrator's session id (the message tells the worker where to report)
   --task ID       implementer: a task id of the PR (repeatable, required); its title comes from --tasks-toml (default docs/tasks.toml; the orchestrator
                   passes the copy from the tasks ref, 4.3)
@@ -258,16 +258,6 @@ def collaborator_text(pr, collab):
     return "\n" + "\n".join(parts) if parts else "none"
 
 
-def current_state_issue(a, dest):
-    """The state issue an approver message names: with --offline from DIR/state-issues.json, else found by its label (ORCHESTRATION 3.4)."""
-    try:
-        if a.offline is not None:
-            return orch_wake.saved_state_issue(Path(dest) / orch_wake.STATE_ISSUES)
-        return merge_ready.find_state_issues(merge_ready.GhApi(), repo_slug.resolve(owner=merge_ready.OWNER))[0]
-    except (ValueError, repo_slug.RepoSlugError) as e:
-        raise Problem(f"the state issue cannot be told: {e}; pass --state-issue") from None
-
-
 def build(role, dest, a):
     if role == "oneoff":
         return oneoff(a)
@@ -286,8 +276,7 @@ def build(role, dest, a):
             "pr": str(number),
             "head_sha": head,
             "orchestrator_session": a.orchestrator,
-            # --profile prints no message, so it needs no lookup
-            "state_issue": "" if a.profile else str(a.state_issue if a.state_issue is not None else current_state_issue(a, dest)),
+            "state_issue": str(a.state_issue),
             "round history": "; ".join(f"round {e.round} ({round_label(e)}): {e.verdict}" for e in history) or "none",
             "deferral records": deferral_records(pr, comments, history),
         }
@@ -614,7 +603,7 @@ def main(argv=None):
     ap.add_argument("--branch", metavar="B")
     ap.add_argument("--title")
     ap.add_argument("--offline", metavar="DIR")
-    ap.add_argument("--state-issue", type=int)
+    ap.add_argument("--state-issue", type=int, default=merge_ready.STATE_ISSUE)
     ap.add_argument("--task", action="append")
     ap.add_argument("--inputs")
     ap.add_argument("--batch")

@@ -76,7 +76,6 @@ def write_review_dir(root, comments=(), patch=STATUS_PATCH, files=None, compare=
         "pr.json": json.dumps(pr_json()),
         "compare.json": json.dumps({"merge_base_commit": {"sha": BASE}}) if compare else json.dumps({}),
         "comments.json": json.dumps([list(comments)]),
-        "state-issues.json": json.dumps([1088, 1012]),
         "files.json": json.dumps([files if files is not None else [{"filename": "docs/tasks.toml", "patch": patch}]]),
     }
     texts.update(override)
@@ -584,33 +583,10 @@ class ApproverTest(Base):
         self.assertEqual(code, 0)
         self.assertIn("R1-02 Later (no issue link recorded)", out)
 
-    def test_offline_the_state_issue_is_the_saved_one_and_an_unusable_file_refuses(self):
-        code, out, _ = self.approve(**{"state-issues.json": "[7777, 6666]"})
+    def test_the_state_issue_defaults_to_the_one_merge_ready_names(self):
+        code, out, _ = self.approve()
         self.assertEqual(code, 0)
-        self.assertIn("State issue: #7777.", out)
-        for bad in ("[]", "[0]", "[true]", '["7"]', "{}", "[1, 2, 3]", "nonsense", None):
-            with self.subTest(bad=bad):
-                (self.dir / "state-issues.json").unlink(missing_ok=True)
-                code, out, err = self.approve(**{"state-issues.json": bad})
-                self.assertEqual((code, out), (1, ""), bad)
-                self.assertIn("state-issues.json", err)
-
-    def online(self, lookup):
-        """An approver run with --pr: the PR files are written by a stand-in fetch, the state issue comes from `lookup`."""
-        with mock.patch.object(spawn_msg, "fetch", lambda dest, run_, slug, number: write_review_dir(dest, **{"state-issues.json": None})), \
-                mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="bondo/tally"), \
-                mock.patch.object(merge_ready, "find_state_issues", **lookup) as find:
-            return (*run("approver", "--pr", "7", "--orchestrator", ORCH), find)
-
-    def test_online_the_state_issue_is_looked_up_by_its_label(self):
-        code, out, err, find = self.online({"return_value": (7777, 6666)})
-        self.assertEqual((code, err, find.call_args.args[1]), (0, "", "bondo/tally"), out)
-        self.assertIn("State issue: #7777.", out)
-
-    def test_online_a_failed_lookup_refuses_with_no_message(self):
-        code, out, err, _ = self.online({"side_effect": merge_ready.StateIssueError("found 2 open orchestrator-state issues")})
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("orchestrator-state", err)
+        self.assertIn(f"State issue: #{merge_ready.STATE_ISSUE}.", out)
 
     def test_no_rounds_and_no_deferrals_say_none(self):
         code, out, _ = self.approve()
