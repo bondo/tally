@@ -1,8 +1,8 @@
 {
-  "blockers": 15,
+  "blockers": 16,
   "current_milestone": "M1",
-  "followups": 76,
-  "generated_at": "2026-12-22T17:12:56Z",
+  "followups": 69,
+  "generated_at": "2026-12-22T18:45:37Z",
   "milestones": [
     {
       "done": 28,
@@ -23,10 +23,10 @@
       "total": 349
     },
     {
-      "done": 226,
+      "done": 232,
       "id": "M2",
       "title": "Inventory lists",
-      "total": 243
+      "total": 254
     },
     {
       "done": 2,
@@ -47,10 +47,10 @@
       "total": 0
     },
     {
-      "done": 37,
+      "done": 38,
       "id": "M6",
       "title": "Release",
-      "total": 42
+      "total": 43
     },
     {
       "done": 17,
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 24
+  "owner_queue": 22
 }
