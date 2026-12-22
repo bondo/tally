@@ -5,6 +5,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.Test
 import org.junit.runner.Description
 import org.junit.runner.RunWith
@@ -73,8 +74,9 @@ class FirebaseRuleTest {
         val session = FirestoreSession()
         val queue = queueOf(instanceOf(session))
         queue.javaClass.getMethod("panic", Throwable::class.java).invoke(queue, IllegalStateException(CAUSE))
-        val failure = shouldThrow<RuntimeException> { closeFirestore(session) }
-        failure.message shouldBe "Internal error in Cloud Firestore (27.2.0)."
+        val failure = shouldThrow<RuntimeException> { closeFirestore(session, PANIC_LIMIT_MS) }
+        // The message ends with the SDK's version.
+        failure.message shouldStartWith "Internal error in Cloud Firestore"
         failure.cause?.message shouldBe CAUSE
     }
 
@@ -116,6 +118,7 @@ class FirebaseRuleTest {
 
     private companion object {
         const val SLOW_MS = 500L
+        const val PANIC_LIMIT_MS = 1_000L
         const val HUNG_MS = 60_000L
         const val CAUSE = "panicked on purpose"
     }

@@ -33,12 +33,15 @@ class FirebaseRule : ExternalResource() {
  * After a panic it never stops, so the wait has a limit: the panic waiting on the main looper is then thrown, with its
  * cause.
  */
-fun closeFirestore(session: FirestoreSession = FirestoreSession()) {
+fun closeFirestore(
+    session: FirestoreSession = FirestoreSession(),
+    limitMs: Long = CLOSE_LIMIT_MS,
+) {
     // Its own scope: clear() cannot be cancelled, so the limit is on the wait for it.
     val closing = CoroutineScope(SupervisorJob()).async { session.clear() }
-    val closed = runBlocking { withTimeoutOrNull(CLOSE_LIMIT_MS) { closing.await() } }
+    val closed = runBlocking { withTimeoutOrNull(limitMs) { closing.await() } }
     if (closed == null) shadowOf(Looper.getMainLooper()).idle()
-    checkNotNull(closed) { "Firestore did not stop within $CLOSE_LIMIT_MS ms (#1295)" }
+    checkNotNull(closed) { "Firestore did not stop within $limitMs ms (#1295)" }
     closed shouldBe true
 }
 
