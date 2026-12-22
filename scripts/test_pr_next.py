@@ -536,13 +536,9 @@ class RefusalTests(unittest.TestCase):
 
 
 # trace: M1-274
+@mock.patch.object(pr_next, "OPUS_CHECK", True)  # ending the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
 class SonnetTrialTests(unittest.TestCase):
     """M1-274 (owner decision 7928611659 on #1088): a trial PR whose Sonnet round is clean gets an Opus check before ready."""
-
-    def setUp(self):  # the end of the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
-        switch = mock.patch.object(pr_next, "OPUS_CHECK", True)
-        switch.start()
-        self.addCleanup(switch.stop)
 
     def step(self, **kw):
         return pr_next.next_step(facts(**{"trial": True, **kw}))

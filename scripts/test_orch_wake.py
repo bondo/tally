@@ -1552,10 +1552,10 @@ class BatchRoundTests(unittest.TestCase):
 class TrialFactsTests(unittest.TestCase):
     """M1-274: the `trial:` line of a findings comment makes `trial` and, at the current head only, `opus_checked`."""
 
-    def facts(self, *texts, assoc="OWNER"):
+    def facts(self, *texts, assoc="OWNER", keys=("trial", "opus_checked")):
         comments = [{"id": i, "body": t, "author_association": assoc, "created_at": AFTER} for i, t in enumerate(texts, start=10)]
         got = orch_wake.results_parts(acc.pr(12), comments)[1]
-        return got["trial"], got["opus_checked"]
+        return tuple(got[k] for k in keys)
 
     def round_(self, prefix, rnd=1, **kw):
         return findings_text(rnd=rnd, verdict="ready_nits_only", prefix=prefix, **kw)
@@ -1577,15 +1577,9 @@ class TrialFactsTests(unittest.TestCase):
         self.assertEqual(self.facts(self.round_("trial: opus-check\n", rng="aaaaaaa..bbbbbbb")), (True, False))
 
     def test_check_round_says_whether_the_latest_round_is_the_check(self):
-        def check_round(*texts):
-            comments = [{"id": i, "body": t, "author_association": "OWNER", "created_at": AFTER} for i, t in enumerate(texts, start=10)]
-            return orch_wake.results_parts(acc.pr(12), comments)[1]["check_round"]
-
-        check = self.round_("trial: opus-check\n", rnd=2)
-        self.assertTrue(check_round(self.round_("trial: sonnet\n"), check))
-        self.assertFalse(check_round(check, self.round_("trial: sonnet\n", rnd=3)))
-        self.assertFalse(check_round(self.round_("trial: sonnet\n")))
-        self.assertFalse(check_round())
+        first, check, later = (self.round_(f"trial: {t}\n", rnd=n) for n, t in ((1, "sonnet"), (2, "opus-check"), (3, "sonnet")))
+        for texts, want in (((first, check), True), ((check, later), False), ((first,), False), ((), False)):
+            self.assertEqual(self.facts(*texts, keys=("check_round",)), (want,))
 
     def section(self):
         run = PrNextSectionTests()

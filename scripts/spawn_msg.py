@@ -73,17 +73,8 @@ import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 FetchError = orch_wake.FetchError
-SECTION = {
-    "implementer": "8.2",
-    "reviewer": "8.3",
-    "recheck": "8.3",
-    "second": "8.3",
-    "opus-check": "8.3",
-    "fixround": "8.8",
-    "approver": "8.7",
-    "oneoff": "8.4",
-    "design": "8.5",
-}
+SECTION = dict.fromkeys(("reviewer", "recheck", "second", "opus-check"), "8.3")
+SECTION |= {"implementer": "8.2", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
 MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml reviewer.max_effort_when
 ROLES = ROOT / "agents" / "roles.yaml"
 PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
