@@ -1373,14 +1373,15 @@ def closed_issue(number, day, **extra):
 
 
 class ListApi:
-    """The issues list, one page per call: `pages` is what page 1, 2, ... answer; an exception is raised instead."""
+    """The issues list, one page per call: `pages` is what page 1, 2, ... answer (an empty page after them); an exception is raised instead."""
 
     def __init__(self, *pages):
         self.answers, self.requested = pages, []
 
     def get(self, path):
         self.requested.append(path)
-        answer = self.answers[int(path.rsplit("page=", 1)[1]) - 1]
+        page = int(path.rsplit("page=", 1)[1])
+        answer = self.answers[page - 1] if page <= len(self.answers) else []
         if isinstance(answer, Exception):
             raise answer
         return copy.deepcopy(answer)
@@ -1408,7 +1409,8 @@ class StateIssueLookupTests(unittest.TestCase):
     def test_the_query_names_the_label_and_every_state(self):
         api = ListApi([labelled(30)])
         merge_ready.find_state_issues(api, REPO)
-        self.assertEqual(api.requested, [f"repos/{REPO}/issues?labels=orchestrator-state&state=all&per_page=100&page=1"])
+        query = f"repos/{REPO}/issues?labels=orchestrator-state&state=all&per_page=100&page="
+        self.assertEqual(api.requested, [f"{query}1", f"{query}2"])
 
     def test_no_issue_refuses(self):
         self.refused([], says="found 0")
@@ -1453,8 +1455,18 @@ class StateIssueLookupTests(unittest.TestCase):
         first = [labelled(30), *(closed_issue(1000 + i, 1) for i in range(99))]
         api = ListApi(first, [closed_issue(10, 9)])
         self.assertEqual(merge_ready.find_state_issues(api, REPO), (30, 10))
-        self.assertEqual(len(api.requested), 2)
+        self.assertEqual(len(api.requested), 3)
         self.refused(first, [labelled(31)], says="found 2")  # a second open issue on a later page is seen
+
+    def test_a_short_page_does_not_end_the_list(self):
+        # a page cut short by the server must not hide what the next pages hold: only an empty page ends the list
+        self.refused([labelled(30)], [labelled(29)], says="found 2")
+        self.assertEqual(self.find([labelled(30)], [closed_issue(10, 9)]), (30, 10))
+
+    def test_only_the_pinned_owner_account_counts_whatever_the_slug_says(self):
+        with self.assertRaisesRegex(merge_ready.StateIssueError, "found 0"):
+            merge_ready.find_state_issues(ListApi([labelled(30, login="mallory")]), "mallory/tally")
+        self.assertEqual(merge_ready.find_state_issues(ListApi([labelled(30)]), "mallory/tally"), (30,))
 
     def test_a_truncated_answer_refuses(self):
         full = [labelled(30), *(closed_issue(1000 + i, 1) for i in range(99))]
