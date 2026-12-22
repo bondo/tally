@@ -140,6 +140,7 @@ class OpenListRouteTest {
         items.seed(list("l1").copy(deleting = true))
         compose.waitForIdle()
         backs shouldBe 1
+        compose.onNodeWithText("This list is no longer available").assertDoesNotExist() // the home says it
     }
 
     @Test
