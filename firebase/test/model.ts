@@ -270,16 +270,17 @@ function addedBy(x: Ctx, uid: Value | undefined, lid: string): boolean {
         typeof uid === "string" && typeof hid === "string" && isMember(x.before, hid, uid);
     return uid === x.uid || uid === null || uid === list?.createdBy || member;
 }
-// Create item: the six keys and the optional years (P4), an adder of addedBy, createdAt at or
+// Create item: an auto-id (P3, #996), the six keys and the optional years (P4), an adder of addedBy, createdAt at or
 // before the request time (OQ-37); counted, to at most 2,000 items (L8).
 function createsItem(x: Ctx, d: Doc, lid: string, iid: string): boolean {
+    const id = /^[A-Za-z0-9]{20}$/.test(iid);
     const shape = keysAre(d, [...ITEM_KEYS, ...YEARS.filter((k) => k in d)]);
     const at = d.createdAt;
     const past = at === NOW || (at instanceof Date && at.getTime() <= Date.now());
     const counted = counts(x, lid, iid, 1, d.have === true ? 1 : 0);
     const cap = num(x.after.get(`lists/${lid}`)?.itemCount) <= 2000;
     const adder = addedBy(x, d.createdBy, lid);
-    return shape && adder && past && writesItem(x, d, lid) && counted && cap;
+    return id && shape && adder && past && writesItem(x, d, lid) && counted && cap;
 }
 // A former member's uid (M2-13, Q1 A, L6): a string that is neither the list's creator nor has a
 // member doc in its sharedWith household; on a private list any but the creator's. A missing list
