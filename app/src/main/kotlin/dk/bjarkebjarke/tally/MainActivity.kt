@@ -232,7 +232,10 @@ class MainActivity : ComponentActivity() {
             snackbar = snackbar,
         )
         RenameListRoute(renameListModel, id)
-        DeleteListRoute(deleteListModel, id, onBack)
+        DeleteListRoute(deleteListModel, id) {
+            openListModel.elsewhere.deletedHere(id)
+            onBack()
+        }
         ShareListRoute(shareListModel, id, snackbar)
     }
 

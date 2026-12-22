@@ -139,7 +139,7 @@ class OpenListViewModel(
         combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val elsewhere = LostElsewhere()
+    internal val elsewhere = LostElsewhere()
 
     /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
     val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)

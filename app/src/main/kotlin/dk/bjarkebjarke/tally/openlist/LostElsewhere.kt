@@ -47,6 +47,11 @@ internal class LostElsewhere {
         if (known.add(listId)) tell(OpenListNotice.ListGone)
     }
 
+    /** The user deletes the list [listId] here: its loss is no news, nor is a late denial of a change of it (#920). */
+    fun deletedHere(listId: String) {
+        known += listId
+    }
+
     fun denied(denial: ItemDenial) {
         when (denial.kind) {
             DeniedWrite.ItemRemoved -> tell(OpenListNotice.ItemRemoved)
