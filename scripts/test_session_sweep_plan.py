@@ -9,8 +9,10 @@ import copy
 import csv
 import io
 import json
+import os
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -131,6 +133,87 @@ class IdsTests(Case):
                 self.assertEqual(ss.main(argv, run=Fake()), 1)
             self.assertEqual(out.getvalue(), "")
         self.assertFalse((self.dir / "spec.json").exists())
+
+
+def saved_reply(sid, bucket="review_ready"):
+    """A get_session reply as a sweep saved it: wrapped (#906), with a number only an unchanged copy keeps."""
+    body = {"id": sid, "status_bucket": f"SESSION_STATUS_BUCKET_{bucket.upper()}", "external_metadata": {"usage": {"cost_usd": "1.50"}}}
+    return f'<other-session nonce="n1" untrusted="true">\n{json.dumps({"ccr": body}, indent=3)}\n</other-session nonce="n1">\n'
+
+
+class ReusedReplyTests(Case):
+    """#1020 (M1-275): archive mode does not call get_session again for a session a sweep has just saved."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.dir
+        self.dir = self.root / "sweep.archive"
+        self.dir.mkdir()
+
+    def save(self, directory, sid="session_a", age=30, text=None):
+        folder = self.root / directory
+        folder.mkdir(exist_ok=True)
+        path = folder / f"{sid}.json"
+        path.write_text(text if text is not None else saved_reply(sid), encoding="utf-8")
+        then = time.time() - age
+        os.utime(path, (then, then))
+        return path
+
+    def planned(self):
+        code, out, err = self.plan(state_text(row("session_a")))
+        self.assertEqual((code, err), (0, ""))
+        return out.splitlines()[0]
+
+    def assert_fetch(self):
+        self.assertNotIn("reply saved", self.planned())
+        self.assertFalse((self.dir / "session_a.json").exists())
+
+    def test_a_fresh_sweep_reply_is_copied_unchanged_with_its_age_and_the_line_says_so(self):
+        source = self.save("sweep.one")
+        self.assertTrue(self.planned().endswith(" | reply saved"))
+        copy_ = self.dir / "session_a.json"
+        self.assertEqual(copy_.read_bytes(), source.read_bytes())
+        self.assertAlmostEqual(copy_.stat().st_mtime, source.stat().st_mtime, delta=1)  # a copy of a copy never gets younger
+
+    def test_the_newest_of_several_sweeps_is_used(self):
+        self.save("sweep.old", age=500, text=saved_reply("session_a", "completed"))
+        newest = self.save("sweep.new", age=20)
+        self.planned()
+        self.assertEqual((self.dir / "session_a.json").read_bytes(), newest.read_bytes())
+
+    def test_a_reply_older_than_ten_minutes_is_fetched_again(self):
+        self.save("sweep.one", age=ss.REUSE_SECONDS + 5)
+        self.assertEqual(ss.REUSE_SECONDS, 600)
+        self.assert_fetch()
+
+    def test_a_reply_that_cannot_be_posted_is_fetched_again(self):
+        unbucketed = json.dumps({"id": "session_a"})
+        for text in (saved_reply("session_a", "working"), saved_reply("session_z"), "{nope", "[]", unbucketed):
+            with self.subTest(text=text[-60:]):
+                self.save("sweep.one", text=text)
+                self.assert_fetch()
+
+    def test_a_newer_working_reply_hides_an_older_idle_one(self):
+        self.save("sweep.old", age=300)
+        self.save("sweep.new", age=20, text=saved_reply("session_a", "working"))
+        self.assert_fetch()
+
+    def test_only_sweep_directories_beside_the_plan_directory_are_read(self):
+        self.save("other.dir")
+        self.save("nested")
+        self.save("sweep.one", sid="session_z")
+        self.assert_fetch()
+
+    def test_the_marker_follows_the_round_part(self):
+        self.save("sweep.one", sid="session_r")
+        code, out, err = self.plan(state_text(row("session_r", role="reviewer", pr=7)), run=Fake(rounds={"7": [(1, "session_r")]}))
+        self.assertEqual((code, err), (0, ""))
+        self.assertTrue(out.strip().endswith("round_rows --pr 7 --batch M1-9 --round 1 | reply saved"), out)
+
+    def test_a_refused_plan_copies_nothing(self):
+        self.save("sweep.one")
+        self.refused(state_text(row("session_a"), row("session_b", tags=[])), "session_b")
+        self.assertFalse((self.dir / "session_a.json").exists())
 
 
 class CoveredRowTests(Case):

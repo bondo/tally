@@ -276,6 +276,15 @@ class StateRowsSweepTests(unittest.TestCase):
         self.assertRegex(" ".join(card_step(5).split()), r"session sweep.{0,200}state issue number")
 
 
+class SavedReplyArchiveTests(unittest.TestCase):
+    """#1020 (M1-275): the archive run skips get_session for the replies `plan` took from a fresh sweep."""
+
+    def test_the_prompt_skips_the_lines_that_end_reply_saved(self):
+        archive = " ".join(section(read(SWEEP), "## Mode: archive", "## ").split())
+        self.assertRegex(archive, r"Call `get_session` on the id at the start of each printed line that does not end `reply saved`")
+        self.assertRegex(archive, r"`reply saved`.{0,300}(at most )?10 minutes")
+
+
 class RoleTests(unittest.TestCase):
     def role(self):
         roles = read("agents/roles.yaml")
