@@ -93,8 +93,8 @@ once.
   my account, so nothing returns to anyone, OQ-17). <!-- ac: AUTH-04.3 M1 -->
 * Given the server demands a recent sign-in, when I confirm, then the app asks me to sign in again with the method I
   used (Google, or my password plus a code if two-step verification is on, AUTH-09) and then continues. <!-- ac: AUTH-04.4 M1 -->
-* *(Draft for M3, not owner-approved.)* Given my lists have a history too long to delete in one day, when I delete my account, then
-  my lists are gone for everyone at once, and I see that the rest goes on when I open Tally again; the account goes last. <!-- ac: AUTH-04.5 M3 -->
+* Given my lists have a history too long to delete in one day, when I delete my account, then my lists are gone for everyone at once, and I see that
+  the rest goes on when I open Tally again; the account goes last (draft for M3, not owner-approved). <!-- ac: AUTH-04.5 M3 -->
 * Items I added to lists other people created stay in those lists; items others added to my shared lists go with those lists; my name on remaining items is removed (OQ-18).
 
 **AUTH-05 Create an account with email and password.** As a new user without (or not wanting to use) a Google account,
