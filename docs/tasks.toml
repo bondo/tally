@@ -6670,7 +6670,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-154"]
-notes = "Found in M2-154. scripts/pr_next.py suggests the note text `#N@<head7>, round R, goldens intended` without the leading `golden-update: `, which approve_facts.py requires; ORCHESTRATION 1.1 does not state the form either. Make the suggested line `golden-update: #N at <head>, round R: goldens intended` with a test that approve_facts.golden_note accepts it, and name the form in ORCHESTRATION 1.1. Start after PR #1275 (it changes pr_next.py) is merged or closed."
+notes = "Found in M2-154. scripts/pr_next.py suggests a golden-update note text that starts `#N@<head7>, round R`, without the leading `golden-update: ` which approve_facts.py requires; ORCHESTRATION 1.1 does not state the form either. Make the suggested line start `golden-update: #N at <head>, round R:` with a test that approve_facts.golden_note accepts it, and name the form in ORCHESTRATION 1.1. Start after PR #1275 (it changes pr_next.py) is merged or closed."
 
 [[task]]
 id = "M2-144"

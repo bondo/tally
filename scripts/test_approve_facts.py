@@ -264,6 +264,7 @@ class Items(unittest.TestCase):
         self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
         self.assertFalse([f for f in fs if f[0] == "7"], fs)
 
+    # trace: M2-154
     def test_veto_on_current_and_previous_state_issue_only_for_this_pr(self):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
@@ -582,6 +583,7 @@ class LowRisk(unittest.TestCase):
         state = [{"id": 10 + i, "author_association": "OWNER", "body": b, **fields} for i, b in enumerate(bodies)]
         return fact(lr(lr_world([entry("app/src/test/screenshots/A_en_light.png")], labels=("golden-update",), state=state)), "2", "goldens")
 
+    # trace: M2-154
     def test_the_real_forms_of_a_golden_note_pass(self):  # #983: the forms on #1012 and #1088
         for body in (f"golden-update: #7 at {HEAD}, round 5 (reviewer session_r, comment 9): every golden intended",
                      f"golden-update: #7 at {HEAD}, re-note after own head move (MG7, owner decision 1 item 3): round 3 (x) intended",
@@ -592,6 +594,7 @@ class LowRisk(unittest.TestCase):
             with self.subTest(body):
                 self.assertEqual(self.goldens(body)[0], "PASS", body)
 
+    # trace: M2-154
     def test_only_a_note_line_that_names_this_pr_at_this_head_counts(self):  # #983: each of these passed before
         short = HEAD[:7]
         for name, body in (
@@ -612,16 +615,19 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.goldens(body)[0], "FAIL", body)
 
+    # trace: M2-154
     def test_the_goldens_fail_line_says_what_note_it_reads(self):  # the form is stricter since #983, so a refusal names it
         status, text = self.goldens("handover: golden-update notes follow")
         self.assertEqual(status, "FAIL")
         self.assertIn(f"first line `golden-update: #7 at {HEAD[:7]}, round R`", text)
 
+    # trace: M2-154
     def test_an_edited_golden_note_is_void(self):  # #983
         body = f"golden-update: #7 at {HEAD}, round 1: intended"
         self.assertEqual(self.goldens(body, created_at="2026-12-01T10:00:00Z", updated_at="2026-12-01T10:00:00Z")[0], "PASS")
         self.assertEqual(self.goldens(body, created_at="2026-12-01T10:00:00Z", updated_at="2026-12-01T11:00:00Z")[0], "FAIL")
 
+    # trace: M2-154
     def test_the_goldens_line_names_the_note_not_an_earlier_mention(self):  # #983, as seen on #978
         handover = f"handover: golden-update notes of #7 at {HEAD[:7]}, round 1"
         got = self.goldens(handover, f"golden-update: #7 at {HEAD}, round 3: intended")
@@ -665,6 +671,7 @@ class LowRisk(unittest.TestCase):
                 self.assertEqual(fact(facts(d), "3", "size")[0], "FAIL")
 
 
+# trace: M2-154
 class NeverLooser(unittest.TestCase):
     """#983 and #888 are checks before a merge: whatever the earlier rules refused is still refused (and every earlier veto hit is one now)."""
 
