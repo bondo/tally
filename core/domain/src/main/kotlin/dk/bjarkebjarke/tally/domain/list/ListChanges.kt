@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 
 /** A queued write of a list doc the server may deny (M2-128): the list's [name], as stored, after it. */
 sealed interface ListChange {
@@ -57,12 +59,12 @@ class ListChanges {
     fun again(
         listId: String,
         change: ListChange,
-    ): ListChange = change.takeIf { listId in last } ?: change // M2-128: the tests come first
+    ): ListChange = if (change is ListChange.Create) change.copy(name = last[listId]?.second ?: change.name) else change
 
     /**
      * Why [change], noted as [number], was denied, from [server]: the list's name read after the denial, null when it
      * cannot be read or is being deleted. A change this client followed with a delete, or a rename with another one, is
-     * superseded, and so is a rename of a list whose own create was denied: the create, sent again, has its name.
+     * [Superseded], and so is a rename of a list whose own create was denied: the create, sent again, has its name.
      */
     @Synchronized
     fun classify(
@@ -71,7 +73,14 @@ class ListChanges {
         change: ListChange,
         server: String?,
     ): DeniedWrite {
-        val stub = server == change.name || (last[listId]?.first ?: number) > number // M2-128: the tests come first
-        return if (stub) Benign else Rejected
+        val later = last[listId]?.takeIf { it.first > number }
+        return when {
+            later != null && later.second == null -> Superseded
+            change is ListChange.Create -> if (server == null) Rejected else Benign
+            server == null -> if (listId in deniedCreates) Superseded else AccessLost
+            server == change.name -> Benign
+            later != null -> Superseded
+            else -> Rejected
+        }
     }
 }

@@ -9,7 +9,10 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.list.AfterDenial
+import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListChanges
 import dk.bjarkebjarke.tally.domain.list.ListSchema
@@ -74,8 +77,22 @@ internal class ListCommits(
             if (known && auth.currentUser?.uid == sent.uid && session.holds(db)) {
                 val server = if (read.isSuccessful) read.result else null
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server)
+                when (CountedWrites.after(kind, sent.sends)) {
+                    AfterDenial.Drop -> Unit
+                    AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
+                    AfterDenial.Resend -> resend(sent)
+                }
                 classified(kind)
             }
+        }
+    }
+
+    /** [sent] once more under its number; not on the instance a sign-out terminated (nothing in it suspends). */
+    private fun resend(sent: Sent) {
+        try {
+            queue(sent.copy(change = changes.again(sent.listId, sent.change), sends = sent.sends + 1))
+        } catch (expected: IllegalStateException) {
+            return
         }
     }
 

@@ -27,8 +27,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -151,12 +149,17 @@ class OpenListViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
-        viewModelScope.launch { signedOutWhileWaiting().collect { elsewhere.clear() } }
+        viewModelScope.launch { elsewhere.clearAtSignOut(me) }
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
                 if (denial.kind == DeniedWrite.Rejected) rechecks.ask()
-                if (denial.listId != request.value?.id) return@collect
+                if (denial.listId != request.value?.id) {
+                    // The loss of the list just left may still be on the home: it is said once
+                    val said = denial.kind == DeniedWrite.AccessLost && info.value == OpenListNotice.ListGone
+                    if (!said) elsewhere.denied(denial.kind)
+                    return@collect
+                }
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
                         info.value = OpenListNotice.ItemRemoved
@@ -186,17 +189,6 @@ class OpenListViewModel(
                 }
             }
         }
-    }
-
-    /** Emits when the user signs out while a message waits for the home; the membership is read only meanwhile. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val signedOutWhileWaiting: () -> Flow<Unit> = {
-        elsewhere.notices
-            .map { it.isNotEmpty() }
-            .distinctUntilChanged()
-            .flatMapLatest { waiting -> if (waiting) me.current() else emptyFlow() }
-            .filter { it == null }
-            .map { }
     }
 
     /** Removes [itemId] at once, no confirmation (ITEM-03.1, OQ-10): the notice then offers [undo] until it is left. */

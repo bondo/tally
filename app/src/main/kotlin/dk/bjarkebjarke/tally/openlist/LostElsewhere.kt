@@ -1,9 +1,15 @@
 package dk.bjarkebjarke.tally.openlist
 
+import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** A message the home shows ([OpenListViewModel.homeNotice]); [onOver] once it was shown. */
@@ -42,8 +48,12 @@ internal class LostElsewhere {
     /** [notice] was shown to its end. */
     fun over(notice: OpenListNotice) = waiting.update { it - notice }
 
-    /** Signed out: the next user is not told of this one's changes. */
-    fun clear() {
-        waiting.value = emptyList()
-    }
+    /** The next user is not told of this one's changes: signed out, none waits. [me] is read only while one does. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun clearAtSignOut(me: CurrentMembership) =
+        waiting
+            .map { it.isNotEmpty() }
+            .distinctUntilChanged()
+            .flatMapLatest { if (it) me.current() else emptyFlow() }
+            .collect { if (it == null) waiting.value = emptyList() }
 }

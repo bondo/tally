@@ -45,7 +45,10 @@ class HomeNoticeTest {
         kind: DeniedWrite,
         listId: String = "l2",
         itemId: String? = "1",
-    ) = items.denials.tryEmit(ItemDenial(listId, itemId, kind)) shouldBe true
+    ) {
+        model // the app's is there from its start: the denials are hot
+        items.denials.tryEmit(ItemDenial(listId, itemId, kind)) shouldBe true
+    }
 
     private fun home() = model.homeNotice.value?.notice
 
