@@ -65,8 +65,7 @@ def say(text: str) -> None:
 
 
 def refuse(why: str) -> int:
-    rerun = 'Once CI on this commit is green, and no newer play-internal run is running or waiting, "Re-run failed jobs" on this run uploads it'
-    say(f"::error title=No Play upload::{why}. {rerun}.")
+    say(f'::error title=No Play upload::{why}. Once CI is green here and no newer play-internal run is running or waiting, "Re-run failed jobs" uploads it.')
     return 1
 
 
