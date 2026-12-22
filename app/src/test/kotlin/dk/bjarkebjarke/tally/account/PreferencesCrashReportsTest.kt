@@ -2,10 +2,15 @@ package dk.bjarkebjarke.tally.account
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
+import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+// trace: M2-132
 
 /** M1-122 (privacy Q3): "Send crash reports" is off until the user turns it on, and the choice survives a restart. */
 @RunWith(RobolectricTestRunner::class)
@@ -96,5 +101,20 @@ class PreferencesCrashReportsTest {
         val crashReports = PreferencesCrashReports(context, { order += "collection:$it" }, { order += "delete" })
         crashReports.setSending(false)
         order shouldBe listOf("collection:false", "delete")
+    }
+
+    /** M2-132: the session's clear stops Crashlytics' collection too, not only the stored setting. */
+    @Test
+    fun theSessionsClearStopsCollectionAndTheNextStartKeepsItStopped() {
+        crashReports().setSending(true)
+        collection.clear()
+
+        runBlocking { CrashReportsLocalUserData(FakeLocalUserData(), crashReports()).clear() }
+
+        collection shouldBe listOf(false)
+        deletedUnsent shouldBe 1
+        crashReports().applyStored()
+        collection shouldBe listOf(false, false)
+        crashReports().isSending() shouldBe false
     }
 }

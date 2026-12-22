@@ -7,6 +7,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
+import dk.bjarkebjarke.tally.account.PreferencesCrashReports
 import dk.bjarkebjarke.tally.account.PreferencesDeletionMarker
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
@@ -24,6 +25,8 @@ import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
+import dk.bjarkebjarke.tally.domain.account.CrashReports
+import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
@@ -353,8 +356,10 @@ class AppGraphTest {
         hilt.inject()
         session.shouldBeInstanceOf<FirebaseAuthentication>()
         authentication shouldBeSameInstanceAs session
-        userData.shouldBeInstanceOf<DeletionMarkerLocalUserData>()
-        val lastOpened = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
+        userData.shouldBeInstanceOf<CrashReportsLocalUserData>()
+        field<CrashReports>(userData, "crashReports").shouldBeInstanceOf<PreferencesCrashReports>()
+        val marked = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<DeletionMarkerLocalUserData>()
+        val lastOpened = field<LocalUserData>(marked, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
         field<LastOpenedStore>(lastOpened, "store").shouldBeInstanceOf<DataStoreLastOpenedStore>()
         field<LastOpenedStore>(lastOpened, "store") shouldBeSameInstanceAs lastOpenedStore
         val household = field<LocalUserData>(lastOpened, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
