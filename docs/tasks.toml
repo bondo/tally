@@ -4744,6 +4744,17 @@ depends_on = ["M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2
 notes = "Opus worker (docs/reviews/README.md 3.2): exit criteria and test completion report of docs/TESTING.md section 6 (trace_check.py check --milestone M2, the coverage donuts); story-to-test trace for LIST, ITEM, VIS, SYNC and the list parts of HH-05, HH-06, AUTH-04 and AUTH-09 (M2-49, moved from M1-23), the read counter against the M2-18.1 estimate, escaped issues; findings target the next milestone. For the M6 plan (not M2 work): Baseline and Startup Profiles (#713 fix 4: the CPU part of the cold start only; it can reuse M2-42's benchmark build type, M2-43's seeding and sign-in, and the M2-44 job for its before and after) and the Compose stability report (checklist follow-up 6) need M2's screens"
 
 [[task]]
+id = "M2-153"
+title = "Inject the startup trace sections' tracer and test each section (#759, follow-up of M2-41)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-41"]
+notes = "Follow-up R1-02 of PR 755 (issue 759). SectionTracer is bound in Hilt and passed to StartViewModel's gates (LaterGates), TallyApplication and FirestoreHouseholdStart; tests assert gate:update, gate:emailVerified, gate:name, gate:selfHeal, app:onCreate, selfHeal:markers and selfHeal:invites begin and end once. Section names unchanged, no behaviour change. Risk class C: diagnostics only"
+
+[[task]]
 id = "M2-FU"
 title = "Follow-up burn-down for M2"
 milestone = "M2"

@@ -241,7 +241,7 @@ class AppGraphTest {
         return (instance.call("getFirestoreSettings").call("getHost") as String).also { instance.call("terminate") }
     }
 
-    /** M2-153: every traced class gets the graph's tracer, the system trace. */
+    /** M2-153: the graph's tracer is the system trace, for the gates and Delete account's household step. */
     @Test
     fun theSectionsGoToTheSystemTrace() {
         hilt.inject()
@@ -307,6 +307,7 @@ class AppGraphTest {
         field<FirestoreSession>(start, "session") shouldBeSameInstanceAs firestoreSession
         field<Any>(start, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
         field<HouseholdNameStore>(start, "names") shouldBeSameInstanceAs nameStore
+        field<SectionTracer>(start, "tracer") shouldBeSameInstanceAs AndroidSectionTracer
         field<HouseholdNameStore>(notices, "names") shouldBeSameInstanceAs nameStore
         runBlocking { notices.pending().first() shouldBe null }
     }

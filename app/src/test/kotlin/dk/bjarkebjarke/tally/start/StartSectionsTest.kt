@@ -10,7 +10,6 @@ import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import dk.bjarkebjarke.tally.trace.RecordingSectionTracer
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,13 +71,10 @@ class StartSectionsTest {
     fun aSignedInStartTracesEveryGateOnce() {
         session.signedIn = true
         start()
-        tracer.names shouldContainExactlyInAnyOrder
-            once("gate:update", "gate:emailVerified", "gate:name", "gate:selfHeal")
-        // Each section ends after it began.
-        tracer.names.groupBy { it.substringAfter(' ') }.values.forEach {
-            it.first().substringBefore(' ') shouldBe
-                "begin"
-        }
+        val gates = listOf("gate:update", "gate:emailVerified", "gate:name", "gate:selfHeal")
+        // Per gate: begun, then ended, once; and nothing else was traced.
+        gates.forEach { gate -> tracer.names.filter { it.endsWith(" $gate") } shouldBe once(gate) }
+        tracer.names.size shouldBe 2 * gates.size
     }
 
     @Test

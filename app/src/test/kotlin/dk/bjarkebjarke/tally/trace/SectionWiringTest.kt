@@ -2,11 +2,13 @@ package dk.bjarkebjarke.tally.trace
 
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import dk.bjarkebjarke.tally.TallyApplication
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholdStart
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNameStore
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +49,8 @@ class SectionWiringTest {
     /** The real application (the manifest's) has run onCreate by now, on the graph's own tracer: the system trace. */
     @Test
     fun applicationStartIsTracedOnceAndClosed() {
-        RuntimeEnvironment.getApplication()
+        val app = RuntimeEnvironment.getApplication() as TallyApplication
+        app.sections shouldBeSameInstanceAs AndroidSectionTracer
         ShadowTrace.getPreviousAsyncSections().count { it.sectionName == "app:onCreate" } shouldBe 1
         ShadowTrace.getCurrentAsyncSections().count { it.sectionName == "app:onCreate" } shouldBe 0
     }
