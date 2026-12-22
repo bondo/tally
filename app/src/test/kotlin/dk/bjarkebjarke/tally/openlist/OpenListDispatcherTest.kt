@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -129,6 +131,43 @@ class OpenListDispatcherTest {
         }
 
     @Test
+    fun changesThatArriveWhileASortWaitsAreSortedAsOne() =
+        runTest {
+            val model = viewModel()
+            val seen = states(model)
+            model.open("l1")
+            background.run()
+            model.showOnlyMissing(true) // its sort now waits
+            model.showOnlyMissing(false)
+            model.showOnlyMissing(true)
+            model.showOnlyMissing(false)
+            val before = seen.size
+            background.run()
+            // the one in flight, then the newest: not every change between them
+            seen.drop(before).map { (it as OpenListUiState.Loaded).onlyMissing } shouldBe listOf(true, false)
+        }
+
+    @Test
+    fun snapshotsThatArriveWhileASortWaitsAreNotAllSorted() =
+        runTest {
+            val answers = MutableSharedFlow<OpenList>(replay = 1, extraBufferCapacity = BURST)
+            answers.tryEmit(OpenList.Open(list("l1"), listOf(item("1", "v0"))))
+            val burst =
+                object : Items by stored {
+                    override fun open(listId: String) = answers
+                }
+            val model = OpenListViewModel(burst, opened, me, details, OpenListWork(background = background)) { 1L }
+            val seen = states(model)
+            model.open("l1")
+            background.run()
+            (1..BURST).forEach { answers.tryEmit(OpenList.Open(list("l1"), listOf(item("1", "v$it")))) shouldBe true }
+            val before = seen.size
+            background.run()
+            seen.names() shouldBe listOf("v$BURST")
+            (seen.size - before) shouldBeLessThanOrEqual 2 // the one in flight and the newest
+        }
+
+    @Test
     fun aListClosedWhileItsWorkWaitsShowsNothing() =
         runTest {
             val model = viewModel()
@@ -173,4 +212,8 @@ class OpenListDispatcherTest {
             background.run()
             seen.names() shouldBe listOf("Brød", "Smør")
         }
+
+    private companion object {
+        const val BURST = 8
+    }
 }
