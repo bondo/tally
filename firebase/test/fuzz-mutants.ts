@@ -230,6 +230,11 @@ export const MUTANTS: [string, string, string][] = [
         "(list.kind == 'COLLECTION' && validYear(item.releaseYear))",
         "validYear(item.releaseYear)",
     ],
+    [
+        "Create item: an id of 21 characters (P3, #996)",
+        "iid.matches('^[A-Za-z0-9]{20}",
+        "iid.matches('^[A-Za-z0-9]{20,21}",
+    ],
     ["Items: a name of 201 code points", "'(?s).{1,200}'", "'(?s).{1,201}'"],
     [
         "Item update: createdBy changes",

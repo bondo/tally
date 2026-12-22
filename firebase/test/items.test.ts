@@ -56,7 +56,9 @@ const LISTS: Record<string, Fields> = {
     tomShared: list(TOM, TOMB), // not yet unshared after the soft delete
 };
 const listDoc = (lid: string): string => `lists/${lid}`;
-const itemDoc = (lid: string, iid = "i1"): string => `lists/${lid}/items/${h.itemId(iid)}`;
+// The path of the item a test calls `iid`; of an id as it is (rawItem).
+const itemDoc = (lid: string, iid = "i1"): string => rawItem(lid, h.itemId(iid));
+const rawItem = (lid: string, id: string): string => `lists/${lid}/items/${id}`;
 // A new item as the app creates it, by `uid`; a stored one, added by alice earlier.
 const created = (uid = ALICE): Fields => ({
     ...{ name: "Bread", have: false, createdBy: uid, createdAt: NOW },
@@ -222,6 +224,58 @@ describe("Create item", () => {
 
     test.each(OTHERS)("denied: an item added by %s", async (_what, uid, lid) => {
         await assertFails(create(c(uid).verified, lid, created(uid)));
+    });
+
+    // P3, #996: the id is a Firestore auto-id, as the app's add and its Undo write it (a createdAt
+    // before the request). Each batch is counted for that id, so the id alone denies.
+    // trace: M2-146 ITEM-01.1 ITEM-03.1
+    const AUTO = "Vt7KpX3sNy5HdJ1wGe9A";
+    const createAt = (id: string, data: Fields) => async (db: h.Db) => {
+        const batch = db.batch().set(db.doc(rawItem("aliceShared", id)), data);
+        const count = { ...counter("", 1, 0), countedItem: id };
+        await batch.update(db.doc(listDoc("aliceShared")), count).commit();
+    };
+    test.each<[string, Fields]>([
+        ["an add", {}],
+        ["an Undo", { createdAt: T0, createdBy: ALICE }],
+    ])("verified only: %s under an auto-id", async (_what, data) => {
+        for (const id of [AUTO, c(CAROL).verified.collection("lists").doc().id])
+            await h.verifiedOnly(c(CAROL), createAt(id, mine(data)));
+    });
+
+    test.each<[string, string]>([
+        ["1 character", "a"],
+        ["19 characters", AUTO.slice(1)],
+        ["21 characters", `${AUTO}a`],
+        ["1,500 bytes", "a".repeat(1500)],
+        ...["_", "-", ".", "*", " ", "\n", "\u00e6"].map((ch): [string, string] => [
+            `20 characters, one of them ${JSON.stringify(ch)}`,
+            `${AUTO.slice(1)}${ch}`,
+        ]),
+        ["an auto-id and a newline", `${AUTO}\n`],
+    ])("denied: an add and an Undo under an id of %s", async (_what, id) => {
+        await assertFails(createAt(id, mine({}))(c(CAROL).verified));
+        await assertFails(createAt(id, mine({ createdAt: T0 }))(c(CAROL).verified));
+    });
+
+    // Only the create checks the id: an item already stored under another one stays editable.
+    test("verified only: a tick, a rename and a delete of an item stored under a short id", async () => {
+        const path = rawItem("aliceShared", "i1");
+        const count = (haves: number, items = 0): Fields => ({
+            ...counter("", items, haves),
+            countedItem: "i1",
+        });
+        const send = (write: Fields | null, list: Fields | null) => async (db: h.Db) => {
+            const batch = db.batch();
+            if (write === null) batch.delete(db.doc(path));
+            else batch.update(db.doc(path), write);
+            if (list !== null) batch.update(db.doc(listDoc("aliceShared")), list);
+            await batch.commit();
+        };
+        await seed({ [path]: STORED });
+        await h.verifiedOnly(c(CAROL), send(TICK(CAROL), count(1)));
+        await h.verifiedOnly(c(CAROL), send(changed(CAROL, { name: "Oat milk" }), null));
+        await h.verifiedOnly(c(CAROL), send(null, count(-1, -1)));
     });
 });
 
