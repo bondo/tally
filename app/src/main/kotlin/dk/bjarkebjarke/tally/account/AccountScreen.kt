@@ -335,6 +335,7 @@ private fun SignOutQuestionDialog(
                 when (question) {
                     SignOutQuestion.NotSentYet -> R.string.sign_out_not_sent
                     SignOutQuestion.MayNotBeSent -> R.string.sign_out_may_not_be_sent
+                    SignOutQuestion.DeletionUnfinished -> R.string.sign_out_may_not_be_sent
                 }
             Text(stringResource(text))
         },

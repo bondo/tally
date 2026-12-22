@@ -48,6 +48,7 @@ private fun nothingWritten(
 // trace: M1-32 AUTH-04.1 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-24 AUTH-04.1
+// trace: M2-133 AUTH-04.1
 
 /** The process ends right after a write; thrown as the only exception the interfaces let through. */
 private class Crash : CancellationException("crash")
@@ -520,6 +521,26 @@ class DeleteAccountTest :
                     val phone = DeletingPhone(server, backgroundScope, marker = FakeDeletionMarker(marked))
                     withClue("marker $marked, signed in $signedIn") {
                         phone.delete.resume() shouldBe null
+                        phone.steps shouldBe emptyList()
+                        phone.marker.saved shouldBe marked
+                    }
+                }
+            }
+        }
+
+        test("M2-133: a deletion is unfinished only while the marker is the signed-in user's") {
+            runTest {
+                listOf(
+                    Triple(ME, true, true),
+                    Triple(null, true, false),
+                    Triple(OTHER, true, false),
+                    Triple(ME, false, false),
+                    Triple(null, false, false),
+                ).forEach { (marked, signedIn, unfinished) ->
+                    val server = Server().apply { authUser = signedIn }
+                    val phone = DeletingPhone(server, backgroundScope, marker = FakeDeletionMarker(marked))
+                    withClue("marker $marked, signed in $signedIn") {
+                        phone.delete.isUnfinished() shouldBe unfinished
                         phone.steps shouldBe emptyList()
                         phone.marker.saved shouldBe marked
                     }

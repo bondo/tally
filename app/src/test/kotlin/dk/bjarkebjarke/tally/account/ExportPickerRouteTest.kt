@@ -74,6 +74,7 @@ class ExportPickerRouteTest {
                 FakeGoogleCredentials(),
                 CoroutineScope(SupervisorJob()),
             ),
+            idleDeleteAccount(connectivity),
         )
     private val export = idleExportViewModel(connectivity, FakeExportSource(ExportRead.Lists(read)))
     private var shown by mutableStateOf(true)

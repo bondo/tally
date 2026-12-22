@@ -38,6 +38,7 @@ import org.robolectric.annotation.Config
 // trace: M1-25 AUTH-03.3 AUTH-03.4
 // trace: M1-48.3 AUTH-10.4
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.5
+// trace: M2-133 AUTH-03.1 AUTH-03.2
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)
@@ -263,6 +264,47 @@ class AccountScreenTest {
         compose.onNodeWithText("Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.").assertExists()
         compose.onNodeWithText("Annuller").assertExists()
         compose.onNodeWithText("Log ud alligevel").assertExists()
+    }
+
+    /** M2-133: the question of an unfinished deletion says what signing out does, and offers to finish it. */
+    @Test
+    @Config(qualifiers = "en")
+    fun anUnfinishedDeletionIsNamedAndOfferedToFinish() {
+        show(AccountUiState(profile, question = SignOutQuestion.DeletionUnfinished))
+        compose.onNodeWithText("Sign out?").assertExists()
+        compose
+            .onNodeWithText(
+                "The deletion of your account is not finished. If you sign out now, it is cancelled. " +
+                    "Changes not sent yet may be lost.",
+            ).assertExists()
+        compose.onNodeWithText("Finish deletion").performClick()
+        calls shouldBe listOf("cancel", "deleteAccount")
+        calls.clear()
+        compose.onNodeWithText("Sign out anyway").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        calls shouldBe listOf("anyway", "cancel")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun anUnfinishedDeletionInDanish() {
+        show(AccountUiState(profile, question = SignOutQuestion.DeletionUnfinished))
+        compose
+            .onNodeWithText(
+                "Sletningen af din konto er ikke færdig. Hvis du logger ud nu, annulleres den. " +
+                    "Ændringer, der ikke er sendt endnu, kan gå tabt.",
+            ).assertExists()
+        compose.onNodeWithText("Gør sletningen færdig").assertExists()
+        compose.onNodeWithText("Log ud alligevel").assertExists()
+        compose.onNodeWithText("Annuller").assertExists()
+    }
+
+    /** M2-133: with no unfinished deletion the question offers none. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theUsualQuestionOffersNoDeletion() {
+        show(AccountUiState(profile, question = SignOutQuestion.NotSentYet))
+        compose.onNodeWithText("Finish deletion").assertDoesNotExist()
     }
 
     @Test

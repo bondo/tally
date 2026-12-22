@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCrashReports
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import io.kotest.matchers.shouldBe
@@ -23,6 +24,7 @@ import org.junit.Test
 
 // trace: M1-25 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4
 // trace: M2-49.5.3 AUTH-09.4
+// trace: M2-133 AUTH-03.1 AUTH-03.2
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,6 +44,7 @@ class AccountViewModelTest {
 
     private val profiles = FakeAccountProfiles(profile)
     private val crashReports = FakeCrashReports()
+    private val marker = FakeDeletionMarker()
 
     private fun viewModel() =
         AccountViewModel(
@@ -54,6 +57,7 @@ class AccountViewModelTest {
                 credentials,
                 CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
             ),
+            idleDeleteAccount(connectivity, marker = marker),
         )
 
     @Test
@@ -160,6 +164,51 @@ class AccountViewModelTest {
         crashReports.setSending(false)
         viewModel.opened()
         viewModel.uiState.value.sendCrashReports shouldBe false
+    }
+
+    /** M2-133: signing out cancels an unfinished deletion, so it asks first, also with every change sent. */
+    @Test
+    fun anUnfinishedDeletionIsAskedAboutOnlineAndOffline() {
+        listOf(true, false).forEach { online ->
+            connectivity.online = online
+            marker.saved = "me"
+            val viewModel = viewModel()
+            viewModel.signOut()
+            viewModel.uiState.value shouldBe AccountUiState(profile, question = SignOutQuestion.DeletionUnfinished)
+            steps shouldBe emptyList()
+            marker.saved shouldBe "me"
+        }
+    }
+
+    @Test
+    fun aMarkerOfAnotherUserAsksNothing() {
+        marker.saved = "other"
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.uiState.value.question shouldBe null
+        steps shouldBe
+            listOf("awaitPendingWrites", "clear", "cleared", "signOut", "clearCredentialState")
+    }
+
+    @Test
+    fun signOutAnywayStaysPossibleWithAnUnfinishedDeletion() {
+        marker.saved = "me"
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.signOutAnyway()
+        viewModel.uiState.value.question shouldBe null
+        steps shouldBe listOf("clear", "cleared", "signOut", "clearCredentialState")
+    }
+
+    @Test
+    fun cancelKeepsTheUnfinishedDeletion() {
+        marker.saved = "me"
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.cancelSignOut()
+        viewModel.uiState.value.question shouldBe null
+        steps shouldBe emptyList()
+        marker.saved shouldBe "me"
     }
 
     /** M2-49.5.3: each change of the factor is told once on Account, as the message of what it now is. */
