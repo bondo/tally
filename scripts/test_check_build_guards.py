@@ -1778,6 +1778,7 @@ class KoverFilters(unittest.TestCase):
                 self.assertIn("dagger.internal.DaggerGenerated", bodies[0])
 
 
+# trace: M2-113
 class TestInputs(unittest.TestCase):
     """M2-113 (issue 1202): a test that reads another module's sources through a relative File needs that directory declared as a
     test task input, or an app-only change leaves :core:domain:test UP-TO-DATE or cached and CI stays green on a real failure."""
@@ -1854,6 +1855,55 @@ class TestInputs(unittest.TestCase):
 
     def test_a_module_that_reads_only_its_own_files_needs_nothing(self):
         self.assertEqual(self.problems("plugins { }\n", 'class T { val f = File("src/test/resources/x") }\n'), [])
+
+    @staticmethod
+    def block(call, head="tasks.test"):
+        return f"{head} {{\n    {call}\n}}\n"
+
+    def test_an_include_filter_declares_the_base_joined_with_each_pattern_and_not_the_bare_base(self):
+        build = self.block('inputs.files(fileTree(r.dir("firebase")) { include("test/compat/**", "a.json") })')
+        for path in ("firebase/test/compat", "firebase/test/compat/x.json", "firebase/a.json"):
+            with self.subTest(path=path):
+                self.assertEqual(self.problems(build, f'val f = File("../../{path}")\n'), [])
+        for path in ("firebase/firestore.rules", "firebase", "firebase/test/rules"):
+            with self.subTest(path=path):
+                self.assertEqual(len(self.problems(build, f'val f = File("../../{path}")\n')), 1)
+
+    def test_a_filtered_tree_with_an_exclude_or_a_narrow_pattern_declares_nothing(self):
+        for call in (
+            'inputs.files(fileTree(r) { exclude("app/src/debug/**") })',
+            'inputs.files(fileTree(r.dir("app")) { include("src/**"); exclude("src/main/**") })',
+            'inputs.files(fileTree(r.dir("app/src/main")) { include("**/*.kt") })',
+            'inputs.files(fileTree(r.dir("app/src/main")) { include("*") })',
+        ):
+            with self.subTest(call=call):
+                self.assertEqual(len(self.problems(self.block(call))), 1)
+
+    def test_inputs_file_declares_a_file_and_the_advice_names_it_for_a_file(self):
+        reader = 'val f = File("../../firebase/firestore.rules")\n'
+        rules = {"firebase/firestore.rules": "x\n"}
+        found = self.problems("plugins { }\n", reader, rules)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn('inputs.file(isolated.rootProject.projectDirectory.file("firebase/firestore.rules"))', found[0])
+        declared = self.block('inputs.file(r.file("firebase/firestore.rules"))')
+        self.assertEqual(self.problems(declared, reader, rules), [])
+        self.assertIn("inputs.dir(", self.problems("plugins { }\n")[0])
+
+    def test_only_a_test_task_configuration_block_counts(self):
+        call = 'inputs.dir("app/src/main")'
+        for head in (
+            "tasks.test",
+            "tasks.withType<Test>().configureEach",
+            "tasks.withType<Test>().configureEach",
+            'tasks.named<Test>("testDebugUnitTest")',
+        ):
+            with self.subTest(head=head):
+                self.assertEqual(self.problems(self.block(call, head)), [])
+        for head in ('tasks.register("x")', "tasks.configureEach", "tasks.withType<JavaCompile>().configureEach", "tasks.testClasses"):
+            with self.subTest(head=head):
+                self.assertEqual(len(self.problems(self.block(call, head))), 1)
+        self.assertEqual(len(self.problems(call + "\n")), 1)
+        self.assertEqual(len(self.problems("tasks.test { }\n" + self.block(call, 'tasks.register("x")'))), 1)
 
     def test_the_real_repository_declares_the_input_and_the_guard_saw_the_reader(self):
         self.assertEqual(cbg.test_input_problems(ROOT), [])
