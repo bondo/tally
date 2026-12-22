@@ -7114,6 +7114,27 @@ depends_on = []
 notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
 
 # slot 6
+[[task]]
+id = "M2-136"
+title = "A closed owner to-do no longer turns every PR red (review C-02)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-02 of the review on #1207 (comment 7929133630): the CI gate of #92 failed every PR while a closed owner to-do still had a todo row (79 failed runs on 52 branches). Removes the CI steps, scripts/check_owner_drift.sh, its test and the tasks job's issue and PR read permissions; the wake digest's Drift section reports the drift (scripts/test_orch_wake.py). Tooling env, process files."
+
+[[task]]
+id = "M2-136.1"
+title = "Tooling: remove tasks.py drift --check, which lost its only caller with the owner drift gate"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-136"]
+notes = "M2-136 removed scripts/check_owner_drift.sh, the only caller of `tasks.py drift --check` and of owner_drift(). Remove both with their tests (OwnerDriftCheckTest and OwnerDriftCliTest in scripts/test_tasks.py), test first, and the 'not part of `--check`' words in ORCHESTRATION 4.4. Plain `drift` stays. Tooling env."
 
 [[task]]
 id = "M2-116"
@@ -7569,6 +7590,28 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed failed on the 499 of a small lists/ document write (ui job of PR #1144), so the request was not too large: the emulator closed it. Fix: EmulatorRest retries a 499 up to 3 attempts in all, for seed writes (seedDocument, seedFields) and for commitAsAdmin only when the caller says its writes are idempotent (ItemCapListTest does); no timeout is raised. Test first in EmulatorRestTimeoutTest, with negative cases (not asked for, other status codes, bounded). Tooling env"
+
+[[task]]
+id = "M2-128"
+title = "Say so when a change is lost: an edit to a removed item, a refused new list or rename (review U-03, D-04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33", "M2-128.3"]
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03; the rest is in work in PR #1256, which adds its rows below this one and names them in depends_on"
+
+[[task]]
+id = "M2-128.3"
+title = "A Save of an item no longer there is told of as a lost change (part of M2-128: U-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33"]
+notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merge. Split from PR #1256 for its size (its comment 7951455412); that PR has the other parts. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. A route test, a test of the fake, an emulator test of the Save"
 
 [[task]]
 id = "M2-118"

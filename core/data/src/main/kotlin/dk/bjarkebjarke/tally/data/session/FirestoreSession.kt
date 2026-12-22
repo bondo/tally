@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.list.detachUntilSent
@@ -9,7 +10,9 @@ import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -70,6 +73,12 @@ class FirestoreSession(
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 
+    /**
+     * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
+     * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
+     */
+    internal val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
+
     override fun unsentChangesSeen(): Boolean = unsent.seen
 
     /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
@@ -101,5 +110,9 @@ class FirestoreSession(
 
     private fun drop(instance: FirebaseFirestore) {
         synchronized(lock) { if (current === instance) current = null }
+    }
+
+    private companion object {
+        const val DENIALS = 16
     }
 }
