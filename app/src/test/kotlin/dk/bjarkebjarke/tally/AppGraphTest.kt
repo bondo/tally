@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally
 
 import android.os.SystemClock
-import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -77,7 +76,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,8 +96,11 @@ import kotlin.coroutines.ContinuationInterceptor
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class)
 class AppGraphTest {
-    @get:Rule
+    @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val firebase = FirebaseRule()
 
     @Inject
     lateinit var connectivity: Connectivity
@@ -207,12 +208,6 @@ class AppGraphTest {
     @Inject
     lateinit var householdStart: HouseholdStart
 
-    /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
-    @Before
-    fun firebase() {
-        FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
-    }
-
     /** M2-42: only the benchmark build (src/benchmark) moves Firebase to the emulator suite; this graph does not. */
     @Test
     fun firebaseKeepsItsOwnEndpoints() {
@@ -234,12 +229,12 @@ class AppGraphTest {
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
     }
 
-    /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, as by a clear. */
+    /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, by a clear. */
     private fun hostOfANewInstance(session: FirestoreSession): String {
         val instance = field<() -> Any>(session, "newInstance")()
 
         fun Any.call(name: String): Any = checkNotNull(javaClass.getMethod(name).invoke(this))
-        return (instance.call("getFirestoreSettings").call("getHost") as String).also { instance.call("terminate") }
+        return (instance.call("getFirestoreSettings").call("getHost") as String).also { closeFirestore(session) }
     }
 
     /** M2-153: the graph's tracer is the system trace, for the gates and Delete account's household step. */
