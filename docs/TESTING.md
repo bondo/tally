@@ -117,6 +117,13 @@ From M1 on (M1-48, M2-39), the R8 worker checks these and puts the report in its
 | E6 | from M2 (M1 had no R10): the owner ran the charters picked for the milestone and filed their notes | the R10 issue |
 | E7 | from M2: Firestore reads per action within the PLAN 3.3 budget | R8 item 5 |
 
+**Figures (E4, M2-149).** `docs/metrics/coverage.csv` holds the Kover line and branch counts per module and PIT's detected and
+total mutants on `core/domain`; the trend is read from it. At each milestone R8 takes new figures on `main`
+(`./gradlew koverXmlReport :core:domain:pitest`, then `python3 -I scripts/coverage_impact.py --figures`) and reports the drop or rise
+against the previous milestone's rows; the new rows go into the file through a PR. `overall` (`:app` and `:core:domain`) carries the
+80 % floor. `core/data` is in no floor: the figure counts its JVM tests only, and its Firestore and Auth layer is tested on the
+emulator, which Kover does not measure yet (row M2-149.1).
+
 A criterion not met is a finding. Trace gaps (E1) and coverage gaps (E2) become test-only rows **in the same milestone**,
 so its burn-down row, and with it the milestone, waits for them; other findings follow R8's usual target. The report, at most
 20 lines, in the R8 comment:
