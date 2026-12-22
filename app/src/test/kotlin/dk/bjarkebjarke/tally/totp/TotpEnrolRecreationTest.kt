@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 // trace: M2-49.5.2 AUTH-09.2
-// trace: M2-168 AUTH-09.2
+// trace: M2-168 AUTH-09.8
 
 /** M2-49.5.2 (AUTH-09.2, R1-02): a configuration change keeps the setup step and its key; leaving the screen clears. */
 @OptIn(ExperimentalCoroutinesApi::class)

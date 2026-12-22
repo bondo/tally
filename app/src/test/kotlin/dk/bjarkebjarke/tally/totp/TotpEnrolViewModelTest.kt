@@ -22,7 +22,7 @@ import org.junit.Test
 
 // trace: M2-49.4.1 AUTH-09.1 AUTH-09.2 AUTH-09.5
 // trace: M2-49.5.5 AUTH-09.5
-// trace: M2-168 AUTH-09.8 AUTH-09.9
+// trace: M2-168 AUTH-09.7 AUTH-09.9
 
 /** M2-49.4.1 (AUTH-09.1, AUTH-09.2, AUTH-09.5): wireframes 29 and 30 over a fake [FakeTotpMultiFactor]. */
 @OptIn(ExperimentalCoroutinesApi::class)

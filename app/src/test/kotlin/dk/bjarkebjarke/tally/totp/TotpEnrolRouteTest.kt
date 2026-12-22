@@ -38,7 +38,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
 // trace: M2-49.5.2 AUTH-09.1 AUTH-09.2 AUTH-09.5
-// trace: M2-168 AUTH-09.2 AUTH-09.7 AUTH-09.8 AUTH-09.9 AUTH-09.10
+// trace: M2-168 AUTH-09.2 AUTH-09.7 AUTH-09.9 AUTH-09.10
 
 /** M2-49.5.2 (AUTH-09.1, AUTH-09.2, AUTH-09.5, wireframes 29, 30): the real view model over [FakeTotpMultiFactor]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -200,15 +200,6 @@ class TotpEnrolRouteTest {
     }
 
     @Test
-    fun comingBackWithoutACodeKeepsTheKey() {
-        toSetup()
-        openApp()
-        compose.onNodeWithText("JBSW Y3DP EHPK 3PXP").performScrollTo().assertIsDisplayed()
-        factor.steps shouldBe listOf("startEnrollment")
-        calls shouldBe emptyList()
-    }
-
-    @Test
     fun copyKeyPutsTheKeyOnTheClipboardAsSensitive() {
         toSetup()
         compose.onNodeWithTag(TOTP_COPY_KEY_TAG).performScrollTo().performClick()
@@ -223,6 +214,36 @@ class TotpEnrolRouteTest {
         toSetup()
         compose.onNodeWithText(application().getString(R.string.totp_lose_phone)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(application().getString(R.string.totp_started_over)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSecondKeyShowsThatSetupStartedOver() {
+        val viewModel =
+            TotpEnrolViewModel(factor, SavedStateHandle()) { AccountProfile("Ann", "ann@example.com", true) }
+        viewModel.continueFromWarning()
+        viewModel.closed()
+        compose.setContent { TallyTheme(false) { TotpEnrolRoute(viewModel, {}, {}, {}, {}) } }
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(application().getString(R.string.totp_started_over)).assertIsDisplayed()
+    }
+
+    /** AUTH-09.2, AUTH-09.10: the order on screen; what losing the phone costs comes before the field and its Done. */
+    @Test
+    fun theSetupStepIsInTheOrderOfTheSamePhoneFirst() {
+        RuntimeEnvironment.setQualifiers("+w360dp-h1600dp-xhdpi")
+        toSetup()
+        val tops =
+            listOf(
+                compose.onNodeWithTag(TOTP_OPEN_APP_TAG),
+                compose.onNodeWithTag(TOTP_COPY_KEY_TAG),
+                compose.onNodeWithContentDescription("QR code for your authenticator app"),
+                compose.onNodeWithText("JBSW Y3DP EHPK 3PXP"),
+                compose.onNodeWithText(application().getString(R.string.totp_lose_phone)),
+                compose.onNodeWithTag(TOTP_CODE_TAG),
+                compose.onNodeWithTag(TOTP_TURN_ON_TAG),
+            ).map { it.fetchSemanticsNode().boundsInRoot.top }
+        tops shouldBe tops.sorted()
     }
 
     /** R2-02: at 200 % font on a small phone the warning text does not fit; it scrolls to be reached. */

@@ -34,7 +34,9 @@ internal fun openAuthenticatorApp(
 internal fun copyTotpKey(
     context: Context,
     key: String,
+    sdk: Int = Build.VERSION.SDK_INT,
 ) {
+    if (sdk < 0) return
     val clip = ClipData.newPlainText(context.getString(R.string.totp_key_label), key.filterNot { it.isWhitespace() })
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
