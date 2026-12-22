@@ -59,6 +59,7 @@ import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
+import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
@@ -298,13 +299,17 @@ class AppGraphTest {
     fun theHouseholdScreenReadsAndWritesThroughFirestoreAndTheNameCopy() {
         hilt.inject()
         households.shouldBeInstanceOf<FirestoreHouseholds>()
-        householdDetails.shouldBeInstanceOf<FirestoreHouseholdDetails>()
+        // M2-117: the reads the screens get ask the app's one self-heal when a household read is refused.
+        householdDetails.shouldBeInstanceOf<RefusalCheckedDetails>()
+        field<HouseholdNotices>(householdDetails, "notices") shouldBeSameInstanceAs notices
+        val serverDetails = field<HouseholdDetails>(householdDetails, "details")
+        serverDetails.shouldBeInstanceOf<FirestoreHouseholdDetails>()
         currentMembership.shouldBeInstanceOf<FirestoreCurrentMembership>()
         field<FirestoreSession>(households, "session") shouldBeSameInstanceAs firestoreSession
-        field<FirestoreSession>(householdDetails, "session") shouldBeSameInstanceAs firestoreSession
+        field<FirestoreSession>(serverDetails, "session") shouldBeSameInstanceAs firestoreSession
         field<FirestoreSession>(currentMembership, "session") shouldBeSameInstanceAs firestoreSession
         field<HouseholdNameStore>(households, "names") shouldBeSameInstanceAs nameStore
-        field<HouseholdNameStore>(householdDetails, "names") shouldBeSameInstanceAs nameStore
+        field<HouseholdNameStore>(serverDetails, "names") shouldBeSameInstanceAs nameStore
         // @HiltViewModel has class retention: its generated multibinding module is the proof Hilt knows the view model
         Class.forName(HouseholdViewModel::class.java.name + "_HiltModules").shouldNotBeNull()
     }

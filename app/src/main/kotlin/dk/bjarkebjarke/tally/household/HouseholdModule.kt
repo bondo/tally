@@ -40,7 +40,7 @@ object HouseholdModule {
 
     /**
      * One per process: a notice stays across the start screen's collections until it is acknowledged, and a finished
-     * self-heal does not run again. On the app's one [FirestoreSession] and the default Firebase app's Auth.
+     * self-heal runs again only as a recheck. On the app's one [FirestoreSession] and the default Firebase app's Auth.
      */
     @Provides
     @Singleton
@@ -63,11 +63,14 @@ object HouseholdModule {
         names: HouseholdNameStore,
     ): Households = FirestoreHouseholds(session, names)
 
+    /** The screens' household reads; a refused one asks the self-heal to check again (M2-117). */
     @Provides
     fun householdDetails(
         session: FirestoreSession,
         names: HouseholdNameStore,
-    ): HouseholdDetails = FirestoreHouseholdDetails(session, names)
+        notices: SelfHealNotices,
+        @ApplicationScope scope: CoroutineScope,
+    ): HouseholdDetails = RefusalCheckedDetails(FirestoreHouseholdDetails(session, names), notices, scope)
 
     @Provides
     fun currentMembership(session: FirestoreSession): CurrentMembership = FirestoreCurrentMembership(session)
