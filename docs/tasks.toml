@@ -7149,6 +7149,17 @@ risk_class = "C"
 depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
 
+[[task]]
+id = "M1-276"
+title = "Tooling: the round's final primary comment names the round row, and the batch round follows the last marked round (#885, #1157, #1158)"
+milestone = "M1"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up batch. #885 was mostly fixed by M1-246 and M1-251; left: a primary reviewer who posts a round twice is read from the first comment. #1158: findings.batch_round falls back to the PR round when only an earlier round carries a batch: line. #1157: not decidable without the old ruling, so only a note in pr_next.py (the guess is in orch_wake.py, changed by open PRs). Normal env"
+
 # slot 7
 [[task]]
 id = "M2-107"

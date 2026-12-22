@@ -1225,6 +1225,21 @@ class BatchRoundTest(Base):
         older = [comment(11, 4, findings=ROUND1, head=MID, prefix="batch: 4\n"), comment(12, 5, findings=ROUND1, head=MID)]
         self.assertTrue(self.batch_line(comments=older).startswith("Batch round: 6."))
 
+    # trace: M1-276
+    def test_an_unmarked_round_counts_on_from_the_last_marked_round(self):  # #1158
+        rounds = [comment(11, 5, findings=ROUND1, head=MID, prefix="batch: 1\n"), comment(12, 6, findings=ROUND1, head=MID)]
+        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 3."))
+        more = rounds + [comment(13, 7, findings=ROUND1, head=MID)]
+        self.assertTrue(self.batch_line(comments=more).startswith("Batch round: 4."))
+
+    def test_an_opus_check_after_the_last_marked_round_takes_no_batch_round(self):
+        rounds = [comment(11, 5, findings=ROUND1, head=MID, prefix="batch: 1\n"), comment(12, 6, findings=ROUND1, head=MID, prefix="trial: opus-check\n")]
+        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 2."))
+
+    def test_a_non_owners_line_is_no_mark(self):
+        rounds = [comment(11, 5, assoc="NONE", findings=ROUND1, head=MID, prefix="batch: 1\n"), comment(12, 6, findings=ROUND1, head=MID)]
+        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 7."))
+
     def test_a_line_that_cannot_be_a_round_of_the_batch_is_ignored(self):
         for bad in ("batch: 9", "batch: 0", "batch: x", "see batch: 1 here"):
             with self.subTest(bad=bad):
