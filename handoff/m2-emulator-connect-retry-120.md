@@ -20,6 +20,10 @@ Finding T-03, comment 7929341938 on #1207.
 2. For A: revert 650f91e0 except docs/tasks.toml, set M2-120 back to todo, open the draft PR. No force-push.
 
 ## Facts that save time
+- Orchestrator #182 (session_013srDQiWHHRgd4RYwsuGGc9) replaced #181: send blocking messages there. It asks for one
+  line on #1209 in the PR's WORKER-RESULT; keep the scope, claim no fix. Line to use: "#1209: not shown to be the same
+  cause (the connection opened and was then dropped, inside the Auth SDK); adb reverse would be expected to help only
+  if the drop is on the 10.0.2.2 path, and nothing shows where it is."
 - Full verify.sh: unit-tests and coverage fail only on the two NoNoOp architecture tests (#1202, fixed by PR #1203).
 - verify.sh ran past the 30 min background limit: screenshots, hook-tests, prompt-rules-tests, firebase-rules
   reported nothing. Nothing here touches them.
