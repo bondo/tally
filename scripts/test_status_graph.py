@@ -22,8 +22,10 @@ NOW = "2026-11-22T12:00:00Z"
 def task(tid, milestone, status="todo", deps=(), assignee="implementer", title=None):
     ds = ", ".join(f'"{d}"' for d in deps)
     rc = 'risk_class = "B"\n' if assignee == "implementer" else ""
-    return (f'\n[[task]]\nid = "{tid}"\ntitle = {json.dumps(title or tid + " title")}\nmilestone = "{milestone}"\nstatus = "{status}"\n'
-            f'assignee = "{assignee}"\nrisk = "normal"\n{rc}depends_on = [{ds}]\n')
+    return (
+        f'\n[[task]]\nid = "{tid}"\ntitle = {json.dumps(title or tid + " title")}\nmilestone = "{milestone}"\nstatus = "{status}"\n'
+        f'assignee = "{assignee}"\nrisk = "normal"\n{rc}depends_on = [{ds}]\n'
+    )
 
 
 def tasks_text(*rows, milestones=("A", "B", "C", "D")):
@@ -74,7 +76,7 @@ def texts(svg):
 
 def no_overlap(boxes):
     for i, (x1, y1, w1, h1) in enumerate(boxes):
-        for x2, y2, w2, h2 in boxes[i + 1:]:
+        for x2, y2, w2, h2 in boxes[i + 1 :]:
             if not (x1 + w1 <= x2 or x2 + w2 <= x1 or y1 + h1 <= y2 or y2 + h2 <= y1):
                 return False
     return True
@@ -91,8 +93,10 @@ class Nodes(unittest.TestCase):
 
     def test_nodes_carry_their_derived_state(self):
         found = nodes(svg_of(prs=[{"number": 9, "title": "A-02: in review", "draft": True, "ci": "none"}]))
-        self.assertEqual({k: g.get("data-state") for k, g in found.items()},
-                         {"A-02": "review", "A-O1": "owner", "A-04": "blocked", "A-05": "blocked", "B-01": "blocked", "B-02": "blocked"})
+        self.assertEqual(
+            {k: g.get("data-state") for k, g in found.items()},
+            {"A-02": "review", "A-O1": "owner", "A-04": "blocked", "A-05": "blocked", "B-01": "blocked", "B-02": "blocked"},
+        )
 
     def test_a_parked_task_is_a_node_with_its_own_state_and_its_dependent_has_an_arrow_from_it(self):
         text = tasks_text(task("A-01", "A", "parked"), task("A-02", "A", deps=["A-01"]), milestones=("A",))
@@ -103,8 +107,7 @@ class Nodes(unittest.TestCase):
 
     def test_a_burn_down_has_no_arrow_from_a_parked_task_but_a_direct_dependent_keeps_it(self):
         # R1-01: the burn-down skips parked tasks (owner decision 7436163716), a task naming one in its own depends_on still waits
-        text = tasks_text(task("A-01", "A", "parked"), task("A-02", "A"), task("A-FU", "A"), task("B-01", "B", deps=["A-01"]),
-                          milestones=("A", "B"))
+        text = tasks_text(task("A-01", "A", "parked"), task("A-02", "A"), task("A-FU", "A"), task("B-01", "B", deps=["A-01"]), milestones=("A", "B"))
         self.assertEqual(edges(svg_of(text)), [("A-01", "B-01"), ("A-02", "A-FU")])
         self.assertEqual(nodes(svg_of(text))["A-FU"].get("data-state"), "blocked")
 
@@ -184,11 +187,11 @@ class Reduce(unittest.TestCase):
 
 def dense_rows():
     """12 columns of 4 owner tasks with 6-character ids (M1-O10 to M1-O57), each waiting on 3 of the previous column."""
+
     def tid(c, k):
         return f"M1-O{10 + 4 * c + k}"
 
-    return [task(tid(c, k), "M1", assignee="owner", deps=[tid(c - 1, (k + j) % 4) for j in range(3)] if c else [])
-            for c in range(12) for k in range(4)]
+    return [task(tid(c, k), "M1", assignee="owner", deps=[tid(c - 1, (k + j) % 4) for j in range(3)] if c else []) for c in range(12) for k in range(4)]
 
 
 class Layout(unittest.TestCase):
@@ -210,8 +213,11 @@ class Layout(unittest.TestCase):
 
     def test_every_node_sits_inside_a_milestone_band(self):
         svg = svg_of()
-        bands = [(float(r.get("x")), float(r.get("y")), float(r.get("width")), float(r.get("height")))
-                 for r in ET.fromstring(svg).iter(NS + "rect") if r.get("class") == "card"]
+        bands = [
+            (float(r.get("x")), float(r.get("y")), float(r.get("width")), float(r.get("height")))
+            for r in ET.fromstring(svg).iter(NS + "rect")
+            if r.get("class") == "card"
+        ]
         self.assertEqual(len(bands), 2)
         for tid, g in nodes(svg).items():
             x, y, w, h = box(g)
@@ -258,7 +264,7 @@ class Layout(unittest.TestCase):
         svg = svg_of(tasks_text(*rows, milestones=("M1",)))
         found = list(paths(svg).items())
         for i, (e1, p1) in enumerate(found):
-            for e2, p2 in found[i + 1:]:
+            for e2, p2 in found[i + 1 :]:
                 for s1 in segments(p1):
                     for s2 in segments(p2):
                         self.assertFalse(overlap(s1, s2), f"{e1} and {e2}")
@@ -352,7 +358,7 @@ def layered_text(seed, layers=3, width=11):
     # a chain of three tasks of its own, and three tasks that depend on it and on one task of the first layer: that arrow is not
     # transitive, and it is long (it passes the columns between)
     chain = [f"B-{90 + j}" for j in range(3)]
-    rows += [task(c, "B", deps=chain[j - 1:j]) for j, c in enumerate(chain)]
+    rows += [task(c, "B", deps=chain[j - 1 : j]) for j, c in enumerate(chain)]
     rows += [task(f"B-{95 + j}", "B", deps=[chain[-1], ids[0][rng.randrange(width)]]) for j in range(3)]
     return tasks_text(*rows, milestones=("A", "B"))
 
@@ -484,7 +490,7 @@ class Routing(unittest.TestCase):
             svg = svg_of(text)
             found = list(paths(svg).items())
             for i, (e1, p1) in enumerate(found):
-                for e2, p2 in found[i + 1:]:
+                for e2, p2 in found[i + 1 :]:
                     for s1 in segments(p1):
                         for s2 in segments(p2):
                             self.assertFalse(overlap(s1, s2), f"{e1} and {e2} overlap: {s1} {s2}")
@@ -509,8 +515,15 @@ class Routing(unittest.TestCase):
 
     def test_a_long_arrow_runs_between_rows_not_behind_the_nodes_it_skips(self):
         """A-06 sits in column 0 and A-07 in column 3, behind A-02 to A-04's column positions: the arrow must pass between rows."""
-        rows = [task("A-01", "A"), task("A-02", "A", deps=["A-01"]), task("A-03", "A", deps=["A-02"]), task("A-04", "A", deps=["A-03"]),
-                task("A-05", "A", deps=["A-04"]), task("A-06", "A"), task("A-07", "A", deps=["A-06", "A-03"])]
+        rows = [
+            task("A-01", "A"),
+            task("A-02", "A", deps=["A-01"]),
+            task("A-03", "A", deps=["A-02"]),
+            task("A-04", "A", deps=["A-03"]),
+            task("A-05", "A", deps=["A-04"]),
+            task("A-06", "A"),
+            task("A-07", "A", deps=["A-06", "A-03"]),
+        ]
         svg = svg_of(tasks_text(*rows, milestones=("A",)))
         rects = [box(g) for g in nodes(svg).values()]
         long_edge = paths(svg)[("A-06", "A-07")]
@@ -594,7 +607,7 @@ CVD = {  # Machado, Oliveira and Fernandes 2009, severity 1.0, applied to linear
 
 
 def linear(h):
-    return [((c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) for i in (1, 3, 5))]
+    return [((c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4) for c in (int(h[i : i + 2], 16) for i in (1, 3, 5))]
 
 
 def lab(rgb):
@@ -632,8 +645,14 @@ def arrows(svg):
 
 def fu_rows():
     """M1-01 -> M1-02 -> M1-03 -> M1-FU is the longest chain to M1-FU; M1-04 -> M1-05 -> M1-FU is shorter."""
-    return (task("M1-01", "M1"), task("M1-02", "M1", deps=["M1-01"]), task("M1-03", "M1", deps=["M1-02"]), task("M1-04", "M1"),
-            task("M1-05", "M1", deps=["M1-04"]), task("M1-FU", "M1", deps=["M1-03", "M1-05"]))
+    return (
+        task("M1-01", "M1"),
+        task("M1-02", "M1", deps=["M1-01"]),
+        task("M1-03", "M1", deps=["M1-02"]),
+        task("M1-04", "M1"),
+        task("M1-05", "M1", deps=["M1-04"]),
+        task("M1-FU", "M1", deps=["M1-03", "M1-05"]),
+    )
 
 
 def chain_to(graph, layer, target):
@@ -657,8 +676,13 @@ class CriticalPath(unittest.TestCase):
         self.assertEqual(self.path_of(tasks_text(*fu_rows(), milestones=("M1",))), ["M1-01", "M1-02", "M1-03", "M1-FU"])
 
     def test_a_tie_goes_to_the_smaller_ids_from_the_start(self):
-        rows = (task("M1-07", "M1"), task("M1-06", "M1"), task("M1-08", "M1", deps=["M1-06"]), task("M1-09", "M1", deps=["M1-07"]),
-                task("M1-FU", "M1", deps=["M1-08", "M1-09"]))
+        rows = (
+            task("M1-07", "M1"),
+            task("M1-06", "M1"),
+            task("M1-08", "M1", deps=["M1-06"]),
+            task("M1-09", "M1", deps=["M1-07"]),
+            task("M1-FU", "M1", deps=["M1-08", "M1-09"]),
+        )
         self.assertEqual(self.path_of(tasks_text(*rows, milestones=("M1",))), ["M1-06", "M1-08", "M1-FU"])
 
     def test_without_the_end_task_it_is_the_longest_chain_overall(self):
@@ -707,7 +731,7 @@ class Palette(unittest.TestCase):
         cols = [c for _, c in status_graph.PALETTE]
         for kind in ("normal", *CVD):
             seen = [lab(linear(c) if kind == "normal" else simulate(c, kind)) for c in cols]
-            lo = min(sum((a - b) ** 2 for a, b in zip(p, q, strict=True)) ** 0.5 for i, p in enumerate(seen) for q in seen[i + 1:])
+            lo = min(sum((a - b) ** 2 for a, b in zip(p, q, strict=True)) ** 0.5 for i, p in enumerate(seen) for q in seen[i + 1 :])
             self.assertGreaterEqual(lo, 15, kind)  # CIELAB distance; the two nearest entries
 
     def test_every_entry_is_visible_on_the_band_in_both_schemes(self):
@@ -729,7 +753,7 @@ class Palette(unittest.TestCase):
                 cls = [c for c in p.get("class").split() if re.fullmatch(r"s\d+", c)]
                 self.assertEqual(len(cls), 1, (a, b))
                 self.assertEqual(colour_of.setdefault(a, cls[0]), cls[0], f"arrows of {a} differ in colour")
-                head = heads[p.get("marker-end")[len("url(#"):-1]]
+                head = heads[p.get("marker-end")[len("url(#") : -1]]
                 self.assertEqual(head, "f" + cls[0][1:], (a, b))
                 for dark in (False, True):
                     self.assertEqual(css_value(svg, head, "fill", dark), css_value(svg, cls[0], "stroke", dark), (a, b, dark))
@@ -737,7 +761,7 @@ class Palette(unittest.TestCase):
     def test_arrowhead_markers_scale_with_the_arrow_kind_not_the_stroke(self):
         svg = svg_of(tasks_text(*fu_rows(), milestones=("M1",)))
         marker = {m.get("id"): m.get("markerWidth") for m in ET.fromstring(svg).iter(NS + "marker")}
-        sizes = {p.get("marker-end"): marker[p.get("marker-end")[len("url(#"):-1]] for p in arrows(svg).values()}
+        sizes = {p.get("marker-end"): marker[p.get("marker-end")[len("url(#") : -1]] for p in arrows(svg).values()}
         self.assertGreater(len(set(sizes.values())), 1)  # thick arrows get a bigger head than the thin ones
 
     def test_colours_are_spread_over_the_sources(self):
@@ -862,7 +886,6 @@ class Empty(unittest.TestCase):
         self.assertGreater(float(root.get("height")), 0)
 
 
-
 class Safety(unittest.TestCase):
     def test_hostile_text_is_escaped_clipped_and_well_formed(self):
         evil = '</title><script>alert(1)</script>"&\x00‮' + "x" * 300
@@ -892,7 +915,7 @@ class Safety(unittest.TestCase):
             return {m.group(1): m.group(2) for m in re.finditer(r"\.([\w-]+)\{[^}]*?\b" + prop + r":(#[0-9a-f]{6})", block)}
 
         def lum(h):
-            ch = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            ch = [int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)]
             ch = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
             return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 
@@ -912,8 +935,10 @@ class Safety(unittest.TestCase):
 
     def test_states_differ_by_shape_and_by_colour(self):
         found = nodes(svg_of(prs=[{"number": 9, "title": "A-02: x", "draft": False, "ci": "none"}]))
-        shapes = {s: [el.get("class") for el in found[k].iter() if "mk-" in (el.get("class") or "")]
-                  for s, k in (("review", "A-02"), ("owner", "A-O1"), ("blocked", "A-04"))}
+        shapes = {
+            s: [el.get("class") for el in found[k].iter() if "mk-" in (el.get("class") or "")]
+            for s, k in (("review", "A-02"), ("owner", "A-O1"), ("blocked", "A-04"))
+        }
         self.assertEqual(shapes, {"review": ["info mk-progress"], "owner": ["bad mk-owner"], "blocked": ["warn mk-blocked"]})
         self.assertEqual(len({found[k].find(NS + "rect").get("class") for k in ("A-02", "A-O1", "A-04")}), 3)
 
@@ -924,8 +949,27 @@ class Cli(unittest.TestCase):
     def render(self, d, *extra):
         (d / "t.toml").write_text(TASKS)
         (d / "in.json").write_text('{"prs": [], "issues": []}')
-        return subprocess.run([sys.executable, "-I", str(self.SCRIPT), "render", "--tasks", str(d / "t.toml"), "--input", str(d / "in.json"),
-                               "--now", NOW, "--svg", str(d / "s.svg"), "--json", str(d / "s.json"), *extra], capture_output=True, text=True)
+        return subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(self.SCRIPT),
+                "render",
+                "--tasks",
+                str(d / "t.toml"),
+                "--input",
+                str(d / "in.json"),
+                "--now",
+                NOW,
+                "--svg",
+                str(d / "s.svg"),
+                "--json",
+                str(d / "s.json"),
+                *extra,
+            ],
+            capture_output=True,
+            text=True,
+        )
 
     def test_render_writes_the_graph_next_to_the_svg_by_default(self):
         with tempfile.TemporaryDirectory() as d:

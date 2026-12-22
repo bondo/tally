@@ -325,7 +325,7 @@ def check_owner_path(adb, emulators, seed, sleep, clock, check_marker=True):
 
 
 def _install(adb, apk):
-    rc, out = adb.run("install", "-r", "-g", apk)
+    rc, out = adb.run("install", "-r", "-g", "-d", apk)
     if rc != 0:
         raise MeasureError("adb install failed: " + out.strip()[:200])
 
