@@ -38,7 +38,6 @@ import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before

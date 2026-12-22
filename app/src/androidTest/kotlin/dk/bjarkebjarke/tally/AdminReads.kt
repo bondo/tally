@@ -12,7 +12,7 @@ object AdminReads {
     fun documents(path: String): List<JSONObject> = EmulatorAdminReads.documents(path)
 
     /** The ids of the documents under [path], a collection. */
-    fun ids(path: String): List<String> = documents(path).map { it.id() }
+    fun ids(path: String): List<String> = EmulatorAdminReads.ids(path)
 
     /** The id of the one list named [name] (any list a test made), or null. */
     fun listId(name: String): String? =

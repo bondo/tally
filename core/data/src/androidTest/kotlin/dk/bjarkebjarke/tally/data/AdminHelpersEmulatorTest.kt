@@ -37,6 +37,10 @@ class AdminHelpersEmulatorTest {
     @After
     fun tearDown() {
         if (::app.isInitialized) FirebaseAuth.getInstance(app).signOut()
+        val names = EmulatorAdminReads.ids(collection).map { EmulatorRest.document("$collection/$it") }
+        if (names.isEmpty()) return
+        val deletes = names.map { JSONObject().put("delete", it) }
+        EmulatorRest.commitAsAdmin(*deletes.toTypedArray(), idempotent = true)
     }
 
     @Test

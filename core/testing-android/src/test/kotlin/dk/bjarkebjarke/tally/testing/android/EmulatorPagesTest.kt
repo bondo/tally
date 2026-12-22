@@ -40,12 +40,15 @@ class EmulatorPagesTest {
 
     @Test
     fun aPageThatFailsFailsTheReadWhole() {
-        assertThrows(IllegalStateException::class.java) {
-            EmulatorAdminReads.everyPage<String> { token ->
-                check(token.isEmpty()) { "Reading failed: HTTP 500" }
-                listOf("a") to "t1"
+        val error =
+            assertThrows(IllegalStateException::class.java) {
+                EmulatorAdminReads.everyPage<String> { token ->
+                    check(token.isEmpty()) { "Reading failed: HTTP 500" }
+                    listOf("a") to "t1"
+                }
             }
-        }
+
+        assertEquals("Reading failed: HTTP 500", error.message)
     }
 
     @Test
