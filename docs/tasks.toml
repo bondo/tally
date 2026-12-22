@@ -6924,6 +6924,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 # slot 5
 
 [[task]]
+id = "M2-168"
+title = "Turn on two-step verification with the authenticator app on the same phone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-49.5"]
+notes = "Issue #1302 (owner request 7959811119 and decision 7960339699 item 1 on #1088). The setup step: Open authenticator app, Copy key (sensitive), then the QR code and key; messages for no app, a start-over with a new key and losing the phone. A closed process cannot keep the setup (Firebase's secret lives in memory only and is never saved), so the start-over message answers it. Real authenticator apps: owner try-out M2-O4 (#1211)"
+
+[[task]]
 id = "M2-155"
 title = "Tests: the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849)"
 milestone = "M2"

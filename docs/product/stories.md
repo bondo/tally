@@ -149,7 +149,18 @@ password alone is not enough.
 * Given I start turning it on, then a warning first says that if I lose the authenticator app I may lose access to
   my account; it does not mention an administrator. There are no backup codes in v1 (OQ-28). <!-- ac: AUTH-09.1 M2 -->
 * Given a verified password account, when I turn on two-step verification in Account, then (after a recent sign-in) I
-  see a QR code and a key for an authenticator app, and it is on only after I enter a correct code. <!-- ac: AUTH-09.2 M2 -->
+  see, in this order, "Open authenticator app", "Copy key", and a QR code and the key as text for an authenticator app
+  on another phone, and it is on only after I enter a correct code. <!-- ac: AUTH-09.2 M2 -->
+* Given the setup step, when I tap "Open authenticator app", then the app that answers the link opens with the key; the
+  link is opened only on my tap. When no app answers, a message says so and points to "Copy key". When I tap "Copy
+  key", the key is on the clipboard, marked sensitive so that the system preview hides it. <!-- ac: AUTH-09.7 M2 -->
+* Given I switch to the authenticator app and come back without entering a code, then the setup step still shows the
+  same key. <!-- ac: AUTH-09.8 M2 -->
+* Given setup had to start over with a new key before I finished it (for example because Android closed Tally), when
+  the new key is shown, then a message says that the old entry in the authenticator app no longer works and can be
+  deleted. <!-- ac: AUTH-09.9 M2 -->
+* Given the setup step, before I turn it on, then it says that if the authenticator app is on this phone, losing the
+  phone loses both Tally and the codes, and that there are no backup codes (OQ-28). <!-- ac: AUTH-09.10 M2 -->
 * Given it is on, when I sign in with my password (AUTH-07) or sign in again (AUTH-04), then I must also enter a
   6-digit code; a wrong code shows an error, many wrong codes show "try again later". <!-- ac: AUTH-09.3 M2 -->
 * Given it is on, when I turn it off (after a recent sign-in with a code), then sign-in needs only my password again. <!-- ac: AUTH-09.4 M2 -->
