@@ -59,7 +59,7 @@ class DataExportTest :
                 year: Int? = null,
             ) = item.copy(id = "id-$name", name = name, releaseYear = year)
             // As the server may answer: no order. Plain goes by name (å after z); a collection by year, none last.
-            val plain = ExportedList(list, listOf(named("Åse"), named("zebra"), named("Alien", 2001)))
+            val plain = ExportedList(list, listOf(named("Åse"), named("zebra", 2001), named("Alien")))
             val films =
                 ExportedList(
                     list.copy(id = "lid-2", kind = ListKind.COLLECTION, name = "Discs"),

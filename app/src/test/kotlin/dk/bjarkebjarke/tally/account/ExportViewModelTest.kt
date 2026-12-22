@@ -194,6 +194,8 @@ class ExportViewModelTest {
             ?.name shouldBe "tally-export.json"
     }
 
+    // trace: M2-115
+
     /** M2-115: sorting and serializing thousands of items must not hold up the main thread. */
     @Test
     fun theFileIsPreparedOffTheMainThread() {
