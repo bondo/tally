@@ -7396,6 +7396,17 @@ notes = "Finding U-06 of the app and UI review (#1207 comment 7929277952): Done 
 
 # slot 9
 [[task]]
+id = "M2-139"
+title = "Flaky AccountListsEmulatorTest: an Auth emulator request ends with unexpected end of stream (#1209)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1209. Diagnostics only: the cause is not shown, so #1209 stays open. Not the connect fault of M2-120: the request was dropped after its connection opened. One candidate, not shown: the Auth emulator closes a connection idle for 5 s (Keep-Alive: timeout=5) and the phone reuses it at that moment. A dropped Auth request in a test on HouseholdsEmulatorFixture.emulatorTest now says how long ago Auth last answered and whether a new connection opens (AuthDropReport). At the next failure: an idle time well under 5 s rules the candidate out."
+
+[[task]]
 id = "M1-269"
 title = "Tooling: what an implementer does when the golden guard refuses (#1162)"
 milestone = "M1"
