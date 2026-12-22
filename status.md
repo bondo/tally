@@ -821,7 +821,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.1.… | mypy --strict, step 2g&#58; the next six modules, one per-module section each (issue 40; about 204 e… | done | M6-05.1.2.2.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2h&#58; the next six modules, one per-module section each (issue 40; about 224 e… | done | M6-05.1.2.2.1.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2i&#58; the next six modules, one per-module section each (issue 40; about 145 e… | done | M6-05.1.2.2.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.2.2.1.… | mypy --strict, step 2j&#58; the next six modules, one per-module section each (issue 40; about 255 e… | ready | M6-05.1.2.2.1.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.2.2.1.… | mypy --strict, step 2j&#58; the next six modules, one per-module section each (issue 40; about 255 e… | in progress | M6-05.1.2.2.1.1.1.1.1.1.1 | implementer | [#1220](https://github.com/bondo/tally/issues/1220) |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
@@ -836,7 +836,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1.2.1.1 ruff format, chunk 10: the smallest s… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n2["M6-05.1.2.2.1.1.1.1.1.1.1.1 mypy --strict, step 2j: the next six … (ready)"]:::ready
+    n2["M6-05.1.2.2.1.1.1.1.1.1.1.1 mypy --strict, step 2j: the next six … (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n3
     n2 --> n3
