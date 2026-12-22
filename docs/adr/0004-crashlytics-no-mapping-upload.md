@@ -27,7 +27,8 @@ app classes left in the APK, 2 had their own name. Collection is off until the u
   * **exact line numbers**: a frame's number is R8's own, not the source's, and a method R8 inlined shows as its caller;
   * **the class, where R8 merged or moved code**: optimization puts code of about 500 app classes (three in four are lambdas and
     other nested classes) into another class, for some of them a library's. A moved function keeps its own name (`OpenListScreen`
-    shows in `HaveBoxKt`), but a merged lambda's frame says only `invoke` in the other class.
+    shows in `HaveBoxKt`), but a merged lambda's frame is in the other class, as plain `invoke`
+    or as `invoke$<original class>`.
 * Nearly every frame carries the build's mapping ID (`r8-map-id-...`, `pg_map_id` in `mapping.txt`) and each Play build has its own version
   code, so reports can be told apart by build, and a report can be retraced by hand (`retrace`) with the mapping of that build:
   the AAB uploaded to Play carries it in its bundle metadata (`proguard.map`); CI keeps no copy.
