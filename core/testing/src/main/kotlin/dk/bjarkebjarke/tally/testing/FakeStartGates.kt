@@ -57,7 +57,6 @@ class FakeHouseholdNotices : HouseholdNotices {
             state.value = value
         }
 
-    /** M2-117: each [recheck] asked, with whether a refused household read asked it. */
     val rechecks = mutableListOf<Boolean>()
 
     override fun pending(): Flow<HouseholdNotice?> = state

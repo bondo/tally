@@ -40,7 +40,7 @@ object HouseholdModule {
 
     /**
      * One per process: a notice stays across the start screen's collections until it is acknowledged, and a finished
-     * self-heal does not run again. On the app's one [FirestoreSession] and the default Firebase app's Auth.
+     * self-heal runs again only as a recheck. On the app's one [FirestoreSession] and the default Firebase app's Auth.
      */
     @Provides
     @Singleton

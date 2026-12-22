@@ -44,7 +44,7 @@ class FirestoreHouseholdStart(
     /**
      * The member path before the household doc, and a refused member read fails the whole read: the get needs
      * `signedIn()`, so an unverified user's refusal is never taken for a removal, and a removal between the two reads
-     * shows as a member doc with a refused household read, which heals nothing until the next start. All three reads
+     * shows as a member doc with a refused household read, which heals nothing until the next check. All three reads
      * go to one instance, so a sign-out that finishes in between fails the rest instead of reading as nobody. A missing
      * `users/{uid}` reads as no household.
      */

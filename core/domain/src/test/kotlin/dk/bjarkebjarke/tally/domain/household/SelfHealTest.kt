@@ -676,26 +676,23 @@ class SelfHealRecheckTest :
 
         test("offline, a timeout or a permission error with the membership intact raise and write nothing") {
             runTest {
-                // offline: no answer. A refused household read with the member doc there is not a removal.
-                for (facts in listOf(null, removed(ownMemberDoc = true))) {
+                for ((facts, hangs) in listOf(
+                    null to false,
+                    removed(ownMemberDoc = true) to false,
+                    removed() to true,
+                )) {
                     val start = FakeStart(member())
                     val names = FakeNames()
                     val notices = running(start, names)
                     start.facts = facts
-                    notices.recheck(householdRefused = true)
+                    if (hangs) start.hangs = setOf("read")
+                    val before = currentTime
+                    notices.recheck()
+                    currentTime - before shouldBe if (hangs) SelfHealNotices.TIMEOUT_MS else 0L
                     notices.pending().first() shouldBe null
                     start.calls shouldBe listOf("read $ME")
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                 }
-                val start = FakeStart(member())
-                val notices = running(start)
-                start.facts = removed()
-                start.hangs = setOf("read")
-                val before = currentTime
-                notices.recheck()
-                currentTime - before shouldBe SelfHealNotices.TIMEOUT_MS
-                notices.pending().first() shouldBe null
-                start.calls shouldBe listOf("read $ME")
             }
         }
 
@@ -764,13 +761,22 @@ class SelfHealRecheckTest :
             }
         }
 
-        test("two checks at once read once; a recheck waits for a check or an acknowledgement still running") {
+        test(
+            "two checks at once are one, unless a refusal comes during another check; the start's check is waited for",
+        ) {
             runTest {
-                val start = FakeStart(member())
-                val notices = running(start)
-                List(2) { async { notices.recheck() } }.awaitAll()
-                start.calls shouldBe listOf("read $ME")
-
+                val pairs = listOf(Triple(false, false, 1), Triple(true, true, 1), Triple(false, true, 2))
+                for ((one, other, reads) in pairs) {
+                    val start = FakeStart(member())
+                    val notices = running(start)
+                    val gate = CompletableDeferred<Unit>()
+                    start.readGate = gate
+                    val both = listOf(one, other).map { async { notices.recheck(householdRefused = it) } }
+                    runCurrent()
+                    gate.complete(Unit)
+                    both.awaitAll()
+                    start.calls.size shouldBe reads
+                }
                 val gate = CompletableDeferred<Unit>()
                 val first = FakeStart(member(), readGate = gate)
                 val starting =
@@ -780,60 +786,28 @@ class SelfHealRecheckTest :
                 val recheck = async { starting.recheck() }
                 runCurrent()
                 gate.complete(Unit)
-                collection.await()
-                recheck.await()
+                awaitAll(collection, recheck)
                 first.calls shouldBe listOf("read $ME")
             }
         }
 
-        test("two refusals at once are one check; a refusal during another check gets its own") {
+        test("a notice not yet seen is not read again; writes that failed at OK are offered again, with no restart") {
             runTest {
-                for ((first, reads) in listOf(true to 1, false to 2)) {
-                    val start = FakeStart(member())
-                    val notices = running(start)
-                    val gate = CompletableDeferred<Unit>()
-                    start.readGate = gate
-                    val one = async { notices.recheck(householdRefused = first) }
-                    val refused = async { notices.recheck(householdRefused = true) }
-                    runCurrent()
-                    gate.complete(Unit)
-                    awaitAll(one, refused)
-                    start.calls.size shouldBe reads
-                }
-            }
-        }
-
-        test("a notice not yet seen is not read again; after the acknowledgement's clear there is none") {
-            runTest {
-                val start = FakeStart(member())
+                val start = FakeStart(member(), clears = false)
                 val notices = running(start)
                 start.facts = removed()
                 notices.recheck()
                 testScheduler.advanceTimeBy(PAST_INTERVAL)
                 notices.recheck(householdRefused = true)
                 start.calls.size shouldBe 2
-                val acknowledgement = async { notices.acknowledge() }
-                val recheck = async { notices.recheck(householdRefused = true) }
-                acknowledgement.await()
-                recheck.await()
-                notices.pending().first() shouldBe null
-                start.calls shouldBe listOf("read $ME", "read $ME", "unshare $ME $HOME", "clear $ME", "read $ME")
-            }
-        }
-
-        test("an acknowledgement whose writes failed is raised again by the next recheck, so no restart is needed") {
-            runTest {
-                val start = FakeStart(member(), clears = false)
-                val notices = running(start)
-                start.facts = removed()
-                notices.recheck()
-                notices.acknowledge() // offline at OK
-                notices.pending().first() shouldBe null
-                start.clears = true
-                testScheduler.advanceTimeBy(PAST_INTERVAL)
-                notices.recheck()
+                val acknowledgement = async { notices.acknowledge() } // offline: the clear fails
+                val during = async { notices.recheck(householdRefused = true) }
+                awaitAll(acknowledgement, during) // the recheck waited, so it saw the writes end
                 notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                start.clears = true
                 notices.acknowledge()
+                notices.recheck(householdRefused = true)
+                notices.pending().first() shouldBe null
                 start.facts shouldBe HouseholdFacts.NoHousehold
             }
         }
