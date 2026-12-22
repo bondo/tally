@@ -1613,9 +1613,14 @@ PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|R
 IN_A_MESSAGE = {("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/SECURITY.md")}
 
 
+# Kotlin and Groovy string literals.
+LITERAL = re.compile(r""" "(?:[^"\\\n]|\\.)*" | '(?:[^'\\\n]|\\.)*' """, re.VERBOSE)
+
+
 def places_in(source):
-    """The safe-list places a build or emulator test source names."""
-    return set(re.findall(rf'"(?:\.\./)*({PLACE})"', source))
+    """The safe-list places named anywhere inside a string literal of a build or emulator test source; comment lines do not count."""
+    code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith(("//", "*", "/*")))
+    return {m for literal in LITERAL.findall(code) for m in re.findall(rf"(?<![\w.$-])({PLACE})(?![\w-])", literal[1:-1])}
 
 
 class EmulatorInputs(unittest.TestCase):

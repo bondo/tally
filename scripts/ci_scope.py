@@ -69,6 +69,7 @@ SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
 EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # Files in those places that the ui job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
+# It does not follow imports: these scripts import the standard library only.
 EMULATOR_READS = {
     "scripts/ci_scope.py",  # makes this decision
     "scripts/requirements-ci.txt",  # the job installs it
@@ -317,7 +318,7 @@ def emulator() -> int:
         text = (
             "### Emulator tests skipped (M2-121)\n\n"
             f"The emulator was not started: all {len(paths)} changed path(s) of this pull request are on the safe list in "
-            f"scripts/ci_scope.py ({places}), so no emulator test can be affected. A push to main runs them all.\n"
+            f"scripts/ci_scope.py ({places}), so no emulator test can be affected. Every run on main starts the emulator.\n"
         )
         print(text, file=sys.stderr)
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
