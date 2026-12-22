@@ -360,7 +360,7 @@ class SignInFlowTest {
     fun twoBacksBeforeTheNextFrameStopAtSignIn() {
         show()
         compose.onNodeWithText("Use email and password").performClick()
-        compose.runOnUiThread {
+        compose.runOnIdle {
             compose.activity.onBackPressedDispatcher.onBackPressed()
             compose.activity.onBackPressedDispatcher.onBackPressed()
         }
@@ -393,6 +393,7 @@ class SignInFlowTest {
     private fun framesAfter(action: () -> Unit) {
         compose.mainClock.autoAdvance = false
         action()
+        compose.waitForIdle() // the change reaches the composition; the clock, and so any animation, stands still
         repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
     }
 
@@ -419,4 +420,4 @@ class SignInFlowTest {
     }
 }
 
-private const val FRAMES = 3
+private const val FRAMES = 10
