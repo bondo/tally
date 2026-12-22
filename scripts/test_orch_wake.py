@@ -73,6 +73,7 @@ def write_dir(root, state=STATE, **override):
         "inbox-review-comments.json": json.dumps([[]]),
         "inbox-reviews.json": json.dumps([[]]),
         "comments.txt": "12",
+        "state-issues.json": json.dumps([merge_ready.STATE_ISSUE]),
         "open-prs.json": "[]", "merged-prs.json": "[]", "closed-issues.json": "[]", "state-comments.json": "[]",
         "pr-checks.json": "{}", "pr-commits.json": "{}", "pr-branches.json": "{}",
     }
@@ -596,6 +597,13 @@ class OfflineDigestTests(unittest.TestCase):
             self.assertEqual(cm.exception.code, 2)
 
 
+def state_list(current, previous=None):
+    """The issues list by label (M2-138): the open state issue and, when given, the closed one before it."""
+    item = lambda n, state: {"number": n, "state": state, "closed_at": None if state == "open" else "2026-12-01T00:00:00Z",  # noqa: E731  # justified: a tiny local builder
+                             "user": {"login": "bondo"}, "author_association": "OWNER", "labels": [{"name": "orchestrator-state"}]}
+    return [item(current, "open"), *([item(previous, "closed")] if previous else [])]
+
+
 class FakeGh:
     """Stands in for subprocess: records each argv and answers from a table keyed by a substring of the call."""
 
@@ -612,6 +620,7 @@ class FakeGh:
             "search/issues": json.dumps(EMPTY_SEARCH),
             f"repos/{SLUG}/issues/comments": json.dumps([api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]),
             f"repos/{SLUG}/issues": json.dumps([]),
+            f"repos/{SLUG}/issues?labels=": json.dumps(state_list(merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE)),
             f"repos/{SLUG}/pulls/comments": json.dumps([]),
             f"repos/{SLUG}/pulls/319/reviews": json.dumps([]),
             f"repos/{SLUG}/pulls/331/reviews": json.dumps([]),
@@ -686,6 +695,49 @@ class SearchGh(FakeGh):
             return subprocess.CompletedProcess(argv, 1, "", "gh: Only the first 1000 search results are available (HTTP 422)")
         pages = [{"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[i:i + 100]]} for i in range(0, max(len(hits), 1), 100)]
         return subprocess.CompletedProcess(argv, 0, json.dumps(pages), "")
+
+
+class StateIssueByLabelTests(unittest.TestCase):
+    """M2-138: the wake finds the state issue by its label, not by the number in merge_ready.py, and stops when it cannot tell."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def test_the_labelled_issues_are_the_ones_read(self):
+        gh = FakeGh({f"repos/{SLUG}/issues?labels=": json.dumps(state_list(7777, 6666)),
+                     f"repos/{SLUG}/issues/7777": json.dumps({"body": test_state_body.body(listing("claude/a")), "comments": 1}),
+                     f"repos/{SLUG}/issues/7777/comments": json.dumps([acc.note("on the new issue")]),
+                     f"repos/{SLUG}/issues/6666": json.dumps({"comments": 1}),
+                     f"repos/{SLUG}/issues/6666/comments": json.dumps([acc.note("on the old issue")])})
+        orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertEqual([c["body"] for c in json.loads((self.dir / "state-comments.json").read_text())], ["on the new issue", "on the old issue"])
+        self.assertEqual(json.loads((self.dir / "state-issues.json").read_text()), [7777, 6666])
+        self.assertFalse([c for c in gh.calls if f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}" in " ".join(c)])
+
+    def test_no_or_two_open_issues_stop_the_fetch(self):
+        for name, listed in (("none", []), ("two", state_list(7777) + state_list(7778))):
+            with self.subTest(name=name), self.assertRaisesRegex(orch_wake.FetchError, "orchestrator-state"):
+                orch_wake.fetch(self.dir, FakeGh({f"repos/{SLUG}/issues?labels=": json.dumps(listed)}), SLUG)
+
+    def test_a_failed_list_call_stops_the_fetch(self):
+        with self.assertRaisesRegex(orch_wake.FetchError, "issues"):
+            orch_wake.fetch(self.dir, FakeGh(fail=("issues?labels=",)), SLUG)
+
+    def test_the_first_line_names_the_saved_issue_and_an_unreadable_file_is_a_problem(self):
+        write_dir(self.dir, **{"state-issues.json": "[7777]"})
+        code, out, _ = run_main("--offline", str(self.dir))
+        self.assertIn("state issue #7777,", out.splitlines()[0])
+        for bad in ("[]", '["x"]', "{}", "nonsense", None):
+            with self.subTest(bad=bad):
+                write_dir(self.dir, **{"state-issues.json": bad or "[7777]"})
+                if bad is None:
+                    (self.dir / "state-issues.json").unlink()
+                code, out, _ = run_main("--offline", str(self.dir))
+                self.assertIn("state issue #?,", out.splitlines()[0])
+                self.assertEqual(code, 1, out)
+                self.assertRegex(out, r"(?m)^PROBLEM: state-issues.json")
 
 
 class OnlineFetchTests(unittest.TestCase):
@@ -1014,8 +1066,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertRegex(out, r"(?m)^ACCIDENT: \(c\) PR #319 ")
 
     def test_no_previous_state_issue_means_no_call_for_it(self):
-        with mock.patch.object(merge_ready, "PREVIOUS_STATE_ISSUE", None):
-            gh = self.fetch(FakeGh())
+        gh = self.fetch(FakeGh({f"repos/{SLUG}/issues?labels=": json.dumps(state_list(merge_ready.STATE_ISSUE))}))
         self.assertFalse([c for c in self.lines(gh) if str(merge_ready.PREVIOUS_STATE_ISSUE) in c])
         self.assertEqual([c["body"] for c in json.loads((self.dir / "state-comments.json").read_text())], ["big-pr on #1", "hello"])
 

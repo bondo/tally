@@ -967,31 +967,28 @@ class PacingChainTests(unittest.TestCase):
             code, f, err = pacing.run_pacing(*lists)
             self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "0.00", "0"), err)
 
-    def test_without_state_issue_the_chain_starts_at_the_pointer_of_the_pointer_file(self):
+    def test_without_state_issue_the_chain_starts_at_the_labelled_issue(self):
         asked = []
 
         def fetch(n):
             asked.append(n)
             return "", []
-        with tempfile.TemporaryDirectory() as d:
-            pointer = Path(d, "merge_ready.py")
-            pointer.write_text("STATE_ISSUE = 778\nPREVIOUS_STATE_ISSUE = 733\n", encoding="utf-8")
-            with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "POINTER_FILE", pointer), \
-                    redirect_stdout(io.StringIO()):
-                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
-                                "--orchestrator-rate", "4", "--worker-rate", "2"])
+        with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am.merge_ready, "find_state_issues", return_value=(778, 733)), \
+                mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"), redirect_stdout(io.StringIO()):
+            code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                            "--orchestrator-rate", "4", "--worker-rate", "2"])
         self.assertEqual((code, asked), (0, [778]))
 
-    def test_a_missing_pointer_is_an_error_naming_the_option(self):
-        with tempfile.TemporaryDirectory() as d:
-            pointer = Path(d, "merge_ready.py")
-            pointer.write_text("no pointer here\n", encoding="utf-8")
+    def test_a_state_issue_that_cannot_be_told_is_an_error_naming_the_option(self):
+        for target, name, error in ((am.merge_ready, "find_state_issues", am.merge_ready.StateIssueError("found 0")),
+                                    (am.repo_slug, "resolve", am.repo_slug.RepoSlugError("no origin remote"))):
             err = io.StringIO()
-            with mock.patch.object(am, "POINTER_FILE", pointer), redirect_stderr(err):
+            with self.subTest(name=name), mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"), \
+                    mock.patch.object(target, name, side_effect=error), mock.patch.object(am, "fetch_issue") as fetch, redirect_stderr(err):
                 code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
                                 "--orchestrator-rate", "4", "--worker-rate", "2"])
-        self.assertEqual(code, 1)
-        self.assertIn("--state-issue", err.getvalue())
+            self.assertEqual((code, fetch.called), (1, False))
+            self.assertIn("--state-issue", err.getvalue())
 
     def test_state_issue_zero_is_not_the_pointer(self):
         asked = []
