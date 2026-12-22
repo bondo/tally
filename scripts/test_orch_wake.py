@@ -1663,11 +1663,11 @@ class TrialFactsTests(unittest.TestCase):
         capped = ("1!", "2!", "3!", "4", "4c!")
         self.assertTrue(self.last_step(*capped).startswith("fix round"))
         self.assertTrue(self.last_step(*capped, "5!").startswith("escalation reviewer"))
-        self.assertTrue(self.last_step(*capped, "5", "5c!").startswith("fix round"))
+        self.assertTrue(self.last_step(*capped, "5", "5c!").startswith("escalation reviewer"))  # R3-01: only the check after round 4 is exempt
         self.assertTrue(self.last_step(*capped, "5", "5c!", "6!").startswith("escalation reviewer"))
 
     def test_a_clean_round_4_whose_head_moved_before_the_check_is_no_sign_of_an_unseen_escalation(self):
-        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5", "5c!").startswith("fix round"))
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5", "5c!").startswith("escalation reviewer"))
         self.assertTrue(self.last_step("1!", "2!", "3!", "4", "5!").startswith("escalation reviewer"))
         self.assertTrue(self.last_step("4c!", "5!", first=5).startswith("escalation reviewer"))  # the check alone in the window shows that round 4 was clean
 

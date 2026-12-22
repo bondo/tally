@@ -546,7 +546,7 @@ class SonnetTrialTests(unittest.TestCase):
     def assert_check(self, **kw):
         out = self.step(**kw)
         self.assertTrue(out.startswith("reviewer (opus check)"), (kw, out))
-        self.assertIn("spawn_msg.py opus-check --pr 7", out)
+        self.assertIn("spawn_msg.py opus-check --pr 7 --orchestrator <your session id> ", out)
 
     def test_a_clean_trial_round_gets_the_check_instead_of_ready_or_merge(self):
         record = [{"id": 5, "head": HEAD}]
