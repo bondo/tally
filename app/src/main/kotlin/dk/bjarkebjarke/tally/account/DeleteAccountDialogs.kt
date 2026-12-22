@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.account
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -129,14 +136,17 @@ private fun PasswordDialog(
     actions: DeleteAccountActions,
 ) {
     val wrong = if (state.passwordWrong) stringResource(R.string.change_password_wrong) else null
+    // Typing clears the error: the note must not come back then and push the field down under the user.
+    var failed by rememberSaveable { mutableStateOf(false) }
+    SideEffect(state.error) { if (state.error != null) failed = true }
     AlertDialog(
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(DELETE_ACCOUNT_PASSWORD_TAG),
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                // An error takes the note's place: with both, a large font pushes the last line out of sight (#787).
-                if (state.error == null) Text(stringResource(R.string.delete_account_password_note))
+                // An error takes the note's place at every font size: with both, a large one hides the last line.
+                if (!failed && state.error == null) Text(stringResource(R.string.delete_account_password_note))
                 // The label sits above the field: inside the narrow dialog it never finished measuring at a large font.
                 val label = stringResource(R.string.change_password_current)
                 Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
@@ -183,14 +193,16 @@ private fun PasswordDialog(
 @Composable
 private fun DialogText(content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
-    Column {
-        if (scroll.canScrollBackward) HorizontalDivider(Modifier.testTag(DELETE_ACCOUNT_MORE_ABOVE_TAG))
-        Column(
-            Modifier.weight(1f, fill = false).verticalScroll(scroll),
-            Arrangement.spacedBy(Spacing.s),
-            content = content,
-        )
-        if (scroll.canScrollForward) HorizontalDivider(Modifier.testTag(DELETE_ACCOUNT_MORE_BELOW_TAG))
+    // The dividers lie over the text, so that showing one never takes the room that the text needs.
+    Box {
+        Column(Modifier.verticalScroll(scroll), Arrangement.spacedBy(Spacing.s), content = content)
+        if (scroll.canScrollBackward) {
+            HorizontalDivider(Modifier.align(Alignment.TopCenter).testTag(DELETE_ACCOUNT_MORE_ABOVE_TAG))
+        }
+        // Before the first measure the scroll has no end (Int.MAX_VALUE), and nothing is known to be cut.
+        if (scroll.canScrollForward && scroll.maxValue != Int.MAX_VALUE) {
+            HorizontalDivider(Modifier.align(Alignment.BottomCenter).testTag(DELETE_ACCOUNT_MORE_BELOW_TAG))
+        }
     }
 }
 
