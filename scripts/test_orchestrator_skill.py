@@ -14,6 +14,10 @@ import orchestrator_skill  # noqa: E402  # justified: must follow the sys.path i
 ROOT = Path(__file__).resolve().parent.parent
 REAL_DOC = (ROOT / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
 REAL_SKILL = (ROOT / ".claude" / "skills" / "orchestrator" / "SKILL.md").read_text(encoding="utf-8")
+LOOKUP = (
+    "gh api -X GET repos/bondo/tally/issues -f labels=orchestrator-state -f state=open -f creator=bondo -f per_page=100 "
+    """--jq '[.[] | select(.pull_request == null and .user.login == "bondo") | .number]'"""
+)
 BOOT = "You are the orchestrator. Read state issue #{state_issue}. Predecessor: {session_id}."
 DOC = (
     "### 5.1 Outgoing\n\n"
@@ -24,7 +28,8 @@ DOC = (
 )
 SKILL = (
     "---\nname: orchestrator\ndescription: Start the orchestrator.\ndisable-model-invocation: true\n---\n"
-    "STATE_ISSUE is read from scripts/merge_ready.py; the predecessor from the Orchestrator: line: the first backticked id,\n"
+    f"The state issue: `{LOOKUP}`; with none or more than one, say so and stop.\n"
+    "The predecessor is on the Orchestrator: line: the first backticked id,\n"
     'not the one after "predecessor".\n\n## Bootstrap\n\n'
     "```\nYou are the orchestrator. Read state issue #<STATE_ISSUE>. Predecessor: <PREDECESSOR>.\n```\n"
 )
@@ -78,9 +83,25 @@ class SkillTest(unittest.TestCase):
         self.assertProblem(problems(skill=SKILL.replace("description: Start the orchestrator.\n", "")), "description")
         self.assertProblem(problems(skill=SKILL.split("---\n", 2)[2]), "frontmatter")
 
-    def test_the_skill_says_where_the_two_values_come_from(self):
-        for gone in ("scripts/merge_ready.py", "Orchestrator:"):
+    def test_the_skill_finds_the_state_issue_by_label_and_owner(self):
+        for old, new in (
+            ("labels=orchestrator-state", "labels=follow-up"),
+            ("state=open", "state=all"),
+            (" -f creator=bondo", ""),
+            (' and .user.login == "bondo"', ""),
+            (".pull_request == null and ", ""),
+        ):
+            self.assertProblem(problems(skill=SKILL.replace(old, new)), "state issue lookup")
+
+    def test_the_skill_stops_unless_exactly_one_state_issue_is_open(self):
+        for gone in ("none or more than one", "say so and stop"):
             self.assertProblem(problems(skill=SKILL.replace(gone, "elsewhere")), gone)
+
+    def test_the_skill_no_longer_reads_the_pointer_line(self):
+        self.assertProblem(problems(skill=SKILL + "Read the `STATE_ISSUE = ` line.\n"), "pointer line")
+
+    def test_the_skill_says_where_the_predecessor_comes_from(self):
+        self.assertProblem(problems(skill=SKILL.replace("Orchestrator:", "elsewhere")), "Orchestrator:")
 
     def test_the_skill_names_which_id_on_the_orchestrator_line_is_the_predecessor(self):
         self.assertProblem(problems(skill=SKILL.replace("the first backticked id", "a backticked id")), "first backticked id")
