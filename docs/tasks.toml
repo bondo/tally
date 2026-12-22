@@ -7549,3 +7549,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Finding T-02 of the tests-and-CI review on #1207 (comment 7929341938). Two SettleCachedAbsenceTest functions returned a value, so JUnit skipped them with a warning and Gradle stayed green. Fix: runBlocking<Unit> in both, and the convention plugin sets junit.platform.discovery.issue.severity.critical to WARNING on every Test task; checkTestSettings requires it. Tests in scripts/test_test_settings_gate.py: the setting lowered or removed is refused, and a probe test that returns a value fails the build (one that returns nothing passes)"
+
+[[task]]
+id = "M2-127"
+title = "Weekly grouped dependency bumps (Dependabot #1229 to #1236)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Weekly grouped Dependabot worker (ORCHESTRATION 7.5, DECISIONS MG2). Inputs: #1229 to #1236, #752 and #934; #703, #704 and #705 left alone. tar 8.0.2, node-gyp 13.2.0 and jsoup 1.23.2 (M2-123) stay at or above these versions. A bump that breaks the build, needs a code change or a licence acceptance is left out and named in the PR body"
