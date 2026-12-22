@@ -5,6 +5,8 @@ name: Startup measurement
 # a read-only token and no PR comment: the figures are the job summary and the artifact. scripts/check_startup_workflow.py freezes this file.
 # M2-61 (M2.md section 7, F14): the same emulator then runs scripts/startup_upgrade.py, the head (version code 2) installed over the previous
 # version (code 1: the merge base, or the parent commit of a push to main). A pull request also runs for the label test:upgrade (PLAN 3.1).
+# M2-63 adds the scroll frame-time budget (scripts/frame_budget.py) as the second of the emulator step's three lines: its table goes below the startup
+# table, its JSON beside startup.json, and the step fails when the head is over the budget.
 on:
   workflow_dispatch:
   push:
@@ -78,14 +80,18 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            cd firebase && { npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"; a=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b)); }
+            cd firebase && { npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_measure.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --sets P,O,P-RTT --proxy-auth-port 19099 --proxy-firestore-port 18080 --tc 'sudo -n tc' --out $RUNNER_TEMP/startup/startup.json --table $RUNNER_TEMP/startup/table.md"; a=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/frame_budget.py --apk $RUNNER_TEMP/startup/head.apk $BASE_APK_ARGS --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/frames.json --table $RUNNER_TEMP/startup/table.md"; c=$?; npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && python3 -I scripts/startup_upgrade.py --apk $RUNNER_TEMP/startup/head.apk --base-apk $RUNNER_TEMP/startup/base.apk --base-rev $BASE_REV --head-rev $HEAD_REV --proxy-auth-port 19099 --proxy-firestore-port 18080 --out $RUNNER_TEMP/startup/upgrade.json --table $RUNNER_TEMP/startup/upgrade.md"; b=$?; exit $((a | b | c)); }
       - name: job summary (the figures table, or the reason there is none)
         if: always()
         run: |
           if [ -f "$RUNNER_TEMP/startup/table.md" ]; then
             cat "$RUNNER_TEMP/startup/table.md" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No figures: the measurement failed before it wrote its table (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ ! -f "$RUNNER_TEMP/startup/startup.json" ]; then
+            echo "No startup figures: the measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ ! -f "$RUNNER_TEMP/startup/frames.json" ]; then
+            echo "No frame figures: the scroll measurement failed before it wrote its result (see the log of the emulator step)." >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f "$RUNNER_TEMP/startup/upgrade.md" ]; then
             cat "$RUNNER_TEMP/startup/upgrade.md" >> "$GITHUB_STEP_SUMMARY"
@@ -99,6 +105,7 @@ jobs:
           name: startup-figures
           path: |
             ${{ runner.temp }}/startup/startup.json
+            ${{ runner.temp }}/startup/frames.json
             ${{ runner.temp }}/startup/table.md
             ${{ runner.temp }}/startup/upgrade.json
             ${{ runner.temp }}/startup/upgrade.md

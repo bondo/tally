@@ -27,8 +27,20 @@ def finding(fid, severity="minor", status="open", title="Something wrong"):
     return {"id": fid, "severity": severity, "title": title, "status": status}
 
 
-def comment(cid, rnd, rng, found=(), verdict="changes_requested", session="session_r1", day="2026-12-01", assoc="OWNER",
-            prefix="", worker=True, created=True, role="reviewer"):
+def comment(
+    cid,
+    rnd,
+    rng,
+    found=(),
+    verdict="changes_requested",
+    session="session_r1",
+    day="2026-12-01",
+    assoc="OWNER",
+    prefix="",
+    worker=True,
+    created=True,
+    role="reviewer",
+):
     data = {"round": rnd, "reviewed_range": rng, "findings": list(found), "verdict": verdict}
     body = prefix + "\n```json\n" + json.dumps(data, indent=1) + "\n```\n"
     if worker:
@@ -44,8 +56,14 @@ def text_comment(cid, text, assoc="OWNER"):
 
 
 def pr_json(body="Scope"):
-    return {"number": 7, "title": "M1-9: nine", "body": body, "author_association": "OWNER",
-            "head": {"ref": "m1/nine-9", "sha": "a" * 40}, "base": {"ref": "main", "sha": "b" * 40}}
+    return {
+        "number": 7,
+        "title": "M1-9: nine",
+        "body": body,
+        "author_association": "OWNER",
+        "head": {"ref": "m1/nine-9", "sha": "a" * 40},
+        "base": {"ref": "main", "sha": "b" * 40},
+    }
 
 
 def three_rounds():
@@ -53,12 +71,25 @@ def three_rounds():
     return [
         comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-02", "minor"), finding("R1-03", "nit")], session="session_r1"),
         comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed")], prefix="ROUND IN PROGRESS", session="session_x", day="2026-12-02"),
-        comment(13, 2, f"{R1}..{R2}", [finding("R1-01", "major", "fixed"), finding("R1-02", "minor"), finding("R1-03", "nit", "withdrawn"),
-                                       finding("R2-01", "minor")], session="session_r2", day="2026-12-02"),
+        comment(
+            13,
+            2,
+            f"{R1}..{R2}",
+            [finding("R1-01", "major", "fixed"), finding("R1-02", "minor"), finding("R1-03", "nit", "withdrawn"), finding("R2-01", "minor")],
+            session="session_r2",
+            day="2026-12-02",
+        ),
         comment(14, 2, f"{R1}..{R2}", [finding("S2-01", "major")], session="session_s2", day="2026-12-02"),
         text_comment(15, "decision: defer R1-02 -> #52"),
-        comment(16, 3, f"{R2}..{R3}", [finding("R2-01", "minor", "fixed"), finding("S2-01", "major", "fixed"), finding("R1-02", "minor")],
-                verdict="ready_nits_only", session="session_r3", day="2026-12-03"),
+        comment(
+            16,
+            3,
+            f"{R2}..{R3}",
+            [finding("R2-01", "minor", "fixed"), finding("S2-01", "major", "fixed"), finding("R1-02", "minor")],
+            verdict="ready_nits_only",
+            session="session_r3",
+            day="2026-12-03",
+        ),
     ]
 
 
@@ -136,15 +167,19 @@ class StatusTest(Base):
         return {int(r["round"]): r for r in parsed}
 
     def test_a_withdrawn_and_a_disputed_and_a_deferred_finding_count_under_their_own_round(self):
-        later = comment(12, 2, f"{R1}..{R2}", [finding("R1-01", "major", "withdrawn"), finding("R1-02", "minor", "disputed"),
-                                                finding("R1-03", "nit", "deferred")], day="2026-12-02")
+        later = comment(
+            12,
+            2,
+            f"{R1}..{R2}",
+            [finding("R1-01", "major", "withdrawn"), finding("R1-02", "minor", "disputed"), finding("R1-03", "nit", "deferred")],
+            day="2026-12-02",
+        )
         first = comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major"), finding("R1-02"), finding("R1-03", "nit")])
         rows = self.rows([first, later])
         r1, r2 = rows[1], rows[2]
         self.assertEqual((r1["major"], r1["minor"], r1["nit"]), ("1", "1", "1"))
         self.assertEqual((r1["withdrawn"], r1["disputed"], r1["deferred"]), ("1", "1", "1"))
-        self.assertEqual((r2["blocker"], r2["major"], r2["minor"], r2["nit"], r2["withdrawn"], r2["disputed"], r2["deferred"]),
-                         ("0",) * 7)
+        self.assertEqual((r2["blocker"], r2["major"], r2["minor"], r2["nit"], r2["withdrawn"], r2["disputed"], r2["deferred"]), ("0",) * 7)
 
     def test_a_later_status_overrides_an_earlier_one(self):
         first = comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "major", "withdrawn")])
@@ -164,14 +199,22 @@ class StatusTest(Base):
         self.assertEqual(rows[1]["blocker"], "2")
 
     def test_a_blocker_and_a_major_of_two_reviewers_in_one_round_are_one_row(self):
-        rows = self.rows([comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "blocker")], session="session_a"),
-                          comment(12, 1, f"{R0}..{R1}", [finding("S1-01", "major")], session="session_b")])
+        rows = self.rows(
+            [
+                comment(11, 1, f"{R0}..{R1}", [finding("R1-01", "blocker")], session="session_a"),
+                comment(12, 1, f"{R0}..{R1}", [finding("S1-01", "major")], session="session_b"),
+            ]
+        )
         self.assertEqual(sorted(rows), [1])
         self.assertEqual((rows[1]["blocker"], rows[1]["major"], rows[1]["reviewer_session"]), ("1", "1", "session_a"))
 
     def test_changes_requested_wins_over_a_ready_verdict_of_the_same_round(self):
-        rows = self.rows([comment(11, 1, f"{R0}..{R1}", [], verdict="ready_nits_only"),
-                          comment(12, 1, f"{R0}..{R1}", [finding("S1-01", "major")], verdict="changes_requested", session="session_b")])
+        rows = self.rows(
+            [
+                comment(11, 1, f"{R0}..{R1}", [], verdict="ready_nits_only"),
+                comment(12, 1, f"{R0}..{R1}", [finding("S1-01", "major")], verdict="changes_requested", session="session_b"),
+            ]
+        )
         self.assertEqual(rows[1]["verdict"], "changes_requested")
 
     def test_a_design_review_round_is_counted(self):
@@ -388,8 +431,12 @@ class PrimaryReviewerTest(Base):
 
 class SkipTest(Base):
     def test_a_round_in_progress_is_skipped_even_when_malformed(self):
-        broken = {"id": 20, "author_association": "OWNER", "created_at": "2026-12-01T10:00:00Z",
-                  "body": 'ROUND IN PROGRESS\n```json\n{"round": 2, "findings": [\n```\n'}
+        broken = {
+            "id": 20,
+            "author_association": "OWNER",
+            "created_at": "2026-12-01T10:00:00Z",
+            "body": 'ROUND IN PROGRESS\n```json\n{"round": 2, "findings": [\n```\n',
+        }
         code, out, err = self.run_cli([comment(11, 1, f"{R0}..{R1}", []), broken], "--batch", "B")
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.count("# metrics:round"), 1)
@@ -398,8 +445,7 @@ class SkipTest(Base):
         self.assert_refused([comment(11, 1, f"{R0}..{R1}", [], prefix="ROUND IN PROGRESS")], "no findings")
 
     def test_a_non_owner_comment_is_ignored_even_when_malformed(self):
-        broken = {"id": 20, "author_association": "COLLABORATOR", "created_at": "2026-12-01T10:00:00Z",
-                  "body": '```json\n{"round": 2, "findings": [\n```\n'}
+        broken = {"id": 20, "author_association": "COLLABORATOR", "created_at": "2026-12-01T10:00:00Z", "body": '```json\n{"round": 2, "findings": [\n```\n'}
         stranger = comment(21, 9, f"{R0}..{R1}", [finding("R9-01")], assoc="COLLABORATOR")
         code, out, _ = self.run_cli([comment(11, 1, f"{R0}..{R1}", []), broken, stranger], "--batch", "B")
         self.assertEqual(code, 0)
@@ -484,14 +530,19 @@ class ParserTest(unittest.TestCase):
         self.assertIn("comment 5", str(caught.exception))
 
     def test_rounds_are_sorted_and_keep_comment_order_within_a_round(self):
-        got = findings.rounds([comment(2, 2, f"{R1}..{R2}", []), comment(3, 1, f"{R0}..{R1}", [finding("R1-01")]),
-                               comment(4, 2, f"{R1}..{R2}", [finding("S2-01")], session="session_s")], strict=True)
+        got = findings.rounds(
+            [
+                comment(2, 2, f"{R1}..{R2}", []),
+                comment(3, 1, f"{R0}..{R1}", [finding("R1-01")]),
+                comment(4, 2, f"{R1}..{R2}", [finding("S2-01")], session="session_s"),
+            ],
+            strict=True,
+        )
         self.assertEqual([(r.round, r.cid) for r in got], [(1, 3), (2, 2), (2, 4)])
         self.assertEqual((got[0].base, got[0].head, got[0].session, got[0].created_at), (R0, R1, "session_r1", "2026-12-01"))
 
     def test_latest_findings_lets_a_later_round_override(self):
-        got = findings.rounds([comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]),
-                               comment(2, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed")])], strict=True)
+        got = findings.rounds([comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]), comment(2, 2, f"{R1}..{R2}", [finding("R1-01", status="fixed")])], strict=True)
         self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], "fixed")
 
     def test_deferral_links_come_from_owner_decision_comments_and_the_pr_body_section(self):
@@ -520,8 +571,16 @@ class PropertyTest(Base):
                     found.append(finding(fid, rng.choice(severities), rng.choice(statuses)))
                     own.setdefault(n, []).append(fid)
                 carried = [finding(f, rng.choice(severities), rng.choice(statuses)) for ids in own.values() for f in ids if rng.random() < 0.3]
-                comments.append(comment(100 + n, n, f"{n:07x}..{n + 1:07x}", found + [c for c in carried if c["id"] not in {f["id"] for f in found}],
-                                        session=f"session_{n}", day=f"2026-12-{n:02d}"))
+                comments.append(
+                    comment(
+                        100 + n,
+                        n,
+                        f"{n:07x}..{n + 1:07x}",
+                        found + [c for c in carried if c["id"] not in {f["id"] for f in found}],
+                        session=f"session_{n}",
+                        day=f"2026-12-{n:02d}",
+                    )
+                )
             code, out, err = self.run_cli(comments, "--batch", f"c{case}")
             self.assertEqual((code, err), (0, ""), case)
             parsed, errors = agent_metrics.build([out], ["rows"])
@@ -557,7 +616,6 @@ class OneRoundTest(Base):
         code, out, err = self.run_cli(three_rounds(), "--round", "9")
         self.assertEqual((code, out), (1, ""))
         self.assertIn("round 9", err)
-
 
 
 class CliTest(Base):

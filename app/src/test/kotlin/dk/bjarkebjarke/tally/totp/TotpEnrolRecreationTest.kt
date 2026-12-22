@@ -46,7 +46,7 @@ class TotpEnrolRecreationTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun showRoute() =
-        compose.setContent { TallyTheme(false) { if (shown) TotpEnrolRoute(viewModel, {}, {}, {}) } }
+        compose.setContent { TallyTheme(false) { if (shown) TotpEnrolRoute(viewModel, {}, {}, {}, {}) } }
 
     private fun toSetup() {
         showRoute()

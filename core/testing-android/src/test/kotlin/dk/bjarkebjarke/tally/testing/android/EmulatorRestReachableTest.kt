@@ -36,7 +36,7 @@ class EmulatorRestReachableTest {
                 }
             }
 
-        assertEquals(Reachability.ATTEMPTS, calls.get())
+        assertEquals(ConnectRetry.ATTEMPTS, calls.get())
         assertTrue(error.message.orEmpty().contains("Auth"), error.message)
         assertTrue(error.cause is SocketTimeoutException)
     }

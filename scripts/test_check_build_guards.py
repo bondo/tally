@@ -1778,6 +1778,138 @@ class KoverFilters(unittest.TestCase):
                 self.assertIn("dagger.internal.DaggerGenerated", bodies[0])
 
 
+# trace: M2-113
+class TestInputs(unittest.TestCase):
+    """M2-113 (issue 1202): a test that reads another module's sources through a relative File needs that directory declared as a
+    test task input, or an app-only change leaves :core:domain:test UP-TO-DATE or cached and CI stays green on a real failure."""
+
+    READER = 'class T { fun f() = Rules.violations(File("../../app/src/main")) }\n'
+    DECLARED = (
+        "tasks.test {\n    inputs.dir(isolated.rootProject.projectDirectory.dir(\"app/src/main\"))\n"
+        "        .withPropertyName(\"appSources\").withPathSensitivity(PathSensitivity.RELATIVE)\n}\n"
+    )
+
+    def problems(self, build, reader=READER, extra=None):
+        files = {"core/domain/build.gradle.kts": build, "core/domain/src/test/kotlin/T.kt": reader}
+        files.update(extra or {})
+        return cbg.test_input_problems(tree(files))
+
+    def test_a_declared_input_passes(self):
+        self.assertEqual(self.problems("plugins { }\n" + self.DECLARED), [])
+
+    def test_no_declaration_is_flagged(self):
+        found = self.problems("plugins { }\ntasks.test { dependsOn(\":core:testing:test\") }\n")
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("core/domain/build.gradle.kts", found[0])
+        self.assertIn("app/src/main", found[0])
+
+    def test_a_declaration_in_a_comment_or_string_does_not_count(self):
+        for text in ("// inputs.dir(\"app/src/main\")\n", '/* inputs.dir("app/src/main") */\n', 'val s = "inputs.dir app/src/main"\n'):
+            with self.subTest(text=text):
+                self.assertEqual(len(self.problems(text)), 1)
+
+    def test_a_different_directory_does_not_count(self):
+        self.assertEqual(len(self.problems(self.DECLARED.replace("app/src/main", "app/src/debug"))), 1)
+
+    def test_every_relative_directory_needs_its_own_declaration(self):
+        reader = self.READER + 'class U { val d = File("../../app/src/debug") }\n'
+        found = self.problems("plugins { }\n" + self.DECLARED, reader)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("app/src/debug", found[0])
+
+    def test_a_fixture_directory_outside_the_module_needs_a_declaration(self):
+        reader = 'class T { val f = File("../../firebase/test/compat") }\n'
+        self.assertEqual(len(self.problems("plugins { }\n", reader)), 1)
+        declared = self.DECLARED.replace("app/src/main", "firebase/test/compat")
+        self.assertEqual(self.problems("plugins { }\n" + declared, reader), [])
+
+    def test_a_glob_under_a_declared_directory_counts(self):
+        glob = self.DECLARED.replace('dir(\"app/src/main\")', 'dir(\"app\")')
+        self.assertEqual(self.problems("plugins { }\n" + glob), [])
+
+    def test_another_source_set_of_the_own_module_needs_a_declaration(self):
+        reader = 'class T { val l = File("src/androidTest/kotlin/dk/X.kt") }\n'
+        found = self.problems("plugins { }\n", reader)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("core/domain/src/androidTest", found[0])
+        declared = self.DECLARED.replace("app/src/main", "src/androidTest")
+        self.assertEqual(self.problems("plugins { }\n" + declared, reader), [])
+
+    def test_the_own_main_and_test_source_sets_need_nothing(self):
+        reader = 'class T { val a = File("src/main/kotlin"); val b = File("src/test/screenshots") }\n'
+        self.assertEqual(self.problems("plugins { }\n", reader), [])
+
+    def test_a_read_of_the_whole_repository_needs_every_other_modules_sources(self):
+        reader = 'class T { val r = DataSourceRules.uiSourceDirs(File("../..")) }\n'
+        extra = {f"{m}/src/main/kotlin/A.kt": "class A\n" for m in ("app", "core/data", "processdeath")}
+        found = self.problems("plugins { }\n", reader, extra)
+        self.assertEqual(len(found), 3, found)
+        some = self.DECLARED.replace("app/src/main", "app/src")
+        self.assertEqual(len(self.problems("plugins { }\n" + some, reader, extra)), 2)
+        every = "tasks.test {\n    inputs.files(fileTree(d) { include(\"app/src/**\", \"core/data/src/**\", \"processdeath/src/**\") })\n}\n"
+        self.assertEqual(self.problems("plugins { }\n" + every, reader, extra), [])
+
+    def test_a_missing_build_file_is_flagged(self):
+        found = cbg.test_input_problems(tree({"core/domain/src/test/kotlin/T.kt": self.READER}))
+        self.assertEqual(len(found), 1, found)
+
+    def test_a_module_that_reads_only_its_own_files_needs_nothing(self):
+        self.assertEqual(self.problems("plugins { }\n", 'class T { val f = File("src/test/resources/x") }\n'), [])
+
+    @staticmethod
+    def block(call, head="tasks.test"):
+        return f"{head} {{\n    {call}\n}}\n"
+
+    def test_an_include_filter_declares_the_base_joined_with_each_pattern_and_not_the_bare_base(self):
+        build = self.block('inputs.files(fileTree(r.dir("firebase")) { include("test/compat/**", "a.json") })')
+        for path in ("firebase/test/compat", "firebase/test/compat/x.json", "firebase/a.json"):
+            with self.subTest(path=path):
+                self.assertEqual(self.problems(build, f'val f = File("../../{path}")\n'), [])
+        for path in ("firebase/firestore.rules", "firebase", "firebase/test/rules"):
+            with self.subTest(path=path):
+                self.assertEqual(len(self.problems(build, f'val f = File("../../{path}")\n')), 1)
+
+    def test_a_filtered_tree_with_an_exclude_or_a_narrow_pattern_declares_nothing(self):
+        for call in (
+            'inputs.files(fileTree(r) { exclude("app/src/debug/**") })',
+            'inputs.files(fileTree(r.dir("app")) { include("src/**"); exclude("src/main/**") })',
+            'inputs.files(fileTree(r.dir("app/src/main")) { include("**/*.kt") })',
+            'inputs.files(fileTree(r.dir("app/src/main")) { include("*") })',
+        ):
+            with self.subTest(call=call):
+                self.assertEqual(len(self.problems(self.block(call))), 1)
+
+    def test_inputs_file_declares_a_file_and_the_advice_names_it_for_a_file(self):
+        reader = 'val f = File("../../firebase/firestore.rules")\n'
+        rules = {"firebase/firestore.rules": "x\n"}
+        found = self.problems("plugins { }\n", reader, rules)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn('inputs.file(isolated.rootProject.projectDirectory.file("firebase/firestore.rules"))', found[0])
+        declared = self.block('inputs.file(r.file("firebase/firestore.rules"))')
+        self.assertEqual(self.problems(declared, reader, rules), [])
+        self.assertIn("inputs.dir(", self.problems("plugins { }\n")[0])
+
+    def test_only_a_test_task_configuration_block_counts(self):
+        call = 'inputs.dir("app/src/main")'
+        for head in (
+            "tasks.test",
+            "tasks.withType<Test>().configureEach",
+            "tasks.withType<Test>().configureEach",
+            'tasks.named<Test>("testDebugUnitTest")',
+        ):
+            with self.subTest(head=head):
+                self.assertEqual(self.problems(self.block(call, head)), [])
+        for head in ('tasks.register("x")', "tasks.configureEach", "tasks.withType<JavaCompile>().configureEach", "tasks.testClasses"):
+            with self.subTest(head=head):
+                self.assertEqual(len(self.problems(self.block(call, head))), 1)
+        self.assertEqual(len(self.problems(call + "\n")), 1)
+        self.assertEqual(len(self.problems("tasks.test { }\n" + self.block(call, 'tasks.register("x")'))), 1)
+
+    def test_the_real_repository_declares_the_input_and_the_guard_saw_the_reader(self):
+        self.assertEqual(cbg.test_input_problems(ROOT), [])
+        self.assertGreater(len(cbg.test_input_reads(ROOT)), 0)
+
+
 class Wiring(unittest.TestCase):
     def read(self, *parts):
         with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:

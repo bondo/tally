@@ -54,6 +54,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -76,10 +77,21 @@ REQUIRED = ("state.md", "tasks.toml") + JSON_FILES
 REF_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*")
 PAGED = ["-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]  # flags of a paged read (gh api, REST only)
 CALL_TIMEOUT = 300  # seconds for one gh or git call
+WORKERS = 8  # concurrent gh calls (#1018); the results keep the order of the input
 
 
 class FetchError(Exception):
     pass
+
+
+def _each(fn, items):
+    """[fn(x) for x in items], the calls running side by side (#1018). The results keep the order of `items`, and the first failure in that
+    order is the one raised, so the output and the error do not depend on which call finishes first."""
+    items = list(items)
+    if len(items) < 2:
+        return [fn(x) for x in items]
+    with ThreadPoolExecutor(max_workers=min(WORKERS, len(items))) as pool:
+        return list(pool.map(fn, items))
 
 
 def make_runner():
@@ -173,6 +185,12 @@ def fetch(dest, run, slug):
     for src, name in (("docs/tasks.toml", "tasks.toml"), ("scripts/tasks.py", "tasks.py")):
         (dest / name).write_text(_need(run, ["git", "show", f"origin/{ref}:{src}"]), encoding="utf-8")
 
+    since = block.get("inbox_since")
+    try:
+        collab_inbox.parse_ts(since, "inbox_since")
+        since_day = min(since[:10], began[:10])  # #1018: merges before the cursor were seen by an earlier wake (tasks.py drift reads recent merges)
+    except ValueError:
+        since_day = None  # an unreadable cursor: every merged PR, as before
     search = [*gh, "-X", "GET", "search/issues", "--paginate", "--slurp", "-f", "per_page=100", "-f"]
     for name, q in (
         ("issues.json", f"repo:{slug} is:issue -label:follow-up"),
@@ -180,16 +198,13 @@ def fetch(dest, run, slug):
         ("followups.json", f"repo:{slug} is:issue is:open label:follow-up"),
     ):
         if q is None:
-            text = _merged_prs_text(run, gh, slug, began[:10])
+            text = _merged_prs_text(run, gh, slug, began[:10], since_day)
         else:
             text = _need(run, [*search, f"q={q}"])
             _gp(gh_pages.from_slurp, text, key="items")
         (dest / name).write_text(text, encoding="utf-8")
 
-    since = block.get("inbox_since")
-    try:
-        collab_inbox.parse_ts(since, "inbox_since")
-    except ValueError:
+    if since_day is None:
         return []  # an unreadable cursor: the state body is reported invalid by the digest, the inbox is not guessed
     paged = [*gh, "-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]
     since_q = f"since={quote(since, safe=':')}"
@@ -200,7 +215,7 @@ def fetch(dest, run, slug):
     ):
         (dest / name).write_text(json.dumps([_listed(run, f"repos/{slug}/{path}")]), encoding="utf-8")
     numbers = [pr["number"] for pr in _listed(run, f"repos/{slug}/pulls?state=open")]
-    reviews = [_listed(run, f"repos/{slug}/pulls/{number}/reviews") for number in numbers]
+    reviews = _each(lambda number: _listed(run, f"repos/{slug}/pulls/{number}/reviews"), numbers)
     (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
     _accident_files(dest, run, slug, since, numbers, paged, accident_check.listed_branches(block))
     return _collaborators(dest, run, slug, paged)
@@ -216,10 +231,13 @@ def _listed(run, path, expected=None):
     return _gp(gh_pages.fetch, lambda args: _need(run, ["gh", "api", *args]), path, expected=expected)
 
 
-def _merged_prs_text(run, gh, slug, today):
+def _merged_prs_text(run, gh, slug, today, since_day=None):
     """prs.json: the search results of every merged PR as a list of pages (`--paginate --slurp` shape). One paged read while the count is within
     the search cap; beyond it the date windows `merged:A..B` that split the count in halves until each is within the cap, each checked against its
-    own total_count (#948). A single day over the cap is a FetchError (never a silent 1000)."""
+    own total_count (#948). A single day over the cap is a FetchError (never a silent 1000). With `since_day` (#1018) only the merges from that
+    day on are read, always as `merged:A..B` windows; no merge since then is one empty page.
+    The wake's ready and drift lists therefore miss an owner task whose PR merged before that day and whose status is still todo
+    (R1-02 of #1193); scripts/check_owner_drift.sh reads every merge."""
     search = [*gh, "-X", "GET", "search/issues"]
     query = f"repo:{slug} is:pr is:merged"
 
@@ -249,10 +267,11 @@ def _merged_prs_text(run, gh, slug, today):
         mid = a + (b - a) // 2
         return windows(lo, mid.isoformat()) + windows((mid + timedelta(days=1)).isoformat(), hi)
 
-    if total(None) <= SEARCH_CAP:
+    if since_day is None and total(None) <= SEARCH_CAP:
         return json.dumps(read(None))
     end = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
-    return json.dumps([page for w in windows(FIRST_MERGE_DAY, end) for page in read(w)])
+    pages = [page for w in windows(since_day or FIRST_MERGE_DAY, end) for page in read(w)]
+    return json.dumps(pages or [{"total_count": 0, "incomplete_results": False, "items": []}])
 
 
 def _gp(fn, *args, **kw):
@@ -308,7 +327,7 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     closed = get(f"repos/{slug}/pulls", "-X", "GET", "-f", "per_page=100", "-f", "state=closed", "-f", "sort=updated", "-f", "direction=desc")
     if len(closed) >= 100 and not _readable_before(closed[-1].get("updated_at"), cutoff):  # a full page that may continue past the cursor
         raise FetchError(f"a full page of {len(closed)} closed PRs may reach past {since} (or its last updated_at is unreadable): merges cannot all be read")
-    save("merged-prs.json", [get(f"repos/{slug}/pulls/{p['number']}") for p in closed if _at_or_after(p.get("merged_at"), cutoff)])
+    save("merged-prs.json", _each(lambda p: get(f"repos/{slug}/pulls/{p['number']}"), [p for p in closed if _at_or_after(p.get("merged_at"), cutoff)]))
     listed = _flat(json.loads((dest / "inbox-issues.json").read_text(encoding="utf-8")))
     save(
         "closed-issues.json",
@@ -326,24 +345,42 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches):
     for number in issues:  # #949: each issue's comments counted against its own comments field
         state += _listed(run, f"repos/{slug}/issues/{number}/comments", get(f"repos/{slug}/issues/{number}").get("comments"))
     save("state-comments.json", state)
-    prs = [get(f"repos/{slug}/pulls/{n}") for n in numbers]
+    prs = _each(lambda n: get(f"repos/{slug}/pulls/{n}"), numbers)  # #1018: the calls of one list run side by side, the results in list order
     save("open-prs.json", prs)
-    checks, commits, branches = {}, {}, {}
-    for pr in prs:
+
+    def per_pr(pr):
         n, head = pr["number"], pr["head"]
         pages = get(f"repos/{slug}/commits/{head['sha']}/check-runs", *PAGED)
         try:
-            checks[str(n)] = gh_pages.flatten(pages, "check_runs")
-            gh_pages.check_count(checks[str(n)], pages[-1].get("total_count") if pages else 0, f"PR {n} check-runs")
+            checked = gh_pages.flatten(pages, "check_runs")
+            gh_pages.check_count(checked, pages[-1].get("total_count") if pages else 0, f"PR {n} check-runs")
         except (gh_pages.PageError, AttributeError) as e:
             raise FetchError(f"PR {n} check-runs: {e}") from None
+        listed = None
         if accident_check.agent_pr(pr, agent_branches):
-            commits[str(n)] = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), pr.get("commits"), f"PR {n} commits")
-        branches[str(n)] = _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
-    for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8")):  # M1-228: a merged golden-update PR's note may name an earlier head
-        if any(m.get("name") == "golden-update" for m in p.get("labels") or []):
-            n = p["number"]
-            commits[str(n)] = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), p.get("commits"), f"PR {n} commits")
+            listed = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), pr.get("commits"), f"PR {n} commits")
+        return checked, listed, _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
+
+    checks, commits, branches = {}, {}, {}
+    for pr, (checked, listed, status) in zip(prs, _each(per_pr, prs), strict=True):
+        n = str(pr["number"])
+        checks[n], branches[n] = checked, status
+        if listed is not None:
+            commits[n] = listed
+    golden = [
+        p
+        for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8"))  # M1-228: a merged golden-update PR's note may name an earlier head
+        if any(m.get("name") == "golden-update" for m in p.get("labels") or [])
+    ]
+    for p, listed in zip(
+        golden,
+        _each(
+            lambda p: _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{p['number']}/commits", *PAGED)), p.get("commits"), f"PR {p['number']} commits"),
+            golden,
+        ),
+        strict=True,
+    ):
+        commits[str(p["number"])] = listed
     save("pr-checks.json", checks)
     save("pr-commits.json", commits)
     save("pr-branches.json", branches)
@@ -489,7 +526,7 @@ def results_line(pr, comments):
 def results_parts(pr, comments):
     """(line, facts) of one open PR: the M1-234 line of its owner comments since the cursor (oldest first), None when none says anything,
     and the comment-side facts pr_next.py reads (M1-263.1: round, verdicts, above_nit without deferred findings, progress, unparsed, reviewed,
-    goldens, needs_owner, escalation, accepted, disputed, batch_round). The three that have no
+    goldens, needs_owner, escalation, accepted, disputed, batch_round, trial, opus_checked, check_round, batch_start). The three that have no
     findings JSON: `escalation` is the comment of a WORKER-RESULT `role: escalation-reviewer` (its `ruling: fix|split|owner` line, `?` when
     none; round = the highest findings round before it), `disputed` the open findings above nit named by an author line
     `disputed R2-01: <reason>` (every id on a line with a dispute word before its colon and a reason after it, as in `- R1-01 and R1-02
@@ -546,6 +583,10 @@ def results_parts(pr, comments):
         "escalation": None,
         "accepted": accepted,
         "disputed": 0,
+        "trial": False,
+        "opus_checked": False,
+        "check_round": False,
+        "batch_start": None,
     }
     if not (results or rounds or progress or unparsed):
         return None, facts
@@ -579,13 +620,24 @@ def results_parts(pr, comments):
         facts.update(
             round=top, verdicts=kinded, above_nit=len(blocking), reviewed=heads.pop() if len(heads) == 1 else None, disputed=len(disputes & set(blocking))
         )
+        trial = {r.cid: findings.TRIAL_LINE_RE.findall(bodies.get(r.cid, "")) for r in rounds}  # M1-274, the Sonnet review trial
+        checks = {r.round for r in rounds if "opus-check" in trial[r.cid]}  # they take no round of a batch (7.2.4)
         marks = [n for r in cur for n in findings.batch_marks(bodies.get(r.cid, ""), top)]
         facts["batch_round"] = brd = max(marks, default=None)
+        start, left = top + 1, brd or 0
+        while left:  # back over the batch's `brd` ordinary rounds and the checks between them
+            start -= 1
+            left -= start not in checks
+        facts["batch_start"] = start if brd else None
+        bad = {r.round for r in rounds if r.verdict == "changes_requested"} - checks  # a check follows a clean round, whatever it finds
+        clean = {n for r in rounds if r.round >= start and r.round not in bad for n in findings.batch_marks(bodies.get(r.cid, ""), r.round)}
+        # an escalation must have run when round 4 or a later one before this one is not known to be clean
+        over = any(n not in clean for n in range(pr_next.MAX_ROUNDS, brd)) if brd else top > pr_next.MAX_ROUNDS
         # a ruling older than the inbox window is not seen: never a second escalation (R1-01). In a later batch it is the earlier batch's
-        # (top - brd rounds before this one, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
-        if esc is None and brd and top - brd >= pr_next.MAX_ROUNDS:
-            facts["escalation"] = {"ruling": "?", "round": top - brd}
-        elif esc is None and (brd or top) > pr_next.MAX_ROUNDS:
+        # (the rounds before this one's start, R1-02 of #1152): pr_next sends this batch's cap to the owner and its other rounds to fix rounds
+        if esc is None and brd and top - brd - len(checks) >= pr_next.MAX_ROUNDS:
+            facts["escalation"] = {"ruling": "?", "round": start - 1}
+        elif esc is None and over:
             facts["escalation"] = {"ruling": "?", "round": None}
         if esc and isinstance(esc[0], int):
             facts["escalation"] = {"ruling": esc[1], "round": max((r.round for r in rounds if isinstance(r.cid, int) and r.cid < esc[0]), default=None)}
@@ -597,6 +649,9 @@ def results_parts(pr, comments):
             facts["goldens"] = verdict
             parts.append(f"goldens={verdict}({','.join(sorted({f for m in marks for f in m[1]}))})")
         head = str((pr.get("head") or {}).get("sha", ""))
+        facts["trial"] = any(trial.values())
+        facts["opus_checked"] = any(r.round in checks and r.head and head.startswith(r.head) for r in rounds)  # a check of this head only
+        facts["check_round"] = top in checks
         moved = [r.head for r in cur if r.head and not head.startswith(r.head)]
         if moved:
             parts.append(f"HEAD MOVED after reviewed {','.join(sorted(set(moved)))}")

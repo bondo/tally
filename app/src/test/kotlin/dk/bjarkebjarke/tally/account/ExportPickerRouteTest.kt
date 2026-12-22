@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.account
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ProviderInfo
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
@@ -36,7 +37,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -51,6 +54,9 @@ import java.time.Instant
 class ExportPickerRouteTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private val at = Instant.parse("2026-12-12T08:00:00Z")
     private val list = TallyList("l1", ListKind.PLAIN, "Films", "u1", null, at, at, 1, 0)
@@ -82,6 +88,7 @@ class ExportPickerRouteTest {
                         YourNameViewModel(FakeProfileRepository(), connectivity),
                         idleDeleteAccountViewModel(connectivity),
                         export,
+                        {},
                         {},
                         {},
                         {},
@@ -120,6 +127,26 @@ class ExportPickerRouteTest {
         compose.waitForIdle()
         out.toString(Charsets.UTF_8) shouldBe Export.toCsv(read)
         compose.onNodeWithText("Lists exported").assertIsDisplayed()
+    }
+
+    // trace: M2-115
+
+    /** M2-115 (D-02): the route itself empties the chosen file, here one that already holds a longer export. */
+    @Test
+    fun aChosenPlaceWithALongerOlderFileHoldsOnlyTheNewExport() {
+        val file = folder.newFile().apply { writeText("an older and longer export\n".repeat(100)) }
+        val provider =
+            Robolectric
+                .buildContentProvider(OneFileProvider::class.java)
+                .create(ProviderInfo().apply { authority = "tally.test.files" })
+                .get()
+        provider.file = file
+        chooseCsv()
+        val request = shadowOf(compose.activity).nextStartedActivityForResult
+        val chosen = Uri.parse("content://tally.test.files/tally-export.csv")
+        shadowOf(compose.activity).receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(chosen))
+        compose.waitForIdle()
+        file.readText() shouldBe Export.toCsv(read)
     }
 
     @Test

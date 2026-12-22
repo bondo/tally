@@ -435,6 +435,14 @@ class OneSet(unittest.TestCase):
         self.assertIn("marker", str(ctx.exception))
         self.assertGreaterEqual(self.clock.now, 30)
 
+    def test_an_install_may_replace_a_newer_version_so_base_and_head_can_alternate(self):
+        # M2-61's head is version code 2 and its base 1: installing the base over the head is a downgrade, which `adb install` refuses
+        # (INSTALL_FAILED_VERSION_DOWNGRADE) without -d.
+        device = FakeDevice(self.suite)
+        self.run_set(device)
+        install = next(c for c in device.calls if c[0] == "install")
+        self.assertIn("-d", install)
+
     def test_a_failed_install_fails_the_set_before_any_seed(self):
         def device(args):
             return (1, "Failure") if "install" in args else (0, "")
@@ -541,6 +549,98 @@ class Entry(unittest.TestCase):
         rc, out = sm.subprocess_runner(os.path.join(self.tmp.name, "nope"), None)(["devices"])
         self.assertEqual(rc, 255)
         self.assertTrue(out)
+
+
+def full_node(rid="", package=PKG, text=""):
+    return f'<node text="{text}" resource-id="{rid}" package="{package}" bounds="[0,0][10,10]" />'
+
+
+def dumped(*nodes):
+    return 0, f"<?xml version='1.0'?><hierarchy>{''.join(nodes)}</hierarchy>"
+
+
+DUMP_ERROR = (137, "ERROR: could not get idle state.\n")
+
+
+# trace: M2-124
+class ScreenInFailures(unittest.TestCase):
+    """A wait that fails says what was on screen (#1204): the tags, the packages, a system dialog's title, or that no dump worked."""
+
+    def failure(self, *results):
+        """The message of a failed wait for the sign-in button; each dump takes the next result, the last one repeats."""
+        left = list(results)
+        clock = Clock()
+
+        def runner(args):
+            return left.pop(0) if len(left) > 1 else left[0]
+
+        with self.assertRaises(sm.MeasureError) as ctx:
+            sm.wait_for(sm.Adb(runner), sm.EMAIL_BUTTON_TAG, clock.sleep, clock.time)
+        self.assertEqual(clock.now, sm.SCREEN_WAIT_S)  # the wait is no longer than before
+        message = str(ctx.exception)
+        self.assertIn("no node tagged 'signin_email_button' within 30 s", message)
+        self.assertNotIn("\n", message)
+        return message
+
+    def test_the_tags_and_the_package_on_screen_are_listed(self):
+        message = self.failure(dumped(full_node("home"), full_node("lists")))
+        self.assertIn("tags on screen: home, lists", message)
+        self.assertIn(f"packages: {PKG}", message)
+        self.assertNotIn("failed", message)
+        self.assertNotIn("dialog", message)
+
+    def test_a_screen_without_tags_says_none(self):
+        message = self.failure(dumped(full_node()))
+        self.assertIn("tags on screen: none", message)
+        self.assertIn(f"packages: {PKG}", message)
+
+    def test_a_system_dialog_is_named_by_its_title(self):
+        title = full_node("android:id/alertTitle", "android", "System UI isn&apos;t responding")
+        message = self.failure(dumped(title, full_node("android:id/aerr_wait", "android", "Wait")))
+        self.assertIn('dialog title: "System UI isn\'t responding"', message)
+        self.assertIn("android:id/aerr_wait", message)
+        self.assertIn("packages: android", message)
+
+    def test_a_dialog_title_stays_on_one_line_and_is_cut(self):
+        title = full_node("android:id/alertTitle", "android", "Process system&#10;isn&apos;t " + "x" * 300)
+        message = self.failure(dumped(title))  # `failure` asserts that the message has no newline
+        self.assertIn("Process system isn't xxx", message)
+        self.assertNotIn("x" * 200, message)
+
+    def test_other_text_on_screen_is_not_printed(self):
+        message = self.failure(dumped(full_node("email_signin_email", text="owner-1234@example.test")))
+        self.assertNotIn("example.test", message)
+
+    def test_tags_are_listed_once_and_a_long_list_is_cut(self):
+        nodes = [full_node(f"tag{i:02}") for i in range(30)]
+        message = self.failure(dumped(*nodes, *nodes))
+        self.assertIn("tag00, tag01", message)
+        self.assertEqual(message.count("tag05"), 1)
+        self.assertIn("tag19 (+10 more)", message)
+        self.assertNotIn("tag20", message)
+
+    def test_when_no_dump_worked_the_dump_error_is_reported_and_no_tags(self):
+        message = self.failure(DUMP_ERROR)
+        self.assertIn("all 31 uiautomator dumps failed", message)
+        self.assertIn("exit 137", message)
+        self.assertIn("could not get idle state", message)
+        self.assertNotIn("tags on screen", message)
+
+    def test_the_last_dump_that_worked_is_reported_with_the_failed_ones_counted(self):
+        message = self.failure(dumped(full_node("old")), dumped(full_node("home")), DUMP_ERROR)
+        self.assertIn("tags on screen: home", message)
+        self.assertNotIn("old", message)
+        self.assertIn("this is the last dump that worked; 29 of 31 dumps failed", message)
+
+    def test_still_on_the_sign_in_screen_lists_its_tags(self):
+        suite = FakeSuite()
+        self.addCleanup(suite.close)
+        seed = sm.Emulators(suite.url, suite.url, "demo-tally").seed_owner()
+        clock = Clock()
+        with self.assertRaises(sm.MeasureError) as ctx:
+            sm.sign_in(sm.Adb(FakeDevice(suite, typed_ok=False)), seed, PKG, clock.sleep, clock.time)
+        self.assertIn("still on the email sign-in screen", str(ctx.exception))
+        self.assertIn("tags on screen: email_signin_email, email_signin_password, email_signin_button", str(ctx.exception))
 
 
 if __name__ == "__main__":

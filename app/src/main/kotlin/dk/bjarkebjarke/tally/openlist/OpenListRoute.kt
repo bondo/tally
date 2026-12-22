@@ -60,7 +60,7 @@ fun OpenListRoute(
     val loaded = state as? OpenListUiState.Loaded
     val items = loaded?.items
     SideEffect { if (items != null) sheet.listItems(items) }
-    // Only a list that is gone takes its sheet with it: a Loading (the app back after 5 s in the background) keeps it.
+    // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     val notice by model.notice.collectAsStateWithLifecycle()
     OpenListScreen(

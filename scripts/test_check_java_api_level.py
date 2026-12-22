@@ -19,17 +19,17 @@ CHECKER = os.path.join(HERE, "check_java_api_level.py")
 
 SOURCES = {
     "StreamToList": "class StreamToList { static java.util.List<String> f(java.util.stream.Stream<String> s) { return s.toList(); } }",
-    "NonNullElse": "class NonNullElse { static String f(String a) { return java.util.Objects.requireNonNullElse(a, \"x\"); } }",
+    "NonNullElse": 'class NonNullElse { static String f(String a) { return java.util.Objects.requireNonNullElse(a, "x"); } }',
     "Api26": (
         "class Api26 { static Object f(String a) { Runnable r = () -> { };"
-        " return java.util.Objects.requireNonNull(a) + \"/\" + java.time.LocalDate.now() + Local.id(r); } }"
+        ' return java.util.Objects.requireNonNull(a) + "/" + java.time.LocalDate.now() + Local.id(r); } }'
         " class Local { static Object id(Object o) { return o; } }"
     ),
     "InheritedOld": "class InheritedOld { static Object f(java.util.ArrayList<String> l) { return l.stream(); } }",
     "InheritedNew": "class InheritedNew { static Object[] f(java.util.ArrayList<String> l) { return l.toArray(String[]::new); } }",
     "NewField": "class NewField { static Object f() { return System.out; } }",
     "NotInApi": "class NotInApi { static Object f() { return java.net.http.HttpClient.newHttpClient(); } }",
-    "NoSuchMember": "class NoSuchMember { static Object f() { return \"x\".describeConstable(); } }",
+    "NoSuchMember": 'class NoSuchMember { static Object f() { return "x".describeConstable(); } }',
     "NewInterface": "class NewInterface implements java.util.random.RandomGenerator { public long nextLong() { return 0; } }",
     "InheritedProject": (
         "class InheritedProject { static Object[] f(MyList l) { return l.toArray(String[]::new); } static Object g(MyList l) { return l.stream(); } }"
@@ -65,7 +65,7 @@ SOURCES = {
     # Passing cases: old classes in every position, a primitive class literal and arrays, a try/finally (catch type 0), lambda, string concat.
     "ClassRefsOld": (
         "class ClassRefsOld { @Deprecated static Object f(Object o, Runnable r) { Runnable lambda = () -> { };"
-        " try { r.run(); } catch (RuntimeException e) { return \"x\" + o; } finally { lambda.run(); }"
+        ' try { r.run(); } catch (RuntimeException e) { return "x" + o; } finally { lambda.run(); }'
         " int[] ints = (int[]) o; String[][] grid = new String[1][1]; boolean b = o instanceof java.util.List;"
         " return String.class == o ? (Object) ints : (b ? LocalRef.class : grid); } }"
         " class LocalRef { }"
@@ -90,9 +90,7 @@ SOURCES = {
     "TypeAnnotationField": "class TypeAnnotationField { java.util.List<@TypeUse(type = java.util.HexFormat.class) String> l; }",
     "TypeAnnotationMethod": "class TypeAnnotationMethod { void f(@TypeUse(type = java.util.HexFormat.class) Object o) { } }",
     "TypeAnnotationCode": "class TypeAnnotationCode { static Object f(Object o) { return (@TypeUse(type = java.util.HexFormat.class) String) o; } }",
-    "TypeUse": (
-        "@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface TypeUse { Class<?> type() default Object.class; }"
-    ),
+    "TypeUse": ("@java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface TypeUse { Class<?> type() default Object.class; }"),
     # Passing: old classes in every generic position (type variables, arrays, wildcards, an inner class of a generic outer, a generic throws)
     # and a TYPE_USE annotation in every position javac writes (class, field, method and Code type annotations; Code has stack map frames).
     "SignaturesOld": (
@@ -123,24 +121,19 @@ SOURCES["WideLocals"] = (
     " return java.util.HexFormat.class; } }"
 )
 SOURCES["WideIncrement"] = (  # wide iinc with a constant that is not 1: its bytes must be skipped, not decoded as instructions
-    "class WideIncrement { static Object f() { " + " ".join(f"int v{i} = {i};" for i in range(260)) + " v259 += 1000;"
-    " return java.util.HexFormat.class; } }"
+    "class WideIncrement { static Object f() { " + " ".join(f"int v{i} = {i};" for i in range(260)) + " v259 += 1000; return java.util.HexFormat.class; } }"
 )
 SOURCES["LdcWide"] = (
     "class LdcWide { static Object f() { Object[] a = { " + ", ".join(f'"s{i}"' for i in range(300)) + " }; return java.util.HexFormat.class; } }"
 )
 SOURCES["Holder"] = (
     "@interface Holder { Class<?> type() default Object.class; Class<?>[] types() default { }; Thread.State state() default Thread.State.NEW;"
-    " Inner nested() default @Inner; Inner[] more() default { }; String name() default \"\"; int count() default 0; boolean flag() default false;"
+    ' Inner nested() default @Inner; Inner[] more() default { }; String name() default ""; int count() default 0; boolean flag() default false;'
     " double ratio() default 0;"
     " long big() default 0; char ch() default 'a'; }"
 )
-SOURCES["VisibleHolder"] = (
-    "@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME) @interface VisibleHolder { Class<?> type(); }"
-)
-SOURCES["Inner"] = (
-    "@interface Inner { Class<?> type() default Object.class; }"
-)
+SOURCES["VisibleHolder"] = "@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME) @interface VisibleHolder { Class<?> type(); }"
+SOURCES["Inner"] = "@interface Inner { Class<?> type() default Object.class; }"
 
 API = """<?xml version="1.0" encoding="utf-8"?>
 <api version="4">
@@ -221,8 +214,12 @@ def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=(), co
     body = b"\x00\x01\x00\x01" + len(code).to_bytes(4, "big") + code + table + table_of(code_attributes) + code_tail
     method = b"\x00\x09\x00\x05\x00\x06\x00\x01\x00\x07" + len(body).to_bytes(4, "big") + body
     return (
-        b"\xca\xfe\xba\xbe\x00\x00\x00\x3d" + (len(pool) + 1).to_bytes(2, "big") + b"".join(pool)
-        + b"\x00\x20\x00\x02\x00\x04\x00\x00\x00\x00\x00\x01" + method + table_of(attributes)
+        b"\xca\xfe\xba\xbe\x00\x00\x00\x3d"
+        + (len(pool) + 1).to_bytes(2, "big")
+        + b"".join(pool)
+        + b"\x00\x20\x00\x02\x00\x04\x00\x00\x00\x00\x00\x01"
+        + method
+        + table_of(attributes)
     )
 
 
@@ -235,14 +232,35 @@ STACK_MAP_POOL = [utf8_entry("StackMapTable"), utf8_entry("java/util/HexFormat")
 OLD, NEW = b"\x07\x00\x04", b"\x07\x00\x0a"  # Object_variable_info of java/lang/Object and of java/util/HexFormat
 # Every frame type and every verification type without a class, so a wrong length for any of them misreads the frame after it.
 PLAIN_FRAMES = [
-    b"\x00", b"\x3f", b"\x40" + OLD, b"\x7f\x01", b"\xf7\x00\x01\x08\x00\x00", b"\xf8\x00\x02", b"\xfa\x00\x02", b"\xfb\x00\x03",
-    b"\xfc\x00\x04\x02", b"\xfe\x00\x05\x04\x03" + OLD, b"\xff\x00\x06\x00\x08\x00\x01\x02\x03\x04\x05\x06\x08\x00\x01\x00\x01" + OLD,
+    b"\x00",
+    b"\x3f",
+    b"\x40" + OLD,
+    b"\x7f\x01",
+    b"\xf7\x00\x01\x08\x00\x00",
+    b"\xf8\x00\x02",
+    b"\xfa\x00\x02",
+    b"\xfb\x00\x03",
+    b"\xfc\x00\x04\x02",
+    b"\xfe\x00\x05\x04\x03" + OLD,
+    b"\xff\x00\x06\x00\x08\x00\x01\x02\x03\x04\x05\x06\x08\x00\x01\x00\x01" + OLD,
 ]
 # Type annotations (JVMS 4.7.20): #8 the attribute name, #9 "Ljava/util/HexFormat;", #10 "Ljava/lang/Object;". target_info per target type.
 TARGETS = {
-    0x00: b"\x07", 0x01: b"\x07", 0x10: b"\xff\xff", 0x11: b"\x07\x07", 0x12: b"\x07\x07", 0x13: b"", 0x14: b"", 0x15: b"",
-    0x16: b"\x07", 0x17: b"\x00\x07", 0x40: b"\x00\x02" + b"\x07" * 12, 0x41: b"\x00\x01" + b"\x07" * 6, 0x42: b"\x00\x07",
-    **{t: b"\x00\x07" for t in range(0x43, 0x47)}, **{t: b"\x00\x07\x07" for t in range(0x47, 0x4C)},
+    0x00: b"\x07",
+    0x01: b"\x07",
+    0x10: b"\xff\xff",
+    0x11: b"\x07\x07",
+    0x12: b"\x07\x07",
+    0x13: b"",
+    0x14: b"",
+    0x15: b"",
+    0x16: b"\x07",
+    0x17: b"\x00\x07",
+    0x40: b"\x00\x02" + b"\x07" * 12,
+    0x41: b"\x00\x01" + b"\x07" * 6,
+    0x42: b"\x00\x07",
+    **{t: b"\x00\x07" for t in range(0x43, 0x47)},
+    **{t: b"\x00\x07\x07" for t in range(0x47, 0x4C)},
 }
 
 
@@ -258,7 +276,8 @@ class CheckerTest(unittest.TestCase):
                 f.write(text)
         javac = subprocess.run(
             ["javac", "--release", "17", "-d", cls.out, *(os.path.join(cls.src, n + ".java") for n in SOURCES)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         assert javac.returncode == 0, javac.stdout + javac.stderr
         cls.api = os.path.join(cls.tmp.name, "api-versions.xml")
@@ -328,8 +347,7 @@ class CheckerTest(unittest.TestCase):
         self.assertIn("java/util/random/RandomGenerator", out)
 
     def test_member_inherited_through_a_project_class_is_resolved(self):
-        rc, out = run("--api-versions", self.api, "--min-sdk", "26",
-                      os.path.join(self.out, "InheritedProject.class"), os.path.join(self.out, "MyList.class"))
+        rc, out = run("--api-versions", self.api, "--min-sdk", "26", os.path.join(self.out, "InheritedProject.class"), os.path.join(self.out, "MyList.class"))
         self.assertEqual(rc, 1, out)
         self.assertIn("toArray", out)
         self.assertNotIn("stream", out)  # Collection.stream is API 24
@@ -378,8 +396,12 @@ class CheckerTest(unittest.TestCase):
             with self.subTest(since=since):
                 api = os.path.join(self.tmp.name, f"api-{since}.xml")
                 with open(api, "w", encoding="utf-8") as f:
-                    f.write(API.replace('requireNonNullElse(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;" since="30"',
-                                        f'requireNonNullElse(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;" since="{since}"'))
+                    f.write(
+                        API.replace(
+                            'requireNonNullElse(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;" since="30"',
+                            f'requireNonNullElse(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;" since="{since}"',
+                        )
+                    )
                 self.assertEqual(self.check("NonNullElse", api=api)[0], expected)
 
     def test_an_unreadable_since_fails_closed(self):
@@ -623,8 +645,21 @@ class CheckerTest(unittest.TestCase):
 
     def test_an_unreadable_signature_fails_closed(self):
         for sig in (
-            "", "Ljava/util/HexFormat", "L;", "Q", "Ljava/util/List<>;", "Ljava/lang/Object;junk", "TT", "()", "(V)V", "()V^I",
-            "<>Ljava/lang/Object;", "<T>Ljava/lang/Object;", "Ljava/util/List<Ljava/lang/String;", "LOuter<TT;>.;", "Ljava/util/List<+>;",
+            "",
+            "Ljava/util/HexFormat",
+            "L;",
+            "Q",
+            "Ljava/util/List<>;",
+            "Ljava/lang/Object;junk",
+            "TT",
+            "()",
+            "(V)V",
+            "()V^I",
+            "<>Ljava/lang/Object;",
+            "<T>Ljava/lang/Object;",
+            "Ljava/util/List<Ljava/lang/String;",
+            "LOuter<TT;>.;",
+            "Ljava/util/List<+>;",
         ):
             with self.subTest(sig=sig):
                 rc, out = self.run_class("bad-signature", synthetic_class(extra_pool=[utf8_entry("Signature"), utf8_entry(sig)], attributes=[(8, b"\x00\x09")]))
@@ -636,7 +671,9 @@ class CheckerTest(unittest.TestCase):
 
     # A Fieldref (Synth.x), a MethodType, a Dynamic and an InvokeDynamic entry (#11), each with the descriptor #9 through NameAndType #10.
     DESCRIPTOR_ENTRIES = (
-        ("fieldref", b"\x09\x00\x02\x00\x0a"), ("methodtype", b"\x10\x00\x09"), ("dynamic", b"\x11\x00\x00\x00\x0a"),
+        ("fieldref", b"\x09\x00\x02\x00\x0a"),
+        ("methodtype", b"\x10\x00\x09"),
+        ("dynamic", b"\x11\x00\x00\x00\x0a"),
         ("invokedynamic", b"\x12\x00\x00\x00\x0a"),
     )
 
@@ -666,9 +703,13 @@ class CheckerTest(unittest.TestCase):
             ("exceptions", synthetic_class(extra_pool=[utf8_entry("Exceptions")], attributes=[(8, b"\x00\x01\x00\x04\x00")])),
             ("stack-map", synthetic_class(extra_pool=STACK_MAP_POOL, code_attributes=[(8, b"\x00\x01\x00\x00")])),
             ("type-annotation", self.type_annotations("RuntimeVisibleTypeAnnotations", b"\x13\x00\x00\x0a\x00\x00\x00")),
-            ("annotation", synthetic_class(
-                extra_pool=[utf8_entry("RuntimeVisibleAnnotations"), utf8_entry("LA;")], attributes=[(8, b"\x00\x01\x00\x09\x00\x00\x00")],
-            )),
+            (
+                "annotation",
+                synthetic_class(
+                    extra_pool=[utf8_entry("RuntimeVisibleAnnotations"), utf8_entry("LA;")],
+                    attributes=[(8, b"\x00\x01\x00\x09\x00\x00\x00")],
+                ),
+            ),
             ("code", synthetic_class(code_tail=b"\x00")),
         ):
             with self.subTest(label=label):
@@ -798,6 +839,7 @@ class WiringTest(unittest.TestCase):
         self.assertRegex(checks, r"api-versions\.xml")
         self.assertRegex(checks, r"minSdk")
         self.assertNotIn("checkJavaApiLevel", re.sub(r"(?m)^\s*//.*$", "", read("build.gradle.kts")))
+
 
 if __name__ == "__main__":
     unittest.main()

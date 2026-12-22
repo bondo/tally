@@ -68,9 +68,9 @@ fun AccountRoute(
     onChangePassword: () -> Unit,
     onTurnOnTwoStep: () -> Unit,
     onGoToHousehold: () -> Unit,
+    onTurnOffTwoStep: () -> Unit,
     modifier: Modifier = Modifier,
     twoStepOn: Boolean = false,
-    onTurnOffTwoStep: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val name by yourName.uiState.collectAsStateWithLifecycle()
@@ -102,7 +102,7 @@ fun AccountRoute(
     val file = exporting.ready
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(file?.mimeType ?: JSON_MIME)) { uri ->
-            export.picked(uri?.let { { context.contentResolver.openOutputStream(it) } })
+            export.picked(uri?.let { { openForExport(context.contentResolver, it) } })
         }
     SideEffect(file) {
         if (file != null) {
@@ -355,7 +355,7 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),
             DeleteAccountActions({}, {}, {}, {}, {}, {}),

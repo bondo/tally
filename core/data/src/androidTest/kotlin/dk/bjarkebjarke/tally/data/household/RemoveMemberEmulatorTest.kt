@@ -3,14 +3,18 @@ package dk.bjarkebjarke.tally.data.household
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.REMOVE_BATCH_INVITES
 import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,6 +72,52 @@ class RemoveMemberEmulatorTest {
             assertEquals(mapOf(ann to listOf("owner", "Ann")), members(home))
             assertFalse(read("households/$home/removed/$bob").exists())
             assertEquals(setOf(kept), invitesOf(home))
+        }
+
+    // trace: M2-117 HH-06.8
+    @Test
+    fun aMemberRemovedWhileRunningGetsTheNoticeAtTheCheckAgainAndCanJoinAgain() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val (toBob, again) = List(2) { checkNotNull(households.inviteCode(home)) }
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            val notices = SelfHealNotices(start, names, on.appScope)
+            assertNull(notices.pending().first())
+            notices.recheck(householdRefused = true) // a member: the server's answers raise nothing
+            assertNull(notices.pending().first())
+
+            signIn("Ann")
+            assertEquals(Removal.Removed, households.removeMember(home, bob))
+            signIn("Bob")
+            notices.recheck(householdRefused = true)
+            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            notices.acknowledge()
+            assertEquals(Membership.Member(home), households.join(again))
+        }
+
+    // trace: M2-117 HH-06.8
+    @Test
+    fun aRemovalIsSeenThoughAScreensHouseholdListenerStillShowsTheMembership() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            val toBob = checkNotNull(households.inviteCode(home))
+            val bob = signIn("Bob")
+            assertEquals(Membership.Member(home), households.join(toBob))
+            val notices = SelfHealNotices(start, names, on.appScope)
+            assertNull(notices.pending().first())
+            val screen = details.household(home).stateIn(on.appScope) // an open screen's listener, until the sign-out
+            assertTrue(screen.value is HouseholdState.Live)
+            notices.recheck(householdRefused = true)
+            assertNull(notices.pending().first())
+
+            val member = EmulatorRest.document("households/$home/members/$bob") // removed from another phone
+            EmulatorRest.commitAsAdmin(JSONObject().put("delete", member), idempotent = true)
+            notices.recheck(householdRefused = true)
+            assertTrue(screen.value is HouseholdState.Live) // so the check did not get it from the listener
+            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
         }
 
     @Test

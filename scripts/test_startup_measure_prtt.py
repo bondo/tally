@@ -172,6 +172,16 @@ class PrttDevice(AltDevice):
         return (not self.via_proxy or any(p.up for p in self.proxies)) and super().known_email()
 
 
+class NoButtonWhenDelayed(PrttDevice):
+    """While a delay is on, the screen shows no tags."""
+
+    def __call__(self, args):
+        delayed = self.emu_ms or any(p.delay_ms for p in self.proxies)
+        if delayed and "uiautomator dump" in " ".join(args):
+            return 0, "<?xml version='1.0'?><hierarchy></hierarchy>"
+        return super().__call__(args)
+
+
 class EmuDelay(unittest.TestCase):
     def test_the_delay_is_set_for_the_body_and_reset_to_none_after(self):
         device = PrttDevice()
@@ -505,6 +515,16 @@ class PRtt(Env):
         result = self.run_sets(device, self.delay(), sets=("P-RTT", "P"))
         self.assertEqual(self.entry(result, "P")["apks"]["head"]["summary"]["fully_drawn_ms"]["median"], 600)
         self.assertEqual([s["set"] for s in result["sets"]], ["P", "P-RTT"])  # P-RTT after the sets it is checked against
+
+    # trace: M2-124
+    def test_a_failure_while_delayed_names_the_way_of_the_delay(self):
+        for emu, way in (("works", "emu"), ("refused", "proxy")):
+            with self.subTest(way=way):
+                self.proxies.clear()
+                with self.assertRaises(sm.MeasureError) as ctx:
+                    self.run_sets(NoButtonWhenDelayed(self.suite, emu=emu, proxies=self.proxies), self.delay())
+                expected = f"set P-RTT ({way} delay 100 ms), base APK (base.apk): no node tagged 'signin_email_button'"
+                self.assertTrue(str(ctx.exception).startswith(expected), str(ctx.exception))
 
     def test_a_refused_emulator_command_falls_to_the_proxy(self):
         device = PrttDevice(self.suite, emu="refused", proxies=self.proxies)

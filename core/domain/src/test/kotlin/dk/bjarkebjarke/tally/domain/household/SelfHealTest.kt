@@ -19,6 +19,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -43,9 +45,12 @@ private class FakeStart(
     var uid: String? = ME,
     val deletes: Boolean = true,
     var hangs: Set<String> = emptySet(), // calls that never return: read, clear, delete, markers, cleanup, unshare
-    val readGate: CompletableDeferred<Unit>? = null,
+    var readGate: CompletableDeferred<Unit>? = null,
 ) : HouseholdStart {
     val calls = mutableListOf<String>()
+
+    /** The answers of the next reads, before [facts] again: a change between two reads, or a read that failed. */
+    val answers = ArrayDeque<HouseholdFacts?>()
     var deletesMarkers = true
     var cleansUp = true
     var unshares = true
@@ -58,7 +63,7 @@ private class FakeStart(
         calls += "read $uid"
         if ("read" in hangs) awaitCancellation()
         readGate?.await()
-        return facts
+        return if (answers.isEmpty()) facts else answers.removeFirst()
     }
 
     override suspend fun clear(uid: String): Boolean {
@@ -596,6 +601,260 @@ class SelfHealTest :
                 notices.pending().first() shouldBe null
                 start.calls shouldBe listOf("read $ME", "read other", "read $ME", "read $ME") // none signed out
                 names.saved shouldBe null
+            }
+        }
+    })
+
+private fun member(ownerUid: String = "owner") = HouseholdFacts.InHousehold(HOME, true, HouseholdDoc.Live(ownerUid))
+
+private const val PAST_INTERVAL = SelfHealNotices.RECHECK_INTERVAL_MS
+
+/** A self-heal whose start's check found a live member, the app still in memory, and the interval over. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private suspend fun TestScope.running(
+    start: FakeStart,
+    names: FakeNames = FakeNames(),
+): SelfHealNotices {
+    val notices = SelfHealNotices(start, names, backgroundScope, now = { testScheduler.currentTime })
+    notices.pending().first()
+    runCurrent() // an owner's marker delete
+    start.calls.clear()
+    testScheduler.advanceTimeBy(PAST_INTERVAL)
+    return notices
+}
+
+// trace: M2-117 HH-06.7 HH-06.8
+
+/** M2-117 (review D-01): the check again while the app stays in memory. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SelfHealRecheckTest :
+    FunSpec({
+        test("removed or deleted while running: the recheck raises the notice; only its acknowledgement writes") {
+            runTest {
+                val gone =
+                    mapOf(
+                        removed() to HouseholdNotice.Removed("Home"),
+                        tombstone(ownMemberDoc = true) to HouseholdNotice.HouseholdDeleted("Home"),
+                    )
+                for ((facts, notice) in gone) {
+                    val start = FakeStart(member())
+                    val names = FakeNames()
+                    val notices = running(start, names)
+                    val shown = mutableListOf<HouseholdNotice?>()
+                    backgroundScope.launch { notices.pending().collect { shown += it } }
+                    runCurrent()
+                    start.facts = facts
+                    notices.recheck()
+                    runCurrent()
+                    shown shouldBe listOf(null, notice) // the running start's collection gets it
+                    start.calls shouldBe listOf("read $ME", "read $ME") // read twice, nothing written
+                    names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                    notices.acknowledge()
+                    start.calls.drop(2).first() shouldBe "unshare $ME $HOME"
+                    start.calls.last() shouldBe "clear $ME"
+                    start.facts shouldBe HouseholdFacts.NoHousehold
+                    names.saved shouldBe null
+                }
+            }
+        }
+
+        test("a recheck writes nothing whatever it reads, and raises exactly the notice of the self-heal step") {
+            checkAll(uids, anyFacts, copies) { uid, facts, copy ->
+                runTest {
+                    val start = FakeStart(member(), uid = uid)
+                    val names = FakeNames(copy)
+                    val notices = running(start, names)
+                    start.facts = facts
+                    notices.recheck()
+                    runCurrent()
+                    start.calls.all { it == "read $uid" } shouldBe true
+                    names.saved shouldBe copy
+                    notices.pending().first() shouldBe selfHealStep(uid, facts, copy).notice
+                }
+            }
+        }
+
+        test("offline, a timeout or a permission error with the membership intact raise and write nothing") {
+            runTest {
+                for ((facts, hangs) in listOf(
+                    null to false,
+                    removed(ownMemberDoc = true) to false,
+                    removed() to true,
+                )) {
+                    val start = FakeStart(member())
+                    val names = FakeNames()
+                    val notices = running(start, names)
+                    start.facts = facts
+                    if (hangs) start.hangs = setOf("read")
+                    val before = currentTime
+                    notices.recheck()
+                    currentTime - before shouldBe if (hangs) SelfHealNotices.TIMEOUT_MS else 0L
+                    notices.pending().first() shouldBe null
+                    start.calls shouldBe listOf("read $ME")
+                    names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                }
+            }
+        }
+
+        test("a second read that disagrees or fails raises nothing: a change in flight, ours or another phone's") {
+            runTest {
+                val otherHousehold = removed().copy(householdId = "away")
+                val live = listOf(HouseholdFacts.NoHousehold, member(), removed(ownMemberDoc = true))
+                for (second in live + listOf(null, tombstone(ownMemberDoc = false), otherHousehold)) {
+                    val start = FakeStart(member())
+                    val notices = running(start, FakeNames(null)) // no name tells the two households apart
+                    start.answers += removed()
+                    start.answers += second
+                    notices.recheck()
+                    notices.pending().first() shouldBe null
+                    start.calls shouldBe listOf("read $ME", "read $ME")
+                    start.facts = removed()
+                    testScheduler.advanceTimeBy(PAST_INTERVAL / 6) // out of the app and back: nothing was answered
+                    notices.recheck()
+                    notices.pending().first() shouldBe HouseholdNotice.Removed(null)
+                }
+            }
+        }
+
+        test("two reads of the same deletion raise it though the cleanup deleted the own member doc between them") {
+            runTest {
+                val start = FakeStart(member())
+                val notices = running(start)
+                start.answers += tombstone(ownMemberDoc = true)
+                start.facts = tombstone(ownMemberDoc = false)
+                notices.recheck(householdRefused = true)
+                notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                notices.acknowledge() // by the second read: no delete of a member doc that is gone
+                start.calls.drop(2) shouldBe listOf("unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
+            }
+        }
+
+        test("not again within the interval of an answered read, unless the household read was refused") {
+            runTest {
+                var clock = 10 * PAST_INTERVAL
+                val start = FakeStart(member())
+                val notices = SelfHealNotices(start, FakeNames(), backgroundScope, now = { clock })
+                notices.pending().first()
+                clock += PAST_INTERVAL - 1
+                notices.recheck()
+                start.calls.size shouldBe 1
+                notices.recheck(householdRefused = true)
+                start.calls.size shouldBe 2
+                clock += PAST_INTERVAL
+                notices.recheck()
+                start.calls.size shouldBe 3
+                clock = 0 // a phone clock set back does not hold the check off
+                notices.recheck()
+                start.calls.size shouldBe 4
+                clock += PAST_INTERVAL
+                start.answers += null as HouseholdFacts? // offline: no server read to save
+                notices.recheck()
+                notices.recheck()
+                start.calls.size shouldBe 6
+            }
+        }
+
+        test("nothing is read before the start's own check, signed out, for another user or after a sign-out") {
+            runTest {
+                val start = FakeStart(null)
+                val notices = SelfHealNotices(start, FakeNames(), backgroundScope, now = { testScheduler.currentTime })
+                notices.recheck()
+                notices.recheck(householdRefused = true)
+                start.calls shouldBe emptyList() // the start's own check comes first: nothing before the first frame
+                notices.pending().first() // fails, offline
+                testScheduler.advanceTimeBy(PAST_INTERVAL)
+                notices.recheck() // to the front: left to the next collection of pending(), so it is not read twice
+                for (uid in listOf(null, "other")) {
+                    start.uid = uid
+                    notices.recheck(householdRefused = true)
+                }
+                start.uid = ME
+                start.facts = removed()
+                start.calls.size shouldBe 1
+                notices.recheck(householdRefused = true)
+                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                notices.forget()
+                start.calls.clear()
+                notices.recheck(householdRefused = true)
+                start.calls shouldBe emptyList()
+            }
+        }
+
+        test(
+            "checks at once are one, unless a refusal comes once the other reads; the start's check is waited for",
+        ) {
+            runTest {
+                val checks =
+                    mapOf(
+                        listOf(false, false) to 1,
+                        listOf(false, true) to 2,
+                        listOf(true, true) to 2,
+                        listOf(true, true, true) to 2, // the two that wait came before the second read
+                    )
+                for ((refused, reads) in checks) {
+                    val start = FakeStart(member())
+                    val notices = running(start)
+                    val gate = CompletableDeferred<Unit>()
+                    start.readGate = gate
+                    val all = refused.map { async { notices.recheck(householdRefused = it) } }
+                    runCurrent()
+                    gate.complete(Unit)
+                    all.awaitAll()
+                    start.calls.size shouldBe reads
+                }
+                val gate = CompletableDeferred<Unit>()
+                val first = FakeStart(member(), readGate = gate)
+                val starting =
+                    SelfHealNotices(first, FakeNames(), backgroundScope, now = { testScheduler.currentTime })
+                val collection = async { starting.pending().first() }
+                runCurrent() // the start's check is in its read
+                val recheck = async { starting.recheck() }
+                runCurrent()
+                gate.complete(Unit)
+                awaitAll(collection, recheck)
+                first.calls shouldBe listOf("read $ME")
+            }
+        }
+
+        test("a removal after a running check has read is raised by a refusal that waited, also when a read fails") {
+            runTest {
+                val between = listOf(removed(ownMemberDoc = true)) // removed between the read's docs
+                val disagree = listOf(removed(), member())
+                for (failing in listOf(emptyList(), listOf(null), listOf(removed(), null), between, disagree)) {
+                    val gate = CompletableDeferred<Unit>()
+                    val start = FakeStart(member())
+                    val notices = running(start)
+                    start.readGate = gate
+                    start.answers += listOf(member()) + failing // what the running check, then a refusal, has read
+                    start.facts = removed()
+                    val checks = List(3) { async { notices.recheck(householdRefused = true) } }
+                    runCurrent() // the first is in its read, the others wait
+                    gate.complete(Unit)
+                    checks.awaitAll()
+                    notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                    start.calls.size shouldBe 3 + failing.size
+                }
+            }
+        }
+
+        test("a notice not yet seen is not read again; writes that failed at OK are offered again, with no restart") {
+            runTest {
+                val start = FakeStart(member(), clears = false)
+                val notices = running(start)
+                start.facts = removed()
+                notices.recheck()
+                testScheduler.advanceTimeBy(PAST_INTERVAL)
+                notices.recheck(householdRefused = true)
+                start.calls.size shouldBe 2
+                val acknowledgement = async { notices.acknowledge() } // offline: the clear fails
+                val during = async { notices.recheck(householdRefused = true) }
+                awaitAll(acknowledgement, during) // the recheck waited, so it saw the writes end
+                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                start.clears = true
+                notices.acknowledge()
+                notices.recheck(householdRefused = true)
+                notices.pending().first() shouldBe null
+                start.facts shouldBe HouseholdFacts.NoHousehold
             }
         }
     })

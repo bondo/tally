@@ -40,6 +40,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.submitOnDone
 
 const val SEND_LINK_BUTTON_TAG = "reset_password_send_button"
 
@@ -103,6 +104,8 @@ fun ResetPasswordScreen(
                 isError = state.error == ResetPasswordError.InvalidEmail,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                keyboardActions =
+                    submitOnDone(!state.busy, edits.onSend),
             )
             Button(
                 edits.onSend,
