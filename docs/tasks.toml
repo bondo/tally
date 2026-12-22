@@ -6803,6 +6803,17 @@ notes = "Issue #1204 (DECISIONS MG8). A failure of scripts/startup_measure.py na
 
 # slot 5
 [[task]]
+id = "M2-145"
+title = "Fix the flaky ListResumeEmulatorTest add on another phone after the delete flag (#1258)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1258 (MG8). phone 2's add answered Failed, not Added, once (job 157546028015). Failed does not say why: the test's failure now reports what the add had to go on (AddReport.kt, AddReportEmulatorTest)."
+
+[[task]]
 id = "M2-125"
 title = "Fix the flaky ListScreensTest list-id wait (#1228)"
 milestone = "M2"
