@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -254,6 +255,22 @@ class SignedOutStartTest {
         compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.second_factor_code_wrong)).assertExists()
         compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+    }
+
+    /** A check still running when Back was pressed must neither leave the next code step busy nor answer it. */
+    @Test
+    fun aNewCodeStepDropsTheCheckThatStillRanWhenTheLastOneWasLeft() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        val resolver = secondFactorResolver as FakeSecondFactorResolver
+        val gate = CompletableDeferred<Unit>()
+        resolver.gate = gate
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("111111")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).assertIsEnabled()
     }
 
     @Test
