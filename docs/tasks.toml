@@ -7427,6 +7427,17 @@ risk_class = "B"
 depends_on = []
 notes = "Finding U-06 of the app and UI review (#1207 comment 7929277952): Done only closed the keyboard on email sign-in, create account, reset password, change password, create household, the second-factor code and turning two-step verification on. Done now does what the main button does, as on new list, rename, item sheets, your name and delete account; nothing while the form is busy or the button is off."
 
+[[task]]
+id = "M2-148"
+title = "Device coverage follow-ups: the avatar wiring test alone, and the three dialogs no emulator test opened"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-59.1"]
+notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Firebase itself (the activity's household sources ask for FirebaseAuth). #1133 was fixed by M2-59.1 (NameStepTest). #1134: DialogFlowTest opens SignOutQuestionDialog, ErrorDialog and TransferFirstDialog, and ScreenNotCovered is gone, so every dialog root needs an emulator test"
+
 # slot 9
 [[task]]
 id = "M1-269"
@@ -7582,14 +7593,3 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Finding T-02 of the tests-and-CI review on #1207 (comment 7929341938). Two SettleCachedAbsenceTest functions returned a value, so JUnit skipped them with a warning and Gradle stayed green. Fix: runBlocking<Unit> in both, and the convention plugin sets junit.platform.discovery.issue.severity.critical to WARNING on every Test task; checkTestSettings requires it. Tests in scripts/test_test_settings_gate.py: the setting lowered or removed is refused, and a probe test that returns a value fails the build (one that returns nothing passes)"
-
-[[task]]
-id = "M2-148"
-title = "Device coverage follow-ups: the avatar wiring test alone, and the three dialogs no emulator test opened"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-59.1"]
-notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Firebase itself (the activity's household sources ask for FirebaseAuth). #1133 was fixed by M2-59.1 (NameStepTest). #1134: DialogFlowTest opens SignOutQuestionDialog, ErrorDialog and TransferFirstDialog, and ScreenNotCovered is gone, so every dialog root needs an emulator test"

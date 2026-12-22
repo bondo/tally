@@ -8,7 +8,8 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.io.File
 
-// trace: M2-59.1 M2-148
+// trace: M2-59.1
+// trace: M2-148
 
 /**
  * M2-59 (F12): the coverage list in :app androidTest has an entry for every screen and dialog root, naming an existing
@@ -81,7 +82,7 @@ class ScreenCoverageTest {
 
     private fun problems(
         entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
-        extraMain: String = "",
+        vararg extraMain: String,
     ): List<String> {
         val sources = main + extraMain
         return ScreenCoverageCheck.problems(ScreenCoverageCheck.appRoots(sources), entries, listOf(tests))
@@ -172,20 +173,12 @@ class ScreenCoverageTest {
 
     @Test
     fun aNewScreenInTheSourcesNeedsAnEntry() {
-        problems(extraMain = "@Composable\nfun NewScreen() {}").single() shouldContain "NewScreen"
+        problems(extraMain = arrayOf("@Composable\nfun NewScreen() {}")).single() shouldContain "NewScreen"
         val annotated = "@Composable\n@OptIn(ExperimentalMaterial3Api::class)\ninternal fun SecondScreen() {}"
-        problems(extraMain = annotated).single() shouldContain "SecondScreen"
+        problems(extraMain = arrayOf(annotated)).single() shouldContain "SecondScreen"
     }
 
     private val privateDialog = "@Composable\nprivate fun HiddenDialog() {}"
-
-    private fun problemsWith(
-        vararg extraMain: String,
-        entries: List<CoverageEntry> = ScreenCoverageCheck.entries(list),
-    ): List<String> {
-        val sources = main + extraMain
-        return ScreenCoverageCheck.problems(ScreenCoverageCheck.appRoots(sources), entries, listOf(tests))
-    }
 
     @Test
     fun aPrivateDialogIsARootButAPrivateScreenIsNot() {
@@ -195,7 +188,7 @@ class ScreenCoverageTest {
 
     @Test
     fun aPrivateDialogWithNoEntryFails() {
-        problemsWith(privateDialog).single() shouldContain "HiddenDialog"
+        problems(extraMain = arrayOf(privateDialog)).single() shouldContain "HiddenDialog"
     }
 
     @Test
@@ -207,7 +200,7 @@ class ScreenCoverageTest {
         ScreenCoverageCheck.sharedNames(listOf(a, other)).shouldBeEmpty()
         ScreenCoverageCheck.sharedNames(listOf(a + "\n" + a)).shouldBeEmpty()
         val entries = ScreenCoverageCheck.entries(list) + CoverageEntry("SameDialog", "home", "HomeTest#opensHome")
-        problemsWith(a, b, entries = entries).joinToString("\n") shouldContain "SameDialog: two files declare a root"
+        problems(entries, a, b).joinToString("\n") shouldContain "SameDialog: two files declare a root"
     }
 
     @Test

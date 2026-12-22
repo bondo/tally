@@ -20,16 +20,20 @@ import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Date
 import java.util.UUID
 
-// trace: M2-148 AUTH-03 AUTH-04
+// trace: M2-148 AUTH-03.2 AUTH-03.4 AUTH-04.2
 
 /**
  * M2-148 (#1134): the dialogs no other flow opens, once each on the device, ATF checks on (P15): the sign-out question
@@ -74,6 +78,7 @@ class DialogFlowTest {
     @Test
     fun offlineSignOutAsksFirstAndOfflineDeleteSaysItNeedsAConnection() {
         account.signUpVerified(email, PASSWORD, NAME)
+        val uid = account.uidOf(email)
         account.openAccount()
         network.online = false
 
@@ -85,7 +90,8 @@ class DialogFlowTest {
         awaitDialog(DELETE_ACCOUNT_ERROR_TAG, R.string.needs_connection)
         dismiss(DELETE_ACCOUNT_ERROR_TAG, R.string.delete_account_ok)
 
-        // Negative: neither dialog signed the user out; online, Sign out asks nothing.
+        // Negative: neither dialog deleted the account or signed the user out; online, Sign out asks nothing.
+        assertTrue(AuthEmulator.accountExists(uid))
         network.online = true
         account.signOut()
     }
@@ -96,11 +102,15 @@ class DialogFlowTest {
         steps.createHousehold(HOUSEHOLD)
         steps.backToLists()
         addSecondMember()
+        val uid = account.uidOf(email)
         account.openAccount()
 
         steps.text(R.string.account_delete).performClick()
         awaitDialog(DELETE_ACCOUNT_TRANSFER_TAG, R.string.delete_account_transfer_title)
         dismiss(DELETE_ACCOUNT_TRANSFER_TAG, R.string.delete_account_ok)
+        // Negative: nothing is deleted before the transfer (AUTH-04.2).
+        assertTrue(AuthEmulator.accountExists(uid))
+        assertNotNull(EmulatorAdminReads.stringField("users/$uid", "householdId"))
         account.signOut()
     }
 
@@ -113,7 +123,7 @@ class DialogFlowTest {
         val household = EmulatorAdminReads.stringField(user, "householdId")
         EmulatorRest.seedFields(
             "households/$household/members/other-${UUID.randomUUID()}",
-            mapOf("displayName" to "Bo Berg", "role" to "member"),
+            mapOf("displayName" to "Bo Berg", "role" to "member", "joinedAt" to Date()),
         )
     }
 
@@ -124,7 +134,7 @@ class DialogFlowTest {
     ) {
         steps.awaitTag(tag)
         steps.await("the dialog's text") { account.dialogHas(text) }
-        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+        reportingAccessibilityFailures { compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks() }
     }
 
     private fun dismiss(
