@@ -399,12 +399,15 @@ class Figures(unittest.TestCase):
         r = self.run_figures()
         self.assertEqual(r.returncode, 0, r.stderr)
         rows = [line.split(",") for line in r.stdout.splitlines()]
-        self.assertEqual([x[2:] for x in rows], [
-            ["overall", "9", "10", "8", "10", "", ""],
-            ["app", "9", "10", "8", "10", "", ""],
-            ["core/domain", "9", "10", "8", "10", "2", "3"],
-            ["core/data", "10", "40", "0", "7", "", ""],
-        ])
+        self.assertEqual(
+            [x[2:] for x in rows],
+            [
+                ["overall", "9", "10", "8", "10", "", ""],
+                ["app", "9", "10", "8", "10", "", ""],
+                ["core/domain", "9", "10", "8", "10", "2", "3"],
+                ["core/data", "10", "40", "0", "7", "", ""],
+            ],
+        )
         self.assertRegex(rows[0][0], r"^\d{4}-\d\d-\d\d$")
         self.assertRegex(rows[0][1], r"^[0-9a-f]{12}$")
         self.assertEqual(ci.figure_problems("\n".join([ci.FIGURES_HEADER, *r.stdout.splitlines()]) + "\n"), [])

@@ -196,14 +196,14 @@ def figures() -> str:
     rows = []
     for scope, path in FIGURE_REPORTS.items():
         counters = {c.get("type"): c for c in read_xml(path, "report").findall("counter")}  # the report's own totals
-        counts = []
+        counts: list[int] = []
         for kind in ("LINE", "BRANCH"):
             c = counters.get(kind)
             covered, missed = (0, 0) if c is None else (int(c.get("covered", "0")), int(c.get("missed", "0")))
             if not covered + missed:
                 raise CoverageError(f"{path} has no {kind} total (did the tests run?)")
             counts += [covered, covered + missed]
-        mutants = ["", ""]
+        mutants: list[int | str] = ["", ""]
         if scope == PIT_SCOPE:
             found = read_xml(PIT_REPORT, "mutations").findall("mutation")
             if not found:
@@ -218,7 +218,8 @@ def figure_problems(text: str) -> list[str]:
     lines = text.splitlines()
     if not lines or lines[0] != FIGURES_HEADER:
         return [f"the first line must be {FIGURES_HEADER}"]
-    problems, scopes = [], {}
+    problems: list[str] = []
+    scopes: dict[str, list[str]] = {}
     for line in lines[1:]:
         cells = line.split(",")
         if len(cells) != 9 or not re.fullmatch(r"\d{4}-\d\d-\d\d", cells[0]) or not re.fullmatch(r"[0-9a-f]{7,40}", cells[1]):
