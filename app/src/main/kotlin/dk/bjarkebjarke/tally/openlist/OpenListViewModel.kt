@@ -31,11 +31,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -286,7 +288,8 @@ class OpenListViewModel(
     private fun shown(id: String): Flow<OpenListUiState> {
         var stamped = false
         val open =
-            items.open(id).onEach {
+            // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it
+            items.open(id).flowOn(work.background).onEach {
                 if (it == OpenList.AccessLost) info.value = OpenListNotice.ListGone
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
@@ -314,7 +317,9 @@ class OpenListViewModel(
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
                 combine(open, names, missingOnly, householdName) { read, byUid, only, home ->
-                    state(read, user.uid, byUid, only).withHousehold(read, user.uid, home)
+                    withContext(work.background) {
+                        state(read, user.uid, byUid, only).withHousehold(read, user.uid, home)
+                    }
                 }
             }
         }
