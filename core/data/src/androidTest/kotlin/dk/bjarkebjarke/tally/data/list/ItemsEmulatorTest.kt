@@ -362,7 +362,8 @@ class ItemsEmulatorTest {
             assertEquals("Offline", on.read("lists/$listId/items/$id")["name"])
         }
 
-    // trace: M2-129 (the teardown is wired; a callback racing it cannot be forced here: ListenerGateTest has that)
+    // The teardown is wired; a callback racing it cannot be forced here (ListenerGateTest has that).
+    // trace: M2-129
     @Test
     fun anOpenListClosedWithAnUnsentAddKeepsItUnsentOnlyUntilItIsSent() =
         withOpen { listId, shown ->
