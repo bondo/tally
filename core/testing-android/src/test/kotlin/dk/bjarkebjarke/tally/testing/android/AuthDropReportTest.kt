@@ -52,6 +52,18 @@ class AuthDropReportTest {
     }
 
     @Test
+    fun aTokenListenersCallAtRegistrationIsNoAnswerAndNeitherIsASignOut() {
+        val onToken = report.tokenListener()
+        onToken(true) // at registration: a user kept from an earlier run, and nothing was asked of Auth
+        assertTrue(explained().contains("last Auth token change: none seen"))
+        onToken(true)
+        now += 40
+        onToken(false)
+        now += 2
+        assertTrue(explained().contains("last Auth token change: 42 ms ago"))
+    }
+
+    @Test
     fun withNoAnswerSeenItSaysSoAndAnUnreachableEmulatorIsNamed() {
         reachable = false
         val message = explained()

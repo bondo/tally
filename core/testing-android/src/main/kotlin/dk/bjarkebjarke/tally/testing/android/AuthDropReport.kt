@@ -19,6 +19,9 @@ class AuthDropReport(
         answeredAt = nowMs()
     }
 
+    /** R1-03: not written yet; see AuthDropReportTest. */
+    fun tokenListener(): (signedIn: Boolean) -> Unit = { if (it) answered() }
+
     /** [failure] itself, unless it or a cause of it is a dropped request: then one that says more, with it as cause. */
     fun explain(failure: Throwable): Throwable {
         if (generateSequence(failure) { it.cause }.none(::isAuthDrop)) return failure
