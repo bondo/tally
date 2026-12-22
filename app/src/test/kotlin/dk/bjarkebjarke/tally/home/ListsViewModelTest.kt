@@ -90,6 +90,20 @@ class ListsViewModelTest {
         }
 
     @Test
+    fun retryThatIsRefusedAgainStaysFailedAndALaterOneReads() =
+        runTest {
+            lists.seed(list("a", "sam"))
+            lists.unreadable = true
+            val model = viewModel()
+            val seen = states(model)
+            model.retry()
+            seen.last() shouldBe ListsUiState.Loaded(emptyList(), failed = true)
+            lists.unreadable = false
+            model.retry()
+            (seen.last() as ListsUiState.Loaded).rows.map { it.id } shouldBe listOf("a")
+        }
+
+    @Test
     fun noListsIsALoadedEmptyScreen() =
         runTest {
             states(viewModel()).last() shouldBe ListsUiState.Loaded(emptyList())

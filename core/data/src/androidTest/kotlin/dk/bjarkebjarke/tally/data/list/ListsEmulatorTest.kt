@@ -169,6 +169,25 @@ class ListsEmulatorTest {
             assertEquals(listOf(id), shown?.map { it.id })
         }
 
+    // trace: M2-152 VIS-04.1
+    @Test
+    fun aMemberLosingOneSharedListKeepsTheOtherOne() =
+        fixture {
+            on.signIn("Ann")
+            val code = checkNotNull(on.households.inviteCode(on.member(on.households.create("Home"))))
+            val kept = (lists.create(ListKind.PLAIN, "Kept") as ListCreation.Created).id
+            val gone = (lists.create(ListKind.PLAIN, "Gone") as ListCreation.Created).id
+            overview { it.size == 2 }
+            assertEquals(listOf(ListSharing.Done, ListSharing.Done), listOf(kept, gone).map { lists.share(it) })
+            on.signIn("Bob")
+            on.households.join(code)
+            overview { it.size == 2 }
+            on.signIn("Ann")
+            assertEquals(ListSharing.Done, lists.stopSharing(gone))
+            on.signIn("Bob")
+            assertEquals(listOf(kept), overview { it.size == 1 }.map { it.id })
+        }
+
     @Test
     fun anInvalidNameWritesNothing() =
         fixture {
