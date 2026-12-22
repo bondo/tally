@@ -109,7 +109,9 @@ class ExportListsTest {
         assertEquals(RELEASE_YEAR, shared.getInt("releaseYear"))
 
         val csv = export(R.string.export_csv, "export.csv")
-        val rows = csv.trimEnd().split("\r\n")
+        // trace: M2-115
+        assertTrue("The CSV starts with the UTF-8 marker", csv.startsWith("\uFEFF"))
+        val rows = csv.removePrefix("\uFEFF").trimEnd().split("\r\n")
         assertEquals("list,type,item,have,releaseYear,reReleaseYear", rows.first())
         val expected = listOf("Groceries,plain,Oat milk,false,,", "Vinyl,collection,Kind of Blue,false,$RELEASE_YEAR,")
         assertEquals(expected.sorted(), rows.drop(1).sorted())
