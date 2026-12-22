@@ -979,7 +979,15 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1212](https://github.com/bondo/tally/issues/1212): M1-274&#58; Sonnet review trial&#58; ordinary full review rounds on Sonnet, with an Opus check
+- **PR to merge** [#1214](https://github.com/bondo/tally/issues/1214): M2-120&#58; emulator tests retry a connect that timed out, in one shared place
+- **PR to merge** [#1215](https://github.com/bondo/tally/issues/1215): M2-116&#58; the open list keeps its place after the background and says why it is empty offline
 - **PR to merge** [#1217](https://github.com/bondo/tally/issues/1217): M2-110&#58; fix the flaky rename-with-tick classification test (#1200)
 - **PR to merge** [#1218](https://github.com/bondo/tally/issues/1218): M2-123&#58; tar 8.0.2 and jsoup 1.23.2
 - **PR to merge** [#1219](https://github.com/bondo/tally/issues/1219): M2-118&#58; the keyboard's Done key does what the main button does (U-06)
 - **PR to merge** [#1220](https://github.com/bondo/tally/issues/1220): M6-05.1.2.2.1.1.1.1.1.1.1.1&#58; mypy --strict, step 2j (six modules)
+- **PR to merge** [#1221](https://github.com/bondo/tally/issues/1221): M2-115&#58; export empties a replaced file; app's item order and UTF-8 marker
+- **PR to merge** [#1222](https://github.com/bondo/tally/issues/1222): M2-113&#58; declare the files tests read as Gradle test inputs (#1202)
+- **PR to merge** [#1225](https://github.com/bondo/tally/issues/1225): M2-121&#58; the &#96;ui&#96; job skips the emulator on a PR that cannot affect it (review T-04)
+- **PR to merge** [#1226](https://github.com/bondo/tally/issues/1226): M2-119&#58; run two tests JUnit silently skipped and fail the build on the next one
+- **PR to merge** [#1239](https://github.com/bondo/tally/issues/1239): M2-125&#58; fix the flaky ListScreensTest list-id wait&#58; read every page (#1228)
