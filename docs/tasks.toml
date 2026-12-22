@@ -7325,6 +7325,17 @@ depends_on = []
 notes = "Tooling env, owner decision 7862088239 on #1088. scripts/state_body.py BODY_LIMIT 25000 (the 500-comment limit stays), its test pin and boundary cases, the statements of the limit in ORCHESTRATION, orchestrator.md, orchestrator-state.md and DECISIONS HO3"
 
 [[task]]
+id = "M2-146"
+title = "Rules follow-ups: Create item takes only an auto-id (#996); the fuzz of the Undo adders and the anonymise checked (#792)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-17"]
+notes = "area:security-rules. #996: createsItem checks iid.matches('^[A-Za-z0-9]{20}$'); only a create checks it, so a stored item under another id stays editable (an Undo of its delete is denied). No app version writes another id: the add takes CollectionReference.document() (20 of A-Z, a-z, 0-9 in the only Firestore SDK shipped) and the Undo the deleted item's own id. #792: M2-17 and M2-13 already added the templates, variants and mutants it asks for; checked with model mutants on both paths, no code left to write"
+
+[[task]]
 id = "M2-126"
 title = "The startup job prints its figures table in the job log"
 milestone = "M2"
