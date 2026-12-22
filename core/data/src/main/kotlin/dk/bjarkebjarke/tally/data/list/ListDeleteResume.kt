@@ -21,7 +21,8 @@ import kotlinx.coroutines.tasks.await
  * [ListDeletePass] on each list found; [after] runs after each [PassStep] (tests). A `Source.SERVER` result still shows
  * this phone's pending writes, so a list whose flag was queued after the wait began is skipped (R1-02 of #853): its
  * items may not be read before the flag is on the server, and the delete that queued it, or the next start, ends it.
- * The run is [FinishedDeletes.answered] when the wait ended and each query was answered or denied (M2-173, #874).
+ * The run is [FinishedDeletes.answered] when the wait ended, the household could be read and each query was answered or
+ * denied (M2-173, #874).
  */
 internal class ListDeleteResume(
     private val session: FirestoreSession,

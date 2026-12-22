@@ -57,7 +57,7 @@ interface Lists {
 /**
  * How a [Lists.finishDeletes] ended: each of the [lists] it found with how its pass ended, and whether the server
  * [answered] the wait for the queued writes and every query it sent. A query the server denied is answered; the
- * household asked for is the one this phone knew.
+ * household asked for is the one this phone knew, and a run that could not read the household is not answered.
  */
 data class FinishedDeletes(
     val lists: Map<String, ListDeletion>,
