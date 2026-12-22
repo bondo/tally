@@ -35,7 +35,7 @@ class ListsTest :
         test("create stores a private list with counts 0 under a new id, the name trimmed") {
             val lists = FakeLists("me")
             val made = lists.create(ListKind.COLLECTION, "  Films  ") as ListCreation.Created
-            val stored = lists.overview().first().single()
+            val stored = lists.overview().first()!!.single()
             stored.id shouldBe made.id
             stored.name shouldBe "Films"
             stored.kind shouldBe ListKind.COLLECTION
@@ -67,9 +67,9 @@ class ListsTest :
             runTest {
                 val lists = FakeLists("me")
                 val id = (lists.create(ListKind.PLAIN, "Old") as ListCreation.Created).id
-                val before = lists.overview().first().single()
+                val before = lists.overview().first()!!.single()
                 lists.rename(id, " New ") shouldBe ListRename.Renamed
-                val after = lists.overview().first().single()
+                val after = lists.overview().first()!!.single()
                 after shouldBe before.copy(name = "New", updatedAt = after.updatedAt)
                 (after.updatedAt > before.updatedAt) shouldBe true
             }
@@ -83,7 +83,7 @@ class ListsTest :
                 lists.rename("nope", "X") shouldBe ListRename.Failed
                 lists
                     .overview()
-                    .first()
+                    .first()!!
                     .single()
                     .name shouldBe "Old"
             }
@@ -107,7 +107,7 @@ class ListsTest :
                 lists.seed(seeded("s", "you", "h"))
                 lists.seed(seeded("t", "you", "other"))
                 lists.seed(seeded("p", "you", null))
-                lists.overview().first().map { it.id } shouldBe listOf("s")
+                lists.overview().first()!!.map { it.id } shouldBe listOf("s")
                 lists.householdId = null
                 lists.overview().first() shouldBe emptyList()
             }
@@ -139,7 +139,7 @@ class ListsTest :
                         lists.create(ListKind.PLAIN, raw)
                         lists
                             .overview()
-                            .first()
+                            .first()!!
                             .single()
                             .name shouldBe Validation.normalizedName(raw)
                     }
