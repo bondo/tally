@@ -21,7 +21,6 @@ LEFT_OUT = {
         "c21250f7c5b801db": "the orchestrator's check-in cadence",
         "149b1827065f4a6f": "the records the orchestrator posts for the owner",
         "00338db5bcff12f6": "the orchestrator's stop condition",
-        "d2f2018f34a36438": "collaborator tiers and the accident check (orchestrator); the approver prompt has the data rule",
         "13149156ad7ddc94": "where owner tasks and orchestrator state live",
     },
     "7.5": {
@@ -32,7 +31,6 @@ LEFT_OUT = {
         "d8e2ef8f34b83d91": "when the orchestrator updates a branch",
         "0c0fe8336f5a7936": "the merge call and how merge_ready.py works",
         "ba50eda676cf512f": "attaching the repository",
-        "f24102eb07e5a39f": "the weekly Dependabot routine",
         "944b750272aceded": "the linter permission rules",
         "b161f120fffcf2e0": "owner-run push tests",
     },

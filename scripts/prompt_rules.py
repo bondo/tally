@@ -2191,12 +2191,12 @@ RULES = (
     ),
     Rule("orchestrator-plan-by-section", ("orchestrator",), (re.escape("read `docs/plan.md` by section only, never whole"),),
          "the orchestrator bootstrap reads PLAN.md by section, never whole (#1017, M1-277)",
-         forbidden=(r"then read: `docs/plan\.md`", r"read `docs/plan\.md` whole")),
+         forbidden=(r"read:? `docs/plan\.md`(?! by section only)",)),
     Rule("approver-reads-excerpt", ("approver",), (re.escape("`python3 -i scripts/approver_rules.py 1.1`"),
                                                   re.escape("`python3 -i scripts/approver_rules.py 7.5`"),
                                                   re.escape("read the sections yourself if the script fails")),
          "the approver reads ORCHESTRATION 1.1 and 7.5 through scripts/approver_rules.py (#1022, M1-277)",
-         forbidden=(r"read `review\.md`, `docs/orchestration\.md` §1\.1 and §7\.5,",)),
+         forbidden=(r"read `docs/orchestration\.md` (?:whole|§1\.1 and §7\.5(?! as))", r"`docs/orchestration\.md` §1\.1 and §7\.5,")),
     Rule(
         "approver-role", ("approver",),
         (
