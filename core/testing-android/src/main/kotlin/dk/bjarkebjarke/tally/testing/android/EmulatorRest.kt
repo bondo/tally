@@ -150,7 +150,7 @@ object EmulatorRest {
             val SEED = Caller("Firestore", ADMIN, retryClientClosed = true)
 
             /** The caller of [HeldDocument]: repeating one of its calls changes nothing, so a 499 is retried. */
-            val HOLD = Caller("Firestore", ADMIN)
+            val HOLD = Caller("Firestore", ADMIN, retryClientClosed = true)
         }
     }
 

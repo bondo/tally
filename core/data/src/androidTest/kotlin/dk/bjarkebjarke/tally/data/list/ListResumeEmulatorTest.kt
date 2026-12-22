@@ -268,6 +268,7 @@ class ListResumeEmulatorTest {
                     val delete = async { lists.delete(id) } // its flag stays queued while the document is held
                     withTimeout(WAIT_MS) { flagSent.await() }
                     answer.complete(Unit) // the shared query now finds the list, flagged by the pending write only
+                    // A resume that takes the list would time out here: its pass waits behind the held flag.
                     assertEquals(emptyMap<String, ListDeletion>(), withTimeout(WAIT_MS) { resume.await() })
                     delete
                 }

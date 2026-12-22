@@ -323,8 +323,14 @@ class AccountListsEmulatorTest {
                 HeldDocument("lists/$bobsOwn").use {
                     assertTrue(items.add(bobsOwn, ItemFields("Queued")) is ItemAdd.Added) // the server holds its batch
                     val call = async { account.anonymiseOwnItems(uid.getValue("Bob"), home) }
+                    // The call's own query, answered here too: from now on only the queued write is left to wait for.
+                    db
+                        .collection("lists")
+                        .whereEqualTo("sharedWith", home)
+                        .get(Source.SERVER)
+                        .await()
                     delay(HELD_MS)
-                    assertFalse(call.isCompleted) // the query has answered: only the queued write is left to wait for
+                    assertFalse(call.isCompleted)
                     call
                 }
             assertTrue(withTimeout(WAIT_MS) { call.await() })

@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -18,7 +19,6 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
-import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -160,10 +160,17 @@ class ExportEmulatorTest {
     @Test
     fun aListWhoseItemsCannotBeReadFailsTheWholeRead() =
         on.emulatorTest {
-            on.signIn("Ann")
+            val ann = on.signIn("Ann")
             listNamed("Anns private")
             on.signIn("Ann") // nothing of the items in the copy
-            EmulatorRest.putRules(NO_SUBCOLLECTION_RULES) // the user doc and the lists are still read
+            FirebaseEmulator.loadSubcollectionsUnreadableRules()
+            on.read("users/$ann") // what the source reads before the items is still readable
+            on.session
+                .firestore()
+                .collection("lists")
+                .whereEqualTo("createdBy", ann)
+                .get(Source.SERVER)
+                .await()
 
             assertEquals(ExportRead.Failed, FirestoreExportSource(on.session, membership).read())
         }
@@ -209,8 +216,5 @@ class ExportEmulatorTest {
 
     private companion object {
         const val YEAR = 2026
-        const val NO_SUBCOLLECTION_RULES =
-            "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
-                "{ match /{top}/{id} { allow read, write: if true; } } }"
     }
 }
