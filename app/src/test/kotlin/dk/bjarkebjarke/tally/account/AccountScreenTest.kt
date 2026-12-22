@@ -19,14 +19,17 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.NoOpExportActions
+import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import io.kotest.matchers.shouldBe
@@ -469,6 +472,16 @@ class AccountScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
             .assertHasNoClickAction()
+    }
+
+    /** Wireframe 18: on a screen with room to spare the version line sits at the bottom, not under the last row. */
+    @Test
+    @Config(qualifiers = "en-w360dp-h900dp-xhdpi")
+    fun theVersionLineSitsAtTheBottomOfATallScreen() {
+        show()
+        val line = compose.onNodeWithText("Tally 1.0").getUnclippedBoundsInRoot()
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        (screen.bottom - line.bottom < Sizes.listRowMin) shouldBe true
     }
 
     @Test

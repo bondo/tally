@@ -131,10 +131,10 @@ fun AccountRoute(
 private const val JSON_MIME = "application/json"
 
 /**
- * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
- * (M1-22.3), "Sign out", the privacy link (privacy Q10) and "Delete account" (AUTH-04, M1-32.6; its dialogs are
- * [DeleteAccountDialogs] of [deleting]), grouped by two dividers, over the [version] line (M2-181). The sign-out
- * question is wireframe 39 or 45, or that of an unfinished deletion (M2-133);
+ * Wireframe 18: who is signed in; "Your name" (wireframe 43, M1-39.4), for a password account "Change password"
+ * (M1-22.3) and the two-step row, the export, the crash-report switch and the privacy link (privacy Q10); then
+ * "Sign out" and "Delete account" (AUTH-04, M1-32.6; its dialogs are [DeleteAccountDialogs] of [deleting]); last the
+ * [version] line (M2-181). The sign-out question is wireframe 39 or 45, or that of an unfinished deletion (M2-133);
  * a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -176,7 +176,7 @@ fun AccountScreen(
             Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
                 // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
                 ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
-                HorizontalDivider()
+                GroupDivider()
                 SettingsRows(state, actions, name.saved, nameActions.onEdit, twoStepOn)
                 ActionRow(
                     R.string.account_export,
@@ -186,7 +186,7 @@ fun AccountScreen(
                 )
                 CrashReportsRow(state.sendCrashReports, actions.onCrashReports)
                 ActionRow(R.string.account_privacy) { openLink(uriHandler::openUri, privacyUrl) }
-                HorizontalDivider()
+                GroupDivider()
                 ActionRow(
                     R.string.account_sign_out,
                     stringResource(R.string.account_sign_out_body),
@@ -248,6 +248,10 @@ private fun SettingsRows(
         )
     }
 }
+
+/** Wireframe 18's line between the groups, with its `.divider` gap above and below. */
+@Composable
+private fun GroupDivider() = HorizontalDivider(Modifier.padding(vertical = Spacing.s))
 
 @Composable
 private fun ProfileHeader(profile: AccountProfile) {
