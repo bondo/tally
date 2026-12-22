@@ -1,16 +1,22 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.data.shape.ListPayloads
+import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectionResult
 import dk.bjarkebjarke.tally.domain.export.DataExport
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import dk.bjarkebjarke.tally.domain.export.ExportOutcome
+import dk.bjarkebjarke.tally.domain.export.ExportRead
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
@@ -29,7 +35,8 @@ import java.time.Instant
 
 /**
  * [DataExport] over [FirestoreExportSource] against the Auth and Firestore emulators (`ui` job) with the project's
- * rules: items added out of order come out of the file in the app's order (ITEM-05), after the UTF-8 marker.
+ * rules: items added out of order come out of the file in the app's order (ITEM-05), after the UTF-8 marker; which
+ * lists the source reads, and that a read it cannot make whole, from the server, fails (M2-142).
  */
 @RunWith(AndroidJUnit4::class)
 class ExportEmulatorTest {
@@ -42,14 +49,17 @@ class ExportEmulatorTest {
     fun setUp() = on.setUp()
 
     @After
-    fun tearDown() = on.tearDown()
+    fun tearDown() {
+        FirebaseEmulator.restoreProjectRules()
+        on.tearDown()
+    }
 
     /** A new list of [kind] with [fields] added in the order given, each write on the server. */
     private suspend fun filled(
         kind: ListKind,
         name: String,
         vararg fields: ItemFields,
-    ) {
+    ): String {
         val listId = (lists.create(kind, name) as ListCreation.Created).id
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
         coroutineScope {
@@ -64,7 +74,94 @@ class ExportEmulatorTest {
                 .await()
             collector.cancel()
         }
+        return listId
     }
+
+    /** A new list of the signed-in user holding one item, shared with their household when [share] is set: its id. */
+    private suspend fun listNamed(
+        name: String,
+        share: Boolean = false,
+    ): String {
+        val id = filled(ListKind.PLAIN, name, ItemFields("$name item"))
+        if (share) assertEquals(ListSharing.Done, lists.share(id))
+        return id
+    }
+
+    /** Each list of [read] with its items' names, by list name; a list read twice stays twice. */
+    private fun named(read: ExportRead): List<Pair<String, List<String>>> =
+        (read as ExportRead.Lists)
+            .lists
+            .map { exported -> exported.list.name to exported.items.map { it.name } }
+            .sortedBy { it.first }
+
+    private fun expected(vararg names: String) = names.map { it to listOf("$it item") }
+
+    /**
+     * Ann, signed in on a new instance (nothing in its copy), owns a private list, one shared with Home and one being
+     * deleted; Bob, in Home, has one shared with it and a private one.
+     */
+    private suspend fun homeOfLists() {
+        on.signIn("Ann")
+        val home = on.member(on.households.create("Home"))
+        val code = checkNotNull(on.households.inviteCode(home))
+        on.signIn("Bob")
+        on.households.join(code)
+        listNamed("Bobs shared", share = true)
+        listNamed("Bobs private")
+        on.signIn("Ann")
+        listNamed("Anns private")
+        listNamed("Anns shared", share = true)
+        val going = listNamed("Anns going")
+        on.session
+            .firestore()
+            .document("lists/$going")
+            .update(ListPayloads.deleting().toFirestore()) // a delete that ended after its flag
+            .await()
+        on.signIn("Ann")
+    }
+
+    // trace: M2-142
+    @Test
+    fun theSourceReadsOwnAndHouseholdListsOnceEachWithTheirItemsAndNoListBeingDeleted() =
+        on.emulatorTest {
+            homeOfLists()
+
+            val read = FirestoreExportSource(on.session, membership).read()
+
+            assertEquals(expected("Anns private", "Anns shared", "Bobs shared"), named(read))
+        }
+
+    // trace: M2-142
+    @Test
+    fun offlineTheReadFailsAlsoWhenTheCopyHoldsEveryList() =
+        on.emulatorTest {
+            homeOfLists()
+            val source = FirestoreExportSource(on.session, membership)
+            assertEquals(3, named(source.read()).size) // the copy now holds what was read
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
+
+            assertEquals(ExportRead.Failed, source.read())
+
+            on.session
+                .firestore()
+                .enableNetwork()
+                .await()
+        }
+
+    // trace: M2-142
+    @Test
+    fun aListWhoseItemsCannotBeReadFailsTheWholeRead() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            listNamed("Anns private")
+            on.signIn("Ann") // nothing of the items in the copy
+            FirebaseEmulator.loadItemsUnreadableRules()
+
+            assertEquals(ExportRead.Failed, FirestoreExportSource(on.session, membership).read())
+        }
 
     @Test
     fun theCsvHoldsEachListsItemsInTheAppsOrder() =

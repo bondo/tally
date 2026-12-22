@@ -15,6 +15,9 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.HeldDocument
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -309,10 +312,29 @@ class AccountListsEmulatorTest {
             assertEquals(2, steps.count { it == PassStep.FLAG }) // each list flagged once over the three runs
         }
 
+    // trace: M2-142
+    @Test
+    fun aCallDoesNotGoOnFromItsListQueryWhileTheServerHasNotTakenAWriteThisPhoneQueued() =
+        on.emulatorTest {
+            val home = home()
+            val bobsOwn = newList("Bob", null) // not shared: the anonymise's query does not return it
+            on.read("lists/$bobsOwn") // into the copy, as an open list holds it
+            val call =
+                HeldDocument("lists/$bobsOwn").use {
+                    assertTrue(items.add(bobsOwn, ItemFields("Queued")) is ItemAdd.Added) // the server holds its batch
+                    val call = async { account.anonymiseOwnItems(uid.getValue("Bob"), home) }
+                    delay(HELD_MS)
+                    assertFalse(call.isCompleted) // the query has answered: only the queued write is left to wait for
+                    call
+                }
+            assertTrue(withTimeout(WAIT_MS) { call.await() })
+        }
+
     /** A process that ends at a page or a [PassStep]. */
     private class ProcessEnd : RuntimeException("the process ends here")
 
     private companion object {
         const val WAIT_MS = 20_000L
+        const val HELD_MS = 3_000L
     }
 }
