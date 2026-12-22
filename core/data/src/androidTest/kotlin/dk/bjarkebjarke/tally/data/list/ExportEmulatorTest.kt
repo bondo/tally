@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,7 +60,7 @@ class ExportEmulatorTest {
         kind: ListKind,
         name: String,
         vararg fields: ItemFields,
-    ): String {
+    ) {
         val listId = (lists.create(kind, name) as ListCreation.Created).id
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
         coroutineScope {
@@ -74,7 +75,6 @@ class ExportEmulatorTest {
                 .await()
             collector.cancel()
         }
-        return listId
     }
 
     /** A new list of the signed-in user holding one item, shared with their household when [share] is set: its id. */
@@ -82,7 +82,12 @@ class ExportEmulatorTest {
         name: String,
         share: Boolean = false,
     ): String {
-        val id = filled(ListKind.PLAIN, name, ItemFields("$name item"))
+        val db = on.session.firestore()
+        val id = (lists.create(ListKind.PLAIN, name) as ListCreation.Created).id
+        db.waitForPendingWrites().await() // an add and a share start from the list on the server
+        on.read("lists/$id")
+        check(items.add(id, ItemFields("$name item")) is ItemAdd.Added)
+        db.waitForPendingWrites().await()
         if (share) assertEquals(ListSharing.Done, lists.share(id))
         return id
     }
@@ -158,7 +163,7 @@ class ExportEmulatorTest {
             on.signIn("Ann")
             listNamed("Anns private")
             on.signIn("Ann") // nothing of the items in the copy
-            FirebaseEmulator.loadItemsUnreadableRules()
+            EmulatorRest.putRules(NO_SUBCOLLECTION_RULES) // the user doc and the lists are still read
 
             assertEquals(ExportRead.Failed, FirestoreExportSource(on.session, membership).read())
         }
@@ -204,5 +209,8 @@ class ExportEmulatorTest {
 
     private companion object {
         const val YEAR = 2026
+        const val NO_SUBCOLLECTION_RULES =
+            "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
+                "{ match /{top}/{id} { allow read, write: if true; } } }"
     }
 }
