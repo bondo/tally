@@ -121,8 +121,7 @@ def run_upgrade(
     _household_name_shown(adb, home, HOUSEHOLD_NAME, sleep, clock)
     if crashed(adb, package):
         raise UpgradeFailed("FATAL EXCEPTION for the package after the upgrade")
-    return {"status": "pass", "same_commit": same, "base_rev": base_rev, "head_rev": head_rev, "base_version_code": base_code,
-            "head_version_code": head_code}
+    return {"status": "pass", "same_commit": same, "base_rev": base_rev, "head_rev": head_rev, "base_version_code": base_code, "head_version_code": head_code}
 
 
 def markdown(result: dict[str, Any]) -> str:
