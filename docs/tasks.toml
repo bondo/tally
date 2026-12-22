@@ -7275,7 +7275,18 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-175"]
-notes = "Finding C-10 of the code review on #1207: move ReadEstimate.kt, WriteShape.kt and WriteShapes.kt to test source sets and remove needsConnectionMessage() and membership() (Households.kt). DeleteAccountViewModel.errorShown is C-09's, the dead tooling its own row."
+notes = "Finding C-10 of the code review on #1207: move ReadEstimate.kt, WriteShape.kt and WriteShapes.kt to test source sets and remove needsConnectionMessage() and membership() (Households.kt). DeleteAccountViewModel.errorShown is C-09's, the dead tooling is M2-175.2."
+
+[[task]]
+id = "M2-175.2"
+title = "Tooling: the SessionEnd metrics hook and the handoff files of gone branches go (review C-10, dead tooling)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-10 of the code review on #1207: session_end_metrics.py with its test and its hook wiring in the agent settings (a protected path: a tooling session), and handoff files for branches that no longer exist."
 
 # slot 6
 [[task]]

@@ -8,6 +8,9 @@ import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.domain.list.ServerListIds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.tasks.await
@@ -44,7 +47,8 @@ class ServerListIdsEmulatorTest {
     private suspend fun answered(expected: Set<String>) =
         assertEquals(expected, withTimeout(WAIT_MS) { server.ids().first { it == expected } })
 
-    private suspend fun silent() = assertNull(withTimeoutOrNull(QUIET_MS) { server.ids().firstOrNull() })
+    private suspend fun silent(of: ServerListIds = server) =
+        assertNull(withTimeoutOrNull(QUIET_MS) { of.ids().firstOrNull() })
 
     @Test
     fun theIdsAreTheOwnListsAndThoseSharedWithTheHousehold() =
@@ -80,6 +84,21 @@ class ServerListIdsEmulatorTest {
                 .enableNetwork()
                 .await()
             answered(setOf(id))
+        }
+
+    @Test
+    fun itSaysNothingUntilTheQueuedWritesAreSentNorWhenTheyCannotBe() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val id = create("Films")
+            answered(setOf(id))
+            val sent = CompletableDeferred<Boolean>()
+            val held = async { FirestoreServerListIds(on.session, on.auth, sent::await).ids().first() }
+            assertNull(withTimeoutOrNull(QUIET_MS) { held.await() })
+            sent.complete(true)
+            assertEquals(setOf(id), withTimeout(WAIT_MS) { held.await() })
+
+            silent(FirestoreServerListIds(on.session, on.auth) { false })
         }
 
     @Test

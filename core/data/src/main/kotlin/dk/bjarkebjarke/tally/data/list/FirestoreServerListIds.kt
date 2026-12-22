@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.flowOf
 class FirestoreServerListIds(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
+    /** Sends the queued writes; false when that failed. */
+    private val sent: suspend () -> Boolean = session::awaitPendingWrites,
 ) : ServerListIds {
     /** The app's: on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
@@ -42,7 +44,7 @@ class FirestoreServerListIds(
     override fun ids(): Flow<Set<String>> {
         val uid = auth.currentUser?.uid ?: return emptyFlow()
         // A queued write that takes a list out of a query is no pending write of its snapshot: send them all first.
-        return flow { if (session.awaitPendingWrites()) emit(Unit) }
+        return flow { if (sent()) emit(Unit) }
             .flatMapLatest { household(uid) }
             .distinctUntilChanged()
             .flatMapLatest { user ->

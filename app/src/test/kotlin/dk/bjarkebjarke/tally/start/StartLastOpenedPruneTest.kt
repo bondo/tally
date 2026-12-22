@@ -57,6 +57,18 @@ class StartLastOpenedPruneTest {
     }
 
     @Test
+    fun aPruneTheServerNeverAnswersDoesNotHoldTheDeleteResume() {
+        var resumed = false
+        val resuming =
+            object : Lists by FakeLists("me") {
+                override suspend fun finishDeletes() = emptyMap<String, ListDeletion>().also { resumed = true }
+            }
+        StartListDeletes(resuming, prune, scope).shown(StartUiState.Ready(StartStep.Home))
+        scope.runCurrent()
+        resumed shouldBe true
+    }
+
+    @Test
     fun aSignOutEndsAWaitingPruneAndTheNextSignInStartsOneAgain() {
         show(StartStep.Home)
         server.collecting shouldBe 1
