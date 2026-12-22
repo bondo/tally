@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuthMultiFactorException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.MultiFactorResolver
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.TransactionOptions
@@ -52,11 +53,8 @@ class FirebaseAccountDeletion internal constructor(
         pending.resolver = null
         val user = auth.currentUser
         if (idToken.isEmpty() || user == null) return DeletionAnswer.Failed
-        return try {
-            answer { reauthenticateCall(user, GoogleAuthProvider.getCredential(idToken, null)) }
-        } catch (expected: FirebaseAuthMultiFactorException) {
-            pending.resolver = expected.resolver
-            DeletionAnswer.SecondFactorRequired
+        return answer(onSecondFactor = { pending.resolver = it }) {
+            reauthenticateCall(user, GoogleAuthProvider.getCredential(idToken, null))
         }
     }
 
@@ -122,12 +120,16 @@ class FirebaseAccountDeletion internal constructor(
 }
 
 /** [call]'s outcome as a [DeletionAnswer]: [DeletionAnswer.Done] when it returns. */
-private suspend fun answer(call: suspend () -> Unit): DeletionAnswer =
+private suspend fun answer(
+    onSecondFactor: (MultiFactorResolver) -> Unit = {},
+    call: suspend () -> Unit,
+): DeletionAnswer =
     try {
         call()
         DeletionAnswer.Done
     } catch (expected: FirebaseAuthMultiFactorException) {
-        throw expected
+        onSecondFactor(expected.resolver)
+        DeletionAnswer.SecondFactorRequired
     } catch (expected: FirebaseException) {
         deletionAnswer(expected)
     }

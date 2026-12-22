@@ -107,7 +107,10 @@ class MainActivity : ComponentActivity() {
     private val finishSecondFactor: SecondFactorSlot = { needed, content ->
         SecondFactorHost(
             needed,
-            start::secondFactorShown,
+            {
+                secondFactorModel.reset()
+                start.secondFactorShown()
+            },
             start::secondFactorDone,
             start::secondFactorExpired,
             { onBack, onDone, onStartAgain -> SecondFactorRoute(secondFactorModel, onBack, onDone, onStartAgain) },
@@ -249,6 +252,8 @@ class MainActivity : ComponentActivity() {
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
             secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
             spendSecondFactor = {
+                // A new code step drops what an earlier one left, as on the account screens.
+                secondFactorModel.reset()
                 emailSignInModel.secondFactorShown()
                 signInModel.secondFactorShown()
             },
