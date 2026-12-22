@@ -73,6 +73,7 @@ import java.util.Collections
 import javax.inject.Inject
 
 // trace: M1-60 AUTH-01.1
+// trace: M2-45
 
 /**
  * M1-60: the real activity, its Hilt ViewModel and the root, with a signed-out session, open on sign-in. Fakes replace
@@ -329,18 +330,18 @@ class SignedOutStartTest {
     }
 
     /**
-     * M1-89: MainActivity starts the process's one signed-out cleanup once the root is ready and the update gate's
-     * first read has ended, so a signed-out start deletes a copy that a session left on the phone only after that read
-     * through the Firestore instance a clear terminates (R1-01; M2-45: the root is ready before it). A recreated
-     * MainActivity starts no second watcher.
+     * M1-89: MainActivity starts the process's one signed-out cleanup once the root is ready, so a signed-out start
+     * deletes a copy that a session left on the phone before anyone signs in on it. The root is ready from the stored
+     * minimum (M2-45), and the cleanup does not wait for the config read: sign-in is already on screen then (R1-01 of
+     * PR 1216; the read the clear cuts is made again, #407). A recreated MainActivity starts no second watcher.
      */
     @Test
-    fun theStartedActivityStartsTheOneSignedOutCleanupOnceTheRootIsReady() {
+    fun theSignedOutCleanupRunsBeforeASignInWhileTheConfigReadIsStillRunning() {
         hilt.inject()
-        runCatching { compose.waitUntil(GATE_READ_MS) { steps.isNotEmpty() } } // ends early only if a clear starts
-        steps shouldBe emptyList()
-        gateAnswers.complete(Unit)
         compose.waitUntil(START_TIMEOUT_MS) { "cleared" in steps }
+        fakeAuthentication.googleIdTokens shouldBe emptyList()
+        runBlocking { googleSignIn() }
+        fakeAuthentication.googleIdTokens shouldBe listOf("fake-google-id-token")
         steps shouldBe listOf("clear", "cleared")
         val scope = applicationScope.coroutineContext.job
         val watchers = scope.children.count()
@@ -353,7 +354,6 @@ class SignedOutStartTest {
 
     private companion object {
         const val START_TIMEOUT_MS = 5_000L
-        const val GATE_READ_MS = 500L
     }
 }
 
