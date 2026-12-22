@@ -7528,6 +7528,17 @@ notes = "Finding U-06 of the app and UI review (#1207 comment 7929277952): Done 
 
 # slot 9
 [[task]]
+id = "M2-139"
+title = "Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1209. Diagnostics only: the cause is not shown, so #1209 stays open. Not the connect fault of M2-120: the request was dropped after its connection opened. One candidate, not shown: the Auth emulator closes an idle connection (it announces Keep-Alive: timeout=5; Node may take about a second more) and the phone reuses it at that moment. The failed test ran 1.5 s, so an idle close fits only an early request of it. A drop that reaches a test as the Auth SDK's own exception now says how long ago Auth last answered and whether a new connection opens (AuthDropReport), not one that a data class turns into a result, which fails the test with no such text. Wrapped: the tests on HouseholdsEmulatorFixture.emulatorTest, PasswordEmulatorTest, SameAccountEmulatorTest and SessionEmulatorTest; not the Totp and SecondFactor tests, EmulatorSmokeTest, AdminSeedEmulatorTest, :app or :processdeath. At the next failure: an idle time well under 5 s makes the candidate unlikely, unless an older pooled connection was reused."
+
+[[task]]
 id = "M1-269"
 title = "Tooling: what an implementer does when the golden guard refuses (#1162)"
 milestone = "M1"
