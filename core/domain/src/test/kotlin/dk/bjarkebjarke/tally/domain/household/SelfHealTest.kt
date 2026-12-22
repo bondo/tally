@@ -925,7 +925,9 @@ class SelfHealStaleNoticeTest :
                     val p6 = listOf("delete $ME $HOME").filter { deleted && same.ownMemberDoc }
                     val writes = listOf("unshare $ME $HOME") + invites + p6 + "clear $ME"
                     val cleared = gone || deleted || now == HouseholdFacts.NoHousehold
-                    val other = now?.let { selfHealStep(ME, it, copy).notice }.takeIf { !cleared }
+                    // a tombstone is for good: a removal after it is the other phone's clear between the read's docs
+                    val clearing = !wasRemoved && same?.household == HouseholdDoc.Refused
+                    val other = now?.let { selfHealStep(ME, it, copy).notice }.takeIf { !cleared && !clearing }
                     val again = listOf("read $ME").filter { other != null } // another notice needs two reads
                     start.calls shouldBe listOf("read $ME") + again + if (gone || deleted) writes else emptyList()
                     // the copy goes exactly when householdId did, here or on another phone (HH-06 name)
@@ -954,17 +956,17 @@ class SelfHealStaleNoticeTest :
             }
         }
 
-        test("another notice at OK needs a second read that gives it too: the other phone's OK can be in between") {
+        test("another notice at OK needs a second read that gives it too: a change can be in between") {
             runTest {
                 val away = removed().copy(householdId = "away")
-                for (second in listOf(HouseholdFacts.NoHousehold, member(), away, null)) {
+                for (second in listOf(HouseholdFacts.NoHousehold, member(), removed(), null)) {
                     val start = FakeStart(member())
                     val notices = running(start, FakeNames(null)) // no name tells the two households apart
                     start.facts = tombstone(ownMemberDoc = false)
                     notices.recheck()
                     notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted(null)
                     start.calls.clear()
-                    start.answers += removed() // the other phone's clear landed after this read's users doc
+                    start.answers += away // joined and left on the other phone, the leave after this read's users doc
                     start.answers += second
                     notices.acknowledge()
                     start.calls shouldBe listOf("read $ME", "read $ME")
