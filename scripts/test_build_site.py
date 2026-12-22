@@ -331,6 +331,7 @@ class InviteAndDeletionPages(unittest.TestCase):
         section = re.search(rf'<section lang="{lang}">(.*?)</section>', page, re.DOTALL)[1]
         return {"en": "one-time code", "da": "engangskode"}[lang] in section
 
+    # trace: M2-122
     def test_the_deletion_page_says_an_email_request_waits_for_the_one_time_code(self):
         text = self.page("delete-account", "index.html")
         for lang in ("en", "da"):

@@ -53,8 +53,8 @@ alle Tallys data på telefonen for din konto). Det sker også, når Firebase sel
 næste gang det fornyer dit login på denne telefon (inden for cirka en time, mens Tally er åben og på nettet), efter at
 kontoen er blevet slettet eller adgangskoden ændret et andet sted.
 
-Tally har ingen reklamer og **ingen brugsanalyse**: appen registrerer ikke, hvad du laver i den. Slår du
-nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).
+Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
+Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).
 
 ## 3. Hvem kan se dine data
 
@@ -89,7 +89,7 @@ navn, e-mailadresse eller indhold fra lister. Google gemmer nedbrudsrapporter i 
 
 Mens nedbrudsrapporter er slået til, får Google også en kort besked, når intet er gået galt: når du starter appen
 eller vender tilbage til den efter mere end 30 minutter. Beskeden indeholder oplysninger om telefonen og dens
-software (mærke, model, Android-version og systemversion), appens navn og version, telefonens indstillinger for
+software (mærke, model, Android-version og systemets build-nummer), appens navn og version, telefonens indstillinger for
 sprog, område og tidszone, hvilken slags netværksforbindelse du har og dit mobilselskabs kode fra SIM-kortet,
 tilfældige id'er for installationen og sessionen, et sessionsnummer, tidspunktet og nogle tekniske detaljer om,
 hvordan appen kører. Nedbrudsrapporter sendes på samme måde, så de kan også have disse oplysninger om telefonen med.

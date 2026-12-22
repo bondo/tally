@@ -50,8 +50,8 @@ Tally's data on the phone for your account). This also happens when Firebase sig
 when it next renews your sign-in on this phone (within about an hour while Tally is open and online) after the account
 was deleted or its password changed elsewhere.
 
-Tally has no ads and **no usage analytics**: the app does not record what you do in it. If you turn crash reports
-on, Google is also told when you use the app (section 5).
+Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
+crash reports on, Google is also told when you use the app (section 5).
 
 ## 3. Who sees your data
 
