@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
-// trace: M2-169 ITEM-05.7
+// trace: ITEM-05.7
 
 private val ITEM = ListItem("1", "Bell", true, null, null, "u", Instant.EPOCH, Instant.EPOCH, "u")
 
@@ -78,8 +78,9 @@ class OpenListTypeLineTest {
         compose.onNodeWithText(type).assertIsDisplayed()
         val first = bounds(type)
         (first.left >= px(Spacing.l + SummaryIconSize) - 1) shouldBe true
-        listOf(bounds(progress), bounds(sharing)).forEach {
-            (it.top >= first.bottom || it.left >= first.right) shouldBe true
+        // reading order: type, progress, who can see it
+        listOf(first, bounds(progress), bounds(sharing)).zipWithNext().forEach { (before, after) ->
+            (after.top >= before.bottom || after.left >= before.right) shouldBe true
         }
     }
 
@@ -135,7 +136,13 @@ class OpenListTypeLineTest {
                 .config[SemanticsActions.GetTextLayoutResult]
                 .action
                 ?.invoke(layouts)
-            layouts.single().hasVisualOverflow shouldBe false
+            // not hasVisualOverflow: the semantics layout reports the offered width, wider than the text's box
+            val layout = layouts.single()
+            layout.didOverflowHeight shouldBe false
+            (0 until layout.lineCount).forEach { line ->
+                layout.isLineEllipsized(line) shouldBe false
+                (layout.getLineRight(line) <= layout.size.width + 1) shouldBe true
+            }
             (bounds(text).right <= root.right - px(Spacing.l) + 1) shouldBe true
         }
         // too long for one line: the last part starts below the first one

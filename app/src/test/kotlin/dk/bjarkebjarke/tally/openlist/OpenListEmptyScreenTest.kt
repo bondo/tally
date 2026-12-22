@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-31.3 ITEM-05.5 ITEM-05.6
+// trace: M2-31.3 ITEM-05.5 ITEM-05.6 ITEM-05.7
 
 private fun empty(
     kind: ListKind,
