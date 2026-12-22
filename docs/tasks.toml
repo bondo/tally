@@ -6650,6 +6650,27 @@ depends_on = []
 notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: `.claude/skills/orchestrator/SKILL.md` takes <STATE_ISSUE> from the one open issue labelled `orchestrator-state` that the owner account opened, not from the STATE_ISSUE line M2-138 (PR #1241) removes. scripts/orchestrator_skill.py pins the call. The PR touches .claude/, so the merge needs the owner's approval. Tooling env"
 
 # slot 4
+[[task]]
+id = "M2-144"
+title = "Tooling: the size count and the removed-check-setting guard leave out the whole-file deletion of the two prompt-wording checker files"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-01 (7929133630 on #1207; owner request 7943281870 on #1088) deletes scripts/prompt_rules.py and scripts/test_prompt_rules.py, which guards.sh and the size limit refused (#1242). pr_size.py DELETABLE lists exactly these two paths; pr_size.py, guards.sh and approve_facts.py all read it, and guards.sh pins the two names and refuses any other (R1-01 of #1259). An edit, stub, symlink, move, another file or folder is counted and refused as before. Unblocks M2-135; the entries can go once that deletion is on main. Tests first in scripts/test_pr_size.py and scripts/test_approve_facts.py"
+
+[[task]]
+id = "M2-144.1"
+title = "Tooling: scripts/pr_size.py is a protected process file"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-144"]
+notes = "Proposal from the self-review and round 1 of #1259 (R1-01). guards.sh takes the size count from scripts/pr_size.py, which any session may edit and a `general` PR may merge, so a changed count() or EXCLUDES can hide a PR's size (true before M2-144 too; guards.sh now pins the M2-144 names itself). Add scripts/pr_size.py and scripts/test_pr_size.py to PROTECTED in scripts/hooks/pretooluse_guard.py and to OWNER_ONLY_FILES in scripts/merge_ready.py, with the documented lists (CLAUDE.md, ORCHESTRATION 7.1). Tests first: an edit without TALLY_TASK=tooling is refused, a `general` PR that changes it is refused. Tooling env, process files. About 40 changed lines"
 
 [[task]]
 id = "M1-274"

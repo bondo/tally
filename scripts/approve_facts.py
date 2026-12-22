@@ -74,7 +74,8 @@ def excluded(path):
 
 
 def counted_lines(files):
-    return sum(f.get("additions", 0) + f.get("deletions", 0) for f in files if not excluded(f["filename"]))
+    gone = pr_size.whole_deletions([(f.get("status") == "removed", f["filename"]) for f in files])  # as pr_size.count leaves them out (M2-144)
+    return sum(f.get("additions", 0) + f.get("deletions", 0) for f in files if not excluded(f["filename"]) and f["filename"] not in gone)
 
 
 def kind_of(path):
