@@ -97,7 +97,7 @@
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_export">Eksportér lister</string>
-    <string name="account_export_body">Gem dine lister og varer som en fil</string>
+    <string name="account_export_body">Gem dine lister og ting som en fil</string>
     <string name="export_title">Eksportér lister</string>
     <string name="export_json">JSON</string>
     <string name="export_csv">CSV (regneark)</string>
