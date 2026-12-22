@@ -241,18 +241,40 @@ class NamedDeletionTests(Case):
             f.write("a\n")
         self.check(1, [])
 
-    def test_the_guard_takes_only_deleted_files_from_the_script(self):
-        script = self.path("scripts/pr_size.py").read_text(encoding="utf-8")
-        for printed in ("tools", "tools/*", "tools/prompt_rules.py", "nope.py"):
+    def guard_with(self, old, new):
+        """guards.sh in CI over a commit that also changes scripts/pr_size.py (R1-01: the script is not protected, guards.sh is)."""
+        script = self.path("scripts/pr_size.py")
+        text = script.read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1)
+        script.write_text(text.replace(old, new), encoding="utf-8")
+        self.repo.commit({})
+        env = {k: v for k, v in os.environ.items() if k not in ("GUARD_BASE", "GOLDEN_UPDATE", "GUARD_MAX_DIFF")}
+        r = subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True, env=dict(env, CI="true"))
+        return r.returncode, r.stdout + r.stderr
+
+    def test_the_guard_takes_only_the_two_files_from_the_script_and_only_deleted(self):
+        cases = [(p, "not a deletable file") for p in ("tools", "tools/*", "nope.py", "scripts/other.py")] + [(self.CHECKER, "not a deleted file")]
+        for printed, why in cases:
             with self.subTest(printed=printed):
                 self.repo.git("checkout", "-q", "-B", "work", "origin/main")
-                self.path("tools/prompt_rules.py").write_text("pass\n")
-                self.path("scripts/pr_size.py").write_text(script.replace("if a.deleted:", f"if a.deleted:\n            print({printed!r})"))
-                self.repo.commit({})
-                r = subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True)
-                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-                self.assertIn(f"not a deleted file: {printed}", r.stdout + r.stderr)
-                self.assertIn("removed check setting: min_threshold = 80", r.stdout)
+                self.repo.git("rm", "-q", "scripts/other.py")
+                self.path(self.CHECKER).write_text("pass\n")
+                rc, out = self.guard_with("if a.deleted:", f"if a.deleted:\n            print({printed!r})")
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"{why}: {printed}", out)
+                self.assertEqual(out.count("removed check setting: min_threshold = 80"), 2, out)
+
+    def test_a_longer_list_in_the_script_is_refused_for_a_setting_and_for_the_size(self):
+        self.repo.commit({"big.txt": 700})
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        for rel, also in (("gate.toml", "removed check setting: fail_under = 90"), ("big.txt", "")):
+            with self.subTest(rel=rel):
+                self.repo.git("checkout", "-q", "-B", "work", "origin/main")
+                self.repo.git("rm", "-q", rel)
+                rc, out = self.guard_with("DELETABLE = (", f'DELETABLE = ("{rel}", ')
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"not a deletable file: {rel}", out)
+                self.assertIn(also, out)
 
     def test_another_file_or_the_same_name_in_another_folder_counts(self):
         for rel in ("scripts/other.py", "tools/prompt_rules.py"):
