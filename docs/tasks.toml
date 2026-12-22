@@ -7535,6 +7535,18 @@ depends_on = []
 notes = "Follow-up batch. #885 was mostly fixed by M1-246 and M1-251; left: a primary reviewer who posts a round twice is read from the first comment. #1158: findings.batch_round falls back to the PR round when only an earlier round carries a batch: line. #1157: not decidable without the old ruling, so only a note in pr_next.py (the guess is in orch_wake.py, changed by open PRs). Normal env"
 
 # slot 7
+
+[[task]]
+id = "M2-167"
+title = "An app test leaves a real Firestore open, whose failure hits a random later test (#1295)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1295. Cause: the test JVM keeps one default FirebaseApp with the first test's database file, and AppGraphTest called terminate() without waiting, so the next client found the database locked and Firestore panicked with 'Internal error in Cloud Firestore' on the main looper of whichever test then ran; HomeAvatarWiringTest and theUpdateGatePassesWithNoMinimumRead left a client running. Fix in app tests only: FirebaseRule starts Firebase and ends the instance, waiting. The CI run had no stack trace, so that it was this throwable there is inferred"
+
 [[task]]
 id = "M2-137"
 title = "Testers get a build only after main is green (review T-06)"
