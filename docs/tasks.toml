@@ -7489,6 +7489,17 @@ risk_class = "C"
 depends_on = []
 notes = "Agent sessions can read a job's log but not its step summary or artifact (finding R1-03 of PR #1216). scripts/startup_measure.py prints its markdown table to stdout after a successful run, between '===== startup table begin =====' and '===== startup table end =====' (scripts/startup_upgrade.py likewise: 'upgrade result' markers); only with --out, else stdout stays the JSON. startup.yml is unchanged"
 
+[[task]]
+id = "M1-276"
+title = "Tooling: the round's final primary comment names the round row, and the batch round follows the last marked round (#885, #1157, #1158)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up batch. #885 was mostly fixed by M1-246 and M1-251; left: a primary reviewer who posts a round twice is read from the first comment. #1158: findings.batch_round falls back to the PR round when only an earlier round carries a batch: line. #1157: not decidable without the old ruling, so only a note in pr_next.py (the guess is in orch_wake.py, changed by open PRs). Normal env"
+
 # slot 7
 [[task]]
 id = "M2-107"
