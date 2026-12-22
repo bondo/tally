@@ -6969,8 +6969,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-136"]
-notes = "M2-136 removed scripts/check_owner_drift.sh, the only caller of `tasks.py drift --check` and of owner_drift(). Remove both with their tests (OwnerDriftCheckTest and OwnerDriftCliTest in scripts/test_tasks.py), test first. Plain `drift` stays. Tooling env."
-
+notes = "M2-136 removed scripts/check_owner_drift.sh, the only caller of `tasks.py drift --check` and of owner_drift(). Remove both with their tests (OwnerDriftCheckTest and OwnerDriftCliTest in scripts/test_tasks.py), test first, and the 'not part of `--check`' words in ORCHESTRATION 4.4. Plain `drift` stays. Tooling env."
 
 [[task]]
 id = "M2-116"

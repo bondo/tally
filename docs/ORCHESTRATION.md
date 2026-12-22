@@ -390,9 +390,9 @@ The orchestrator logs drift in the state issue and hands it to the next implemen
 **No CI gate (M2-136, review C-02 on #1207).** CI does not compare `docs/tasks.toml` with GitHub, so a closed owner
 to-do whose row still says `todo` turns no PR red. The wake digest's `## Drift` section (`scripts/orch_wake.py`) reports a
 linked issue closed for any reason, and the row is then fixed in its own PR (the table above). The digest reads merged PRs
-only from the `Inbox since:` day on (§4.3), so it can miss an owner task whose `pr` merged earlier; a `drift` run by hand with
-every merged PR (the §4.3 queries) still lists it. A confirmation given only in chat or as a #15 comment has no issue to close, so `drift` cannot see it:
-that is the orchestrator's wake step in §4.5.
+only from the `Inbox since:` day on (§4.3), so it can miss an owner task whose `pr` merged earlier. No automatic check
+reports that one; a `drift` run by hand with every merged PR (the §4.3 queries) does. A confirmation given only in chat
+or as a #15 comment has no issue to close, so `drift` cannot see it: that is the orchestrator's wake step in §4.5.
 
 ### 4.5 Owner to-dos
 

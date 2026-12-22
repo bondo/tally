@@ -131,7 +131,8 @@ class NoOwnerDriftGate(unittest.TestCase):
         self.assertEqual(github_reads("      # issues: read\n      contents: read\n      run: python3 -I scripts/tasks.py validate\n"), [])
 
     def test_tasks_job_reads_nothing_from_github(self):
-        self.assertEqual(github_reads(job(read(".github", "workflows", "ci.yml"), "tasks")), [])
+        reads = github_reads(job(read(".github", "workflows", "ci.yml"), "tasks"))
+        self.assertEqual(reads, [], "M2-136: GitHub state in the tasks job turns unrelated PRs red; see ORCHESTRATION 4.4")
 
     def test_nothing_runs_or_owns_the_removed_gate(self):
         for path in (("scripts", "verify.sh"), (".github", "workflows", "ci.yml"), (".github", "CODEOWNERS")):
