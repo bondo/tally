@@ -777,19 +777,25 @@ class SelfHealRecheckTest :
         }
 
         test(
-            "two checks at once are one, unless a refusal comes during another check; the start's check is waited for",
+            "checks at once are one, unless a refusal comes after the other's read; the start's check is waited for",
         ) {
             runTest {
-                val pairs = listOf(Triple(false, false, 1), Triple(true, true, 1), Triple(false, true, 2))
-                for ((one, other, reads) in pairs) {
+                val checks =
+                    mapOf(
+                        listOf(false, false) to 1,
+                        listOf(false, true) to 2,
+                        listOf(true, true) to 2,
+                        listOf(true, true, true) to 2, // the two that wait came before the second read
+                    )
+                for ((refused, reads) in checks) {
                     val start = FakeStart(member())
                     val notices = running(start)
                     val gate = CompletableDeferred<Unit>()
                     start.readGate = gate
-                    val both = listOf(one, other).map { async { notices.recheck(householdRefused = it) } }
+                    val all = refused.map { async { notices.recheck(householdRefused = it) } }
                     runCurrent()
                     gate.complete(Unit)
-                    both.awaitAll()
+                    all.awaitAll()
                     start.calls.size shouldBe reads
                 }
                 val gate = CompletableDeferred<Unit>()
@@ -803,6 +809,25 @@ class SelfHealRecheckTest :
                 gate.complete(Unit)
                 awaitAll(collection, recheck)
                 first.calls shouldBe listOf("read $ME")
+            }
+        }
+
+        test("a removal after a running check has read the membership is raised by the refusal that waited for it") {
+            runTest {
+                val gate = CompletableDeferred<Unit>()
+                val start = FakeStart(member())
+                val notices = running(start)
+                start.readGate = gate
+                start.answers += member() // what the running check has read
+                start.facts = removed()
+                val running = async { notices.recheck(householdRefused = true) }
+                runCurrent()
+                val refusal = async { notices.recheck(householdRefused = true) }
+                runCurrent()
+                gate.complete(Unit)
+                awaitAll(running, refusal)
+                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                start.calls.size shouldBe 3
             }
         }
 
