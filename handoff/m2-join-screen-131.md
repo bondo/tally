@@ -8,7 +8,13 @@ The join screen follows wireframes 16 and 17 and two Danish wordings match the r
 ## Done
 - Tests, then screen, strings and icons; `scripts/verify.sh --fast` green (810 s). Verifier self-review fixed.
 
+## Size: waiting on the orchestrator (no PR opened)
+547 counted lines with this file, about 518 without it: above 500, so no PR yet (implementer prompt).
+Proposed split: move the export wording and `DanishWordingTest` (about 60 lines, with the 3 AccountScreen goldens) to a
+new row; this branch then counts about 460. The other way: one PR at about 518 (the CI guard fails above 600).
+
 ## Next (in order)
+0. Do what the orchestrator rules on the size, then open the draft PR (`Closes #784`).
 1. Record the goldens and commit them last, with `status = "done"` for M2-131 and this file deleted.
 2. The push is refused until the orchestrator adds `golden-update` (implementer prompt); never add the label.
 
