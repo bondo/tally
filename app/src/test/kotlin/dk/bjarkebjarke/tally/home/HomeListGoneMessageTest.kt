@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.openlist.HomeNotice
+import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -13,8 +15,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-33 SYNC-02.4 SYNC-02.5
+// trace: M2-128 SYNC-02.3 SYNC-02.6
 
-/** M2-33: the home says why the open list was left, once. */
+/** M2-33: the home says why the open list was left, once; M2-128: and which changes were lost on lists not open. */
 @RunWith(RobolectricTestRunner::class)
 class HomeListGoneMessageTest {
     @get:Rule
@@ -22,25 +25,47 @@ class HomeListGoneMessageTest {
 
     private var shown = 0
 
+    private fun show(notice: OpenListNotice?) =
+        compose.setContent {
+            TallyTheme(false) { HomeScreenNoOps(notice = notice?.let { HomeNotice(it) { shown++ } }) }
+        }
+
     @Test
     @Config(qualifiers = "en")
     fun aListThatIsGoneIsToldOnceInEnglish() {
-        compose.setContent { TallyTheme(false) { HomeScreenNoOps(onListNotice = { shown++ }) } }
+        show(OpenListNotice.ListGone)
         compose.onNodeWithText("This list is no longer available").assertIsDisplayed()
+        shown shouldBe 0 // still up: the same loss told again meanwhile is not a second message
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.onNodeWithText("This list is no longer available").assertDoesNotExist()
         shown shouldBe 1
     }
 
     @Test
     @Config(qualifiers = "da")
     fun aListThatIsGoneIsToldInDanish() {
-        compose.setContent { TallyTheme(false) { HomeScreenNoOps(onListNotice = { shown++ }) } }
+        show(OpenListNotice.ListGone)
         compose.onNodeWithText("Listen er ikke længere tilgængelig").assertIsDisplayed()
     }
 
     @Test
     @Config(qualifiers = "en")
+    fun refusedChangesAreToldOnTheHomeInEnglish() {
+        show(OpenListNotice.ChangesDropped(1))
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun refusedChangesAreToldOnTheHomeInDanish() {
+        show(OpenListNotice.ChangesDropped(2))
+        compose.onNodeWithText("2 ændringer kunne ikke gemmes").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun withoutANoticeThereIsNoMessage() {
-        compose.setContent { TallyTheme(false) { HomeScreenNoOps() } }
+        show(null)
         compose.onNodeWithText("This list is no longer available").assertDoesNotExist()
         shown shouldBe 0
     }

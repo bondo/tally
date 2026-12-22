@@ -35,6 +35,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object ListModule {
     @Provides
+    @Singleton
     fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
 
     @Provides

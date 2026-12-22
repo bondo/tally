@@ -57,13 +57,14 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.account.SnackbarMessage
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.openlist.HomeNotice
+import dk.bjarkebjarke.tally.openlist.NoticeSnackbar
 
 /** M2-42: the startup measurement (M2-43) finds the home by it with uiautomator (ScriptTagsTest fixes it). */
 const val HOME_TAG = "home"
@@ -74,7 +75,7 @@ const val HOME_TAG = "home"
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
- * button. While [state] has a banner, the bar shows above the lists (SYNC-01).
+ * button. While [state] has a banner, the bar shows above the lists (SYNC-01). A [notice] is a snackbar (SYNC-02).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,11 +87,11 @@ fun HomeScreen(
     state: ListsUiState = ListsUiState.Loaded(emptyList()),
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
-    onListNotice: (() -> Unit)? = null,
+    notice: HomeNotice? = null,
 ) {
     val accountDescription = stringResource(R.string.account_open)
     val snackbar = remember { SnackbarHostState() }
-    SnackbarMessage(snackbar, onListNotice != null, R.string.open_list_gone) { onListNotice?.invoke() }
+    NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() })
     Scaffold(
         modifier.testTag(HOME_TAG),
         snackbarHost = { SnackbarHost(snackbar) },

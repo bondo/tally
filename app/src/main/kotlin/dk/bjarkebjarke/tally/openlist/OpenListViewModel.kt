@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -139,7 +141,17 @@ class OpenListViewModel(
         combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val elsewhere = LostElsewhere()
+
+    /** What the home says of lost changes (#964): that the open list is gone, then those of the lists not open. */
+    val homeNotice: StateFlow<HomeNotice?> =
+        combine(info, elsewhere.notices) { message, waiting ->
+            message?.takeIf { it == OpenListNotice.ListGone }?.let { HomeNotice(it, ::dismissNotice) }
+                ?: waiting.firstOrNull()?.let { HomeNotice(it) { elsewhere.over(it) } }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     init {
+        viewModelScope.launch { signedOutWhileWaiting().collect { elsewhere.clear() } }
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
@@ -174,6 +186,17 @@ class OpenListViewModel(
                 }
             }
         }
+    }
+
+    /** Emits when the user signs out while a message waits for the home; the membership is read only meanwhile. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val signedOutWhileWaiting: () -> Flow<Unit> = {
+        elsewhere.notices
+            .map { it.isNotEmpty() }
+            .distinctUntilChanged()
+            .flatMapLatest { waiting -> if (waiting) me.current() else emptyFlow() }
+            .filter { it == null }
+            .map { }
     }
 
     /** Removes [itemId] at once, no confirmation (ITEM-03.1, OQ-10): the notice then offers [undo] until it is left. */

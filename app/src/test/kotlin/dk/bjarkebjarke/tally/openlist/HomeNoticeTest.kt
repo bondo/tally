@@ -1,0 +1,140 @@
+package dk.bjarkebjarke.tally.openlist
+
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeItems
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+// trace: M2-128 SYNC-02.3 SYNC-02.4 SYNC-02.5 SYNC-02.6
+
+private fun list() = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
+
+/** #964, M2-128: what was lost on a list not open waits, one message per kind, until the home has shown it. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeNoticeTest {
+    private val items = FakeItems("sam")
+    private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
+    private val model by lazy { OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 5_000L } }
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    /** [kind] told of on [listId]; no item: the list's own write, a new list or a rename (D-04). */
+    private fun denied(
+        kind: DeniedWrite,
+        listId: String = "l2",
+        itemId: String? = "1",
+    ) = items.denials.tryEmit(ItemDenial(listId, itemId, kind)) shouldBe true
+
+    private fun home() = model.homeNotice.value?.notice
+
+    /** The home has shown its message to the end; the next one. */
+    private fun next(): OpenListNotice? {
+        model.homeNotice.value
+            ?.onOver
+            ?.invoke()
+        return home()
+    }
+
+    private fun TestScope.openList() {
+        items.seed(list())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+        model.open("l1")
+    }
+
+    @Test
+    fun eachKindOfAListNotOpenIsToldOnceOnTheHomeInTheOrderTheyCame() =
+        runTest {
+            home() shouldBe null
+            denied(DeniedWrite.ItemRemoved)
+            denied(DeniedWrite.AccessLost)
+            denied(DeniedWrite.ItemRemoved)
+            denied(DeniedWrite.ListFull)
+            denied(DeniedWrite.AccessLost)
+            home() shouldBe OpenListNotice.ItemRemoved
+            next() shouldBe OpenListNotice.ListGone
+            next() shouldBe OpenListNotice.ListFull
+            next() shouldBe null
+            model.notice.value shouldBe null
+        }
+
+    @Test
+    fun refusedNewListsRenamesAndItemsAreCountedInOneMessageAndCountFromOneOnceShown() =
+        runTest {
+            denied(DeniedWrite.Rejected, "new", itemId = null)
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            denied(DeniedWrite.Rejected, "l2", itemId = null)
+            denied(DeniedWrite.Rejected)
+            home() shouldBe OpenListNotice.ChangesDropped(3)
+            next() shouldBe null
+            denied(DeniedWrite.Rejected)
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+        }
+
+    @Test
+    fun aDenialWithNoMessageShowsNothing() =
+        runTest {
+            listOf(DeniedWrite.Benign, DeniedWrite.Stale, DeniedWrite.Superseded).forEach { denied(it) }
+            home() shouldBe null
+        }
+
+    @Test
+    fun aRefusedRenameOfTheOpenListIsToldThereAndNotOnTheHome() =
+        runTest {
+            openList()
+            denied(DeniedWrite.Rejected, "l1", itemId = null)
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            home() shouldBe null
+            denied(DeniedWrite.Rejected, "l2", itemId = null) // another list, while this one is open: it waits
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            model.close()
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+        }
+
+    @Test
+    fun theLossOfTheListJustLeftIsSaidOnceThoughItsUnsentEditsAreDeniedToo() =
+        runTest {
+            openList()
+            items.seed(list().copy(deleting = true)) // deleted by another member: the screen leaves it
+            home() shouldBe OpenListNotice.ListGone
+            model.close()
+            denied(DeniedWrite.AccessLost, "l1")
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
+        }
+
+    @Test
+    fun aMessageNotShownBeforeTheSignOutIsNotForTheNextUser() =
+        runTest {
+            denied(DeniedWrite.Rejected)
+            me.user = CurrentUser("sam", null) // left the household: still the same user
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            me.user = null
+            home() shouldBe null
+            me.user = CurrentUser("eva", null)
+            home() shouldBe null
+            denied(DeniedWrite.ItemRemoved)
+            home() shouldBe OpenListNotice.ItemRemoved
+        }
+}

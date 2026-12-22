@@ -16,7 +16,7 @@ import dk.bjarkebjarke.tally.R
 /**
  * [notice] as a snackbar of [snackbar] (wireframe 09, ITEM-03.1, SYNC-02). A removed item stays with its Undo until
  * acted on or dismissed (OQ-39); the other messages go by themselves. [onDismiss] clears the notice once it is over.
- * A [OpenListNotice.ListGone] is shown by the home the screen leaves to, not here.
+ * The home shows its messages with it too ([HomeNotice], M2-128).
  */
 @Composable
 internal fun NoticeSnackbar(
@@ -43,7 +43,11 @@ internal fun NoticeSnackbar(
                 pluralStringResource(R.plurals.open_list_changes_dropped, notice.count, notice.count)
             }
 
-            OpenListNotice.ListGone, null -> {
+            OpenListNotice.ListGone -> {
+                stringResource(R.string.open_list_gone)
+            }
+
+            null -> {
                 null
             }
         }
