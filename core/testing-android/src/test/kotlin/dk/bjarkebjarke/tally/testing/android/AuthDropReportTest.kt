@@ -76,6 +76,8 @@ class AuthDropReportTest {
                 IllegalStateException("failed to connect to 10.0.2.2 after 2000 ms"),
                 AssertionError("expected:<1> but was:<2>"),
                 RuntimeException(),
+                // The SDK's wrapping of an error that is not a drop.
+                IllegalStateException("An internal error has occurred. [ CONFIGURATION_NOT_FOUND ]"),
                 // The REST helper's own drop, on the Firestore port as well: not a request of the Auth SDK.
                 IOException("unexpected end of stream on com.android.okhttp.Address@1"),
             )
