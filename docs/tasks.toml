@@ -5942,6 +5942,50 @@ risk_class = "C"
 depends_on = []
 notes = "Bug issue #1167, owner decision 7902166337 item 2. For a row with role orchestrator, plan reads the session's own handover comment on the state issue (its first line names the session), parses the handover-metrics line and adds --context-pct-first-checkin, --context-pct-handover and --checkin-turns (unknown leaves a flag out, ORCHESTRATION 5.2 step 7); no comment or no valid line refuses naming the session. Tooling env. Tests first in scripts/test_session_sweep_plan.py (already in verify.sh and CI)"
 
+[[task]]
+id = "M2-120"
+title = "Emulator tests retry a connection that could not be opened, in one shared place (review T-03)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), first step, part A. core/testing-android ConnectRetry tries only a timed-out connect again, up to 3 attempts, as nothing was sent; a refused connection, a wrong or missing answer and a broken connection fail at once. The REST helper and the reachability check share it, and every retry is printed with the prefix EmulatorRetry: (logcat on the phone). The five copies of the REST code are M2-120.3, split off for the PR size limit. Test first in ConnectRetryTest, with negative cases."
+
+[[task]]
+id = "M2-120.1"
+title = "Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failure rate (review T-03 step 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-120", "M2-120.2", "M2-120.3"]
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), second step, untested: `adb reverse` avoids the suspected connection through 10.0.2.2. Metric (docs/DECISIONS.md MT1): the share of ui job runs that fail without the change being at fault (the review: about 1 in 15 since 19 December), compared over some days before and after, with the failed-to-connect failures counted apart. Count the retries of M2-120 too (M2-120.2 makes them visible). After M2-120.2, so the retries can be counted, and M2-120.3, so it cannot land between the before and after figures. With adb reverse the phone connects to its own localhost, so what names 10.0.2.2 changes with it: EmulatorRest.HOST, the hosts in EmulatorSuiteTestModule, FirestoreCarryOverTest and the benchmark EmulatorSuiteModule, the cleartext rules (the debug, benchmark and processdeath network security configs, core/data's androidTest manifest) and the build guard (EMULATOR_HOST in scripts/check_build_guards.py allows cleartext to 10.0.2.2 alone). Either the benchmark build stays on 10.0.2.2, or these change too: .github/workflows/startup.yml (it runs that build) with its frozen check scripts/check_startup_workflow.py, and the two release checks that look for the text 10.0.2.2 (ManifestSurfaceTest, scripts/test_google_services_release_gate.py). Tooling env, process files (.github/workflows/ci.yml)"
+
+[[task]]
+id = "M2-120.2"
+title = "Tooling: the ui job shows the emulator connect retries of every run (review T-03)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-120"]
+notes = "M2-120 prints each retry with the prefix EmulatorRetry: to logcat, kept per test under build/outputs/androidTest-results. The ui job uploads only build/reports/androidTests, and only when it fails, so a run that passed on a retry leaves no trace in CI. Print or upload those lines on every run. Tooling env, process files (.github/workflows/ci.yml)"
+
+[[task]]
+id = "M2-120.3"
+title = "Move the five copies of the emulator REST code to the shared helpers (review T-03)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-120"]
+notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest and TwoClientSyncTest in :app and Seed in :processdeath open their own connections, without the connect retry. The work is written: commit 650f91e0 in the history of M2-120's PR (reverted there for the PR size limit; after the merge, fetch it from refs/pull/1214/head). It adds EmulatorAccounts and EmulatorAdminReads.read and query; take its code, not its docs/tasks.toml hunk. Those new helpers have no tests there: each needs a failing test first. To state in the PR: the copies then give up on a connect after 3 x 2 s, where Seed waited 20 s and three of the :app tests set no timeout. Not run on an emulator yet: the ui job checks it"
+
 # slot 1
 
 [[task]]
