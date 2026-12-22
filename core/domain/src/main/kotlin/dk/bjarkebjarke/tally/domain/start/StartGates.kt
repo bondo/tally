@@ -21,7 +21,10 @@ fun interface NameState {
 interface HouseholdNotices {
     fun pending(): Flow<HouseholdNotice?>
 
-    /** The user has seen the pending notice (M1-21's dialog): it ends, and the self-heal's writes run (M1-102). */
+    /**
+     * The user has seen the pending notice (M1-21's dialog): it ends, and the self-heal's writes run (M1-102) if a new
+     * check still gives that notice (M2-156). If the check gives another one, that arrives at [pending].
+     */
     suspend fun acknowledge()
 
     /** Checks again (M2-117): the app came to the front, or [householdRefused]. A notice arrives at [pending]. */

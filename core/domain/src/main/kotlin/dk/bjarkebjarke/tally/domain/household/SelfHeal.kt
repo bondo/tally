@@ -208,7 +208,7 @@ private class Checked {
  * same notice with the same name. A write that fails, or the writes together taking longer than [timeoutMs], keeps the
  * copy too (a failed write skips the ones after it: no clear while a list stays shared, and none the rules would refuse
  * before P6); the next start tries again. The notice stays across collections until
- * [acknowledge] or [forget], for the user it was raised for. A read that failed or took longer than [timeoutMs] raises
+ * [acknowledge] or [forget], for the user it was raised for. A start's read that failed or ran over [timeoutMs] raises
  * nothing and runs again at the next collection; a finished one (no notice, or one acknowledged) is not run again for
  * that user by a collection ([recheck], review D-01, looks again) unless another user's ran since. The delete of
  * the owner's leftover removed markers (each removed member's lists unshared first, M2-23) runs in [scope], the
@@ -228,7 +228,7 @@ class SelfHealNotices(
     private class Held(
         val uid: String,
         val notice: HouseholdNotice,
-        val step: SelfHealStep,
+        val householdId: String?, // the notice's; no step, as its OK writes by a read of its own (#1240)
     )
 
     private val lock = Mutex()
@@ -272,7 +272,7 @@ class SelfHealNotices(
             if (!same) return@withLock // a waiting refusal or the next return to the front asks again (S2-01)
             checked.refusals = before
             checked.answeredAt = now()
-            if (again.notice != null) held.value = Held(uid, again.notice, again)
+            if (again.notice != null) held.value = Held(uid, again.notice, again.unshareIn)
         }
     }
 
@@ -292,14 +292,17 @@ class SelfHealNotices(
 
     /**
      * Whether the user has no household after the OK on [seen], by one more read: the notice can be older than a
-     * rejoin on another device (#1240). The writes are this read's, and run only while it still gives a notice about
-     * the same household; a member again keeps everything. Without a household the other device's OK has done them.
+     * rejoin on another device (#1240). That read's writes run only while it gives the same notice of the same
+     * household. Another notice is raised instead (HH-06.7), and its own OK writes; a member again keeps everything.
+     * Without a household the other device's OK has done the writes.
      */
     private suspend fun cleared(seen: Held): Boolean {
         val facts = read(seen.uid) ?: return false
-        val step = selfHealStep(seen.uid, facts, copy = null)
-        val stillOut = step.notice != null && step.unshareIn == seen.step.unshareIn
-        return facts == HouseholdFacts.NoHousehold || (stillOut && bounded { start.write(seen.uid, step) })
+        val step = selfHealStep(seen.uid, facts, names.copy())
+        val notice = step.notice
+        val same = notice != null && notice::class == seen.notice::class && step.unshareIn == seen.householdId
+        if (notice != null && !same) held.value = Held(seen.uid, notice, step.unshareIn)
+        return facts == HouseholdFacts.NoHousehold || (same && bounded { start.write(seen.uid, step) })
     }
 
     /**
@@ -328,7 +331,7 @@ class SelfHealNotices(
         // #542: a clear whose answer came after the time limit left the copy, and nothing else ends it.
         if (facts == HouseholdFacts.NoHousehold && copy != null) names.delete()
         val step = selfHealStep(uid, facts, copy)
-        held.value = step.notice?.let { Held(uid, it, step) }
+        held.value = step.notice?.let { Held(uid, it, step.unshareIn) }
         healed = if (step.notice == null && writtenAtOnce(uid, step)) uid else null
         val markers = step.deleteMarkersIn
         if (markers != null) markerJob = scope.launch { deleteMarkers(uid, markers) } // after the first value

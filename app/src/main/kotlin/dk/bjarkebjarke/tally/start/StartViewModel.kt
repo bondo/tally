@@ -103,8 +103,8 @@ class StartViewModel
 
         /**
          * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
-         * self-heal's writes (the clear, then the copy's deletion) run in [externalScope], the application's, so
-         * leaving the app right after does not end them halfway.
+         * self-heal's new check and its writes (the clear, then the copy's deletion) run in [externalScope], the
+         * application's, so leaving the app right after does not end them halfway.
          */
         fun acknowledgeNotice() {
             externalScope.launch { gates.notices.acknowledge() }

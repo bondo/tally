@@ -7080,7 +7080,18 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-117"]
-notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by the step held since the notice was raised. It now reads the membership once more and writes by that read's step, and only while the read still gives a notice about the same household. A member again: nothing written, the name copy kept. No household any more (the other device's OK cleared it): only the copy deleted. A read that fails, hangs or runs offline counts as a failed write: nothing written, householdId and the copy kept, so the next check or start raises the notice again. What stays: a rejoin and a share between that read and the unshare, within the time limits, is still undone. No rules change"
+notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by the step held since the notice was raised. It now reads the membership once more and writes by that read's step, and only if the read gives the same notice of the same household. Another notice (removed, then rejoined and deleted) is raised instead, so HH-06 is shown before its writes. A member again: nothing written, the name copy kept. No household any more (the other device's OK cleared it): only the copy deleted. A read that fails, hangs or runs offline counts as a failed write: nothing written, householdId and the copy kept, so the next check or start raises the notice again. What stays: a rejoin and a share between that read and the unshare's landing is still undone, also when a page queued as the connection drops lands later (M2-156.1). No rules change"
+
+[[task]]
+id = "M2-156.1"
+title = "The self-heal's unshare cannot land late, after a rejoin: no page left in the offline queue"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156"]
+notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines"
 
 [[task]]
 id = "M2-116"

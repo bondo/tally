@@ -129,7 +129,7 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   and the owner's cleanup deletes the owner's). The owner never writes another user's doc: a removed member's or a
   deleted household's former member's app sees the stale value at start and clears it itself (self-heal; the tombstone's own owner clears it after the cleanup instead, see Delete household).
   While the app runs it checks again when it comes to the front or a household read is refused, and shows the notice after two server reads that both give it (M2-117).
-  OK on a notice reads the membership once more and writes only while the notice still holds, so a notice left open on a second device changes nothing after a rejoin; a failed read writes nothing, and the next check raises the notice again (M2-156).
+  OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
   re-share their lists, before the unsharing has finished (OQ-5).
