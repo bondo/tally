@@ -93,6 +93,8 @@ once.
   my account, so nothing returns to anyone, OQ-17). <!-- ac: AUTH-04.3 M1 -->
 * Given the server demands a recent sign-in, when I confirm, then the app asks me to sign in again with the method I
   used (Google, or my password plus a code if two-step verification is on, AUTH-09) and then continues. <!-- ac: AUTH-04.4 M1 -->
+* *(Draft for M3, not owner-approved.)* Given my lists have a history too long to delete in one day, when I delete my account, then
+  my lists are gone for everyone at once, and I see that the rest goes on when I open Tally again; the account goes last. <!-- ac: AUTH-04.5 M3 -->
 * Items I added to lists other people created stay in those lists; items others added to my shared lists go with those lists; my name on remaining items is removed (OQ-18).
 
 **AUTH-05 Create an account with email and password.** As a new user without (or not wanting to use) a Google account,
@@ -357,13 +359,14 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
   says what was undone. <!-- ac: ITEM-06.1 M3 -->
 * Given several changes of mine, also from before I closed the app or on another phone, when I tap "Undo" again and again, then they
   are taken back one at a time, newest first, with no limit on the number of steps. <!-- ac: ITEM-06.2 M3 -->
-* Given a shared list, when I tap "Undo", then only my own newest change is taken back, never someone else's; when someone else has
-  changed the same item since, then that step is left alone and a message says so. <!-- ac: ITEM-06.3 M3 -->
+* Given a shared list, when I tap "Undo", then only my own newest change is taken back, never someone else's. When someone else
+  has since changed the same name, year or check, or an item I added, that part stays as it is; if nothing is left to take back, a message
+  says so. Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
 * Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
 * Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
   network returns. <!-- ac: ITEM-06.5 M3 -->
-* Given I share a private list, then I can still undo what I did before, and the server refuses to show those earlier changes to the
-  other members (rules allow and deny tests). <!-- ac: ITEM-06.6 M3 -->
+* Given I share a private list, then the server refuses to show what I did before to the other members (rules allow and deny
+  tests). What "Undo" does with those earlier changes is an open question to the owner (M3-O3). <!-- ac: ITEM-06.6 M3 -->
 * Given I undo a removal, then the item is back with its name, years, check and place, and the progress counts it. <!-- ac: ITEM-06.7 M3 -->
 * Given the list is full (2,000 items), when I undo a removal, then nothing changes and I see that the list is full. <!-- ac: ITEM-06.8 M3 -->
 * Given a list that is read-only for this app version (LIST-01.8), then "Undo" and "Redo" are not offered. <!-- ac: ITEM-06.9 M3 -->
