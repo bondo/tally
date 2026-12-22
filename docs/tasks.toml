@@ -6949,6 +6949,28 @@ depends_on = []
 notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
 
 # slot 6
+[[task]]
+id = "M2-136"
+title = "A closed owner to-do no longer turns every PR red (review C-02)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-02 of the review on #1207 (comment 7929133630): the CI gate of #92 failed every PR while a closed owner to-do still had a todo row (79 failed runs on 52 branches). Removes the CI steps, scripts/check_owner_drift.sh, its test and the tasks job's issue and PR read permissions; the wake digest's Drift section reports the drift (scripts/test_orch_wake.py). Tooling env, process files."
+
+[[task]]
+id = "M2-136.1"
+title = "Tooling: remove tasks.py drift --check, which lost its only caller with the owner drift gate"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-136"]
+notes = "M2-136 removed scripts/check_owner_drift.sh, the only caller of `tasks.py drift --check` and of owner_drift(). Remove both with their tests (OwnerDriftCheckTest and OwnerDriftCliTest in scripts/test_tasks.py), test first. Plain `drift` stays. Tooling env."
+
 
 [[task]]
 id = "M2-116"

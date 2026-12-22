@@ -237,7 +237,7 @@ def _merged_prs_text(run, gh, slug, today, since_day=None):
     own total_count (#948). A single day over the cap is a FetchError (never a silent 1000). With `since_day` (#1018) only the merges from that
     day on are read, always as `merged:A..B` windows; no merge since then is one empty page.
     The wake's ready and drift lists therefore miss an owner task whose PR merged before that day and whose status is still todo
-    (R1-02 of #1193); scripts/check_owner_drift.sh reads every merge."""
+    (R1-02 of #1193), and nothing else reports it since the CI gate of #92 was removed (M2-136); a closed [owner] issue is still listed."""
     search = [*gh, "-X", "GET", "search/issues"]
     query = f"repo:{slug} is:pr is:merged"
 
