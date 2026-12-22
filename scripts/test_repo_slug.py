@@ -67,16 +67,16 @@ UNPARSABLE = [
 ]
 
 
-def git(cwd, *args):
+def git(cwd: str | Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True, env=clean_env()).stdout
 
 
-def clean_env(**extra):
+def clean_env(**extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != "GITHUB_REPOSITORY"}
     return {**env, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", **extra}
 
 
-def checkout(tmp, remote=None):
+def checkout(tmp: str | Path, remote: str | None = None) -> Path:
     """A git checkout holding a copy of scripts/repo_slug.py, with `origin` set to `remote` (no remote when None)."""
     root = Path(tmp) / "checkout"
     (root / "scripts").mkdir(parents=True)
@@ -88,39 +88,39 @@ def checkout(tmp, remote=None):
 
 
 class ParseTests(unittest.TestCase):
-    def test_every_supported_remote_form_parses(self):
+    def test_every_supported_remote_form_parses(self) -> None:
         for url, slug in PARSED.items():
             self.assertEqual(repo_slug.slug_from_url(url), slug, url)
 
-    def test_anything_else_is_not_a_slug(self):
+    def test_anything_else_is_not_a_slug(self) -> None:
         for url in UNPARSABLE:
             self.assertIsNone(repo_slug.slug_from_url(url), repr(url))
 
 
 class ResolveTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
 
-    def resolve(self, remote=None, environ=None, **kw):
-        return repo_slug.resolve(environ=environ or {}, root=checkout(tempfile.mkdtemp(dir=self.tmp), remote), **kw)
+    def resolve(self, remote: str | None = None, environ: dict[str, str] | None = None, owner: str | None = None) -> str:
+        return repo_slug.resolve(environ=environ or {}, root=checkout(tempfile.mkdtemp(dir=self.tmp), remote), owner=owner)
 
-    def test_the_origin_remote_names_the_repository_before_and_after_a_rename(self):
+    def test_the_origin_remote_names_the_repository_before_and_after_a_rename(self) -> None:
         self.assertEqual(self.resolve("https://github.com/bondo/listicles2.git"), OLD)
         self.assertEqual(self.resolve("git@github.com:octo-org/renamed.repo.git"), NEW)
 
-    def test_github_repository_wins_over_the_remote_even_for_a_different_owner(self):
+    def test_github_repository_wins_over_the_remote_even_for_a_different_owner(self) -> None:
         self.assertEqual(self.resolve("https://github.com/bondo/listicles2", {"GITHUB_REPOSITORY": "mallory/widgets"}), "mallory/widgets")
 
-    def test_an_empty_github_repository_counts_as_unset(self):
+    def test_an_empty_github_repository_counts_as_unset(self) -> None:
         self.assertEqual(self.resolve("https://github.com/bondo/listicles2", {"GITHUB_REPOSITORY": ""}), OLD)
 
-    def test_an_invalid_github_repository_fails_instead_of_falling_back(self):
+    def test_an_invalid_github_repository_fails_instead_of_falling_back(self) -> None:
         for bad in ("bondo", "bondo/listicles2/x", "../x", "bondo/..", "-x/y", "a b/c"):
             with self.assertRaisesRegex(repo_slug.RepoSlugError, "GITHUB_REPOSITORY"):
                 self.resolve("https://github.com/bondo/listicles2", {"GITHUB_REPOSITORY": bad})
 
-    def test_an_owner_pin_refuses_a_repository_of_another_owner_from_either_source(self):
+    def test_an_owner_pin_refuses_a_repository_of_another_owner_from_either_source(self) -> None:
         self.assertEqual(self.resolve("https://github.com/bondo/listicles2", owner="bondo"), OLD)
         self.assertEqual(self.resolve(None, {"GITHUB_REPOSITORY": "bondo/tally"}, owner="bondo"), "bondo/tally")
         for remote, environ in (
@@ -132,20 +132,20 @@ class ResolveTests(unittest.TestCase):
             with self.subTest(remote=remote, environ=environ), self.assertRaisesRegex(repo_slug.RepoSlugError, "owner"):
                 self.resolve(remote, environ, owner="bondo")
 
-    def test_no_remote_and_no_github_repository_fails_loudly(self):
+    def test_no_remote_and_no_github_repository_fails_loudly(self) -> None:
         with self.assertRaisesRegex(repo_slug.RepoSlugError, "origin"):
             self.resolve(None)
 
-    def test_an_unparsable_remote_fails_and_never_prints_credentials(self):
+    def test_an_unparsable_remote_fails_and_never_prints_credentials(self) -> None:
         with self.assertRaisesRegex(repo_slug.RepoSlugError, "origin") as cm:
             self.resolve("https://user:s3cret@gitlab.com/bondo/listicles2.git")
         self.assertNotIn("s3cret", str(cm.exception))
 
-    def test_not_a_git_checkout_fails(self):
+    def test_not_a_git_checkout_fails(self) -> None:
         with self.assertRaises(repo_slug.RepoSlugError):
             repo_slug.resolve(environ={}, root=Path(self.tmp))
 
-    def test_git_variables_and_global_insteadof_cannot_redirect_the_remote(self):
+    def test_git_variables_and_global_insteadof_cannot_redirect_the_remote(self) -> None:
         root = checkout(self.tmp, "https://github.com/bondo/listicles2")
         other = checkout(Path(self.tmp) / "other", "https://github.com/mallory/widgets")
         gitconfig = Path(self.tmp) / "gitconfig"
@@ -162,21 +162,21 @@ class ResolveTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
-    def run_cli(self, remote, *args, **env):
+    def run_cli(self, remote: str | None, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as tmp:
             root = checkout(tmp, remote)
             return subprocess.run(
                 [sys.executable, "-I", str(root / "scripts" / "repo_slug.py"), *args], capture_output=True, text=True, env=clean_env(**env), cwd=tmp, timeout=30
             )
 
-    def test_prints_the_slug_of_its_own_checkout_from_any_directory(self):
+    def test_prints_the_slug_of_its_own_checkout_from_any_directory(self) -> None:
         p = self.run_cli("git@github.com:octo-org/renamed.repo.git")
         self.assertEqual((p.returncode, p.stdout), (0, NEW + "\n"), p.stderr)
 
-    def test_the_environment_comes_first(self):
+    def test_the_environment_comes_first(self) -> None:
         self.assertEqual(self.run_cli(None, GITHUB_REPOSITORY="mallory/widgets").stdout, "mallory/widgets\n")
 
-    def test_failure_exits_1_with_a_reason_and_bad_usage_exits_2(self):
+    def test_failure_exits_1_with_a_reason_and_bad_usage_exits_2(self) -> None:
         p = self.run_cli("https://gitlab.com/x/y")
         self.assertEqual((p.returncode, p.stdout), (1, ""))
         self.assertIn("repo_slug: ", p.stderr)
@@ -185,7 +185,7 @@ class CliTests(unittest.TestCase):
 
 
 class NoHardCodedRepositoryTests(unittest.TestCase):
-    def test_no_script_names_the_repository_or_the_checkout_path(self):
+    def test_no_script_names_the_repository_or_the_checkout_path(self) -> None:
         """Tests may build fixtures from a constant; scripts take the slug from repo_slug.py and paths from the checkout root."""
         files = subprocess.run(["git", "ls-files", "scripts"], cwd=ROOT, capture_output=True, text=True, check=True, env=clean_env()).stdout.split()
         bad = []

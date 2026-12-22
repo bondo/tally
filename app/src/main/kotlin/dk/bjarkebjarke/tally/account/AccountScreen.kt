@@ -56,6 +56,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 
 const val ACCOUNT_TAG = "account"
+const val SIGN_OUT_QUESTION_TAG = "sign_out_question_dialog"
 
 /** The Account screen: [viewModel]'s state on the stateless [AccountScreen]. */
 @Composable
@@ -134,7 +135,8 @@ private const val JSON_MIME = "application/json"
 /**
  * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
  * (M1-22.3), "Sign out", the privacy link (privacy Q10) and "Delete account" (AUTH-04, M1-32.6; its dialogs are
- * [DeleteAccountDialogs] of [deleting]). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45;
+ * [DeleteAccountDialogs] of [deleting]). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45,
+ * or that of an unfinished deletion (M2-133);
  * a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -322,6 +324,10 @@ private fun RowText(
     }
 }
 
+/**
+ * The "Sign out?" question. That of an unfinished account deletion (M2-133) also offers to finish it, which goes to
+ * "Delete account": the question closes and the deletion starts as from its row.
+ */
 @Composable
 private fun SignOutQuestionDialog(
     question: SignOutQuestion,
@@ -329,19 +335,29 @@ private fun SignOutQuestionDialog(
 ) {
     AlertDialog(
         onDismissRequest = actions.onCancel,
+        modifier = Modifier.testTag(SIGN_OUT_QUESTION_TAG),
         title = { Text(stringResource(R.string.sign_out_question_title)) },
         text = {
             val text =
                 when (question) {
                     SignOutQuestion.NotSentYet -> R.string.sign_out_not_sent
                     SignOutQuestion.MayNotBeSent -> R.string.sign_out_may_not_be_sent
+                    SignOutQuestion.DeletionUnfinished -> R.string.sign_out_deletion_unfinished
                 }
-            Text(stringResource(text))
+            // At a large font size the text does not fit the dialog above its three buttons, so it scrolls.
+            Text(stringResource(text), Modifier.verticalScroll(rememberScrollState()))
         },
         dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.sign_out_cancel)) } },
+        // Both buttons go straight into the dialog's button flow, which wraps them when they do not fit one line.
         confirmButton = {
             TextButton(actions.onSignOutAnyway) {
                 Text(stringResource(R.string.sign_out_anyway), color = MaterialTheme.colorScheme.error)
+            }
+            if (question == SignOutQuestion.DeletionUnfinished) {
+                TextButton({
+                    actions.onCancel()
+                    actions.onDeleteAccount()
+                }) { Text(stringResource(R.string.sign_out_finish_deletion)) }
             }
         },
     )

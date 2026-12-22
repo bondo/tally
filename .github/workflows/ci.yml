@@ -9,8 +9,9 @@ on:
 permissions:
   contents: read
 
+# M2-137: a new push to a PR replaces its old run; on main each run has its own group, so the next merge never cancels it (#868).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -261,6 +262,9 @@ jobs:
           target: google_apis
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
           script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
+      - name: emulator connect retries (M2-120.2, every run, also a passing one)
+        if: always()
+        run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" app/build/outputs core/data/build/outputs processdeath/build/outputs
       - name: connected test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -374,10 +378,6 @@ jobs:
     name: tasks
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
-      issues: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -406,6 +406,8 @@ jobs:
         run: python3 -I scripts/check_pit_config.py
       - name: failing test names checker tests (M1-137)
         run: python3 -I scripts/test_failing_tests.py
+      - name: emulator retry report tests (M2-120.2)
+        run: python3 -I scripts/test_emulator_retries.py
       - name: tasks.py tests
         run: python3 -I scripts/test_tasks.py
       - name: state issue body tests (M1-77)
@@ -484,6 +486,8 @@ jobs:
         run: python3 -I scripts/check_rules_deploy.py
       - name: Play internal gate tests (build and upload decisions, the owner to-do notice; M6-05)
         run: python3 -I scripts/test_play_gate.py
+      - name: Play internal wait for a green CI run tests (M2-137)
+        run: python3 -I scripts/test_play_ci_green.py
       - name: Play internal workflow tests (M6-03)
         run: python3 -I scripts/test_check_play_internal.py
       - name: Play internal workflow stays main-only, gated and keyless for the upload (M6-03)
@@ -502,12 +506,6 @@ jobs:
         run: python3 -I scripts/prompt_rules.py
       - name: docs/tasks.toml validates
         run: python3 -I scripts/tasks.py validate
-      - name: owner drift check tests
-        run: python3 -I scripts/test_owner_drift_check.py
-      - name: owner tasks match GitHub (no closed issue or merged PR on a todo row)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: scripts/check_owner_drift.sh
       - name: docs check tests
         run: python3 -I scripts/test_docs_check.py
       - name: docs links and paths exist

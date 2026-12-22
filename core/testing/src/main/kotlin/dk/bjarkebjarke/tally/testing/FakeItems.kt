@@ -115,7 +115,7 @@ class FakeItems(
             open == null -> ItemSave.Failed
             !open.list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
-            item == null -> ItemSave.Removed
+            item == null -> ItemSave.Removed.also { denials.tryEmit(ItemDenial.gone(listId, opened)) }
             else -> ItemSave.Saved.also { saved(open, item, ItemSavePlan.of(opened, fields, have), fields) }
         }
     }

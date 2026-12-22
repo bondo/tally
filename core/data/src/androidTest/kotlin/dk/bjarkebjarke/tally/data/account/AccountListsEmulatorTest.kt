@@ -15,6 +15,9 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.HeldDocument
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -309,10 +312,41 @@ class AccountListsEmulatorTest {
             assertEquals(2, steps.count { it == PassStep.FLAG }) // each list flagged once over the three runs
         }
 
+    // trace: M2-142
+    @Test
+    fun aCallDoesNotGoOnFromItsListQueryWhileTheServerHasNotTakenAWriteThisPhoneQueued() =
+        on.emulatorTest {
+            val home = home()
+            val bobsOwn = newList("Bob", null) // not shared: the anonymise's query does not return it
+            on.read("lists/$bobsOwn") // into the copy, as an open list holds it
+            db.disableNetwork().await()
+            assertTrue(items.add(bobsOwn, ItemFields("Offline")) is ItemAdd.Added)
+            // The list query comes first: offline the call fails at once, also with a write queued.
+            assertFalse(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
+            db.enableNetwork().await()
+            synced()
+            val call =
+                HeldDocument("lists/$bobsOwn").use {
+                    assertTrue(items.add(bobsOwn, ItemFields("Queued")) is ItemAdd.Added) // the server holds its batch
+                    val call = async { account.anonymiseOwnItems(uid.getValue("Bob"), home) }
+                    // The call's own query, answered here too: from now on only the queued write is left to wait for.
+                    db
+                        .collection("lists")
+                        .whereEqualTo("sharedWith", home)
+                        .get(Source.SERVER)
+                        .await()
+                    delay(HELD_MS)
+                    assertFalse(call.isCompleted)
+                    call
+                }
+            assertTrue(withTimeout(WAIT_MS) { call.await() })
+        }
+
     /** A process that ends at a page or a [PassStep]. */
     private class ProcessEnd : RuntimeException("the process ends here")
 
     private companion object {
         const val WAIT_MS = 20_000L
+        const val HELD_MS = 3_000L
     }
 }

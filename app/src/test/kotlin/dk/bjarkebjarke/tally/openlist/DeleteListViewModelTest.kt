@@ -26,7 +26,7 @@ class DeleteListViewModelTest {
 
     private fun model() = DeleteListViewModel(lists, scope)
 
-    private suspend fun ids() = lists.overview().first().map { it.id }
+    private suspend fun ids() = lists.overview().first()!!.map { it.id }
 
     @Test
     fun theConfirmationIsClosedUntilOpened() {

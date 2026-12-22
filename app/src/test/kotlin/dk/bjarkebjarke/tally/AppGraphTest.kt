@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally
 
 import android.os.SystemClock
-import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -23,6 +22,7 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
@@ -73,7 +73,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,8 +91,11 @@ import kotlin.coroutines.ContinuationInterceptor
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class)
 class AppGraphTest {
-    @get:Rule
+    @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val firebase = FirebaseRule()
 
     @Inject
     lateinit var connectivity: Connectivity
@@ -192,12 +194,6 @@ class AppGraphTest {
     @Inject
     lateinit var firestoreEmulator: Optional<FirestoreEmulator>
 
-    /** TallyApplication initialises Firebase in the app; the Hilt test application does not. */
-    @Before
-    fun firebase() {
-        FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
-    }
-
     /** M2-42: only the benchmark build (src/benchmark) moves Firebase to the emulator suite; this graph does not. */
     @Test
     fun firebaseKeepsItsOwnEndpoints() {
@@ -219,12 +215,12 @@ class AppGraphTest {
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
     }
 
-    /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, as by a clear. */
+    /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, by a clear. */
     private fun hostOfANewInstance(session: FirestoreSession): String {
         val instance = field<() -> Any>(session, "newInstance")()
 
         fun Any.call(name: String): Any = checkNotNull(javaClass.getMethod(name).invoke(this))
-        return (instance.call("getFirestoreSettings").call("getHost") as String).also { instance.call("terminate") }
+        return (instance.call("getFirestoreSettings").call("getHost") as String).also { closeFirestore(session) }
     }
 
     /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */
@@ -408,6 +404,15 @@ class AppGraphTest {
         ).shouldBeInstanceOf<FirebasePasswordAuthentication>()
         field<GoogleCredentials>(reauthentication, "credentials") shouldBeSameInstanceAs credentials
         field<AccountDeletion>(reauthentication, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
+    }
+
+    /** M2-134: a code finishes whatever waits, so every place that signs in shares the one waiting place. */
+    @Test
+    fun everyPlaceThatSignsInSharesTheOneWaitingSecondFactor() {
+        hilt.inject()
+        val pending = field<PendingSecondFactor>(authentication, "pending")
+        field<PendingSecondFactor>(passwordAuthentication, "pending") shouldBeSameInstanceAs pending
+        field<PendingSecondFactor>(accountDeletion, "pending") shouldBeSameInstanceAs pending
     }
 
     /** M1-32.4: the deletion saves the marker in app-private preferences, and the sign-out's clear deletes that one. */
