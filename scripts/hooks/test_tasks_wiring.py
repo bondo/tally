@@ -52,7 +52,8 @@ def job(text, name):
 
 def github_reads(job_text):
     """The active lines of a job that let it read GitHub state: a token, an issue or PR permission, or `gh` itself."""
-    return [ln for ln in active_lines(job_text) if re.search(r"GH_TOKEN|github\.token|\b(issues|pull-requests):|\bgh\s+(api|issue|pr|search)\b", ln)]
+    reads = r"GH_TOKEN|github\.token|secrets\.GITHUB_TOKEN|\b(issues|pull-requests):|permissions:\s*(read|write)-all|\bgh\s+(api|issue|pr|search)\b"
+    return [ln for ln in active_lines(job_text) if re.search(reads, ln)]
 
 
 def explicit_owners(codeowners, path):
@@ -121,6 +122,7 @@ class VerifyRunsTasks(unittest.TestCase):
         self.assertNotIn("test_tasks.py", fast.group(1))
 
 
+# trace: M2-136
 class NoOwnerDriftGate(unittest.TestCase):
     """M2-136 (review C-02): a closed owner to-do whose row still says todo must not turn a PR red. The orchestrator's wake
     digest reports it (scripts/test_orch_wake.py); the CI gate of #92 is gone."""

@@ -362,6 +362,7 @@ class OfflineDigestTests(unittest.TestCase):
                 self.assertNotIn("tasks.py drift failed", out)
 
     # --- M2-136 (review C-02): the wake is the only place a closed owner to-do on a todo row is reported ---
+    # trace: M2-136
 
     def owner_drift(self, state="closed", reason=None, status="todo", linked_by="title"):
         """(exit status, digest, Drift section) for one owner row M1-O1 and its [owner] issue #12."""
@@ -739,7 +740,8 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual((self.dir / "comments.txt").read_text().strip(), "2")
         self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
 
-    def test_the_issue_search_reads_closed_issues_too(self):  # M2-136: a closed owner to-do must reach the Drift section
+    # trace: M2-136
+    def test_the_issue_search_reads_closed_issues_too(self):  # a closed owner to-do must reach the Drift section
         queries = [c for c in self.lines(self.fetch(FakeGh())) if f"q=repo:{SLUG} is:issue -label:follow-up" in c]
         self.assertTrue(queries)
         for query in queries:
