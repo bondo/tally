@@ -206,7 +206,7 @@ class JoinViewModelTest {
         state shouldBe open
     }
 
-    // trace: M2-117 HH-06.7 HH-06.8
+    // trace: M2-117 HH-03.6
     @Test
     fun theHouseholdClearedWhileToldToLeaveFirstReadsTheInvite() {
         membership.user = CurrentUser("sam", "h9")
