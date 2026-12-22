@@ -96,7 +96,7 @@ class Passes(Run):
     def test_the_read_is_one_anonymous_get_of_config_app_with_a_timeout(self):
         opener = Opener(integer(42))
         self.run_main(opener)
-        (req, timeout), = opener.requests
+        ((req, timeout),) = opener.requests
         self.assertEqual(req.full_url, URL)
         self.assertEqual(req.get_method(), "GET")
         self.assertEqual({k.lower() for k in req.headers}, {"accept"}, "the document is world-readable: no token")
@@ -170,8 +170,15 @@ class Refuses(Run):
                 self.assertIn(str(code), self.refused(Opener(error=http_error(code))))
 
     def test_a_timeout_or_a_network_error(self):
-        errors = (TimeoutError(SECRET), OSError(SECRET), urllib.error.URLError(TimeoutError(SECRET)), urllib.error.URLError(SECRET),
-                  ConnectionResetError(SECRET), http.client.IncompleteRead(SECRET.encode()), http.client.BadStatusLine(SECRET))
+        errors = (
+            TimeoutError(SECRET),
+            OSError(SECRET),
+            urllib.error.URLError(TimeoutError(SECRET)),
+            urllib.error.URLError(SECRET),
+            ConnectionResetError(SECRET),
+            http.client.IncompleteRead(SECRET.encode()),
+            http.client.BadStatusLine(SECRET),
+        )
         for error in errors:
             with self.subTest(type(error).__name__):
                 self.refused(Opener(error=error))

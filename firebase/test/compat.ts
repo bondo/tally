@@ -1,10 +1,18 @@
 import { execFileSync } from "node:child_process";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import {
+    assertFails,
+    assertSucceeds,
+    initializeTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import firebase from "firebase/compat/app";
+import * as h from "./harness";
 // M2-77 (docs/TESTING.md section 10): the checked-in write-shape sets (compat-N.json, from M2-76) and the supported
 // floor (floor.json): which set is the oldest the rules must still accept, and the version code that first shipped it.
-// M2-77.2: the write parser, the seeded world and a scenario for every write; the runner that sends each write
-// to the rules is M2-77.3.
+// M2-77.2: the write parser, the seeded world and a scenario for every write. M2-77.3: runCompat sends each group as
+// its actor (allowed), as a non-member and as an unverified token (denied); only an actor in UIDS can send.
 export interface Write {
     id: string;
     method: (typeof METHODS)[number];
@@ -156,7 +164,11 @@ export function lowered(main: Floor, now: Floor): boolean {
 }
 
 // ---- the world ----
-const [ALICE, BOB, CAROL] = ["alice", "bob", "carol"]; // owner and creator, member, invitee
+const [ALICE, BOB, CAROL, ZED] = ["alice", "bob", "carol", "zed"]; // owner and creator, member, invitee, stranger
+const UIDS = { self: ALICE, creator: ALICE, owner: ALICE, member: BOB, invitee: CAROL };
+const NEW_HOME = "household00000000002";
+const NEW_LIST = "list0000000000000002";
+const FV = firebase.firestore.FieldValue;
 const HOME = "household00000000001";
 const LIST = "list0000000000000001";
 const ITEM = "i1";
@@ -172,12 +184,13 @@ const household = (extra: Fields = {}): Fields => ({
 const TOMB = household({ name: "", createdBy: null, deleted: true });
 const member = (role: string): Fields => ({ role, displayName: "Old", joinedAt: T0 });
 // Every scenario starts from this world: a household of alice (owner) and bob, a list shared with it, one item.
-const BASE: Record<string, Fields> = {
+export const BASE: Record<string, Fields> = {
     [`households/${HOME}`]: household(),
     [`households/${HOME}/members/${ALICE}`]: member("owner"),
     [`households/${HOME}/members/${BOB}`]: member("member"),
     [`users/${ALICE}`]: { householdId: HOME, name: "Old" },
     [`users/${BOB}`]: { householdId: HOME },
+    [`users/${ZED}`]: { householdId: null },
     [`lists/${LIST}`]: {
         ...{
             kind: "COLLECTION",
@@ -258,6 +271,11 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
         [P.item]: { ...BASE[P.item], createdBy: "gone", updatedBy: "gone" },
     },
 };
+// Groups whose write a stranger may do for itself (its own new household or list, a join with the code; a delete of
+// no member doc).
+export const SELF_SERVICE = new Set([
+    ...["household.create", "list.create", "household.selfHeal.member", "household.join"],
+]);
 const groupOf = (w: Write): string => w.batch ?? w.id;
 
 // The writes, as "compat-N write.id", whose group has no scenario.
@@ -288,3 +306,206 @@ export function groups(set: ShapeSet): { name: string; key: string; writes: Writ
 // The ids of the writes the scenarios of a shape set send: every write, alternatives included.
 export const sentWrites = (set: ShapeSet): string[] =>
     groups(set).flatMap((g) => g.writes.map((w) => w.id));
+
+// ---- the values of a write ----
+// What the app sends, not the oldest value: an invite expires in under 7 days, and an edit changes the year.
+const EXPIRES = new Date(Date.now() + 7 * 86_400_000 - 3_600_000);
+const OVERRIDES: Record<string, Fields> = {
+    "invite.create": { expiresAt: EXPIRES },
+    "invite.createCounted": { expiresAt: EXPIRES },
+    "item.edit": { releaseYear: 1999 },
+    "household.create.member": { role: "owner" },
+    "household.transfer.household": { ownerUid: BOB },
+    "household.transfer.oldOwner": { role: "member" },
+    "household.transfer.newOwner": { role: "owner" },
+    "household.delete": { deleted: true, name: "" },
+    "list.create": { itemCount: 0, haveCount: 0 },
+    "list.flagDeleting": { deleting: true },
+    "item.create": { reReleaseYear: 2001 },
+    "item.create.had": { have: true },
+    "item.undo": { have: true },
+    "item.undo.stamped": { have: true },
+    "item.undo.noAdder": { have: true },
+    "item.undo.list": { haveCount: FV.increment(1) },
+    "item.tick": { have: true },
+    "item.delete.list": { itemCount: FV.increment(-1), haveCount: FV.increment(-1) },
+};
+const YEARS: Fields = { releaseYear: 2000, reReleaseYear: 2001 };
+
+// The fixture type name of an override value; the only FieldValue overrides are increments.
+function typeOf(v: unknown): string {
+    if (v === null) return "null";
+    if (v instanceof Date) return "timestamp";
+    if (v instanceof FV)
+        return [1, -1].some((n) => FV.increment(n).isEqual(v)) ? "increment" : "FieldValue";
+    return typeof v === "boolean" ? "bool" : typeof v === "number" ? "int" : typeof v;
+}
+
+function valueOf(w: Write, field: string, type: string, ids: Record<string, string>): unknown {
+    const override = OVERRIDES[w.id];
+    if (override !== undefined && field in override) {
+        const value = override[field];
+        // Refused, not skipped: a fixture that retypes the field must not be sent the old type.
+        if (typeOf(value) !== type)
+            throw new Error(
+                `${w.id}.${field}: the fixture says ${type}, the override is ${typeOf(value)}`,
+            );
+        return value;
+    }
+    const uid = ids.uid;
+    switch (type) {
+        case "null":
+            return null;
+        case "bool":
+            return false;
+        case "serverTimestamp":
+            return FV.serverTimestamp();
+        case "timestamp":
+            return T0;
+        case "increment":
+            return FV.increment(1);
+        case "delete":
+            return FV.delete();
+        case "int":
+            return field in YEARS ? YEARS[field] : 1;
+        case "string":
+            break;
+        default:
+            throw new Error(`${w.id}.${field}: unknown field type ${type}`);
+    }
+    const named: Record<string, string | undefined> = {
+        createdBy: uid,
+        updatedBy: uid,
+        ownerUid: uid,
+        householdId: ids.householdId,
+        householdName: "Home",
+        role: "member",
+        viaInvite: CODE,
+        sharedWith: HOME,
+        kind: "COLLECTION",
+        countedItem: ITEM,
+        countedInvite: crypto.createHash("sha256").update(CODE).digest("hex").toUpperCase(),
+    };
+    return field in named ? named[field] : "Home";
+}
+
+function idsOf(w: Write, caller: string | null): Record<string, string> {
+    const uid = caller ?? UIDS[w.actor];
+    const fresh = w.id.startsWith("household.create");
+    return {
+        uid,
+        targetUid: BOB,
+        code: CODE,
+        itemId: ITEM,
+        householdId: fresh ? NEW_HOME : HOME,
+        listId: w.id === "list.create" ? NEW_LIST : LIST,
+    };
+}
+
+const resolve = (template: string, ids: Record<string, string>): string =>
+    template.replace(/\{(\w+)\}/g, (_m, name: string) => {
+        const id = ids[name];
+        if (id === undefined) throw new Error(`no id for {${name}} in ${template}`);
+        return id;
+    });
+
+// Failures, one line each: the fixture, the writes and what was expected. `only`: group names to run (tests).
+export async function runCompat(
+    rules: string,
+    sets: ShapeSet[],
+    opts: { only?: string[] } = {},
+): Promise<string[]> {
+    const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
+    const failures: string[] = [];
+    try {
+        for (const set of sets) {
+            for (const g of groups(set)) {
+                if (opts.only !== undefined && !opts.only.includes(g.key)) continue;
+                const actor = g.writes[0]?.actor;
+                if (actor === undefined) continue;
+                if (g.writes.some((w) => w.actor !== actor))
+                    throw new Error(`${g.key}: one batch, several actors`);
+                const usersOnly = g.writes.every((w) => w.path.startsWith("users/"));
+                // [label, caller, verified, allowed, the caller's own uid in paths and fields]. The non-member
+                // row on its own uid is what catches a dropped membership check; a stranger may do these
+                // for itself (its users doc, a new household or list, a delete of no member doc under a tombstone).
+                const callers: [string, string, boolean, boolean, boolean][] = [
+                    ["as its actor", UIDS[actor], true, true, false],
+                    ["as a non-member on the actor's documents", ZED, true, false, false],
+                    ["as a non-member on its own uid", ZED, true, false, true],
+                    ["as an unverified token", UIDS[actor], false, false, false],
+                ];
+                for (const [label, uid, verified, allowed, own] of callers) {
+                    if (!verified && usersOnly) continue;
+                    if (own && (usersOnly || SELF_SERVICE.has(g.key))) continue;
+                    await env.clearFirestore();
+                    const world = {
+                        ...BASE,
+                        ...Object.fromEntries(Object.entries(SCENARIOS[g.key] ?? {})),
+                    };
+                    await env.withSecurityRulesDisabled(async (admin) => {
+                        const db = admin.firestore();
+                        for (const [p, data] of Object.entries(world))
+                            if (data !== null) await db.doc(p).set(data);
+                    });
+                    const db = connectAs(env, uid, verified);
+                    // A deny row also sends each write of a batch alone, so one write's own rule cannot hide behind
+                    // the others (a users/ write is the caller's own on those rows, and allowed).
+                    const sends: [string, Write[]][] = [[g.name, g.writes]];
+                    if (!allowed && g.writes.length > 1)
+                        for (const w of g.writes)
+                            if (w.path.startsWith("users/") ? !(own || !verified) : true)
+                                sends.push([`${g.name} [alone: ${w.id}]`, [w]]);
+                    for (const [name, writes] of sends) {
+                        const batch = db.batch();
+                        for (const w of writes) {
+                            const ids = idsOf(w, own ? uid : null);
+                            const ref = db.doc(resolve(w.path, ids));
+                            const data = Object.fromEntries(
+                                Object.entries(w.fields).map(([f, t]) => [
+                                    f,
+                                    valueOf(w, f, t, ids),
+                                ]),
+                            );
+                            if (w.method === "delete") batch.delete(ref);
+                            else if (w.method === "update") batch.update(ref, data);
+                            else
+                                batch.set(
+                                    ref,
+                                    data,
+                                    w.method === "set-merge" ? { merge: true } : {},
+                                );
+                        }
+                        try {
+                            await (allowed
+                                ? assertSucceeds(batch.commit())
+                                : assertFails(batch.commit()));
+                        } catch (e) {
+                            const want = allowed ? "allowed" : "denied";
+                            failures.push(
+                                `${set.shapeSet} ${name} ${label}: expected ${want}: ${String(e).split("\n")[0] ?? ""}`,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    } finally {
+        await env.cleanup();
+    }
+    return failures;
+}
+
+function connectAs(
+    env: Awaited<ReturnType<typeof initializeTestEnvironment>>,
+    uid: string,
+    verified: boolean,
+) {
+    return env
+        .authenticatedContext(uid, {
+            email: `${uid}@example.com`,
+            email_verified: verified,
+            firebase: { sign_in_provider: "password" },
+        })
+        .firestore();
+}
