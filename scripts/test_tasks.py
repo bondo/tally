@@ -1671,9 +1671,10 @@ class NewRowPlacementTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "x")
 
-    def validate(self, repo=None, **env):
-        cmd = [sys.executable, "-I", str((repo or self.repo) / "scripts" / "tasks.py"), "validate"]
-        res = subprocess.run(cmd, capture_output=True, text=True, env=self.env(**env))
+    def validate(self, repo=None, *args, **env):
+        repo = repo or self.repo
+        cmd = [sys.executable, "-I", str(repo / "scripts" / "tasks.py"), *(args or ["validate"])]
+        res = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, env=self.env(**env))
         self.assertNotIn("Traceback", res.stderr)
         return res.returncode, res.stderr
 
@@ -1725,6 +1726,14 @@ class NewRowPlacementTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("cannot check where new rows are", err)
 
+    def test_only_validate_on_the_checkouts_own_file_checks_placement(self):  # merge_ready validates with --file
+        self.git("switch", "-q", "-c", "branch")
+        self.write("docs/tasks.toml", self.above(task("M0-02")))
+        self.commit()
+        self.assertEqual(self.validate()[0], 1)
+        for args in (["--file", "docs/tasks.toml", "validate"], ["--ref", "HEAD", "validate"], ["ready"]):
+            self.assertEqual(self.validate(None, *args), (0, ""), args)
+
     def test_a_depth_1_ci_checkout_fetches_the_base(self):
         self.git("switch", "-q", "-c", "branch")
         self.write("docs/tasks.toml", self.above(task("M0-02")))
@@ -1740,6 +1749,18 @@ class NewRowPlacementTest(unittest.TestCase):
             code, err = self.validate(clone, **env)
             self.assertEqual(code, 1, env)
             self.assertIn(want, err)
+        # A PR run checks out the merge commit: main editing the plan after it was built must not excuse the row (R1-01)
+        self.git("switch", "-q", "-c", "pr-merge", "main")
+        self.git("merge", "-q", "--no-ff", "branch")
+        self.git("switch", "-q", "main")
+        self.write("docs/milestones/M0.md", "M0 changed on main\n")
+        self.commit()
+        merged = self.tmp / "merged"
+        subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "pr-merge", self.repo.as_uri(), str(merged)],
+                       check=True, capture_output=True, env=self.env())
+        code, err = self.validate(merged, CI="true", GITHUB_BASE_REF="main")
+        self.assertEqual(code, 1)
+        self.assertIn("M0-02: a new row goes below '# slot 2'", err)
 
 
 if __name__ == "__main__":
