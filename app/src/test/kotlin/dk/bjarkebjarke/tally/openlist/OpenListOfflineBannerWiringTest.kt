@@ -6,12 +6,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
+import dk.bjarkebjarke.tally.FirebaseRule
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -70,10 +70,8 @@ import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.Instant
 
@@ -130,14 +128,9 @@ class OpenListOfflineBannerWiringTest {
     @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
 
-    /** TallyApplication starts Firebase in the app; the Hilt test application does not (AppGraphTest does the same). */
+    /** Starts Firebase, which the Hilt test application does not, and ends its Firestore after the activity (#1295). */
     @get:Rule(order = 1)
-    val firebase =
-        object : ExternalResource() {
-            override fun before() {
-                FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
-            }
-        }
+    val firebase = FirebaseRule()
 
     @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()

@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity() {
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                listsActions = ListsActions(createListModel::open, listsModel::sortBy),
+                listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
                 openList = { id, onBack -> OpenListContent(id, onBack, banner) },

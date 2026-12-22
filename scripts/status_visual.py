@@ -100,14 +100,29 @@ def _checked_input(data):
     for p in data["prs"]:
         ci = p.get("ci") if isinstance(p, dict) else None
         labels = p.get("labels") if isinstance(p, dict) else None
-        prs.append({"number": _number(p, "pr"), "title": p.get("title", ""), "draft": p.get("draft") is True,
-                    "behind": p.get("behind") is True, "merge_unknown": p.get("merge_unknown") is True, "ci": ci if ci in CI_STATES else "none",
-                    "labels": [x for x in labels if isinstance(x, str)] if isinstance(labels, list) else []})
+        prs.append(
+            {
+                "number": _number(p, "pr"),
+                "title": p.get("title", ""),
+                "draft": p.get("draft") is True,
+                "behind": p.get("behind") is True,
+                "merge_unknown": p.get("merge_unknown") is True,
+                "ci": ci if ci in CI_STATES else "none",
+                "labels": [x for x in labels if isinstance(x, str)] if isinstance(labels, list) else [],
+            }
+        )
     for i in data["issues"]:
         labels = i.get("labels") if isinstance(i, dict) else None
-        issues.append({"number": _number(i, "issue"), "title": i.get("title", ""), "state": i.get("state", "open"),
-                       "state_reason": i.get("state_reason"), "created_at": i.get("created_at"),
-                       "labels": [x for x in labels if isinstance(x, str)] if isinstance(labels, list) else []})
+        issues.append(
+            {
+                "number": _number(i, "issue"),
+                "title": i.get("title", ""),
+                "state": i.get("state", "open"),
+                "state_reason": i.get("state_reason"),
+                "created_at": i.get("created_at"),
+                "labels": [x for x in labels if isinstance(x, str)] if isinstance(labels, list) else [],
+            }
+        )
     return prs, issues, outside
 
 
@@ -131,8 +146,7 @@ def build_model(tasks_text, data, now):
             flagged.setdefault(m.group(1), f"#{item['number']}")
 
     def unmet_ref(d):
-        return {"ref": d, "owner": not d.startswith(tasks.MILESTONE_DEP) and graph.by_id[d].assignee == "owner",
-                "milestone": d.startswith(tasks.MILESTONE_DEP)}
+        return {"ref": d, "owner": not d.startswith(tasks.MILESTONE_DEP) and graph.by_id[d].assignee == "owner", "milestone": d.startswith(tasks.MILESTONE_DEP)}
 
     def visual(t):
         state = derived[t.id]["state"]
@@ -146,12 +160,34 @@ def build_model(tasks_text, data, now):
 
     milestones, current = [], None
     for m in graph.milestones:
-        mine = [{"id": t.id, "title": t.title, "state": visual(t), "assignee": t.assignee, "deps": tasks.dependencies(graph, t),
-                 "unmet": [unmet_ref(d) for d in derived[t.id]["unmet"]], "pr": review_pr.get(t.id), "flag": flagged.get(t.id), "toml_pr": t.pr}
-                for t in graph.tasks if t.milestone == m]
+        mine = [
+            {
+                "id": t.id,
+                "title": t.title,
+                "state": visual(t),
+                "assignee": t.assignee,
+                "deps": tasks.dependencies(graph, t),
+                "unmet": [unmet_ref(d) for d in derived[t.id]["unmet"]],
+                "pr": review_pr.get(t.id),
+                "flag": flagged.get(t.id),
+                "toml_pr": t.pr,
+            }
+            for t in graph.tasks
+            if t.milestone == m
+        ]
         done = sum(t["state"] in FINISHED for t in mine)
-        milestones.append({"id": m, "title": graph.info[m].title, "purpose": graph.info[m].purpose, "done": done,
-                           "total": len(mine), "pct": done * 100 // len(mine) if mine else 0, "planned": not mine, "tasks": mine})
+        milestones.append(
+            {
+                "id": m,
+                "title": graph.info[m].title,
+                "purpose": graph.info[m].purpose,
+                "done": done,
+                "total": len(mine),
+                "pct": done * 100 // len(mine) if mine else 0,
+                "planned": not mine,
+                "tasks": mine,
+            }
+        )
         if current is None and any(t["state"] not in (*FINISHED, "parked") for t in mine):  # parked: deferred out of the milestone
             current = m
     chain = [t for m in milestones if m["id"] == current for t in m["tasks"] if t["state"] not in FINISHED]
@@ -168,8 +204,11 @@ def build_model(tasks_text, data, now):
             seen.add(iss["number"])
             age = max((now_dt - _ts(iss["created_at"], f"issue #{iss['number']} created_at")).days, 0)
             blockers.append({"kind": kind, "ref": f"#{iss['number']}", "text": iss["title"], "age": age})
-    blockers += [{"kind": "pr-waiting", "ref": f"#{p['number']}", "text": p["title"], "age": None}
-                 for p in open_prs if p["ci"] == "passing" and not p["behind"] and not p["merge_unknown"]]
+    blockers += [
+        {"kind": "pr-waiting", "ref": f"#{p['number']}", "text": p["title"], "age": None}
+        for p in open_prs
+        if p["ci"] == "passing" and not p["behind"] and not p["merge_unknown"]
+    ]
     for c in chain:
         if c["unmet"] and c["state"] in ("blocked", "owner"):
             refs = [u["ref"] for u in c["unmet"]]
@@ -178,10 +217,18 @@ def build_model(tasks_text, data, now):
     blockers.sort(key=lambda b: (KIND_ORDER.index(b["kind"]), -(b["age"] or 0)))
     followups = sum(1 for i in issues if str(i["state"]).lower() == "open" and "follow-up" in i["labels"])
     return {
-        "generated": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ"), "milestones": milestones, "current": current,
-        "queue": queue[:MAX_QUEUE], "queue_more": max(len(queue) - MAX_QUEUE, 0), "queue_total": len(queue),
-        "blockers": blockers[:MAX_BLOCKERS], "all_blockers": blockers, "blockers_more": max(len(blockers) - MAX_BLOCKERS, 0),
-        "blockers_total": len(blockers), "followups": followups, "outside": outside,
+        "generated": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "milestones": milestones,
+        "current": current,
+        "queue": queue[:MAX_QUEUE],
+        "queue_more": max(len(queue) - MAX_QUEUE, 0),
+        "queue_total": len(queue),
+        "blockers": blockers[:MAX_BLOCKERS],
+        "all_blockers": blockers,
+        "blockers_more": max(len(blockers) - MAX_BLOCKERS, 0),
+        "blockers_total": len(blockers),
+        "followups": followups,
+        "outside": outside,
     }
 
 
@@ -196,8 +243,13 @@ CSS = (
     ".rule{stroke:#30363d}}"
 )
 CI_CLASS = {"passing": "ok", "failing": "bad", "pending": "warn", "none": "muted"}
-KIND_TEXT = {"owner-todo": ("owner to-do", "bad"), "blocked": ("blocked", "bad"), "needs-owner": ("needs owner", "warn"),
-             "pr-waiting": ("PR to merge", "info"), "task": ("task", "warn")}
+KIND_TEXT = {
+    "owner-todo": ("owner to-do", "bad"),
+    "blocked": ("blocked", "bad"),
+    "needs-owner": ("needs owner", "warn"),
+    "pr-waiting": ("PR to merge", "info"),
+    "task": ("task", "warn"),
+}
 
 
 def stamp_text(generated):
@@ -237,8 +289,7 @@ def render_svg(model):
 
     def waits(t):
         parts = [f"blocked by {t['flag']}"] if t["flag"] and t["state"] == "blocked" else []
-        refs = [("all of " + u["ref"][len(tasks.MILESTONE_DEP):]) if u["milestone"] else u["ref"] + (" (owner)" if u["owner"] else "")
-                for u in t["unmet"]]
+        refs = [("all of " + u["ref"][len(tasks.MILESTONE_DEP) :]) if u["milestone"] else u["ref"] + (" (owner)" if u["owner"] else "") for u in t["unmet"]]
         if refs:
             more = f" +{len(refs) - MAX_UNMET}" if len(refs) > MAX_UNMET else ""
             parts.append("waits on " + ", ".join(refs[:MAX_UNMET]) + more)
@@ -260,8 +311,10 @@ def render_svg(model):
         if not m["planned"]:
             out.append(f'<rect x="40" y="{y}" width="640" height="8" rx="3" class="track"/>')
             if m["done"]:
-                out.append(f'<rect x="40" y="{y}" width="{max(640 * m["done"] // m["total"], 4)}" height="8" rx="3" '
-                           f'class="{"full" if m["done"] == m["total"] else "bar"}"/>')
+                out.append(
+                    f'<rect x="40" y="{y}" width="{max(640 * m["done"] // m["total"], 4)}" height="8" rx="3" '
+                    f'class="{"full" if m["done"] == m["total"] else "bar"}"/>'
+                )
         y += 12
         if m["done"]:
             y += 20
@@ -289,8 +342,13 @@ def render_svg(model):
 
     text(24, 36, "Tally status", "fg t")
     text(WIDTH - 24, 36, escape(stamp_text(model["generated"])), "muted", "end", f' id="{STAMP_ID}"')
-    text(24, 56, "Checked every 30 minutes; the picture is rewritten only when something changes. "
-         f"Open follow-ups: {int(model['followups'])}. Outside questions: {int(model['outside'])}.", "muted s")
+    text(
+        24,
+        56,
+        "Checked every 30 minutes; the picture is rewritten only when something changes. "
+        f"Open follow-ups: {int(model['followups'])}. Outside questions: {int(model['outside'])}.",
+        "muted s",
+    )
     y = 56
     heading("Milestones")
     for m in model["milestones"]:
@@ -328,12 +386,13 @@ def render_svg(model):
     y += 28
     height = y
     names = "; ".join(clip(f"{m['id']} {m['title']} {m['done']}/{m['total']}", 70) for m in model["milestones"])
-    summary = (f"{len(model['milestones'])} milestones ({names}), {int(model['queue_total'])} PRs waiting, "
-               f"{int(model['blockers_total'])} blockers")
-    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" '
-            f'role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">{escape(summary)}</desc>'
-            f"<style>{CSS}</style>"
-            f'<rect width="{WIDTH}" height="{height}" class="bg"/>')
+    summary = f"{len(model['milestones'])} milestones ({names}), {int(model['queue_total'])} PRs waiting, {int(model['blockers_total'])} blockers"
+    head = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" '
+        f'role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">{escape(summary)}</desc>'
+        f"<style>{CSS}</style>"
+        f'<rect width="{WIDTH}" height="{height}" class="bg"/>'
+    )
     return head + "\n" + "\n".join(out) + "\n</svg>\n"
 
 
@@ -349,12 +408,22 @@ def same_ignoring_stamp(a, b):
 
 
 def status_json(model):
-    return json.dumps({
-        "generated_at": model["generated"], "current_milestone": model["current"],
-        "milestones": [{"id": m["id"], "title": m["title"], "done": m["done"], "total": m["total"]} for m in model["milestones"]],
-        "owner_queue": model["queue_total"], "blockers": model["blockers_total"], "followups": model["followups"],
-        "outside_questions": model["outside"],
-    }, indent=2, sort_keys=True) + "\n"
+    return (
+        json.dumps(
+            {
+                "generated_at": model["generated"],
+                "current_milestone": model["current"],
+                "milestones": [{"id": m["id"], "title": m["title"], "done": m["done"], "total": m["total"]} for m in model["milestones"]],
+                "owner_queue": model["queue_total"],
+                "blockers": model["blockers_total"],
+                "followups": model["followups"],
+                "outside_questions": model["outside"],
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
 
 
 def _read(path):
@@ -398,6 +467,7 @@ def main(argv=None):
         import status_donuts  # noqa: PLC0415  # justified: status_donuts imports this module, so it can only be loaded here
         import status_graph  # noqa: PLC0415  # justified: status_graph imports this module, so it can only be loaded here
         import status_page  # noqa: PLC0415  # justified: status_page imports this module, so it can only be loaded here
+
         coverage = coverage_model.model(Path(args.root) if args.root else Path(__file__).resolve().parent.parent)
         try:
             svg, js, page = render_svg(model), status_json(model), status_page.render_page(model, repo, coverage)
