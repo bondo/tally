@@ -6285,6 +6285,17 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
+[[task]]
+id = "M2-171"
+title = "Tooling: the guard no longer takes a Kotlin error argument in app code for a check setting (#1310)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug #1310: scripts/guards.sh took `copy(error = ...)` in app code for a removed lint or detekt setting, which blocked the fix round of PR 1297. A removed or changed `error =` / `error +=` line passes only in a `.kt` file under app/src or core/<module>/src (old and new path both); every other file and every other check word, on the same line too, counts as before. Tooling env. Tests first in scripts/hooks/test_guards_mentions.py"
+
 # slot 2
 [[task]]
 id = "M2-172"
