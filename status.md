@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 346/349 (99%) | 3 |
-| M2 | Inventory lists | 223/238 (93%) | 15 |
+| M2 | Inventory lists | 224/240 (93%) | 16 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -490,7 +490,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 223/238 done (93%), 15 open.
+**Progress:** 224/240 done (93%), 16 open.
 
 ### Tasks
 
@@ -725,6 +725,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-98 | Fix the flaky ListDeleteEmulatorTest 60 s timeout in the ui job | done | none | implementer |  |
 | M2-108 | Fix the flaky ItemCapListTest seed&#58; HTTP 499 from the Firestore emulator (#1147) | done | none | implementer |  |
+| M2-128 | Say so when a change is lost&#58; an edit to a removed item, a refused new list or rename (review… | ready | M2-79, M2-33, M2-128.3 | implementer |  |
+| M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-139 | Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209) | done | none | implementer |  |
@@ -755,13 +757,14 @@ flowchart LR
     n11["M2-131.1 The invite web page says bliv medlem… (ready)"]:::ready
     n12["M2-131.2 The Danish export text says ting, and a… (ready)"]:::ready
     n13["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n14["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n15["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n16["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n14["M2-128 Say so when a change is lost: an edit … (ready)"]:::ready
+    n15["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n16["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n17["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
     n2 --> n3
-    n15 --> n4
     n16 --> n4
+    n17 --> n4
     n6 --> n5
     n5 --> n7
     n7 --> n8
@@ -781,6 +784,7 @@ flowchart LR
     n12 --> n9
     n13 --> n9
     n14 --> n9
+    n15 --> n9
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -985,7 +989,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 20 | 18 |
+| Class A | 21 | 18 |
 | Class B | 9 | 5 |
 | Class C | 26 | 54 |
 
@@ -1022,5 +1026,6 @@ Apart, in no slice: 474 done rows without a class, 0 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
+- **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
+- **PR to merge** [#1260](https://github.com/bondo/tally/issues/1260): M2-132&#58; the crash-report choice ends at sign-out and account deletion
 - **PR to merge** [#1262](https://github.com/bondo/tally/issues/1262): M2-141&#58; typed text survives process death on sign-in, reset, your-name and rename (#866)
