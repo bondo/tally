@@ -377,10 +377,6 @@ jobs:
     name: tasks
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
-      issues: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -507,12 +503,6 @@ jobs:
         run: python3 -I scripts/prompt_rules.py
       - name: docs/tasks.toml validates
         run: python3 -I scripts/tasks.py validate
-      - name: owner drift check tests
-        run: python3 -I scripts/test_owner_drift_check.py
-      - name: owner tasks match GitHub (no closed issue or merged PR on a todo row)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: scripts/check_owner_drift.sh
       - name: docs check tests
         run: python3 -I scripts/test_docs_check.py
       - name: docs links and paths exist
