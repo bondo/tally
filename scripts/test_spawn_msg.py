@@ -1562,6 +1562,7 @@ CHECK_LINE = "Write the line `trial: opus-check`"
 AREAS = ("area:security-rules", "area:sync-merge", "area:release")
 
 
+# trace: M1-274
 class SonnetTrialTest(Base):
     """M1-274 (owner decision 7928611659 on #1088): ordinary full rounds run on Sonnet, an Opus check on a trial PR."""
 

@@ -534,6 +534,7 @@ class RefusalTests(unittest.TestCase):
         self.assertEqual(pr_next.refusal_steps("merge_ready: usage: x\n", facts()), ["NEXT: read the refusal"])
 
 
+# trace: M1-274
 class SonnetTrialTests(unittest.TestCase):
     """M1-274 (owner decision 7928611659 on #1088): a trial PR whose Sonnet round is clean gets an Opus check before ready."""
 

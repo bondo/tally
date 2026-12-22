@@ -1548,6 +1548,7 @@ class BatchRoundTests(unittest.TestCase):
         self.assertTrue(step(4).startswith("escalation reviewer"))
 
 
+# trace: M1-274
 class TrialFactsTests(unittest.TestCase):
     """M1-274: the `trial:` line of a findings comment makes `trial` and, at the current head only, `opus_checked`."""
 
@@ -1594,6 +1595,39 @@ class TrialFactsTests(unittest.TestCase):
         later = findings_text(rnd=8, findings=major, prefix="batch: 4\n")
         self.assertTrue(run.one([self.round_("batch: 3\ntrial: opus-check\n", rnd=4), later]).startswith("escalation reviewer"))
         self.assertTrue(run.one([later]).startswith("owner:"))  # without a check in sight, the PR-to-batch offset is four earlier rounds
+
+    def last_step(self, *rounds):
+        """The NEXT step after rounds 1, 2, ... written `<batch>`, plus `!` for an open major and `c` for an Opus check; `fix` is an escalation ruling."""
+        run, texts, rnd = PrNextSectionTests(), [], 0
+        run.setUp()
+        self.addCleanup(run._tmp.cleanup)
+        for r in rounds:
+            if r == "fix":
+                texts.append(result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "ruling: fix\nDone."))
+                continue
+            rnd += 1
+            finds = [finding(f"R{rnd}-01", "major")] if "!" in r else []
+            prefix = f"batch: {r[0]}\ntrial: {'opus-check' if 'c' in r else 'sonnet'}\n"
+            texts.append(findings_text(rnd=rnd, verdict="changes_requested" if finds else "ready_nits_only", findings=finds, prefix=prefix))
+        return run.one(texts)
+
+    def test_a_check_after_round_4_moves_the_cap_and_is_no_sign_of_an_unseen_escalation(self):  # R1-01 case A
+        capped = ("1!", "2!", "3!", "4", "4c!")
+        self.assertTrue(self.last_step(*capped).startswith("fix round"))
+        self.assertTrue(self.last_step(*capped, "5!").startswith("escalation reviewer"))
+        self.assertTrue(self.last_step(*capped, "5", "5c!").startswith("fix round"))
+        self.assertTrue(self.last_step(*capped, "5", "5c!", "6!").startswith("escalation reviewer"))
+
+    def test_a_check_that_does_not_explain_the_round_past_the_cap_still_means_an_unseen_escalation(self):
+        self.assertTrue(self.last_step("1", "1c!", "2!", "3!", "4!", "5!").startswith("owner:"))
+        self.assertTrue(self.last_step("1!", "2!", "3!", "4!", "5", "5c!", "6!").startswith("owner:"))
+        self.assertTrue(self.last_step("1", "1c!", "2!", "3!", "4!").startswith("escalation reviewer"))
+
+    def test_a_check_does_not_make_a_ruling_of_this_batch_an_earlier_batchs(self):  # R1-01 case B
+        self.assertTrue(self.last_step("1!", "fix", "2", "3!").startswith("owner:"))
+        self.assertTrue(self.last_step("1!", "fix", "2", "2c!", "3!").startswith("owner:"))
+        self.assertTrue(self.last_step("1!", "fix", "2", "2c", "1!").startswith("fix round"))  # a new batch gets its own rounds
+        self.assertTrue(self.last_step("1", "1c!", "2!", "fix", "3", "1!", "2!").startswith("fix round"))  # an earlier batch's check moves nothing
 
     def test_a_mention_a_stranger_and_an_unfinished_check_do_not_count(self):
         for prefix in ("write the line `trial: opus-check` in it\n", "trial: opus-check done\n", "trial:\n", "trial: opus\n"):
