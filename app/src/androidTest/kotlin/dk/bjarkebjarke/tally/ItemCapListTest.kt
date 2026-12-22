@@ -37,7 +37,6 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.sortItems
 import dk.bjarkebjarke.tally.openlist.OPEN_LIST_ITEMS_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
-import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.json.JSONObject
 import org.junit.After
@@ -48,6 +47,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.Instant
 import java.util.Date
 import java.util.UUID
@@ -271,18 +272,27 @@ class ItemCapListTest {
 
     private fun string(value: String) = JSONObject().put("stringValue", value)
 
-    /** A read that fails the test when the document is not there. */
-    private fun get(path: String): JSONObject = EmulatorAdminReads.read(path, missingIsEmpty = false)
+    private fun get(path: String): JSONObject {
+        val connection =
+            URL("http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/$path")
+                .openConnection() as HttpURLConnection
+        try {
+            connection.setRequestProperty("Authorization", "Bearer owner")
+            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     private fun serverItemCount(): Int =
-        get("lists/$listId")
+        get(EmulatorRest.document("lists/$listId"))
             .getJSONObject("fields")
             .getJSONObject("itemCount")
             .getString("integerValue")
             .toInt()
 
     private fun serverHaveCount(): Int =
-        get("lists/$listId")
+        get(EmulatorRest.document("lists/$listId"))
             .getJSONObject("fields")
             .getJSONObject("haveCount")
             .getString("integerValue")
@@ -294,7 +304,7 @@ class ItemCapListTest {
         var token: String? = null
         do {
             val after = token?.let { "&pageToken=$it" }.orEmpty()
-            val page = get("lists/$listId/items?pageSize=$PAGE$after")
+            val page = get(EmulatorRest.document("lists/$listId/items") + "?pageSize=$PAGE" + after)
             val documents = page.optJSONArray("documents")
             for (i in 0 until (documents?.length() ?: 0)) found.add(documents!!.getJSONObject(i))
             token = page.optString("nextPageToken").ifEmpty { null }

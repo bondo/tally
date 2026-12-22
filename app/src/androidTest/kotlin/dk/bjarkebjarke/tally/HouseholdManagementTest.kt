@@ -36,7 +36,6 @@ import dk.bjarkebjarke.tally.signin.PASSWORD_FIELD_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
-import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.json.JSONObject
 import org.junit.After
@@ -45,6 +44,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 
 /**
@@ -383,8 +384,7 @@ class HouseholdManagementTest {
 
     /** The server's member docs of the household as uid to role, read as an administrator. */
     private fun roles(): Map<String, String> {
-        val documents =
-            EmulatorAdminReads.read("households/$householdId/members").optJSONArray("documents") ?: return emptyMap()
+        val documents = adminGet("households/$householdId/members").optJSONArray("documents") ?: return emptyMap()
         return (0 until documents.length()).associate {
             val document = documents.getJSONObject(it)
             document.getString("name").substringAfterLast('/') to
@@ -392,9 +392,23 @@ class HouseholdManagementTest {
         }
     }
 
+    /** The REST read of [path] as an administrator; an empty object for a path with no document. */
+    private fun adminGet(path: String): JSONObject {
+        val url =
+            URL("http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/" + EmulatorRest.document(path))
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.setRequestProperty("Authorization", "Bearer owner")
+            if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return JSONObject()
+            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     /** The codes of the household's invites on the server, read as an administrator. */
     private fun serverInvites(): List<String> {
-        val documents = EmulatorAdminReads.read("invites?pageSize=1000").optJSONArray("documents") ?: return emptyList()
+        val documents = adminGet("invites?pageSize=1000").optJSONArray("documents") ?: return emptyList()
         return (0 until documents.length())
             .map { documents.getJSONObject(it).getString("name").substringAfterLast('/') }
             .filter { it.startsWith("${householdId}_") }
@@ -417,7 +431,7 @@ class HouseholdManagementTest {
             ).filter { compose.onAllNodes(hasText(context.getString(it))).fetchSemanticsNodes().isNotEmpty() }
                 .map { context.resources.getResourceEntryName(it) }
         val invites = serverInvites()
-        val household = EmulatorAdminReads.read("households/$householdId").optJSONObject("fields")
+        val household = adminGet("households/$householdId").optJSONObject("fields")
         val window = household?.optJSONObject("invitesInWindow")?.optString("integerValue")
         return "Invite buttons usable: $clickable, errors on screen: $errors, " +
             "invites on the server: ${invites.size}, " +

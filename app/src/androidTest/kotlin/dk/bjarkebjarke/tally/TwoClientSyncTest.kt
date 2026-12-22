@@ -30,7 +30,6 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
-import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +48,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Date
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -305,8 +306,16 @@ class TwoClientSyncTest {
 
     /** Whether the server holds [itemId] as had, read as an administrator. */
     private fun serverHave(itemId: String): Boolean {
-        val document = EmulatorAdminReads.read("lists/$listId/items/$itemId", missingIsEmpty = false)
-        return document.getJSONObject("fields").getJSONObject("have").getBoolean("booleanValue")
+        val document = EmulatorRest.document("lists/$listId/items/$itemId")
+        val url = URL("http://${EmulatorRest.HOST}:${EmulatorRest.FIRESTORE_PORT}/v1/$document")
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.setRequestProperty("Authorization", "Bearer owner")
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            return JSONObject(body).getJSONObject("fields").getJSONObject("have").getBoolean("booleanValue")
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private companion object {

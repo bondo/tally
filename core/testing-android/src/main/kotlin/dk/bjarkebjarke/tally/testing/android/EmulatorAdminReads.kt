@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.testing.android
 
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
 
@@ -26,37 +25,6 @@ object EmulatorAdminReads {
                 "Reading $path as an administrator",
                 EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = true),
             ).isNotEmpty()
-
-    /**
-     * The REST read of [path], under the database's documents; it may carry a query (`lists?pageSize=10`). A document
-     * that is not there reads as an empty object, or fails the test when [missingIsEmpty] is false.
-     */
-    fun read(
-        path: String,
-        missingIsEmpty: Boolean = true,
-    ): JSONObject {
-        val body =
-            EmulatorRest.send(
-                "GET",
-                URL("$ROOT/$path"),
-                null,
-                "Reading $path as an administrator",
-                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = missingIsEmpty),
-            )
-        return if (body.isEmpty()) JSONObject() else JSONObject(body)
-    }
-
-    /** The answer rows of [structuredQuery] (REST `StructuredQuery`) on the database's top-level collections. */
-    fun query(structuredQuery: JSONObject): JSONArray =
-        JSONArray(
-            EmulatorRest.send(
-                "POST",
-                URL("$ROOT:runQuery"),
-                JSONObject().put("structuredQuery", structuredQuery),
-                "Querying as an administrator",
-                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN),
-            ),
-        )
 
     /** The ids of the (up to [LIST_PAGE_SIZE]) documents of the collection at [path]. */
     fun ids(path: String): List<String> {

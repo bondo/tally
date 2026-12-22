@@ -5907,7 +5907,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Finding T-03 of the review on #1207 (comment 7929341938), first step. core/testing-android ConnectRetry tries only a timed-out connect again, up to 3 attempts, as nothing was sent; a refused connection, a wrong or missing answer and a broken connection fail at once. Every retry is printed with the prefix EmulatorRetry: (logcat on the phone). The five copies of the REST code in :app's tests and :processdeath use the shared helpers. Test first in ConnectRetryTest, with negative cases."
+notes = "Finding T-03 of the review on #1207 (comment 7929341938), first step, part A. core/testing-android ConnectRetry tries only a timed-out connect again, up to 3 attempts, as nothing was sent; a refused connection, a wrong or missing answer and a broken connection fail at once. The REST helper and the reachability check share it, and every retry is printed with the prefix EmulatorRetry: (logcat on the phone). The five copies of the REST code are M2-120.3, split off for the PR size limit. Test first in ConnectRetryTest, with negative cases."
 
 [[task]]
 id = "M2-120.1"
@@ -5930,6 +5930,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-120"]
 notes = "M2-120 prints each retry with the prefix EmulatorRetry: to logcat, kept per test under build/outputs/androidTest-results. The ui job uploads only build/reports/androidTests, and only when it fails, so a run that passed on a retry leaves no trace in CI. Print or upload those lines on every run. Tooling env, process files (.github/workflows/ci.yml)"
+
+[[task]]
+id = "M2-120.3"
+title = "Move the five copies of the emulator REST code to the shared helpers (review T-03)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-120"]
+notes = "Part B of M2-120. AdminReads, ItemCapListTest, HouseholdManagementTest and TwoClientSyncTest in :app and Seed in :processdeath open their own connections, without the connect retry. The work is written: commit 650f91e0 in the history of M2-120's PR (reverted there for the PR size limit; after the merge, fetch it from refs/pull/<that PR>/head). It adds EmulatorAccounts and EmulatorAdminReads.read and query; take its code, not its docs/tasks.toml hunk. To state in the PR: the copies then give up on a connect after 3 x 2 s, where Seed waited 20 s and three of the :app tests set no timeout. Not run on an emulator yet: the ui job checks it"
 
 # slot 1
 
