@@ -67,10 +67,8 @@ class RealDocTests(unittest.TestCase):
             out = approver_rules.excerpt(DOC, section, approver_rules.LEFT_OUT[section])
             at = 0
             for block in approver_rules.blocks(DOC, section):
-                if approver_rules.digest(block) in approver_rules.LEFT_OUT[section]:
-                    shown = f"[left out: {approver_rules.lead(block)}"
-                else:
-                    shown = block
+                left = approver_rules.digest(block) in approver_rules.LEFT_OUT[section]
+                shown = f"[left out: {approver_rules.lead(block)}" if left else block
                 at = out.index(shown, at) + len(shown)
 
     def test_something_is_left_out_of_each_section(self):
