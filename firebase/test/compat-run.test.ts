@@ -343,9 +343,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         MEMBER,
-        "to the creator, on nulling the own uid",
+        "to the creator, on nulling the own uid in a COLLECTION list",
         "(before == request.auth.uid && after == null)",
-        "(before == request.auth.uid && after == null && list.createdBy == request.auth.uid)",
+        `(before == request.auth.uid && after == null
+          && (list.createdBy == request.auth.uid || list.kind == 'PLAIN'))`,
         ["item.anonymise.account"],
     ],
     [

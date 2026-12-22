@@ -281,8 +281,8 @@ const groupOf = (w: Write): string => w.batch ?? w.id;
 // Other forms installed apps send these writes in (#1210), each an allowed row of its groups next to the one as their
 // actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, undefined drops a field,
 // null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
-// first form again. The fields are the fixture's, so a form with other fields is not here (an item not had, which
-// writes no haveCount). compat-run.test.ts has a narrowed rule for each form and group.
+// first form again. The fields are the fixture's, so a form with other fields is not here: an add or an edit on a PLAIN
+// list (no years), a delete or an Undo of an item not had (no haveCount). compat-run.test.ts narrows a rule for each.
 export interface Form {
     name: string;
     groups: string[];
@@ -301,14 +301,8 @@ export const FORMS: Form[] = [
     {
         name: "on a PLAIN list",
         groups: [
-            ...[
-                "list.rename",
-                "list.share",
-                "list.stopSharing",
-                "list.unshare",
-                "list.flagDeleting",
-            ],
-            "item.undo",
+            ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
+            ...["list.flagDeleting", "item.undo"],
         ],
         world: { [P.list]: { kind: "PLAIN" } },
     },
@@ -319,6 +313,24 @@ export const FORMS: Form[] = [
             "item.anonymise.former",
         ],
         world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
+    },
+    {
+        name: "on a PLAIN list",
+        groups: ["item.anonymise.account"],
+        as: BOB,
+        world: {
+            [P.list]: { kind: "PLAIN" },
+            [P.item]: { createdBy: BOB, updatedBy: BOB, releaseYear: undefined },
+        },
+    },
+    // Every counted item write leaves one, so every list but a new one has it.
+    {
+        name: "on a list with a countedItem",
+        groups: [
+            ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
+            ...["list.flagDeleting", "item.undo", "item.tick", "item.delete"],
+        ],
+        world: { [P.list]: { countedItem: ITEM } },
     },
     // The app saves a name before the email is verified as user.create; PLAN 3.1 allows the update too.
     {
@@ -403,7 +415,21 @@ export const FORMS: Form[] = [
         groups: ["invite.revoke"],
         world: CLEANED,
     },
+    {
+        name: "by its creator, removed from the household",
+        groups: ["list.unshare"],
+        as: BOB,
+        world: { [P.list]: { createdBy: BOB }, [`households/${HOME}/members/${BOB}`]: null },
+    },
+    { name: "under a tombstone", groups: ["user.clearHousehold"], world: { [P.home]: TOMB } },
+    { name: "of a doc already gone", groups: ["user.delete"], world: { [P.alice]: null } },
     { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
+    {
+        name: "by a member, not the owner",
+        groups: ["list.share"],
+        as: BOB,
+        world: { [P.list]: { createdBy: BOB } },
+    },
     {
         name: "by the owner",
         groups: ["invite.create.window", "invite.create.counted", "invite.revoke"],

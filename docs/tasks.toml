@@ -4401,17 +4401,6 @@ depends_on = ["M2-77"]
 notes = "Found in M2-77. Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). The compat suite refuses a lowered floor by reading firebase/test/compat/floor.json on $GUARD_BASE (default origin/main), as guards.sh does; the firebase job checks out one commit, so there the read finds no main and the test passes without comparing. Tooling env (TALLY_TASK=tooling, the ci.yml workflow): fetch the base ref in the firebase job, and with CI=true make a missing base fail the test instead of passing it. About 30 changed lines"
 
 [[task]]
-id = "M2-150"
-title = "The compat suite also sends the writes in the other forms installed apps send (#1210)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-77.3"]
-notes = "Finding R4-01 of PR #1201 (follow-up #1210). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). FORMS in firebase/test/compat.ts: a group, who sends, a world patch, values and the token, each an allowed row of runCompat next to the one as its actor. The nine forms of #1210, and of the same kind: every write on a PLAIN list and on a private one, a member's flag and delete of a shared list, a member's anonymise of their own uid and rename of themselves, the creator's unshare and invite delete under a tombstone, the owner's invites. Test first, on copies of the rules: each narrows one rule for one form and wants exactly that form's rows to fail. Not here: a form whose fields differ from the fixture's (an add, a delete or an Undo of an item not had writes no haveCount), since a fixture's fields are sent as they are"
-
-[[task]]
 id = "M2-78"
 title = "Compat 3: the rules deploy refuses while the live minVersionCode is below the supported floor"
 milestone = "M2"
@@ -5841,6 +5830,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+[[task]]
+id = "M2-150"
+title = "The compat suite also sends the writes in the other forms installed apps send (#1210)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77.3"]
+notes = "Finding R4-01 of PR #1201 (follow-up #1210). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). FORMS in firebase/test/compat.ts: a group, who sends, a world patch, values and the token, each an allowed row of runCompat next to the one as its actor. The nine forms of #1210, and of the same kind: on a PLAIN list the list writes, an Undo, a tick, a delete and both anonymises; on a private list the list and item writes; the list updates and an Undo, a tick and a delete once the list has a countedItem; a member's flag and delete of a shared list, share of their own list, anonymise of their own uid and rename of themselves; the creator's unshare after a removal and their unshare and invite delete under a tombstone; the users doc cleared under a tombstone and deleted when already gone; the owner's invites. Test first, on copies of the rules: each narrows one rule for one form and wants exactly that form's rows to fail. Not here: a form whose fields differ from the fixture's (an add or an edit on a PLAIN list writes no years, a delete or an Undo of an item not had no haveCount), since a fixture's fields are sent as they are; the PR's review round 1 deferred these and the forms at a limit (R1-02, S1-03)"
+
 [[task]]
 id = "M2-110"
 title = "Fix the flaky QueuedWritesRulesEmulatorTest rename-with-tick classification (#1200)"
