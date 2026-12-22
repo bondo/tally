@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.testing.android
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
 
@@ -25,6 +26,23 @@ object EmulatorAdminReads {
                 "Reading $path as an administrator",
                 EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = true),
             ).isNotEmpty()
+
+    fun read(
+        path: String,
+        missingIsEmpty: Boolean = true,
+    ): JSONObject = error("M2-120.3: not written, $path $missingIsEmpty")
+
+    fun query(structuredQuery: JSONObject): JSONArray = error("M2-120.3: not written, $structuredQuery")
+
+    fun documents(path: String): List<JSONObject> = error("M2-120.3: not written, $path")
+
+    internal fun <T> everyPage(page: (token: String) -> Pair<List<T>, String>): List<T> =
+        error("M2-120.3: not written, $page")
+
+    internal fun pagePath(
+        path: String,
+        token: String,
+    ): String = error("M2-120.3: not written, $path $token")
 
     /** The ids of the (up to [LIST_PAGE_SIZE]) documents of the collection at [path]. */
     fun ids(path: String): List<String> {
