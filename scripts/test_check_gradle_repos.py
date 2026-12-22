@@ -333,6 +333,63 @@ def with_head(head, plugin_head=""):
     )
 
 
+PORTAL = "gradlePluginPortal()\n"
+PORTAL_LATE = ["pluginManagement: gradlePluginPortal() must come before mavenCentral()"]
+PORTAL_EARLY = ["pluginManagement: Maven Central mirror must come before gradlePluginPortal()"]
+
+
+# trace: M2-151
+class PluginPortalOrder(unittest.TestCase):
+    """M2-151 (issue 870): plugin markers such as org.gradle.kotlin.kotlin-dsl live on the Plugin Portal only. Gradle stops at a
+    repository that answers 429 instead of asking the next one, so a portal listed after Maven Central is never reached then
+    (submit-gradle starts with an empty cache)."""
+
+    def plugins(self, repos):
+        return c.check_settings(settings(plugin_repos=repos))
+
+    def test_portal_between_the_mirror_and_central_passes(self):
+        self.assertEqual(self.plugins(MIRROR_CALL + PORTAL + "mavenCentral()\n"), [])
+
+    def test_portal_after_central_is_flagged_in_every_form(self):
+        for repos in (
+            MIRROR_CALL + "mavenCentral()\n" + PORTAL,
+            MIRROR_CALL + "mavenCentral { }\n" + PORTAL,
+            MIRROR_CALL + 'maven("https://repo.maven.apache.org/maven2/")\n' + PORTAL + "mavenCentral()\n",
+            MIRROR_CALL + "mavenCentral()\n" + PORTAL + "mavenCentral()\n",
+        ):
+            with self.subTest(repos=repos):
+                self.assertEqual(self.plugins(repos), PORTAL_LATE)
+
+    def test_a_commented_or_quoted_portal_before_central_does_not_count(self):
+        for decoy in ("// " + PORTAL, f'val x = "{PORTAL.strip()}"\n'):
+            with self.subTest(decoy=decoy):
+                self.assertEqual(self.plugins(MIRROR_CALL + decoy + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
+
+    def test_the_portal_counts_as_a_call_or_its_url_not_as_a_mention(self):
+        by_url = 'maven("https://plugins.gradle.org/m2/")\n'
+        self.assertEqual(self.plugins(MIRROR_CALL + by_url + "mavenCentral()\n"), [])
+        self.assertEqual(self.plugins(MIRROR_CALL + "mavenCentral()\n" + by_url), PORTAL_LATE)
+        mention = "val p = ::gradlePluginPortal\n"
+        self.assertEqual(self.plugins(MIRROR_CALL + mention + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
+        self.assertEqual(self.plugins(MIRROR_CALL + "mavenCentral()\ngradlePluginPortal { }\n"), PORTAL_LATE)
+
+    def test_portal_before_the_mirror_is_flagged_as_a_call_and_by_url(self):
+        # The portal redirects artifacts hosted on Maven Central to Central itself, so the mirror has to be asked first.
+        for portal in (PORTAL, 'maven("https://plugins.gradle.org/m2/")\n'):
+            with self.subTest(portal=portal):
+                self.assertEqual(self.plugins(portal + MIRROR_CALL + "mavenCentral()\n"), PORTAL_EARLY)
+
+    def test_dependency_repositories_are_not_held_to_the_order(self):
+        self.assertEqual(c.check_settings(settings(dep_repos=MIRROR_CALL + "mavenCentral()\n" + PORTAL)), [])
+
+    def test_the_real_settings_list_the_portal_in_plugin_management(self):
+        for rel in ("settings.gradle.kts", "build-logic/settings.gradle.kts"):
+            with self.subTest(rel=rel):
+                text = c._strip((ROOT / rel).read_text(encoding="utf-8"), blank_strings=True)
+                repos, _ = c._repositories(text, text, "pluginManagement")
+                self.assertRegex(repos, r"(?s)gradlePluginPortal\(\).*mavenCentral\(\)")
+
+
 class MirrorOrder(unittest.TestCase):
     """R1-03: mavenCentral() written outside the braced repositories block still has to come after the mirror."""
 
@@ -994,8 +1051,7 @@ class NestedBuilds(unittest.TestCase):
 
     def test_build_logic_settings_are_checked(self):
         mirror = f'maven("{c.MIRROR}") {{ name = "MavenCentralMirror" }}'
-        tail = "\n        gradlePluginPortal()"
-        self.edit(BUILD_LOGIC, f"{mirror}\n        mavenCentral(){tail}", f"mavenCentral()\n        {mirror}{tail}")
+        self.edit(BUILD_LOGIC, mirror, f"mavenCentral()\n        {mirror}")  # the first occurrence is pluginManagement's
         self.assert_fails("build-logic/settings.gradle.kts: pluginManagement: Maven Central mirror must come before mavenCentral()")
 
     def test_build_logic_unfiltered_google_is_flagged(self):

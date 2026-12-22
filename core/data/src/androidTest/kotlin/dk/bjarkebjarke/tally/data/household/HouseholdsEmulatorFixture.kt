@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
+import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.CoroutineScope
@@ -163,12 +164,12 @@ open class HouseholdsEmulatorFixture {
             .put("email_verified", true)
             .toString()
 
-    /** A hung emulator call fails its test instead of the whole `ui` job. */
+    /** A hung emulator call fails its test instead of the whole `ui` job; a dropped Auth request says more (#1209). */
     internal fun emulatorTest(
         timeoutMs: Long = TEST_TIMEOUT_MS,
         block: suspend CoroutineScope.() -> Unit,
     ) {
-        runBlocking { withTimeout(timeoutMs, block) }
+        AuthDropReport.SHARED.around { runBlocking { withTimeout(timeoutMs, block) } }
     }
 
     /** [start] in a process that ends before the clear (after P6's delete or the cleanup). */

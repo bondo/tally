@@ -217,6 +217,21 @@ class ItemsTest :
             }
         }
 
+        // trace: M2-128.3 SYNC-02.3
+        test("a save of an item no longer there is told of as a lost change; saved and refused ones are not") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()))
+                val told = async(start = CoroutineStart.UNDISPATCHED) { items.denials.first() }
+                items.save("l1", item(), ItemFields("Aliens", 1979), false) shouldBe ItemSave.Saved
+                items.save("l1", item(id = "refused"), ItemFields(" "), false) shouldBe
+                    ItemSave.InvalidName(NameError.Empty)
+                items.save("nope", item(id = "failed"), ItemFields("A"), false) shouldBe ItemSave.Failed
+                items.save("l1", item(id = "gone"), ItemFields("A"), false) shouldBe ItemSave.Removed
+                told.await() shouldBe ItemDenial("l1", "gone", DeniedWrite.ItemRemoved)
+            }
+        }
+
         test("access lost ends the open list and refuses a write") {
             runTest {
                 val items = FakeItems("me")

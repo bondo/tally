@@ -10,6 +10,7 @@ import json
 import sys
 import tempfile
 import os
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -301,6 +302,91 @@ class ReArchivePostTests(Case):
     def test_nothing_is_read_when_every_session_is_skipped(self):
         self.post(sess("session_w"), working=("session_w",))
         self.assertFalse(self.gh_calls())
+
+
+# trace: M1-275
+class PreviousIssuePostTests(Case):
+    """#1160 (M1-275): after a state-issue rotation the posted row of a re-archived session is on the previous issue."""
+
+    def posted(self, cid, cost, at):
+        return {"id": cid, "created_at": at, "body": "Archived.\n" + session_block("session_a", cost)}
+
+    def two_issues(self, previous=(), current=(), previous_down=False):
+        fake = Fake()
+
+        def run(argv):
+            if argv[0] == "gh" and "-F" not in argv:
+                fake.calls.append(argv)
+                if "/issues/9/" in argv[2]:
+                    return (1, "", "gh: HTTP 500") if previous_down else (0, json.dumps(list(previous)), "")
+                return 0, json.dumps(list(current)), ""
+            return fake(argv)
+
+        return fake, run
+
+    def go_previous(self, run, previous=9, **rows):
+        self.put("session_a.json", reply("session_a"))
+        run_fake, runner = run
+        run_fake.rows = rows.get("rows", {})
+        s = spec(sess("session_a"), previous_issue=previous)
+        self.fake = run_fake
+        return self.go(["post", self.put("spec.json", s), "--dir", str(self.dir)], runner)
+
+    def test_a_row_on_the_previous_issue_is_flagged_and_the_post_goes_to_the_current_one(self):
+        run = self.two_issues(previous=[self.posted(3, "0.20", "2026-12-18T12:00:00Z")])
+        code, out, err = self.go_previous(run, rows={"session_a": session_block("session_a", "0.58")})
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.splitlines(), ["re-archive: session_a supersedes 3", "comment 900", "archive session_a"])
+        self.assertEqual(self.gh_calls()[-1][:3], ["gh", "api", f"repos/{REPO}/issues/15/comments"])
+
+    def test_a_row_lower_than_the_previous_issues_row_posts_nothing(self):
+        run = self.two_issues(previous=[self.posted(3, "0.58", "2026-12-18T12:00:00Z")])
+        code, out, err = self.go_previous(run)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("comment 3", err)
+        self.assertFalse([c for c in self.gh_calls() if "-F" in c])
+
+    def test_an_unread_previous_issue_posts_nothing(self):
+        code, out, err = self.go_previous(self.two_issues(previous_down=True))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("state issue 9", err)
+        self.assertIn("archive nothing", err)
+        self.assertFalse([c for c in self.gh_calls() if "-F" in c])
+
+    def test_the_later_row_wins_across_the_two_issues(self):
+        run = self.two_issues(previous=[self.posted(3, "0.20", "2026-12-18T12:00:00Z")], current=[self.posted(7, "0.30", "2026-12-19T12:00:00Z")])
+        out = self.go_previous(run, rows={"session_a": session_block("session_a", "0.58")})[1]
+        self.assertIn("re-archive: session_a supersedes 7", out)
+
+    def test_a_previous_issue_that_is_not_an_issue_number_is_refused(self):
+        for bad in (0, "9", True):
+            with self.subTest(bad=bad):
+                fake = Fake()
+                code, out, err = self.go(["post", self.put("spec.json", spec(sess("session_a"), previous_issue=bad)), "--dir", str(self.dir)], fake)
+                self.assertEqual((code, out, fake.calls), (1, "", []))
+                self.assertIn("previous_issue", err)
+
+
+# trace: M1-275
+class OldReplyPostTests(Case):
+    """#1020: `plan` checks the age when it copies; `post` can run later, so it checks too."""
+
+    def post_aged(self, age):
+        fake = Fake()
+        path = self.put("session_a.json", reply("session_a"))
+        then = time.time() - age
+        os.utime(path, (then, then))
+        self.fake = fake
+        return self.go(["post", self.put("spec.json", spec(sess("session_a"))), "--dir", str(self.dir)], fake)
+
+    def test_a_reply_older_than_twenty_minutes_posts_nothing_and_asks_for_a_new_one(self):
+        code, out, err = self.post_aged(1205)
+        self.assertEqual((code, out, self.fake.calls), (1, "", []))
+        self.assertIn("session_a.json", err)
+        self.assertIn("get_session", err)
+
+    def test_a_reply_within_twenty_minutes_is_posted(self):
+        self.assertEqual(self.post_aged(900)[0], 0)
 
 
 class PostedFileTests(Case):

@@ -49,7 +49,7 @@ const LISTS: Record<string, Fields> = {
 };
 const FLAGGED = (lid: string): Fields => ({ ...LISTS[lid], deleting: true });
 const listDoc = (lid: string): string => `lists/${lid}`;
-const itemDoc = (lid: string, iid: string): string => `lists/${lid}/items/${iid}`;
+const itemDoc = (lid: string, iid: string): string => `lists/${lid}/items/${h.itemId(iid)}`;
 const STORED: Fields = {
     ...{ name: "Milk", have: false, createdBy: ALICE, createdAt: T0 },
     ...{ updatedAt: T0, updatedBy: ALICE },
@@ -88,7 +88,7 @@ const counted =
         batch.update(db.doc(listDoc(lid)), {
             itemCount: firebase.firestore.FieldValue.increment(items),
             haveCount: firebase.firestore.FieldValue.increment(haves),
-            ...{ countedItem: iid, updatedAt: NOW },
+            ...{ countedItem: h.itemId(iid), updatedAt: NOW },
         });
         await batch.commit();
     };

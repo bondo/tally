@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
@@ -432,6 +433,15 @@ class AppGraphTest {
         ).shouldBeInstanceOf<FirebasePasswordAuthentication>()
         field<GoogleCredentials>(reauthentication, "credentials") shouldBeSameInstanceAs credentials
         field<AccountDeletion>(reauthentication, "deletion").shouldBeInstanceOf<FirebaseAccountDeletion>()
+    }
+
+    /** M2-134: a code finishes whatever waits, so every place that signs in shares the one waiting place. */
+    @Test
+    fun everyPlaceThatSignsInSharesTheOneWaitingSecondFactor() {
+        hilt.inject()
+        val pending = field<PendingSecondFactor>(authentication, "pending")
+        field<PendingSecondFactor>(passwordAuthentication, "pending") shouldBeSameInstanceAs pending
+        field<PendingSecondFactor>(accountDeletion, "pending") shouldBeSameInstanceAs pending
     }
 
     /** M1-32.4: the deletion saves the marker in app-private preferences, and the sign-out's clear deletes that one. */
