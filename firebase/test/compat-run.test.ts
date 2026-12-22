@@ -237,16 +237,15 @@ test.each([
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
+const PLAIN = "on a PLAIN list";
 const PRIVATE = "by the creator on a private list";
 const MEMBER = "by a member, not the creator";
+const LEFT = "by its creator, once the household is deleted and cleaned up";
+const OWNER = "by the owner";
 const FOLLOWS = "return list.createdBy == request.auth.uid || inLiveHousehold(list.sharedWith);";
 const ADDER = `|| uid == list.createdBy
         || (uid is string && list.sharedWith is string
           && exists(memberDoc(list.sharedWith, uid)))`;
-const ITEM_GROUPS = [
-    ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-    ...["item.tick", "item.delete", "item.anonymise.account", "item.anonymise.former"],
-];
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -256,11 +255,21 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["list.create"],
     ],
     [
-        "in a PLAIN list",
-        "to items of COLLECTION lists",
-        "return !deleting(list) && (!('releaseYear' in item)",
-        "return !deleting(list) && list.kind == 'COLLECTION' && (!('releaseYear' in item)",
-        ["item.undo"],
+        PLAIN,
+        "to COLLECTION lists, on the list's own updates",
+        "allow update: if signedIn() && updatesList(lid);",
+        "allow update: if signedIn() && resource.data.kind == 'COLLECTION' && updatesList(lid);",
+        ["list.rename", "list.share", "list.stopSharing", "list.unshare", "list.flagDeleting"],
+    ],
+    [
+        PLAIN,
+        "to COLLECTION lists, on items and the delete",
+        FOLLOWS,
+        FOLLOWS.replace("return ", "return list.kind == 'COLLECTION' && (").replace(";", ");"),
+        [
+            ...["list.delete.items", "list.delete", "item.undo", "item.tick", "item.delete"],
+            "item.anonymise.former",
+        ],
     ],
     [
         "before the email is verified",
@@ -288,7 +297,11 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "to the household's members, on items and deletes",
         FOLLOWS,
         "return inLiveHousehold(list.sharedWith);",
-        ["list.flagDeleting", "list.delete.items", "list.delete", ...ITEM_GROUPS],
+        [
+            ...["list.flagDeleting", "list.delete.items", "list.delete"],
+            ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+            ...["item.tick", "item.delete", "item.anonymise.former"],
+        ],
     ],
     [
         MEMBER,
@@ -368,7 +381,60 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "false",
         ["list.unshare"],
     ],
+    [
+        LEFT,
+        "to a live household's lists",
+        "&& (after.sharedWith == null\n",
+        "&& ((after.sharedWith == null && inLiveHousehold(before.sharedWith))\n",
+        ["list.unshare"],
+    ],
+    [
+        LEFT,
+        "to a live household's invites",
+        "        || leftover(invite, household)\n        || (invite.expiresAt",
+        "        || (invite.expiresAt",
+        ["invite.revoke"],
+    ],
+    [
+        "by a member, not the owner",
+        "to the owner's member doc",
+        "(uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "(uid == household.ownerUid && uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        ["user.rename"],
+    ],
+    [
+        OWNER,
+        "to plain members, on create",
+        "return code.matches(",
+        "return household.ownerUid != request.auth.uid && code.matches(",
+        ["invite.create.window", "invite.create.counted"],
+    ],
+    [
+        OWNER,
+        "to the invite's creator",
+        "|| (household.ownerUid == request.auth.uid && household.deleted == false)\n",
+        "\n",
+        ["invite.revoke"],
+    ],
 ];
+test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
+    const writes = FIRST.flatMap((s) => s.writes);
+    const cases = NARROWED.flatMap(([form, , , , only]) => only.map((g) => `${g} ${form}`));
+    expect(c.FORMS.flatMap((f) => f.groups.map((g) => `${g} ${f.name}`)).sort()).toEqual(
+        cases.sort(),
+    );
+    for (const f of c.FORMS) {
+        for (const g of f.groups) expect(writes.map((w) => w.batch ?? w.id)).toContain(g);
+        for (const [id, values] of Object.entries(f.values ?? {})) {
+            const w = writes.find((x) => x.id === id);
+            expect(f.groups).toContain(w?.batch ?? w?.id);
+            expect(Object.keys(w?.fields ?? {})).toEqual(
+                expect.arrayContaining(Object.keys(values)),
+            );
+        }
+    }
+});
+
 test.each(NARROWED)(
     "%s: a rule narrowed %s fails that form's rows and no other",
     async (form, _to, needle, narrowed, only) => {
@@ -377,8 +443,8 @@ test.each(NARROWED)(
         const failures = await c.runCompat(rules, FIRST, { only });
         const rows = FIRST.flatMap((s) => c.groups(s))
             .filter((g) => only.includes(g.key))
-            // Its adder is null, whoever added the item.
-            .filter((g) => !(form.startsWith("of an item") && g.name.includes("noAdder")))
+            // Only the alternative that names the adder from the item has the form.
+            .filter((g) => !form.startsWith("of an item") || g.writes[0]?.id === "item.undo")
             .map((g) => `compat-1 ${g.name} ${form}`);
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
     },
