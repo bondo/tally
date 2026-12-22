@@ -6063,7 +6063,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Owner decision 7928611659 on #1088: after 10 checked trial PRs the Opus check ends; that number is reached (11 PRs carry a `trial: opus-check` comment, the latest of them #1216). One constant in scripts/pr_next.py; test_pr_next.py already mocks it both ways (R1-02 of M1-274). Whether the Sonnet reviews of the trial stay is still the owner's decision; ORCHESTRATION.md is unchanged."
+notes = "Owner decision 7928611659 on #1088: after 10 checked trial PRs the Opus check ends; that number is reached (11 PRs carry a `trial: opus-check` comment, the latest of them #1216). One constant in scripts/pr_next.py; test_pr_next.py already mocks it both ways (R1-02 of M1-274). The owner kept Sonnet for ordinary review rounds (comment 7956655498 on #1088); M2-164 rewrites ORCHESTRATION 7.2.4, so this PR leaves it unchanged."
 
 [[task]]
 id = "M2-151"
