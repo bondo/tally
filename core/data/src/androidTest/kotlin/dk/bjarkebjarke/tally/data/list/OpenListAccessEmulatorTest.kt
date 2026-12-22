@@ -30,7 +30,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-176 SYNC-01.2 SYNC-02.1 SYNC-02.4
+// trace: M2-176 SYNC-02.1 SYNC-02.4
 
 /**
  * M2-176 (#1264, #790) against the Auth and Firestore emulators (`ui` job) with the project's rules: the listeners of
@@ -142,7 +142,7 @@ class OpenListAccessEmulatorTest {
 
     /** [block] as Ann, with the watch stream open before a list is. */
     private fun asAnn(block: suspend CoroutineScope.() -> Unit) =
-        on.emulatorTest {
+        on.emulatorTest(TIMEOUT_MS) {
             val ann = on.signIn("Ann")
             val membership = on.session.firestore().document("users/$ann")
             val stream = membership.addSnapshotListener { _, _ -> }
@@ -189,6 +189,21 @@ class OpenListAccessEmulatorTest {
             )
         }
 
+    /** The share's server read is on the copy's query, and the client passes its denial on to the copy (R1-01). */
+    @Test
+    fun aShareRefusedWhileTheCreateIsQueuedLeavesTheListOpen() =
+        asAnn {
+            openedBeforeItsCreate(
+                held = { listId, shown ->
+                    shown.until("the phone's own copy") { it is OpenList.Open }
+                    assertEquals(ListSharing.Failed, lists.share(listId))
+                    assertTrue(items.add(listId, ItemFields("Dune")) is ItemAdd.Added)
+                    shown.untilItems("Dune")
+                },
+                released = { listId, shown -> shown.assertFollowsTheServer(listId) },
+            )
+        }
+
     /** Ann, on a second phone, stops sharing the list Bob has open on [on]'s (#790). */
     @Test
     fun aListItsOwnerStopsSharingWhileItIsOpenIsAccessLost() =
@@ -218,7 +233,10 @@ class OpenListAccessEmulatorTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
-        const val LISTS = 5
+
+        /** With 5, the test passed on the code before the fix in about half of its runs (S1-01 of #1324). */
+        const val LISTS = 25
+        const val TIMEOUT_MS = 120_000L
 
         /** A margin for the open list's two denials: the server may answer the later listen first. */
         const val DENIED_MS = 100L
