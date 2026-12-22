@@ -7257,6 +7257,17 @@ notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen
 
 # slot 6
 [[task]]
+id = "M2-176"
+title = "A list opened right after it is created no longer stays empty (#1264, #790)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Batch A of the triage 7964442408 on #1207. FirestoreItems.open(): a denial of one listener no longer drops the other, whose own denial the Firestore client then never counted as an answer, so the next listen stayed without one (#1264); each listens again after its own denial, and shows the phone's own copy until the queued writes are sent (R2-04 of #790). Tests first in a new file, OpenListAccessEmulatorTest, with a list unshared while open (#790). R1-06 of #790 (a listener on the member doc) is left out. Class A: sync-merge. Normal env"
+
+[[task]]
 id = "M2-136"
 title = "A closed owner to-do no longer turns every PR red (review C-02)"
 milestone = "M2"
