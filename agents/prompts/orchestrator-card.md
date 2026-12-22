@@ -44,7 +44,7 @@ you do not remember.
    line, advance `Inbox since:`; the five accident checks (a) to (e), including (b), an `[owner]` issue
    closed by a non-owner, come from API fields; a hit stops work on that PR, asks the owner and gets a
    one-line `decision` comment (§1.1).
-8. Review rounds (§7.2; the digest's `## PR next` line names the reviewer a head gets: full, recheck, second or escalation): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
+8. Review rounds (§7.2; the digest's `## PR next` line names the reviewer a head gets: full, recheck, opus check, second or escalation; an ordinary full round is `reviewer-sonnet`, §7.2.4): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
    with the whole PR diff; a commit after `reviewed_through` gets one delta review. Round cap, second and
    escalation reviewer: §7.2.2. Token rules: §7.2.3.
 9. Findings and deferrals (§7.2.1): you decide deferral, not the reviewer. Never defer a blocker; a major, a
@@ -150,7 +150,7 @@ Read the section when the step needs the detail; the number is the one in `docs/
 | `docs/tasks.toml` schema, the ready query, status changes, owner to-dos | §4.2, §4.3, §4.4, §4.5 |
 | Handover: outgoing and incoming checklists, lease, takeover, rotating the state issue | §5.1, §5.2, §5.3, §5.4 |
 | Metrics rows: session, round, incident, review, batch summary | §6.1, §6.2, §6.3, §6.3a, §6.4 |
-| Spawning: batches, profiles, environment, concurrency, reviews on push; review rounds, deferrals, plan review, second and escalation reviewer, token rules | §7.1; §7.2 to §7.2.3 |
+| Spawning: batches, profiles, environment, concurrency, reviews on push; review rounds, deferrals, plan review, second and escalation reviewer, token rules | §7.1; §7.2 to §7.2.4 |
 | WORKER-RESULT, collecting results, delegated reads; failure handling, archive and sweep | §7.3, §7.3a, §7.4 |
 | Pull requests, READY, approver, merge request | §7.5 |
 | Collaborator inbox and accident check; usage limits: early warning, pause, limit failures, resume, cost, throttle | §7.6; §7.7.1 to §7.7.6 |

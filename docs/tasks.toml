@@ -6575,6 +6575,17 @@ notes = "Issue #1202 and T-01 of #1207 (orchestrator widened the scope). Run 508
 # slot 4
 
 [[task]]
+id = "M1-274"
+title = "Tooling: Sonnet review trial: ordinary full review rounds run on Sonnet, with an Opus check on the first 10 PRs"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7928611659 on #1088 (the spec; DECISIONS MT2). roles.yaml `reviewer-sonnet`; spawn_msg.py picks it for a PR outside the security-rules, sync-merge and release areas, adds the `trial: sonnet` line, and writes the `opus-check` message; pr_next.py and orch_wake.py give a clean trial PR `reviewer (opus check)`; the check takes no round of the batch. ORCHESTRATION 7.2.4 is the home of the trial and says how to revert it. Tooling env; tests first"
+
+[[task]]
 id = "M2-104"
 title = "Fix main ui: HouseholdManagementTest, a removed member stays in members (#1077)"
 milestone = "M2"
