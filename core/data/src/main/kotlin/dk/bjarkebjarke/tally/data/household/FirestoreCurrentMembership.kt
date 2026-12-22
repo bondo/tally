@@ -10,7 +10,10 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -21,7 +24,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.job
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -127,49 +131,83 @@ internal fun <S> Flow<S>.settleCachedAbsence(
     }
 
 /**
- * [source] collected again every [waitMs] until it has answered once (M2-107.1, #1141): a listener registered on the
- * instance a sign-out is terminating never answers, and the start waits for the name gate's first value, so it showed
- * nothing. The new collection asks the session for its instance again, a new one once the clear has ended. A
- * registration that fails before the first value with an error [retryOn] names (the terminated instance refusing it
- * while the clear still runs) is asked again after [waitMs] too. After the first value the source is collected as it
- * is, and any other error ends the flow.
+ * [source] collected again every [waitMs] until one collection has answered (M2-107.1, #1141): a listener registered
+ * on the instance a sign-out is terminating never answers, and the start waits for the name gate's first value, so it
+ * showed nothing. A new collection asks the session for its instance again, a new one once the clear has ended.
+ *
+ * The silent collections stay until one of them answers, and are cancelled then (M2-166): an answer that takes longer
+ * than the wait, or is on its way when the wait ends, still arrives. Their number is not capped: Firestore gives a
+ * listener on an unreachable server a cached answer, which ends the registering. An error of any collection but the
+ * newest is dropped, as is every error of the others once one has answered.
+ *
+ * A registration that fails before the first value with an error [retryOn] names (the terminated instance refusing it
+ * while the clear still runs) is asked again after [waitMs] too. After the first value the collection that gave it goes
+ * on as it is, and any other error ends the flow.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T> reregisteredUntilFirst(
     waitMs: Long,
     retryOn: (Throwable) -> Boolean = { false },
     source: () -> Flow<T>,
 ): Flow<T> =
     channelFlow {
-        var answered = false
-        while (!answered) {
-            val first = CompletableDeferred<Unit>()
-            var seen = false
-            var refused = false
-            val attempt =
-                launch {
-                    try {
-                        source().collect {
-                            seen = true
-                            first.complete(Unit)
-                            send(it)
-                        }
-                    } catch (failure: IllegalStateException) {
-                        if (seen || !retryOn(failure)) throw failure
-                        refused = true
-                    } catch (failure: FirebaseFirestoreException) {
-                        if (seen || !retryOn(failure)) throw failure
-                        refused = true
-                    }
+        val winner = CompletableDeferred<Job>()
+        val attempts = mutableListOf<Job>()
+        var registered = 0
+        while (!winner.isCompleted) {
+            val number = ++registered
+            val refused =
+                async {
+                    collectRegistration(source, winner, { number == registered }, retryOn) { send(it) }
                 }
-            attempt.invokeOnCompletion { first.complete(Unit) } // an empty or failed source is not waited for again
-            withTimeoutOrNull(waitMs) { first.await() }
-            answered = seen || (attempt.isCompleted && !refused)
-            if (!answered) {
-                attempt.cancel()
-                if (refused) delay(waitMs) // the instance is still being cleared: ask again later
+            attempts += refused
+            withTimeoutOrNull(waitMs) {
+                select {
+                    winner.onJoin {}
+                    refused.onJoin {}
+                }
+            }
+            if (refused.isCompleted) {
+                if (!refused.await()) break // an empty source is not waited for again
+                withTimeoutOrNull(waitMs) { winner.join() } // the instance is still being cleared: ask again later
             }
         }
+        val answering = if (winner.isCompleted) winner.getCompleted() else null
+        attempts.forEach { if (it !== answering) it.cancel() }
     }
+
+/**
+ * One registration of [reregisteredUntilFirst]: collects [source], passing its values to [send] when it is the first
+ * to answer ([winner]). True when it was refused with an error [retryOn] names. An error is thrown when it is the
+ * answering registration's, or, with no answer yet, the newest one's ([isNewest]).
+ */
+private suspend fun <T> collectRegistration(
+    source: () -> Flow<T>,
+    winner: CompletableDeferred<Job>,
+    isNewest: () -> Boolean,
+    retryOn: (Throwable) -> Boolean,
+    send: suspend (T) -> Unit,
+): Boolean {
+    val self = currentCoroutineContext().job
+
+    fun fails(failure: Throwable) = if (winner.isCompleted) winner.answeredBy(self) else isNewest() && !retryOn(failure)
+    return try {
+        source().collect {
+            winner.complete(self) // only the first to answer is it
+            if (winner.answeredBy(self)) send(it)
+        }
+        false
+    } catch (failure: IllegalStateException) {
+        if (fails(failure)) throw failure
+        true
+    } catch (failure: FirebaseFirestoreException) {
+        if (fails(failure)) throw failure
+        true
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun CompletableDeferred<Job>.answeredBy(registration: Job) = isCompleted && getCompleted() === registration
 
 /**
  * How long a doc the cache holds as not existing waits for the server: offline with nothing cached the wait ends and
