@@ -10,9 +10,9 @@ import java.io.IOException
 
 /**
  * #1209: an Auth request inside the SDK ended with "unexpected end of stream". The report adds the two facts that
- * tell a reused connection the emulator had closed from a connection that was dropped: how long ago Auth last
- * answered, and whether a new connection opens. It changes the failure's text only: nothing is waited for or tried
- * again.
+ * help tell a reused connection the emulator had closed from a connection that was dropped: how long ago Auth last
+ * answered, and whether a new connection opens. It changes the failure's text only: the failed request is not waited
+ * for or sent again.
  */
 class AuthDropReportTest {
     private var now = 1_000L
@@ -24,7 +24,8 @@ class AuthDropReportTest {
             if (!reachable) throw AssertionError("not reachable")
         }
 
-    private val dropped = IllegalStateException("An internal error. [ unexpected end of stream on Address@1 ]")
+    private val dropped =
+        IllegalStateException("An internal error has occurred. [ unexpected end of stream on Address@1 ]")
 
     private fun explained(failure: Throwable = dropped) = report.explain(failure).message.orEmpty()
 
@@ -60,7 +61,11 @@ class AuthDropReportTest {
 
     @Test
     fun aDropDeeperInTheCausesIsReportedToo() {
-        val wrapped = RuntimeException("sign-in failed", IOException("unexpected end of stream"))
+        val wrapped =
+            RuntimeException(
+                "sign-in failed",
+                IOException("An internal error has occurred. [ unexpected end of stream ]"),
+            )
         assertSame(wrapped, report.explain(wrapped).cause)
     }
 
@@ -71,6 +76,8 @@ class AuthDropReportTest {
                 IllegalStateException("failed to connect to 10.0.2.2 after 2000 ms"),
                 AssertionError("expected:<1> but was:<2>"),
                 RuntimeException(),
+                // The REST helper's own drop, on the Firestore port as well: not a request of the Auth SDK.
+                IOException("unexpected end of stream on com.android.okhttp.Address@1"),
             )
         others.forEach { assertSame(it, report.explain(it)) }
         assertEquals(0, probes)

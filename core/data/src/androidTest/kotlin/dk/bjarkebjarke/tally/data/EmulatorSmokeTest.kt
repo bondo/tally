@@ -61,13 +61,13 @@ class EmulatorSmokeTest {
 
     // trace: M2-139
     @Test
-    fun aDroppedAuthRequestIsReportedWithTheTimeSinceThatSignIn() {
+    fun aDroppedAuthRequestIsReportedWithTheTimeSinceASignIn() {
         Tasks.await(FirebaseAuth.getInstance(app).signInAnonymously(), TIMEOUT_S, TimeUnit.SECONDS)
         InstrumentationRegistry.getInstrumentation().waitForIdleSync() // the token listener runs on the main thread
 
         val report =
             AuthDropReport.SHARED
-                .explain(IOException("unexpected end of stream"))
+                .explain(IOException("An internal error has occurred. [ unexpected end of stream ]"))
                 .message
                 .orEmpty()
 
