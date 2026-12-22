@@ -1676,7 +1676,8 @@ class EmulatorInputs(unittest.TestCase):
                             ({"with": {"script": "cd firebase && ../scripts/a.sh"}}, "scripts/a.sh"),
                             ({"run": "echo \u00e9\nscripts/a.py"}, "scripts/a.py"),  # a dump escapes the line break to `\n`
                             ({"working-directory": "scripts", "run": "./a.sh"}, "scripts"), ({"env": {"F": "docs/x.json"}}, "docs/x.json"),
-                            ({"run": "cat README.md."}, "README.md")):
+                            ({"run": "cat README.md."}, "README.md"),
+                            ({"with": {"name": "docs/x.json"}}, "docs/x.json"), ({"env": {"name": "scripts/a.py"}}, "scripts/a.py")):
             with self.subTest(step):
                 self.assertEqual(places_in_job({"steps": [step]}), {place})
         self.assertEqual(places_in_job({"env": {"F": "scripts/a.py"}, "steps": []}), {"scripts/a.py"})  # outside the steps too
