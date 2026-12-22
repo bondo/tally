@@ -83,7 +83,8 @@ def make_world(comments, labels=()):
         "issues": {},
         "next_issue": 100,
         "tasks_toml": {},
-        "check_runs": [run],
+        "check_runs": [run, *({"id": 10 + i, "name": n, "status": "completed", "conclusion": "success", "app": {"id": 15368}}
+                              for i, n in enumerate(merge_ready.SLOW_JOBS))],
         "statuses": [],
         "rules": [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "unit"}]}}],
         "compare": {"status": "ahead", "merge_base_commit": {"sha": BASE}, "base_commit": {"sha": BASE}},

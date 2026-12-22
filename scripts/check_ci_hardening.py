@@ -1,6 +1,6 @@
 """CI hardening rules (M1-44, issues 189 and 127). Fails closed: a rule that cannot be read is a problem.
 
-  * every job in ci.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
+  * every job in ci.yml, guards.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
   * python and node come from actions/setup-python and actions/setup-node, not from the runner image: a job that runs python3, pip,
     a shell script that runs python3, node, npm or npx (or a script that runs node) has the setup step before its first such step,
     one python minor and one node major in every job,
@@ -39,7 +39,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CI_NAME = ".github/workflows/ci.yml"
-WORKFLOWS = (CI_NAME, ".github/workflows/status.yml")
+WORKFLOWS = (CI_NAME, ".github/workflows/guards.yml", ".github/workflows/status.yml")
 CODEQL = ".github/workflows/codeql.yml"
 WORKFLOW_DIR = ".github/workflows"
 README = "README.md"

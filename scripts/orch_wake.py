@@ -691,12 +691,16 @@ def results_section(texts):
 CI_OK = ("success", "neutral", "skipped")
 
 
-def _ci(runs):
-    """green, red (a finished run that is not ok) or pending; None when the PR has no check runs (CI unknown)."""
+def _ci(runs, draft=False):
+    """green, red (a finished run that is not ok) or pending; None when the PR has no check runs (CI unknown).
+    On a ready PR a skipped slow job is pending: it has not run yet (7956734919)."""
     if not isinstance(runs, list) or not runs:
         return None
     done = [r for r in runs if isinstance(r, dict) and r.get("status") == "completed"]
-    return "red" if any(r.get("conclusion") not in CI_OK for r in done) else "pending" if len(done) < len(runs) else "green"
+    if any(r.get("conclusion") not in CI_OK for r in done):
+        return "red"
+    unrun = not draft and merge_ready.slow_skipped([r for r in runs if isinstance(r, dict)])
+    return "pending" if unrun or len(done) < len(runs) else "green"
 
 
 def _delta(api, repo, reviewed, head):
@@ -744,7 +748,7 @@ def pr_facts(pr, comments, checks, state, state_comments, follow):
         "number": n,
         "head": head,
         "draft": bool(pr.get("draft")),
-        "ci": _ci(checks.get(str(n))),
+        "ci": _ci(checks.get(str(n)), bool(pr.get("draft"))),
         "reviewed": reviewed,
         "files": files if isinstance(files, list) else None,
         "labels": labels,

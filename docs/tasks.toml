@@ -6924,6 +6924,20 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 # slot 5
 
 [[task]]
+id = "M2-165"
+title = "CI: the slow jobs run once a PR is ready; a label change re-runs only guards"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = """
+Owner decision 7956734919 (comment on issue #1088). ui, firebase, screenshots, pit and release-smoke are skipped on a draft and run on
+ready_for_review and on main; merge_ready.py (SLOW_JOBS) requires their success. guards moved to guards.yml, which alone runs on label changes.
+"""
+
+[[task]]
 id = "M1-275"
 title = "M1-FU batch: a cheaper session sweep (#1010, #1020, #1160)"
 milestone = "M1"

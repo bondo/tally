@@ -504,7 +504,7 @@ class CiWiring(unittest.TestCase):
         cases = [
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
               for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
-            *[(f"{n}: not skipped on a draft only", f"    if: {DRAFT_IF}\n", "") for n in merge_ready.SLOW_JOBS[:1]],
+            *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {DRAFT_IF}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
             *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
@@ -716,7 +716,7 @@ class CiWiring(unittest.TestCase):
         text = ci_text()
         for job, cmd, _source in CI_STEPS:
             run = f"        run: {cmd}\n"
-            moved = text.replace(run, "", 1).replace("      - name: hook tests", f"      - name: moved\n{run}      - name: hook tests", 1)
+            moved = text.replace(run, "", 1).replace("      - name: R8 ran", f"      - name: moved\n{run}      - name: R8 ran", 1)
             self.assertIn(run, moved)
             self.assertIn(f"{job}: does not run {cmd}", wiring_problems(moved), (job, cmd))
 
@@ -1442,7 +1442,7 @@ class VerifySlowWiring(unittest.TestCase):
         self.assertNotEqual(verify_slow_problems(verify.replace("ci_scope.py local-steps >", "ci_scope.py local-scope >", 1)), [])
 
     def test_ci_runs_the_steps_itself_and_never_the_scoped_script(self):
-        ci = ci_text()
+        ci = ci_text() + (ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8")
         for cmd in ("python3 -I scripts/hooks/run_hook_tests.py --jobs 8", "python3 -I scripts/test_prompt_rules.py", "npm test --silent"):
             self.assertIn(cmd, ci)
         self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))

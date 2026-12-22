@@ -56,7 +56,7 @@ you do not remember.
     the spawn message (`scripts/spawn_msg.py` writes §8.2 to §8.5 and §8.7: `oneoff` and `design` too; `--profile` prints the model, effort, environment and tags to pick; §8.1 by hand). Worker sessions are limited by the pacing cap (§7.1, `docs/DECISIONS.md` PC1 to PC4; reviewers and approvers hold no slot); throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
-11. Ready and merge (§7.5): PR READY only with green CI on the head and a clean final round (a second-reviewer
+11. Ready and merge (§7.5): PR READY with green quick checks and a clean final round, record and merge only with the full set green on the head (7956734919) (a second-reviewer
     pass first for security-rules, sync-merge and release PRs, §7.2.2); check the PR body, squash
     and `veto #N` on the state issue; then merge it yourself with `python3 -I scripts/merge_ready.py`
     from a clean checkout of `origin/main` (7412178313 item 1). When `merge_ready.py` refuses, do not read the reasons yourself: pipe its stderr to `python3 -I scripts/pr_next.py refusal --digest DIR --pr N -` (DIR: the wake digest's saved files) for one NEXT line per action (`scripts/update-branch.sh` when no writer holds the branch and main moved, MG4; a head move; a fresh approver; golden re-note). An owner-only PR first needs its record: your own

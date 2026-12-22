@@ -1923,7 +1923,8 @@ RULES = (
             r"reviews start on push \(§7\.1, owner decision, #15 comment 7075952806\): spawn the reviewer as soon as the implementer has pushed, "
             r"without waiting for ci",
             r"the implementer does not wait in a loop for ci after every fix push",
-            r"ci must be green on the head before you mark the pr ready and before the merge request",
+            r"the quick checks must be green on the head before you mark the pr ready, the full set \(slow jobs included\) before the record and the merge "
+            r"request \(7956734919\)",
             r"do not loop-wait for ci after every fix push \(reviews start on push, §7\.1\)",
         ),
         "the orchestrator spawns the reviewer on the push, the implementer does not loop-wait for CI, CI must be green before READY and the merge request "
@@ -1936,7 +1937,7 @@ RULES = (
             r"reviews start on push \(`docs/orchestration\.md` §7\.1, owner decision, #15 comment 7075952806\): the orchestrator spawns the reviewer "
             r"as soon as you have pushed; do not wait in a loop for ci after every fix push",
             r"end the turn with all work committed and pushed",
-            r"ci must be green before ready and before the merge request",
+            r"the quick checks must be green before ready, the full set before the merge request \(the orchestrator checks; 7956734919\)",
         ),
         "the implementer checks with verify.sh, pushes and ends the turn; it does not loop-wait for CI (owner decision, #15 comment 7075952806)",
         forbidden=PUSH_WORDING_STALE,
@@ -2553,7 +2554,7 @@ DOC_RULES = (
             r"how the fixes interact with the old code", r"one escalation reviewer per pr decides fix, split or owner",
             r"only nits or deferred findings remain", r"deferred findings do not count",
             r"2\. a \*\*fresh claude session\*\* \(no shared context\) reviews the diff against `review\.md` as soon as the author has pushed, "
-            r"without waiting for ci \(`docs/orchestration\.md` §7\.1; ci must be green before the pr is marked ready and before the merge request\)",
+            r"without waiting for ci \(`docs/orchestration\.md` §7\.1; the quick checks must be green before the pr is marked ready, the full set before the merge request, 7956734919\)",
         ),
         "PLAN section 6 follows REVIEW.md: whole-diff rounds, minors fixed by default, the single escalation (#129 R1-02); the review starts on "
         "the push, CI green before READY (#15 comment 7075952806)",
@@ -3117,10 +3118,11 @@ DOC_RULES = (
         (
             r"\*\*reviews start on push \(owner decision, #15 comment 7075952806\):\*\* the orchestrator spawns the reviewer as soon as the "
             r"implementer has pushed, without waiting for ci\. the implementer does not wait in a loop for ci after every fix push; it checks with "
-            r"`scripts/verify\.sh`, pushes and ends its turn\. ci must be green on the head before the pr is marked ready \(§7\.5\) and before "
-            r"the merge request; a red ci is diagnosed at once \(§7\.4\) and fixed in the next push\. this bullet is the home of the rule",
-            r"\(3\) ci is green on the pr head \(§7\.1\)",
-            r"marks a draft pr ready after clean review rounds and with ci green on the head \(§7\.1\)",
+            r"`scripts/verify\.sh`, pushes and ends its turn\. the quick checks must be green on the head before the pr is marked ready \(§7\.5\); ready "
+            r"starts the slow jobs \(`firebase`, `pit`, `release-smoke`, `screenshots`, `ui`, skipped on a draft\), and the full set must be green on the "
+            r"head before the record and the merge request \(owner decision 7956734919\); a red ci is diagnosed at once \(§7\.4\) and fixed in the next push\. this bullet is the home of the rule",
+            r"\(3\) the full set, slow jobs included, is green on the pr head \(§7\.1, 7956734919\)",
+            r"marks a draft pr ready after clean review rounds and with the quick checks green on the head \(§7\.1, 7956734919\)",
             r"wait for `scripts/verify\.sh` with a monitor/until-loop and do not end the turn while it runs; do not loop-wait for ci after every fix push "
             r"\(reviews start on push, §7\.1\)",
             r"after every fix push do not wait in a loop for ci: the reviewer starts on your push \(orchestration §7\.1\)",

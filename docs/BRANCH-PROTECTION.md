@@ -59,7 +59,7 @@ Tick these rules:
 | - Status checks that are required | the 15 checks below, each with its source set to **GitHub Actions** |
 
 Required checks (15): `wrapper`, `static`, `selftests`, `unit`, `pit`, `firebase`, `ui`, `screenshots`, `release-smoke`, `guards`, `secrets`,
-`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml`; `scripts/test_firebase_ts.py` fails when the
+`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml` and `guards.yml`; `scripts/test_firebase_ts.py` fails when the
 jobs, this list and the list in `docs/PLAN.md` differ.
 
 For each check, set the source (the "Integration" / app dropdown, **[unverified]** label) to **GitHub
@@ -81,14 +81,15 @@ The repo hooks also block agent pushes to `main`, but the server-side rule is th
 
 ## 4. What NOT to require (and the stuck-run lesson)
 Required checks block a merge until they report. If a check never reports, the PR hangs forever.
-- Only the jobs listed above (every job in `ci.yml`). Do **not** require the `CI` workflow name, `Dependabot`, or any check
+- Only the jobs listed above (every job in `ci.yml`), plus `guards` (in `guards.yml`). Do **not** require the `CI` workflow name, `Dependabot`, or any check
   that only runs on some PRs.
 - `ui` is the riskiest: it boots an Android emulator on a GitHub runner (45 min timeout) and can stall
   or queue when runners are busy. If it is stuck, see the escape hatch below rather than removing it.
 - Do not require checks from path-filtered workflows: a skipped workflow never reports and the PR waits.
   `ci.yml` has no path filters today; keep it that way.
-- `ci.yml` re-runs on `labeled`/`unlabeled` (for `golden-update` and `big-pr`) and cancels the older run
-  per ref (`cancel-in-progress`). A cancelled run leaves the check not green until the new run ends.
+- Only `guards.yml` re-runs on `labeled`/`unlabeled` (for `golden-update` and `big-pr`); it cancels no run of
+  `ci.yml`. The jobs `firebase`, `pit`, `release-smoke`, `screenshots` and `ui` are skipped on a draft, which GitHub
+  counts as passed; `merge_ready.py` does not (7956734919).
 - Up to date is not required (docs/DECISIONS.md MG4): a merge does not force a re-run for the next open PR; `merge_ready.py` refuses a PR that is not `clean`, and a PR when `main` changed, since the merge base of the PR head and `main`, a file the PR also changes (M1-220, owner decision 7562826131 item 1 on #733): merge main into the PR and let CI run.
 
 ### Escape hatch when checks hang
@@ -97,7 +98,7 @@ Try these in order; stop at the first that works.
    for runner incidents.
 2. A run stuck **queued** (cancel returns 409, and "Re-run failed jobs" is not offered while it is queued;
    seen in `docs/reviews/m0-process-tooling-review.md`): start a new run instead. Remove and re-add a label
-   on the PR, or click **Update branch** (the triggers include `labeled`, `unlabeled` and `synchronize`, and
+   on the PR (`guards` only), or click **Update branch** (the triggers include `synchronize`, and
    `cancel-in-progress` replaces the old run; no commit needed).
 3. Still stuck: force-cancel the run, then re-run it:
    `gh api -X POST repos/bondo/tally/actions/runs/<run-id>/force-cancel`

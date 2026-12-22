@@ -3048,8 +3048,8 @@ class SpeedWordingTests(unittest.TestCase):
     def test_orchestration_has_one_home_for_the_push_rule_and_the_other_sections_link_to_it(self):
         norm = prompt_rules.normalize(self.doc("docs/ORCHESTRATION.md"))
         self.assertIn(self.PUSH_BULLET.lower(), norm.lower())
-        for old in (self.PUSH_BULLET, "(3) CI is green on the PR head (§7.1)",
-                    "marks a draft PR ready after clean review rounds and with CI green on the head (§7.1)",
+        for old in (self.PUSH_BULLET, "(3) the full set, slow jobs included, is green on the PR head (§7.1, 7956734919)",
+                    "marks a draft PR ready after clean review rounds and with the quick checks green on the head (§7.1, 7956734919)",
                     "do not loop-wait for CI after every fix push (reviews start on push, §7.1)",
                     "After every fix push do not wait in a loop for CI: the reviewer starts on your push (ORCHESTRATION §7.1)"):
             with self.subTest(old=old):
@@ -3070,14 +3070,14 @@ class SpeedWordingTests(unittest.TestCase):
                 ("orchestrator", "orch-reviews-on-push",
                  "Reviews start on push (§7.1, owner decision, #15 comment 7075952806): spawn the reviewer as soon as the implementer has "
                  "pushed, without waiting for CI"),
-                ("orchestrator", "orch-reviews-on-push", "CI must be green on the head before you mark the PR READY and before the merge request"),
+                ("orchestrator", "orch-reviews-on-push", "The quick checks must be green on the head before you mark the PR READY"),
                 ("orchestrator", "orch-reviews-on-push", "the implementer does not wait in a loop for CI after every fix push"),
                 ("orchestrator", "orch-reviews-on-push", "do not loop-wait for CI after every fix push (reviews start on push, §7.1)"),
                 ("implementer", "implementer-reviews-on-push",
                  "Reviews start on push (`docs/ORCHESTRATION.md` §7.1, owner decision, #15 comment 7075952806): the orchestrator spawns the reviewer "
                  "as soon as you have pushed; do not wait in a loop for CI after every fix push"),
                 ("implementer", "implementer-reviews-on-push", "end the turn with all work committed and pushed"),
-                ("implementer", "implementer-reviews-on-push", "CI must be green before READY and before the merge request")):
+                ("implementer", "implementer-reviews-on-push", "The quick checks must be green before READY, the full set before the merge request")):
             with self.subTest(role=role, old=old):
                 self.assertIn(old.lower(), prompt_rules.normalize(real(role)).lower())
                 self.assertIn(rule, self.role_swap(role, old, "nothing"))
@@ -3146,14 +3146,15 @@ class SpeedWordingTests(unittest.TestCase):
 
     # PR #306 round 2, R2-02: PLAN section 6 item 2 followed the decision.
     PLAN_REVIEW = ("A **fresh Claude session** (no shared context) reviews the diff against `REVIEW.md` as soon as the author has pushed, "
-                   "without waiting for CI (`docs/ORCHESTRATION.md` §7.1; CI must be green before the PR is marked READY and before the merge request)")
+                   "without waiting for CI (`docs/ORCHESTRATION.md` §7.1; the quick checks must be green before the PR is marked READY, the full set before the "
+                   "merge request, 7956734919)")
 
     def test_plan_section_6_starts_the_review_on_the_push_and_keeps_ci_green_before_ready(self):
         self.assertIn(self.PLAN_REVIEW.lower(), prompt_rules.normalize(self.doc("docs/PLAN.md")).lower())
         self.assertIn("plan-review-loop", self.doc_swap(
             "docs/PLAN.md", self.PLAN_REVIEW, "After CI is green, a **fresh Claude session** (no shared context) reviews the diff"))
         for part in ("as soon as the author has pushed, without waiting for CI",
-                     "CI must be green before the PR is marked READY and before the merge request"):
+                     "the quick checks must be green before the PR is marked READY"):
             with self.subTest(part=part):
                 self.assertIn("plan-review-loop", self.doc_swap("docs/PLAN.md", part, "after CI is green"))
 

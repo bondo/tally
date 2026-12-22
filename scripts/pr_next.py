@@ -220,6 +220,7 @@ REASONS = (  # (pattern of one reason, tag): the first match wins, so the confli
     (r"mergeable_state is dirty\b|the merge with the change of main conflicts in git|.*merged with main fails scripts/tasks\.py validate", "dirty"),
     (r"mergeable_state is behind\b|.*merge main into the PR and let CI run", "behind"),
     (r"required check .*: (pending|missing)|timed out after \d+s waiting for the required checks", "wait"),
+    (rf"required check (?:{'|'.join(merge_ready.SLOW_JOBS)}): skipped", "notrun"),
     (r"required check .*: ", "red"),
     (r"mergeable_state is (blocked|unknown|unstable),", "blocked"),
     (r"PR \d+ comes earlier in the batch", "earlier"),
@@ -275,6 +276,8 @@ def refusal_steps(text, f):
         out.append("NEXT: ci-red-check (7.3a) on the failed check; MG6: one re-run per head for a flake, else the implementer")
     elif "wait" in tags:
         out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
+    if "notrun" in tags:
+        out.append(f"NEXT: the slow jobs have not run on this head (7956734919): a draft is marked ready (scripts/mark-ready.sh {n}); else rerun orch_wake.py")
     if "earlier" in tags:
         out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
     if "approval" in tags:

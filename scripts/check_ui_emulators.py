@@ -32,6 +32,7 @@ VERIFY_STEPS = (f"step ui-emulators-tests {TESTS_CMD}", f"step ui-emulators {CHE
 # same PR. The fallback after gradle names every failing instrumented testcase of :app and :core:data (M2-84, failing_tests.py).
 EXPECTED_UI = {
     "name": "ui",
+    "if": "github.event_name != 'pull_request' || github.event.pull_request.draft != true",
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [

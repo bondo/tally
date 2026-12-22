@@ -22,6 +22,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 ISSUE_LABELS = (("owner-todo", "all"), ("needs-owner", "open"), ("blocked", "open"), ("follow-up", "open"))
@@ -90,7 +91,8 @@ def fetch(api: Callable[[str], Any], repo: str, sleep: Callable[[float], None] =
                 "draft": p.get("draft") is True,
                 "behind": detail.get("mergeable_state") == "behind",
                 "merge_unknown": detail.get("mergeable_state") == "unknown",
-                "ci": ci_state(runs),
+                # 7956734919: a ready PR whose slow jobs are still the draft's skips has not passed yet
+                "ci": "pending" if (state := ci_state(runs)) == "passing" and not p.get("draft") and merge_ready.slow_skipped(runs) else state,
                 "labels": [x["name"] if isinstance(x, dict) else x for x in p.get("labels", [])],
             }
         )

@@ -623,7 +623,7 @@ enforce the rules rather than goodwill.
 1. The author session opens a small PR (one concern, target under about 400 changed lines),
    using a PR template that covers scope, test evidence, and screenshots for UI changes.
 2. A **fresh Claude session** (no shared context) reviews the diff against `REVIEW.md` as soon as the author has pushed,
-   without waiting for CI (`docs/ORCHESTRATION.md` §7.1; CI must be green before the PR is marked READY and before the merge request):
+   without waiting for CI (`docs/ORCHESTRATION.md` §7.1; the quick checks must be green before the PR is marked READY, the full set before the merge request, 7956734919):
    correctness, security rules, test adequacy (do the tests fail when the
    code is wrong?), offline/sync behavior, i18n, accessibility, free-tier cost, and
    every `// justified:` suppression.

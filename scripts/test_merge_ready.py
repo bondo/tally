@@ -1519,7 +1519,7 @@ class FakeWait:
         if len(self.sleeps) == self.settle:
             self.api.data[f"repos/{REPO}/pulls/{N}"]["mergeable_state"] = "blocked" if self.fail else "clean"
             last = run("static", conclusion="failure" if self.fail else "success")
-            self.api.data[f"repos/{REPO}/commits/{SHA}/check-runs"] = [run("guards"), run("tasks"), last]
+            self.api.data[f"repos/{REPO}/commits/{SHA}/check-runs"] = [run("guards"), run("tasks"), last, *slow_runs()]
 
     def clock(self):
         return self.now
