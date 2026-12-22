@@ -34,7 +34,7 @@ private const val NAME_KEY = "name"
 /** Whose [NAME_KEY] it is. */
 private const val OWNER_KEY = "owner"
 
-/** What the phone holds for [HouseholdViewModel]: its [savedState] and its [clock]. */
+/** What the phone holds for [HouseholdViewModel], as one constructor parameter: its [savedState] and its [clock]. */
 class PhoneState(
     val savedState: SavedStateHandle,
     val clock: () -> Long = System::currentTimeMillis,
@@ -183,9 +183,12 @@ class HouseholdViewModel(
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
             creating = false
-            state.update { it.copy(busy = false, message = createMessage(result)) }
             val created = ((result as? ConnectionResult.Done)?.value as? Membership.Member)?.householdId
-            if (created != null) state.update { it.copy(newName = "") }
+            // Created, or in a household after all (joined on another phone): the form is done with.
+            state.update {
+                val name = if (created != null || it.householdId != null) "" else it.newName
+                it.copy(busy = false, message = createMessage(result), newName = name)
+            }
             if (created != null && created == state.value.householdId) watch(created) // the commit is done
         }
     }
