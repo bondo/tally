@@ -126,7 +126,8 @@ class RemoveMemberListsEmulatorTest {
         fixture {
             val home = withBob(bobShares = REMOVE_UNSHARE_PAGE + 1)
             assertUnshared(home) {
-                EmulatorRest.commitAsAdmin(JSONObject().put("delete", EmulatorRest.document("lists/$it")))
+                val delete = JSONObject().put("delete", EmulatorRest.document("lists/$it"))
+                EmulatorRest.commitAsAdmin(delete, idempotent = true)
             }
         }
 
@@ -182,7 +183,7 @@ class RemoveMemberListsEmulatorTest {
         val fields = JSONObject().put("deleted", JSONObject().put("booleanValue", true))
         val household = JSONObject().put("name", EmulatorRest.document("households/$id")).put("fields", fields)
         val mask = JSONObject().put("fieldPaths", JSONArray(listOf("deleted")))
-        EmulatorRest.commitAsAdmin(JSONObject().put("update", household).put("updateMask", mask))
+        EmulatorRest.commitAsAdmin(JSONObject().put("update", household).put("updateMask", mask), idempotent = true)
     }
 
     /** Ann's household [id] with one list of hers ([anns]) and [bobs] of Bob's shared with it; Bob signed in. */

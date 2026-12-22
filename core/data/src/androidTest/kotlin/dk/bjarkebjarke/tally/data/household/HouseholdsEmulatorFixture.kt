@@ -113,10 +113,12 @@ open class HouseholdsEmulatorFixture {
     }
 
     /**
-     * M2-147: runs [change] once, when the signed-in user's unshare of [listId] is written on this phone: after the
-     * query that listed it and before its page is sent. The listener runs on Firestore's own queue (a direct executor),
-     * which stands still until [change] ends, so [change] uses another phone or [EmulatorRest], never this instance.
-     * Await the answer: it throws what [change] threw, and hangs into the test's timeout when nothing was unshared.
+     * M2-147: runs [change] once, when the signed-in user's unshare of [listId] (shared now, or by [change] of another
+     * call) is written on this phone: after the query that listed it and before its page is sent. The listener runs on
+     * Firestore's own queue (a direct executor), which stands still until [change] ends, so [change] uses another phone
+     * or [EmulatorRest], never this instance. [change] has [CHANGE_TIMEOUT_MS]: the test's own timeout cannot end a
+     * queue that stands still. Await the answer: it throws what [change] threw, and hangs into the test's timeout when
+     * nothing was unshared.
      */
     internal suspend fun duringTheUnshareOf(
         listId: String,
@@ -124,16 +126,20 @@ open class HouseholdsEmulatorFixture {
     ): CompletableDeferred<Unit> {
         val listening = CompletableDeferred<Unit>()
         val changed = CompletableDeferred<Unit>()
+        var shared = false
         session.firestore().document("lists/$listId").addSnapshotListener(Executor { it.run() }) { list, _ ->
             when {
                 list == null || changed.isCompleted -> Unit
-                list["sharedWith"] != null -> listening.complete(Unit)
-                else -> changed.completeWith(runCatching { runBlocking { change() } })
+                list["sharedWith"] != null -> shared = true
+                shared -> changed.completeWith(runCatching { limited(change) })
             }
+            listening.complete(Unit)
         }
         listening.await()
         return changed
     }
+
+    private fun limited(change: suspend () -> Unit) = runBlocking { withTimeout(CHANGE_TIMEOUT_MS) { change() } }
 
     /** The list [id]'s `schemaVersion` set to [value] past the rules (a string fails `listInts` in every update). */
     internal fun schemaVersion(
@@ -237,5 +243,6 @@ open class HouseholdsEmulatorFixture {
 
     private companion object {
         const val TEST_TIMEOUT_MS = 60_000L
+        const val CHANGE_TIMEOUT_MS = 15_000L
     }
 }
