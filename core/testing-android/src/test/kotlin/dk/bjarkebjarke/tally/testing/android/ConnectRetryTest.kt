@@ -10,6 +10,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.io.PrintStream
 import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -116,6 +117,22 @@ class ConnectRetryTest {
             assertTrue(line.contains("failed to connect after 2000ms"), line)
             assertTrue(line.contains("${i + 2} of ${ConnectRetry.ATTEMPTS}"), line)
         }
+    }
+
+    // Every real caller takes the default log; M2-120.2 and M2-120.1 look for its prefix.
+    @Test
+    fun theDefaultLogPrintsEachRetryWithItsPrefix() {
+        val printed = ByteArrayOutputStream()
+        val console = System.out
+        var calls = 0
+        System.setOut(PrintStream(printed))
+        try {
+            ConnectRetry.open("Reading x") { if (++calls < 2) timedOut() }
+        } finally {
+            System.setOut(console)
+        }
+
+        assertTrue(printed.toString().startsWith("EmulatorRetry: Reading x: "), printed.toString())
     }
 
     @Test
