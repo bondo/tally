@@ -6684,6 +6684,28 @@ notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 i
 
 # slot 4
 [[task]]
+id = "M2-164"
+title = "Tooling: write into the process docs that ordinary full review rounds stay on Sonnet (the trial has ended)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7956655498 on #1088. Words only: ORCHESTRATION 7.2.4 becomes the standing rule, and roles.yaml, the orchestrator and reviewer prompts and PLAN follow it. The trial lines spawn_msg.py reads stay until M2-164.1. Tooling env (process files)"
+
+[[task]]
+id = "M2-164.1"
+title = "Tooling: remove the unused Sonnet review trial code and lines"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-164"]
+notes = "Owner decision 7956655498 on #1088. Also needs M2-161: add it to depends_on once its row is on main, and do not start before it merges. After M2-161 has switched the Opus check off: remove the code marked M1-274 (scripts/pr_next.py, spawn_msg.py, findings.py, orch_wake.py and their tests), the opus-check command and `{trial line}` with its blocks in ORCHESTRATION 8 (spawn_msg.py needs them today), and the trial wording left in test_wiring.py and test_spawn_msg.py; test_spawn_msg.py also asks for 7928611659 in both roles.yaml reviewer blocks. Also the 'Trial ended' bullet of ORCHESTRATION 7.2.4 and the 7.2.4 pointers in code comments and messages. Keep `reviewer-sonnet`. Tooling env; tests first"
+
+[[task]]
 id = "M2-144"
 title = "Tooling: the size count and the removed-check-setting guard leave out the whole-file deletion of the two prompt-wording checker files"
 milestone = "M2"
