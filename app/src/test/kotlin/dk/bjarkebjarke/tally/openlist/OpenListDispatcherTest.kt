@@ -16,11 +16,13 @@ import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -148,24 +150,30 @@ class OpenListDispatcherTest {
         }
 
     @Test
-    fun snapshotsThatArriveWhileASortWaitsAreNotAllSorted() =
-        runTest {
-            val answers = MutableSharedFlow<OpenList>(replay = 1, extraBufferCapacity = BURST)
-            answers.tryEmit(OpenList.Open(list("l1"), listOf(item("1", "v0"))))
-            val burst =
-                object : Items by stored {
-                    override fun open(listId: String) = answers
-                }
-            val model = OpenListViewModel(burst, opened, me, details, OpenListWork(background = background)) { 1L }
-            val seen = states(model)
-            model.open("l1")
+    fun snapshotsThatArriveWhileTheMainThreadIsBusyAreDroppedNotRead() {
+        val main = Held().also { Dispatchers.setMain(it) }
+        val source = MutableStateFlow(OpenList.Open(list("l1"), listOf(item("1", "v0"))))
+        var read = 0
+        val burst =
+            object : Items by stored {
+                override fun open(listId: String) = source.map<OpenList.Open, OpenList> { it.also { read++ } }
+            }
+        val model = OpenListViewModel(burst, opened, me, details, OpenListWork(background = background)) { 1L }
+        val seen = mutableListOf<OpenListUiState>()
+        val collecting = CoroutineScope(main).launch { model.uiState.collect { seen += it } }
+        val settle = { repeat(ROUNDS) { main.run().also { background.run() } } }
+        model.open("l1")
+        settle()
+        read = 0
+        (1..BURST).forEach {
+            source.value = OpenList.Open(list("l1"), listOf(item("1", "v$it")))
             background.run()
-            (1..BURST).forEach { answers.tryEmit(OpenList.Open(list("l1"), listOf(item("1", "v$it")))) shouldBe true }
-            val before = seen.size
-            background.run()
-            seen.names() shouldBe listOf("v$BURST")
-            (seen.size - before) shouldBeLessThanOrEqual 2 // the one in flight and the newest
         }
+        read shouldBeLessThanOrEqual 2 // one waits to be taken and one behind it; the rest are never read
+        settle()
+        seen.names() shouldBe listOf("v$BURST")
+        collecting.cancel()
+    }
 
     @Test
     fun aListClosedWhileItsWorkWaitsShowsNothing() =
@@ -215,5 +223,6 @@ class OpenListDispatcherTest {
 
     private companion object {
         const val BURST = 8
+        const val ROUNDS = 10
     }
 }
