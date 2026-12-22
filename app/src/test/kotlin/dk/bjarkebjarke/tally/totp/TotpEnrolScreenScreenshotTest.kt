@@ -16,10 +16,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.2
+// trace: M2-140 AUTH-09.1
 
 /**
  * M2-49.5.5 goldens of wireframes 29 (the warning, a dialog: the second root) and 30 (the setup step with its QR code,
  * a wrong code and an error line) in the six cases of [GoldenCases.online] (en and da, light and dark, 200 % font).
+ * M2-140 adds both steps with a missing recent sign-in and its "Sign in again".
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -58,6 +60,8 @@ class TotpEnrolScreenScreenshotTest(
                 "Setup" to SETUP,
                 "SetupWrongCode" to SETUP.copy(code = "482100", codeWrong = true),
                 "SetupError" to SETUP.copy(error = TotpEnrolError.NeedsConnection),
+                "WarningSignInAgain" to TotpEnrolUiState(error = TotpEnrolError.RecentLoginRequired),
+                "SetupSignInAgain" to SETUP.copy(error = TotpEnrolError.RecentLoginRequired),
             )
 
         @JvmStatic
