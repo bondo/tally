@@ -4,6 +4,8 @@ Maven Central (repo.maven.apache.org, behind Cloudflare) answers a share of requ
 egress IPs with 429. Gradle disables a repository for the rest of the build once its retries for one
 request run out, so a single unlucky burst fails the whole build. The setup this checks:
   * Google's Maven Central mirror is listed before mavenCentral() (mavenCentral() stays as fallback),
+  * in pluginManagement, gradlePluginPortal() (where listed) comes before mavenCentral(): plugin markers such as
+    org.gradle.kotlin.kotlin-dsl live on the portal only, and a repository that answers 429 ends the search there (issue 870),
   * google() only gets the groups it hosts, so other artifacts are not looked up there first,
     wherever it is written (a repositories { } block, repositories.google(), inside a string template), and
     Google's Maven repository declared by URL (maven("https://dl.google.com/dl/android/maven2/")) needs the same filter,
@@ -400,6 +402,9 @@ def check_settings(text, blocks=BLOCKS):
                 problems.append(f"{name}: mavenCentral() fallback missing")
             elif first_central is not None and mirror > first_central:
                 problems.append(f"{name}: Maven Central mirror must come before mavenCentral()")
+            portal = re.search(r"\bgradlePluginPortal\b", outer)
+            if name == "pluginManagement" and portal and first_central is not None and portal.start() > first_central:
+                problems.append(f"{name}: gradlePluginPortal() must come before mavenCentral()")
         if name in unfiltered:
             problems.append(f"{name}: google() needs a content filter")
     for a, b in _spans(blanked, "pluginManagement"):  # it runs first, so what it adds to the dependency repositories comes before the mirror

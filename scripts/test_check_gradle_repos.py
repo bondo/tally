@@ -352,7 +352,7 @@ class PluginPortalOrder(unittest.TestCase):
         for repos in (
             MIRROR_CALL + "mavenCentral()\n" + PORTAL,
             MIRROR_CALL + "mavenCentral { }\n" + PORTAL,
-            MIRROR_CALL + 'maven("https://repo.maven.apache.org/maven2/")\n' + PORTAL,
+            MIRROR_CALL + 'maven("https://repo.maven.apache.org/maven2/")\n' + PORTAL + "mavenCentral()\n",
             MIRROR_CALL + "mavenCentral()\n" + PORTAL + "mavenCentral()\n",
         ):
             with self.subTest(repos=repos):
@@ -1035,8 +1035,7 @@ class NestedBuilds(unittest.TestCase):
 
     def test_build_logic_settings_are_checked(self):
         mirror = f'maven("{c.MIRROR}") {{ name = "MavenCentralMirror" }}'
-        tail = "\n        gradlePluginPortal()"
-        self.edit(BUILD_LOGIC, f"{mirror}\n        mavenCentral(){tail}", f"mavenCentral()\n        {mirror}{tail}")
+        self.edit(BUILD_LOGIC, mirror, f"mavenCentral()\n        {mirror}")  # the first occurrence is pluginManagement's
         self.assert_fails("build-logic/settings.gradle.kts: pluginManagement: Maven Central mirror must come before mavenCentral()")
 
     def test_build_logic_unfiltered_google_is_flagged(self):
