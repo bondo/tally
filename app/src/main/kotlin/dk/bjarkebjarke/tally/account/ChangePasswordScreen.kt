@@ -163,6 +163,7 @@ private fun Fields(
             if (state.currentWrong) R.string.change_password_wrong else null,
             null,
             ImeAction.Next,
+            KeyboardActions.Default,
         )
         PasswordField(
             state.newPassword,
@@ -215,7 +216,7 @@ private fun PasswordField(
     @StringRes error: Int?,
     @StringRes hint: Int?,
     imeAction: ImeAction,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    keyboardActions: KeyboardActions,
 ) {
     val supporting = error ?: hint
     val errorText = error?.let { stringResource(it) }

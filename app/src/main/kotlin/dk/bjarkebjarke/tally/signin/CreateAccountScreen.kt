@@ -139,6 +139,7 @@ private fun Fields(
             state.nameError?.text(),
             R.string.create_account_name_note,
             KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            KeyboardActions.Default,
             Modifier.testTag(CREATE_ACCOUNT_NAME_TAG),
         )
         Field(
@@ -148,6 +149,7 @@ private fun Fields(
             if (state.emailInvalid) R.string.create_account_email_invalid else null,
             null,
             KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            KeyboardActions.Default,
             Modifier.testTag(CREATE_ACCOUNT_EMAIL_TAG),
         )
         Field(
@@ -157,10 +159,10 @@ private fun Fields(
             if (state.passwordTooShort) R.string.create_account_password_short else null,
             null,
             KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            submitOnDone(!state.busy, edits.onCreate),
             Modifier.testTag(CREATE_ACCOUNT_PASSWORD_TAG),
             if (state.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             visibilityToggle(state.passwordVisible, edits.onTogglePassword),
-            submitOnDone(!state.busy, edits.onCreate),
         )
         state.error?.let {
             Text(
@@ -196,10 +198,10 @@ private fun Field(
     @StringRes error: Int?,
     @StringRes note: Int?,
     keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
     transformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val supporting = error ?: note
     val errorText = error?.let { stringResource(it) }
