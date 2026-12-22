@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import java.util.concurrent.atomic.AtomicInteger
@@ -104,6 +105,27 @@ class ReregisteredUntilFirstTest {
                     }
                 }
             reregisteredUntilFirst(20) { source }.toList() shouldBe listOf("doc")
+        }
+
+    @Test
+    fun `cancelling the collector removes every silent listener`() =
+        runTest {
+            val listening = AtomicInteger()
+            val source =
+                flow<String> {
+                    listening.incrementAndGet()
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        listening.decrementAndGet()
+                    }
+                }
+            val job = launch { reregisteredUntilFirst(20) { source }.collect {} }
+            advanceTimeBy(70)
+            listening.get() shouldBe 4 // registered at 0, 20, 40 and 60 ms
+            job.cancel()
+            runCurrent()
+            listening.get() shouldBe 0
         }
 
     @Test
