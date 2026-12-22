@@ -491,7 +491,7 @@ SLOW_JOBS = ("firebase", "pit", "release-smoke", "screenshots", "ui")
 ACTIONS_APP_ID = 15368  # GitHub Actions
 
 
-def latest_runs(runs):
+def latest_runs(runs: list) -> list:
     """Per app and check name the run with the highest id: a later run of a check replaces an earlier one. A run without an id is kept."""
     latest = {}
     for i, r in enumerate(sorted((r for r in runs if isinstance(r, dict)), key=lambda r: r.get("id", 0))):
@@ -499,7 +499,7 @@ def latest_runs(runs):
     return list(latest.values())
 
 
-def slow_unrun(runs):
+def slow_unrun(runs: list) -> list:
     """The SLOW_JOBS that <runs> do not show as run: no GitHub Actions run, or the latest one was skipped."""
     ran = {r.get("name") for r in latest_runs(runs)
            if (r.get("app") or {}).get("id", ACTIONS_APP_ID) == ACTIONS_APP_ID and r.get("conclusion") != "skipped"}

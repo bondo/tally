@@ -136,7 +136,7 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
             pulls + "/files": files,
             pulls + "/commits": commits,
             f"repos/{REPO}/rules/branches/{base}": rules,
-            f"repos/{REPO}/commits/{SHA}/check-runs": (given := checks if checks is not None else [run(c) for c in REQUIRED]) + (slow_runs(*given) if slow else []),
+            f"repos/{REPO}/commits/{SHA}/check-runs": (given := checks if checks is not None else [run(c) for c in REQUIRED]) + slow * slow_runs(*given),
             f"repos/{REPO}/compare/{base}...{sha}": {"merge_base_commit": {"sha": MB}},  # the merge-race check: main has not moved since the base
             f"repos/{REPO}/compare/{MB}...{base}": {"files": []},
         }

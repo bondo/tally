@@ -3146,8 +3146,8 @@ class SpeedWordingTests(unittest.TestCase):
 
     # PR #306 round 2, R2-02: PLAN section 6 item 2 followed the decision.
     PLAN_REVIEW = ("A **fresh Claude session** (no shared context) reviews the diff against `REVIEW.md` as soon as the author has pushed, "
-                   "without waiting for CI (`docs/ORCHESTRATION.md` §7.1; the quick checks must be green before the PR is marked READY, the full set before the "
-                   "merge request, 7956734919)")
+                   "without waiting for CI (`docs/ORCHESTRATION.md` §7.1; the quick checks must be green before the PR is marked READY, the full set before "
+                   "the merge request, 7956734919)")
 
     def test_plan_section_6_starts_the_review_on_the_push_and_keeps_ci_green_before_ready(self):
         self.assertIn(self.PLAN_REVIEW.lower(), prompt_rules.normalize(self.doc("docs/PLAN.md")).lower())

@@ -1927,7 +1927,7 @@ RULES = (
             r"request \(7956734919\)",
             r"do not loop-wait for ci after every fix push \(reviews start on push, §7\.1\)",
         ),
-        "the orchestrator spawns the reviewer on the push, the implementer does not loop-wait for CI, the quick checks must be green before READY, the full set before the merge "
+        "the orchestrator spawns the reviewer on the push, the implementer does not loop-wait for CI, quick checks green before READY, full set before merge "
         "(7956734919; owner decision, #15 comment 7075952806; ORCHESTRATION 7.1)",
         forbidden=PUSH_WORDING_STALE,
     ),
@@ -2553,8 +2553,9 @@ DOC_RULES = (
             r"one implementer holds the branch across rounds", r"about 30 changed lines or fewer", r"the whole pr diff",
             r"how the fixes interact with the old code", r"one escalation reviewer per pr decides fix, split or owner",
             r"only nits or deferred findings remain", r"deferred findings do not count",
-            r"2\. a \*\*fresh claude session\*\* \(no shared context\) reviews the diff against `review\.md` as soon as the author has pushed, "
-            r"without waiting for ci \(`docs/orchestration\.md` §7\.1; the quick checks must be green before the pr is marked ready, the full set before the merge request, 7956734919\)",
+            r"2\. a \*\*fresh claude session\*\* \(no shared context\) reviews the diff against `review\.md` as soon as the author has pushed, without "
+            r"waiting for ci \(`docs/orchestration\.md` §7\.1; the quick checks must be green before the pr is marked ready, the full set before the merge "
+            r"request, 7956734919\)",
         ),
         "PLAN section 6 follows REVIEW.md: whole-diff rounds, minors fixed by default, the single escalation (#129 R1-02); the review starts on "
         "the push, quick checks green before READY (#15 comment 7075952806, 7956734919)",
@@ -3116,18 +3117,19 @@ DOC_RULES = (
     DocRule(
         "orch-reviews-on-push", ORCH,
         (
-            r"\*\*reviews start on push \(owner decision, #15 comment 7075952806\):\*\* the orchestrator spawns the reviewer as soon as the "
-            r"implementer has pushed, without waiting for ci\. the implementer does not wait in a loop for ci after every fix push; it checks with "
-            r"`scripts/verify\.sh`, pushes and ends its turn\. the quick checks must be green on the head before the pr is marked ready \(§7\.5\); ready "
-            r"starts the slow jobs \(`firebase`, `pit`, `release-smoke`, `screenshots`, `ui`, skipped on a draft\), and the full set must be green on the "
-            r"head before the record and the merge request \(owner decision 7956734919\); a red ci is diagnosed at once \(§7\.4\) and fixed in the next push\. this bullet is the home of the rule",
+            r"\*\*reviews start on push \(owner decision, #15 comment 7075952806\):\*\* the orchestrator spawns the reviewer as soon as the implementer has "
+            r"pushed, without waiting for ci\. the implementer does not wait in a loop for ci after every fix push; it checks with `scripts/verify\.sh`, "
+            r"pushes and ends its turn\. the quick checks must be green on the head before the pr is marked ready \(§7\.5\); ready starts the slow jobs "
+            r"\(`firebase`, `pit`, `release-smoke`, `screenshots`, `ui`, skipped on a draft\), and the full set must be green on the head before the record "
+            r"and the merge request \(owner decision 7956734919\); a red ci is diagnosed at once \(§7\.4\) and fixed in the next push\. this bullet is the "
+            r"home of the rule",
             r"\(3\) the full set, slow jobs included, is green on the pr head \(§7\.1, 7956734919\)",
             r"marks a draft pr ready after clean review rounds and with the quick checks green on the head \(§7\.1, 7956734919\)",
             r"wait for `scripts/verify\.sh` with a monitor/until-loop and do not end the turn while it runs; do not loop-wait for ci after every fix push "
             r"\(reviews start on push, §7\.1\)",
             r"after every fix push do not wait in a loop for ci: the reviewer starts on your push \(orchestration §7\.1\)",
         ),
-        "ORCHESTRATION 7.1 (home), 7.5, 7.8 and 8.2: reviews start on push, no loop-wait for CI, quick checks green before READY, the full set before the merge (7956734919) "
+        "ORCHESTRATION 7.1 (home), 7.5, 7.8 and 8.2: reviews start on push, no loop-wait for CI, full set before merge (7956734919) "
         "(owner decision, #15 comment 7075952806)",
         forbidden=PUSH_WORDING_STALE,
     ),
