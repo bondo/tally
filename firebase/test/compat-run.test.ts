@@ -228,3 +228,154 @@ test.each([
     },
     h.SETUP_TIMEOUT,
 );
+
+// trace: M2-150
+// One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
+// naming the write and the form, and no other row does, so the write's first form alone would not show it.
+const PRIVATE = "by the creator on a private list";
+const MEMBER = "by a member, not the creator";
+const FOLLOWS = "return list.createdBy == request.auth.uid || inLiveHousehold(list.sharedWith);";
+const ADDER = `|| uid == list.createdBy
+        || (uid is string && list.sharedWith is string
+          && exists(memberDoc(list.sharedWith, uid)))`;
+const ITEM_GROUPS = [
+    ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+    ...["item.tick", "item.delete", "item.anonymise.account", "item.anonymise.former"],
+];
+const NARROWED: [string, string, string, string, string[]][] = [
+    [
+        "a PLAIN list, the default kind",
+        "to COLLECTION lists",
+        "list.kind in ['PLAIN', 'COLLECTION']",
+        "list.kind in ['COLLECTION']",
+        ["list.create"],
+    ],
+    [
+        "in a PLAIN list",
+        "to items of COLLECTION lists",
+        "return !deleting(list) && (!('releaseYear' in item)",
+        "return !deleting(list) && list.kind == 'COLLECTION' && (!('releaseYear' in item)",
+        ["item.undo"],
+    ],
+    [
+        "before the email is verified",
+        "to verified users, on create",
+        "allow create: if isCaller(uid)",
+        "allow create: if signedIn() && isCaller(uid)",
+        ["user.create"],
+    ],
+    [
+        "before the email is verified",
+        "to verified users, on update",
+        "allow update: if isCaller(uid)",
+        "allow update: if signedIn() && isCaller(uid)",
+        ["user.saveName"],
+    ],
+    [
+        PRIVATE,
+        "to the household's members, on rename",
+        "&& (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))",
+        "&& inLiveHousehold(before.sharedWith))",
+        ["list.rename"],
+    ],
+    [
+        PRIVATE,
+        "to the household's members, on items and deletes",
+        FOLLOWS,
+        "return inLiveHousehold(list.sharedWith);",
+        ["list.flagDeleting", "list.delete.items", "list.delete", ...ITEM_GROUPS],
+    ],
+    [
+        MEMBER,
+        "to the creator, on rename",
+        "&& (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))",
+        "&& before.createdBy == request.auth.uid)",
+        ["list.rename"],
+    ],
+    [
+        MEMBER,
+        "to the creator, on the deleting flag",
+        "after.deleting == true\n            && followsList(before)",
+        "after.deleting == true\n            && before.createdBy == request.auth.uid",
+        ["list.flagDeleting"],
+    ],
+    [
+        MEMBER,
+        "to the creator, on the items of a list being deleted",
+        "return (deleting(list)\n",
+        "return ((deleting(list) && list.createdBy == request.auth.uid)\n",
+        ["list.delete.items"],
+    ],
+    [
+        MEMBER,
+        "to the creator, on the list delete",
+        "return deleting(resource.data) && followsList(resource.data);",
+        "return deleting(resource.data) && resource.data.createdBy == request.auth.uid;",
+        ["list.delete"],
+    ],
+    [
+        MEMBER,
+        "to the creator, on nulling the own uid",
+        "(before == request.auth.uid && after == null)",
+        "(before == request.auth.uid && after == null && list.createdBy == request.auth.uid)",
+        ["item.anonymise.account"],
+    ],
+    [
+        "of an item the list's creator added",
+        "to the creator's Undo of others",
+        ADDER,
+        "|| (list.createdBy == request.auth.uid && exists(memberDoc(list.sharedWith, uid)))",
+        ["item.undo"],
+    ],
+    [
+        "of an item another member added",
+        "to the creator as the other adder",
+        ADDER,
+        "|| uid == list.createdBy",
+        ["item.undo"],
+    ],
+    [
+        "an untick",
+        "to ticks",
+        "return counts(iid, list, after, 0, item.have ? 1 : -1)",
+        "return item.have && counts(iid, list, after, 0, 1)",
+        ["item.tick"],
+    ],
+    [
+        "after a full window has ended",
+        "to a household's first window",
+        `(!('inviteWindow' in before)
+              || request.time >= before.inviteWindow + duration.value(1, 'd'))`,
+        "!('inviteWindow' in before)",
+        ["invite.create.window"],
+    ],
+    [
+        "over a leftover marker",
+        "to a marker's create",
+        "allow update: if signedIn()\n          && writesMarker(",
+        "allow update: if false\n          && writesMarker(",
+        ["member.remove"],
+    ],
+    [
+        "by the owner, of a removed member's list",
+        "to the creator's unshare",
+        "before.createdBy is string && unsharesRemoved(before)",
+        "false",
+        ["list.unshare"],
+    ],
+];
+test.each(NARROWED)(
+    "%s: a rule narrowed %s fails that form's rows and no other",
+    async (form, _to, needle, narrowed, only) => {
+        expect(h.RULES.split(needle)).toHaveLength(2);
+        const rules = h.RULES.replace(needle, narrowed);
+        const failures = await c.runCompat(rules, FIRST, { only });
+        const rows = FIRST.flatMap((s) => c.groups(s))
+            .filter((g) => only.includes(g.key))
+            // Its adder is null, whoever added the item.
+            .filter((g) => !(form.startsWith("of an item") && g.name.includes("noAdder")))
+            .map((g) => `compat-1 ${g.name} ${form}`);
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
+    },
+    h.SETUP_TIMEOUT,
+);
