@@ -7,8 +7,10 @@ import android.os.Bundle
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -29,15 +31,20 @@ import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
+import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.join.PendingInvite
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_CODE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
@@ -222,6 +229,46 @@ class SignedOutStartTest {
         hilt.inject()
         runBlocking { googleSignIn() }
         fakeAuthentication.googleIdTokens shouldBe listOf("fake-google-id-token")
+    }
+
+    // trace: M2-134 AUTH-09.3
+
+    /** M2-134: the real activity shows the code screen after Google, and its Back returns to sign-in. */
+    @Test
+    fun aGoogleSignInThatNeedsACodeShowsTheCodeScreenAndBackReturns() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertExists()
+    }
+
+    /** M2-134 (AUTH-09.3): a wrong code after Google is the field error, as after a password. */
+    @Test
+    fun aWrongCodeAfterAGoogleSignInStaysOnTheCodeScreen() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        (secondFactorResolver as FakeSecondFactorResolver).answer = TotpAnswer.WrongCode
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.second_factor_code_wrong)).assertExists()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+    }
+
+    @Test
+    fun aFailedGoogleSignInShowsNoCodeScreen() {
+        fakeAuthentication.googleResult = GoogleSignInResult.Failed
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+    }
+
+    private fun continueWithGoogle() {
+        gateAnswers.complete(Unit)
+        val button = compose.activity.getString(R.string.signin_google)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(button).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(button).performClick()
+        compose.waitForIdle()
     }
 
     private fun viewLink(link: String) =

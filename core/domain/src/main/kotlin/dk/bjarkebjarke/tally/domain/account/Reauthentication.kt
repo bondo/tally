@@ -41,8 +41,19 @@ interface AccountDeletion {
     suspend fun deleteAuthUser(): DeletionAnswer
 }
 
-/** What Firebase answered to a call of [AccountDeletion]; [RecentSignInRequired]: the last sign-in is not recent. */
-enum class DeletionAnswer { Done, Refused, RecentSignInRequired, TooManyAttempts, NoConnection, Failed }
+/**
+ * What Firebase answered to a call of [AccountDeletion]; [RecentSignInRequired]: the last sign-in is not recent.
+ * [SecondFactorRequired]: the Google re-auth waits for the second factor's code (AUTH-04.4).
+ */
+enum class DeletionAnswer {
+    Done,
+    Refused,
+    RecentSignInRequired,
+    TooManyAttempts,
+    NoConnection,
+    SecondFactorRequired,
+    Failed,
+}
 
 /** The recent sign-in before the deletion, by the account's method (AUTH-04); a second factor's code follows it. */
 sealed interface RecentSignIn {

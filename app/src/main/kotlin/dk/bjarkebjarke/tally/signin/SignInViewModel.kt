@@ -34,12 +34,15 @@ class SignInViewModel
                         GoogleSignInResult.NeedsConnection -> SignInMessage.NeedsConnection
                         GoogleSignInResult.NoAccount -> SignInMessage.NoAccount
                         GoogleSignInResult.EmailHasPasswordAccount -> SignInMessage.EmailHasPasswordAccount
-                        GoogleSignInResult.Failed -> SignInMessage.Failed
+                        GoogleSignInResult.Failed, GoogleSignInResult.SecondFactorNeeded -> SignInMessage.Failed
                         GoogleSignInResult.SignedIn, GoogleSignInResult.Cancelled -> null
                     }
                 state.value = SignInUiState(message = message)
             }
         }
+
+        /** The code step has been shown for [SignInUiState.secondFactorNeeded]; it is spent once. */
+        fun secondFactorShown() = Unit
 
         /** The screen has shown the message: it does not show it again. */
         fun messageShown() = state.update { it.copy(message = null) }
@@ -49,6 +52,8 @@ data class SignInUiState(
     /** The picker or Firebase is working: the Google button waits. */
     val busy: Boolean = false,
     val message: SignInMessage? = null,
+    /** Google was right and two-step verification is on: the code step follows (AUTH-09.3, wireframe 31). */
+    val secondFactorNeeded: Boolean = false,
 )
 
 /**

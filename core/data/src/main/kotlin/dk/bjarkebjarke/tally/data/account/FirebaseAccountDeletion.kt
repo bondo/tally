@@ -3,9 +3,11 @@ package dk.bjarkebjarke.tally.data.account
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
@@ -13,6 +15,7 @@ import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.household.HOUSEHOLDS
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import kotlinx.coroutines.tasks.await
@@ -23,20 +26,32 @@ import kotlinx.coroutines.tasks.await
  * are [lists]' (M2-40, M2-24), on the same Auth and session. Auth is the app's, Firestore is [session]'s instance.
  * Nothing here throws but `CancellationException`.
  */
-class FirebaseAccountDeletion(
+class FirebaseAccountDeletion internal constructor(
     private val auth: FirebaseAuth,
     private val session: FirestoreSession,
+    private val pending: PendingSecondFactor,
+    private val reauthenticateCall: suspend (user: FirebaseUser, credential: AuthCredential) -> Unit,
 ) : AccountDeletion {
     private val lists = FirestoreAccountLists(session, auth, { _, _ -> }, {})
 
+    constructor(
+        auth: FirebaseAuth,
+        session: FirestoreSession,
+        pending: PendingSecondFactor = PendingSecondFactor(),
+    ) : this(auth, session, pending, { user, credential -> user.reauthenticate(credential).await() })
+
     /** The app's deletion: on the default Firebase app's Auth, the session's. */
-    constructor(session: FirestoreSession) : this(FirebaseAuth.getInstance(), session)
+    constructor(
+        session: FirestoreSession,
+        pending: PendingSecondFactor,
+    ) : this(FirebaseAuth.getInstance(), session, pending)
 
     /** An empty token is [DeletionAnswer.Failed] (Firebase's credential throws on it); so is nobody signed in. */
     override suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer {
+        pending.resolver = null
         val user = auth.currentUser
         if (idToken.isEmpty() || user == null) return DeletionAnswer.Failed
-        return answer { user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await() }
+        return answer { reauthenticateCall(user, GoogleAuthProvider.getCredential(idToken, null)) }
     }
 
     /**
