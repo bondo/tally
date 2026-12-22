@@ -126,8 +126,10 @@ class NoOwnerDriftGate(unittest.TestCase):
     digest reports it (scripts/test_orch_wake.py); the CI gate of #92 is gone."""
 
     def test_helper_sees_each_way_to_read_github_and_skips_comments(self):
-        for line in ("GH_TOKEN: ${{ github.token }}", "issues: read", "pull-requests: read", "run: gh api repos/x/y/issues", "T: ${{ github.token }}"):
-            self.assertEqual(github_reads(f"      {line}\n"), [line])
+        for line in ("GH_TOKEN: ${{ github.token }}", "issues: read", "pull-requests: read", "run: gh api repos/x/y/issues", "T: ${{ github.token }}",
+                     "TOKEN: ${{ secrets.GITHUB_TOKEN }}", "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}", "permissions: read-all", "permissions: write-all"):
+            with self.subTest(line=line):
+                self.assertEqual(github_reads(f"      {line}\n"), [line])
         self.assertEqual(github_reads("      # issues: read\n      contents: read\n      run: python3 -I scripts/tasks.py validate\n"), [])
 
     def test_tasks_job_reads_nothing_from_github(self):
