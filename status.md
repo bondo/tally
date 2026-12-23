@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 348/351 (99%) | 3 |
-| M2 | Inventory lists | 292/331 (88%) | 39 |
+| M2 | Inventory lists | 296/334 (88%) | 38 |
 | M3 | Undo and redo | 6/37 (16%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -492,7 +492,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 292/331 done (88%), 39 open.
+**Progress:** 296/334 done (88%), 38 open.
 
 ### Tasks
 
@@ -666,7 +666,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-190, M2-190.1, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-201, M2-141, M2-121, M2-161, M2-181, M2-181.1, M2-151, M2-131, M2-131.1, M2-131.2, M2-101, M2-91, M2-81, M2-111, M2-171, M2-191, M2-172, M2-142, M2-162, M2-112, M2-102, M2-102.1, M2-92, M2-82, M2-122, M2-152, M2-132, M2-132.1, M2-182, M2-183, M2-183… | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-190, M2-190.1, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-201, M2-141, M2-121, M2-161, M2-181, M2-181.1, M2-151, M2-131, M2-131.1, M2-131.2, M2-101, M2-91, M2-81, M2-111, M2-171, M2-191, M2-202, M2-172, M2-142, M2-162, M2-112, M2-102, M2-102.1, M2-92, M2-82, M2-122, M2-152, M2-132, M2-132.1, M2-182, M2-203… | implementer |  |
 | M2-190 | Fix the cause of the flaky Auth emulator request that ends with 'unexpected end of stream' (#120… | blocked | M2-139, M2-190.1 | implementer |  |
 | M2-190.1 | Tooling&#58; the ui job loads the keep-alive preload into the emulators (#1209) | ready | M2-139 | implementer |  |
 | M2-160 | A test that the real rememberConfigurationChange is true in a configuration change (#896) | done | none | implementer |  |
@@ -703,6 +703,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-111 | Fix the flaky ExportListsTest add-item timeout (#1196) | done | none | implementer |  |
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
+| M2-202 | CI&#58; CodeQL runs on a PR only when it changes a script, web or workflow file | done | none | implementer |  |
 | M2-172 | Screenshot goldens for check your email, reset password, the sign-out question and the sign-in m… | done | none | implementer |  |
 | M2-142 | Tests for the queued-writes wait, the delete resume with a pending write, and the export sourc… | done | none | implementer |  |
 | M2-162 | Delete account dialogs&#58; no unseen cut-off text at 200 % font in Danish (#787) | done | none | implementer |  |
@@ -716,6 +717,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | in progress | M2-132 | implementer | [#1351](https://github.com/bondo/tally/issues/1351) |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
+| M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
 | M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | done | M2-183 | implementer |  |
 | M2-163 | Checklist&#58; correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a r… | done | none | implementer |  |
@@ -771,6 +773,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.1 | Test-only code leaves the shipped modules and two dead functions go (review C-10, app part) | done | M2-175 | implementer |  |
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | in progress | none | implementer | [#1361](https://github.com/bondo/tally/issues/1361) |
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
+| M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | in progress | M2-176 | implementer | [#1347](https://github.com/bondo/tally/issues/1347) |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
@@ -809,7 +812,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128 | Say so when a change is lost&#58; an edit to a removed item, a refused new list or rename (review… | done | M2-79, M2-33, M2-128.1, M2-128.2, M2-128.3 | implementer |  |
 | M2-128.1 | App&#58; a change lost on a list that is not open is told of on the Lists screen (part of M2-128&#58; #964… | done | M2-79, M2-33 | implementer |  |
 | M2-128.2 | Data&#58; a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-12… | done | M2-128.1 | implementer |  |
-| M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | in progress | M2-128.2 | implementer | [#1384](https://github.com/bondo/tally/issues/1384) |
+| M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | done | M2-128.2 | implementer |  |
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-128.4 | A new list refused once keeps its items and stays open while it is sent again (follow-up of M2… | ready | M2-128.2 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
@@ -870,16 +873,15 @@ flowchart LR
     n31["M2-127.3 Dependency bump left out of M2-127: F… (in progress)"]:::progress
     n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n33["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n34["M2-128.2.1 Tests for when a denied list change is… (in progress)"]:::progress
-    n35["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
-    n36["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n38["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n34["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
+    n35["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n37["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n38 --> n3
     n39 --> n3
-    n40 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -921,7 +923,6 @@ flowchart LR
     n35 --> n8
     n36 --> n8
     n37 --> n8
-    n38 --> n8
     n10 --> n9
     n29 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1404,11 +1405,11 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 44 | 22 |
-| Class B | 24 | 5 |
-| Class C | 47 | 67 |
+| Class A | 45 | 22 |
+| Class B | 24 | 6 |
+| Class C | 47 | 68 |
 
-Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 4 docs-only rows.
 
 ### System level
 
@@ -1443,7 +1444,5 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1366](https://github.com/bondo/tally/issues/1366): M2-196&#58; PLAN records the accepted shared-quota risk and the last counted invite code
-- **PR to merge** [#1374](https://github.com/bondo/tally/issues/1374): M2-203&#58; the Gradle dependency list is submitted on main only, when build files change
-- **PR to merge** [#1375](https://github.com/bondo/tally/issues/1375): M2-202&#58; CI&#58; CodeQL runs on a PR only when it changes a script, web or workflow file
-- **PR to merge** [#1384](https://github.com/bondo/tally/issues/1384): M2-128.2.1&#58; tests for when a denied list change is followed (S1-02, R1-03 of #1344)
+- **PR to merge** [#1351](https://github.com/bondo/tally/issues/1351): M2-132.1&#58; privacy text says the crash-report choice ends when you are signed out (docs)
+- **PR to merge** [#1359](https://github.com/bondo/tally/issues/1359): M2-194&#58; the check scripts and their tests read YAML with the C parser
