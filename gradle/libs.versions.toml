@@ -6,7 +6,7 @@ activityCompose = "1.13.0"
 coreKtx = "1.19.1"
 tracing = "1.2.0"
 lifecycle = "2.10.0"
-datastore = "1.1.7"
+datastore = "1.2.1"
 kotest = "6.2.7"
 # M2-49.5: the QR code of the TOTP setup (owner decision on #733); the core module only, no Android or Swing parts.
 zxing = "3.5.4"
