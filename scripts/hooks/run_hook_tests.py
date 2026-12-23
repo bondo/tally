@@ -69,11 +69,9 @@ def stale_weights(start: str) -> list[str]:
     return sorted(set(WEIGHTS) - set(units(start)))
 
 
-def count_problem(start: str, total: int, expected: int | None = None) -> str | None:
-    """None when the shards ran exactly as many tests as serial discovery collects (or as `expected`, when the caller already
-    collected them), else a message (R1-01: nothing dropped)."""
-    if expected is None:
-        expected = unittest.TestLoader().discover(start).countTestCases()
+def count_problem(start: str, total: int) -> str | None:
+    """None when the shards ran exactly as many tests as serial discovery collects, else a message (R1-01: nothing dropped)."""
+    expected = unittest.TestLoader().discover(start).countTestCases()
     if total == expected:
         return None
     return f"the shards ran {total} test(s) but serial discovery collects {expected} test(s)"
