@@ -21,9 +21,10 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -218,8 +219,11 @@ class LateUnshareEmulatorTest {
                 link.stall()
                 stalled.complete(Unit)
             }
-            withTimeoutOrNull(GIVES_UP_MS) { start.unshareOwnLists(removed.bob, removed.home) }
-            assertTrue(stalled.isCompleted)
+            coroutineScope {
+                val unshare = launch { start.unshareOwnLists(removed.bob, removed.home) }
+                stalled.await()
+                unshare.cancel() // as the time limit does
+            }
             assertNull(start.unshared) // no answer yet
         }
 
@@ -261,6 +265,5 @@ class LateUnshareEmulatorTest {
 
     private companion object {
         const val RETRY_MS = 200L
-        const val GIVES_UP_MS = 3_000L
     }
 }

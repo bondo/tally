@@ -20,11 +20,12 @@ import kotlinx.coroutines.tasks.await
 /**
  * Update list shape 2 by the creator (PLAN 3.1): `sharedWith = null` and `updatedAt` on every list [uid] created that
  * is shared with [householdId], listed from the server (`createdBy` and `sharedWith` equality filters, M2.md L11) and
- * written in plain batches of up to [UNSHARE_PAGE]: the first step of the Leave and the owner's after Delete household
- * (PLAN 3.1). Offline the list fails at once, so nothing is queued. A page queued when the connection drops lands
- * later, also after the process ended (M2-156.1.1). While the process lives its caller waits for it, so the Leave batch
- * and the clear come after it. The self-heal gives up waiting, so it uses [unshareListsUnqueued]. Throws the first
- * failure; the pages already sent stay unshared, and a run again lists and unshares the rest.
+ * written in plain batches of up to [UNSHARE_PAGE]: the first step of the Leave, its last ([unshareLateShares]) and the
+ * owner's after Delete household (PLAN 3.1). Offline the list fails at once, so nothing is queued. A page queued when
+ * the connection drops lands later, also after the process ended (M2-156.1.1). While the process lives its caller waits
+ * for it, so the Leave batch and the clear come after it. The self-heal gives up waiting, so it uses
+ * [unshareListsUnqueued]. Throws the first failure; the pages already sent stay unshared, and a run again lists and
+ * unshares the rest.
  */
 internal suspend fun unshareListsOf(
     db: FirebaseFirestore,
@@ -38,13 +39,14 @@ internal suspend fun unshareListsOf(
 }
 
 /**
- * [unshareListsOf] for the self-heal (M2-156.1), each page a transaction with [ONE_ATTEMPT], which goes outside the
- * write queue: a page the connection drops on fails, and does not wait on the phone for the next connection, when the
- * user can have rejoined and shared the lists again on another device. A page can still be on its way when the
- * self-heal gives up, for up to about a minute on a connection that hangs. So it reads `users/{uid}` first: a rejoin
- * changes that doc, and the server then refuses the page. An answer to that read that comes after the self-heal gave up
- * can be of after the rejoin, so nothing is sent then. The writes after it (P6, the clear) are such transactions too,
- * each sent once the one before it was answered, so their order holds.
+ * [unshareListsOf] for the self-heal and an account deletion's (M2-156.1), each page a transaction with [ONE_ATTEMPT],
+ * which goes outside the write queue: a page the connection drops on fails, and does not wait on the phone for the next
+ * connection, when the user can have rejoined and shared the lists again on another device. A page can still be on its
+ * way when the self-heal gives up, for up to about a minute on a connection that hangs. So it reads `users/{uid}`
+ * first: a rejoin after that read changes the doc, and the server then refuses the page. An answer to that read that
+ * comes after the self-heal gave up can be of after the rejoin, so nothing is sent then. What stays is a rejoin and a
+ * share before that read, in the moment since the self-heal's own read (M2-156). The next writes (the own invites, P6,
+ * the clear) are sent once the last page was answered, so their order holds.
  */
 internal suspend fun unshareListsUnqueued(
     db: FirebaseFirestore,

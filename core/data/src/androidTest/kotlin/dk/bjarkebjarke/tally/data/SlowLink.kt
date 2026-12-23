@@ -12,9 +12,9 @@ import kotlin.concurrent.thread
 
 /**
  * A TCP forwarder on this device's loopback to [host]:[port] that hands every byte from the server on [delayMs] late,
- * in order: a link with a slow answer (M2-166). Bytes to the server are not held. Between [cut] and [restore] it is a
- * lost connection (M2-176.1), between [stall] and [restore] one that is open and lets nothing through to the server
- * (M2-156.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
+ * in order: a link with a slow answer (M2-166). Bytes to the server are held only by [stall]. Between [cut] and
+ * [restore] it is a lost connection (M2-176.1), between [stall] and [restore] one that is open and lets nothing through
+ * to the server (M2-156.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
  */
 class SlowLink(
     private val host: String,
@@ -132,6 +132,7 @@ class SlowLink(
     }
 
     override fun close() {
+        stalled = false // ends the threads that wait
         server.close()
         sockets.forEach { it.close() }
     }
