@@ -71,6 +71,7 @@ class Round(NamedTuple):
 
 
 def round_of(fid: str) -> int:
+    # _check_finding checks ids in strict mode only; a bad id from the lenient mode raises here
     return int(cast("re.Match[str]", FINDING_ID_RE.fullmatch(fid)).group(1))
 
 
