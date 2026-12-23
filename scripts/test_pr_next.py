@@ -442,11 +442,32 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("approval 2 stands", out)
         self.assertNotIn("approval 1", out)
 
+    def merged_tree_failures(self):
+        """The reason merge_ready.py itself gives when each of its document checks fails on the merged tree, so the two texts cannot drift apart."""
+        mr = pr_next.merge_ready
+        failed = mock.Mock(returncode=1, stdout="", stderr="dup id")
+        with mock.patch.object(mr.subprocess, "run", return_value=failed):
+            reasons = [r for script, args in mr.DOCUMENT_CHECKS for r in mr.GitMergeTree(7)._check(script, args, mr.DOCUMENTS, None)]
+        self.assertEqual(len(reasons), len(mr.DOCUMENT_CHECKS))
+        return [f"{r}; merge main into the PR and let CI run" for r in reasons]
+
+    # trace: M2-205
+    def test_a_document_check_that_did_not_fail_on_the_merged_tree_is_still_an_update(self):
+        for reason in (
+            "the scripts/tasks.py of the merged tree is not the one this checkout checks with (the PR or main changed it)",
+            "cannot check the merge of docs/PLAN.md with main: scripts/docs_check.py failed to run: TimeoutExpired",
+        ):
+            with self.subTest(reason):
+                out = self.steps(f"{reason}; merge main into the PR and let CI run", holder=None)
+                self.assertEqual(len(out), 1)
+                self.assertIn(f"update-branch.sh 7 {HEAD}", out[0])
+
+    # trace: M2-205
     def test_conflicts_never_use_update_branch(self):
         for reason in (
             "mergeable_state is dirty, not clean (x)",
             "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
-            "docs/tasks.toml merged with main fails scripts/tasks.py validate: dup id; merge main into the PR and let CI run",
+            *self.merged_tree_failures(),
         ):
             out = self.steps(reason, holder=None)
             self.assertEqual(len(out), 1, reason)
