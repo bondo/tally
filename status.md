@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 246/266 (92%) | 20 |
+| M2 | Inventory lists | 248/268 (92%) | 20 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 246/266 done (92%), 20 open.
+**Progress:** 248/268 done (92%), 20 open.
 
 ### Tasks
 
@@ -747,6 +747,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
+| M2-178 | Crash reports of the release build name the app's own classes and methods (#540) | done | none | implementer |  |
 | M2-158 | A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279) | done | none | implementer |  |
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-98 | Fix the flaky ListDeleteEmulatorTest 60 s timeout in the ui job | done | none | implementer |  |
@@ -755,6 +756,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
+| M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
 | M2-129 | Sort long lists off the main thread (review U-04) | done | none | implementer |  |
 | M2-139 | Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209) | done | none | implementer |  |
 | M2-109 | Fix the flaky CreateListSurvivalTest Auth emulator connect timeout (#1165) | done | none | implementer |  |
@@ -1024,9 +1026,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 26 | 19 |
+| Class A | 27 | 19 |
 | Class B | 14 | 5 |
-| Class C | 38 | 57 |
+| Class C | 38 | 58 |
 
 Apart, in no slice: 474 done rows without a class, 1 docs-only rows.
 
@@ -1066,5 +1068,6 @@ Apart, in no slice: 474 done rows without a class, 1 docs-only rows.
 - **PR to merge** [#1242](https://github.com/bondo/tally/issues/1242): M2-135&#58; delete the prompt-wording checker, keep the label lists and stale names (C-01)
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
 - **PR to merge** [#1263](https://github.com/bondo/tally/issues/1263): M2-147&#58; a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once mor…
+- **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
 - **PR to merge** [#1309](https://github.com/bondo/tally/issues/1309): M2-168&#58; two-step setup with the authenticator app on the same phone
 - **PR to merge** [#1319](https://github.com/bondo/tally/issues/1319): M2-177&#58; a denied item write is not resent to a read-only list (#1137)
