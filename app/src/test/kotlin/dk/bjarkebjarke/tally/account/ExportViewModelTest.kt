@@ -10,8 +10,10 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeExportSource
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,6 +38,7 @@ class ExportViewModelTest {
     private val item = ListItem("i1", "Alien", false, null, null, "u1", at, at, "u1")
     private val connectivity = FakeConnectivity()
     private val source = FakeExportSource(ExportRead.Lists(listOf(ExportedList(list, listOf(item)))))
+    private val session = FakeSessionState(signedIn = true)
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -43,11 +46,17 @@ class ExportViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() =
+    private fun viewModel(io: CoroutineDispatcher = UnconfinedTestDispatcher()) =
         ExportViewModel(
             DataExport(connectivity, source) { at },
-            AppDispatchers(UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
+            AppDispatchers(io, UnconfinedTestDispatcher()),
+            session,
         )
+
+    private fun signOutAndIn() {
+        session.signedIn = false
+        session.signedIn = true
+    }
 
     @Test
     fun theRowOpensTheChoiceAndCancelClosesItWithoutReading() {
@@ -204,6 +213,7 @@ class ExportViewModelTest {
             ExportViewModel(
                 DataExport(connectivity, source) { at },
                 AppDispatchers(UnconfinedTestDispatcher(), background),
+                session,
             )
         viewModel.choose(ExportFormat.Json)
         source.reads shouldBe 0
@@ -222,6 +232,95 @@ class ExportViewModelTest {
         viewModel.messageShown()
         viewModel.uiState.value shouldBe ExportUiState()
     }
+
+    // trace: M2-180.3
+
+    /** M2-180.3: the read is cancelled, so its file reaches nobody, also once it would have answered. */
+    @Test
+    fun aSignOutDuringTheReadEmptiesTheStateAndDropsTheFile() {
+        val gate = CompletableDeferred<Unit>()
+        source.gate = gate
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        session.signedIn = false
+        viewModel.uiState.value shouldBe ExportUiState()
+        session.signedIn = true
+        gate.complete(Unit)
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    @Test
+    fun aReadThatFailsAfterASignOutSaysNothing() {
+        val gate = CompletableDeferred<Unit>()
+        source.gate = gate
+        source.answer = ExportRead.Failed
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        signOutAndIn()
+        gate.complete(Unit)
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    @Test
+    fun aSignOutClosesTheChoiceAndDropsAWaitingFileAndMessage() {
+        val viewModel = viewModel()
+        viewModel.start()
+        signOutAndIn()
+        viewModel.uiState.value shouldBe ExportUiState()
+        viewModel.choose(ExportFormat.Json)
+        signOutAndIn()
+        viewModel.uiState.value shouldBe ExportUiState()
+        source.answer = ExportRead.Failed
+        viewModel.choose(ExportFormat.Json)
+        signOutAndIn()
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    /** The picker can answer to the next account: nothing is written and nothing is said, cancelled or not. */
+    @Test
+    fun aPickerAnswerAfterASignOutWritesNothingAndSaysNothing() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.pickerOpened()
+        signOutAndIn()
+        val out = ByteArrayOutputStream()
+        viewModel.picked { out }
+        viewModel.picked(null)
+        out.size() shouldBe 0
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    /** The write the user asked for ends, but its message is not for the next account. */
+    @Test
+    fun aWriteThatEndsAfterASignOutSaysNothing() {
+        val io = StandardTestDispatcher()
+        val viewModel = viewModel(io)
+        viewModel.choose(ExportFormat.Json)
+        val content =
+            viewModel.uiState.value.ready!!
+                .content
+        viewModel.pickerOpened()
+        val out = ByteArrayOutputStream()
+        viewModel.picked { out }
+        signOutAndIn()
+        io.scheduler.advanceUntilIdle()
+        out.toString(Charsets.UTF_8) shouldBe content
+        viewModel.uiState.value shouldBe ExportUiState()
+    }
+
+    @Test
+    fun theNextAccountsExportRunsAsUsual() {
+        val viewModel = viewModel()
+        viewModel.choose(ExportFormat.Json)
+        viewModel.pickerOpened()
+        signOutAndIn()
+        viewModel.choose(ExportFormat.Csv)
+        viewModel.uiState.value.ready
+            ?.name shouldBe "tally-export.csv"
+        viewModel.pickerOpened()
+        viewModel.picked { ByteArrayOutputStream() }
+        viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.Saved)
+    }
 }
 
 /** M2-28: an [ExportViewModel] over an empty server answer, for the Account route's and host's tests. */
@@ -229,8 +328,10 @@ class ExportViewModelTest {
 fun idleExportViewModel(
     connectivity: FakeConnectivity = FakeConnectivity(),
     source: FakeExportSource = FakeExportSource(),
+    session: FakeSessionState = FakeSessionState(signedIn = true),
 ): ExportViewModel =
     ExportViewModel(
         DataExport(connectivity, source) { Instant.EPOCH },
         AppDispatchers(UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
+        session,
     )
