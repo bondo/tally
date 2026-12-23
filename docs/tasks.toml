@@ -5130,7 +5130,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-12", "M3-13"]
-notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to compat-2 with its version code. Done after 7 days, when no tester is below it"
+notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to the fixture of M3-12 (compat-2, or the next free number: M2-197.1 and M2-199.1 add fixtures too) with its version code. Done after 7 days, when no tester is below it"
 
 [[task]]
 id = "M3-O7"
@@ -5285,14 +5285,14 @@ notes = "area:sync-merge. H3 to H5, H4 per field. The conflict of my edit from t
 
 [[task]]
 id = "M3-12"
-title = "Data: deleting a list clears its logs within a daily budget, sharing hides the earlier ones; compat-2"
+title = "Data: deleting a list clears its logs within a daily budget, sharing hides the earlier ones"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:sync-merge. Files of open PRs #1318, #1319 and #1328. H10, H11, H13, H16: ListDeletePass deletes the logs after the items in paged queries with a limit and the day's budget (kept on the phone, with a clock the tests set), sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; with historyPrivate a member leaves the last step to the creator; ReadEstimate.deletePass counts entries. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom (H13): a new write shape, so this PR makes the compat-2 fixture (compat-1 unchanged). Emulator tests: a log larger than one budget stops and goes on the next day, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), a crash after each page, two finishers, a list without history is shared and deleted as today, also by a member, a member deletes a list with earlier entries and the creator finishes at the next start. Split point, above 400 lines: first the share with compat-2, then the delete pass with the budget. ITEM-06.6, ITEM-06.10"
+notes = "area:sync-merge. Files of open PRs #1318, #1319 and #1328. H10, H11, H13, H16: ListDeletePass deletes the logs after the items in paged queries with a limit and the day's budget (kept on the phone, with a clock the tests set), sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; with historyPrivate a member leaves the last step to the creator; ReadEstimate.deletePass counts entries. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom (H13): a new write shape, so this PR makes the compat-2 fixture, or the next free number when M2-197.1 or M2-199.1 landed first (the older ones unchanged). Emulator tests: a log larger than one budget stops and goes on the next day, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), a crash after each page, two finishers, a list without history is shared and deleted as today, also by a member, a member deletes a list with earlier entries and the creator finishes at the next start. Split point, above 400 lines: first the share with its fixture, then the delete pass with the budget. ITEM-06.6, ITEM-06.10"
 
 [[task]]
 id = "M3-13"
@@ -5318,14 +5318,14 @@ notes = "docs/privacy sections 2, 3 and 7: each change is stored with the accoun
 
 [[task]]
 id = "M3-15"
-title = "Data: the write shapes of the history entries; compat-3"
+title = "Data: the write shapes of the history entries"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-10", "M3-12"]
-notes = "area:sync-merge. File of open PR #1328. H7, H8, H13. Builders in Payloads and WriteShapes for the log document, historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step), the compat-3 fixture (compat-1 and compat-2 unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
+notes = "area:sync-merge. File of open PR #1328. H7, H8, H13. Builders in Payloads and WriteShapes for the log document, historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step), the compat-3 fixture, or the next free number (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
 
 [[task]]
 id = "M3-15.1"
@@ -8795,6 +8795,49 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+[[task]]
+id = "M2-197"
+title = "Rules: my pinned lists, as list ids in my own users doc"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-197.2"]
+notes = "area:security-rules. M2.md 8.2 and N1 to N3; replaces the start with pins on the phone (7986391877). pinned joins validUser and the update keys: optional, a list, at most 500, every entry a 20-character auto-id. Allow: the first pin, one more, the same again, the last one removed, exactly 500, by a user in a household and in none, and an older app's name change, join and leave with pins stored. Deny: 501, also by arrayUnion; a text, a number, a map or a null as the value or an entry; ids of 19 and 21 characters; an empty text, one entry with two ids and a comma, 500 entries of two ids each (N1); another user's read and write; a pin that also changes householdId wrongly. The model, the fuzz keys and a mutant per condition. Writes PLAN 3 and 3.1 (no rules rollback past this, N3) and one line in runbook R7 (docs/milestones/M1.md). About 250 changed lines"
+
+[[task]]
+id = "M2-197.1"
+title = "Data: pin and unpin a list; pinned lists come first in both orders"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-197"]
+notes = "M2.md 8, N2, N4, N5, N9 to N11. Merge after the owner approved the deploy of M2-197. Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. Domain: pinnedFirst puts pinned ids first in both sort orders (property tests: nothing lost or doubled, each half in the chosen order, unknown ids ignored, also under the type filter when M2-198.1 is in), ListRow says pinned. Data: a repository over usersDoc, no new document; update() with arrayUnion or arrayRemove; a field of a wrong type or with a wrong entry reads as none; a refusal at 500 before anything is queued; a fake. FirestoreCurrentMembership.current() gets distinctUntilChanged: first a failing test that a pin does not start the overview's listeners again. Write shapes user.pin and user.unpin with the next free compat fixture, OldShape for a users doc without pinned, label test:upgrade. Emulator tests: two phones pin offline and both stay, a list no longer shared and shared again, a pin queued before the account is deleted does not bring the doc back. File of open PR #1344 (ListModule). About 400 changed lines; split point: the domain part first"
+
+[[task]]
+id = "M2-197.2"
+title = "Stories, flow, wireframes and privacy text for pinned lists (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M2.md 8.6 LIST-05 into docs/product/stories.md; LIST-01.4 and .7, OQ-8 and OQ-35 say that pinned lists come first; LIST-01.8 says that a read-only list can still be pinned (N14); docs/product/flow.md section 4; wireframes 03 (a pinned row) and 10 (Pin in the menu), light and dark; docs/privacy section 2 in English and Danish (N8). Approver. About 120 changed lines"
+
+[[task]]
+id = "M2-197.3"
+title = "UI: Pin and Unpin in the list's menu, and the pin on the row"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-197.1", "M2-197.2"]
+notes = "M2.md 8, wireframes 03 and 10. The menu entry of the open list, a short message for pinned, unpinned and the limit of 500, the pin icon on the row with a TalkBack text, en and da; a read-only list has Pin or Unpin alone (N14). Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. An androidTest step on the M2-57 harness: pin the last list, it is first in both orders, also after a restart. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
 
 [[task]]
 id = "M1-287"
@@ -9072,6 +9115,37 @@ depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
 # slot 8
+[[task]]
+id = "M2-198"
+title = "Plan: pinned and archived lists, and a type filter (docs)"
+milestone = "M2"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = []
+notes = "Owner decisions 7986242120, 7986391877, 7986510698 and 7986563170 on #1088. docs/milestones/M2.md section 8 and the rows M2-197, M2-198.1, M2-198.2 and M2-199. No implementer starts before a fresh review of the plan is clean"
+
+[[task]]
+id = "M2-198.1"
+title = "The Lists screen can show one type of list: domain, device store and view model"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner decision 7986563170. M2.md 8.5 N17 to N23. No Firestore or rules change, waits for neither pins nor archive. Domain: a filter of all or one ListKind over the visible lists before the order (property tests: only that kind, none lost, the order as without the filter), the stored name with an unknown one read as all. The choice in a DataStore beside ListSortStore, not cleared at sign-out, with a fake; the view model applies a choice at once, also when it cannot be saved, says whether a filter hides every list, and drops the filter when a list of a hidden type is created: CreateListViewModel hands on the kind beside the id, and ListsViewModel drops both the choice it holds and the stored one (test: choose Collections, create a plain list, go back, it is there). LIST-07 into docs/product/stories.md, and OQ-8. Negative cases: an unreadable store, an unknown stored type, no lists at all, a failed read. File of open PR #1344 (ListModule). About 250 changed lines"
+
+[[task]]
+id = "M2-198.2"
+title = "UI: the type filter in the sort menu, its chip, and the empty result"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-198.1"]
+notes = "M2.md 8.5 N17, N20, N21. The sort menu gets a second group, Show, with All types, Plain lists and Collections, the current one marked and selected; the icon's label becomes Sort and filter. The chip above the lists while a filter is on, with a TalkBack text that a tap shows all; the message and Show all when no list has the type; the first-use text without the chip when there are no lists. Strings en and da, wireframe 03 with the filter on, light and dark, flow.md section 4. An androidTest step on the M2-57 harness: filter, restart, show all. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
 
 [[task]]
 id = "M2-168"
@@ -9350,6 +9424,50 @@ depends_on = ["M2-138", "M2-143"]
 notes = "Owner decision 7929668571 item 6 (replaces the pointer rule of 7076313976). The /orchestrator skill no longer reads the `STATE_ISSUE = ` line (M2-143). To do: merge_ready.batch_problems, approve_facts.veto_facts and spawn_msg.py's --state-issue default call find_state_issues (they move together: the approver posts where the message says, and the gate reads there); delete STATE_ISSUE, PREVIOUS_STATE_ISSUE and state_issues(); `previous` is the newest closed_at, so an old owner issue labelled and closed later would take the real previous one's place and hide its vetoes: settle that for the veto read, and that a page cannot be checked against a count. Rewrite StateIssueRotationTests and the tests that read the constants (test_orch_wake, test_approve_facts, test_pipeline_e2e, test_spawn_msg); docstrings in state_body.py and orchestrator_skill.py; the pointer-PR rule in agents/prompts/orchestrator.md; ORCHESTRATION 3.4, 3.5, 5.4; DECISIONS HO3 and its pointer-PR mention; the merge_ready.py pin in pretooluse_guard.py."
 
 # slot 9
+[[task]]
+id = "M2-199"
+title = "Rules: my archived lists, as list ids in my own users doc"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-197", "M2-199.2"]
+notes = "area:security-rules. Only for me (7986510698). Archived beside pinned, with the same check, limit and tests as M2-197, and an update that adds to archived and takes from pinned in one write (N13). Model, fuzz keys, a mutant per condition, PLAN 3 and 3.1. Before M3-08. About 120 changed lines"
+
+[[task]]
+id = "M2-199.1"
+title = "Data: archive a list and bring it back"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199", "M2-197.1"]
+notes = "Merge after the owner approved the deploy of M2-199. M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back only removes the archive mark. A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones. About 300 changed lines"
+
+[[task]]
+id = "M2-199.2"
+title = "Stories, flow, wireframes and privacy text for archived lists (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-197.2"]
+notes = "M2.md 8.6 LIST-06 into the stories; flow.md sections 1 and 4; wireframes 03 (the Archived row), 10 (Archive in the menu) and a new one for the archived lists, light and dark; docs/privacy section 2, en and da (N8). Approver. About 120 changed lines"
+
+[[task]]
+id = "M2-199.3"
+title = "UI: Archive, the Archived row with its screen, and Bring back"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199.1", "M2-199.2", "M2-197.3"]
+notes = "M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Goldens as in M2-197.3. About 400 changed lines; split point: the archived screen first"
+
 [[task]]
 id = "M2-159"
 title = "Tooling: tasks.py validate refuses a new top-level row above the slot lines; next-id answers with every slot busy (#527)"
