@@ -8,11 +8,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.home.ListsUiState
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -113,5 +116,26 @@ class FullyDrawnTest {
         lists = ListsUiState.Loaded(emptyList())
         compose.waitForIdle()
         reports shouldBe 1
+    }
+
+    // trace: M2-46
+    @Test
+    fun theHomeIsFirstDrawnWithTheListsFirstValue() {
+        show()
+        state = StartUiState.Ready(StartStep.Home)
+        compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
+        lists = ListsUiState.Loaded(emptyList())
+        compose.onNodeWithTag(HOME_TAG).assertExists()
+    }
+
+    // trace: M2-46
+    @Test
+    fun aNoticeDoesNotWaitForTheLists() {
+        show()
+        state = StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
+        lists = ListsUiState.Loaded(emptyList())
+        compose.onNodeWithTag(HOME_TAG).assertExists()
     }
 }
