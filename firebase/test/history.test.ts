@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as h from "./harness";
-import { account, report, target, tryHistory } from "./history-try";
+import { account, report, run, target, tryHistory } from "./history-try";
 
 // M3-06, the history spike (docs/milestones/M3.md H7 to H11, H15; docs/adr/0006-history-logs.md): the block of
 // history-try.rules on top of firestore.rules, never deployed; M3-08 and M3-09 move it there with full tests.
@@ -402,7 +402,23 @@ describe("the try on a real project (M3-O8, M3-07): history-try.rules and histor
             "own entries cannot be deleted",
             "allow delete: if signedIn() && clears(lid, uid, resource.data.at);",
             "",
-            ["my own 21 entries deleted in one batch"],
+            ["my own 21 entries deleted in one batch, their list gone"],
+        ],
+        [
+            "a delete of an own entry reads the list",
+            "allow delete: if signedIn() && clears(lid, uid, resource.data.at);",
+            "allow delete: if signedIn() && get(listDoc(lid)).data.createdBy == uid;",
+            ["my own 21 entries deleted in one batch, their list gone"],
+        ],
+        [
+            "my own log is refused",
+            "(uid == request.auth.uid || seesFrom(list, resource.data.at))",
+            "uid != request.auth.uid && seesFrom(list, resource.data.at)",
+            [
+                "my own log, newest first",
+                "another log, a window with both ends",
+                "my own 21 entries deleted in one batch, their list gone",
+            ],
         ],
     ])(
         "fails when %s",
@@ -449,6 +465,15 @@ describe("the try on a real project (M3-O8, M3-07): history-try.rules and histor
             lines: ["FAIL b: expected n1 n2, got permission-denied", "ok   a"],
             exitCode: 1,
         });
+    });
+
+    test("a setup that fails is no answer of a query: one line says so, and exit 1", async () => {
+        const nobody = (): Promise<never> => Promise.reject(new Error("no sign-in"));
+        expect(await run(["try-123", "key"], nobody)).toEqual({
+            lines: ["FAIL the setup, before any check: Error: no sign-in"],
+            exitCode: 1,
+        });
+        await expect(run(["tally-c1a15", "key"], nobody)).rejects.toThrow("never on Tally's");
     });
 
     test("it starts under plain node, as M3-07 runs it", () => {

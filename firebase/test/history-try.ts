@@ -154,6 +154,10 @@ async function person(config: ReturnType<typeof target>, name: string): Promise<
     return { uid: await account(made.user, config.projectId), db: app.firestore() };
 }
 
+export function run(args: string[], make = person): Promise<ReturnType<typeof report>> {
+    return Promise.reject(new Error(`not written yet: ${String(args.length)} ${make.name}`));
+}
+
 async function main(): Promise<void> {
     const config = target(process.argv.slice(2));
     try {
