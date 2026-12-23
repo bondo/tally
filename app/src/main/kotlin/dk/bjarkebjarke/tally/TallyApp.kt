@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -43,6 +44,7 @@ import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
+import kotlinx.coroutines.delay
 
 /** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
 typealias AccountHost =
@@ -285,7 +287,12 @@ private fun HomeEntry(
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
     // M2-46: the gates may pass before the lists are read. Drawing the empty home first made the offline start slower.
-    if (lists is ListsUiState.Loading) return
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(HOME_WAIT_MS)
+        waited = true
+    }
+    if (lists is ListsUiState.Loading && !waited) return
     HomeScreen(
         state = heldListRows(lists),
         actions = actions,
@@ -307,16 +314,14 @@ private fun NoticeOverHome(
     hasAccount: Boolean,
     onAcknowledge: (HouseholdNotice) -> Unit,
 ) {
-    if (lists !is ListsUiState.Loading) {
-        HomeScreen(
-            state = lists,
-            actions = ListsActions({}, {}, {}),
-            onOpenList = {},
-            onHousehold = {},
-            avatarInitial = avatarInitial,
-            onAccount = if (hasAccount) ({}) else null,
-        )
-    }
+    HomeScreen(
+        state = lists,
+        actions = ListsActions({}, {}, {}),
+        onOpenList = {},
+        onHousehold = {},
+        avatarInitial = avatarInitial,
+        onAccount = if (hasAccount) ({}) else null,
+    )
     HouseholdNoticeDialog(notice) { onAcknowledge(notice) }
 }
 

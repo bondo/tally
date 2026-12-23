@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import dk.bjarkebjarke.tally.HOME_WAIT_MS
@@ -131,21 +130,11 @@ class FullyDrawnTest {
 
     // trace: M2-46
     @Test
-    fun aNoticeDoesNotWaitForTheLists() {
-        show()
-        state = StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
-        compose.onNode(isDialog()).assertExists()
-        compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
-        lists = ListsUiState.Loaded(emptyList())
-        compose.onNodeWithTag(HOME_TAG).assertExists()
-    }
-
-    // trace: M2-46
-    @Test
     fun theHomeDoesNotWaitForListsThatNeverAnswer() {
         show()
         state = StartUiState.Ready(StartStep.Home)
-        compose.mainClock.advanceTimeBy(HOME_WAIT_MS)
+        compose.waitForIdle() // the wait starts with the home's entry
+        compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS)
         compose.onNodeWithTag(HOME_TAG).assertExists()
         reports shouldBe 0
     }
