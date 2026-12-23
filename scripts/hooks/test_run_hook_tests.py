@@ -242,7 +242,7 @@ class Partition(unittest.TestCase):
         import run_hook_tests
 
         with self.assertRaises(TypeError):
-            run_hook_tests.count_problem(HERE, 2, 2)
+            run_hook_tests.count_problem("", 2, 2)
 
     def test_the_known_slow_files_do_not_share_a_shard(self):
         import run_hook_tests
