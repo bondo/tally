@@ -8021,7 +8021,7 @@ notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of 
 # slot 6
 [[task]]
 id = "M2-196"
-title = "PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706)"
+title = "PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
