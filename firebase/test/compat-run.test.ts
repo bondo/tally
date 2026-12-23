@@ -448,9 +448,9 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         LEFT,
-        "to a live household's invites",
-        "        || leftover(invite, household)\n        || (invite.expiresAt",
-        "        || (invite.expiresAt",
+        "to a live household's invites, or expired ones",
+        "|| leftover(invite, household)\n",
+        "|| (leftover(invite, household) && invite.expiresAt < request.time)\n",
         ["invite.revoke"],
     ],
     [
@@ -707,6 +707,21 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "return request.auth.uid == uid && (resource == null || resource.data.householdId != null || 'name' in resource.data);",
         ["user.delete", "household.create", "household.join"],
     ],
+    [
+        "of an expired invite",
+        "to open invites, for the household's members",
+        "allow delete: if signedIn() && deletesInvite(code);",
+        `allow delete: if signedIn() && (resource.data.expiresAt > request.time
+          || !exists(memberDoc(resource.data.householdId, request.auth.uid))) && deletesInvite(code);`,
+        ["invite.revoke", "household.leave", "member.remove", "household.cleanup.invites"],
+    ],
+    [
+        "of an expired invite, once the household is deleted and cleaned up",
+        "to a deleted household's open invites",
+        "return household.deleted == true && invite.createdBy == request.auth.uid;",
+        "return household.deleted == true && invite.createdBy == request.auth.uid && invite.expiresAt > request.time;",
+        ["invite.revoke"],
+    ],
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
@@ -716,6 +731,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
     [SHORT, "to item names of 2 or more", "{1,200}", "{2,200}", ITEM_NAMES],
     ["as the last of its window", "to 19 invites", "Window <= 20", "Window <= 19", COUNTED],
     ["as the last item of a full list", "to 1,999 items", "Count <= 2000", "Count <= 1999", MADE],
+    [
+        "on a full list",
+        "to lists with room",
+        "return after.countedItem == iid",
+        "return list.itemCount < 2000 && after.countedItem == iid",
+        ["item.tick", "item.delete"],
+    ],
     ["with the first year", "to years from 1901", "year >= 1900", "year >= 1901", YEARED],
     ["with the last year", "to 49 years ahead", "year() + 50", "year() + 49", YEARED],
 ];
