@@ -1,9 +1,12 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.ONE_ATTEMPT
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -14,16 +17,42 @@ import kotlinx.coroutines.tasks.await
 /**
  * Update list shape 2 by the creator (PLAN 3.1): `sharedWith = null` and `updatedAt` on every list [uid] created that
  * is shared with [householdId], listed from the server (`createdBy` and `sharedWith` equality filters, M2.md L11) and
- * written in plain batches of up to [UNSHARE_PAGE]: the Leave's and the self-heal's first step (PLAN 3.1 Leave,
- * users/{uid} self-heal order). Offline the list fails at once, so nothing is queued. A page queued when the connection
- * drops lands later, and an unshare again changes nothing, but nothing orders it before the self-heal's transactional
- * writes (P6, the clear), which go outside the write queue. Throws the first failure; the pages already sent stay
- * unshared, and a run again lists and unshares the rest.
+ * written in plain batches of up to [UNSHARE_PAGE]: the first step of the Leave and the owner's after Delete household
+ * (PLAN 3.1). Offline the list fails at once, so nothing is queued. A page queued when the connection drops lands
+ * later, still before the plain writes that follow it (the Leave batch, the clear), as one instance sends in order, and
+ * its caller waits for it. The self-heal gives up waiting, so it uses [unshareListsNowOrNever]. Throws the first
+ * failure; the pages already sent stay unshared, and a run again lists and unshares the rest.
  */
 internal suspend fun unshareListsOf(
     db: FirebaseFirestore,
     uid: String,
     householdId: String,
+) = unsharePages(db, uid, householdId) { page ->
+    db.batch().apply { page.forEach { update(it, unshared()) } }.commit()
+}
+
+/**
+ * [unshareListsOf] for the self-heal (M2-156.1), each page a write-only transaction with [ONE_ATTEMPT], which goes
+ * outside the write queue: a page the connection drops on fails, and never lands after the self-heal's time limit, when
+ * the user can have rejoined and shared the lists again on another device. The writes after it (P6, the clear) are such
+ * transactions too, each sent once the one before it was answered, so their order holds.
+ */
+internal suspend fun unshareListsNowOrNever(
+    db: FirebaseFirestore,
+    uid: String,
+    householdId: String,
+) = unsharePages(db, uid, householdId) { page ->
+    db.runTransaction(ONE_ATTEMPT) { transaction -> page.forEach { transaction.update(it, unshared()) } }
+}
+
+private fun unshared() = ListPayloads.sharedWith(null).toFirestore()
+
+/** The lists of [unshareListsOf] listed, then [send] for each page of up to [UNSHARE_PAGE], one after the other. */
+private suspend fun unsharePages(
+    db: FirebaseFirestore,
+    uid: String,
+    householdId: String,
+    send: (List<DocumentReference>) -> Task<*>,
 ) {
     val listed =
         started {
@@ -33,14 +62,7 @@ internal suspend fun unshareListsOf(
                 .whereEqualTo("sharedWith", householdId)
                 .get(Source.SERVER)
         }.await()
-    for (page in listed.documents.chunked(UNSHARE_PAGE)) {
-        started {
-            db
-                .batch()
-                .apply { page.forEach { update(it.reference, ListPayloads.sharedWith(null).toFirestore()) } }
-                .commit()
-        }.await()
-    }
+    for (page in listed.documents.map { it.reference }.chunked(UNSHARE_PAGE)) started { send(page) }.await()
 }
 
 /**

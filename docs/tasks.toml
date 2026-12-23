@@ -7865,7 +7865,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-173", "M2-22"]
-notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. Since M2-156.1 the self-heal's pages are transactions (unshareListsNowOrNever), which that hook does not see before they land: there use SlowLink.beforeSending as LateUnshareEmulatorTest does; the hook still works for the Leave and Delete household. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
 
 [[task]]
 id = "M2-193"
@@ -8566,12 +8566,23 @@ notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by th
 id = "M2-156.1"
 title = "The self-heal's unshare cannot land late, after a rejoin: no page left in the offline queue"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-156"]
 notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines"
+
+[[task]]
+id = "M2-156.1.1"
+title = "The unshare and clear after Delete household cannot land late on a new household's lists"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156.1"]
+notes = "Found by M2-156.1, older than it. area:sync-merge. FirestoreDeleteHousehold.cleanedUpAndCleared sends the owner's unshare as plain batches (unshareListsOf). A page queued as the connection drops waits on the phone; meanwhile the owner's other device can finish the cleanup, create a new household and share the same lists with it, and the page then takes them out of sharing. unshareListsNowOrNever and a one-attempt clear avoid it, and the owner's next start already resumes a failed one. Test as LateUnshareEmulatorTest (SlowLink.beforeSending). The Leave keeps plain batches: its page, batch and answer are one request the user waits for, sent in order. About 80 changed lines"
 
 [[task]]
 id = "M2-116"
