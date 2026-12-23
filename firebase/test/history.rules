@@ -16,12 +16,16 @@
     }
 
     // Write an entry (H7): only in one's own log, whose document is there, at the request time, on a list that
-    // has a history and is not deleting; `after` is what the item holds after the batch, null when it is gone. Five
-    // calls: the list, a member's two, the log document, the item after the batch.
+    // has a history and is not deleting; `after` is what the item holds after the batch, null when it is gone. An
+    // Undo or Redo only of a change in that log, so that of a refused change is refused too. Five calls: the
+    // list, a member's two, the log document, the item after the batch; one more for an Undo or Redo.
     function writesEntry(lid, uid, entry) {
+      let back = entry.get('undoes', entry.get('redoes', null));
       return uid == request.auth.uid && entry.at == request.time
         && keepsLog(get(listDoc(lid)).data)
         && exists(/databases/$(database)/documents/lists/$(lid)/history/$(uid))
+        && (back == null
+          || exists(/databases/$(database)/documents/lists/$(lid)/history/$(uid)/changes/$(back)))
         && leaves(itemDoc(lid, entry.item), entry.after);
     }
 
