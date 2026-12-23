@@ -1,0 +1,105 @@
+package dk.bjarkebjarke.tally.data.list
+
+import com.google.firebase.firestore.EventListener
+import com.google.firebase.firestore.ListenerRegistration
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import org.junit.jupiter.api.Test
+
+// trace: M2-176.1
+
+/** M2-176.1 (#1264): a listener removed before the server's answer stays with the client until it, or the limit. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class UnansweredListensTest {
+    private val scope = TestScope()
+    private val listens = UnansweredListens(scope, LIMIT_MS)
+    private val told = mutableListOf<String?>()
+    private var removed = 0
+    private lateinit var client: EventListener<String>
+
+    private fun register(query: String = "list") =
+        listens.register(query, { it == "cached" }, { value, _ -> told += value }) {
+            client = it
+            ListenerRegistration { removed++ }
+        }
+
+    @Test
+    fun aListenerTheServerAnsweredIsRemovedAtOnce() {
+        val registration = register()
+        listens.on("list") shouldBe true
+        client.onEvent("cached", null)
+        listens.on("list") shouldBe true
+        client.onEvent("served", null)
+        listens.on("list") shouldBe false
+        registration.remove()
+        removed shouldBe 1
+        told shouldBe listOf("cached", "served")
+    }
+
+    @Test
+    fun aListenerRemovedBeforeItsAnswerWaitsForItAndTellsNothing() {
+        for (answer in listOf("served", null)) { // null: denied
+            removed = 0
+            register().remove()
+            client.onEvent("cached", null)
+            removed shouldBe 0
+            listens.on("list") shouldBe true
+            listens.on("another") shouldBe false
+            client.onEvent(answer, null)
+            removed shouldBe 1
+            listens.on("list") shouldBe false
+        }
+        told.shouldBeEmpty()
+    }
+
+    @Test
+    fun aListenerWhoseConnectionWasLostAfterItsAnswerWaitsAgain() {
+        val registration = register()
+        client.onEvent("served", null)
+        client.onEvent("cached", null)
+        listens.on("list") shouldBe true
+        registration.remove()
+        removed shouldBe 0
+        client.onEvent("served", null)
+        removed shouldBe 1
+    }
+
+    @Test
+    fun aListenerThatIsNeverAnsweredGoesAtTheLimit() {
+        register().remove()
+        scope.advanceTimeBy(LIMIT_MS)
+        removed shouldBe 0
+        scope.runCurrent()
+        removed shouldBe 1
+        listens.on("list") shouldBe false
+    }
+
+    @Test
+    fun aSecondRemoveDoesNothing() {
+        val registration = register()
+        repeat(2) { registration.remove() }
+        client.onEvent("served", null)
+        scope.advanceTimeBy(2 * LIMIT_MS)
+        removed shouldBe 1
+    }
+
+    @Test
+    fun aTerminatedInstanceLeavesNothingWaiting() {
+        shouldThrow<IllegalStateException> {
+            listens.register<String>("list", { false }, { _, _ -> }) { error("terminated") }
+        }
+        listens.on("list") shouldBe false
+        register().remove()
+        listens.clear()
+        listens.on("list") shouldBe false
+    }
+
+    private companion object {
+        const val LIMIT_MS = 1_000L
+    }
+}

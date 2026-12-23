@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
@@ -73,6 +74,9 @@ class FirestoreSession(
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 
+    /** The open list's server listeners that wait for the server's answer, also once removed (M2-176.1). */
+    internal val unanswered = UnansweredListens(settling)
+
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
      * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
@@ -97,6 +101,7 @@ class FirestoreSession(
             withContext(NonCancellable) {
                 unsent.clear()
                 instance.terminate().await()
+                unanswered.clear()
                 instance.clearPersistence().await()
             }
             true

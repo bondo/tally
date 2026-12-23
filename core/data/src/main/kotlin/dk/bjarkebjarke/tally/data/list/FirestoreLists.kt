@@ -7,6 +7,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
@@ -152,7 +153,8 @@ class FirestoreLists internal constructor(
 
     /**
      * Update list shape 2 (PLAN 3.1): `sharedWith` to the caller's household, or back to null, on their own list as the
-     * server holds it, with `updatedAt`; awaited. Offline the server read fails at once (SYNC-03).
+     * server holds it, with `updatedAt`; awaited. Offline the server read fails at once (SYNC-03), also while the
+     * connection returns and its listen is sent: a listener of its own waits for that answer (M2-176.1).
      */
     private suspend fun sharing(
         listId: String,
@@ -160,7 +162,15 @@ class FirestoreLists internal constructor(
     ): ListSharing {
         val uid = auth.currentUser?.uid ?: return ListSharing.Failed
         return try {
-            val read = started { session.list(listId).get(Source.SERVER) }.await()
+            val read =
+                started {
+                    val doc = session.list(listId)
+                    session.unanswered
+                        .register(listKey(listId), { it.metadata.isFromCache }, { _, _ -> }) {
+                            listenTo(doc, ListenSource.DEFAULT, it)
+                        }.remove()
+                    doc.get(Source.SERVER)
+                }.await()
             val list = ListDocs.toList(read)
             if (list != null && ListWrites.readOnly(list, uid)) {
                 ListSharing.ReadOnly

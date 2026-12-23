@@ -94,7 +94,7 @@ class FirestoreItems internal constructor(
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
-            followed("open.$listId.list", DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
+            followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
                 listenTo(session.list(listId), source, listener)
             }
         val items =
@@ -134,8 +134,9 @@ class FirestoreItems internal constructor(
      *
      * The open list's other listener stays registered meanwhile (M2-176, #1264): the Firestore client (27.2.0) does not
      * count the denial of a listen removed before it came as its answer, takes the server's snapshot for that answer
-     * when the query is listened to again, and drops it, so the list stays empty. A collector that leaves still
-     * removes both at once (M2-176.1).
+     * when the query is listened to again, and drops it, so the list stays empty. So [UnansweredListens] keeps the
+     * listener a collector leaves till its answer (M2-176.1). A denial that may answer such a listen from before this
+     * one says nothing of the list now: the listener asks again.
      */
     private fun <S : Any> followed(
         key: String,
@@ -146,17 +147,24 @@ class FirestoreItems internal constructor(
     ): Flow<S> =
         flow {
             var mark = 0
+            var joined = false
             val server =
                 listen(key, metadata, report) {
                     report(false) // a new listener of the list doc tells by its first snapshot, at once
                     mark = local.mark()
-                    register(ListenSource.DEFAULT, it)
+                    joined = session.unanswered.on(key)
+                    session.unanswered.register(key, { snap -> metadata(snap).isFromCache }, it) { listener ->
+                        register(ListenSource.DEFAULT, listener)
+                    }
                 }
             val copy = listen(key, metadata, report) { register(ListenSource.CACHE, it) }
             emitAll(
                 server.retryWhen { cause, _ ->
-                    cause is FirebaseFirestoreException && local.since(mark) &&
-                        emitUntil(copy, session::awaitPendingWrites)
+                    when {
+                        cause !is FirebaseFirestoreException -> false
+                        joined && cause.code == Code.PERMISSION_DENIED -> true
+                        else -> local.since(mark) && emitUntil(copy, session::awaitPendingWrites)
+                    }
                 },
             )
         }
