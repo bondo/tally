@@ -4983,14 +4983,14 @@ notes = "area:sync-merge. H3 to H5, H4 per field. The conflict of my edit from t
 
 [[task]]
 id = "M3-12"
-title = "Data: deleting a list clears its logs within a daily budget, sharing hides the earlier ones; compat-2"
+title = "Data: deleting a list clears its logs within a daily budget, sharing hides the earlier ones"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:sync-merge. Files of open PRs #1318, #1319 and #1328. H10, H11, H13, H16: ListDeletePass deletes the logs after the items in paged queries with a limit and the day's budget (kept on the phone, with a clock the tests set), sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; with historyPrivate a member leaves the last step to the creator; ReadEstimate.deletePass counts entries. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom (H13): a new write shape, so this PR makes the compat-2 fixture, or the next free number when M2-197.1 or M2-199.1 landed first (the older ones unchanged). Emulator tests: a log larger than one budget stops and goes on the next day, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), a crash after each page, two finishers, a list without history is shared and deleted as today, also by a member, a member deletes a list with earlier entries and the creator finishes at the next start. Split point, above 400 lines: first the share with compat-2, then the delete pass with the budget. ITEM-06.6, ITEM-06.10"
+notes = "area:sync-merge. Files of open PRs #1318, #1319 and #1328. H10, H11, H13, H16: ListDeletePass deletes the logs after the items in paged queries with a limit and the day's budget (kept on the phone, with a clock the tests set), sets historyCleared, then deletes the list; the resume and FirestoreAccountLists use it; with historyPrivate a member leaves the last step to the creator; ReadEstimate.deletePass counts entries. Lists.share sends historyFrom and historyPrivate only when the list has historyFrom (H13): a new write shape, so this PR makes the compat-2 fixture, or the next free number when M2-197.1 or M2-199.1 landed first (the older ones unchanged). Emulator tests: a log larger than one budget stops and goes on the next day, a page that is never answered ends the run and queues no more (a test seam, as the emulator has no limit), a crash after each page, two finishers, a list without history is shared and deleted as today, also by a member, a member deletes a list with earlier entries and the creator finishes at the next start. Split point, above 400 lines: first the share with its fixture, then the delete pass with the budget. ITEM-06.6, ITEM-06.10"
 
 [[task]]
 id = "M3-13"
@@ -5016,7 +5016,7 @@ notes = "docs/privacy sections 2, 3 and 7: each change is stored with the accoun
 
 [[task]]
 id = "M3-15"
-title = "Data: the write shapes of the history entries; compat-3"
+title = "Data: the write shapes of the history entries"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
@@ -8303,8 +8303,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = []
-notes = "area:security-rules. M2.md 8.2 and N1 to N3; replaces the start with pins on the phone (7986391877). pinned joins validUser and the update keys: optional, a list, at most 500, every entry a 20-character auto-id. Allow: the first pin, one more, the same again, the last one removed, exactly 500, by a user in a household and in none, and an older app's name change, join and leave with pins stored. Deny: 501, also by arrayUnion; a text, a number, a map or a null as the value or an entry; ids of 19 and 21 characters; another user's read and write; a pin that also changes householdId wrongly. The model, the fuzz keys and a mutant per condition. Writes PLAN 3 and 3.1 (no rules rollback past this, N3) and one line in runbook R7 (docs/milestones/M1.md). About 250 changed lines"
+depends_on = ["M2-197.2"]
+notes = "area:security-rules. M2.md 8.2 and N1 to N3; replaces the start with pins on the phone (7986391877). pinned joins validUser and the update keys: optional, a list, at most 500, every entry a 20-character auto-id. Allow: the first pin, one more, the same again, the last one removed, exactly 500, by a user in a household and in none, and an older app's name change, join and leave with pins stored. Deny: 501, also by arrayUnion; a text, a number, a map or a null as the value or an entry; ids of 19 and 21 characters; an empty text, one entry with two ids and a comma, 500 entries of two ids each (N1); another user's read and write; a pin that also changes householdId wrongly. The model, the fuzz keys and a mutant per condition. Writes PLAN 3 and 3.1 (no rules rollback past this, N3) and one line in runbook R7 (docs/milestones/M1.md). About 250 changed lines"
 
 [[task]]
 id = "M2-197.1"
@@ -8546,7 +8546,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Owner decision 7986563170. M2.md 8.5 N17 to N23. No Firestore or rules change, waits for neither pins nor archive. Domain: a filter of all or one ListKind over the visible lists before the order (property tests: only that kind, none lost, the order as without the filter), the stored name with an unknown one read as all. The choice in a DataStore beside ListSortStore, not cleared at sign-out, with a fake; the view model applies a choice at once, also when it cannot be saved, says whether a filter hides every list, and drops the filter when a list of a hidden type is created. LIST-07 into docs/product/stories.md, and OQ-8. Negative cases: an unreadable store, an unknown stored type, no lists at all, a failed read. File of open PR #1344 (ListModule). About 250 changed lines"
+notes = "Owner decision 7986563170. M2.md 8.5 N17 to N23. No Firestore or rules change, waits for neither pins nor archive. Domain: a filter of all or one ListKind over the visible lists before the order (property tests: only that kind, none lost, the order as without the filter), the stored name with an unknown one read as all. The choice in a DataStore beside ListSortStore, not cleared at sign-out, with a fake; the view model applies a choice at once, also when it cannot be saved, says whether a filter hides every list, and drops the filter when a list of a hidden type is created: CreateListViewModel hands on the kind beside the id, and ListsViewModel drops both the choice it holds and the stored one (test: choose Collections, create a plain list, go back, it is there). LIST-07 into docs/product/stories.md, and OQ-8. Negative cases: an unreadable store, an unknown stored type, no lists at all, a failed read. File of open PR #1344 (ListModule). About 250 changed lines"
 
 [[task]]
 id = "M2-198.2"
@@ -8800,8 +8800,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-197"]
-notes = "area:security-rules. Only for me (7986510698). archived beside pinned, with the same check, limit and tests as M2-197, and an update that adds to archived and takes from pinned in one write (N13). Model, fuzz keys, a mutant per condition, PLAN 3 and 3.1. Before M3-08. About 120 changed lines"
+depends_on = ["M2-197", "M2-199.2"]
+notes = "area:security-rules. Only for me (7986510698). Archived beside pinned, with the same check, limit and tests as M2-197, and an update that adds to archived and takes from pinned in one write (N13). Model, fuzz keys, a mutant per condition, PLAN 3 and 3.1. Before M3-08. About 120 changed lines"
 
 [[task]]
 id = "M2-199.1"
@@ -8812,7 +8812,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199", "M2-197.1"]
-notes = "M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back only removes the archive mark. A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones. About 300 changed lines"
+notes = "Merge after the owner approved the deploy of M2-199. M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back only removes the archive mark. A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones. About 300 changed lines"
 
 [[task]]
 id = "M2-199.2"
