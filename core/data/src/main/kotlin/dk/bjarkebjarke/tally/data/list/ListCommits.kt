@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.data.list
 
-import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -61,17 +60,20 @@ internal class ListCommits(
     }
 
     /**
-     * [sent], denied: classified on the list as the server holds it, and followed. Nothing when another user signed in,
-     * a sign-out came between, or the read fails for another reason than a denial (no connection).
+     * [sent], denied: classified on the list as the server holds it (a transaction reads no write pending here; null:
+     * not there or being deleted), and followed. Nothing when another user signed in, a sign-out came between, or the
+     * read fails for another reason than a denial (no connection).
      */
     private fun denied(
         sent: Sent,
         db: FirebaseFirestore,
     ) {
-        started { serverList(db, sent.listId) }.addOnCompleteListener { read ->
+        started {
+            db.runTransaction<TallyList?> { tx -> ListDocs.toList(tx.get(session.list(sent.listId))) }
+        }.addOnCompleteListener { read ->
             val known = read.isSuccessful || read.exception.isDenial()
             if (known && auth.currentUser?.uid == sent.uid && session.holds(db)) {
-                val server = if (read.isSuccessful) read.result else null
+                val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server?.name)
                 val again = changes.again(sent.listId, sent.change)
@@ -84,13 +86,6 @@ internal class ListCommits(
             }
         }
     }
-
-    /** [listId] on the server, without a write pending here (a transaction); null: not there or being deleted. */
-    private fun serverList(
-        db: FirebaseFirestore,
-        listId: String,
-    ): Task<TallyList?> =
-        db.runTransaction { tx -> ListDocs.toList(tx.get(session.list(listId)))?.takeIf { !it.deleting } }
 
     private fun Exception?.isDenial() = this is FirebaseFirestoreException && code == Code.PERMISSION_DENIED
 

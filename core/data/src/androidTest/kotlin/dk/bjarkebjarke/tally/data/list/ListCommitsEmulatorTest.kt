@@ -24,13 +24,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-128.2 SYNC-02.5 SYNC-02.6
-// trace: M2-128.2 LIST-01.8
+// trace: M2-128.2 SYNC-02.5 SYNC-02.6 LIST-01.8
+// trace: M2-128
 
 /**
  * D-04 on the emulators, as [QueuedWritesRulesEmulatorTest] for items: Ann creates and renames lists offline, rules
@@ -70,7 +69,7 @@ class ListCommitsEmulatorTest {
         offline { id ->
             val new = create(LONG)
             assertEquals(ListRename.Renamed, lists.rename(new, "Films"))
-            val kinds = online(2) // the rename's read-back may come after the create landed: Benign then
+            val kinds = online(2) // Benign: the rename read back once the create landed, or that create sent twice
             val quiet = setOf(DeniedWrite.Superseded, DeniedWrite.Benign)
             assertEquals("$kinds", listOf(DeniedWrite.Rejected), kinds - quiet)
             assertEquals(emptyList<ItemDenial>(), told)
@@ -144,16 +143,15 @@ class ListCommitsEmulatorTest {
             job.cancel()
         }
 
-    /** Back online under the stricter rules: what the [count] denials that come, and no more, were classified as. */
+    /** Back online under the stricter rules: what the denials, at least [count], were classified as till none came. */
     private suspend fun online(count: Int): List<DeniedWrite> {
         FirebaseEmulator.loadShortListNameRules()
         try {
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
-            val got = withTimeout(WAIT_MS) { List(count) { kinds.receive() } }
+            val got = withTimeout(WAIT_MS) { MutableList(count) { kinds.receive() } }
             db.waitForPendingWrites().await()
-            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
-            return got
+            while (true) got += withTimeoutOrNull(QUIET_MS) { kinds.receive() } ?: return got
         } finally {
             FirebaseEmulator.restoreProjectRules()
         }

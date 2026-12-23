@@ -10,6 +10,7 @@ import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
 
 // trace: M2-128.2 SYNC-02.5 SYNC-02.6
+// trace: M2-128
 
 private val CREATE = ListChange("Food", ListKind.PLAIN)
 private val RENAME = ListChange("Groceries")

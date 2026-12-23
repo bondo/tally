@@ -8760,7 +8760,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-79", "M2-33", "M2-128.1", "M2-128.2", "M2-128.3"]
-notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03, M2-128.1 the message path of #964, M2-128.2 has D-04. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after M2-128.2"
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03, M2-128.1 the message path of #964, M2-128.2 has D-04 and sets this row done. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after M2-128.2"
 
 [[task]]
 id = "M2-128.1"
@@ -8785,6 +8785,17 @@ depends_on = ["M2-128.1"]
 notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session. Lists is a singleton. A new list that is open or has items when it is refused is M2-128.4"
 
 [[task]]
+id = "M2-128.2.1"
+title = "Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.2"]
+notes = "area:sync-merge. ListCommits follows a denial only when the read-back worked or was itself denied, the same user is signed in and no sign-out ended the instance; nothing tests that there. Put the three conditions in one function that ItemCommits calls too: CountedRacesEmulatorTest then covers them (about 18 counted lines, tried in the review). An emulator test of its own for createAnswered after a read-back that found the list: its create landed, the answer was lost, and the list is deleted elsewhere later, so a rename of it is told of"
+
+[[task]]
 id = "M2-128.3"
 title = "A Save of an item no longer there is told of as a lost change (part of M2-128: U-03)"
 milestone = "M2"
@@ -8804,7 +8815,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.2"]
-notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. The app opens a list as it is made, so its listener can be denied before the second send: the user leaves with the same message, and may get the dropped-change one too. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name. Also give ListCommits the read-back guards of ItemCommits (no connection, another user, a sign-out) as one shared, tested function"
+notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. The app opens a list as it is made, so its listener can be denied before the second send: the user leaves with the same message, and may get the dropped-change one too. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name.. Split before coding: the domain half (hold and give back, as DeniedCreates) first, then the data layer and the open list"
 
 [[task]]
 id = "M2-118"
