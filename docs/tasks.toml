@@ -5909,6 +5909,83 @@ depends_on = []
 notes = "Issue #896 (R2-01 on #891): OpenListRouteTest injects the value and TotpEnrolRecreationTest sees the flag only through the view model. ConfigurationChangeTest (Robolectric): a recreate for a configuration change reads true; leaving the screen and finishing the activity read false; OpenListRoute with its default keeps the list and sheet through one. Test only, no app code change"
 
 [[task]]
+id = "M2-180"
+title = "Decide and record the lifetime of the view models (#863, part 1) (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #863, batch D of comment 7964442408 on #1207. Docs only: docs/adr/0005-view-model-lifetime.md, the checklist line in docs/ANDROID-BEST-PRACTICES.md and this file. The view models stay with the activity; the missing resets are M2-180.1 to M2-180.6"
+
+[[task]]
+id = "M2-180.1"
+title = "The household screen drops its old messages when it is opened again (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-157"]
+notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again; tap Invite and Back before the answer, then open it again: no share sheet. M2-157 covers the typed name. HouseholdViewModel and HouseholdRoute: on opening, clear message, nameError and inviteLimitResetsAt, drop a shareCode that arrived while the screen was closed, and read the invites again (which also settles invitesFailed); a configuration change is not an opening, and a create or a change that runs keeps its state"
+
+[[task]]
+id = "M2-180.2"
+title = "The sign-in forms drop old errors and passwords when they are opened again (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again. Start only after #1262 (M2-141) has merged; it empties the email sign-in and reset forms at a sign-in. Left: EmailSignInViewModel keeps password and error after Back; CreateAccountViewModel keeps the form and errors after Back and after another route signs in; ResetPasswordViewModel keeps its error. Keep what M2-141 keeps on purpose (the typed email, a sent reset link); not on a configuration change"
+
+[[task]]
+id = "M2-180.3"
+title = "An export that ends after a sign-out is dropped (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: sign out while an export is read. ExportViewModel: after that sign-out, sign in: no file picker opens and no export message shows. Empty the state and cancel the read when nobody is signed in (Sign out and a forced sign-out alike). A plain Back keeps the export (ADR 0005)"
+
+[[task]]
+id = "M2-180.4"
+title = "A list dialog or share message ends with its list (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: lose the list with a dialog open and open it again; confirm Share, press Back before the answer and open another list. Start only after #1262 (M2-141) has merged; it changes RenameListViewModel. RenameListViewModel, DeleteListViewModel, ShareListViewModel: a dialog is closed when its list closes, not on a configuration change; a share message that arrives for a closed list is dropped"
+
+[[task]]
+id = "M2-180.5"
+title = "Nothing left open or typed reaches the next account after a sign-out (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: sign out by the session, not the button, with each dialog open. When nobody is signed in, empty DeleteAccountViewModel (dialog and typed password), the question of AccountViewModel, the draft of CreateListViewModel, the whole ShareUiState of ShareListViewModel (ask and message) and the read of JoinViewModel (keep the pending invite)"
+
+[[task]]
+id = "M2-180.6"
+title = "An answer that comes after Back opens no old dialog and is not lost (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: press Back before the answer, then open the screen again. (1) A Delete account check or a sign-out question that answers after Back opens no dialog at the next visit to Account. (2) TotpEnrolViewModel: a turn-on answered after Back is told on Account and its row reads turn off"
+
+[[task]]
 id = "M2-150"
 title = "The compat suite also sends the writes in the other forms installed apps send (#1210)"
 milestone = "M2"
