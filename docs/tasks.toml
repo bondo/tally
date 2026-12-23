@@ -7555,6 +7555,17 @@ risk_class = "C"
 depends_on = []
 notes = "Follow-up batch. #885 was mostly fixed by M1-246 and M1-251; left: a primary reviewer who posts a round twice is read from the first comment. #1158: findings.batch_round falls back to the PR round when only an earlier round carries a batch: line. #1157: not decidable without the old ruling, so only a note in pr_next.py (the guess is in orch_wake.py, changed by open PRs). Normal env"
 
+[[task]]
+id = "M2-166"
+title = "Fix the cause of the flaky ReregisteredUntilFirstTest (#1293)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
+
 # slot 7
 
 [[task]]
