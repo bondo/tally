@@ -24,10 +24,11 @@ internal class UnansweredListens(
     private val scope: CoroutineScope,
     private val limitMs: Long = LIMIT_MS,
 ) {
-    private val waiting = mutableSetOf<Listen<*>>()
+    /** Those the client still has; it drops a denied one. */
+    private val listens = mutableSetOf<Listen<*>>()
 
     /** Whether a listen on [query] still waits, whose denial a listener registered now gets too. */
-    fun on(query: String): Boolean = synchronized(waiting) { waiting.any { it.query == query } }
+    fun on(query: String): Boolean = synchronized(listens) { listens.any { it.query == query && !it.answered } }
 
     /**
      * [listener] on [query] by [start], a registration on the server with metadata changes; [fromCache] says a snapshot
@@ -40,11 +41,11 @@ internal class UnansweredListens(
         start: (EventListener<S>) -> ListenerRegistration,
     ): ListenerRegistration {
         val listen = Listen(query, fromCache, listener)
-        listen.waits(true)
+        synchronized(listens) { listens += listen }
         try {
             listen.registration = start(listen)
         } catch (terminated: IllegalStateException) {
-            listen.waits(false)
+            synchronized(listens) { listens -= listen }
             throw terminated
         }
         return listen
@@ -57,50 +58,51 @@ internal class UnansweredListens(
     ) : EventListener<S>,
         ListenerRegistration {
         @Volatile var registration: ListenerRegistration? = null
-
-        /** By the latest snapshot: offline, the client goes back to the cache. A shorter drop does not show here. */
-        private var answered = false
+        private val list = query.substringBeforeLast('.')
         private var limit: Job? = null
         private var left = false
 
-        fun waits(now: Boolean) = synchronized(waiting) { if (now) waiting += this else waiting -= this }
+        /** By the latest snapshot: offline, the client goes back to the cache. A shorter drop does not show here. */
+        var answered = false
 
         override fun onEvent(
             value: S?,
             error: FirebaseFirestoreException?,
         ) {
             val told =
-                synchronized(this) {
+                synchronized(listens) {
                     answered = value == null || !fromCache(value)
+                    if (value == null) {
+                        listens -= this
+                        // the denial of the list's other listener, answered before, is on its way too (R1-01 of #1347)
+                        listens.forEach { if (it.list == list) it.answered = false }
+                    }
                     !left
                 }
-            when {
-                told -> waits(!answered).also { listener.onEvent(value, error) }
-                answered -> end()
+            if (told) {
+                listener.onEvent(value, error)
+            } else if (answered) {
+                end()
             }
         }
 
         override fun remove() {
-            val now =
-                synchronized(this) {
-                    if (left) return
-                    left = true
-                    if (!answered) {
-                        limit =
-                            scope.launch {
-                                delay(limitMs)
-                                end()
-                            }
-                    }
-                    answered
-                }
-            if (now) end()
+            synchronized(listens) {
+                if (!left) limit = scope.launch { end(after = limitMs) }
+                left = true
+                if (!answered) return
+            }
+            end()
+        }
+
+        private suspend fun end(after: Long) {
+            delay(after)
+            end()
         }
 
         private fun end() {
-            waits(false)
             registration?.remove()
-            synchronized(this) { limit }?.cancel()
+            synchronized(listens) { listens.remove(this).let { limit } }?.cancel()
         }
     }
 

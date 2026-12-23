@@ -8,7 +8,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
 // trace: M2-176.1
@@ -51,6 +50,7 @@ class UnansweredListensTest {
             listens.on("list") shouldBe true
             listens.on("another") shouldBe false
             client.onEvent(answer, null)
+            scope.advanceTimeBy(2 * LIMIT_MS) // the limit does not remove it again
             removed shouldBe 1
             listens.on("list") shouldBe false
         }
@@ -70,22 +70,26 @@ class UnansweredListensTest {
     }
 
     @Test
-    fun aListenerThatIsNeverAnsweredGoesAtTheLimit() {
-        register().remove()
-        scope.advanceTimeBy(LIMIT_MS)
-        removed shouldBe 0
-        scope.runCurrent()
+    fun aDenialMakesTheListsOtherListenerWaitForItsOwn() {
+        val (items, another) = listOf("1.items", "2.items").map { register(it).also { client.onEvent("served", null) } }
+        register("1.list")
+        client.onEvent(null, null)
+        listOf("1.items", "2.items", "1.list").map(listens::on) shouldBe listOf(true, false, false)
+        another.remove()
         removed shouldBe 1
-        listens.on("list") shouldBe false
+        items.remove()
+        removed shouldBe 1
     }
 
     @Test
-    fun aSecondRemoveDoesNothing() {
+    fun aListenerThatIsNeverAnsweredGoesOnceAtTheLimit() {
         val registration = register()
         repeat(2) { registration.remove() }
-        client.onEvent("served", null)
+        scope.advanceTimeBy(LIMIT_MS)
+        removed shouldBe 0
         scope.advanceTimeBy(2 * LIMIT_MS)
         removed shouldBe 1
+        listens.on("list") shouldBe false
     }
 
     @Test
