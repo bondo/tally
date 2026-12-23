@@ -9,6 +9,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from typing import Literal, cast
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 
@@ -28,8 +29,8 @@ FIXTURE = [
 ]
 
 
-def make_archive(path, comp, member, payload, extra=None):
-    with tarfile.open(path, f"w:{comp}") as t:
+def make_archive(path: str, comp: str, member: str, payload: bytes, extra: dict[str, bytes] | None = None) -> None:
+    with tarfile.open(path, cast("Literal['w:gz', 'w:xz']", f"w:{comp}")) as t:
         for name, data in [(member, payload)] + list((extra or {}).items()):
             info = tarfile.TarInfo(name)
             info.size = len(data)
@@ -37,7 +38,7 @@ def make_archive(path, comp, member, payload, extra=None):
             t.addfile(info, io.BytesIO(data))
 
 
-def sha(path):
+def sha(path: str) -> str:
     with open(path, "rb") as f:
         return hashlib.sha256(f.read()).hexdigest()
 
@@ -45,7 +46,7 @@ def sha(path):
 class Tree:
     """A temp project tree: scripts/install_linters.sh + a fixture pins file + local archives."""
 
-    def __init__(self, test):
+    def __init__(self, test: unittest.TestCase) -> None:
         self.root = tempfile.mkdtemp()
         test.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.decoy = os.path.join(self.root, "decoy")  # CDPATH points here: neither the installer nor the wrapper may follow it (R4-01)
@@ -60,24 +61,24 @@ class Tree:
             self.lines.append([name, sha(p), member, "file://" + p])
         self.write_pins()
 
-    def write_pins(self, raw=None):
+    def write_pins(self, raw: str | None = None) -> None:
         text = raw if raw is not None else "# fixture\n" + "".join(" ".join(line) + "\n" for line in self.lines)
         with open(os.path.join(self.root, "scripts", "linters.pins"), "w") as f:
             f.write(text)
 
-    def run(self, file_urls=True):
+    def run(self, file_urls: bool = True) -> subprocess.CompletedProcess[str]:
         env = {"PATH": os.environ["PATH"], "HOME": self.root, "CDPATH": self.decoy}
         if file_urls:
             env["LINTERS_ALLOW_FILE_URLS"] = "1"
         return subprocess.run(["bash", "scripts/install_linters.sh"], cwd=self.root, env=env, capture_output=True, text=True)
 
-    def installed(self):
+    def installed(self) -> list[str]:
         d = os.path.join(self.root, ".tools", "bin")
         return sorted(os.listdir(d)) if os.path.isdir(d) else []
 
 
 class Installer(unittest.TestCase):
-    def test_installs_verified_binaries_and_only_those(self):
+    def test_installs_verified_binaries_and_only_those(self) -> None:
         t = Tree(self)
         r = t.run()
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -91,7 +92,7 @@ class Installer(unittest.TestCase):
                 self.assertIn(f"fake {n}", f.read())
         self.assertEqual(t.run().returncode, 0, "idempotent")
 
-    def test_actionlint_wrapper_pins_shellcheck_and_ignores_path(self):
+    def test_actionlint_wrapper_pins_shellcheck_and_ignores_path(self) -> None:
         """R3-03: .tools/bin/actionlint is a wrapper that passes the pinned shellcheck and disables pyflakes, so PATH is irrelevant."""
         t = Tree(self)
         self.assertEqual(t.run().returncode, 0)
@@ -108,7 +109,7 @@ class Installer(unittest.TestCase):
         with open(os.path.join(d, "actionlint")) as f:
             self.assertNotIn("fake actionlint", f.read(), "bin/actionlint is the wrapper, the real binary is in libexec")
 
-    def test_checksum_mismatch_refuses_and_installs_nothing(self):
+    def test_checksum_mismatch_refuses_and_installs_nothing(self) -> None:
         for which in range(3):
             t = Tree(self)
             t.lines[which][1] = "0" * 64
@@ -118,7 +119,7 @@ class Installer(unittest.TestCase):
             self.assertIn("mismatch", r.stderr.lower())
             self.assertEqual(t.installed(), [], "all-or-nothing: a bad archive blocks the good ones too")
 
-    def test_bad_pins_refused(self):
+    def test_bad_pins_refused(self) -> None:
         good = Tree(self).lines[0]
         sha_, member, url = good[1], good[2], good[3]
         line = f"shellcheck {sha_} {member} {url}\n"
@@ -143,12 +144,12 @@ class Installer(unittest.TestCase):
             self.assertNotEqual(t.run().returncode, 0, repr(raw))
             self.assertEqual(t.installed(), [], repr(raw))
 
-    def test_file_urls_need_the_explicit_test_switch(self):
+    def test_file_urls_need_the_explicit_test_switch(self) -> None:
         t = Tree(self)
         self.assertNotEqual(t.run(file_urls=False).returncode, 0)
         self.assertEqual(t.installed(), [])
 
-    def test_missing_member_refused_and_extra_members_not_installed(self):
+    def test_missing_member_refused_and_extra_members_not_installed(self) -> None:
         t = Tree(self)
         t.lines[0][2] = "shellcheck-v0.11.0/not-there"
         t.write_pins()
@@ -158,7 +159,7 @@ class Installer(unittest.TestCase):
         self.assertEqual(t.run().returncode, 0)
         self.assertNotIn("evil", t.installed())
 
-    def test_failure_while_staging_leaves_existing_binaries_untouched(self):
+    def test_failure_while_staging_leaves_existing_binaries_untouched(self) -> None:
         """R1-02: stage every binary first, then rename into place; an error on the second install must not leave a mixed set."""
         t = Tree(self)
         d = os.path.join(t.root, ".tools", "bin")
@@ -182,7 +183,7 @@ class Installer(unittest.TestCase):
                 self.assertEqual(f.read(), "old " + n, n)
         self.assertEqual(sorted(os.listdir(os.path.join(t.root, ".tools"))), ["bin"], "no staging leftovers")
 
-    def test_script_syntax_and_strict_mode(self):
+    def test_script_syntax_and_strict_mode(self) -> None:
         self.assertEqual(subprocess.run(["bash", "-n", INSTALLER]).returncode, 0)
         with open(INSTALLER, encoding="utf-8") as f:
             text = f.read()
@@ -192,8 +193,8 @@ class Installer(unittest.TestCase):
 
 
 class RepoPins(unittest.TestCase):
-    def entries(self):
-        out = {}
+    def entries(self) -> dict[str, tuple[str, str, str]]:
+        out: dict[str, tuple[str, str, str]] = {}
         with open(PINS, encoding="utf-8") as f:
             for line in f:
                 if line.strip() and not line.startswith("#"):
@@ -202,7 +203,7 @@ class RepoPins(unittest.TestCase):
                     out[name] = (digest, member, url)
         return out
 
-    def test_exactly_the_three_approved_archives(self):
+    def test_exactly_the_three_approved_archives(self) -> None:
         e = self.entries()
         self.assertEqual(set(e), set(APPROVED))
         for name, (digest, version, arch) in APPROVED.items():
@@ -214,11 +215,11 @@ class RepoPins(unittest.TestCase):
             self.assertIn("linux", url.lower())
             self.assertTrue(member.endswith(name), member)
 
-    def test_dest_is_git_ignored(self):
+    def test_dest_is_git_ignored(self) -> None:
         with open(os.path.join(ROOT, ".gitignore"), encoding="utf-8") as f:
             self.assertIn(".tools/", [line.strip() for line in f])
 
-    def test_installer_uses_https_only_by_default(self):
+    def test_installer_uses_https_only_by_default(self) -> None:
         with open(INSTALLER, encoding="utf-8") as f:
             text = f.read()
         self.assertIn("proto='=https'", text)

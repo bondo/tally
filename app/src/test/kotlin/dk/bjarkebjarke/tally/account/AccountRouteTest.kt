@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.SignOut
@@ -53,7 +54,7 @@ class AccountRouteTest {
             ),
             idleDeleteAccount(connectivity, marker = marker),
         )
-    private val yourName = YourNameViewModel(FakeProfileRepository(), connectivity)
+    private val yourName = YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle())
     private val deleteAccount = idleDeleteAccountViewModel(connectivity)
     private var shown by mutableStateOf(true)
 

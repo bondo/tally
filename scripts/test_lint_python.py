@@ -153,6 +153,7 @@ STRICT_MODULES = [
     "build_site",
     "check_screenshots",
     "release_launch",
+    "play_upload",
     "test_gh_pages",
     "check_rules_deploy",
     "test_ruff_format_chunk6",
@@ -179,6 +180,12 @@ STRICT_MODULES = [
     "test_repo_slug",
     "status_page",
     "test_rules_readback",
+    "test_install_linters",
+    "test_guards_annotations",
+    "test_check_test_results",
+    "test_guards_yaml_fold",
+    "collab_inbox",
+    "test_check_action_pins",
 ]
 
 

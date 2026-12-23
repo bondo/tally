@@ -1,9 +1,14 @@
 name: play-internal
 
 # M6-03 (owner decision 7436548042 on #582): each merge to main builds the AAB signed with the Play upload key and uploads it to the
-# Play internal track. Off until the owner's setup exists (M6-O5 to M6-O10): the gate step (scripts/play_gate.py, M6-05) gets only
+# Play internal track, once main is green on that commit (M2-137, owner decision 7929668571): the green job waits for the CI and the
+# Guards run on github.sha, and the build takes that same commit, never a newer one. The trigger is push, not workflow_run, which would run in main's
+# context, secrets in reach, for pull requests' CI runs too. When either is red the green job fails and nothing is built; when it turned
+# green after a re-run, "Re-run failed jobs" here uploads that commit. Do that only when no newer run of this workflow
+# is running or waiting: a re-run cancels the waiting one, which holds this change too. play_upload.py refuses a code below the track's.
+# Off until the owner's setup exists (M6-O5 to M6-O10): the gate step (scripts/play_gate.py, M6-05) gets only
 # whether each secret and variable is set and decides whether to build and whether to upload; when off the run ends green with a
-# notice. Both jobs run in the environment play-internal (main only, M6-O6). The build job holds the key and no id-token; the upload
+# notice. Build and upload run in the environment play-internal (main only, M6-O6). The build job holds the key and no id-token; the upload
 # job alone has id-token: write (Workload Identity Federation, no stored Google key, M6-O8) and never sees the key. A manual run
 # (workflow_dispatch on main) uploads nothing to Play: its AAB, kept for one day, is the bundle for the first manual upload (M6-O7).
 # Version code = the run number. Manual and push runs share it, so the manual upload's code is below every later one. A re-run keeps
@@ -17,14 +22,36 @@ on:
 
 permissions: {}
 
-# A running upload is never cancelled; a newer pending run replaces an older pending one (its higher version code supersedes it).
+# One run at a time, in the order of the merges, so version codes (run numbers) go up with the commits; scripts/play_upload.py refuses a
+# lower one. A running one is never cancelled; a newer pending run replaces an older pending one (its later commit holds the older's).
 concurrency:
   group: play-internal
   cancel-in-progress: false
 
 jobs:
+  # M2-137: no environment, no secret; the token may read workflow runs only.
+  green:
+    name: wait until CI on this commit is green
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: wait for the CI run on this commit (red or no answer fails, and nothing is built)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/play_ci_green.py
+
   build:
     name: build the upload-key-signed AAB
+    needs: green
     if: github.ref == 'refs/heads/main' && !github.event.repository.fork
     runs-on: ubuntu-latest
     timeout-minutes: 45

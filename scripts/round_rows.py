@@ -16,11 +16,13 @@ How a round is counted:
 * date: the first comment of the round (when the round began; M1-246 keeps it, ORCHESTRATION 6.2 gives the date no reviewer meaning).
   reviewer_session: the WORKER-RESULT `session:` line of the round's PRIMARY reviewer comment (empty when it has none; a `- session:` bullet
   line counts, #918 round 1; the JSON's own reviewer_session key is not read: the WORKER-RESULT line is the one source, M1-231); base and head: its
-  reviewed_range. The primary comment is the first one that carries an R<round> id, or, with no findings of its own, a WORKER-RESULT role of
-  reviewer or recheck-reviewer (not one that carries S or D ids of the round); a second reviewer (S ids) or design reviewer (D ids) that
-  posted first never names the row. A round with no primary comment (second or design review only)
-  falls back to its first comment. verdict: changes_requested when any comment of the round says so,
-  else the first comment's verdict.
+  reviewed_range. A primary comment carries an R<round> id, or, with no findings of its own, a WORKER-RESULT role of reviewer or
+  recheck-reviewer (not one that carries S or D ids of the round). The row takes the LAST primary comment whose role is not second-reviewer or
+  design-reviewer (#885: a re-post supersedes the earlier one, its verdict too, though an id it drops is still counted); a second reviewer (S ids) or
+  design reviewer (D ids) never
+  names a row that has one. A round with no primary comment (second or design review only)
+  falls back to its first comment. verdict: changes_requested when any comment of the round that is not superseded
+  says so, else the first such comment's verdict.
 * A session value that is no session id is an empty field, like a missing line. The LAST round with a finding above nit still open (or
   disputed) and no deferral link leaves disputed, withdrawn and deferred empty (6.2: never guess; #858 R1-02): a later round, a decision or
   the fixes decide it. The owner's `accepted: all findings above nit deferred` comment sets the verdict of the latest round before it to
@@ -58,6 +60,7 @@ import repo_slug  # noqa: E402  # justified: must follow the sys.path insert abo
 
 HEADER = agent_metrics.ROUND_REQ
 UNDER_REVIEW = ("changes_requested",)
+OTHER_ROLES = ("second-reviewer", "design-reviewer")
 ACCEPTED_RE = re.compile(r"\s*`?accepted:[ \t]*all findings above nit deferred\b", re.I)  # the decider's comment (FOLLOW-UPS 4 step 3)
 
 
@@ -89,17 +92,19 @@ def collect(pr: dict[str, Any], comments: list[Any]) -> list[dict[str, Any]]:
         entries = [r for r in history if r.round == n]
         own = {f["id"]: f for e in entries for f in e.findings if findings.round_of(f["id"]) == n}  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
         status = {fid: latest[fid]["status"] for fid in own}
-        first = next((e for e in entries if findings.is_primary(e, n)), entries[0])  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
-        verdicts = [e.verdict for e in entries]
+        primary = [e for e in entries if findings.is_primary(e, n)]  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+        own_primary = [e for e in primary if e.role not in OTHER_ROLES]  # a second reviewer that restates R ids is not the primary (#885)
+        named = (own_primary or primary or entries[:1])[-1 if own_primary else 0]
+        verdicts = [e.verdict for e in entries if e not in own_primary[:-1]]  # an earlier comment of the primary is superseded
         # undecided (6.2: leave empty, never guess): the last round with a finding above nit still open and no decision on it
         undecided = n == last and any(fid in open_now for fid in own)
         out.append(
             {
                 "round": n,
                 "date": entries[0].created_at,
-                "session": first.session,
-                "base": first.base,
-                "head": first.head,
+                "session": named.session,
+                "base": named.base,
+                "head": named.head,
                 "verdict": "ready_deferred" if n in accepted else next((v for v in verdicts if v in UNDER_REVIEW), verdicts[0]),
                 "counts": {sev: sum(f["severity"] == sev for f in own.values()) for sev in findings.SEVERITIES},
                 "disputed": None if undecided else sum(s == "disputed" for s in status.values()),

@@ -33,6 +33,7 @@ VERIFY_STEPS = (f"step ui-emulators-tests {TESTS_CMD}", f"step ui-emulators {CHE
 # M2-121: the emulator step and the retry report skip only on ci_scope.py's own `skip`, so a missing answer runs both and the check reports.
 EXPECTED_UI = {
     "name": "ui",
+    "if": "github.event_name != 'pull_request' || github.event.pull_request.draft != true",
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [

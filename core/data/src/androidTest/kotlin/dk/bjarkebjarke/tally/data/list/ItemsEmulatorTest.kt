@@ -252,7 +252,7 @@ class ItemsEmulatorTest {
             items.add(listId, ItemFields("Milk"))
             synced()
             on.signIn("Ann") // a new instance with an empty copy
-            withTimeout(WAIT_MS) { lists.overview().first { it.isNotEmpty() } } // copies the list doc, not its items
+            withTimeout(WAIT_MS) { lists.overview().first { !it.isNullOrEmpty() } } // the list doc, not its items
             on.session
                 .firestore()
                 .disableNetwork()

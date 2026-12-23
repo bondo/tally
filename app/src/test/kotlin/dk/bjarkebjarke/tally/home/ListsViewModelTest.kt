@@ -34,6 +34,7 @@ import java.time.Instant
 
 // trace: M2-29 LIST-01.1 LIST-01.2
 // trace: M2-96 LIST-01.7
+// trace: M2-152 LIST-01.3
 
 private fun list(
     id: String,
@@ -66,6 +67,41 @@ class ListsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
         return seen
     }
+
+    @Test
+    fun listsThatCouldNotBeReadAreNotAnEmptyScreen() =
+        runTest {
+            lists.unreadable = true
+            states(viewModel()).last() shouldBe ListsUiState.Loaded(emptyList(), failed = true)
+        }
+
+    @Test
+    fun retryReadsTheListsAgain() =
+        runTest {
+            lists.seed(list("a", "sam"))
+            lists.unreadable = true
+            val model = viewModel()
+            val seen = states(model)
+            lists.unreadable = false
+            model.retry()
+            val last = seen.last() as ListsUiState.Loaded
+            last.failed shouldBe false
+            last.rows.map { it.id } shouldBe listOf("a")
+        }
+
+    @Test
+    fun retryThatIsRefusedAgainStaysFailedAndALaterOneReads() =
+        runTest {
+            lists.seed(list("a", "sam"))
+            lists.unreadable = true
+            val model = viewModel()
+            val seen = states(model)
+            model.retry()
+            seen.last() shouldBe ListsUiState.Loaded(emptyList(), failed = true)
+            lists.unreadable = false
+            model.retry()
+            (seen.last() as ListsUiState.Loaded).rows.map { it.id } shouldBe listOf("a")
+        }
 
     @Test
     fun noListsIsALoadedEmptyScreen() =

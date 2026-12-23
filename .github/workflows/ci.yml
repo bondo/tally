@@ -1,16 +1,18 @@
 name: CI
 
+# 7956734919 (M2-165): a draft skips firebase, pit, release-smoke, screenshots and ui; marking it ready runs everything on the same head. GitHub counts a skip as passed, scripts/merge_ready.py (SLOW_JOBS) does not. Labels restart only guards.yml.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
+# M2-137: a new push to a PR replaces its old run; on main each run has its own group, so the next merge never cancels it (#868).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -132,8 +134,10 @@ jobs:
   # (scripts/test_ci_scope.py), so the check reports on every PR. The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
   # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
   # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
+  # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
   pit:
     name: pit
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -159,6 +163,7 @@ jobs:
   # beside them in firebase-tooling. Both jobs install first. scripts/test_firebase_ts.py holds the split.
   firebase:
     name: firebase
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -228,6 +233,7 @@ jobs:
 
   ui:
     name: ui
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -285,6 +291,7 @@ jobs:
 
   screenshots:
     name: screenshots
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -316,6 +323,7 @@ jobs:
   # (EXPECTED_JOB); Baseline and Startup Profiles are M6.
   release-smoke:
     name: release-smoke
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -357,28 +365,6 @@ jobs:
           arch: x86_64
           target: google_apis
           script: python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk
-
-  guards:
-    name: guards
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.13" }
-      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
-        run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - name: guards
-        env:
-          GUARD_BASE: origin/${{ github.base_ref || 'main' }}
-          GOLDEN_UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'golden-update') && '1' || '0' }}
-          GUARD_MAX_DIFF: ${{ contains(github.event.pull_request.labels.*.name, 'big-pr') && '1500' || '600' }}
-        run: ./scripts/guards.sh
-      - name: hook tests (full suite on every PR, eight shards in parallel)
-        run: python3 -I scripts/hooks/run_hook_tests.py --jobs 8
 
   tasks:
     name: tasks
@@ -492,6 +478,8 @@ jobs:
         run: python3 -I scripts/check_rules_deploy.py
       - name: Play internal gate tests (build and upload decisions, the owner to-do notice; M6-05)
         run: python3 -I scripts/test_play_gate.py
+      - name: Play internal wait for a green CI run tests (M2-137)
+        run: python3 -I scripts/test_play_ci_green.py
       - name: Play internal workflow tests (M6-03)
         run: python3 -I scripts/test_check_play_internal.py
       - name: Play internal workflow stays main-only, gated and keyless for the upload (M6-03)
