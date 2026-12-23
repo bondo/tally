@@ -154,14 +154,14 @@ class Wiring(unittest.TestCase):
     def test_the_emulator_step_alone_loads_the_keep_alive_preload_and_checks_it(self) -> None:
         # #1209: without the preload the flake stays, and a preload that no longer takes effect would be silent without the header check.
         env = "        env:\n          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
-        header = "curl -sS -D - -o /dev/null http://127.0.0.1:9099/ | tee /dev/stderr | grep -qi '^keep-alive: timeout=600' && "
+        header = "curl -sS -D - -o /dev/null http://127.0.0.1:9099/ | tee /dev/stderr | grep -qi '^keep-alive:.timeout=600' && "
         mutations = {
             "no preload": (env, ""),
             "another file": ("firebase/emulator-keepalive.cjs\n", "firebase/other.cjs\n"),
             "relative path": ("--require=${{ github.workspace }}/", "--require=./"),
             "no header check": (header, ""),
             "header check ignored": ("timeout=600' && ", "timeout=600' ; "),
-            "any timeout passes": ("'^keep-alive: timeout=600'", "'^keep-alive:'"),
+            "any timeout passes": ("'^keep-alive:.timeout=600'", "'^keep-alive:'"),
             "headers not in the log": ("tee /dev/stderr | ", ""),
         }
         for name, (old, new) in mutations.items():
