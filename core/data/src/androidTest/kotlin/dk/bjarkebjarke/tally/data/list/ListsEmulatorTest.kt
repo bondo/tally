@@ -17,6 +17,8 @@ import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -191,13 +193,16 @@ class ListsEmulatorTest {
 
     // trace: M2-214
     @Test
-    fun onTheInstanceASignOutTerminatedACreateFailsWithoutThrowing() =
+    fun aRenameWhoseWriteASignOutCameBeforeAndACreateAfterItFailWithoutThrowing() =
         fixture {
             on.signIn("Ann")
-            on.session
-                .firestore()
-                .terminate()
-                .await()
+            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            val db = on.session.firestore()
+            coroutineScope {
+                val rename = async(start = CoroutineStart.UNDISPATCHED) { lists.rename(id, "Movies") } // up to its read
+                db.terminate().await() // after that read, before the write
+                assertEquals(ListRename.Failed, rename.await())
+            }
             assertEquals(ListCreation.InvalidName(NameError.Empty), lists.create(ListKind.PLAIN, " "))
             assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Films"))
         }

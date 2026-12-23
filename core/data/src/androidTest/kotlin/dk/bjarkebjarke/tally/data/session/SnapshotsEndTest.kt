@@ -33,7 +33,7 @@ class SnapshotsEndTest {
         return ends.single() as FirebaseFirestoreException
     }
 
-    @Test
+    @Test(timeout = 10_000)
     fun theListenersErrorEndsItAfterTheLastSnapshotWithTheListenerRemovedOnce() {
         val denied = FirebaseFirestoreException("denied", Code.PERMISSION_DENIED)
         val end =
@@ -48,7 +48,7 @@ class SnapshotsEndTest {
         assertEquals(listOf("seen a", "removed", "gone", "a"), events)
     }
 
-    @Test
+    @Test(timeout = 10_000)
     fun aTerminatedInstanceOrNobodySignedInEndsItAsNotListening() {
         for (register in listOf<() -> ListenerRegistration?>({ error("terminated") }, { null })) {
             events.clear()
