@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.account
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,11 +25,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.NothingToClear
@@ -37,6 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-22.4 AUTH-11.2
+// trace: M2-218 AUTH-07.3
 
 /** M1-22.4 and M1-22.5 (AUTH-11, OQ-26, SYNC-03, wireframe 32): the change password screen and its errors, en, da. */
 @RunWith(RobolectricTestRunner::class)
@@ -154,10 +161,59 @@ class ChangePasswordScreenTest {
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsEnabled()
     }
 
+    // M2-218 (wireframe 25, as sign-in): "too many attempts" blocks the button and Done; no other error does.
     @Test
     @Config(qualifiers = "en")
-    fun changeIsEnabledAfterAnError() {
+    fun tooManyAttemptsDisablesTheButtonAndDone() {
         show(ChangePasswordUiState(error = ChangePasswordError.TooManyAttempts))
+        compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsNotEnabled()
+        compose.onAllNodes(hasSetTextAction())[1].performImeAction()
+        change shouldBe 0
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun doneSubmitsWithoutThatError() {
+        show(ChangePasswordUiState(error = ChangePasswordError.Failed))
+        compose.onAllNodes(hasSetTextAction())[1].performImeAction()
+        change shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theOtherErrorsLeaveTheButtonEnabled() {
+        var error by mutableStateOf(ChangePasswordError.NeedsConnection)
+        compose.setContent {
+            TallyTheme(false) {
+                ChangePasswordScreen(ChangePasswordUiState(error = error), {}, ChangePasswordEdits({}, {}, {}, {}, {}))
+            }
+        }
+        for (other in ChangePasswordError.entries - ChangePasswordError.TooManyAttempts) {
+            error = other
+            compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsEnabled()
+        }
+    }
+
+    /** The button comes back as on sign-in: editing either field clears the error, and the server decides again. */
+    @Test
+    @Config(qualifiers = "en")
+    fun editingEitherFieldGivesTheButtonBack() {
+        val authentication = FakePasswordAuthentication()
+        authentication.reauthenticateAnswer = PasswordAnswer.TooManyAttempts
+        val viewModel =
+            ChangePasswordViewModel(PasswordAccount(FakeConnectivity(), authentication, NothingToClear) { 0L })
+        compose.setContent {
+            TallyTheme(false) { ChangePasswordRoute(viewModel, {}, {}) }
+        }
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("old password 1")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("a new password 2")
+        for (field in 0..1) {
+            compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsEnabled().performClick()
+            compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsNotEnabled()
+            compose.onNodeWithText("Too many attempts, try again later").assertExists()
+            compose.onAllNodes(hasSetTextAction())[field].performTextInput("x")
+            compose.onNodeWithText("Too many attempts, try again later").assertDoesNotExist()
+        }
         compose.onNodeWithTag(CHANGE_PASSWORD_BUTTON_TAG).assertIsEnabled()
     }
 
@@ -268,8 +324,22 @@ class ChangePasswordScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun tooManyAttemptsShowsItsLine() =
-        assertError(ChangePasswordError.TooManyAttempts, "Too many attempts, try again later")
+    fun tooManyAttemptsShowsSignInsCard() {
+        show(ChangePasswordUiState(error = ChangePasswordError.TooManyAttempts))
+        compose.onAllNodes(hasLiveRegion).assertCountEquals(1)
+        // The region is on the card around the text, as on sign-in, not on the text itself.
+        compose
+            .onNode(hasLiveRegion and hasAnyDescendant(hasText("Too many attempts, try again later")))
+            .assertExists()
+        compose.onAllNodes(hasSetTextAction()).assertAll(!fieldHasError)
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun tooManyAttemptsInDanish() {
+        show(ChangePasswordUiState(error = ChangePasswordError.TooManyAttempts))
+        compose.onNodeWithText("For mange forsøg. Prøv igen senere").assertExists()
+    }
 
     @Test
     @Config(qualifiers = "en")

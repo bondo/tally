@@ -9338,6 +9338,28 @@ risk_class = "A"
 depends_on = ["M2-138", "M2-143"]
 notes = "Owner decision 7929668571 item 6 (replaces the pointer rule of 7076313976). The /orchestrator skill no longer reads the `STATE_ISSUE = ` line (M2-143). To do: merge_ready.batch_problems, approve_facts.veto_facts and spawn_msg.py's --state-issue default call find_state_issues (they move together: the approver posts where the message says, and the gate reads there); delete STATE_ISSUE, PREVIOUS_STATE_ISSUE and state_issues(); `previous` is the newest closed_at, so an old owner issue labelled and closed later would take the real previous one's place and hide its vetoes: settle that for the veto read, and that a page cannot be checked against a count. Rewrite StateIssueRotationTests and the tests that read the constants (test_orch_wake, test_approve_facts, test_pipeline_e2e, test_spawn_msg); docstrings in state_body.py and orchestrator_skill.py; the pointer-PR rule in agents/prompts/orchestrator.md; ORCHESTRATION 3.4, 3.5, 5.4; DECISIONS HO3 and its pointer-PR mention; the merge_ready.py pin in pretooluse_guard.py."
 
+[[task]]
+id = "M2-218"
+title = "Too many attempts looks and behaves the same on sign-in and Change password (#786, first half)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "First half of follow-up #786 (R12-03 of M1-47), wireframe 25. The timer-icon card of EmailSignInScreen becomes one shared composable; Change password shows it and disables its button and the keyboard's Done while it shows. Editing a field clears it, as on sign-in. Goldens ChangePasswordTooManyAttempts_*. #786 stays open for M2-218.1"
+
+[[task]]
+id = "M2-218.1"
+title = "One presentation for This needs a connection in forms (#786, second half)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-218"]
+notes = "Second half of follow-up #786, open design choice: inline line or snackbar (wireframe 01 shows a snackbar) on Change password, Edit your name and the start's delete dialog. Pick one, record it in docs/product/flow.md (owner-only, its own docs PR), then apply it. Closes #786"
+
 # slot 9
 [[task]]
 id = "M2-159"
