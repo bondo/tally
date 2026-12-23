@@ -385,7 +385,7 @@ class Selection(unittest.TestCase):
             '    private val shoot = { node.captureGolden("B.png") }\n'
             '    private fun shot() = node.captureGolden("C.png")\n'
             "    @Test fun b() = shot()\n"
-            "    companion object {\n        const val WIDTH = 1\n        @JvmStatic\n        @Parameters(name = \"{0}\")\n"
+            '    companion object {\n        const val WIDTH = 1\n        @JvmStatic\n        @Parameters(name = "{0}")\n'
             "        fun cases() = listOf(WIDTH)\n    }\n}\n"
         )
         self.source("OwnScreenshotTest", body)

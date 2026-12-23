@@ -579,7 +579,7 @@ enforce the rules rather than goodwill.
    * `screenshots` (`scripts/screenshots.sh verify`, M1-03): Roborazzi screenshot tests (JVM), exact-match goldens in
      light/dark × en/da plus one 200 % font-scale Danish light golden per screen; a failing run uploads the diffs as the
      `screenshot-diffs` artifact. It runs only the screenshot tests (M2-209): a class that compares a golden is named `*ScreenshotTest`
-     (`check_screenshots.py`), and `unit` runs every app test. Its own job because the artifact step needs `if: failure()`, which the required jobs
+     (or `LauncherIconRenderTest`, as listed in `screenshots.sh`; `check_screenshots.py`), and `unit` runs every app test. Its own job because the artifact step needs `if: failure()`, which the required jobs
      that `scripts/test_ci_scope.py` guards may not have
    * `guards` (`scripts/guards.sh`) fails on:
      * `@Ignore`, `@Disabled`, `xit`, `.only`
