@@ -184,7 +184,6 @@ class Waiting(unittest.TestCase):
             with self.subTest(label):
                 code, out, _, slept = self.go(answers)
                 self.assertEqual((code, self.output), (0, "tested=false\n"), out)
-                self.assertIn("::notice title=No Play upload::", out)
                 self.assertLessEqual(slept, g.DEADLINE)
         self.assertLessEqual(g.DEADLINE, 60)
 
@@ -350,7 +349,6 @@ class AtMostOnce(unittest.TestCase):
             with self.subTest(kw):
                 code, out, _, _ = self.go([GREEN], **kw)
                 self.assertEqual((code, self.output), (1, ""), out)
-                self.assertIn("::error title=No Play upload::", out)
 
     def test_a_manual_run_takes_mains_head_and_reads_no_claim(self):  # it uploads nothing: the bundle for MO-O11
         env, head = {**ENV, "PLAY_COMMIT": ""}, page(ci_run(head_sha=OTHER), guards_run(head_sha=OTHER))

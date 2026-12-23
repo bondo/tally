@@ -474,7 +474,7 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
         self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v and k != "play-wake"}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
-    # trace: M2-193, M2-208
+    # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):  # and the wake job check_play_internal.py freezes
         data, on = workflow("guards.yml")
         self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})

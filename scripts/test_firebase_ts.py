@@ -774,7 +774,7 @@ class VerifyAndCiWiring(unittest.TestCase):
     def test_every_ci_job_is_a_required_check(self):
         text = "".join(read(".github", "workflows", name).split("\njobs:\n", 1)[1] for name in ("ci.yml", "guards.yml"))
         jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text)
-        self.assertEqual(sorted(jobs), sorted(REQUIRED_CHECKS))
+        self.assertEqual(sorted(jobs), sorted([*REQUIRED_CHECKS, "play-wake", "play-wake"]))  # M2-208: one in each file, on main only
 
     def test_docs_list_exactly_the_required_checks(self):
         for parts in (("docs", "BRANCH-PROTECTION.md"), ("docs", "PLAN.md")):
