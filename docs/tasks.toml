@@ -7773,6 +7773,50 @@ depends_on = []
 notes = "Issue #1228 (MG8). Cause: the Firestore emulator answers a collection in pages of at most 150 documents and AdminReads read only the first; the ui job runs core:data's tests on the same emulator before the app's, so there are more than 150 lists and a new list with a random id could be on a later page. AdminReads.documents now follows nextPageToken (AdminReadsTest). A timed-out list wait also reports the polls, the app's unanswered writes, the email_verified claim, the emulator's lists and the screen (ListWait.kt, ListWaitReportTest)."
 
 [[task]]
+id = "M2-135"
+title = "Delete the prompt-wording checker (review C-01)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-01 of #1207 (comment 7929133630); the owner said to start it (7929522068 and 7943281870 on #1088). Deleted scripts/prompt_rules.py and its tests, with their CI and verify.sh steps; the shard runner only those tests used goes in M2-135.2. scripts/check_prompt_labels.py keeps the two label lists, no never-apply label in the Tier 0 and Tier 1 bullets, and the stale state-file names of ORCHESTRATION F14. Tooling env."
+
+[[task]]
+id = "M2-135.1"
+title = "Cut agents/prompts/orchestrator.md to what the card and ORCHESTRATION do not say (review C-01, second part)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135"]
+notes = "Finding C-01 of #1207 (comment 7929133630), second part. Its own PR, tooling env. No test pins the wording any more: the reviewer checks that each removed rule is in the card or ORCHESTRATION. The two label lists stay in the prompt, where scripts/check_prompt_labels.py reads them."
+
+[[task]]
+id = "M2-135.2"
+title = "Delete the shard runner that only the prompt rule tests used"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135"]
+notes = "Split from M2-135 for its size (orchestrator #186 on #1242). Tooling env. Delete scripts/shard_tests.py and scripts/test_shard_tests.py with their CI and verify.sh steps, the mypy.ini section, the entry in scripts/test_lint_python.py and the weights parameter of partition in scripts/hooks/run_hook_tests.py."
+
+[[task]]
+id = "M2-135.3"
+title = "Tooling: remove the deletion exemption for the two prompt-wording checker files"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135"]
+notes = "The exemption of M2-144 (#1259) has no use once M2-135 is on main. Remove DELETABLE, whole_deletions, deleted_whole and --deleted from scripts/pr_size.py, their use in scripts/guards.sh and scripts/approve_facts.py, and their tests, so that every whole-file deletion is counted and checked again. Keep one test that such a deletion is counted. Tooling env, process file."
+
+[[task]]
 id = "M2-95"
 title = "Add item: the I have it box on the add sheet (ITEM-01.10)"
 milestone = "M2"
