@@ -230,6 +230,7 @@ class Pipeline(World):
         self.assertIn("does not cover head", out)
 
     def test_a_veto_on_the_state_issue_refuses_the_record(self):
+        # trace: M2-138.1
         w = make_world([comment(1, block(1, [], verdict="ready_nits_only"))])
         w["issue_comments"][str(STATE)] = [comment(9, "veto #7\nnot this one")]
         self.put(w)

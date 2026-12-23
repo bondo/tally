@@ -403,7 +403,7 @@ class ResultDeliveryTest(Base):
 
     def test_the_approver_message_is_conditional_too(self):  # R1-01 of #649: the decision says "workers"
         write_review_dir(self.dir)
-        out = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH)[1]
+        out = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH, "--state-issue", "1088")[1]
         self.assertRegex(out, SECTION_ONLY_WHEN)
         self.assertRegex(out, r"otherwise send no message")
         self.assertNotRegex(out, r"last action: send_message")

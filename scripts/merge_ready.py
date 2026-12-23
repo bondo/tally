@@ -33,7 +33,7 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * for dependabot, every new `uses: owner/repo@<sha> # <tag>` pin has a tag comment and its sha equals the commit that tag points to
     in owner/repo (`git ls-remote`, annotated tags dereferenced; R2-06, an imposter or fork commit is refused). A failed lookup refuses (fail closed).
   * for owner-batch, the comment is the owner's account (it cannot tell the person from an agent), unedited and on the current or the previous state
-    issue (STATE_ISSUE, PREVIOUS_STATE_ISSUE; nothing else, owner decision #15 7076313976, M1-78), its first non-empty line is
+    issue (found by its label, find_state_issues; nothing else, owner decisions #15 7076313976 and 7929668571 item 6), its first non-empty line is
     `batch approval: #N@sha, ...` (only entries and (notes)) and lists this PR once with a sha (7+ hex) of one of its commits; earlier listed PRs are
     merged; the head is that commit or only adds update-branch merges of main (second parent in main) whose tree equals git's automatic merge of their
     two parents (`git merge-tree --write-tree`, no conflicts, run in this checkout after fetching main and pull/N/head, deepening a shallow checkout;
@@ -70,16 +70,11 @@ RETRIES = 5
 RETRY_STATUSES = {"429", "500", "502", "503", "504"}
 # gh prints `gh: <message> (HTTP 502)` for a JSON error body and a line of its own, `gh: HTTP 502`, for an HTML or empty one (R1-01).
 GH_STATUS_RE = re.compile(r"\(HTTP (\d{3})\)|^gh: HTTP (\d{3})$", re.M)
-# The state issue that holds owner decisions and batch approvals, and the one before it (None until the first rotation). At a rotation (milestone end,
-# about 250 comments or a 15 KB body, at a handover boundary) the successor opens the new issue and a PR moves this pointer: STATE_ISSUE = the new one,
-# PREVIOUS_STATE_ISSUE = the old one. This file is owner-only, so that PR is an owner merge; until it lands, approvals on the new issue refuse.
-STATE_ISSUE = 1088
-PREVIOUS_STATE_ISSUE = 1012
-# Owner decision 7929668571 item 6: the state issue is the one open issue with this label that the owner account opened (find_state_issues). The
-# read-only tools use that; the approval and veto checks still follow the pointer above until M2-138.1.
+# The state issue holds owner decisions, vetoes and batch approvals. Owner decision 7929668571 item 6: it is the one open issue with this label that
+# the owner account opened, and the previous one is the most recently closed such issue (find_state_issues). A rotation changes no file.
 STATE_LABEL = "orchestrator-state"
 STATE_PAGE, STATE_MAX_PAGES = 100, 20  # items per page of the issues list, and the pages read before the answer counts as truncated
-CLOSED_AT_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+TIME_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 WAIT_SECONDS, WAIT_POLL = 900, 30  # --wait: how long to wait for required checks, and the poll interval
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
@@ -801,21 +796,12 @@ def update_branch_problems(api, repo, base, head, approved, commits, merge_tree)
     return []
 
 
-def state_issues():
-    """(current,) or (current, previous): the state issues a batch approval may sit on. Raises ValueError on a pointer that is not one or two
-    different positive issue numbers, so a typo in the rotation PR refuses every approval instead of widening the check."""
-    cur, prev = STATE_ISSUE, PREVIOUS_STATE_ISSUE
-    number = lambda x: type(x) is int and x > 0  # noqa: E731  # justified: two-use local helper; type() keeps out True
-    if not number(cur) or not (prev is None or number(prev) and prev != cur):
-        raise ValueError(f"bad state issue pointer STATE_ISSUE={cur!r}, PREVIOUS_STATE_ISSUE={prev!r}")
-    return (cur,) if prev is None else (cur, prev)
-
-
-def find_state_issues(api, repo):
-    """(current,) or (current, previous): the open issue labelled STATE_LABEL that the OWNER account opened, and the most recently closed such issue.
-    Raises StateIssueError unless exactly one such issue is open, or when a page of the list cannot be read or the list does not end (fail closed).
+def _labelled_state_issues(api, repo):
+    """{number: (state, closed_at, updated_at)} of the issues labelled STATE_LABEL that the OWNER account opened, pull requests left out.
+    Raises StateIssueError when a page of the list cannot be read or the list does not end (fail closed).
     The label, the author and the pull-request marker of each item are checked here again: the query's filter is not trusted. The list carries no
-    count, so only an empty page ends it (a short page does not); an item the server leaves out of a page cannot be seen.
+    count, so only an empty page ends it (a short page does not). Limit: an item the server leaves out of a page cannot be seen. A current issue left
+    out refuses (none is open); a closed one left out would hide what is on it. A hundred state issues fit one page.
     Its own page loop, not gh_pages: this script imports only repo_slug.py, which the guard pins with it."""
     found = {}
     for page in range(1, STATE_MAX_PAGES + 1):
@@ -831,29 +817,51 @@ def find_state_issues(api, repo):
                     continue
                 if type(number) is not int or number <= 0 or state not in ("open", "closed"):  # type() keeps out True
                     raise ValueError(f"issue number {number!r}, state {state!r}")
-                if state == "closed" and not (isinstance(closed, str) and CLOSED_AT_RE.fullmatch(closed)):
+                if state == "closed" and not (isinstance(closed, str) and TIME_RE.fullmatch(closed)):
                     raise ValueError(f"closed issue {number} without a readable closed_at")
-                found[number] = (state, closed)
+                found[number] = (state, closed, item.get("updated_at"))
         except (ApiError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             raise StateIssueError(f"the {STATE_LABEL} issues cannot be read (page {page}): {type(e).__name__}: {str(e)[:150]}") from e
         if not items:
-            break
-    else:
-        raise StateIssueError(f"the list of {STATE_LABEL} issues did not end after {STATE_MAX_PAGES} pages: truncated")
-    opened = sorted(n for n, (state, _) in found.items() if state == "open")
+            return found
+    raise StateIssueError(f"the list of {STATE_LABEL} issues did not end after {STATE_MAX_PAGES} pages: truncated")
+
+
+def _current_and_previous(found):
+    opened = sorted(n for n, (state, _, _) in found.items() if state == "open")
     if len(opened) != 1:
         listed = ", ".join(f"#{n}" for n in opened)
         raise StateIssueError(f"exactly one open issue labelled `{STATE_LABEL}` and opened by {OWNER} is needed, found {len(opened)}"
                               + (f": {listed}" if listed else ""))
-    last = max(((closed, n) for n, (state, closed) in found.items() if state == "closed"), default=None)
+    last = max(((closed, n) for n, (state, closed, _) in found.items() if state == "closed"), default=None)
     return (opened[0],) if last is None else (opened[0], last[1])
+
+
+def find_state_issues(api, repo):
+    """(current,) or (current, previous): the open issue labelled STATE_LABEL that the OWNER account opened, and the most recently closed such issue.
+    Raises StateIssueError unless exactly one such issue is open, or when the list cannot be read (_labelled_state_issues)."""
+    return _current_and_previous(_labelled_state_issues(api, repo))
+
+
+def veto_state_issues(api, repo, since):
+    """The state issues a `veto #N` may sit on, `since` being PR N's created_at: find_state_issues' answer and every other closed state issue updated
+    at or after it (a new comment updates an issue). `previous` is the newest closed_at, so an old issue labelled and closed later takes the real
+    previous one's place; this way its vetoes are still read. Raises StateIssueError as find_state_issues does, and on a time it cannot read."""
+    found = _labelled_state_issues(api, repo)
+    issues = _current_and_previous(found)
+    times = {"the PR's created_at": since, **{f"the updated_at of issue {n}": u for n, (state, _, u) in found.items() if state == "closed"}}
+    for what, value in times.items():
+        if not (isinstance(value, str) and TIME_RE.fullmatch(value)):
+            raise StateIssueError(f"{what} is not a time: {str(value)[:40]!r}")
+    later = sorted((n for n, (state, _, u) in found.items() if state == "closed" and u >= since and n not in issues), reverse=True)
+    return issues + tuple(later)
 
 
 def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=(), content=None):
     """Reasons PR n is not covered by the owner's batch approval (the comment on the state issue), see the module header."""
     try:
-        issues = state_issues()
-    except ValueError as e:
+        issues = find_state_issues(api, repo)
+    except StateIssueError as e:
         return [f"{e}: cannot tell which issue an approval must be on"]
     comment = api.get(f"repos/{repo}/issues/comments/{approval_id}")
     if (comment.get("user") or {}).get("login") != repo.split("/")[0] or comment.get("author_association") != "OWNER":

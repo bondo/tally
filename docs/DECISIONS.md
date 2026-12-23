@@ -29,7 +29,7 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   it), and reviewers, approvers and the orchestrator never hold a slot. (7269473325, 7377296950, 7401925598 item 1, 7541568913 item 8; 7082584746,
   7095943127 item 3.)
 * **PC4 Over the cap.** These start at once without a free slot: every ready M1 agent task (TO1), anything the owner
-  asks directly to start (its PR adds its own task row), token-saving tasks, the state-rotation pointer PR, and short
+  asks directly to start (its PR adds its own task row), token-saving tasks, and short
   unblocking jobs the orchestrator chooses (a conflict merge, a re-check, an approver), and flaky-test fix tasks (MG8),
   each with its reason in the state body's `updated.after`. (7541568913 item 7, 7236959180, 7289099153, 7389447445 item 3,
   7797993108.)
@@ -61,9 +61,10 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **HO2 Owner-started successors.** At lineage depth 6 or more, the outgoing orchestrator posts the handover comment
   saying to start the next orchestrator with `/orchestrator`, sends the owner a push notification, and keeps running until
   the owner-started successor acks. (7258587099 item 2, 7388825967 item 4, 7488582104 item 2, 7829945878 item 4, 7292827906.)
-* **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued, and its pointer PR goes
-  over the cap (PC4) and through the approver. (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.) The comment limit is 500, raised from 250
-  (7800520301 on #1012). The body limit is 25000 UTF-8 bytes, raised from 15000 (7862088239 on #1088): the body is mostly live session and branch rows, which a rotation carries over.
+* **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued. (7246040918 item 3,
+  7455369791 item 4, 7472339878 item 3.) The comment limit is 500, raised from 250 (7800520301 on #1012). The body limit
+  is 25000 UTF-8 bytes, raised from 15000 (7862088239 on #1088): the body is mostly live session and branch rows, which
+  a rotation carries over.
 * **HO4 No compaction.** Orchestrators hand over instead of compacting and do not rely on autocompaction, until the
   platform lets us set the compaction point. (7403086226, 7403034555.)
 

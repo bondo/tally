@@ -72,7 +72,9 @@ def serve(w: dict[str, Any], method: str, fields: dict[str, str], path: str, pag
             found = [i for i in w["issues"].values() if not wanted or wanted in [x["name"] for x in i["labels"]]]
             return page_of(found, query, fields, paginate)
         if rest[0] == "issues" and len(rest) == 2:
-            return w["issues"].get(rest[1]) or ({"comments": len(w["issue_comments"][rest[1]])} if rest[1] in w["issue_comments"] else None)
+            issue = w["issues"].get(rest[1])
+            count = {"comments": len(w["issue_comments"][rest[1]])} if rest[1] in w["issue_comments"] else {}
+            return {**(issue or {}), **count} or None
         if rest[0] == "compare":
             a, _, b = rest[1].partition("...")
             if a == b:

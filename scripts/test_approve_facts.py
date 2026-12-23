@@ -953,7 +953,7 @@ class NeverLooser(unittest.TestCase):
             if (m := earlier.match(body)) and "7" in re.findall(r"#(\d+)", m.group(1)):
                 seen += 1
                 data = world(**{f"repos/{REPO}/issues/{CURRENT}/comments": [{"id": 9, "body": body}]})
-                self.assertEqual(approve_facts.veto_facts(FakeApi(data), REPO, 7, None)[0], "FAIL", repr(body))
+                self.assertEqual(approve_facts.veto_facts(FakeApi(data), REPO, 7, "2026-12-19T00:00:00Z", None)[0], "FAIL", repr(body))
         self.assertGreater(seen, 100)
 
     def test_every_golden_note_the_earlier_rule_refused_is_still_refused(self):

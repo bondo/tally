@@ -131,6 +131,7 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
     rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c, "integration_id": 15368} for c in contexts]}}]
     return FakeApi(
         {
+            **state_pages(labelled(CURRENT), closed_issue(PREVIOUS, 18)),
             pulls: {"head": {"sha": sha}, "base": {"ref": base}, "title": title, "body": body, "mergeable_state": state, "draft": False,
                      "changed_files": counts.get("files", len(files)), "commits": counts.get("commits", len(commits))},
             pulls + "/files": files,
@@ -1144,7 +1145,6 @@ def batch_api(listed=None, commits=None, parent_status="behind", comment=None, e
     commits = commits if commits is not None else [commit(C1, [BASE0]), commit(M1, [C1, MAIN1], "Merge branch 'main' into x"),
                                                     commit(M2, [M1, MAIN2], "Merge branch 'main' into x")]
     api = make_api(files=[file_entry("CLAUDE.md")], commits=commits)
-    api.data.update(state_pages(labelled(CURRENT), closed_issue(PREVIOUS, 18)))
     for main_sha in (MAIN1, MAIN2):
         api.data[f"repos/{REPO}/compare/main...{main_sha}"] = {"status": parent_status, "files": []}
     api.data[f"repos/{REPO}/issues/comments/{CID}"] = comment or approval_comment(listed if listed is not None else f"#{N}@{C1[:7]}")
@@ -1561,7 +1561,7 @@ class VetoStateIssuesTests(unittest.TestCase):
 
     def test_an_old_issue_labelled_and_closed_later_does_not_hide_the_real_previous_one(self):
         items = (labelled(1088), self.closed(1012, 12), self.closed(500, 22))
-        self.assertEqual(self.read(*items), (1088, 1012, 500))
+        self.assertEqual(self.read(*items), (1088, 500, 1012))  # 500 took the previous one's place
 
     def test_the_previous_issue_is_read_even_without_activity_since(self):
         self.assertEqual(self.read(labelled(50), self.closed(40, 3), self.closed(30, 2)), (50, 40))
@@ -2778,7 +2778,9 @@ class WiringTests(unittest.TestCase):
         doc = re.sub(r"\s+", " ", self.read("docs/ORCHESTRATION.md"))
         self.assertIn("it must be the owner's account, on the current or the previous state issue (found by the label "
                       "`orchestrator-state`, §3.4) and unedited", doc)
-        self.assertNotRegex(doc, r"PREVIOUS_STATE_ISSUE|pointer PR")
+        for rel in ("docs/ORCHESTRATION.md", "docs/DECISIONS.md", "agents/prompts/orchestrator.md"):
+            with self.subTest(rel=rel):  # M2-138.1: the pointer and its PR are gone
+                self.assertNotRegex(self.read(rel), r"STATE_ISSUE|pointer[ -]PR|rotation pointer|move the pointer")
         self.assertNotIn("it must be the owner's account, on #15 and unedited", doc)
 
     def test_docs_describe_the_merge_race_check(self):  # M1-220
