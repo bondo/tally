@@ -106,7 +106,7 @@ class StaleNoticeEmulatorTest {
         names.save(HouseholdNameCopy(removed.home, "Home"))
         tabletNames.save(HouseholdNameCopy(removed.home, "Home"))
         val both = SelfHealNotices(start, names, appScope) to SelfHealNotices(tabletStart, tabletNames, appScope)
-        for (notices in both.toList()) assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+        for (notices in both.toList()) assertEquals(HouseholdNotice.Removed("Home"), notices.startCheck())
         return both
     }
 

@@ -39,8 +39,8 @@ flowchart TD
     ver -- "yes (Google accounts always)" --> named{"Name saved?<br>AUTH-12"}
     named -- "no" --> nm0["Your name, required; system Back leaves the app, nothing saved<br>AUTH-12, wireframe 42"] --> heal
     named -- "yes" --> heal{"Removed from the household, or household deleted?<br>HH-06, M1-18"}
-    heal -- "yes" --> notice["Notice dialog once, then continue<br>HH-06"] --> lists
-    heal -- "no" --> lists["Lists<br>LIST-01<br>most recently used first, progress: OQ-8, OQ-9, OQ-35"]
+    heal -- "no answer needed: the home shows while this is checked" --> lists["Lists<br>LIST-01<br>most recently used first, progress: OQ-8, OQ-9, OQ-35"]
+    heal -- "yes" --> notice["Notice dialog once over the home, then continue<br>HH-06"] --> lists
     signin -- "Google account picked" --> named
     signin -- "Use email and password" --> email["Email sign-in<br>AUTH-05, AUTH-07, AUTH-08, AUTH-10"]
     email -- "signed in, email verified" --> named
@@ -61,8 +61,9 @@ flowchart TD
 ```
 
 The start-up gates run in this order, and every step is skipped once it is passed (M1.md section 5, P10): update gate
-(START-01), signed in (AUTH-02), email verified (AUTH-06), name saved (AUTH-12), the household notices (the removed
-member and household deleted dialogs, HH-06), then the home. A signed-in user whose email is not verified sees the
+(START-01), signed in (AUTH-02), email verified (AUTH-06), name saved (AUTH-12), then the home. The household notices
+(the removed member and household deleted dialogs, HH-06) do not hold the start back: they are checked behind the home
+and show over it, at once when one is already known. A signed-in user whose email is not verified sees the
 Verify email screen (27) at every start until verified; its "Sign out" leaves (owner decision on #15, comment
 7058176190, Q2 A). In M1 the home is the Lists screen in its empty state (wireframe 02) without "Create list", with the
 same top bar (household icon, avatar to Account; Q1 A); there is no separate wireframe, and M2 fills the same screen.

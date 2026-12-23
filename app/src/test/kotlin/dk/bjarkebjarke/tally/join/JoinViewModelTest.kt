@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.household.JoinProgress
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ import org.junit.Test
 private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 
 // trace: M1-20.2 HH-03.4 HH-03.5 HH-03.6 HH-03.7 SYNC-03.1
+// trace: M2-180.5
 
 /** M1-20.2 (HH-03): what the join screen's view model shows and does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,7 +31,8 @@ class JoinViewModelTest {
     private val households = FakeHouseholds(membership)
     private val connectivity = FakeConnectivity()
     private val progress = JoinProgress()
-    private val viewModel by lazy { JoinViewModel(membership, households, connectivity, progress) }
+    private val session = FakeSessionState(signedIn = true)
+    private val viewModel by lazy { JoinViewModel(membership, households, connectivity, progress, session) }
     private val state get() = viewModel.uiState.value
     private val open = JoinUiState.Open("Vestergade 12")
 
@@ -240,5 +243,28 @@ class JoinViewModelTest {
         viewModel.open("other")
         gate.complete(Unit)
         state shouldBe JoinUiState.Open("Other")
+    }
+
+    @Test
+    fun aSignOutDropsWhatWasReadAndTheSameCodeIsReadAgain() {
+        viewModel.open(CODE)
+        state shouldBe open
+        session.signedIn = false
+        state shouldBe JoinUiState.Loading
+        session.signedIn = true
+        households.lookup = InviteLookup.Open("Nygade 1")
+        viewModel.open(CODE)
+        state shouldBe JoinUiState.Open("Nygade 1")
+        households.looked shouldBe listOf(CODE, CODE)
+    }
+
+    @Test
+    fun aReadThatAnswersAfterASignOutShowsNothing() {
+        val gate = CompletableDeferred<Unit>()
+        households.gate = gate
+        viewModel.open(CODE)
+        session.signedIn = false
+        gate.complete(Unit)
+        state shouldBe JoinUiState.Loading
     }
 }

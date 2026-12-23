@@ -43,6 +43,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.TooManyAttemptsCard
 import dk.bjarkebjarke.tally.submitOnDone
 
 const val CHANGE_PASSWORD_TITLE_TAG = "change_password_title"
@@ -93,7 +94,8 @@ fun ChangePasswordRoute(
 /**
  * AUTH-11, wireframe 32: the note that the user signs in again first, the current and the new password, each with a
  * show/hide button, the 12-character hint under the new one (OQ-26), a field error under the field that has one, one
- * error under the form for the rest ("This needs a connection", SYNC-03), and "Change password".
+ * error under the form for the rest ("This needs a connection", SYNC-03), and "Change password". "Too many attempts" is
+ * sign-in's card (wireframe 25) and disables "Change password" until a field is edited.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,6 +105,7 @@ fun ChangePasswordScreen(
     edits: ChangePasswordEdits,
     modifier: Modifier = Modifier,
 ) {
+    val canChange = !state.busy && state.error != ChangePasswordError.TooManyAttempts
     Scaffold(
         modifier,
         topBar = {
@@ -128,11 +131,11 @@ fun ChangePasswordScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
-            Fields(state, edits)
+            Fields(state, edits, canChange)
             Button(
                 edits.onChange,
                 Modifier.fillMaxWidth().padding(top = Spacing.l).testTag(CHANGE_PASSWORD_BUTTON_TAG),
-                enabled = !state.busy,
+                enabled = canChange,
             ) { Text(stringResource(R.string.change_password_button)) }
         }
     }
@@ -143,6 +146,7 @@ fun ChangePasswordScreen(
 private fun Fields(
     state: ChangePasswordUiState,
     edits: ChangePasswordEdits,
+    canChange: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(
@@ -179,16 +183,25 @@ private fun Fields(
             if (state.newTooShort) R.string.create_account_password_short else null,
             R.string.change_password_rule,
             ImeAction.Done,
-            submitOnDone(!state.busy, edits.onChange),
+            submitOnDone(canChange, edits.onChange),
         )
-        state.error?.let {
-            Text(
-                stringResource(it.text()),
-                Modifier.padding(start = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+        ErrorLine(state.error)
+    }
+}
+
+/** The error under the form: sign-in's card for too many attempts (wireframe 25), else a line. */
+@Composable
+private fun ErrorLine(error: ChangePasswordError?) {
+    if (error == null) return
+    if (error == ChangePasswordError.TooManyAttempts) {
+        TooManyAttemptsCard()
+    } else {
+        Text(
+            stringResource(error.text()),
+            Modifier.padding(start = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
