@@ -2032,6 +2032,26 @@ class CheckSettingsMovedToCiSlow(DiffCase):
                 {self.CI: self.wf("  unit:"), self.SLOW: self.wf(*jobs, self.RUN)})
         self.assertRefused(self.RUN)
 
+    def test_an_edited_line_of_ci_slow_does_not_count(self):
+        """A line ci-slow.yml already had, reindented or with another number, was not added: one line would stand for two."""
+        for name, old in (("more indented", "  " + self.RUN), ("less indented", self.RUN[2:]), ("trailing space", self.RUN + " "),
+                          ("lower value", self.RUN.replace("80", "70")), ("higher value", self.RUN.replace("80", "90"))):
+            with self.subTest(name=name):
+                self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", old)},
+                        {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_an_edited_line_of_ci_slow_cannot_stand_for_one_of_two_copies(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN), self.SLOW: self.wf(self.RUN.replace("80", "70"))},
+                {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf(self.RUN, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_line_added_beside_one_with_another_number_in_ci_slow_counts(self):
+        other = self.RUN.replace("80", "70")
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", other)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", other, "  b:", self.RUN)})
+        self.assertPasses()
+
     def test_a_second_copy_added_beside_the_one_in_ci_slow_counts(self):
         self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", self.RUN)},
                 {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN, "  b:", self.RUN)})
