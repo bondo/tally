@@ -7915,7 +7915,7 @@ notes = "CI speed review (comment 7973387338 on #1207), sections 2 and 4 part B,
 
 [[task]]
 id = "M2-214"
-title = "One Firestore listener helper: the Lists overview, create and rename no longer throw when a sign-out closes the connection (review C-08, first half)"
+title = "One Firestore listener helper: when a sign-out closes the connection the Lists overview no longer throws, and create and rename no longer say they were done (review C-08, first half)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
