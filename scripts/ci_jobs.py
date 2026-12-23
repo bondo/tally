@@ -24,8 +24,7 @@ def job_ids(text: str) -> set[str]:
 
 
 def find(files: Mapping[str, str], job: str) -> tuple[str, str, list[str]]:
-    """(name, text) of the one CI workflow in `files` that has `job`, and no problem. With none or two: ci.yml, an empty text, so the
-    caller's own rules find the job missing, and the reason."""
+    """(name, text, []) of the one file that has `job`; else ci.yml with no text, so the caller's rules find no job, and the reason."""
     homes = [name for name in (CI, SLOW) if job in job_ids(files.get(name, ""))]
     if len(homes) == 1:
         return homes[0], files[homes[0]], []
@@ -34,5 +33,4 @@ def find(files: Mapping[str, str], job: str) -> tuple[str, str, list[str]]:
 
 
 def duplicates(files: Mapping[str, str]) -> list[str]:
-    """The job ids that both CI workflows have."""
     return sorted(job_ids(files.get(CI, "")) & job_ids(files.get(SLOW, "")))

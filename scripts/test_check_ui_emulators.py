@@ -179,10 +179,10 @@ class Wiring(unittest.TestCase):
         }
         for name, (old, new) in mutations.items():
             with self.subTest(name):
-                shutil.copy(ROOT / CI, self.root / CI)
+                fixture.single(ROOT, self.root)
                 self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
         with self.subTest("preload on the whole job"):
-            shutil.copy(ROOT / CI, self.root / CI)
+            fixture.single(ROOT, self.root)
             self.mutated(CI, env, "")
             job_env = "    env:\n      NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
             self.assertEqual(self.mutated(CI, "  ui:\n    name: ui\n", "  ui:\n    name: ui\n" + job_env), [c.UI_PROBLEM])

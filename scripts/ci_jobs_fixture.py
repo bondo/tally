@@ -40,7 +40,6 @@ def read_single(source: Path) -> str:
 
 
 def single(source: Path, root: Path) -> None:
-    """Give the temporary tree the repository's CI jobs as one ci.yml."""
     (root / CI).write_text(read_single(source))
     (root / SLOW).unlink(missing_ok=True)
 
@@ -59,6 +58,5 @@ def move(root: Path, *jobs: str) -> None:
 
 
 def copy_job(root: Path, job: str) -> None:
-    """After move(): put `job` back into ci.yml too, so it is in both workflows."""
     ci = (root / CI).read_text()
     (root / CI).write_text(ci.rstrip("\n") + "\n\n" + block((root / SLOW).read_text(), job))
