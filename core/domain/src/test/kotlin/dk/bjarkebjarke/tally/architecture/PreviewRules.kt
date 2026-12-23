@@ -3,9 +3,10 @@ package dk.bjarkebjarke.tally.architecture
 import java.io.File
 
 /**
- * Previews (checklist section 2, M2-163.2): a file with a screen or component has at least one preview function, and
- * each preview function carries `@PreviewLightDark`, `@PreviewFontScale` and `@Preview(locale = "da")`. Comments do
- * not count.
+ * Previews (checklist section 2, M2-163.2, M2-163.3): a file with a screen or component has at least one preview
+ * function, and each preview function carries `@PreviewLightDark`, `@PreviewFontScale` and `@Preview(locale = "da")`.
+ * A file has a screen or component when it calls a composable of `androidx.compose.foundation` or `material3`; the
+ * theme, state holders and the app's own composables do not count. Comments do not count.
  */
 object PreviewRules {
     private val annotatedFun =
@@ -18,6 +19,28 @@ object PreviewRules {
     private val lightDark = Regex("""@(?:[\w.]+\.)?PreviewLightDark\b""")
     private val fontScale = Regex("""@(?:[\w.]+\.)?PreviewFontScale\b""")
     private val plainPreview = Regex("""@(?:[\w.]+\.)?Preview\s*\(([^()]*)\)""")
+    private val composeUi =
+        Regex(
+            """^import\s+androidx\.compose\.(?:foundation|material3)\.(?:\w+\.)*([A-Z]\w*)(?:\s+as\s+(\w+))?\s*$""",
+            RegexOption.MULTILINE,
+        )
+    private val qualifiedCall =
+        Regex("""\bandroidx\.compose\.(?:foundation|material3)\.(?:\w+\.)*[A-Z]\w*\s*[({]""")
+
+    // Imported by a capital name and called like a composable, but they draw nothing.
+    private val drawsNothing =
+        setOf(
+            "BorderStroke",
+            "InlineTextContent",
+            "KeyboardActions",
+            "KeyboardOptions",
+            "MaterialTheme",
+            "MutableInteractionSource",
+            "PaddingValues",
+            "RoundedCornerShape",
+            "SnackbarHostState",
+            "Typography",
+        )
     private val locale = Regex("""\blocale\b""")
     private val danish = Regex("""locale\s*=\s*"da"""")
 
@@ -36,12 +59,7 @@ object PreviewRules {
         source: String,
     ): List<String> {
         val code = ArchitectureRules.blankCommentsAndStrings(source)
-        val previews =
-            annotatedFun
-                .findAll(
-                    code,
-                ).filter { previewAnnotation.containsMatchIn(it.groupValues[1]) }
-                .toList()
+        val previews = previews(code)
         if (previews.isEmpty()) return listOf("$name: no preview function")
         return previews.flatMap { preview ->
             val block = preview.groups[1]!!.range
@@ -76,4 +94,43 @@ object PreviewRules {
                 annotation.first + it.range.first,
             )
         }
+
+    /** One line per fault in the Kotlin files under [dir]; no file there is a fault too. */
+    fun appViolations(dir: File): List<String> {
+        val sources =
+            dir
+                .walk()
+                .filter { it.extension == "kt" }
+                .sortedBy { it.path }
+                .toList()
+        if (sources.isEmpty()) return listOf("$dir: no Kotlin file")
+        return sources.flatMap { file ->
+            val name = file.relativeTo(dir).invariantSeparatorsPath
+            val source = file.readText()
+            val code = ArchitectureRules.blankCommentsAndStrings(source)
+            if (drawsUi(code) || previews(code).isNotEmpty()) faults(name, source) else emptyList()
+        }
+    }
+
+    private fun drawsUi(code: String): Boolean {
+        val body = code.lineSequence().filterNot { it.startsWith("import ") }.joinToString("\n")
+        val called =
+            composeUi.findAll(code).any { import ->
+                val (name, alias) = import.destructured
+                name !in drawsNothing && callOf(name, alias.ifEmpty { name }).containsMatchIn(body)
+            }
+        return called || qualifiedCall.containsMatchIn(body)
+    }
+
+    // A call of [written], also with type arguments; of a `...Defaults` object, a composable member such as DragHandle.
+    private fun callOf(
+        name: String,
+        written: String,
+    ): Regex {
+        val member = if (name.endsWith("Defaults")) """(?:\.[A-Z]\w*)?""" else ""
+        return Regex("""(?<![\w.])$written$member\s*(?:<[^<>(){}\n]*>)?\s*[({]""")
+    }
+
+    private fun previews(code: String): List<MatchResult> =
+        annotatedFun.findAll(code).filter { previewAnnotation.containsMatchIn(it.groupValues[1]) }.toList()
 }

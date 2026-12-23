@@ -25,8 +25,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ListKind
 
 const val EDIT_ITEM_SHEET_TAG = "edit_item_sheet"
 
@@ -97,5 +102,27 @@ internal fun EditItemSheet(
                 Button(actions.onSave) { Text(stringResource(R.string.item_sheet_save)) }
             }
         }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun EditItemSheetPreview() {
+    TallyTheme {
+        EditItemSheet(
+            EditItemSheetState(
+                ItemFieldsState(
+                    ListKind.COLLECTION,
+                    ItemSheetText("Bell", "1984", ""),
+                    errors = null,
+                    duplicateHint = false,
+                    maxYear = 2076,
+                ),
+                have = true,
+            ),
+            EditItemSheetActions({}, {}, {}, {}, {}, {}, {}),
+        )
     }
 }

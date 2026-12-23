@@ -225,6 +225,88 @@ class TestResumeReminderWake(unittest.TestCase):
         self.assertEqual(run(info("rejected"), extra=REMINDER_WAKE)["action"], "pause")
 
 
+ME = "session_01Orchestrator"
+
+
+def session_reply(data=None, sid=ME, used=250000, maxt=1000000, wrap=None):
+    """A get_session reply of the orchestrator's own session, as the sweep subagent saves it (#1019)."""
+    meta = {"context_usage": {"used_tokens": used, "max_tokens": maxt}, "last_served_model": "claude-opus-5-6"}
+    if data is not None:
+        meta["rate_limit_info"] = data
+    body = {"id": sid, "session_status": "SESSION_STATUS_RUNNING", "external_metadata": meta}
+    if wrap == "ccr":
+        return json.dumps({"ccr": body})
+    if wrap == "block":
+        return f'<other-session nonce="n1" untrusted="true">\nA preamble.\n{json.dumps(body)}\n</other-session nonce="n1">\n'
+    return json.dumps(body)
+
+
+# trace: M1-287
+class TestSavedReply(unittest.TestCase):
+    """#1019: the whole saved get_session reply goes in, only the decision and the context figure come out."""
+
+    def test_the_decision_is_the_one_of_the_rate_limit_info_in_every_reply_shape(self):
+        for wrap in (None, "ccr", "block"):
+            f = run(session_reply(info("rejected"), wrap=wrap), extra=("--reply", ME))
+            self.assertEqual((f["action"], f["reminder"]), ("pause", "2026-12-16T12:05:00Z"), wrap)
+
+    def test_it_prints_the_context_figure_and_nothing_else_of_the_reply(self):
+        code, out, err = decide(session_reply(info()), extra=("--reply", ME))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fields(out)["context"], "250000/1000000 (25%)")
+        for raw in ("external_metadata", "last_served_model", "claude-opus", ME, "resetsAt"):
+            self.assertNotIn(raw, out)
+
+    def test_zero_or_missing_used_tokens_is_unknown_context(self):
+        for used, maxt in ((0, 1000000), (None, 1000000), (5, 0), (True, 100), ("5", 100)):
+            f = run(session_reply(info(), used=used, maxt=maxt), extra=("--reply", ME))
+            self.assertEqual(f["context"], "unknown", (used, maxt))
+
+    def test_a_reply_without_rate_limit_info_is_ok_and_says_so(self):
+        f = run(session_reply(), extra=("--reply", ME))
+        self.assertEqual((f["usage"], f["action"]), ("ok (rate_limit_info missing)", "continue"))
+        self.assertEqual(f["limit"], "unknown, status unknown, resets unknown")
+
+    def test_the_limit_line_keeps_what_later_steps_need(self):
+        for data, line in (
+            (info(), "five_hour, status allowed, resets 2026-12-16T12:00:00Z"),
+            (info("allowed_warning", "seven_day"), "seven_day, status allowed_warning, resets 2026-12-16T12:00:00Z"),
+            (info("allowed_warning"), "five_hour, status allowed_warning, resets 2026-12-16T12:00:00Z"),
+            (info("rejected", resets=PAST), "five_hour, status rejected, resets 2026-12-16T09:59:00Z"),
+            (info("rejected", None, resets=None), "unknown, status rejected, resets unknown"),
+            (info(resets="soon"), "five_hour, status allowed, resets unknown"),
+            (info(resets=10**30), "five_hour, status allowed, resets unknown"),
+        ):
+            self.assertEqual(run(session_reply(data), extra=("--reply", ME))["limit"], line, data)
+
+    def test_the_context_percent_rounds_half_up_like_the_sweep(self):
+        f = run(session_reply(info(), used=125, maxt=1000), extra=("--reply", ME))
+        self.assertEqual(f["context"], "125/1000 (13%)")
+
+    def test_an_empty_reply_id_is_refused_not_read_as_bare_info(self):
+        code, out, _ = decide(session_reply(info("allowed_warning")), extra=("--reply", ""))
+        self.assertEqual((code, out), (1, ""))
+
+    def test_the_bare_rate_limit_info_prints_no_context_line(self):
+        self.assertNotIn("context", run(info()))
+
+    def test_another_sessions_reply_or_no_session_reply_is_refused(self):
+        for text in (
+            session_reply(info(), sid="session_01Worker"),
+            json.dumps(info()),
+            json.dumps({"error": "not found"}),
+            "{}",
+            "null",
+            "[1]",
+            json.dumps({"id": ME, "external_metadata": {"rate_limit_info": "allowed"}}),
+            json.dumps({"id": ME, "external_metadata": "x"}),
+            json.dumps({"id": ME}),
+        ):
+            code, out, err = decide(text, extra=("--reply", ME))
+            self.assertEqual((code, out), (1, ""), text)
+            self.assertIn("usage_gate:", err)
+
+
 SCRIPT = Path(__file__).resolve().parent / "usage_gate.py"
 
 
