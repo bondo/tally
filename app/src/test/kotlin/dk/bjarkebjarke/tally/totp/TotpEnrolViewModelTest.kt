@@ -120,6 +120,25 @@ class TotpEnrolViewModelTest {
         viewModel.state() shouldBe TotpEnrolUiState()
     }
 
+    /** The first account's finish answers after the next one got a key: that key's note stays. */
+    @Test
+    fun aFinishThatArrivesAfterAnotherGotAKeyKeepsTheirNote() {
+        val session = FakeSessionState(signedIn = true)
+        val note = TotpKeyNote()
+        var profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
+        val viewModel = TotpEnrolViewModel(Gated(factor, startGate, finishGate), note, session) { profile }
+        startGate.complete(Unit)
+        viewModel.continueFromWarning()
+        viewModel.codeChanged(CODE)
+        viewModel.turnOn()
+        session.signedIn = false
+        profile = AccountProfile("Ben", "ben@example.com", hasPassword = true)
+        session.signedIn = true
+        viewModel.continueFromWarning()
+        finishGate.complete(Unit)
+        note.account shouldBe "ben@example.com"
+    }
+
     @Test
     fun aGoogleAccountIsNotOffered() {
         val viewModel = viewModel(hasPassword = false)

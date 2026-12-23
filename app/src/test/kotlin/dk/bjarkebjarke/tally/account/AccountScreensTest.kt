@@ -481,6 +481,23 @@ class AccountScreensTest {
         assertToldOn()
     }
 
+    /** Under a back swipe the enrol screen is still there: it follows the answer itself and closes. */
+    @Test
+    fun aTurnOnAnsweredUnderABackSwipeClosesTheEnrolScreen() {
+        val held = sendCode()
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnUiThread {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(90f, 0f, 0.3f, BackEventCompat.EDGE_LEFT))
+        }
+        compose.waitForIdle() // Account is drawn under the swipe
+        answer(held)
+        compose.runOnUiThread(dispatcher::dispatchOnBackCancelled)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TOTP_WARNING_TAG).assertDoesNotExist()
+        assertToldOn()
+    }
+
     @Test
     fun aTurnOnAnsweredAwayFromAccountIsToldAtTheNextVisit() {
         val held = sendCode()

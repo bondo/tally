@@ -762,4 +762,12 @@ class DeleteAccountViewModelTest {
         model.closed()
         model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm)
     }
+
+    @Test
+    fun leavingAccountKeepsAGoogleRunThatStillGoesOn() {
+        server.gate = CompletableDeferred()
+        val model = googleConfirm()
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true)
+    }
 }
