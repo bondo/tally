@@ -1,13 +1,14 @@
-import { fuzz } from "./fuzz";
+import { find, readCases, settle, type Stale } from "./fuzz-known";
 import * as h from "./harness";
 
 // The mutants of the fuzz (M1-06, P17), one list for the three files fuzz-mutants-0..2.test.ts (M1-213.2):
 // jest runs each file in a worker of its own, each worker on its own emulator project (harness.ts), and
 // mutantTests(i) registers the mutants i, i + 3, i + 6, ... so that the files together run each once.
-// RUNS is the fuzz.test.ts run count; a mutant gets 3 x RUNS cases to be found.
-export const RUNS = 3000;
+// RUNS is the cases a mutant gets to be found, and the random cases of fuzz.test.ts: as many, so a
+// mutant's known case (fuzz-known.ts) loses no comparison of the rules with the model (M2-183).
+export const RUNS = 9000;
 export const SHARDS = 3;
-export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 0)); // 50 ms a case
+export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); // 50 ms a case
 
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
 // allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
@@ -20,7 +21,7 @@ export const TIMEOUT = Math.max(300_000, 50 * (Number(process.env.FUZZ_RUNS) || 
 // M2-16's createdBy mutant: 1775, 624 and 4574 cases on seeds 1 to 3. M2-15.1's (the invite
 // create's count): its count dropped 1067, 559 and 1463, the hash of another code 128, 147 and 671;
 // with its code variants, P3's another household's code 1357, 494 and 171, a secret of 21 or 23
-// characters 524, 14 and 2488. All under the cap of 3 * RUNS. With M2-09's item templates (one case
+// characters 524, 14 and 2488. All under the cap of 9000 (RUNS). With M2-09's item templates (one case
 // in 8, drawn last, so the others are drawn as before), measured again on seed 1: each within 5416
 // cases (M2-15.1's count dropped; 1067 before), every other within 3741; the item mutants within
 // 1189 on seed 1 and 5593 on seeds 1 to 3 (a year in a plain list: 528, 4497, 5593). With M2-10's
@@ -374,15 +375,22 @@ export function shard<T>(list: readonly T[], index: number, shards: number): T[]
 }
 
 // Each mutant's `from` occurs once in the rules, so a later rules edit cannot retarget it unseen.
+// find() throws unless the emulator allows a case the model denies.
 export function mutantTests(index: number): void {
     jest.setTimeout(TIMEOUT);
+    const cases = readCases();
+    const stale: Stale[] = [];
     test.each(shard(MUTANTS, index, SHARDS))(
         "the fuzz finds the mutant: %s",
-        async (_what, from, to) => {
+        async (what, from, to) => {
             expect(h.RULES.split(from)).toHaveLength(2);
-            const rules = h.RULES.replace(from, to);
-            const run = fuzz(rules, { seed: 1, numRuns: 3 * RUNS, endOnFailure: true });
-            await expect(run).rejects.toThrow("the emulator says allowed, the model denied");
+            const known = cases[what];
+            const { at } = await find(h.RULES.replace(from, to), known, RUNS);
+            if (at !== known) stale.push({ what, known, at });
         },
     );
+    afterAll(() => {
+        const names = MUTANTS.map(([what]) => what);
+        settle(stale, names);
+    });
 }

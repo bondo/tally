@@ -56,7 +56,9 @@ describe("a mutant's known case", () => {
     // trace: M2-183
     test("a mutant whose only known case is above the cap is not found", async () => {
         const cap = first.at - 1;
-        await expect(find(MUTATED, first.at, cap)).rejects.toThrow(`${NOT_FOUND} up to ${cap}`);
+        await expect(find(MUTATED, first.at, cap)).rejects.toThrow(
+            `${NOT_FOUND} up to ${String(cap)}`,
+        );
         await expect(find(MUTATED, undefined, cap)).rejects.toThrow(NOT_FOUND);
     });
 
@@ -73,7 +75,8 @@ describe("a mutant's known case", () => {
         expect(denies).not.toBe(h.RULES);
         const at = await find(denies, undefined, RUNS).then(
             () => "found",
-            (e: unknown) => /case (\d+): the emulator says denied, the model allowed/.exec(String(e)),
+            (e: unknown) =>
+                /case (\d+): the emulator says denied, the model allowed/.exec(String(e)),
         );
         expect(at).toHaveLength(2);
         const known = Number(at?.[1]);

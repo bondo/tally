@@ -797,9 +797,12 @@ function send(db: h.Db, r: m.Request): Promise<unknown> {
 
 const symbols = (_k: string, v: unknown): unknown => (typeof v === "symbol" ? v.toString() : v);
 
-// The fuzz on `rules`: for every case the emulator's verdict must be the model's. A failure names
-// both, the case built and fast-check's seed and path, which replay it.
-export async function fuzz(rules: string, params: fc.Parameters<[Case]>): Promise<void> {
+// Runs the property of the fuzz on `rules`: for every case the emulator's verdict must be the
+// model's. A failure names both and the case built.
+export async function withFuzz(
+    rules: string,
+    run: (property: fc.IAsyncProperty<[Case]>) => Promise<void>,
+): Promise<void> {
     firebase.firestore.setLogLevel("error"); // no SDK warning per denied request in the CI log
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     try {
@@ -825,10 +828,13 @@ export async function fuzz(rules: string, params: fc.Parameters<[Case]>): Promis
                 const text = JSON.stringify({ caller, request, rows, world: [...world] }, symbols);
                 throw new Error(`the emulator says ${got}, the model ${want}: ${text}`);
             };
-            const property = fc.asyncProperty(cases, check);
-            await fc.assert(property, { includeErrorInReport: true, ...params });
+            await run(fc.asyncProperty(cases, check));
         });
     } finally {
         await env.cleanup();
     }
 }
+
+// The fuzz on `rules`; a failure also names fast-check's seed and path, which replay it.
+export const fuzz = (rules: string, params: fc.Parameters<[Case]>): Promise<void> =>
+    withFuzz(rules, (property) => fc.assert(property, { includeErrorInReport: true, ...params }));
