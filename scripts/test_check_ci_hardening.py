@@ -968,6 +968,16 @@ class SlowWorkflow(unittest.TestCase):
         (self.root / fixture.SLOW).unlink()
         self.flagged(c.problems(self.root), "ci.yml job slow", "timeout-minutes")
 
+    def test_the_slow_workflow_holds_exactly_the_jobs_a_draft_skips(self):
+        words = "ci-slow.yml must hold exactly the jobs a draft skips"
+        self.setUp()
+        fixture.move(self.root, "pit")  # marking a PR ready would then leave the other four skipped
+        self.flagged(c.problems(self.root), words)
+        extra = "jobs:\n  fake:\n    name: static\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n"
+        for old, new in (("jobs:\n", extra), ("    name: pit\n", "    name: static\n")):  # a stand-in for a required check
+            with self.subTest(new=new):
+                self.flagged(self.moved(old, new), words)
+
     def test_a_job_in_both_workflows_is_refused(self):
         self.moved()
         fixture.copy_job(self.root, "pit")
