@@ -35,6 +35,13 @@ class StartLastOpenedPruneTest {
         }
     private val start = StartListDeletes(lists, prune, scope)
 
+    /** A resume that ends unanswered (M2-173), so each later home runs it again; [resumes] counts the runs. */
+    private val unanswered =
+        object : Lists by FakeLists("me") {
+            override suspend fun finishDeletes() = FinishedDeletes(emptyMap(), answered = false).also { resumes++ }
+        }
+    private var resumes = 0
+
     @After
     fun endScope() {
         scope.cancel()
@@ -85,12 +92,7 @@ class StartLastOpenedPruneTest {
     // trace: M2-173 M2-175
     @Test
     fun aResumeThatRunsAgainStartsNoSecondPruneAndASignOutStillEndsTheFirst() {
-        var resumes = 0
-        val offline =
-            object : Lists by FakeLists("me") {
-                override suspend fun finishDeletes() = FinishedDeletes(emptyMap(), answered = false).also { resumes++ }
-            }
-        val start = StartListDeletes(offline, prune, scope)
+        val start = StartListDeletes(unanswered, prune, scope)
         repeat(2) {
             start.shown(StartUiState.Ready(StartStep.Home))
             scope.runCurrent()
@@ -103,6 +105,21 @@ class StartLastOpenedPruneTest {
         server.collecting shouldBe 0
         server.answer = emptySet() // too late for the user who signed out
         scope.runCurrent()
+        store.times shouldBe all
+    }
+
+    // trace: M2-173 M2-175
+    @Test
+    fun aResumeThatRunsAgainAfterThePruneEndedDoesNotPruneAgain() {
+        val start = StartListDeletes(unanswered, prune, scope)
+        server.answer = setOf("kept", "gone")
+        start.shown(StartUiState.Ready(StartStep.Home))
+        scope.runCurrent()
+
+        server.answer = setOf("kept")
+        start.shown(StartUiState.Ready(StartStep.Home))
+        scope.runCurrent()
+        resumes shouldBe 2
         store.times shouldBe all
     }
 }
