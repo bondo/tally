@@ -1,4 +1,8 @@
-"""Tests for scripts/orch_wake.py (M1-156). Run: python3 -I scripts/test_orch_wake.py"""
+"""Tests for scripts/orch_wake.py (M1-156). Run: python3 -I scripts/test_orch_wake.py
+
+The digest starts tasks.py, state_body.py and collab_inbox.py as processes. Here they run inside the test process (M2-195: the starts
+were most of this file's time); RealScriptTests and every test with a tasks.py of its own still start them for real.
+"""
 
 import io
 import itertools
@@ -21,6 +25,7 @@ import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert 
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import state_body  # noqa: E402  # justified: must follow the sys.path insert above
+import tasks  # noqa: E402  # justified: must follow the sys.path insert above
 import test_accident_check as acc  # noqa: E402  # justified: must follow the sys.path insert above
 import test_state_body  # noqa: E402  # justified: must follow the sys.path insert above
 import test_tasks  # noqa: E402  # justified: must follow the sys.path insert above
@@ -49,6 +54,40 @@ INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json
 ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
 REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json",
             "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT
+
+
+REAL_RUN_SCRIPT = orch_wake.run_script
+
+
+def script_module(path):
+    """The loaded module of this checkout's script that `path` holds (by content: the fetched copy of tasks.py counts), else None."""
+    path = Path(path)
+    for module in (tasks, state_body, collab_inbox):
+        own = Path(module.__file__)
+        if path.name == own.name and (path == own or path.read_bytes() == own.read_bytes()):
+            return module
+    return None
+
+
+def run_in_process(args):
+    """orch_wake.run_script without a new Python for this checkout's scripts; another tasks.py is still started."""
+    module = script_module(args[0])
+    if module is None:
+        return REAL_RUN_SCRIPT(args)
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = module.main([str(a) for a in args[1:]])
+        except SystemExit as e:  # argparse
+            code = e.code
+    text = [s.getvalue().replace("\r\n", "\n").replace("\r", "\n") for s in (out, err)]  # as subprocess's text mode reads it
+    return code, text[0].rstrip("\n"), text[1].strip()
+
+
+def setUpModule():
+    patcher = mock.patch.object(orch_wake, "run_script", run_in_process)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 def api_comment(cid, login, uid, assoc, text, created=AFTER, issue=12):
@@ -632,6 +671,59 @@ class OfflineDigestTests(unittest.TestCase):
             self.assertEqual(cm.exception.code, 2)
 
 
+class RealScriptTests(unittest.TestCase):
+    """M2-195: the scripts run as processes, as in a real wake, and the digest is the same as with them run inside this process."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def both(self, state=STATE, **override):
+        write_dir(self.dir, state, **override)
+        inside = run_main("--offline", str(self.dir))
+        started = []
+
+        def real(args):
+            started.append(Path(args[0]).name)
+            return REAL_RUN_SCRIPT(args)
+
+        with mock.patch.object(orch_wake, "run_script", real):
+            outside = run_main("--offline", str(self.dir))
+        self.assertEqual(started, ["state_body.py", "tasks.py", "tasks.py", "tasks.py", "collab_inbox.py"])
+        self.assertEqual(inside, outside)
+        return outside
+
+    def test_a_clean_wake(self):
+        code, out, _ = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertIn("M1-20", out)
+
+    def test_a_warning_line_and_a_comment_with_windows_line_ends(self):
+        items = [[api_comment(1, "carol", 7, "COLLABORATOR", "one\r\ntwo\rthree")]]
+        code, out, _ = self.both(test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"]), **{"inbox-comments.json": json.dumps(items)})
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTE: warning: --state names M1-99", out)
+        self.assertIn("one\ntwo\nthree", out)
+
+    def test_failing_scripts(self):
+        code, out, _ = self.both(**{"tasks.toml": "this is not = [valid", "inbox-comments.json": json.dumps({"id": 1})})
+        self.assertEqual(code, 1, out)
+        self.assertIn("PROBLEM: tasks.py ready failed", out)
+        self.assertIn("PROBLEM: collab_inbox.py failed: error: ", out)
+
+    def test_only_this_checkouts_own_scripts_run_inside(self):
+        own = Path(tasks.__file__).read_bytes()
+        copy = self.dir / "tasks.py"
+        copy.write_bytes(own)
+        self.assertIs(script_module(copy), tasks)
+        copy.write_bytes(own + b"\n# changed on the tasks ref\n")
+        self.assertIsNone(script_module(copy))
+        other = self.dir / "other.py"
+        other.write_bytes(own)
+        self.assertIsNone(script_module(other))
+
+
 class FakeGh:
     """Stands in for subprocess: records each argv and answers from a table keyed by a substring of the call."""
 
@@ -730,6 +822,10 @@ class OnlineFetchTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
+        # FakeGh answers the fetch; an online run's `follow` api is a GhApi of its own, which here answers as gh does without a network
+        offline = mock.patch.object(merge_ready.GhApi, "_gh", side_effect=merge_ready.ApiError("no network in tests"))
+        offline.start()
+        self.addCleanup(offline.stop)
 
     def fetch(self, gh):
         orch_wake.fetch(self.dir, gh, SLUG)

@@ -7716,6 +7716,16 @@ depends_on = ["M2-49.5"]
 notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and the Google re-auth before a deletion keep Firebase's second-factor resolver where the password path keeps it, and show the same code screen. Change password re-auths with the password only. The Auth emulator does not exercise TOTP, so the resolver is hand-made in tests; that Firebase joins the two sign-ins into one account is for the owner's try-out M2-O4 (#1211)."
 
 # slot 5
+[[task]]
+id = "M2-195"
+title = "Tooling: the startup measurement and orch_wake tests stop waiting and starting Python"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Proposal 3, part 2 of the CI speed review (comment 7973387338 on #1207, section 4 part B; part 1, the YAML parsing, is M2-194). The fake Auth and Firestore server of the startup tests polls every 0.01 s, so closing it no longer takes half a second. test_orch_wake.py runs tasks.py, state_body.py and collab_inbox.py inside its own process; RealScriptTests and the tests with a tasks.py of their own still start them, and orch_wake.py is unchanged. Its online runs no longer call the real gh. Performance change (MT1): step times before and after in the PR."
 
 [[task]]
 id = "M2-165"
