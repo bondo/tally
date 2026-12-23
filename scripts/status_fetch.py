@@ -22,6 +22,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 ISSUE_LABELS = (("owner-todo", "all"), ("needs-owner", "open"), ("blocked", "open"), ("follow-up", "open"))
@@ -56,7 +57,7 @@ def gh_api(path: str) -> Any:
 
 
 def ci_state(runs: list[dict[str, Any]]) -> str:
-    runs = [r for r in runs if r.get("name") != OWN_CHECK]
+    runs = [r for r in merge_ready.latest_runs(runs) if r.get("name") != OWN_CHECK]
     if not runs:
         return "none"
     if any(r.get("conclusion") in FAILED for r in runs):
@@ -90,7 +91,8 @@ def fetch(api: Callable[[str], Any], repo: str, sleep: Callable[[float], None] =
                 "draft": p.get("draft") is True,
                 "behind": detail.get("mergeable_state") == "behind",
                 "merge_unknown": detail.get("mergeable_state") == "unknown",
-                "ci": ci_state(runs),
+                # 7956734919: a ready PR whose slow jobs have not run (the draft's skips, or not reported yet) has not passed
+                "ci": "pending" if (state := ci_state(runs)) == "passing" and not p.get("draft") and merge_ready.slow_unrun(runs) else state,
                 "labels": [x["name"] if isinstance(x, dict) else x for x in p.get("labels", [])],
             }
         )
