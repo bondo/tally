@@ -19,15 +19,15 @@ you do not remember.
 
 1. Usage read, first (§7.7.1): a `session-sweep` subagent in mode usage (`agents/prompts/session-sweep.md`; give it your session id, the state
    issue number and, on the reminder wake, `--resume-wake`), in the foreground; never call `get_session` for it yourself. It returns what
-   `scripts/usage_gate.py` prints: Usage line, stage, action, times, your context figure, apply edit. A 5-hour warning means start no new worker and no review round, let the running ones finish their step, and set one extra check-in about
-   10 minutes out if none is pending; an unknown or missing `rateLimitType` counts as 5-hour. Pause (§7.7.2)
-   when a limit is reached or the second look still shows a 5-hour warning. For a reached `seven_day` limit
+   `scripts/usage_gate.py` prints: Usage line, stage, action, times, `limit:` (type, status, `resetsAt`), your context figure, apply edit. If
+   that read fails twice, call `get_session` yourself for this wake and start nothing new until usage is known. A 5-hour warning means start no new worker and no review round, let the running ones finish their step, and set one extra check-in about
+   10 minutes out if none is pending; an unknown or missing `rateLimitType` counts as 5-hour. Pause (§7.7.2) when a limit is reached or the second look still shows a 5-hour warning. For a reached `seven_day` limit
    say so in the `PAUSED` comment and ask the owner whether to wait. With no 5-hour warning and no pause, compare projected spend at `resetsAt` with the budget and start ready work when it projects under 100 %. While paused, a wake that is not the
    reminder does one `rate_limit_info` read: if it still shows a limit or a 5-hour warning, record the event
    and end the turn (owner messages are still answered); if the read no longer shows a limit or a 5-hour
    warning, run §7.7.4 at once. On a near-limit or limit-reached reading keep exactly one `send_later` into your own session at `resetsAt` + 5 minutes, recorded in `triggers` and recreated at handover (the §7.7.2 reminder when paused, an ordinary wake when not; 7402172642, §7.7.1).
 2. Lock check (§5.3), unless step 1 ended the turn: in the same message start the session sweep (`agents/prompts/session-sweep.md`, mode sweep, given
-   the state issue number) in the background and run `python3 -I scripts/orch_wake.py --me <your session id>`; it prints the lock first, then `CHECK-IN: 45 min` or `3 h`. If the body's `Orchestrator:`
+   the state issue number) in the background and run `python3 -I scripts/orch_wake.py --me <your session id>`; it prints the lock first, then `CHECK-IN: 45 min` or `3 h`. Ignore its lines when the lock is not held. If the body's `Orchestrator:`
    line does not name you and a winning claim names another session (`LOCK: lost to`, exit 4), post `lock-lost`, delete the triggers you created
    and stop. An ack for your own handover is not a loss: do §5.1 steps 7 and 8. On `LOCK: claimed` wait for `handover-released` (§5.2), on
    `not named` go to §5.3; only `LOCK: held` renews your lease with `Updated:`.

@@ -956,7 +956,7 @@ but say so in the `Usage:` line.
    row; it starts no new pause and no second reminder.
 6. End the turn. While `Usage:` is `paused until …`, do no spawning, no review rounds and no merge requests; owner questions already
    asked stay open. A wake that is **not the resume reminder** (a `WORKER-RESULT` message, a PR event, an owner message) does one
-   `get_session` read of `rate_limit_info` only: if it still shows limit reached or a 5-hour warning, record the event (owner
+   usage read of §7.7.1, on `rate_limit_info` only: if it still shows limit reached or a 5-hour warning, record the event (owner
    messages are still answered) and end the turn, without overwriting `paused until` or running the normal wake steps; if it no
    longer does, run §7.7.4 at once.
 
