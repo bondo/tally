@@ -6255,7 +6255,8 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Owner decision 7368963250 item 3 on #520: parallel PRs must not conflict here, nor pick the same id.
 # * A new top-level row, agent or owner (its id handed out by the orchestrator only: `tasks.py --state <body> next-id M1`,
 #   or `M1-O`), goes directly below the slot line of its number's last digit (M1-184 below "# slot 4", M1-O23 below
-#   "# slot 3"); validate rejects a row in another slot. The id stays in the state block until the PR merges (4.4).
+#   "# slot 3"); validate rejects a row in another slot, or above the slot lines unless its milestone's plan changes too.
+#   The id stays in the state block until the PR merges (4.4).
 # * An extra row a branch adds takes an id derived from its own task (`tasks.py next-id M1-184` -> M1-184.1) and goes
 #   directly below that task's row or the rows derived from it, wherever that row is; validate checks it.
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
@@ -8822,6 +8823,18 @@ risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.1", "M2-199.2", "M2-197.3"]
 notes = "Answer A of M2-O5 only. M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin. Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Goldens as in M2-197.3. About 400 changed lines; split point: the archived screen first"
+
+[[task]]
+id = "M2-159"
+title = "Tooling: tasks.py validate refuses a new top-level row above the slot lines; next-id answers with every slot busy (#527)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-184"]
+notes = "Issue #527 (R1-03 of #526); found by hand on PR #1277 (R1-01). validate, reading the checkout's own file, compares with the base (GUARD_BASE, else origin/$GITHUB_BASE_REF, else origin/main): a top-level id the base lacks, above the slot lines, is an error unless the change edits its milestone's docs/milestones/<M>.md (planning PR). CI's depth-1 tasks job fetches the base branch (public repo, no ci.yml change); no base is an error. next-id with every slot in flight prints the least crowded id and warns. Test first"
+
 [[task]]
 id = "M2-179"
 title = "Tooling: Dependabot no longer updates the licence gate's test data (#1180)"
