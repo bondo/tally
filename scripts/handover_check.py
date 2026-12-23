@@ -169,6 +169,8 @@ def outgoing(
         ids += [str(c["id"]) for c in on_prs if label_notes.note_label(c) == kind]
         lines.append(f"{kind}: " + (", ".join(dict.fromkeys(ids)) if ids else "none"))
     trig = [f"{t['id']} -> {t['fires_into']}: {t['purpose']}" for t in data["triggers"]]
+    if pr_comments is None:
+        lines.append("golden-update and big-pr notes on PRs: not read (give --pr-comments)")
     lines.append("triggers: " + ("; ".join(trig) if trig else "none"))
     order = [k for k, _ in agent_metrics.HANDOVER_KEYS]
     shown = [figures[c] or "unknown" for _, c in agent_metrics.HANDOVER_KEYS]
@@ -232,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
                 _json(args.merged, ("number", "title")),
                 _read(args.state),
                 args.handover_metrics,
-                _json(args.pr_comments, ("id", "body", "created_at")) if args.pr_comments else [],
+                _json(args.pr_comments, ("id", "body", "created_at")) if args.pr_comments else None,
             )
     except (HandoverError, subprocess.SubprocessError) as e:
         print(f"PROBLEM: {e}", file=sys.stderr)

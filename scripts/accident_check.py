@@ -167,9 +167,10 @@ def _golden_push(
     by = {c["sha"]: c for c in commits or []}
     tip = by.get(head) or {}
     parents = tip.get("parents")
-    if not isinstance(parents, list) or len(parents) != 1 or not str(parents[0].get("sha", "")).startswith(noted) or foreign(tip, owner):
+    parent = parents[0] if isinstance(parents, list) and len(parents) == 1 else None
+    before = str(parent.get("sha", "")) if isinstance(parent, dict) else ""
+    if not before.startswith(noted) or foreign(tip, owner):
         return False
-    before = parents[0]["sha"]
 
     def names(span: str) -> list[str]:
         files = follow["api"].get(f"repos/{follow['repo']}/compare/{span}").get("files")
@@ -210,10 +211,15 @@ def _recorded(
     follow: dict[str, Any] | None = None,
     problems: list[str] | None = None,
     head_only: bool = False,
+    held_push: bool = False,
 ) -> bool:
     """7.6 item 2(c): an owner comment on the state issue naming the label, `#number` and (golden-update) the head SHA, or a note on the PR
     (_pr_records). With `follow` (M1-228) the SHA may also be an earlier commit of the PR whose later commits are only update-branch merges of
     main (see _follows), or, for a strict golden note, the parent of the held golden push (see _golden_push)."""
+    newest = None  # the latest strict golden note: only it can allow a held push, a later one (the re-check) ends that
+    if held_push and isinstance(number, int):
+        strict = [(c.get("id", 0), h) for c in comments if _login(c.get("user")) == owner and (h := label_notes.golden_head(c, number))]
+        newest = max(strict, default=(0, None))[1]
     for c in comments:
         body = str(c.get("body", ""))
         if _login(c.get("user")) != owner or label not in body or not re.search(rf"#{number}(?!\d)", body):
@@ -224,10 +230,7 @@ def _recorded(
             for t in _noted(sha, body):
                 if _follows(t, sha, commits, follow, problems, number):
                     return True
-            noted = label_notes.golden_head(c, number) if isinstance(number, int) else None
-            if noted and _golden_push(noted, sha, commits, follow, owner, problems, number):
-                return True
-    return False
+    return bool(newest and follow and problems is not None and _golden_push(newest, sha, commits, follow, owner, problems, number))
 
 
 SHAPES: dict[str, Any] = {
@@ -327,7 +330,8 @@ def _labelled(
             if label not in STEERING_LABELS:
                 continue
             records = [*comments, *_pr_records(label, n, (notes or {}).get(str(n), []), owner)]
-            if not _recorded(label, n, sha, records, owner, (commits or {}).get(str(n)), follow, problems):
+            open_ = not p.get("merged_at")  # the held push is allowed before the merge only: a merged PR needs the re-note
+            if not _recorded(label, n, sha, records, owner, (commits or {}).get(str(n)), follow, problems, held_push=open_ and label == "golden-update"):
                 hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the PR or the state issue records")
 
 
