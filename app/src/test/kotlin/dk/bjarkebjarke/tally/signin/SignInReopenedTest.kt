@@ -100,6 +100,8 @@ class SignInReopenedTest {
         }
     }
 
+    private fun kept() = savedCreate.keys().mapNotNull { savedCreate.get<String>(it) }
+
     private fun text(id: Int) = compose.activity.getString(id)
 
     private fun open(link: SemanticsNodeInteraction) {
@@ -194,6 +196,7 @@ class SignInReopenedTest {
         back()
         openCreate()
         create.uiState.value shouldBe CreateAccountUiState(email = "sam@example.com")
+        kept() shouldBe listOf("sam@example.com") // what a process death would bring back
     }
 
     @Test
@@ -315,6 +318,7 @@ class SignInReopenedTest {
         back()
         act { session.signedIn = true }
         create.uiState.value shouldBe CreateAccountUiState()
+        kept() shouldBe emptyList<String>()
     }
 
     @Test
@@ -357,29 +361,5 @@ class SignInReopenedTest {
         signUp()
         act { session.signedIn = true }
         create.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "sam@example.com")
-    }
-
-    private fun kept() = savedCreate.keys().mapNotNull { savedCreate.get<String>(it) }
-
-    @Test
-    fun openingTheCreateScreenAgainKeepsOnlyTheEmailForAProcessDeath() {
-        show()
-        openEmail()
-        openCreate()
-        refusedSignUp()
-        back()
-        openCreate()
-        kept() shouldBe listOf("sam@example.com")
-    }
-
-    @Test
-    fun signingInAnotherWayLeavesNothingOfTheCreateFormForAProcessDeath() {
-        show()
-        openEmail()
-        openCreate()
-        refusedSignUp()
-        back()
-        act { session.signedIn = true }
-        kept() shouldBe emptyList<String>()
     }
 }
