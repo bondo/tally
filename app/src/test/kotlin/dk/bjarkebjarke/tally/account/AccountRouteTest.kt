@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -53,6 +54,7 @@ class AccountRouteTest {
                 CoroutineScope(SupervisorJob()),
             ),
             idleDeleteAccount(connectivity, marker = marker),
+            FakeSessionState(),
         )
     private val yourName = YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle())
     private val deleteAccount = idleDeleteAccountViewModel(connectivity)
