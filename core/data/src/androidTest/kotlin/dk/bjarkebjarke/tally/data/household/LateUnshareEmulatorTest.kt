@@ -22,7 +22,6 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -56,7 +55,7 @@ class LateUnshareEmulatorTest {
         onBobsPhone(shares = 1) { phone, removed ->
             phone.okThatLosesTheConnection(removed)
             assertEquals(listOf(removed.home), sharedWith(removed)) // nothing landed
-            SelfHealNotices(start, names, appScope).acknowledge() // the other device cleans up
+            cleanUp()
             assertEquals(listOf(null), sharedWith(removed))
             assertEquals(Membership.Member(removed.home), households.join(removed.nextInvite))
             assertEquals(ListSharing.Done, lists.share(removed.lists.single()))
@@ -76,7 +75,7 @@ class LateUnshareEmulatorTest {
             assertEquals(listOf(removed.home), fields("users/${removed.bob}", "householdId")) // kept
 
             val next = phone.notices()
-            assertTrue(next.pending().first() is HouseholdNotice.Removed)
+            assertTrue(next.startCheck() is HouseholdNotice.Removed)
             next.acknowledge()
             assertEquals(listOf(null), sharedWith(removed))
             assertEquals(listOf(null), fields("users/${removed.bob}", "householdId"))
@@ -126,6 +125,13 @@ class LateUnshareEmulatorTest {
         return id
     }
 
+    /** Bob's other device: OK on its notice. */
+    private suspend fun HouseholdsEmulatorFixture.cleanUp() =
+        SelfHealNotices(start, names, appScope).run {
+            assertTrue(startCheck() is HouseholdNotice.Removed)
+            acknowledge()
+        }
+
     /** The `sharedWith` of Bob's lists, read from the server on his other device. */
     private suspend fun HouseholdsEmulatorFixture.sharedWith(removed: Removed) =
         removed.lists.map { read("lists/$it")["sharedWith"] }
@@ -160,7 +166,7 @@ class LateUnshareEmulatorTest {
         /** OK on the removal notice; the connection is lost as the phone sends the unshare of the first list. */
         suspend fun okThatLosesTheConnection(removed: Removed) {
             val notices = notices()
-            assertTrue(notices.pending().first() is HouseholdNotice.Removed)
+            assertTrue(notices.startCheck() is HouseholdNotice.Removed)
             val lost = CompletableDeferred<Unit>()
             link.beforeSending("/lists/${removed.lists.first()}") {
                 lost.complete(Unit)
@@ -168,7 +174,7 @@ class LateUnshareEmulatorTest {
             }
             notices.acknowledge()
             assertTrue(lost.isCompleted) // the query was answered and the page was on its way
-            assertNull(notices.pending().first())
+            assertNull(notices.startCheck())
         }
 
         /** The connection is back, and what the phone had queued was sent. */
