@@ -103,7 +103,7 @@ class CodeqlPullRequestPaths(unittest.TestCase):
     """The pull request trigger of the real codeql.yml against the files of this repository. trace: M2-202"""
 
     def setUp(self):
-        self.ignore = yaml.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+        self.ignore = yaml_load.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
 
     def test_every_pattern_is_one_kind_of_file_no_pull_request_language_reads(self):
         self.assertTrue(self.ignore)
@@ -624,7 +624,7 @@ class Rules(unittest.TestCase):
 
     def test_the_only_codeql_pull_request_filter_is_the_ignore_list(self):
         """R1-03, M2-202: any other filter would silently skip the pull request analysis."""
-        ignore = yaml.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+        ignore = yaml_load.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
         for label, change in (
             ("branches", lambda p: p.__setitem__("branches", ["no-such-branch"])),
             ("branches-ignore", lambda p: p.__setitem__("branches-ignore", ["**"])),
