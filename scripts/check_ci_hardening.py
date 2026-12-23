@@ -1,9 +1,9 @@
 """CI hardening rules (M1-44, issues 189 and 127). Fails closed: a rule that cannot be read is a problem.
 
   * every job in ci.yml, ci-slow.yml, guards.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
-  * M2-206: ci-slow.yml need not exist. Where it does, its jobs are held to the rules of ci.yml below, no job is in both, a ready PR starts
-    it, ci.yml calls it on a push to main in exactly one job (which alone needs no timeout), and it has its own concurrency group and
-    ci.yml's `env`,
+  * M2-206: ci-slow.yml need not exist. Where it does, it holds exactly the jobs a draft skips, held to the rules of ci.yml below, no
+    job is in both, a ready PR starts it, ci.yml calls it on a push to main in exactly one job (which alone needs no timeout), and it
+    has its own concurrency group and ci.yml's `env`,
   * python and node come from actions/setup-python and actions/setup-node, not from the runner image: a job that runs python3, pip,
     a shell script that runs python3, node, npm or npx (or a script that runs node) has the setup step before its first such step,
     one python minor and one node major in every job,
@@ -45,6 +45,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI_NAME = ".github/workflows/ci.yml"
@@ -355,6 +356,8 @@ def slow_problems(root):
     problems = [f"job {name} is in both ci.yml and ci-slow.yml: it must be in exactly one" for name in ci_jobs.duplicates(ci_jobs.read(root))]
     if (ci.get("jobs") or {}).get(ci_jobs.CALLER_ID) != ci_jobs.CALLER:
         problems.append(f"ci.yml must call ci-slow.yml in exactly the job `{ci_jobs.CALLER_ID}`: {ci_jobs.CALLER}")
+    if {k: (v or {}).get("name") for k, v in (slow.get("jobs") or {}).items()} != {k: k for k in merge_ready.SLOW_JOBS}:
+        problems.append(f"ci-slow.yml must hold exactly the jobs a draft skips, each named as its id: {', '.join(merge_ready.SLOW_JOBS)}")
     if slow.get("on", slow.get(True)) != SLOW_ON:
         problems.append(f"ci-slow.yml trigger must be exactly {SLOW_ON}: a push to main comes through ci.yml's call")
     if slow.get("concurrency") != SLOW_CONCURRENCY or any("concurrency" in job for job in jobs):
