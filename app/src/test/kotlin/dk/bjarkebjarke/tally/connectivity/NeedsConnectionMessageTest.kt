@@ -1,8 +1,10 @@
 package dk.bjarkebjarke.tally.connectivity
 
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import dk.bjarkebjarke.tally.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,14 +22,14 @@ class NeedsConnectionMessageTest {
     @Test
     @Config(qualifiers = "en")
     fun english() {
-        compose.setContent { Text(needsConnectionMessage()) }
+        compose.setContent { Text(stringResource(R.string.needs_connection)) }
         compose.onNodeWithText("This needs a connection").assertExists()
     }
 
     @Test
     @Config(qualifiers = "da")
     fun danish() {
-        compose.setContent { Text(needsConnectionMessage()) }
+        compose.setContent { Text(stringResource(R.string.needs_connection)) }
         compose.onNodeWithText("Det kræver internetforbindelse").assertExists()
     }
 }

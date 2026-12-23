@@ -1,4 +1,8 @@
-"""Tests for scripts/orch_wake.py (M1-156). Run: python3 -I scripts/test_orch_wake.py"""
+"""Tests for scripts/orch_wake.py (M1-156). Run: python3 -I scripts/test_orch_wake.py
+
+The digest starts tasks.py, state_body.py and collab_inbox.py as processes. Here they run inside the test process (M2-195: the starts
+were most of this file's time); RealScriptTests and every test with a tasks.py of its own still start them for real.
+"""
 
 import io
 import itertools
@@ -21,6 +25,7 @@ import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert 
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import state_body  # noqa: E402  # justified: must follow the sys.path insert above
+import tasks  # noqa: E402  # justified: must follow the sys.path insert above
 import test_accident_check as acc  # noqa: E402  # justified: must follow the sys.path insert above
 import test_state_body  # noqa: E402  # justified: must follow the sys.path insert above
 import test_tasks  # noqa: E402  # justified: must follow the sys.path insert above
@@ -51,6 +56,39 @@ REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json
             "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT
 
 
+REAL_RUN_SCRIPT = orch_wake.run_script
+
+
+def script_module(path):
+    """The loaded module of this checkout's script that `path` holds (by content: the fetched copy of tasks.py counts), else None."""
+    path = Path(path)
+    for module in (tasks, state_body, collab_inbox):
+        own = Path(module.__file__)
+        if path.name == own.name and (path == own or path.read_bytes() == own.read_bytes()):
+            return module
+    return None
+
+
+def run_in_process(args):
+    """orch_wake.run_script without a new Python for this checkout's scripts; another tasks.py is still started.
+    A script that raises here fails its test as an error: it is not turned into the exit code and stderr of a process."""
+    module = script_module(args[0])
+    if module is None:
+        return REAL_RUN_SCRIPT(args)
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = module.main([str(a) for a in args[1:]])
+    return code, out.getvalue().rstrip("\n"), err.getvalue().strip()
+
+
+def setUpModule():
+    # FakeGh answers the fetch of an online run; its `follow` api is a GhApi of its own, which here answers as gh does without a network
+    for patcher in (mock.patch.object(orch_wake, "run_script", run_in_process),
+                    mock.patch.object(merge_ready.GhApi, "_gh", side_effect=merge_ready.ApiError("no network in tests"))):
+        patcher.start()
+        unittest.addModuleCleanup(patcher.stop)
+
+
 def api_comment(cid, login, uid, assoc, text, created=AFTER, issue=12):
     return {
         "id": cid, "user": {"login": login, "id": uid}, "author_association": assoc, "body": text,
@@ -73,6 +111,7 @@ def write_dir(root, state=STATE, **override):
         "inbox-review-comments.json": json.dumps([[]]),
         "inbox-reviews.json": json.dumps([[]]),
         "comments.txt": "12",
+        "state-issues.json": json.dumps([merge_ready.STATE_ISSUE]),
         "open-prs.json": "[]", "merged-prs.json": "[]", "closed-issues.json": "[]", "state-comments.json": "[]",
         "pr-checks.json": "{}", "pr-commits.json": "{}", "pr-branches.json": "{}",
     }
@@ -619,12 +658,25 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^PROBLEM: open-prs\.json has the wrong shape")
 
+    # trace: M2-195
+    def test_a_wake_with_the_checkouts_scripts_starts_no_python(self):  # M2-195: the suite runs them in its own process
+        with mock.patch.object(orch_wake.subprocess, "run", side_effect=AssertionError("a process was started")):
+            code, out, err = self.wake()
+        self.assertEqual((code, err), (0, ""), out)
+
     def test_bad_usage(self):
         self.assertEqual(run_main("--offline", str(self.dir / "nope"))[0], 2)
         for args in (["--offline"], ["--nope"]):  # no arguments at all is the online run
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as cm:
                 orch_wake.main(args)
             self.assertEqual(cm.exception.code, 2)
+
+
+def state_list(current, previous=None):
+    """The issues list by label (M2-138): the open state issue and, when given, the closed one before it."""
+    item = lambda n, state: {"number": n, "state": state, "closed_at": None if state == "open" else "2026-12-01T00:00:00Z",  # noqa: E731  # justified: a tiny local builder
+                             "user": {"login": "bondo"}, "author_association": "OWNER", "labels": [{"name": "orchestrator-state"}]}
+    return [item(current, "open"), *([item(previous, "closed")] if previous else [])]
 
 
 class FakeGh:
@@ -643,6 +695,7 @@ class FakeGh:
             "search/issues": json.dumps(EMPTY_SEARCH),
             f"repos/{SLUG}/issues/comments": json.dumps([api_comment(1, "carol", 7, "COLLABORATOR", "hello from carol")]),
             f"repos/{SLUG}/issues": json.dumps([]),
+            f"repos/{SLUG}/issues?labels=": json.dumps(state_list(merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE)),
             f"repos/{SLUG}/pulls/comments": json.dumps([]),
             f"repos/{SLUG}/pulls/319/reviews": json.dumps([]),
             f"repos/{SLUG}/pulls/331/reviews": json.dumps([]),
@@ -681,6 +734,8 @@ class FakeGh:
             return subprocess.CompletedProcess(argv, 0, self.exact[line], "")
         if any(f in line for f in self.fail):
             return subprocess.CompletedProcess(argv, 1, "", "gh: HTTP 502")
+        if "issues?labels=" in line and not line.endswith("&page=1"):  # the list by label ends with an empty page
+            return subprocess.CompletedProcess(argv, 0, "[]", "")
         # the longest key wins, so .../issues/comments beats .../issues
         keys = sorted((k for k in self.answers if k in line), key=len, reverse=True)
         if not keys:
@@ -717,6 +772,50 @@ class SearchGh(FakeGh):
             return subprocess.CompletedProcess(argv, 1, "", "gh: Only the first 1000 search results are available (HTTP 422)")
         pages = [{"total_count": len(hits), "incomplete_results": False, "items": [item(n) for n in hits[i:i + 100]]} for i in range(0, max(len(hits), 1), 100)]
         return subprocess.CompletedProcess(argv, 0, json.dumps(pages), "")
+
+
+# trace: M2-138
+class StateIssueByLabelTests(unittest.TestCase):
+    """M2-138: the wake finds the state issue by its label, not by the number in merge_ready.py, and stops when it cannot tell."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def test_the_labelled_issues_are_the_ones_read(self):
+        gh = FakeGh({f"repos/{SLUG}/issues?labels=": json.dumps(state_list(7777, 6666)),
+                     f"repos/{SLUG}/issues/7777": json.dumps({"body": test_state_body.body(listing("claude/a")), "comments": 1}),
+                     f"repos/{SLUG}/issues/7777/comments": json.dumps([acc.note("on the new issue")]),
+                     f"repos/{SLUG}/issues/6666": json.dumps({"comments": 1}),
+                     f"repos/{SLUG}/issues/6666/comments": json.dumps([acc.note("on the old issue")])})
+        orch_wake.fetch(self.dir, gh, SLUG)
+        self.assertEqual([c["body"] for c in json.loads((self.dir / "state-comments.json").read_text())], ["on the new issue", "on the old issue"])
+        self.assertEqual(json.loads((self.dir / "state-issues.json").read_text()), [7777, 6666])
+        self.assertFalse([c for c in gh.calls if f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}" in " ".join(c)])
+
+    def test_no_or_two_open_issues_stop_the_fetch(self):
+        for name, listed in (("none", []), ("two", state_list(7777) + state_list(7778))):
+            with self.subTest(name=name), self.assertRaisesRegex(orch_wake.FetchError, "orchestrator-state"):
+                orch_wake.fetch(self.dir, FakeGh({f"repos/{SLUG}/issues?labels=": json.dumps(listed)}), SLUG)
+
+    def test_a_failed_list_call_stops_the_fetch(self):
+        with self.assertRaisesRegex(orch_wake.FetchError, "issues"):
+            orch_wake.fetch(self.dir, FakeGh(fail=("issues?labels=",)), SLUG)
+
+    def test_the_first_line_names_the_saved_issue_and_an_unreadable_file_is_a_problem(self):
+        write_dir(self.dir, **{"state-issues.json": "[7777]"})
+        code, out, _ = run_main("--offline", str(self.dir))
+        self.assertIn("state issue #7777,", out.splitlines()[0])
+        for bad in ("[]", '["x"]', "{}", "nonsense", None):
+            with self.subTest(bad=bad):
+                write_dir(self.dir, **{"state-issues.json": bad or "[7777]"})
+                if bad is None:
+                    (self.dir / "state-issues.json").unlink()
+                code, out, _ = run_main("--offline", str(self.dir))
+                self.assertIn("state issue #?,", out.splitlines()[0])
+                self.assertEqual(code, 1, out)
+                self.assertRegex(out, r"(?m)^PROBLEM: state-issues.json")
 
 
 class OnlineFetchTests(unittest.TestCase):
@@ -918,9 +1017,10 @@ class OnlineFetchTests(unittest.TestCase):
         with self.assertRaises(orch_wake.FetchError):
             self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(pr)}))
 
-    def test_the_state_issue_number_comes_from_merge_ready(self):
-        gh = self.fetch(FakeGh())
-        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}", self.lines(gh)[0])
+    def test_the_state_issue_number_comes_from_the_label_lookup(self):
+        lines = self.lines(self.fetch(FakeGh()))
+        self.assertIn(f"repos/{SLUG}/issues?labels=orchestrator-state", lines[0])
+        self.assertIn(f"repos/{SLUG}/issues/{merge_ready.STATE_ISSUE}", lines[2])
 
     def test_tasks_py_and_the_task_file_come_from_the_tasks_ref_of_the_state(self):
         state = test_state_body.changed("tasks_ref", "claude/orchestration-review")
@@ -1052,8 +1152,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertRegex(out, r"(?m)^ACCIDENT: \(c\) PR #319 ")
 
     def test_no_previous_state_issue_means_no_call_for_it(self):
-        with mock.patch.object(merge_ready, "PREVIOUS_STATE_ISSUE", None):
-            gh = self.fetch(FakeGh())
+        gh = self.fetch(FakeGh({f"repos/{SLUG}/issues?labels=": json.dumps(state_list(merge_ready.STATE_ISSUE))}))
         self.assertFalse([c for c in self.lines(gh) if str(merge_ready.PREVIOUS_STATE_ISSUE) in c])
         self.assertEqual([c["body"] for c in json.loads((self.dir / "state-comments.json").read_text())], ["big-pr on #1", "hello"])
 
@@ -1141,6 +1240,24 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertIsInstance(online["api"], merge_ready.GhApi)
         self.assertEqual(offline, {})
 
+    # trace: M2-195
+    def test_an_online_run_asks_the_real_gh_for_nothing(self):  # M2-195: no unit test reads the repository over the network
+        seen, real = [], subprocess.run
+
+        def spy(argv, *args, **kwargs):
+            if argv[0] == "gh":
+                seen.append(argv)
+                return subprocess.CompletedProcess(argv, 1, "", "gh: offline test (HTTP 401)")
+            return real(argv, *args, **kwargs)
+
+        with mock.patch.object(subprocess, "run", spy), \
+                mock.patch.object(orch_wake, "make_runner", return_value=FakeGh()), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            code, out, _ = run_main()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(seen, [])
+
     def test_online_fetch_failure_exits_nonzero_and_says_so(self):
         with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(fail=("search/issues",))), \
                 mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
@@ -1154,7 +1271,7 @@ class OnlineFetchTests(unittest.TestCase):
         with self.assertRaises(orch_wake.FetchError) as cm:
             orch_wake.fetch(self.dir, gh, SLUG)
         self.assertIn("empty", str(cm.exception))
-        self.assertEqual(len(gh.calls), 1)
+        self.assertEqual(len(gh.calls), 3)  # the two pages of the lookup by label and the issue itself, nothing after
 
     # --- R1-01: the collaborators list is refused (403) in cloud sessions ---
 
@@ -2286,6 +2403,58 @@ class LockVerdictCliTests(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertNotIn("LOCK: held", out)
         self.assertIn("PROBLEM: LOCK not checked", out)
+
+
+# trace: M2-195
+class RealScriptTests(unittest.TestCase):
+    """M2-195: the scripts run as processes, as in a real wake, and the digest is the same as with them run inside this process."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def both(self, state=STATE, **override):
+        write_dir(self.dir, state, **override)
+        inside = run_main("--offline", str(self.dir))
+        started = []
+
+        def real(args):
+            started.append(Path(args[0]).name)
+            return REAL_RUN_SCRIPT(args)
+
+        with mock.patch.object(orch_wake, "run_script", real):
+            outside = run_main("--offline", str(self.dir))
+        self.assertEqual(started, ["state_body.py", "tasks.py", "tasks.py", "tasks.py", "collab_inbox.py"])
+        self.assertEqual(inside, outside)
+        return outside
+
+    def test_a_clean_wake(self):
+        code, out, _ = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertIn("M1-20", out)
+
+    def test_a_warning_line(self):
+        code, out, _ = self.both(test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"]))
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTE: warning: --state names M1-99", out)
+
+    def test_failing_scripts(self):
+        code, out, _ = self.both(**{"tasks.toml": "this is not = [valid", "inbox-comments.json": json.dumps({"id": 1})})
+        self.assertEqual(code, 1, out)
+        self.assertIn("PROBLEM: tasks.py ready failed", out)
+        self.assertIn("PROBLEM: collab_inbox.py failed: error: ", out)
+
+    def test_only_this_checkouts_own_scripts_run_inside(self):
+        own = Path(tasks.__file__).read_bytes()
+        copy = self.dir / "tasks.py"
+        copy.write_bytes(own)
+        self.assertIs(script_module(copy), tasks)
+        copy.write_bytes(own + b"\n# changed on the tasks ref\n")
+        self.assertIsNone(script_module(copy))
+        other = self.dir / "other.py"
+        other.write_bytes(own)
+        self.assertIsNone(script_module(other))
 
 
 if __name__ == "__main__":

@@ -28,6 +28,9 @@ const LATER: c.ShapeSet = {
     ),
 };
 const CREATE = ["item.create"];
+// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and seven of FORMS (on a private
+// list, a name at the limit and of one code point, the last item, the first and last year, a re-release year alone).
+const DROPPED_ROWS = 8;
 const DENY_ROWS = [
     "as a non-member on the actor's documents",
     "as a non-member on its own uid",
@@ -61,8 +64,7 @@ test(
     "a rule that drops a field compat-1 writes fails the suite and names the fixture and the write",
     async () => {
         const failures = await c.runCompat(DROPPED, ALL.slice(0, 1), { only: CREATE });
-        // As its actor, and by the creator on a private list (FORMS).
-        expect(failures).toHaveLength(2);
+        expect(failures).toHaveLength(DROPPED_ROWS);
         for (const f of failures) {
             expect(f).toContain("compat-1");
             expect(f).toContain("item.create");
@@ -84,7 +86,7 @@ test(
         for (const both of [sets, [...sets].reverse()])
             expect(
                 await c.runCompat(DROPPED, c.setsFrom(both, "compat-1"), { only: CREATE }),
-            ).toHaveLength(2);
+            ).toHaveLength(DROPPED_ROWS);
     },
     h.SETUP_TIMEOUT,
 );
@@ -246,6 +248,19 @@ const FOLLOWS = "return list.createdBy == request.auth.uid || inLiveHousehold(li
 const ADDER = `|| uid == list.createdBy
         || (uid is string && list.sharedWith is string
           && exists(memberDoc(list.sharedWith, uid)))`;
+const GONE = "of a doc already gone";
+const HANDED = "by an owner who did not create the household";
+const FOUNDERS = "of the member doc of a creator who handed the household over";
+const NO_INVITE = "of a household that made no invite";
+const LIMIT = "with a name at the limit";
+const SHORT = "with a name of one code point";
+const ADDS = ["item.create", "item.create.had"];
+const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
+const COUNTED = ["invite.create.counted"];
+const MADE = [...ADDS, "item.undo"];
+const YEARED = [...ADDS, "item.edit"];
+const ITEM_NAMES = [...MADE, "item.edit", "item.edit.clearYear"];
+const YEARS = "['releaseYear', 'reReleaseYear']";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -269,6 +284,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         [
             ...["list.delete.items", "list.delete", "item.undo", "item.tick", "item.delete"],
             ...["item.anonymise.account", "item.anonymise.former"],
+            ...["item.create", "item.create.had", "item.edit"],
         ],
     ],
     [
@@ -372,10 +388,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         "after a full window has ended",
-        "to a household's first window",
+        "to a household's first window, or after one invite",
         `(!('inviteWindow' in before)
               || request.time >= before.inviteWindow + duration.value(1, 'd'))`,
-        "!('inviteWindow' in before)",
+        "(!('inviteWindow' in before) || before.invitesInWindow == 1)",
         ["invite.create.window"],
     ],
     [
@@ -387,9 +403,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         "by the owner, of a removed member's list",
-        "to the creator's unshare",
+        "to an owner who did not create the household",
         "before.createdBy is string && unsharesRemoved(before)",
-        "false",
+        `before.createdBy is string && unsharesRemoved(before)
+            && get(householdDoc(before.sharedWith)).data.createdBy != request.auth.uid`,
         ["list.unshare"],
     ],
     [
@@ -431,16 +448,16 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         LEFT,
-        "to a live household's invites",
-        "        || leftover(invite, household)\n        || (invite.expiresAt",
-        "        || (invite.expiresAt",
+        "to a live household's invites, or expired ones",
+        "|| leftover(invite, household)\n",
+        "|| (leftover(invite, household) && invite.expiresAt < request.time)\n",
         ["invite.revoke"],
     ],
     [
         "by a member, not the owner",
-        "to the owner's member doc",
+        "to the member docs of the household's owner and creator",
         "(uid == request.auth.uid && changed.hasOnly(['displayName'])",
-        "(uid == household.ownerUid && uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "(uid in [household.ownerUid, household.createdBy] && uid == request.auth.uid && changed.hasOnly(['displayName'])",
         ["user.rename"],
     ],
     [
@@ -457,6 +474,272 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "\n",
         ["invite.revoke"],
     ],
+    // trace: M2-182
+    // The rarer forms, and those with fewer or more fields than the fixture (#1281).
+    [
+        GONE,
+        "to items that exist, on a list being deleted",
+        "return (deleting(list)\n",
+        "return ((deleting(list) && resource != null)\n",
+        ["list.delete.items"],
+    ],
+    [
+        GONE,
+        "to markers that exist",
+        "allow get, list, delete: if signedIn() && managesMarkers(hid);",
+        "allow get, list, delete: if signedIn() && resource != null && managesMarkers(hid);",
+        ["household.cleanup.removed", "household.selfHeal.markers", "member.remove.markerDelete"],
+    ],
+    [
+        GONE,
+        "to member docs that exist",
+        "allow delete: if signedIn() && deletesMember(hid, uid);",
+        "allow delete: if signedIn() && resource != null && deletesMember(hid, uid);",
+        ["household.cleanup.members", "household.selfHeal.member"],
+    ],
+    [
+        HANDED,
+        "to the household's creator, on the household",
+        "&& ((before.ownerUid == request.auth.uid\n",
+        "&& ((before.ownerUid == request.auth.uid && before.createdBy == request.auth.uid\n",
+        ["household.transfer", "household.delete"],
+    ],
+    [
+        HANDED,
+        "to the household's creator, on a marker's write",
+        "ownerUid == request.auth.uid\n        && keys",
+        "ownerUid == request.auth.uid && household.createdBy == request.auth.uid\n        && keys",
+        ["member.remove"],
+    ],
+    [
+        HANDED,
+        "to the household's creator, on a marker's delete",
+        "return (household.deleted == false && household.ownerUid == request.auth.uid)\n",
+        "return (household.deleted == false && household.createdBy == request.auth.uid)\n",
+        ["member.remove.markerDelete"],
+    ],
+    [
+        HANDED,
+        "to the household's creator, on the unshare of a removed member's list",
+        "ownerUid == request.auth.uid\n        && !existsAfter",
+        "createdBy == request.auth.uid\n        && !existsAfter",
+        ["list.unshare"],
+    ],
+    [
+        "with no years, on a COLLECTION list",
+        "to items with a year there",
+        "(!('releaseYear' in item)\n",
+        "((!('releaseYear' in item) && (list.kind == 'PLAIN' || 'reReleaseYear' in item))\n",
+        ["item.create", "item.create.had", "item.edit"],
+    ],
+    [
+        "with a release year alone",
+        "to both years or none",
+        "&& item.createdAt is timestamp",
+        "&& (!('releaseYear' in item) || 'reReleaseYear' in item) && item.createdAt is timestamp",
+        ["item.create", "item.create.had"],
+    ],
+    [
+        "with a re-release year alone",
+        "to items with a release year",
+        "&& item.createdAt is timestamp",
+        "&& (!('reReleaseYear' in item) || 'releaseYear' in item) && item.createdAt is timestamp",
+        ["item.create", "item.create.had"],
+    ],
+    [
+        "of the re-release year, cleared",
+        "to edits that keep it",
+        "((!flips && writesItemTo(",
+        "((!flips && ('reReleaseYear' in item || !('reReleaseYear' in resource.data)) && writesItemTo(",
+        ["item.edit.clearYear"],
+    ],
+    [
+        "of the adder alone",
+        "to writes that null the last editor",
+        "(changed.hasOnly(['createdBy', 'updatedBy'])\n",
+        "(changed.hasOnly(['createdBy', 'updatedBy']) && changed.hasAny(['updatedBy'])\n",
+        ["item.anonymise.account", "item.anonymise.former"],
+    ],
+    [
+        "of the last editor alone",
+        "to writes that leave no adder",
+        "(changed.hasOnly(['createdBy', 'updatedBy'])\n",
+        "(changed.hasOnly(['createdBy', 'updatedBy']) && item.createdBy == null\n",
+        ["item.anonymise.account", "item.anonymise.former"],
+    ],
+    [
+        "of the last editor, the adder gone",
+        "to items whose other uid is not null yet",
+        "return after == before || (before == request.auth.uid",
+        "return (after == before && before is string) || (before == request.auth.uid",
+        ["item.anonymise.account", "item.anonymise.former"],
+    ],
+    [
+        "of the name alone",
+        "to edits that change a year, where there is one",
+        "((!flips && writesItemTo(",
+        `((!flips && (!('releaseYear' in item) || changed.hasAny(${YEARS})) && writesItemTo(`,
+        ["item.edit"],
+    ],
+    [
+        "of a year alone",
+        "to edits that change the name",
+        "((!flips && writesItemTo(",
+        "((!flips && changed.hasAny(['name']) && writesItemTo(",
+        ["item.edit", "item.edit.clearYear"],
+    ],
+    [
+        "with an item not had",
+        "to items that are had, on the delete",
+        "resource.data.have == true ? -1 : 0",
+        "-1",
+        ["item.delete"],
+    ],
+    [
+        "with an item not had",
+        "to items that are had, on the create",
+        "after, 1, item.have ? 1 : 0)",
+        "after, 1, 1)",
+        ["item.undo"],
+    ],
+    [
+        "with the deleted item's years",
+        "to items without years, on the create",
+        "&& item.createdAt is timestamp",
+        `&& !item.keys().hasAny(${YEARS}) && item.createdAt is timestamp`,
+        ["item.undo"],
+    ],
+    [
+        "after a window of one invite has ended",
+        "to windows that change the count",
+        "(changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite'])\n",
+        "(changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite']) && changed.hasAll(['invitesInWindow'])\n",
+        ["invite.create.window"],
+    ],
+    [
+        "by the household's creator, who handed it over",
+        "to members who did not create the household",
+        "household.ownerUid != request.auth.uid)",
+        "household.ownerUid != request.auth.uid && household.createdBy != request.auth.uid)",
+        ["household.leave"],
+    ],
+    [
+        "with an invite a member made",
+        "to the owner's invites",
+        "&& exists(memberDoc(hid, invite.createdBy))",
+        "&& invite.createdBy == get(householdDoc(hid)).data.ownerUid",
+        ["household.join"],
+    ],
+    [
+        "over a leftover marker",
+        "to people without a marker",
+        "&& exists(memberDoc(hid, invite.createdBy))",
+        "&& exists(memberDoc(hid, invite.createdBy)) && !exists(markerDoc(hid, request.auth.uid))",
+        ["household.join"],
+    ],
+    [
+        "with no adder left",
+        "to items with an adder, on the update",
+        "&& validItem(item)\n        && ((!flips",
+        "&& validItem(item) && resource.data.createdBy is string\n        && ((!flips",
+        ["item.edit", "item.edit.clearYear", "item.tick"],
+    ],
+    [
+        "with no adder left",
+        "to items with an adder, on the delete",
+        "return (deleting(list)\n          || counts(",
+        "return (deleting(list)\n          || resource.data.createdBy is string && counts(",
+        ["item.delete"],
+    ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on the delete",
+        "&& ((after.deleted == true && after.name == ''",
+        "&& ((after.deleted == true && 'countedInvite' in before && after.name == ''",
+        ["household.delete"],
+    ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on the cleanup",
+        "household.deleted == true && household.ownerUid == request.auth.uid;",
+        "household.deleted == true && household.ownerUid == request.auth.uid && 'countedInvite' in household;",
+        ["household.cleanup.removed", "household.cleanup.members", "household.selfHeal.markers"],
+    ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on a member doc",
+        "&& ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "&& 'countedInvite' in household && ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        ["user.rename"],
+    ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on a share",
+        "(before.sharedWith == null && inLiveHousehold(after.sharedWith))",
+        "(before.sharedWith == null && inLiveHousehold(after.sharedWith) && 'countedInvite' in get(householdDoc(after.sharedWith)).data)",
+        ["list.share"],
+    ],
+    [
+        "by someone without a household",
+        "to users docs with a household, where it does not change",
+        "return after == before\n        || (before == null",
+        "return (after == before && before is string)\n        || (before == null",
+        ["user.saveName"],
+    ],
+    [
+        FOUNDERS,
+        "to member docs with viaInvite, on a delete",
+        "allow delete: if signedIn() && deletesMember(hid, uid);",
+        "allow delete: if signedIn() && (resource == null || 'viaInvite' in resource.data) && deletesMember(hid, uid);",
+        ["household.cleanup.members", "household.selfHeal.member"],
+    ],
+    [
+        FOUNDERS,
+        "to the owner and members with viaInvite",
+        "(uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "((uid == household.ownerUid || 'viaInvite' in doc) && uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        ["user.rename"],
+    ],
+    [
+        "by someone without a saved name",
+        "to users docs with a name, unless they have a household",
+        "return request.auth != null && request.auth.uid == uid;",
+        "return request.auth.uid == uid && (resource == null || resource.data.householdId != null || 'name' in resource.data);",
+        ["user.delete", "household.create", "household.join"],
+    ],
+    [
+        "of an expired invite",
+        "to open invites, for the household's members",
+        "allow delete: if signedIn() && deletesInvite(code);",
+        `allow delete: if signedIn() && (resource.data.expiresAt > request.time
+          || !exists(memberDoc(resource.data.householdId, request.auth.uid))) && deletesInvite(code);`,
+        ["invite.revoke", "household.leave", "member.remove", "household.cleanup.invites"],
+    ],
+    [
+        "of an expired invite, once the household is deleted and cleaned up",
+        "to a deleted household's open invites",
+        "return household.deleted == true && invite.createdBy == request.auth.uid;",
+        "return household.deleted == true && invite.createdBy == request.auth.uid && invite.expiresAt > request.time;",
+        ["invite.revoke"],
+    ],
+    // At each limit the app allows, a rule narrower by one (#1282).
+    [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
+    [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
+    [LIMIT, "to item names of 199", "{1,200}", "{1,199}", ITEM_NAMES],
+    [SHORT, "to names of 2 or more", "{1,50}", "{2,50}", [...USER_NAMES, "household.join"]],
+    [SHORT, "to list names of 2 or more", "{1,80}", "{2,80}", ["list.create", "list.rename"]],
+    [SHORT, "to item names of 2 or more", "{1,200}", "{2,200}", ITEM_NAMES],
+    ["as the last of its window", "to 19 invites", "Window <= 20", "Window <= 19", COUNTED],
+    ["as the last item of a full list", "to 1,999 items", "Count <= 2000", "Count <= 1999", MADE],
+    [
+        "on a full list",
+        "to lists with room",
+        "return after.countedItem == iid",
+        "return list.itemCount < 2000 && after.countedItem == iid",
+        ["item.tick", "item.delete"],
+    ],
+    ["with the first year", "to years from 1901", "year >= 1900", "year >= 1901", YEARED],
+    ["with the last year", "to 49 years ahead", "year() + 50", "year() + 49", YEARED],
 ];
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
     const writes = FIRST.flatMap((s) => s.writes);
@@ -472,6 +755,11 @@ test("every form names groups, writes and fields that exist, and has a narrowed 
             expect(Object.keys(w?.fields ?? {})).toEqual(
                 expect.arrayContaining(Object.keys(values)),
             );
+        }
+        for (const [id, adds] of Object.entries(f.adds ?? {})) {
+            const w = writes.find((x) => x.id === id);
+            expect(f.groups).toContain(w?.batch ?? w?.id);
+            for (const field of Object.keys(adds)) expect(w?.fields).not.toHaveProperty(field);
         }
     }
 });
@@ -489,6 +777,61 @@ test.each(NARROWED)(
             .map((g) => `compat-1 ${g.name} ${form}`);
         expect(rows).not.toEqual([]);
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
+    },
+    h.SETUP_TIMEOUT,
+);
+
+// Documents as the app leaves them: BASE's household has made an invite, its member joined by one, half of all invite
+// codes hold a - or a _, and everyone has a name. A rule narrowed to others fails these rows, and maybe more.
+test.each([
+    [
+        "an owner's update to a household that made no invite",
+        "&& ((before.ownerUid == request.auth.uid\n",
+        "&& ((before.ownerUid == request.auth.uid && !('countedInvite' in before)\n",
+        { "household.transfer": "as its actor", "household.delete": "as its actor" },
+    ],
+    [
+        "a member doc's update to one without viaInvite",
+        "&& ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "&& !('viaInvite' in doc) && ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        { "user.rename": "by a member, not the owner", "household.transfer": "as its actor" },
+    ],
+    [
+        "a member doc's delete to one with viaInvite, which a founder's never has",
+        "allow delete: if signedIn() && deletesMember(hid, uid);",
+        "allow delete: if signedIn() && 'viaInvite' in resource.data && deletesMember(hid, uid);",
+        {
+            "household.leave": "by the household's creator, who handed it over",
+            "member.remove": HANDED,
+        },
+    ],
+    [
+        "a users doc without a household to one without a name",
+        "return request.auth != null && request.auth.uid == uid;",
+        "return request.auth.uid == uid && (resource.data.householdId != null || !('name' in resource.data));",
+        {
+            "user.delete": "as its actor",
+            "household.create": "as its actor",
+            "household.join": "as its actor",
+        },
+    ],
+    [
+        "an invite to a code of letters and digits",
+        "_[A-Za-z0-9_-]{22}$')",
+        "_[A-Za-z0-9]{22}$')",
+        { "invite.create.window": "as its actor", "invite.create.counted": "as its actor" },
+    ],
+])(
+    "a rule narrowed for %s fails each group",
+    async (_what, needle, narrowed, rows) => {
+        expect(h.RULES.split(needle)).toHaveLength(2);
+        // A function, since $' in a replacement string has a meaning of its own.
+        const rules = h.RULES.replace(needle, () => narrowed);
+        const failures = await c.runCompat(rules, FIRST, { only: Object.keys(rows) });
+        for (const [key, row] of Object.entries(rows)) {
+            const g = FIRST.flatMap((s) => c.groups(s)).find((x) => x.key === key);
+            expect(failures.join("\n")).toContain(`compat-1 ${String(g?.name)} ${row}: expected`);
+        }
     },
     h.SETUP_TIMEOUT,
 );
