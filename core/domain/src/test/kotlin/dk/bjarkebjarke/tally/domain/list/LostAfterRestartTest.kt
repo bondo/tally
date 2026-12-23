@@ -34,7 +34,7 @@ private class Phone(
     var told = 0
     private var runs = 0
     lateinit var record: QueuedRecord
-    private lateinit var lost: LostAfterRestart
+    lateinit var lost: LostAfterRestart
 
     init {
         start()
@@ -89,7 +89,10 @@ class LostAfterRestartTest :
                     phone.queued(change, was = BEFORE)
                     phone.start()
                     phone.server.lists["l"] = mapOf(null to LIST) + if (held == null) emptyMap() else mapOf("i" to held)
-                    repeat(2) { phone.check() shouldBe if (lost) 1 else 0 }
+                    phone.check() shouldBe if (lost) 1 else 0
+                    phone.store.changes.size shouldBe if (lost) 1 else 0 // kept until the message was shown
+                    phone.lost.told()
+                    runCurrent()
                     phone.store.changes shouldBe emptyList()
                     phone.server.reads shouldBe 1
                 }
@@ -170,14 +173,30 @@ class LostAfterRestartTest :
             }
         }
 
-        test("a list the server did not answer for stays for the next start, the others are done") {
+        test("a read the server did not answer is tried again, a few times, then stays for the next start") {
+            listOf(2 to 1, Int.MAX_VALUE to 0).forEach { (failing, told) ->
+                runTest {
+                    val phone = Phone(this)
+                    phone.queued(tick)
+                    phone.start()
+                    phone.server.onRead = { phone.server.offline = phone.server.reads <= failing }
+                    phone.check() shouldBe told
+                    phone.store.changes.size shouldBe 1
+                }
+            }
+        }
+
+        test("a message not shown before the process ended is told of again at the next start") {
             runTest {
                 val phone = Phone(this)
                 phone.queued(tick)
+                repeat(2) {
+                    phone.start()
+                    phone.check() shouldBe it + 1
+                }
+                phone.lost.told()
                 phone.start()
-                phone.server.onRead = { phone.server.offline = true }
-                phone.check() shouldBe 0
-                phone.store.changes.map { it.listId } shouldContainExactly listOf("l")
+                phone.check() shouldBe 2
             }
         }
 
@@ -203,17 +222,15 @@ class LostAfterRestartTest :
             }
         }
 
-        test(
-            "property: queued offline over any restarts, what lands in full is silent, and nothing landing is told of",
-        ) {
-            val changes = Arb.element(tick, tick.copy(have = false), edit, delete, create)
+        test("property: over any restarts, what lands is silent, and what the server refused is told of") {
+            val changes = Arb.element(tick, tick.copy(have = false), edit, delete)
             checkAll(Arb.list(changes, 1..6), Arb.boolean()) { wishes, restarts ->
                 runTest {
                     val phone = Phone(this)
-                    var held: Held? = Held(false, BEFORE)
-                    wishes.forEach { change ->
-                        if (!change.queueable(held)) return@forEach
-                        phone.queued(change, held?.updatedAt?.takeIf { it == BEFORE }) // else unsent: not the server's
+                    val before = Held(false, BEFORE)
+                    var held: Held? = before
+                    wishes.asSequence().takeWhile { held != null }.forEach { change ->
+                        phone.queued(change, held?.updatedAt?.takeIf { it == BEFORE }) // else not the server's time
                         held = change.on(held)
                         if (restarts) phone.start()
                     }
@@ -222,15 +239,13 @@ class LostAfterRestartTest :
                     phone.server.lists["l"] = mapOf(null to LIST) + (held?.let { mapOf("i" to it) }.orEmpty())
                     phone.check() shouldBe 0
                     phone.store.changes = left
-                    phone.server.lists.clear()
-                    phone.check() shouldBe if (left.isEmpty()) 0 else 1
+                    phone.server.lists["l"] = mapOf(null to LIST, "i" to before)
+                    // unticked again: nothing is lost, but for an edit made on the server's own copy
+                    phone.check() shouldBe if (held?.have == false && wishes.first() != edit) 0 else 1
                 }
             }
         }
     })
-
-/** Whether the app queues this change on [held]: a create only of an item not there, any other of one that is. */
-private fun ItemChange.queueable(held: Held?) = (this is ItemChange.Create) == (held == null)
 
 /** The item once this change of [held] landed. */
 private fun ItemChange.on(held: Held?): Held? =
