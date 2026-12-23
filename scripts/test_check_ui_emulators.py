@@ -14,8 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ui_emulators as c  # noqa: E402  # justified: must follow the sys.path insert above
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
+HOME = fixture.home(ROOT, "ui")
 CI = ".github/workflows/ci.yml"
 VERIFY = "scripts/verify.sh"
 FIREBASE = "firebase/firebase.json"
@@ -39,6 +41,7 @@ class Wiring(unittest.TestCase):
         for name in (CI, VERIFY, FIREBASE, HELPER, SMOKE, BUILD, PLUGIN, SETTINGS, PD_BUILD, PD_TEST):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.copy_slow(ROOT, self.root)
 
     def mutated(self, name: str, old: str, new: str, count: int = 1) -> list[str]:
         path = self.root / name
@@ -49,6 +52,13 @@ class Wiring(unittest.TestCase):
 
     def test_the_repository_wiring_is_complete(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
+
+    def test_the_ui_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
+        fixture.move(self.root, "ui")
+        self.assertEqual(c.problems(self.root), [])
+        self.assertEqual(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), [c.UI_PROBLEM])
+        fixture.copy_job(self.root, "ui")
+        self.assertIn("job ui is in both ci.yml and ci-slow.yml: it must be in exactly one", c.problems(self.root))
 
     def test_firebase_json_must_start_the_auth_emulator(self) -> None:
         path = self.root / FIREBASE
@@ -148,7 +158,7 @@ class Wiring(unittest.TestCase):
         for name, (old, new) in mutations.items():
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
-                self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
+                self.assertEqual(self.mutated(HOME, old, new), [c.UI_PROBLEM])
 
     # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:

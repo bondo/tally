@@ -23,6 +23,8 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening as c  # noqa: E402  # justified: must follow the sys.path insert above
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
@@ -161,6 +163,7 @@ class Rules(unittest.TestCase):
                 continue  # a missing file is the check's finding, not the test's crash
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.copy_slow(ROOT, self.root)
 
     def edit(self, name, old, new):
         """Apply one text edit to the copied file `name` and report the problems; the old text must exist."""
@@ -896,6 +899,79 @@ def drop_run(workflow, job, command):
 
 def drop(workflow, job, prefix):
     workflow["jobs"][job]["steps"] = [s for s in workflow["jobs"][job]["steps"] if not is_use(s, prefix)]
+
+
+class SlowWorkflow(unittest.TestCase):
+    """ci-slow.yml, the workflow ci.yml calls on a push to main and a ready PR starts by itself. trace: M2-206"""
+
+    setUp, edit, flagged = Rules.setUp, Rules.edit, Rules.flagged
+
+    def moved(self, old="", new="", name=fixture.SLOW):
+        self.setUp()
+        fixture.move(self.root)
+        return self.edit(name, old, new) if old else c.problems(self.root)
+
+    def test_a_job_is_found_in_exactly_one_of_the_two_workflows(self):
+        files = {"ci.yml": "jobs:\n  a: {}\n  b: {}\n", "ci-slow.yml": "jobs:\n  b: {}\n  c: {}\n"}
+        self.assertEqual(ci_jobs.find(files, "a"), ("ci.yml", files["ci.yml"], []))
+        self.assertEqual(ci_jobs.find(files, "c"), ("ci-slow.yml", files["ci-slow.yml"], []))
+        for job, where in (("b", "both ci.yml and ci-slow.yml"), ("d", "neither ci.yml nor ci-slow.yml")):
+            self.assertEqual(ci_jobs.find(files, job), ("ci.yml", "", [f"job {job} is in {where}: it must be in exactly one"]))
+        self.assertEqual(ci_jobs.duplicates(files), ["b"])
+        self.assertEqual(sorted(ci_jobs.read(ROOT)), sorted(p.name for p in (ROOT / WORKFLOW_DIR).glob("ci*.yml")))
+
+    def test_the_two_file_layout_is_clean(self):
+        self.assertEqual(self.moved(), [])
+
+    def test_every_rule_of_ci_yml_holds_in_the_slow_workflow(self):
+        pit = "  pit:\n    name: pit\n"
+        cases = (
+            ("    timeout-minutes: 30\n", "", "ci-slow.yml job pit", "timeout-minutes"),
+            (pit, pit + "    env:\n      T: ${{ secrets.T }}\n", "ci-slow.yml names a secret"),
+            (pit, pit + "    env:\n      T: tally-debug\n", "ci-slow.yml: names tally-debug"),
+            (pit, pit + "    permissions:\n      contents: write\n", "no job may have permissions"),
+            (pit, pit + "    concurrency: x\n", "ci-slow.yml concurrency"),
+            ("  contents: read\n", "  contents: write\n", "ci-slow.yml", "permissions: contents: read"),
+            ("group: ci-slow-", "group: ci-", "ci-slow.yml concurrency"),
+            ("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", "cancel-in-progress: true", "ci-slow.yml concurrency"),
+            (", ready_for_review]", "]", "ci-slow.yml trigger"),
+            ("  workflow_call:\n", "", "ci-slow.yml trigger"),
+            ("  workflow_call:\n", "  workflow_call:\n  push:\n    branches: [main]\n", "ci-slow.yml trigger"),
+            ("    types: [", "    paths: [docs]\n    types: [", "ci-slow.yml trigger"),
+            ("daemon=false", "daemon=true", "ci-slow.yml `env`"),
+            ("      - name: mutation tests", "      - uses: actions/upload-artifact@v7\n      - name: mutation tests", "ci-slow.yml: artifact upload"),
+            ("uses: actions/setup-python@", "uses: actions/cache@", "ci-slow.yml job pit", "setup-python"),
+        )
+        for old, new, *words in cases:
+            with self.subTest(new=new or old, words=words):
+                self.flagged(self.moved(old, new), *words)
+
+    def test_ci_yml_must_call_the_slow_workflow_exactly_so(self):
+        caller = "    if: github.event_name == 'push'\n    uses: ./.github/workflows/ci-slow.yml\n"
+        cases = (
+            (fixture.CALLER, ""),
+            (caller, caller + "    secrets: inherit\n"),
+            (caller, caller.replace("push", "pull_request")),
+            (caller, caller.replace("    if: github.event_name == 'push'\n", "")),
+            (caller, caller.replace("./.github/workflows/ci-slow.yml", "./.github/workflows/guards.yml")),
+            (fixture.CALLER, fixture.CALLER.replace("  slow:", "  later:")),
+        )
+        for old, new in cases:
+            with self.subTest(new=new):
+                self.flagged(self.moved(old, new, fixture.CI), "ci.yml must call ci-slow.yml")
+
+    def test_no_other_job_may_call_a_workflow_and_the_call_needs_the_file(self):
+        self.flagged(self.moved(fixture.CALLER, fixture.CALLER + fixture.CALLER.replace("  slow:", "  again:"), fixture.CI), "ci.yml job again", "timeout")
+        self.setUp()
+        fixture.move(self.root)
+        (self.root / fixture.SLOW).unlink()
+        self.flagged(c.problems(self.root), "ci.yml job slow", "timeout-minutes")
+
+    def test_a_job_in_both_workflows_is_refused(self):
+        self.setUp()
+        fixture.move(self.root)
+        fixture.copy_job(self.root, "pit")
+        self.flagged(c.problems(self.root), "job pit is in both")
 
 
 class Cli(unittest.TestCase):
