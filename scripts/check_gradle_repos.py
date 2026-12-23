@@ -31,6 +31,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
+
 MIRROR = "https://maven-central.storage-download.googleapis.com/maven2"
 BLOCKS = ("pluginManagement", "dependencyResolutionManagement")
 MIN_TENTATIVES = 6
@@ -603,7 +606,7 @@ def check_gate_data_ignores(dependabot_text, build_text, declared):
     if not data:
         return ["build.gradle.kts: no licence gate test data found in testLicenseeGate, so Dependabot's ignore list cannot be checked"]
     try:
-        updates = yaml.safe_load(dependabot_text or "")["updates"]
+        updates = yaml_load.safe_load(dependabot_text or "")["updates"]
         gradle = next(u for u in updates if u["package-ecosystem"] == "gradle" and u["directory"] == "/")
         whole = {e["dependency-name"] for e in gradle.get("ignore", []) if set(e) == {"dependency-name"}}
     except (yaml.YAMLError, KeyError, TypeError, StopIteration):

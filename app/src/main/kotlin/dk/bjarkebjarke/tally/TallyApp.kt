@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,6 +42,7 @@ import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
+import kotlinx.coroutines.flow.first
 
 /** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
 typealias AccountHost =
@@ -74,10 +77,13 @@ fun TallyApp(
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it.
+    // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it, so a
+    // home that still waits for its lists is not shown yet (M2-46).
     LaunchedEffect(state) {
+        val value = state
+        snapshotFlow { viewModel.homeWait.over || !value.isHome() }.first { it }
         withFrameNanos {}
-        viewModel.shown(state)
+        viewModel.shown(value)
     }
     TallyApp(
         state,
@@ -95,6 +101,7 @@ fun TallyApp(
         finishSecondFactor = finishSecondFactor,
         avatarInitial = avatarInitial,
         lists = lists,
+        homeWait = viewModel.homeWait,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
@@ -143,7 +150,9 @@ fun TallyApp(
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
     homeNotice: HomeNotice? = null,
+    homeWait: HomeWait = remember { HomeWait() },
 ) {
+    val drawHome = drawsHome(state, lists, homeWait)
     // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
     // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
     // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
@@ -185,6 +194,7 @@ fun TallyApp(
                             }
                             entry<StartStep.Home> {
                                 HomeEntry(
+                                    drawHome,
                                     lists,
                                     listsActions,
                                     avatarInitial(),
@@ -199,10 +209,7 @@ fun TallyApp(
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> {
-                                AccountEntry(account, { close(Opened.Account) }) { screen ->
-                                    opened =
-                                        screen
-                                }
+                                AccountEntry(account, { close(Opened.Account) }) { screen -> opened = screen }
                             }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                             entry<TotpEnrolKey> { totpEnrol { close(Opened.TotpEnrol) } }
@@ -269,6 +276,7 @@ private fun AccountEntry(
 /** The home with the create-list screen over it; the open list's stamp moves it up only when no open animation runs. */
 @Composable
 private fun HomeEntry(
+    draw: Boolean,
     lists: ListsUiState,
     actions: ListsActions,
     avatarInitial: String,
@@ -278,6 +286,7 @@ private fun HomeEntry(
     homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
+    if (!draw) return
     HomeScreen(
         state = heldListRows(lists),
         actions = actions,

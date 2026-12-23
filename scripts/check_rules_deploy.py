@@ -47,6 +47,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_play_internal  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/rules-deploy.yml"
@@ -177,7 +178,7 @@ def _runs(text: str, command: str) -> bool:
 
 
 def wiring_problems(verify: str, ci: str) -> list[str]:
-    tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
+    tasks = ((yaml_load.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
     runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
     out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
     return out + [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]
@@ -186,7 +187,7 @@ def wiring_problems(verify: str, ci: str) -> list[str]:
 def problems(root: Path = ROOT) -> list[str]:
     try:
         text = (root / WORKFLOW).read_text()
-        out = workflow_problems(yaml.safe_load(text), text)
+        out = workflow_problems(yaml_load.safe_load(text), text)
         out += wiring_problems((root / "scripts/verify.sh").read_text(), (root / ".github/workflows/ci.yml").read_text())
     except (OSError, yaml.YAMLError) as e:
         return [f"rules-deploy: unreadable: {e}"]
@@ -245,7 +246,7 @@ def play_problem(text: str, script: bytes | None = None) -> str | None:
     """M6-03: other_problem for play-internal.yml without its job PLAY_JOB, which must be check_play_internal's frozen one and run the
     pinned PLAY_SCRIPT (bytes, None when missing)."""
     try:
-        w = yaml.safe_load(text)
+        w = yaml_load.safe_load(text)
     except yaml.YAMLError:
         return "unreadable"
     w = w if isinstance(w, dict) else {}
@@ -267,7 +268,7 @@ def other_problem(text: str, id_token_job: str | None = None) -> str | None:
     if re.search(words, text):
         return "names firebase deploy, id-token, write-all, ACTIONS_ID_TOKEN_REQUEST or the auth action"
     try:
-        w = yaml.safe_load(text)
+        w = yaml_load.safe_load(text)
     except yaml.YAMLError:
         return "unreadable"
     # R3-01: YAML folds `>`, plain and quoted multi-line values into one line; the shell joins a backslash-newline

@@ -53,7 +53,7 @@ class ListDialogsEndTest {
 
     private val rename = RenameListViewModel(lists, FakeSessionState(), SavedStateHandle())
     private val delete = DeleteListViewModel(lists, TestScope(UnconfinedTestDispatcher()))
-    private val share = ShareListViewModel(lists, FakeConnectivity(online = false))
+    private val share = ShareListViewModel(lists, FakeConnectivity(online = false), FakeSessionState())
 
     private var shown by mutableStateOf(true)
     private var changing = false

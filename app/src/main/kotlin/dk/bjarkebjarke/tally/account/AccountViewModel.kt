@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,10 +30,28 @@ class AccountViewModel
         private val crashReports: CrashReports,
         private val signOutSteps: SignOut,
         private val deletion: DeleteAccount,
+        session: SessionState,
     ) : ViewModel() {
         private val state =
             MutableStateFlow(AccountUiState(profiles.current(), sendCrashReports = crashReports.isSending()))
         val uiState: StateFlow<AccountUiState> = state.asStateFlow()
+
+        /** How often nobody was signed in: a step's answer from before the last time is dropped. */
+        private var signOuts = 0
+
+        init {
+            // Nobody signed in, by the session: the question and messages go, and "Sign out" is free.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn ->
+                    if (!signedIn) {
+                        signOuts++
+                        state.update {
+                            AccountUiState(it.profile, sendCrashReports = it.sendCrashReports)
+                        }
+                    }
+                }
+            }
+        }
 
         /** The screen opened: the account that is signed in now (a view model outlives a sign-out in its activity). */
         fun opened() =
@@ -80,8 +99,10 @@ class AccountViewModel
         private fun begin(step: suspend () -> SignOutResult?) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
+            val asked = signOuts
             viewModelScope.launch {
                 val result = step()
+                if (asked != signOuts) return@launch
                 state.update {
                     when (result) {
                         null -> {

@@ -4137,7 +4137,7 @@ notes = "area:sync-merge. Finding D-01 of the data and sync review (comment 7929
 id = "M2-46"
 title = "Self-heal off the first frame: pending() emits no notice first and runs its server reads in the background (#713 fix 2b)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5221,7 +5221,7 @@ notes = "area:security-rules. Test-only rules block as in M1-09, nothing deploye
 id = "M3-06.1"
 title = "Spike, part 2: the rules file and the script for the try on a real project"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5664,12 +5664,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 (chunk 13): re-rank th
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1"
 title = "ruff format, chunk 15: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 (chunk 14): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1"
+title = "ruff format, chunk 16: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 (chunk 15): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -6679,7 +6690,7 @@ notes = "Part 2 of #863 (ADR 0005). Test first: lose the list with a dialog open
 id = "M2-180.5"
 title = "Nothing left open or typed reaches the next account after a sign-out (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6696,6 +6707,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-191"]
 notes = "Part 2 of #863 (ADR 0005). Test first: press Back before the answer, then open the screen again. (1) A Delete account check or a sign-out question that answers after Back opens no dialog at the next visit to Account. (2) TotpEnrolViewModel: a turn-on answered after Back is told on Account and its row reads turn off"
+
+[[task]]
+id = "M2-180.7"
+title = "The start's deletion prompt and its typed password do not outlive a sign-out (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-180.5"]
+notes = "Found in the self-review of M2-180.5, read from the code, not reproduced. ResumeState.Blocked (app/.../start/ResumeDeletion.kt) does not watch the session: after a forced sign-out the start's finish of a deletion keeps its prompt and typed password. Test first: sign out by the session with the prompt open. Set the ADR 0005 row of StartViewModel to Yes"
 
 [[task]]
 id = "M2-150"
@@ -6898,6 +6920,18 @@ depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
 # slot 1
+
+[[task]]
+id = "M2-211"
+title = "Tooling: guards.sh lets a check setting move from ci.yml to ci-slow.yml unchanged"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Needed by M2-206 (proposal 4 of comment 7973387338 on #1207). The removed check setting rule accepts a line removed from ci.yml only when the same diff adds it, byte for byte and copy for copy, to ci-slow.yml. Loosens a gate: approver. Tooling env. Test first"
+
 [[task]]
 id = "M2-201"
 title = "The Recents picture never holds the two-step setup's QR code and key (#1312)"
@@ -7174,6 +7208,17 @@ depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
 # slot 2
+[[task]]
+id = "M2-192"
+title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-177"]
+notes = "Closes #1326 and #1327 (S1-01 and R1-01 of PR 1319). A give-back that comes later than the read-back of its create (the create was resent, or the ticks and edits it waits for were answered later) reads the list again first; on a schemaVersion newer than the app knows (LIST-01.8) nothing is sent and each held change is told of. With no answer the phone's copy decides. What the user changed while the list was read wins over the held change (CountedWrites.replayed). area:sync-merge. Property test in core/domain, emulator tests in QueuedWritesRulesEmulatorTest"
+
 [[task]]
 id = "M2-202"
 title = "CI: CodeQL runs on a PR only when it changes a script, web or workflow file"
@@ -7890,6 +7935,18 @@ depends_on = ["M2-137", "M2-165"]
 notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run without jobs and with a newer commit on main was replaced (green end, nothing built), else it is red. MT1: runs and minutes of ci.yml on main per merge."
 
 # slot 4
+
+[[task]]
+id = "M2-194"
+title = "Tooling: the check scripts and their tests read YAML with the C parser (CI speed review, proposal 3, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "CI speed review (comment 7973387338 on #1207), sections 2 and 4 part B, the YAML bullet. One helper, scripts/yaml_load.py: libyaml (CSafeLoader) where it reads like the Python parser, the Python parser for the texts where the two differ and when PyYAML has no libyaml. Every check script and script test reads through it. Tests first in scripts/test_yaml_load.py (verify.sh and the CI tasks job): same result as yaml.safe_load, the fallback, and no script with a reader of its own. Performance change (MT1): before and after step times. Every test case is kept. The test servers and test_orch_wake.py are M2-195. Tooling env"
+
 [[task]]
 id = "M2-164"
 title = "Tooling: write into the process docs that ordinary full review rounds stay on Sonnet (the trial has ended)"
@@ -8185,6 +8242,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 
 # slot 5
 [[task]]
+id = "M2-215"
+title = "Rules tests: the three states the app can leave a list or an item in that no compatibility row sends (#1342)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-182"]
+notes = "Follow-up #1342 of PR #1328 (R4-01). Area security-rules, tests only (firebase/test), firebase/firestore.rules unchanged. More FORMS in compat.ts, each with a rule narrowed on a copy that fails exactly its rows: the unshare of a list being deleted (by its creator, and by the owner for a removed member), the creator's writes on a list still shared with a deleted household, and a re-release year before the release year."
+
+[[task]]
 id = "M2-195"
 title = "Tooling: the startup measurement and orch_wake tests stop waiting and starting Python"
 milestone = "M2"
@@ -8276,7 +8344,7 @@ notes = "Finding C-01 of #1207 (comment 7929133630), second part. Its own PR, to
 id = "M2-135.2"
 title = "Delete the shard runner that only the prompt rule tests used"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8477,7 +8545,7 @@ notes = "Finding C-10 of the code review on #1207: move ReadEstimate.kt, WriteSh
 id = "M2-175.2"
 title = "Tooling: the SessionEnd metrics hook and its test go (review C-10, dead tooling)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8931,7 +8999,7 @@ notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata) and
 id = "M2-127.3"
 title = "Dependency bump left out of M2-127: Firebase BoM 35.3.0"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9416,7 +9484,7 @@ notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 i
 id = "M2-138.1"
 title = "merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"

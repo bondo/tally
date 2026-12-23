@@ -28,9 +28,10 @@ const LATER: c.ShapeSet = {
     ),
 };
 const CREATE = ["item.create"];
-// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and seven of FORMS (on a private
-// list, a name at the limit and of one code point, the last item, the first and last year, a re-release year alone).
-const DROPPED_ROWS = 8;
+// The rows of item.create that write a reReleaseYear, which DROPPED denies: as its actor and nine of FORMS (on a private
+// list or one of a deleted household, a name at the limit and of one code point, the last item, the first and last year,
+// a re-release year alone or before the release year).
+const DROPPED_ROWS = 10;
 const DENY_ROWS = [
     "as a non-member on the actor's documents",
     "as a non-member on its own uid",
@@ -243,6 +244,7 @@ const PLAIN = "on a PLAIN list";
 const PRIVATE = "by the creator on a private list";
 const MEMBER = "by a member, not the creator";
 const LEFT = "by its creator, once the household is deleted and cleaned up";
+const ORPHANED = "by the creator, once the household is deleted";
 const OWNER = "by the owner";
 const FOLLOWS = "return list.createdBy == request.auth.uid || inLiveHousehold(list.sharedWith);";
 const ADDER = `|| uid == list.createdBy
@@ -313,16 +315,16 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         PRIVATE,
-        "to the household's members, on rename",
+        "to shared lists, on rename",
         "&& (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))",
-        "&& inLiveHousehold(before.sharedWith))",
+        "&& before.sharedWith is string && (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))",
         ["list.rename"],
     ],
     [
         PRIVATE,
-        "to the household's members, on items and deletes",
+        "to shared lists, on items and deletes",
         FOLLOWS,
-        "return inLiveHousehold(list.sharedWith);",
+        FOLLOWS.replace("return ", "return list.sharedWith is string && (").replace(";", ");"),
         [
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
@@ -406,7 +408,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "to an owner who did not create the household",
         "before.createdBy is string && unsharesRemoved(before)",
         `before.createdBy is string && unsharesRemoved(before)
-            && get(householdDoc(before.sharedWith)).data.createdBy != request.auth.uid`,
+            && (deleting(before) || get(householdDoc(before.sharedWith)).data.createdBy != request.auth.uid)`,
         ["list.unshare"],
     ],
     [
@@ -722,6 +724,47 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "return household.deleted == true && invite.createdBy == request.auth.uid && invite.expiresAt > request.time;",
         ["invite.revoke"],
     ],
+    // trace: M2-215
+    [
+        "with a re-release year before the release year",
+        "to re-releases from the release year on",
+        "validYear(item.reReleaseYear))",
+        "validYear(item.reReleaseYear) && item.reReleaseYear >= item.get('releaseYear', 0))",
+        YEARED,
+    ],
+    [
+        "of a list being deleted",
+        "to lists that are not, on the creator's",
+        "&& (after.sharedWith == null\n",
+        "&& ((after.sharedWith == null && !deleting(before))\n",
+        ["list.unshare"],
+    ],
+    [
+        "by the owner, of a removed member's list being deleted",
+        "to lists that are not",
+        "return household.deleted == false && household.ownerUid == request.auth.uid\n        && !existsAfter",
+        "return !deleting(list) && household.deleted == false && household.ownerUid == request.auth.uid\n        && !existsAfter",
+        ["list.unshare"],
+    ],
+    [
+        ORPHANED,
+        "to the live household's members, on rename",
+        "&& (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))",
+        "&& (before.sharedWith == null ? before.createdBy == request.auth.uid : inLiveHousehold(before.sharedWith)))",
+        ["list.rename"],
+    ],
+    [
+        ORPHANED,
+        "to the live household's members, on items and deletes",
+        FOLLOWS,
+        "return list.sharedWith == null ? list.createdBy == request.auth.uid : inLiveHousehold(list.sharedWith);",
+        [
+            ...["list.flagDeleting", "list.delete.items", "list.delete"],
+            ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+            ...["item.tick", "item.delete"],
+        ],
+    ],
+    // trace: M2-182
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
