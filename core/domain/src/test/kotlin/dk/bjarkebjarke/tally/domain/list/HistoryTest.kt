@@ -10,6 +10,7 @@ import io.kotest.property.checkAll
 import java.time.Instant
 import kotlin.random.Random
 
+// ITEM-07.3 in part: the fold takes my entries only, so someone else's change cannot end my redo.
 // trace: M3-02 ITEM-06.2 ITEM-06.4 ITEM-07.2 ITEM-07.3 ITEM-07.4
 
 private fun entry(
@@ -20,16 +21,20 @@ private fun entry(
 ) = HistoryEntry(id, at?.let { Instant.ofEpochMilli(it.toLong()) }, "Milk", SetHave(true), undoes, redoes)
 
 /** The ids on the two stacks after [entries], each as one text. */
-private fun stacksOf(vararg entries: HistoryEntry) =
-    History.stacks(entries.toList()).let { all -> listOf(all.undo, all.redo).map { it.joinToString("") { s -> s.id } } }
+private fun stacksOf(
+    vararg entries: HistoryEntry,
+    dropped: Set<String> = emptySet(),
+) = History.stacks(entries.toList(), dropped).let { all ->
+    listOf(all.undo, all.redo).map { it.joinToString("") { s -> s.id } }
+}
 
-/** My log as the buttons write it, beside [undo] and [redo], a plain editor's two stacks of ids. */
+/** My log as the buttons write it, beside [undo] and [redo], a plain editor's two stacks. */
 private class Editor(
     val rnd: Random,
 ) {
     val log = mutableListOf<HistoryEntry>()
-    val undo = mutableListOf<String>()
-    val redo = mutableListOf<String>()
+    val undo = mutableListOf<HistoryStep>()
+    val redo = mutableListOf<HistoryStep>()
 
     /** A change, an Undo or a Redo, sometimes in the millisecond of the one before (the ids keep the order, H7). */
     fun step() {
@@ -43,12 +48,22 @@ private class Editor(
                     ?.toInt() ?: 0
             ) + rnd.nextInt(2)
         val kind = rnd.nextInt(5)
-        log +=
-            when {
-                kind < 2 && undo.isNotEmpty() -> entry(id, at, undoes = undo.removeLast().also { redo += it })
-                kind == 2 && redo.isNotEmpty() -> entry(id, at, redoes = redo.removeLast().also { undo += it })
-                else -> entry(id, at).also { undo += id }.also { redo.clear() }
+        when {
+            kind < 2 && undo.isNotEmpty() -> {
+                val step = undo.removeLast().id
+                redo += HistoryStep(step, entry(id, at, undoes = step).also { log += it })
             }
+
+            kind == 2 && redo.isNotEmpty() -> {
+                val step = redo.removeLast().id
+                undo += HistoryStep(step, entry(id, at, redoes = step).also { log += it })
+            }
+
+            else -> {
+                undo += HistoryStep(id, entry(id, at).also { log += it })
+                redo.clear()
+            }
+        }
     }
 }
 
@@ -68,6 +83,9 @@ class HistoryTest :
             // The step counts from the first of two Undos, so what someone wrote between them is seen.
             val stacks = History.stacks(listOf(a, undoA, entry("v", 5, undoes = "a")))
             stacks.redo shouldBe listOf(HistoryStep("a", undoA))
+            val redoA = entry("r", 4, redoes = "a")
+            History.stacks(listOf(a, undoA, redoA, entry("s", 5, redoes = "a"))).undo shouldBe
+                listOf(HistoryStep("a", redoA))
         }
 
         test("the order: by time, then id, and what the server has not confirmed last") {
@@ -82,10 +100,21 @@ class HistoryTest :
             History.stacks(odd).unknown shouldBe setOf("x", "y")
         }
 
-        test("a dropped step is on neither stack, and the next one is there") {
-            val entries = listOf(entry("a", 1), entry("b", 2), entry("c", 3), entry("u", 4, undoes = "c"))
-            val stacks = History.stacks(entries, dropped = setOf("b", "c"))
-            (stacks.undo.map { it.id } to stacks.redo.map { it.id }) shouldBe (listOf("a") to emptyList())
+        test("a dropped step is on neither stack till an entry of mine writes its change again") {
+            val (a, undoA) = entry("a", 1) to entry("u", 3, undoes = "a")
+            stacksOf(a, entry("b", 2), dropped = setOf("b")) shouldBe listOf("a", "")
+            stacksOf(a, undoA, dropped = setOf("u")) shouldBe listOf("", "")
+            // Dropped here as Anna had changed it, but my other phone's Undo, made before it saw that, lands later.
+            stacksOf(a, undoA, dropped = setOf("a")) shouldBe listOf("", "a")
+        }
+
+        // The newest entries of a longer log (H7, M3-16): all of them undone, older ones still to undo.
+        test("the newest entries alone give the redo, and no undo does not say that nothing is left") {
+            val log = listOf(entry("a", 1), entry("b", 2), entry("u", 3, undoes = "b"))
+            stacksOf(*log.toTypedArray()) shouldBe listOf("a", "b")
+            stacksOf(log[1], log[2]) shouldBe listOf("", "b")
+            History.stacks(log.drop(1)).unknown shouldBe emptySet()
+            History.stacks(log.drop(2)).unknown shouldBe setOf("b")
         }
 
         test("an edit's fields are those whose value it changes") {
@@ -102,9 +131,7 @@ class HistoryTest :
                 val editor = Editor(Random(seed))
                 repeat(25) { editor.step() }
                 val stacks = History.stacks(editor.log.shuffled(editor.rnd))
-                stacks.undo.map { it.id } shouldBe editor.undo
-                stacks.redo.map { it.id } shouldBe editor.redo
-                stacks shouldBe History.stacks(editor.log)
+                stacks shouldBe HistoryStacks(editor.undo, editor.redo, emptySet())
                 // A second Undo of the same change, from my other phone, right after the first counts once.
                 val last = editor.log.last()
                 if (last.undoes != null) History.stacks(editor.log + last.copy(id = "999")) shouldBe stacks
