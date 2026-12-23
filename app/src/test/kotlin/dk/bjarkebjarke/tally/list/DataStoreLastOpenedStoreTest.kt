@@ -23,6 +23,7 @@ import java.io.IOException
 import kotlin.random.Random
 
 // trace: M2-26
+// trace: M2-197 LIST-01.11 LIST-01.12
 
 private const val SAMPLES = 100
 private const val WAIT_MS = 5_000L
@@ -47,6 +48,41 @@ class DataStoreLastOpenedStoreTest {
     ) = lastOpenedDataStore(scope) { folder.root.resolve("$name.preferences_pb") }
 
     private fun store(dataStore: DataStore<Preferences> = dataStore()) = DataStoreLastOpenedStore(dataStore)
+
+    @Test
+    fun pinsAreAddedAndRemovedBesideTheTimes() =
+        runBlocking<Unit> {
+            val store = store()
+            store.pinned().first() shouldBe emptySet()
+            store.save("a", 1) shouldBe true
+            store.setPinned("a", true) shouldBe true
+            store.setPinned("b", true) shouldBe true
+            store.pinned().first() shouldBe setOf("a", "b")
+            store.all() shouldBe mapOf("a" to 1L)
+            store.setPinned("a", false) shouldBe true
+            store.setPinned("never", false) shouldBe true
+            store.pinned().first() shouldBe setOf("b")
+            store.all() shouldBe mapOf("a" to 1L)
+        }
+
+    @Test
+    fun retainAndClearCoverThePinsAndThePinsSurviveARestart() =
+        runBlocking<Unit> {
+            val first = newScope()
+            val before = store(dataStore(first, "pins"))
+            listOf("a", "b").forEach {
+                before.save(it, 1)
+                before.setPinned(it, true)
+            }
+            first.cancel()
+            val store = store(dataStore(name = "pins"))
+            store.pinned().first() shouldBe setOf("a", "b")
+            store.retain(setOf("b")) shouldBe true
+            store.pinned().first() shouldBe setOf("b")
+            store.all() shouldBe mapOf("b" to 1L)
+            store.clear() shouldBe true
+            store.pinned().first() shouldBe emptySet()
+        }
 
     @Test
     fun nothingAtFirst() = runBlocking<Unit> { store().all() shouldBe emptyMap() }

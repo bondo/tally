@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
@@ -86,7 +87,12 @@ class ReadOnlyOpenListScreenTest {
         compose.onNodeWithText("Update the app to edit this list").assertIsDisplayed()
         compose.onNodeWithText("Get the update").assertIsDisplayed()
         compose.onAllNodesWithText("Add item").assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("List menu").assertCountEquals(0)
+        // Pinning changes nothing in the list (LIST-01.11), so the menu stays, with that entry alone
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Pin list").assertIsDisplayed()
+        listOf("Rename list", "Share with household", "Stop sharing", "Delete list").forEach {
+            compose.onAllNodesWithText(it).assertCountEquals(0)
+        }
     }
 
     @Test

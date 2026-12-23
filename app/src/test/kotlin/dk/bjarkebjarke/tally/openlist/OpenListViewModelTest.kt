@@ -76,6 +76,37 @@ class OpenListViewModelTest {
 
     private fun names(state: OpenListUiState.Loaded) = state.rows.map { it.name }
 
+    // trace: M2-197 LIST-01.11
+    @Test
+    fun theOpenListIsPinnedAndUnpinnedAndSaysWhichItIs() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Brød")))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            (seen.last() as OpenListUiState.Loaded).pinned shouldBe false
+            model.setPinned(true)
+            (seen.last() as OpenListUiState.Loaded).pinned shouldBe true
+            opened.pins shouldBe setOf("l1")
+            model.setPinned(false)
+            (seen.last() as OpenListUiState.Loaded).pinned shouldBe false
+            opened.pins shouldBe emptySet()
+        }
+
+    // trace: M2-197 LIST-01.11
+    @Test
+    fun aPinThatCannotBeWrittenLeavesTheListUnpinnedAndNoListOpenPinsNothing() =
+        runTest {
+            items.seed(list(), listOf(item("1", "Brød")))
+            val model = viewModel()
+            model.setPinned(true)
+            opened.pins shouldBe emptySet()
+            opened.writeFails = true
+            model.open("l1")
+            val seen = states(model)
+            model.setPinned(true)
+            (seen.last() as OpenListUiState.Loaded).pinned shouldBe false
+        }
+
     // trace: M2-80.3 LIST-01.8
     @Test
     fun aListWithANewerSchemaVersionIsShownReadOnlyAndOthersAreNot() =

@@ -35,6 +35,7 @@ import java.time.Instant
 // trace: M2-29 LIST-01.1 LIST-01.2
 // trace: M2-96 LIST-01.7
 // trace: M2-152 LIST-01.3
+// trace: M2-197 LIST-01.9 LIST-01.10
 
 private fun list(
     id: String,
@@ -209,6 +210,25 @@ class ListsViewModelTest {
             val state = states(viewModel()).last()
             ids(state) shouldBe listOf("c", "b", "a")
             (state as ListsUiState.Loaded).sort shouldBe ListSort.LAST_OPENED
+        }
+
+    @Test
+    fun aPinnedListIsFirstInBothOrdersAndUnpinningPutsItBack() =
+        runTest {
+            seedThree()
+            val model = viewModel()
+            val seen = states(model)
+            ids(seen.last()) shouldBe listOf("c", "b", "a")
+            opened.setPinned("a", true)
+            ids(seen.last()) shouldBe listOf("a", "c", "b")
+            (seen.last() as ListsUiState.Loaded).rows.map { it.pinned } shouldBe listOf(true, false, false)
+            model.sortBy(ListSort.NAME)
+            ids(seen.last()) shouldBe listOf("a", "c", "b")
+            opened.setPinned("b", true)
+            ids(seen.last()) shouldBe listOf("a", "b", "c")
+            opened.setPinned("a", false)
+            opened.setPinned("b", false)
+            ids(seen.last()) shouldBe listOf("c", "a", "b")
         }
 
     @Test
