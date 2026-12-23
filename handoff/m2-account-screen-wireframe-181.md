@@ -4,8 +4,9 @@
 Account follows wireframe 18 (#785), without the Household row (split to M2-181.1, docs/tasks.toml).
 
 ## Done
-- Tests 222c444, code 443a587, split after it. Unit tests, spotlessCheck, detekt and `verify.sh --fast` pass.
-- PR open as draft, body filled in.
+- Tests 222c444, code 443a587, self-review fixes 6893da58. PR open as draft.
+- Round 1 fix round: tests 9523be6, fix c5952d6 (R1-01, R1-02, owner decision 7972141982 items 3 and 4; item 2: wording kept).
+  `verify.sh --fast` passes.
 
 ## Next
 1. Goldens: `./gradlew :app:recordRoborazziDebug --tests 'dk.bjarkebjarke.tally.account.*ScreenshotTest'`. Expected changes: only the 12
@@ -13,4 +14,4 @@ Account follows wireframe 18 (#785), without the Household row (split to M2-181.
 2. The push is refused until the orchestrator adds `golden-update`; never add it.
 
 ## Waiting on the owner
-- Nothing blocks; the questions are in the PR body.
+- Nothing blocks; whether Back from the household screen returns to Account belongs to M2-181.1.
