@@ -8,6 +8,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
 // trace: M2-176.1
@@ -71,14 +72,20 @@ class UnansweredListensTest {
 
     @Test
     fun aDenialMakesTheListsOtherListenerWaitForItsOwn() {
-        val (items, another) = listOf("1.items", "2.items").map { register(it).also { client.onEvent("served", null) } }
+        val another = register("2.items").also { client.onEvent("served", null) }
+        val items = register("1.items").also { client.onEvent("served", null) }
+        val itemsClient = client
         register("1.list")
         client.onEvent(null, null)
         listOf("1.items", "2.items", "1.list").map(listens::on) shouldBe listOf(true, false, false)
         another.remove()
         removed shouldBe 1
         items.remove()
+        itemsClient.onEvent("served", null) // this phone's own write, not an answer to the list
         removed shouldBe 1
+        itemsClient.onEvent(null, null)
+        removed shouldBe 2
+        listens.on("1.items") shouldBe false
     }
 
     @Test
@@ -87,7 +94,7 @@ class UnansweredListensTest {
         repeat(2) { registration.remove() }
         scope.advanceTimeBy(LIMIT_MS)
         removed shouldBe 0
-        scope.advanceTimeBy(2 * LIMIT_MS)
+        scope.runCurrent()
         removed shouldBe 1
         listens.on("list") shouldBe false
     }

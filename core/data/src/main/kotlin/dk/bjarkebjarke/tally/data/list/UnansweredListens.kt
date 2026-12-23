@@ -8,17 +8,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The name of the open list's listener on the list doc [listId]. */
+/** The names of the open list's listeners, on the list doc [listId] and its items: alike but after the last dot. */
 internal fun listKey(listId: String) = "open.$listId.list"
 
+internal fun itemsKey(listId: String) = "open.$listId.items"
+
 /**
- * The server listeners on the open list's queries that the server has not answered (M2-176.1), one per instance. The
+ * The server listeners on the open list's queries, and which it has not answered (M2-176.1), one per instance. The
  * Firestore client (27.2.0) does not count the denial of a listen removed before it came as its answer, takes the
  * server's snapshot for that answer when the query is listened to again, and drops it, so the list stays empty (#1264).
  * So a listener [register]ed here, once removed, stays with the client until the server has answered, telling nothing.
  *
  * After [limitMs] it goes unanswered: a phone that stays offline must not read every list it closed when it is back. A
  * connection lost meanwhile makes the client forget its listens, so that only matters within one round trip.
+ *
+ * Not covered: a list the server had answered, closed by the user while its denials are on their way. Nothing tells.
  */
 internal class UnansweredListens(
     private val scope: CoroutineScope,
@@ -59,8 +63,12 @@ internal class UnansweredListens(
         ListenerRegistration {
         @Volatile var registration: ListenerRegistration? = null
         private val list = query.substringBeforeLast('.')
-        private var limit: Job? = null
+
+        @Volatile private var limit: Job? = null
         private var left = false
+
+        /** The list's other listener was denied, so a denial of this one may be on its way: no snapshot answers it. */
+        private var suspect = false
 
         /** By the latest snapshot: offline, the client goes back to the cache. A shorter drop does not show here. */
         var answered = false
@@ -69,21 +77,25 @@ internal class UnansweredListens(
             value: S?,
             error: FirebaseFirestoreException?,
         ) {
-            val told =
+            val (told, ended) =
                 synchronized(listens) {
-                    answered = value == null || !fromCache(value)
+                    answered = value == null || (!fromCache(value) && !suspect)
                     if (value == null) {
                         listens -= this
-                        // the denial of the list's other listener, answered before, is on its way too (R1-01 of #1347)
-                        listens.forEach { if (it.list == list) it.answered = false }
+                        listens.filter { it.list == list }.forEach { it.suspect() } // R1-01 of #1347
                     }
-                    !left
+                    !left to answered
                 }
             if (told) {
                 listener.onEvent(value, error)
-            } else if (answered) {
+            } else if (ended) {
                 end()
             }
+        }
+
+        private fun suspect() {
+            suspect = true
+            answered = false
         }
 
         override fun remove() {
@@ -102,7 +114,8 @@ internal class UnansweredListens(
 
         private fun end() {
             registration?.remove()
-            synchronized(listens) { listens.remove(this).let { limit } }?.cancel()
+            synchronized(listens) { listens -= this }
+            limit?.cancel()
         }
     }
 

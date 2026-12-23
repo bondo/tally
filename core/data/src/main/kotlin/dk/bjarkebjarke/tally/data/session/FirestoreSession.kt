@@ -74,7 +74,7 @@ class FirestoreSession(
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 
-    /** The open list's server listeners waiting for an answer (M2-176.1); [clear] ends that wait with the instance. */
+    /** The open list's server listeners, also those left before an answer (M2-176.1); [clear] forgets them. */
     @Volatile internal var unanswered = UnansweredListens(settling)
         private set
 

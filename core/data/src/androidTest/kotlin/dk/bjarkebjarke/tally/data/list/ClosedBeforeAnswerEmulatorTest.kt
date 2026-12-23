@@ -178,6 +178,7 @@ class ClosedBeforeAnswerEmulatorTest {
     @Test
     fun aListStillRefusedWhenOpenedAgainIsAccessLostAndASignOutForgetsItsListens() =
         onSlowPhone(4 * SLOW_MS) { phone ->
+            // a pause of the device must not outlast the wait for the denial
             val listId = othersList()
             with(screen) {
                 opened(listId, phone.items) { delay(BEFORE_ANSWER_MS) }
