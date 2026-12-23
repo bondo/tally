@@ -193,6 +193,23 @@ class CiRunsCoverageModel(unittest.TestCase):
         self.assertTrue(runs(f"      - run: {COVERAGE_MODEL}\n", COVERAGE_MODEL))
 
 
+PROCESS_DOC_TESTS = "python3 -I scripts/test_process_docs.py"
+
+
+class ProcessDocChecksRun(unittest.TestCase):
+    """M2-207: the document checks left the hook suite; verify.sh (also with --fast) and the CI tasks job run them."""
+
+    def test_verify_runs_them_outside_every_branch(self):
+        self.assertTrue(top_level_step(read("scripts", "verify.sh"), PROCESS_DOC_TESTS))
+
+    def test_ci_tasks_job_runs_them(self):
+        self.assertTrue(runs(job(read(".github", "workflows", "ci.yml"), "tasks"), PROCESS_DOC_TESTS))
+
+    def test_a_softened_step_does_not_count(self):
+        self.assertFalse(runs(f"        run: {PROCESS_DOC_TESTS} || true\n", PROCESS_DOC_TESTS))
+        self.assertFalse(runs(f"# step t {PROCESS_DOC_TESTS}\n", PROCESS_DOC_TESTS))
+
+
 class CodeownersCoverProcessDocs(unittest.TestCase):
     def test_every_process_doc_has_an_explicit_owner_entry(self):
         owners = read(".github", "CODEOWNERS")

@@ -648,5 +648,30 @@ class PathsMode(unittest.TestCase):
         self.assertEqual(self.scope("refs/heads/b 1 refs/heads/b 2\n"), "android")  # a pre-push line is not a docs path
 
 
+# M2-207: almost every PR edits these, so the hook suite must not read them; scripts/test_process_docs.py checks them.
+SHARED_DOCS = ("docs/tasks.toml", "docs/PLAN.md", "docs/ORCHESTRATION.md")
+
+
+def shared_doc_reads(sources):
+    """{path: [file]} of the hook code's reads of a shared document; `docs` itself and a computed name under it (docs/X) count."""
+    paths = hook_code_reads(sources)[0]
+    return {p: files for p, files in paths.items() if p in SHARED_DOCS or p == "docs" or p.startswith("docs/X")}
+
+
+class NoHookTestReadsTheSharedDocuments(unittest.TestCase):
+    """A read the parse cannot resolve at all (f-string, pathlib, cwd=ROOT) fails HookSuiteInputs, so it cannot hide one here."""
+
+    def test_no_hook_file_reads_them(self):
+        self.assertEqual(shared_doc_reads(hook_sources()), {})
+
+    def test_each_way_of_reading_one_is_reported(self):
+        head = "import os\nROOT = '.'\ndef read(*parts):\n    return open(os.path.join(ROOT, *parts)).read()\n"
+        for line in ("read('docs', 'tasks.toml')", "read('docs', 'PLAN.md')", "os.path.join(ROOT, 'docs', 'ORCHESTRATION.md')",
+                     "for p in (('docs', 'PLAN.md'),):\n    read(*p)", "read('docs', name)", "os.path.join(ROOT, 'docs')"):
+            with self.subTest(line=line):
+                self.assertTrue(shared_doc_reads({"test_new.py": head + line + "\n"}))
+        self.assertEqual(shared_doc_reads({"test_new.py": head + "read('docs', 'FOLLOW-UPS.md')\nread('REVIEW.md')\n"}), {})
+
+
 if __name__ == "__main__":
     unittest.main()
