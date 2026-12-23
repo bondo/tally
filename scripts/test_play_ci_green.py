@@ -17,6 +17,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import play_ci_green as g  # noqa: E402  # justified: must follow the sys.path insert above
 
 # trace: M2-137
@@ -296,7 +297,7 @@ class Fetch(unittest.TestCase):
 class Fits(unittest.TestCase):
     def test_the_deadline_ends_before_the_jobs_timeout_and_covers_the_longest_ci_job(self):
         job = yaml.safe_load((ROOT / ".github/workflows/play-internal.yml").read_text())["jobs"]["green"]
-        ci = yaml.safe_load((ROOT / g.CI_PATH).read_text())
+        ci = yaml.safe_load(ci_jobs_fixture.read_single(ROOT))  # M2-206: the jobs ci.yml calls (ci-slow.yml) are in its run
         self.assertLess(g.DEADLINE + 5 * 60, job["timeout-minutes"] * 60)
         self.assertGreater(g.DEADLINE, 2 * 60 * max(j["timeout-minutes"] for j in ci["jobs"].values()))
 
