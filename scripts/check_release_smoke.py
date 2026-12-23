@@ -1,6 +1,7 @@
 """Checks the release smoke build with R8 in CI (M1-33, best-practices checklist follow-up 7) and its launch on the emulator (M2-54).
 
-  * the `release-smoke` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping (EXPECTED_JOB): it builds `:app:assembleRelease` with
+  * the `release-smoke` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping
+    (EXPECTED_JOB): it builds `:app:assembleRelease` with
     `-Ptally.allowStandInRelease=true` (no google-services.json in CI, so the demo-tally stand-in; M1-30), then checks that R8 wrote its
     mapping file and that the APK is unsigned. It then signs a copy under app/build/release-smoke with a throwaway key made in the job
     (keytool, a random password that stays in the environment; the build output stays unsigned), enables KVM and, in the emulator runner

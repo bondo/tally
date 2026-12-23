@@ -479,8 +479,10 @@ class TriggerShape(unittest.TestCase):
     """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
 
     def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
+        # M2-206: once ci-slow.yml exists, marking ready starts it (check_ci_hardening.py pins its trigger) and ci.yml no longer.
+        ready = [] if (ROOT / ".github/workflows/ci-slow.yml").is_file() else ["ready_for_review"]
         _data, on = workflow("ci.yml")
-        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "push": {"branches": ["main"]}})
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", *ready]}, "push": {"branches": ["main"]}})
 
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml.safe_load(ci_text())["jobs"]
@@ -536,7 +538,8 @@ class CiWiring(unittest.TestCase):
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
               for n in REQUIRED_JOBS if CANONICAL[n] != "guards.yml" and n not in merge_ready.SLOW_JOBS],
             *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {DRAFT_IF}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
-            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] != "guards.yml"],
+            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n")
+              for n in REQUIRED_JOBS if CANONICAL[n] != "guards.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
             ("secrets: job missing", "  secrets:\n    name: secrets\n", "  secrets-moved:\n    name: secrets-moved\n"),

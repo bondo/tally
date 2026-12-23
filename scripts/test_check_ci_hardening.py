@@ -42,6 +42,8 @@ REQ_LINT = "scripts/requirements-lint.txt"
 REQ_LINT_IN = "scripts/requirements-lint.in"
 README = "README.md"
 INSTALL_CI = "pip install --require-hashes -r scripts/requirements-ci.txt"
+# M2-206: the file that holds each job a test edits; the slow jobs may be in ci-slow.yml.
+HOMES = {job: fixture.home(ROOT, job) for job in fixture.SLOW_JOBS}
 INSTALL_LINT = "pip install --require-hashes -r scripts/requirements-lint.txt"
 HASH = "--hash=sha256:" + "0123456789abcdef" * 4
 SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
@@ -251,19 +253,19 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(CI, change), "tasks", "before")
 
     def test_node_comes_from_setup_node_in_every_job_that_runs_it(self):
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml.safe_load(fixture.read_merged(ROOT))
         for job in ("firebase", "firebase-tooling", "ui", "tasks"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-node@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
-                self.flagged(self.edit_yaml(CI, lambda w, job=job: drop(w, job, "actions/setup-node@")), job, "setup-node")
+                self.flagged(self.edit_yaml(HOMES.get(job, CI), lambda w, job=job: drop(w, job, "actions/setup-node@")), job, "setup-node")
 
     def test_node_version_must_be_one_pinned_major(self):
         for bad in ("lts/*", "20", "22.x", "latest"):
             with self.subTest(bad):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, set_with("tasks", "actions/setup-node@", "node-version", bad)), "node-version")
-        self.flagged(self.edit_yaml(CI, set_with("firebase", "actions/setup-node@", "node-version", 24)), "node-version")
+        self.flagged(self.edit_yaml(HOMES["firebase"], set_with("firebase", "actions/setup-node@", "node-version", 24)), "node-version")
 
     def test_a_job_that_does_not_run_node_needs_no_pin(self):
         found = self.edit_yaml(CI, lambda w: drop(w, "static", "actions/setup-node@"))
@@ -409,15 +411,15 @@ class Rules(unittest.TestCase):
 
     def test_a_gradle_job_that_reaches_a_python_task_needs_setup_python(self):
         """R1-03: :app:testDebugUnitTest is finalized by an Exec of python3 (checkUnitTestResults), so the screenshots job needs it."""
-        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
+        self.flagged(self.edit_yaml(HOMES["screenshots"], lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
 
     def test_the_ui_job_runs_failing_tests_py_so_it_needs_setup_python(self):
         """M2-84: the ui job's failure fallback runs scripts/failing_tests.py."""
-        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
+        self.flagged(self.edit_yaml(HOMES["ui"], lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
 
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml.safe_load(fixture.read_merged(ROOT))
         for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
@@ -455,7 +457,7 @@ class Rules(unittest.TestCase):
         def add(w):
             w["jobs"]["release-smoke"]["steps"].append({"run": "./gradlew test"})
 
-        self.assertEqual([p for p in self.edit_yaml(CI, add) if "pinned" not in p and "unreadable" not in p], [])
+        self.assertEqual([p for p in self.edit_yaml(HOMES["release-smoke"], add) if "pinned" not in p and "unreadable" not in p], [])
         self.setUp()
         self.assertEqual(
             [
@@ -787,21 +789,26 @@ class Rules(unittest.TestCase):
             lambda w: w["concurrency"].update({"cancel-in-progress": "${{ github.event_name != 'pull_request' }}"}),
             lambda w: w["concurrency"].pop("cancel-in-progress"),
             lambda w: w["concurrency"].update(queue="max"),  # would keep every waiting run
-            lambda w: w["jobs"]["ui"].update(concurrency={"group": "ui", "cancel-in-progress": True}),
-            lambda w: w["jobs"]["ui"].update(concurrency="ui"),
         ):
             with self.subTest(change):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
+        for value in ({"group": "ui", "cancel-in-progress": True}, "ui"):
+            with self.subTest(job_level=value):
+                self.setUp()
+                found = self.edit_yaml(HOMES["ui"], lambda w, value=value: w["jobs"]["ui"].update(concurrency=value))
+                self.flagged(found, Path(HOMES["ui"]).name, "concurrency")
 
     def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
-        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        found = self.edit_yaml(HOMES["screenshots"], lambda w: w["jobs"]["screenshots"]["steps"].append(upload))
+        self.flagged(found, Path(HOMES["screenshots"]).name, "artifact upload")
         self.setUp()
         # M2-97: the ui job has its one failure-only report upload; a second one is flagged.
-        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        found = self.edit_yaml(HOMES["ui"], lambda w: w["jobs"]["ui"]["steps"].append(upload))
+        self.flagged(found, Path(HOMES["ui"]).name, "artifact upload")
         self.setUp()
         other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["tasks"]["steps"].append(other_case)), "ci.yml", "artifact upload")
@@ -906,10 +913,13 @@ class SlowWorkflow(unittest.TestCase):
 
     setUp, edit, flagged = Rules.setUp, Rules.edit, Rules.flagged
 
-    def moved(self, old="", new="", name=fixture.SLOW):
+    def moved(self, old="", new="", name=fixture.SLOW, job=None):
         self.setUp()
         fixture.move(self.root)
-        return self.edit(name, old, new) if old else c.problems(self.root)
+        if not job:
+            return self.edit(name, old, new) if old else c.problems(self.root)
+        fixture.edit_job(self.root / name, job, old, new)
+        return c.problems(self.root)
 
     def test_a_job_is_found_in_exactly_one_of_the_two_workflows(self):
         files = {"ci.yml": "jobs:\n  a: {}\n  b: {}\n", "ci-slow.yml": "jobs:\n  b: {}\n  c: {}\n"}
@@ -944,7 +954,7 @@ class SlowWorkflow(unittest.TestCase):
         )
         for old, new, *words in cases:
             with self.subTest(new=new or old, words=words):
-                self.flagged(self.moved(old, new), *words)
+                self.flagged(self.moved(old, new, job="pit" if "ci-slow.yml job pit" in words else None), *words)
 
     def test_ci_yml_must_call_the_slow_workflow_exactly_so(self):
         caller = "    if: github.event_name == 'push'\n    uses: ./.github/workflows/ci-slow.yml\n"

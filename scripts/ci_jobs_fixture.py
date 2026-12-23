@@ -52,11 +52,20 @@ def home(source: Path, job: str) -> str:
     return SLOW if (source / SLOW).is_file() and block((source / SLOW).read_text(), job) else CI
 
 
+def edit_job(path: Path, job: str, old: str, new: str) -> None:
+    """Replace `old` once inside one job's lines of the workflow at `path`; it must be there."""
+    text = path.read_text()
+    body = block(text, job)
+    if old not in body:
+        raise AssertionError(f"job {job} of {path.name} has no {old!r}: update the test")
+    path.write_text(text.replace(body, body.replace(old, new, 1), 1))
+
+
 def move(root: Path, *jobs: str) -> None:
     """Move `jobs` (default: the slow jobs) into ci-slow.yml and give ci.yml the calling job. A job already there stays."""
     ci = (root / CI).read_text()
     slow = (root / SLOW).read_text() if (root / SLOW).is_file() else HEAD
-    for job in jobs or SLOW_JOBS:
+    for job in sorted(jobs or SLOW_JOBS, key=lambda j: ci.find(f"\n  {j}:\n")):  # in ci.yml's order
         body = block(ci, job)
         if body:
             ci = ci.replace(body, "", 1)

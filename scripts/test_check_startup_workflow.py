@@ -51,7 +51,8 @@ class Freeze(unittest.TestCase):
     def test_the_ui_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
         fixture.move(self.root, "ui")
         self.assertEqual(c.problems(self.root), [])
-        self.assertReported(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), "must equal the ui job's")
+        fixture.edit_job(self.root / fixture.SLOW, "ui", "api-level: ", "api-level: 1")
+        self.assertReported(c.problems(self.root), "must equal the ui job's")
         fixture.copy_job(self.root, "ui")
         self.assertReported(c.problems(self.root), "job ui is in both")
 

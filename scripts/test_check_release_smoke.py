@@ -166,7 +166,7 @@ class Wiring(unittest.TestCase):
             "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n"
         )
         nxt = "      - name: release build with R8"
-        self.assertIn(pin + install + nxt, (self.root / CI).read_text())
+        self.assertIn(pin + install + nxt, (self.root / HOME).read_text())
         self.assertEqual(self.mutated(HOME, pin + install + nxt, install + nxt), [JOB_PROBLEM])
         self.setUp()
         self.assertEqual(self.mutated(HOME, pin + install + nxt, pin + nxt), [JOB_PROBLEM])
@@ -296,12 +296,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_a_different_emulator_api_level_is_reported(self):
-        text = (self.root / CI).read_text()
-        start = text.index("  release-smoke:\n")
-        end = text.index("\n  tasks:\n")
-        job = text[start:end].replace("api-level: 34", "api-level: 35")
-        self.assertNotEqual(job, text[start:end], "the job has no api-level 34: update the test")
-        (self.root / CI).write_text(text[:start] + job + text[end:])
+        fixture.edit_job(self.root / HOME, "release-smoke", "api-level: 34", "api-level: 35")
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_a_secret_in_the_signing_step_is_reported(self):
@@ -314,20 +309,14 @@ class Wiring(unittest.TestCase):
             "        with: { name: apk, path: app/build/release-smoke/signed.apk }\n"
         )
         marker = "      - name: enable KVM\n"
-        text = (self.root / CI).read_text()
-        start = text.index("  release-smoke:\n")
-        at = text.index(marker, start)
-        (self.root / CI).write_text(text[:at] + upload + text[at:])
+        fixture.edit_job(self.root / HOME, "release-smoke", marker, upload + marker)
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_enabling_the_kvm_only_in_the_ui_job_is_reported(self):
-        text = (self.root / CI).read_text()
-        start = text.index("  release-smoke:\n")
-        end = text.index("\n  tasks:\n")
-        job = text[start:end]
+        job = fixture.block((self.root / HOME).read_text(), "release-smoke")
         at = job.index("      - name: enable KVM\n")
         stop = job.index("      - ", at + 10)
-        (self.root / CI).write_text(text[:start] + job[:at] + job[stop:] + text[end:])
+        fixture.edit_job(self.root / HOME, "release-smoke", job[at:stop], "")
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     # Wiring: verify.sh and the tasks job run the check and its tests.

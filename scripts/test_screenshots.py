@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -141,16 +142,16 @@ class Wiring(unittest.TestCase):
             shutil.copy(ROOT / name, self.root / name)
         fixture.copy_slow(ROOT, self.root)
 
-    def mutated(self, name, old, new, count=1, last=False):
-        """Replace `count` occurrences of old; with last=True the last one (the unit job's M1-164 report upload also has `if: failure()`)."""
+    def mutated(self, name, old, new, count=1):
         path = self.root / name
         text = path.read_text()
         self.assertIn(old, text, f"{name} no longer contains {old!r}: update the test")
-        if last:
-            head, _, tail = text.rpartition(old)
-            path.write_text(head + new + tail)
-        else:
-            path.write_text(text.replace(old, new, count))
+        path.write_text(text.replace(old, new, count))
+        return c.wiring_problems(self.root)
+
+    def in_job(self, old, new):
+        """One edit inside the screenshots job, in whichever workflow holds it."""
+        fixture.edit_job(self.root / HOME, "screenshots", old, new)
         return c.wiring_problems(self.root)
 
     def test_the_repository_wiring_is_complete(self):
@@ -177,41 +178,40 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got, ["verify.sh has no active step: step screenshots-tests python3 -I scripts/test_screenshots.py"])
 
     def test_ci_must_run_the_screenshot_gate_in_the_screenshots_job(self):
-        got = self.mutated(HOME, "run: ./scripts/screenshots.sh verify", "run: ./gradlew :app:testDebugUnitTest")
+        got = self.in_job("run: ./scripts/screenshots.sh verify", "run: ./gradlew :app:testDebugUnitTest")
         self.assertEqual(got, [f"{NAME} screenshots job has no step running: ./scripts/screenshots.sh verify"])
 
     def test_ci_must_upload_the_diffs(self):
         old = "if: failure()\n        uses: actions/upload-artifact@"
-        got = self.mutated(HOME, old, "if: failure()\n        uses: actions/cache@", last=True)
+        got = self.in_job(old, "if: failure()\n        uses: actions/cache@")
         self.assertEqual(got, [f"{NAME} screenshots job has no actions/upload-artifact step"])
 
     def test_the_upload_must_run_when_the_gate_failed(self):
-        got = self.mutated(HOME, "if: failure()", "if: success()", last=True)
+        got = self.in_job("if: failure()", "if: success()")
         self.assertEqual(got, [f"{NAME} screenshot-diffs upload must have if: failure()"])
 
     def test_the_upload_must_come_after_the_gate(self):
-        text = (self.root / HOME).read_text()
+        text = fixture.block((self.root / HOME).read_text(), "screenshots")
         step = text[text.index("      - name: screenshot diffs") :]
         step = step[: step.index("\n\n") if "\n\n" in step else len(step)]
         gate = "      - name: screenshots match the goldens"
-        path = self.root / HOME
-        moved = text.replace(step + "\n", "", 1).replace(gate, step + "\n" + gate, 1)
-        path.write_text(moved)
+        step = step.rstrip("\n")
+        fixture.edit_job(self.root / HOME, "screenshots", text, text.replace(step + "\n", "", 1).replace(gate, step + "\n" + gate, 1))
         self.assertEqual(c.wiring_problems(self.root), [f"{NAME} screenshot-diffs upload must come after the screenshot gate step"])
 
     def test_the_upload_must_collect_the_roborazzi_output(self):
-        got = self.mutated(HOME, "path: app/build/outputs/roborazzi", "path: app/build/reports")
+        got = self.in_job("path: app/build/outputs/roborazzi", "path: app/build/reports")
         self.assertEqual(got, [f"{NAME} screenshot-diffs upload must have path: app/build/outputs/roborazzi"])
 
     def test_the_upload_action_must_be_pinned_to_a_commit(self):
         pinned = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
         old = f"if: failure()\n        uses: {pinned}"
-        got = self.mutated(HOME, old, "if: failure()\n        uses: actions/upload-artifact@v7", last=True)
+        got = self.in_job(old, "if: failure()\n        uses: actions/upload-artifact@v7")
         self.assertEqual(got, [f"{NAME} upload-artifact must be pinned to a 40-character commit SHA"])
 
     def test_the_gate_step_must_not_be_allowed_to_fail(self):
         gate = "run: ./scripts/screenshots.sh verify"
-        got = self.mutated(HOME, gate, f"continue-on-error: true\n        {gate}")
+        got = self.in_job(gate, f"continue-on-error: true\n        {gate}")
         self.assertEqual(got, [f"{NAME} screenshot gate step has continue-on-error"])
 
     def test_the_gate_and_check_steps_must_not_be_skipped_by_an_if(self):
@@ -219,8 +219,8 @@ class Wiring(unittest.TestCase):
             for condition in ("if: false", "if: github.event_name == 'push'"):
                 with self.subTest(cmd=cmd, condition=condition):
                     self.setUp()
-                    path, name = (HOME, NAME) if cmd == c.GATE_CMD else (".github/workflows/ci.yml", "ci.yml")
-                    got = self.mutated(path, f"run: {cmd}", f"{condition}\n        run: {cmd}")
+                    edit, name = (self.in_job, NAME) if cmd == c.GATE_CMD else (partial(self.mutated, ".github/workflows/ci.yml"), "ci.yml")
+                    got = edit(f"run: {cmd}", f"{condition}\n        run: {cmd}")
                     self.assertEqual(got, [f"{name} step running {cmd} has if:"])
 
     def test_a_folded_continuation_line_after_a_run_command_is_reported(self):
@@ -228,8 +228,9 @@ class Wiring(unittest.TestCase):
         for cmd in (c.GATE_CMD, c.TESTS_CMD, c.CHECK_CMD):
             with self.subTest(cmd=cmd):
                 self.setUp()
-                got = self.mutated(".github/workflows/ci.yml", f"run: {cmd}\n", f"run: {cmd}\n          || true\n")
-                self.assertEqual(got, [f"ci.yml step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)"])
+                edit, name = (self.in_job, NAME) if cmd == c.GATE_CMD else (partial(self.mutated, ".github/workflows/ci.yml"), "ci.yml")
+                got = edit(f"run: {cmd}\n", f"run: {cmd}\n          || true\n")
+                self.assertEqual(got, [f"{name} step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)"])
 
     def test_verify_sh_must_run_the_wiring_check(self):
         got = self.mutated("scripts/verify.sh", "step screenshots-wiring python3 -I scripts/check_screenshots.py\n", "")
@@ -630,6 +631,7 @@ class Main(unittest.TestCase):
         for name in names:
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.copy_slow(ROOT, self.root)
 
     def run_main(self):
         out = io.StringIO()
