@@ -292,7 +292,10 @@ class AccountViewModelTest {
 
     @Test
     fun aSignOutByTheSessionDropsTheMessagesNotYetShown() {
+        userData.clearFails = true
         val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.uiState.value.failed shouldBe true
         viewModel.passwordChanged()
         viewModel.twoStepChanged(on = true)
         session.signedIn = false
