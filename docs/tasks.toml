@@ -6310,11 +6310,11 @@ notes = "Part 2 of #863 (ADR 0005). Test first: sign out while an export is read
 id = "M2-180.4"
 title = "A list dialog or share message ends with its list (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = []
+depends_on = ["M2-141"]
 notes = "Part 2 of #863 (ADR 0005). Test first: lose the list with a dialog open and open it again; confirm Share, press Back before the answer and open another list. Start only after #1262 (M2-141) has merged; it changes RenameListViewModel. RenameListViewModel, DeleteListViewModel, ShareListViewModel: a dialog is closed when its list closes, not on a configuration change; a share message that arrives for a closed list is dropped"
 
 [[task]]

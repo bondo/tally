@@ -42,6 +42,9 @@ class ShareListViewModel
         private val connectivity: Connectivity,
     ) : ViewModel() {
         private var listId: String? = null
+
+        /** How often each list has closed, so an answer knows whether its list was left meanwhile. */
+        private val closes = mutableMapOf<String, Int>()
         private val state = MutableStateFlow(ShareUiState())
         val uiState: StateFlow<ShareUiState> = state
 
@@ -58,10 +61,13 @@ class ShareListViewModel
         /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
-        /** The route of list [id] has left. */
+        /** The list [id] closed: its confirmation and message go, and an answer that is still to come is dropped. */
         fun closed(id: String) {
-            check(id.isNotEmpty())
+            closes[id] = closesOf(id) + 1
+            if (isFor(id)) state.value = ShareUiState()
         }
+
+        private fun closesOf(id: String): Int = closes[id] ?: 0
 
         /** Cancel changes nothing. */
         fun cancel() {
@@ -73,6 +79,7 @@ class ShareListViewModel
             val id = listId ?: return
             val ask = state.value.ask ?: return
             state.value = ShareUiState()
+            val closesBefore = closesOf(id)
             viewModelScope.launch {
                 val result =
                     connectivity.whenOnline {
@@ -84,7 +91,7 @@ class ShareListViewModel
                         (result as ConnectionResult.Done).value == ListSharing.Done -> null
                         else -> ShareMessage.Failed
                     }
-                state.value = state.value.copy(message = message)
+                if (closesOf(id) == closesBefore) state.value = state.value.copy(message = message)
             }
         }
 

@@ -44,9 +44,9 @@ class DeleteListViewModel
         /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
-        /** The route of list [id] has left. */
+        /** The list [id] closed: its dialog goes with it; another list's stays. */
         fun closed(id: String) {
-            check(id.isNotEmpty())
+            if (isFor(id)) cancel()
         }
 
         /** Cancel changes nothing (LIST-04.2). */

@@ -82,9 +82,9 @@ class RenameListViewModel
             state.value = null
         }
 
-        /** The route of list [id] has left. */
+        /** The list [id] closed: its dialog goes with it; another list's stays. */
         fun closed(id: String) {
-            check(id.isNotEmpty())
+            if (isFor(id)) cancel()
         }
 
         /**
