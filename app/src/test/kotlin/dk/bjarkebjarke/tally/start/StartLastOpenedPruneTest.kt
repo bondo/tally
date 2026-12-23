@@ -81,4 +81,28 @@ class StartLastOpenedPruneTest {
         show(StartStep.Home)
         server.collecting shouldBe 1
     }
+
+    // trace: M2-173 M2-175
+    @Test
+    fun aResumeThatRunsAgainStartsNoSecondPruneAndASignOutStillEndsTheFirst() {
+        var resumes = 0
+        val offline =
+            object : Lists by FakeLists("me") {
+                override suspend fun finishDeletes() = FinishedDeletes(emptyMap(), answered = false).also { resumes++ }
+            }
+        val start = StartListDeletes(offline, prune, scope)
+        repeat(2) {
+            start.shown(StartUiState.Ready(StartStep.Home))
+            scope.runCurrent()
+        }
+        resumes shouldBe 2
+        server.collecting shouldBe 1 // the prune still waits by itself, so the second resume adds none
+
+        start.shown(StartUiState.Ready(StartStep.SignIn))
+        scope.runCurrent()
+        server.collecting shouldBe 0
+        server.answer = emptySet() // too late for the user who signed out
+        scope.runCurrent()
+        store.times shouldBe all
+    }
 }
