@@ -80,6 +80,13 @@ class HouseholdViewModel(
     /** A create or a join of the user's own is open: the same early local write, the same refusals (#724, #732). */
     private val settling get() = creating || joins.joining.value
 
+    /** At a new visit the last one's messages go and the invites are read again; a running create or change stays. */
+    val visits =
+        ScreenVisits {
+            state.update { it.copy(message = null, nameError = null, inviteLimitResetsAt = null, shareCode = null) }
+            if (!settling) retryInvites() // a create or join still open reads them when it is done
+        }
+
     init {
         viewModelScope.launch { state.collect { phone.savedState.keepName(it) } }
         viewModelScope.launch {
@@ -200,6 +207,7 @@ class HouseholdViewModel(
         val householdId = state.value.householdId ?: return
         if (state.value.busy) return
         state.update { it.copy(busy = true, message = null) }
+        val asked = visits.closes
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.createInvite(householdId) }
             val made = (result as? ConnectionResult.Done)?.value
@@ -207,7 +215,8 @@ class HouseholdViewModel(
             state.update {
                 it.copy(
                     busy = false,
-                    shareCode = code,
+                    // Left meanwhile: no share sheet at a later opening; the invite is in the list.
+                    shareCode = code.takeIf { asked == visits.closes },
                     inviteLimitResetsAt = (made as? InviteResult.LimitReached)?.resetsAtMs,
                     message =
                         when {

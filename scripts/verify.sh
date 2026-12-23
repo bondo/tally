@@ -192,6 +192,7 @@ step defer-tests python3 -I scripts/test_defer.py
 step gh-pages-tests python3 -I scripts/test_gh_pages.py
 step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
+step approver-rules-tests python3 -I scripts/test_approver_rules.py
 step pr-size-tests python3 -I scripts/test_pr_size.py
 step pr-next-tests python3 -I scripts/test_pr_next.py
 step review-block-tests python3 -I scripts/test_review_block.py
@@ -264,6 +265,8 @@ step dependency-floors-tests python3 -I scripts/test_dependency_floors.py
 step dependency-floors python3 -I scripts/dependency_floors.py
 step ci-hardening-tests python3 -I scripts/test_check_ci_hardening.py
 step ci-hardening python3 -I scripts/check_ci_hardening.py
+step dependency-submission-tests python3 -I scripts/test_check_dependency_submission.py
+step dependency-submission python3 -I scripts/check_dependency_submission.py
 step nix-shell-tests python3 -I scripts/test_check_nix_shell.py
 step nix-shell python3 -I scripts/check_nix_shell.py
 step build-guards-tests python3 -I scripts/test_check_build_guards.py
@@ -284,7 +287,7 @@ if [ "$FAST" = 0 ]; then
   step coverage gradle koverVerify -x :core:domain:pitest
   step coverage-xml gradle koverXmlReport
   step coverage-impact python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base origin/main
-  # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (the one exception to "details only on failure").
+  # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (an exception to "details only on failure").
   if verify_run grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null; then
     cov_n=0
     while IFS= read -r cov_line; do
@@ -300,9 +303,29 @@ else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
 step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
+rules_ran="${step_pid_firebase_rules:-}"  # empty when skipped; step_join clears it. A skipped step leaves an earlier run's log.
 # M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
 step_join firebase-rules
+# M2-183.1: a passing step hides the fuzz mutants' case numbers that are out of date (time only; firebase/test/fuzz-known.ts), so
+# show them. The three mutant files print a report each: one head line, at most 12 numbers of them all, one renew command.
+if [ -n "$rules_ran" ] && verify_run grep -q "^These mutants' numbers " "$LOG_DIR/firebase-rules.log" 2>/dev/null; then
+  stale_in=0 stale_n=0 stale_renew=
+  while IFS= read -r stale_line; do
+    case "$stale_line" in
+      "These mutants' numbers "*) [ "$stale_n" != 0 ] || echo "      $stale_line"; stale_in=1 ;;
+      "Renew them with: "*) stale_renew="$stale_line"; stale_in=0 ;;
+      "  "*)
+        if [ "$stale_in" = 1 ]; then
+          stale_n=$((stale_n + 1))
+          [ "$stale_n" -gt 12 ] || echo "      $stale_line"
+        fi ;;
+      *) stale_in=0 ;;
+    esac
+  done <"$LOG_DIR/firebase-rules.log"
+  [ "$stale_n" -le 12 ] || echo "        ... $((stale_n - 12)) more in $LOG_DIR/firebase-rules.log"
+  [ -z "$stale_renew" ] || echo "      $stale_renew"
+fi
 
 summary="verify: all steps passed"
 [ "$SKIPPED" = 1 ] && summary="$summary (some skipped)"

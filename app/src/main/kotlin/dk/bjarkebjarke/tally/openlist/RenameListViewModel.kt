@@ -82,6 +82,11 @@ class RenameListViewModel
             state.value = null
         }
 
+        /** The list [id] closed: its dialog goes with it; another list's stays. */
+        fun closed(id: String) {
+            if (isFor(id)) cancel()
+        }
+
         /**
          * Renames the list; on success the dialog closes. An invalid name keeps it open with the field error and the
          * old name (LIST-03.2); a list that is not visible any more changes nothing.

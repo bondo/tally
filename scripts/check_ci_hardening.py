@@ -17,14 +17,15 @@
     java-kotlin is analysed once, with `build-mode: manual` and a ./gradlew step between init and analyze, and never on a pull request;
     actions, javascript-typescript and python are analysed once each on pull requests with `build-mode: none`; every job has exactly
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
-    first upload (owner task M1-O9), which no file can show,
+    first upload (owner task M1-O9), which no file can show. M2-202 (owner decision 7990252998 on #1088): the only filter is
+    pull_request's paths-ignore, equal to CODEQL_PR_IGNORE; pushes to main and the weekly run scan everything,
   * M1-217.1 and M1-217 (review R1-02 on #742): what the deleted scripts/check_debug_apk.py froze about ci.yml and secrets. Same-repo pull request
     runs receive repository secrets, so ci.yml and guards.yml name no secret anywhere (workflow, job, step, `if`, env, `with`, `secrets:` on a job,
     the whole context).
     The debug APK is dropped: no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected signing, tally-debug or GOOGLE_SERVICES_JSON, README.md
     has no "Debug APK" section. No other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml
     alone may name the last), the whole context or `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job),
-    triggers pull_request and push to main only, has the CONCURRENCY that never cancels a run on main (M2-137),
+    triggers pull_request and push to main only, has the CONCURRENCY that tests main one run at a time (M2-193),
     uploads an artifact only as the unit job's one failure-only test report (the frozen
     EXPECTED_REPORTS, after the step that runs testDebugUnitTest), the screenshots job's one
     and the ui job's one (M2-97), and the unit job's only conditional step is that upload; guards.yml uploads none,
@@ -83,6 +84,10 @@ CODEQL_ACTION = "github/codeql-action/"
 CODEQL_LANGUAGES = ("actions", "javascript-typescript", "python", "java-kotlin")
 CODEQL_PERMISSIONS = {"contents": "read", "security-events": "write"}
 CODEQL_TRIGGERS = {"pull_request", "push", "schedule"}
+# M2-202: kinds of file that actions, javascript-typescript and python do not read; a PR that changes only these starts no CodeQL job.
+# An ignore list, not `paths`: a kind nobody listed is still scanned. .json, .yml and .yaml stay out, the JavaScript extractor reads them.
+# GitHub filters only the first 300 files of a diff, so a larger PR can skip the scan; the push to main still scans it.
+CODEQL_PR_IGNORE = ("**/*.kt", "**/*.kts", "**/*.md", "**/*.png", "**/*.xml", "**/*.toml", "**/*.txt", "**/*.sh", "**/*.properties", "**/*.pro", "**/*.rules")
 WEEKLY_CRON = re.compile(r"\d+ \d+ \* \* [0-7]")
 NOT_A_PULL_REQUEST = "github.event_name != 'pull_request'"
 MATRIX_LANGUAGE = "${{ matrix.language }}"
@@ -321,9 +326,9 @@ def other_workflow_context_problems(root):
     return problems
 
 
-# M2-137 (owner decision 7929668571 item 2, #868): each push to main has a group of its own, so the next merge neither cancels its run nor drops it
-# while it is pending (which `cancel-in-progress: false` in one group per ref would). A PR's new run still replaces its old one.
-CONCURRENCY = {"group": "ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", "cancel-in-progress": True}
+# M2-193 (owner decision 7985426907, changing 7929668571 item 2): the pushes to main share one group, so GitHub finishes the running run,
+# keeps only the newest waiting one and cancels those between (never `queue: max`, which keeps them all). A PR's new run replaces its old one.
+CONCURRENCY = {"group": "ci-${{ github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"}
 
 
 def ci_surface_problems(root):
@@ -338,7 +343,7 @@ def ci_surface_problems(root):
     if not isinstance(triggers, dict) or set(triggers) != {"pull_request", "push"} or (triggers.get("push") or {}).get("branches") != ["main"]:
         problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
     if ci.get("concurrency") != CONCURRENCY or any("concurrency" in (job or {}) for job in jobs.values()):
-        problems.append(f"ci.yml concurrency must be exactly {CONCURRENCY}, with none on a job: the next merge must not cancel a run on main")
+        problems.append(f"ci.yml concurrency must be exactly {CONCURRENCY}, with none on a job: main is tested one run at a time")
     for name, job in jobs.items():
         if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
             problems.append(
@@ -467,11 +472,15 @@ def codeql_problems(root):
     if not isinstance(on, dict) or set(on) != CODEQL_TRIGGERS:
         problems.append(f"codeql.yml triggers must be exactly {sorted(CODEQL_TRIGGERS)}, not {sorted(on) if isinstance(on, dict) else on!r}")
     else:
-        if ((on["push"] or {}).get("branches")) != ["main"]:
-            problems.append("codeql.yml trigger push must be branches: [main]")
+        if on["push"] != {"branches": ["main"]}:
+            problems.append("codeql.yml trigger push must be branches: [main] and nothing else (main is scanned whole)")
         pr = on["pull_request"] or {}
-        if set(pr) - {"types"} or ("types" in pr and not {"opened", "synchronize", "reopened"} <= set(pr["types"] or [])):
-            problems.append("codeql.yml trigger pull_request: no branches, paths or -ignore filter; types, if any, include opened, synchronize, reopened")
+        types_cut = "types" in pr and not {"opened", "synchronize", "reopened"} <= set(pr["types"] or [])
+        if set(pr) - {"types", "paths-ignore"} or pr.get("paths-ignore") != list(CODEQL_PR_IGNORE) or types_cut:
+            problems.append(
+                "codeql.yml trigger pull_request: the only filter is paths-ignore, equal to CODEQL_PR_IGNORE; "
+                "types, if any, include opened, synchronize, reopened"
+            )
         cron = on["schedule"]
         if not (isinstance(cron, list) and len(cron) == 1 and isinstance(cron[0], dict) and WEEKLY_CRON.fullmatch(str(cron[0].get("cron")))):
             problems.append("codeql.yml trigger schedule must be one weekly cron (fixed minute, hour and weekday)")

@@ -1,0 +1,134 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import java.time.Instant
+
+/** An item's values as an add or a removal keeps them (M3.md H7); [createdAt] null: the server has not set it yet. */
+data class ItemValues(
+    val fields: ItemFields,
+    val have: Boolean,
+    val createdAt: Instant?,
+)
+
+/** What one entry of a person's log did to its item (M3.md H7), with the values as the item stores them. */
+sealed interface HistoryChange {
+    data class Add(
+        val item: ItemValues,
+    ) : HistoryChange
+
+    /** [mine]: I added the removed item, so I am its adder again when it comes back (H8). */
+    data class Remove(
+        val item: ItemValues,
+        val mine: Boolean,
+    ) : HistoryChange
+
+    /** An edit of the [fields] in which [before] and [after] differ; only the values of those mean anything. */
+    data class Edit(
+        val before: ItemFields,
+        val after: ItemFields,
+    ) : HistoryChange {
+        val fields: Set<ItemField> get() = ItemField.entries.filter { before[it] != after[it] }.toSet()
+    }
+
+    /** A tick or untick; the value before is the other one. */
+    data class SetHave(
+        val have: Boolean,
+    ) : HistoryChange
+}
+
+/**
+ * One entry of a person's log (M3.md H2, H7); `base` and `step` come with M3-11. [id] starts with the phone's running
+ * number at a fixed width, as ids are ordered as text. [at] is the server's time, null only while the server has not
+ * confirmed the entry. An Undo or Redo names the change it [undoes] or [redoes], one of the two ([undoes] if both).
+ */
+data class HistoryEntry(
+    val id: String,
+    val at: Instant?,
+    val itemId: String,
+    val change: HistoryChange,
+    val undoes: String? = null,
+    val redoes: String? = null,
+)
+
+/**
+ * A change of mine that Undo can take back or Redo put on again: [id], the change's entry, which the next Undo or Redo
+ * names, and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
+ * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
+ * really took.
+ */
+data class HistoryStep(
+    val id: String,
+    val last: HistoryEntry,
+)
+
+/**
+ * What Undo and Redo do next: the last of [undo] and of [redo]; empty: the button is off. [unknown]: the changes that
+ * an Undo or Redo names and that are not among the entries, so older ones must be read before the stacks are right.
+ * Such a change may be nowhere, when the server refused it but not its Undo: once the whole log is read, there is
+ * nothing more to read for it, and the stacks leave it out.
+ * From the newest entries of a longer log with nothing unknown, [redo] and the last of [undo] are right, but an empty
+ * [undo] says only that older entries must be read.
+ */
+data class HistoryStacks(
+    val undo: List<HistoryStep>,
+    val redo: List<HistoryStep>,
+    val unknown: Set<String>,
+)
+
+/** Undo and Redo of one person's own changes in one list, from their log (M3.md H1, H2). */
+object History {
+    /**
+     * The two stacks after my [entries], given in any order, each once: folded by time, then id, those the server has
+     * not confirmed last (H2, H7). A change goes on the undo stack and ends the redo; its Undo moves it to the redo
+     * stack, its Redo back. A second Undo or Redo of the same change counts once, and one that names no known change
+     * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
+     * as it wrote the item. [dropped]: the ids of [HistoryStep.last] of the steps with nothing left to take back (H4),
+     * left out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
+     */
+    fun stacks(
+        entries: Collection<HistoryEntry>,
+        dropped: Set<String> = emptySet(),
+    ): HistoryStacks {
+        val undo = LinkedHashMap<String, HistoryStep>()
+        val redo = LinkedHashMap<String, HistoryStep>()
+        val undone = mutableSetOf<String>()
+        for (entry in entries.sortedWith(ORDER)) {
+            val id = entry.undoes ?: entry.redoes ?: entry.id
+            val step = HistoryStep(id, entry)
+            when {
+                entry.undoes != null -> {
+                    if (undo.remove(id) != null) {
+                        undone += id
+                        redo[id] = step
+                    }
+                }
+
+                entry.redoes != null -> {
+                    if (undone.remove(id)) {
+                        redo -= id
+                        undo[id] = step
+                    }
+                }
+
+                else -> {
+                    undo[id] = step
+                    redo.clear()
+                }
+            }
+        }
+        val named = entries.mapNotNull { it.undoes ?: it.redoes }
+        return HistoryStacks(
+            undo.values.filter { it.last.id !in dropped },
+            redo.values.filter { it.last.id !in dropped },
+            named.toSet() - entries.map { it.id }.toSet(),
+        )
+    }
+
+    private val ORDER = compareBy<HistoryEntry, Instant?>(nullsLast()) { it.at }.thenBy { it.id }
+}
+
+private operator fun ItemFields.get(field: ItemField): Any? =
+    when (field) {
+        ItemField.Name -> name
+        ItemField.ReleaseYear -> releaseYear
+        ItemField.ReReleaseYear -> reReleaseYear
+    }

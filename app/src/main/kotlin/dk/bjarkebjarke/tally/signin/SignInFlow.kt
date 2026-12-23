@@ -5,7 +5,10 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -38,6 +41,9 @@ fun SignInFlow(
     secondFactor: @Composable (onBack: () -> Unit) -> Unit = {},
 ) {
     val backStack = rememberSaveable(saver = SignInBackStackSaver) { mutableStateListOf(SignInKey.SignIn) }
+    // Screens opened over the email screen, whose entry keeps its saved state: a new number is an opening (OnOpened).
+    val covered = rememberSaveable { mutableIntStateOf(0) }
+    SideEffect(backStack.size) { if (backStack.size > 2) covered.intValue++ }
     // M2-49.5.4, M2-134 (AUTH-09.3): the code step over the screen that asked, once it says a code is needed.
     SideEffect(secondFactorNeeded) {
         if (secondFactorNeeded) {
@@ -67,11 +73,13 @@ fun SignInFlow(
                         }
 
                         SignInKey.Email -> {
-                            emailSignIn(
-                                { backStack.close(key) },
-                                { backStack.open(key, SignInKey.CreateAccount) },
-                                { backStack.open(key, SignInKey.ResetPassword) },
-                            )
+                            key(remember { covered.intValue }) {
+                                emailSignIn(
+                                    { backStack.close(key) },
+                                    { backStack.open(key, SignInKey.CreateAccount) },
+                                    { backStack.open(key, SignInKey.ResetPassword) },
+                                )
+                            }
                         }
 
                         SignInKey.CreateAccount -> {
