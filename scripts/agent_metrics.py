@@ -626,9 +626,8 @@ METRICS_LABEL = "orchestrator-metrics"  # the issue new metrics rows are posted 
 
 
 def metrics_issues(api=None, repo=None):
-    """(open numbers, all numbers) of the issues labelled METRICS_LABEL that the owner opened; a ValueError when the list cannot be
-    read or does not end, which is never the same as an empty list. The rules of merge_ready.find_state_issues, with its own loop:
-    merge_ready.py is pinned by the guard."""
+    """(open numbers, all numbers) of the issues labelled METRICS_LABEL that the owner opened; a ValueError when the list cannot be read or does not
+    end, which is never the same as an empty list. The rules of merge_ready.find_state_issues, with its own loop: the guard pins merge_ready.py."""
     found = {}
     try:
         api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve(owner=merge_ready.OWNER)
