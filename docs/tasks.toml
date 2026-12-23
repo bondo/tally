@@ -8763,6 +8763,17 @@ depends_on = ["M2-207"]
 notes = "Owner decision 7985599125. Tooling environment. A test holds the list of inputs, as in #1225; a missing or unreadable answer runs the tests. main still runs both, and the guards.sh step stays on every PR. Also drop docs/tasks.toml, docs/PLAN.md and docs/ORCHESTRATION.md from HOOK_SUITE_FILES (scripts/hooks/prepush_scope.py): no hook test reads them since M2-207."
 
 [[task]]
+id = "M2-207.2"
+title = "Tooling: spawn_msg.py picks the tooling environment for every PROTECTED path"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-207"]
+notes = "Found in the fix round of M2-207 (R1-01 of #1389). Tooling environment. PROCESS_RE in scripts/spawn_msg.py misses PROTECTED entries of the guard (install-hooks.sh, install_linters.sh, linters.pins, merge_ready.py and repo_slug.py with their tests, mark-ready.sh, update-branch.sh, .tools/), so a worker on such a path, with notes that do not name tooling, gets the normal environment and the guard refuses its edits. Derive the pattern from PROTECTED, or hold the two equal with a test."
+
+[[task]]
 id = "M2-167"
 title = "An app test leaves a real Firestore open, whose failure hits a random later test (#1295)"
 milestone = "M2"

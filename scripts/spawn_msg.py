@@ -77,7 +77,9 @@ SECTION = dict.fromkeys(("reviewer", "recheck", "second", "opus-check"), "8.3")
 SECTION |= {"implementer": "8.2", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
 MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml reviewer.max_effort_when
 ROLES = ROOT / "agents" / "roles.yaml"
-PROCESS_RE = re.compile(r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*")  # ORCHESTRATION 7.1
+PROCESS_RE = re.compile(
+    r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*|scripts/test_process_docs\.py"
+)  # ORCHESTRATION 7.1
 TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env\b|TALLY_TASK=tooling", re.I)
 # M1-269: notes that record screenshot goldens get the section 8.2 golden block; the label name, idioms and a negation ("no goldens") do not
 GOLDEN_NOTES_RE = re.compile(r"(?<!\bno )(?<!\bnot )(?<!\bnever )(?<!\bwithout )\bgoldens?\b(?!-|\s+(?:path|master|guard|label))", re.I)
