@@ -9,6 +9,8 @@ import dk.bjarkebjarke.tally.domain.export.DataExport
 import dk.bjarkebjarke.tally.domain.export.ExportFile
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import dk.bjarkebjarke.tally.domain.export.ExportOutcome
+import dk.bjarkebjarke.tally.domain.session.SessionState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,19 +34,39 @@ data class ExportUiState(
     val message: ExportMessage? = null,
 )
 
-/** Account's "Export lists" (OQ-38, M2.md L17, M2-28): the choice, the server read, the picker's answer. */
+/**
+ * Account's "Export lists" (OQ-38, M2.md L17, M2-28): the choice, the server read, the picker's answer. A plain Back
+ * keeps all of it; a sign-out drops it, so none of it reaches the next account (ADR 0005, M2-180.3).
+ */
 @HiltViewModel
 class ExportViewModel
     @Inject
     constructor(
         private val export: DataExport,
         private val dispatchers: AppDispatchers,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(ExportUiState())
 
         /** The file the open picker will receive; not in the state, so a new composition cannot reopen it. */
         private var opened: ExportFile? = null
+        private var reading: Job? = null
+
+        /** How often nobody was signed in. From the first time on, an answer for a file no longer held says nothing. */
+        private var signOuts = 0
         val uiState: StateFlow<ExportUiState> = state.asStateFlow()
+
+        init {
+            // Nobody signed in, by "Sign out" or by Firebase itself: the view model outlives it in its activity.
+            viewModelScope.launch { session.signedIn().collect { if (!it) drop() } }
+        }
+
+        private fun drop() {
+            signOuts++
+            opened = null
+            reading?.cancel()
+            state.value = ExportUiState()
+        }
 
         /** The "Export lists" row: the JSON or CSV choice opens. Nothing happens while a read runs. */
         fun start() = state.update { if (it.working) it else it.copy(choosing = true, message = null) }
@@ -55,24 +77,25 @@ class ExportViewModel
         fun choose(format: ExportFormat) {
             if (state.value.working) return
             state.update { it.copy(choosing = false, working = true, message = null, ready = null) }
-            viewModelScope.launch {
-                // Sorting and serializing every list's items is too much for the main thread.
-                val result = withContext(dispatchers.default) { export.prepare(format) }
-                state.update {
-                    when (result) {
-                        is ConnectionResult.NeedsConnection -> {
-                            it.copy(working = false, message = ExportMessage.NeedsConnection)
-                        }
+            reading =
+                viewModelScope.launch {
+                    // Sorting and serializing every list's items is too much for the main thread.
+                    val result = withContext(dispatchers.default) { export.prepare(format) }
+                    state.update {
+                        when (result) {
+                            is ConnectionResult.NeedsConnection -> {
+                                it.copy(working = false, message = ExportMessage.NeedsConnection)
+                            }
 
-                        is ConnectionResult.Done -> {
-                            when (val outcome = result.value) {
-                                is ExportOutcome.Failed -> it.copy(working = false, message = ExportMessage.Failed)
-                                is ExportOutcome.Ready -> it.copy(working = false, ready = outcome.file)
+                            is ConnectionResult.Done -> {
+                                when (val outcome = result.value) {
+                                    is ExportOutcome.Failed -> it.copy(working = false, message = ExportMessage.Failed)
+                                    is ExportOutcome.Ready -> it.copy(working = false, ready = outcome.file)
+                                }
                             }
                         }
                     }
                 }
-            }
         }
 
         /** The picker is being opened for the ready file. */
@@ -92,15 +115,18 @@ class ExportViewModel
         fun picked(open: (() -> OutputStream?)?) {
             val file = opened
             opened = null
-            if (open == null) return
+            if (open == null || (file == null && signOuts > 0)) return
             if (file == null) {
                 // The picker made an empty document for a file this view model no longer holds: say it was not saved.
                 state.update { it.copy(message = ExportMessage.SaveFailed) }
                 return
             }
+            val before = signOuts
             viewModelScope.launch {
                 val saved = withContext(dispatchers.io) { write(open, file.content) }
-                state.update { it.copy(message = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed) }
+                // The write the user asked for ran; after a sign-out its message is not for who sees Account next.
+                val message = if (saved) ExportMessage.Saved else ExportMessage.SaveFailed
+                if (before == signOuts) state.update { it.copy(message = message) }
             }
         }
 

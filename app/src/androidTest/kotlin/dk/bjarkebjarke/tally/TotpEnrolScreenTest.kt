@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.totp.TOTP_SETUP_TITLE_TAG
 import dk.bjarkebjarke.tally.totp.TOTP_WARNING_TAG
 import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,7 +54,10 @@ class TotpEnrolScreenTest {
     fun theWarningThenTheSetupStepWithTheQrCodeOpen() {
         val setup = TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "ann@example.com")
         val viewModel =
-            TotpEnrolViewModel(FakeTotpMultiFactor(setup)) { AccountProfile("Ann", "ann@example.com", true) }
+            TotpEnrolViewModel(
+                FakeTotpMultiFactor(setup),
+                TotpKeyNote(),
+            ) { AccountProfile("Ann", "ann@example.com", true) }
         compose.setContent {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
@@ -62,7 +66,7 @@ class TotpEnrolScreenTest {
                 account = { onBack, _, onTurnOnTwoStep, _ ->
                     AccountScreen(
                         AccountUiState(AccountProfile("Ann", "ann@example.com", true)),
-                        AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, onTurnOnTwoStep, {}, {}),
+                        AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, onTurnOnTwoStep, {}, {}, {}),
                         YourNameUiState(),
                         YourNameActions({}, {}, {}, {}),
                         DeleteAccountActions({}, {}, {}, {}, {}, {}),

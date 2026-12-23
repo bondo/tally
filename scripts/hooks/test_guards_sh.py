@@ -1276,7 +1276,7 @@ class ThresholdProse(GuardsCase):
         self.repo.commit()
 
     def test_prose_lines_that_merely_mention_a_threshold_pass(self):
-        # The three real false positives from redesign PR 4: role-prompt prose, a test pair and a rule regex.
+        # The three real false positives from redesign PR 4: role-prompt prose, a test pair and a rule regex (both scripts since deleted).
         for rel, old in (
             (
                 "agents/prompts/orchestrator.md",

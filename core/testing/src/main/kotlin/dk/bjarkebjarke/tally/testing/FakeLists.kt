@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.ListValidation
+import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -140,14 +141,14 @@ class FakeLists(
     }
 
     /** The flagged lists of the two start queries, each finished at once, as a phone online at its start. */
-    override suspend fun finishDeletes(): Map<String, ListDeletion> {
+    override suspend fun finishDeletes(): FinishedDeletes {
         val hid = household.value
         val found =
             stored.value.filter {
                 it.deleting && (it.createdBy == uid || (hid != null && it.sharedWith == hid))
             }
         stored.value = stored.value - found.toSet()
-        return found.associate { it.id to ListDeletion.Deleted }
+        return FinishedDeletes(found.associate { it.id to ListDeletion.Deleted }, answered = true)
     }
 
     private companion object {

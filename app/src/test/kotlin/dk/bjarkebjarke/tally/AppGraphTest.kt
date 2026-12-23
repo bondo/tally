@@ -44,6 +44,7 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -161,6 +162,9 @@ class AppGraphTest {
 
     @Inject
     lateinit var itemsProvider: Provider<Items>
+
+    @Inject
+    lateinit var listsProvider: Provider<Lists>
 
     @Inject
     lateinit var firestoreSession: FirestoreSession
@@ -288,6 +292,7 @@ class AppGraphTest {
         hilt.inject()
         itemsProvider.get().shouldBeInstanceOf<FirestoreItems>()
         itemsProvider.get() shouldBeSameInstanceAs itemsProvider.get()
+        listsProvider.get() shouldBeSameInstanceAs listsProvider.get() // ListCommits' state (M2-128.2)
     }
 
     /**
