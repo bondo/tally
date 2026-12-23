@@ -192,7 +192,7 @@ class Outgoing(unittest.TestCase):
 
     def test_label_notes_on_the_prs_are_listed_too(self):  # trace: M1-291 (#1027)
         def on_pr(cid, body, association="OWNER", when="2026-12-01T11:00:00Z"):
-            return {**comment(cid, body, when), "author_association": association}
+            return {**comment(cid, body, when), "updated_at": when, "author_association": association}
 
         notes = [
             on_pr(201, "golden-update: #5 at abcdef0, round 1"),

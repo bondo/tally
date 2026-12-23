@@ -408,7 +408,7 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
         return accident_check.check(inp, SINCE, api=api or PushApi(), repo="bondo/tally", base="main", merge_tree=merge_tree_of({}))
 
     def assert_hit(self, **kw):
-        hits, _ = self.run_check(**kw)
+        hits = [h for h in self.run_check(**kw)[0] if not h.startswith("(e)")]  # a foreign commit is also its own hit
         self.assertTrue(len(hits) == 1 and "(c)" in hits[0], hits)
 
     def test_one_golden_only_commit_on_the_noted_head_passes(self):
