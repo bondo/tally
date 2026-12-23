@@ -48,6 +48,7 @@ class ListChangesTest :
             changes.classify("l1", n, RENAME, null) shouldBe DeniedWrite.AccessLost
         }
 
+        // trace: M2-128.2.1
         test("a rename of a list whose create was denied is told of by the create alone, until the create lands") {
             val changes = ListChanges()
             changes.note("l1", CREATE.name)
