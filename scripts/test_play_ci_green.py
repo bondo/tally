@@ -32,6 +32,8 @@ def ci_run(status="completed", conclusion="success", **over):
         "head_sha": SHA,
         "path": ".github/workflows/ci.yml",
         "run_number": 7,
+        "id": 100,
+        "run_attempt": 1,
         "html_url": "https://github.com/o/r/actions/runs/1",
         "status": status,
         "conclusion": conclusion,
@@ -55,6 +57,14 @@ def main_at(sha=OTHER, kind="commit"):
 
 
 CANCELLED = page(ci_run(conclusion="cancelled"))
+
+
+def jobs(total):
+    """The jobs API's answer: a run that was still waiting in its concurrency group has none; a started one lists them."""
+    return json.dumps({"total_count": total, "jobs": [{}] * min(total, 1)})
+
+
+NO_JOBS = jobs(0)
 
 
 class Verdict(unittest.TestCase):
@@ -189,23 +199,41 @@ class Replaced(unittest.TestCase):
         code, out, _, _ = self.go([GREEN])
         self.assertEqual((code, self.output), (0, "tested=true\n"), out)
 
-    def test_a_cancelled_run_with_a_newer_commit_on_main_ends_green_without_a_build(self):
+    def test_a_waiting_run_that_a_newer_commit_replaced_ends_green_without_a_build(self):
         for label, answers, polls in (
-            ("ci.yml", [CANCELLED, main_at()], 2),
-            ("guards.yml, after a green CI", [page(ci_run()), page(guards_run(conclusion="cancelled")), main_at()], 3),
-            ("waiting in the queue first", [page(ci_run("pending", None)), CANCELLED, main_at()], 3),
+            ("ci.yml", [CANCELLED, NO_JOBS, main_at()], 3),
+            ("guards.yml, after a green CI", [page(ci_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at()], 4),
+            ("seen waiting first", [page(ci_run("pending", None)), CANCELLED, NO_JOBS, main_at()], 4),
         ):
             with self.subTest(label):
                 code, out, asked, _ = self.go(answers)
                 self.assertEqual((code, asked, self.output), (0, polls, "tested=false\n"), out)
                 self.assertIn("::notice title=No Play upload::", out)
                 self.assertIn("replaced", out)
-                self.assertEqual(self.paths[-1], "repos/o/r/git/ref/heads/main")
+                self.assertEqual(self.paths[-2:], ["repos/o/r/actions/runs/100/attempts/1/jobs?per_page=1", "repos/o/r/git/ref/heads/main"])
+
+    def test_the_jobs_asked_for_are_those_of_the_cancelled_attempt(self):
+        self.go([page(ci_run(conclusion="cancelled", id=12, run_attempt=3)), NO_JOBS, main_at()])
+        self.assertEqual(self.paths[1], "repos/o/r/actions/runs/12/attempts/3/jobs?per_page=1")
+
+    # R1-01 on #1360: a merge never cancels a running run, so one with jobs was ended by something else (a person, a job timeout)
+    def test_a_run_cancelled_after_it_started_is_red_even_with_a_newer_commit_on_main(self):
+        for label, answers in (
+            ("one job", [CANCELLED, jobs(1), main_at()]),
+            ("ci.yml", [CANCELLED, jobs(14), main_at()]),
+            ("guards.yml", [page(ci_run()), page(guards_run(conclusion="cancelled")), jobs(1), main_at()]),
+        ):
+            with self.subTest(label):
+                code, out, asked, _ = self.go(answers)
+                self.assertEqual((code, asked, self.output), (1, len(answers) - 1, ""), out)
+                self.assertIn("::error title=No Play upload::", out)
+                self.assertIn("cancelled", out)
+                self.assertNotIn("replaced by", out)
 
     def test_a_cancelled_run_with_nothing_newer_is_red(self):
         for label, answers in (
-            ("ci.yml", [CANCELLED, main_at(SHA)]),
-            ("guards.yml", [page(ci_run()), page(guards_run(conclusion="cancelled")), main_at(SHA)]),
+            ("ci.yml", [CANCELLED, NO_JOBS, main_at(SHA)]),
+            ("guards.yml", [page(ci_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at(SHA)]),
         ):
             with self.subTest(label):
                 code, out, asked, _ = self.go(answers)
@@ -216,18 +244,32 @@ class Replaced(unittest.TestCase):
     def test_only_cancelled_can_mean_replaced(self):
         for conclusion in ("failure", "timed_out", "startup_failure", "skipped", None):
             with self.subTest(conclusion):
-                code, out, asked, _ = self.go([page(ci_run(conclusion=conclusion)), main_at()])
+                code, out, asked, _ = self.go([page(ci_run(conclusion=conclusion)), NO_JOBS, main_at()])
                 self.assertEqual((code, asked, self.output), (1, 1, ""), out)
+
+    def never_replaced(self, label, reads):
+        """`reads`: the answers of one poll, the last of them unusable. Retried, and red when it stays so."""
+        with self.subTest(label, reads=reads[-1]):
+            code, out, asked, _ = self.go([*reads, CANCELLED, NO_JOBS, main_at()])
+            self.assertEqual((code, asked, self.output), (0, len(reads) + 3, "tested=false\n"), out)
+            code, out, asked, _ = self.go(reads * g.MAX_FAILED_READS)
+            self.assertEqual((code, asked, self.output), (1, len(reads) * g.MAX_FAILED_READS, ""), out)
+            self.assertIn("failed", out)
+
+    def test_a_read_of_the_jobs_that_fails_or_says_nothing_never_means_replaced(self):
+        answers = [g.AnswerError("HTTP 502"), "not json", "{}", "[]", '{"message": "Not Found"}', '{"total_count": 0}']
+        answers += [json.dumps({"total_count": n, "jobs": []}) for n in ("0", -1, None, False)] + ['{"total_count": 0, "jobs": [{}]}']
+        for answer in answers:
+            self.never_replaced("jobs", [CANCELLED, answer])
+
+    def test_a_cancelled_run_without_an_id_or_attempt_never_means_replaced(self):
+        for over in ({"id": None}, {"id": "100"}, {"id": 0}, {"run_attempt": None}, {"run_attempt": "1"}, {"run_attempt": 0}):
+            self.never_replaced("run", [page(ci_run(conclusion="cancelled", **over))])
 
     def test_a_read_of_main_that_fails_or_says_nothing_is_retried_and_never_means_replaced(self):
         bad = (g.AnswerError("HTTP 502"), "not json", "{}", "[]", '{"message": "Not Found"}', '{"object": null}', main_at("main"), main_at(OTHER, "tag"))
         for answer in bad:
-            with self.subTest(answer):
-                code, out, asked, _ = self.go([CANCELLED, answer, CANCELLED, main_at()])
-                self.assertEqual((code, asked, self.output), (0, 4, "tested=false\n"), out)
-                code, out, asked, _ = self.go([CANCELLED, answer] * g.MAX_FAILED_READS)
-                self.assertEqual((code, asked, self.output), (1, 2 * g.MAX_FAILED_READS, ""), out)
-                self.assertIn("failed", out)
+            self.never_replaced("main", [CANCELLED, NO_JOBS, answer])
 
     def test_without_an_output_file_nothing_is_asked_or_one_that_cannot_be_written_fails(self):
         code, out, asked, _ = self.go([GREEN], {**ENV, "GITHUB_OUTPUT": ""})
