@@ -232,7 +232,8 @@ flowchart TD
     open -- "Remove item" --> rgone["Item gone at once; Undo stays until I act, dismiss it or leave the list<br>ITEM-03, OQ-10, OQ-39"]
     rgone -- "Undo" --> open
     open -- "Tap checkbox" --> toggle["I have it: checked or unchecked, stays in place, kept offline too<br>ITEM-04, OQ-7"]
-    open -- "Show only missing" --> missing["Only unchecked items<br>ITEM-05, OQ-8"]
+    open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
+    filtered -- "Tap the active one" --> open
 ```
 
 Item order is set by the list type (ITEM-05; items without a release year last, OQ-33). Duplicate item names (OQ-11: allowed, with a quiet hint)

@@ -252,13 +252,15 @@
     <string name="open_list_have_it">I have it: %1$s</string>
     <string name="open_list_add_item">Add item</string>
     <string name="open_list_edit">Edit</string>
-    <string name="open_list_show_only_missing">Show only missing</string>
+    <string name="open_list_filter_missing">Missing</string>
+    <string name="open_list_filter_have">Have</string>
     <string name="open_list_re_released">Re-released %1$s</string>
     <string name="open_list_no_items">No items yet</string>
     <string name="open_list_empty_title">This list is empty</string>
     <string name="open_list_empty_body_collection">Add the first item. You can add years now or later.</string>
     <string name="open_list_empty_body_plain">Add the first item.</string>
     <string name="open_list_have_all">You have them all</string>
+    <string name="open_list_have_none">You don\'t have any of these yet</string>
     <string name="item_sheet_add_title">Add item</string>
     <string name="item_sheet_name">Name</string>
     <string name="item_sheet_release_year">Release year</string>
