@@ -7132,12 +7132,23 @@ notes = "From M2-163 (#869, review R8-08). Normal env (app/ resources, core/doma
 id = "M2-163.5"
 title = "Sign-in and second-factor code screens become NavDisplay entries (#869, checklist section 3)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "From M2-163 (#869, review R8-08). Normal env (app/). signin/SignInFlow.kt switches sign-in, email sign-in, create account and reset password on a saved Int `stage`, and the second-factor code step on `codeStep`, with its own BackHandler; TallyApp's NavDisplay holds one SignIn entry. An inline comment says why there is one handler, but no decision, ADR or plan section records the deviation. secondfactor/SecondFactorHost.kt swaps the code screen in over its content the same way (account/AccountScreens.kt for Delete account and Change password, MainActivity.kt for finishing a deletion). Make these screens typed entries of a NavDisplay (checklist section 3), Back returning one screen as today; the check-your-email screen (VerifyEmailScreen, today swapped in on `checkYourEmail` with an early return) becomes a NavDisplay entry too: it still covers all of them, its flag stays in memory only, Back does not leave it through the flow and Sign out from it lands on sign-in (AUTH-10, R3-01). Tests first: SignInFlowTest cases for Back and state restoration against the back stack. No golden change expected. Remove the checklist's open-deviation note. Over 400 changed lines: split, the sign-in step first"
+
+[[task]]
+id = "M2-163.5.1"
+title = "Second-factor code screen over its hosts becomes a NavDisplay entry (#869, checklist section 3)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-163.5"]
+notes = "Split from M2-163.5, which did the sign-in step. Start only after PRs #1262 and #1309 have merged: they change MainActivity.kt and the account screens' tests. secondfactor/SecondFactorHost.kt swaps the code screen in over its content on a saved flag with its own BackHandler (account/AccountScreens.kt for Delete account and Change password, MainActivity.kt for finishing a deletion). Make it a typed entry of a NavDisplay (checklist section 3), Back returning one screen as today, the host's content keeping its state under it. Tests first: Back and state restoration against the back stack. No golden change expected. Remove the checklist's open-deviation note"
 
 [[task]]
 id = "M2-153"
