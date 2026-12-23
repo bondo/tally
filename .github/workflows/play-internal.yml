@@ -11,7 +11,7 @@ name: play-internal
 # notice. Build and upload run in the environment play-internal (main only, M6-O6). The build job holds the key and no id-token; the upload
 # job alone has id-token: write (Workload Identity Federation, no stored Google key, M6-O8) and never sees the key. A manual run
 # (on main, no commit given) uploads nothing to Play: its AAB of main's head, kept for one day, is the first manual upload's bundle (M6-O7).
-# Version code = the run number. Manual and push runs share it, so the manual upload's code is below every later one. A re-run keeps
+# Version code = the run number. Manual runs and runs for a commit share it, so the manual upload's code is below every later one. A re-run keeps
 # its number and Play refuses the duplicate: the next merge to main is the fix. After a failed upload, "Re-run failed jobs" (within the
 # AAB's day) uploads the same AAB again: the build job passes its artifact's name. Frozen by scripts/check_play_internal.py.
 

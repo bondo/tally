@@ -124,7 +124,8 @@ def say(text: str) -> None:
 
 
 def refuse(why: str) -> int:
-    say(f'::error title=No Play upload::{why}. If a run on main is red, "Re-run failed jobs" there starts this again once green; else use it on this run.')
+    how = '"Re-run failed jobs" there starts this again once green (only when no run is waiting there: a re-run cancels it)'
+    say(f"::error title=No Play upload::{why}. If a run on main is red, {how}; else use it on this run.")
     return 1
 
 

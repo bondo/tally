@@ -257,7 +257,8 @@ def wake_problems(workflows: Mapping[str, Any]) -> list[str]:
     awaited = [Path(p).name for p in play_ci_green.AWAITED]
     for file in sorted({*workflows, *awaited}):
         w = workflows.get(file) or {}
-        on, jobs = w.get(True) or {}, w.get("jobs") or {}
+        on, jobs = w.get(True, w.get("on")) or {}, w.get("jobs") or {}
+        on = on if isinstance(on, dict) else dict.fromkeys([on] if isinstance(on, str) else on)
         if file in awaited:
             wake = normalize(jobs.get(WAKE_JOB)) or {}
             if {k: v for k, v in wake.items() if k != "needs"} != WAKE or sorted(wake.get("needs") or []) != sorted(set(jobs) - {WAKE_JOB}):
@@ -283,7 +284,7 @@ def wiring_problems(verify: str, ci: str, readme: str) -> list[str]:
 def problems(root: Path = ROOT) -> list[str]:
     try:
         out = workflow_problems(yaml.safe_load((root / WORKFLOW).read_text()))
-        out += wake_problems({p.name: yaml.safe_load(p.read_text()) for p in sorted((root / WORKFLOW).parent.glob("*.yml"))})
+        out += wake_problems({p.name: yaml.safe_load(p.read_text()) for p in sorted((root / WORKFLOW).parent.glob("*.y*ml"))})
         return out + wiring_problems(*((root / p).read_text() for p in ("scripts/verify.sh", ".github/workflows/ci.yml", "README.md")))
     except (OSError, yaml.YAMLError) as e:
         return [f"play-internal: unreadable: {e}"]
