@@ -9358,7 +9358,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-218"]
-notes = "Second half of follow-up #786, open design choice: inline line or snackbar (wireframe 01 shows a snackbar) on Change password, Edit your name and the start's delete dialog. Pick one, record it in docs/product/flow.md (owner-only, its own docs PR), then apply it. Closes #786"
+notes = "Second half of follow-up #786, open design choice: inline line or snackbar (wireframe 01 shows a snackbar) on Change password, Edit your name and the start's delete dialog. The implementer proposes one and the owner decides with the docs PR; record it in docs/product/flow.md (owner-only, its own docs PR), then apply it. Also check whether other screens (code step, create account, reset password, two-step setup) should show the M2-218 card. Closes #786"
 
 # slot 9
 [[task]]
