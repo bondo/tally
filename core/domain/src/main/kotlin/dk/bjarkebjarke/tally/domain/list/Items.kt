@@ -160,8 +160,8 @@ enum class ItemUndo {
 /**
  * A lost change the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it), denied by the server or a Save of an item no
  * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved], [DeniedWrite.ListFull],
- * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79), the kinds
- * [CountedWrites.after] shows, of [itemId] on [listId].
+ * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not resent as the
+ * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId].
  */
 data class ItemDenial(
     val listId: String,
