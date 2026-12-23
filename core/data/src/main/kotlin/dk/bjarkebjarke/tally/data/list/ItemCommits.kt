@@ -27,6 +27,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
+import java.util.concurrent.TimeUnit
 
 /** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
 internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
@@ -248,26 +249,33 @@ internal class ItemCommits(
 
     /**
      * #1326, #1327: [backs], due later than the read-back of their create, given back once the list was read again, as
-     * a newer app may have written it since. When the read fails (no connection) the phone's copy of the list decides,
-     * as for any change made offline; with no copy, or on a list being deleted, they are sent, and the denial tells of
-     * the lost list. Till the read ends they are in memory only, as while held: not queued, nor seen by a sign-out.
+     * a newer app may have written it since; planned on the item as read then, so what the server holds by now is
+     * neither sent nor told of (an item gone since: as before, so its denial tells of it). When the read fails or
+     * takes over [CHECK_SECONDS] (no connection) the phone's copy of the list decides, as for any change made offline;
+     * with no copy, or on a list being deleted, they are sent, and the denial tells of the lost list. Till then they
+     * are in memory only, as while held: not shown, not queued, nor seen by a sign-out.
      */
     private fun checkedBack(
         by: Sent,
         db: FirebaseFirestore,
         backs: List<GivenBack<Sent>>,
     ) {
-        if (backs.all { it.changes.isEmpty() } || !current(by.uid, db)) return
+        if (CountedWrites.replayed(backs).isEmpty() || !current(by.uid, db)) return
         val readBack = seams.readBack ?: session::serverView
-        started { readBack(db, by.listId, by.batch.change.itemId) }
+        val check = started { readBack(db, by.listId, by.batch.change.itemId) }
+        var now = backs
+        Tasks
+            .withTimeout(check, CHECK_SECONDS, TimeUnit.SECONDS)
             .continueWithTask { read ->
                 if (read.isSuccessful) {
-                    Tasks.forResult((read.result as? ServerView.Readable)?.editable != false)
+                    val server = read.result as? ServerView.Readable
+                    server?.have?.let { have -> now = backs.map { it.copy(have = have) } }
+                    Tasks.forResult(server?.editable != false)
                 } else {
                     started { session.list(by.listId).get(Source.CACHE) }
                         .continueWith { !it.isSuccessful || ListSchema.editable(ListDocs.schemaVersion(it.result)) }
                 }
-            }.addOnCompleteListener { giveBack(by, db, backs, editable = it.result) }
+            }.addOnCompleteListener { giveBack(by, db, now, editable = it.result) }
     }
 
     /**
@@ -331,6 +339,9 @@ internal class ItemCommits(
 }
 
 private const val ITEM_COUNT = "itemCount"
+
+/** R1-01 of #1363: how long a give-back waits for its check; a transaction with no connection retries for some 8 s. */
+private const val CHECK_SECONDS = 3L
 
 /**
  * The list's `itemCount`, whether this app may write it (its `schemaVersion`, #1137) and the item's `have` in one
