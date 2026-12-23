@@ -273,6 +273,8 @@ class AlreadyPostedTests(Case):
         def run(argv):
             if argv[0] != "gh":
                 return Fake(rounds={"7": [(1, "session_r"), (2, "session_q")]})(argv)
+            if "labels=orchestrator-metrics" in argv[-1]:
+                return 0, "[]", ""  # no metrics issue: these tests are about the state issues (M1-289)
             self.gh_calls.append(argv)
             page = int(argv[-1].rsplit("page=", 1)[1])
             return 0, json.dumps([{"body": b} for b in bodies][(page - 1) * 100 : page * 100]), ""

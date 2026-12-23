@@ -308,7 +308,7 @@ def build(texts, names=None, only=None):
     """Parse comment bodies. Returns (sorted rows as dicts keyed by COLUMNS, error strings). only: a tuple of kinds whose rows
     are kept and duplicate-checked (blocks of other kinds are still parsed for errors but their rows are dropped)."""
     names = names or [f"input{n + 1}" for n in range(len(texts))]
-    errors, out = [], []
+    errors, out, copies = [], [], {}  # copies: (kind, the row's figures) -> the first block that holds it
     sessions, rounds, reviews, bugs, readings = {}, {}, {}, {}, {}  # sessions: id -> [first at, block, figures, index in out]
     for text, name in zip(texts, names, strict=True):
         lines = text.splitlines()
@@ -329,6 +329,10 @@ def build(texts, names=None, only=None):
                 if only is not None and kind not in only:
                     continue
                 replaces = None
+                # M1-289: the same row in another block was saved from both the state issue and the metrics issue (a session row has
+                # its own rule below; a repeated round stays an error, as before)
+                if kind not in ("session", "round") and copies.setdefault((kind, *sorted(row.items())), block_at) != block_at:
+                    continue
                 if kind == "session" and row["session_id"]:
                     prev = sessions.get(row["session_id"])
                     if prev is None:
@@ -588,7 +592,7 @@ def fetch_issue(number):
         comments = gh_pages.fetch(gh, f"repos/{repo}/issues/{number}/comments", expected=issue["comments"])
         return issue["body"], comments
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, gh_pages.PageError) as e:
-        raise ValueError(f"#{number}: cannot read the state issue ({str(e)[:100]})") from None
+        raise ValueError(f"#{number}: cannot read the issue ({str(e)[:100]})") from None
 
 
 def chain_sources(newest, cutoff):
@@ -617,6 +621,79 @@ def chain_sources(newest, cutoff):
         if not found:
             return sources, []  # the first state issue names no predecessor
         number = int(found.group(1))
+
+
+METRICS_LABEL = "orchestrator-metrics"  # the issue new metrics rows are posted on (M1-289, #1026)
+
+
+def metrics_issues(api=None, repo=None):
+    """(open numbers, all numbers) of the issues labelled METRICS_LABEL that the owner opened; a ValueError when the list cannot be
+    read, which is never the same as an empty list."""
+    try:
+        found = merge_ready.labelled_issues(api or merge_ready.GhApi(), repo or repo_slug.resolve(owner=merge_ready.OWNER), METRICS_LABEL)
+    except (merge_ready.StateIssueError, repo_slug.RepoSlugError) as e:
+        raise ValueError(f"the {METRICS_LABEL} issue cannot be told ({e})") from None
+    return sorted(n for n, (state, _) in found.items() if state == "open"), sorted(found)
+
+
+def metrics_note(opened):
+    """The line that says why no single metrics issue is there to post on, or "" when there is one."""
+    if len(opened) == 1:
+        return ""
+    if not opened:
+        return f"NOTE: no open issue labelled `{METRICS_LABEL}`: metrics rows go on the state issue until there is one"
+    listed = ", ".join(f"#{n}" for n in opened)
+    return f"NOTE: {len(opened)} open issues labelled `{METRICS_LABEL}` ({listed}): all are read; no row is posted until only one is open"
+
+
+def metrics_sources():
+    """[(name, comments)] of every metrics issue, open or closed; the note, if any, goes to stderr."""
+    opened, numbers = metrics_issues()
+    if note := metrics_note(opened):
+        print(note, file=sys.stderr)
+    return [(f"#{n}", fetch_issue(n)[1]) for n in numbers]
+
+
+def row_sources(newest, cutoff):
+    """(sources, error strings): the state-issue chain (chain_sources, rows posted before the metrics issue) and the metrics issues."""
+    chain, errors = chain_sources(newest, cutoff)
+    if errors:
+        return [], errors
+    try:
+        return chain + metrics_sources(), []
+    except ValueError as e:
+        return [], [str(e)]
+
+
+METRICS_ISSUE_HELP = """Where the metrics rows are (M1-289): the issue labelled orchestrator-metrics.
+
+target --state-issue N   the number of the issue to post a new metrics block on: the one open metrics issue; with none, N (and a
+                         note on stderr); with more than one, or a list that cannot be read, exit 1.
+comments                 every comment of every metrics issue (open or closed) as one JSON list, for the commands that read saved
+                         comment files (pacing, ledger-add, check-archive --posted, handover_check.py --log). With none: []."""
+
+
+def metrics_issue_main(argv):
+    ap = argparse.ArgumentParser(prog="agent_metrics.py metrics-issue", description=METRICS_ISSUE_HELP,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="action", required=True)
+    sub.add_parser("target").add_argument("--state-issue", type=int, required=True, help="the current state issue")
+    sub.add_parser("comments")
+    args = ap.parse_args(argv)
+    try:
+        if args.action == "comments":
+            print(json.dumps([c for _, comments in metrics_sources() for c in comments]))
+            return 0
+        opened, _ = metrics_issues()
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    if note := metrics_note(opened):
+        print(note, file=sys.stderr)
+    if len(opened) > 1:
+        return 1
+    print(opened[0] if opened else args.state_issue)
+    return 0
 
 
 def _fixed(x, places):
@@ -837,7 +914,8 @@ def _csv_text(columns, rows):
 def ledger_add_main(argv):
     ap = argparse.ArgumentParser(prog="agent_metrics.py ledger-add", description=LEDGER_ADD_HELP,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comments", nargs="+", metavar="COMMENTS_JSON", help="saved gh api comment lists")
+    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
+                    help="saved gh api comment lists; none: read the current and previous state issue and the metrics issues with gh api")
     ap.add_argument("--ledger", metavar="FILE", default=str(LEDGER_FILE), help="the ledger to append to (default docs/ledger/cost-ledger.txt)")
     args = ap.parse_args(argv)
     try:
@@ -870,6 +948,13 @@ def ledger_add_main(argv):
     for path in args.comments:
         try:
             found += [(path, c) for c in _load_comments(path)]
+        except ValueError as e:
+            errors.append(str(e))
+    if not args.comments:
+        try:
+            numbers = _state_issues()
+            sources = [(f"#{n}", fetch_issue(n)[1]) for n in numbers] + metrics_sources()
+            found = [(name, c) for name, comments in sources for c in comments]
         except ValueError as e:
             errors.append(str(e))
 
@@ -923,12 +1008,16 @@ def ledger_add_main(argv):
     return 0
 
 
-def _state_issue():
-    """The current state issue, found by its label (ORCHESTRATION 3.4); a ValueError when it cannot be told."""
+def _state_issues():
+    """(current,) or (current, previous), found by their label (ORCHESTRATION 3.4); a ValueError when it cannot be told."""
     try:
-        return merge_ready.find_state_issues(merge_ready.GhApi(), repo_slug.resolve(owner=merge_ready.OWNER))[0]
+        return merge_ready.find_state_issues(merge_ready.GhApi(), repo_slug.resolve(owner=merge_ready.OWNER))
     except (merge_ready.StateIssueError, repo_slug.RepoSlugError) as e:
         raise ValueError(f"the state issue cannot be told ({e}); pass --state-issue") from None
+
+
+def _state_issue():
+    return _state_issues()[0]
 
 
 def pacing_main(argv):
@@ -964,7 +1053,7 @@ def pacing_main(argv):
             return 1
         chain = []
         if not args.comments:
-            chain, chain_errors = chain_sources(_state_issue() if args.state_issue is None else args.state_issue,
+            chain, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue,
                                                 min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
             if chain_errors:
                 print("\n".join(chain_errors), file=sys.stderr)
@@ -1278,7 +1367,7 @@ def calibrate_main(argv):
         resets = _instant(args.resets_at, "--resets-at")
         sources = [(path, _load_comments(path)) for path in args.comments]
         if not args.comments:
-            sources, chain_errors = chain_sources(_state_issue() if args.state_issue is None else args.state_issue,
+            sources, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue,
                                                   resets - datetime.timedelta(days=7))
             if chain_errors:
                 raise ValueError("\n".join(chain_errors))
@@ -1393,7 +1482,7 @@ def unrowed_main(argv):
         else:
             now = _instant(args.now, "--now") if args.now else datetime.datetime.now(datetime.UTC)
             since = _instant(args.since, "--since") if args.since else now - datetime.timedelta(days=7)
-            chain, chain_errors = chain_sources(_state_issue() if args.state_issue is None else args.state_issue, since)
+            chain, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue, since)
             sources, errors = chain, errors + chain_errors
     except ValueError as e:
         errors.append(str(e))
@@ -1589,6 +1678,8 @@ def main(argv=None):
         return digest_main(argv[1:])
     if argv[:1] == ["ledger"]:
         return ledger_main(argv[1:])
+    if argv[:1] == ["metrics-issue"]:
+        return metrics_issue_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("inputs", nargs="*", help="saved comment files (default docs/metrics/*.txt)")
     ap.add_argument("-o", "--output", default=str(ROOT / "docs/agent-metrics.csv"))

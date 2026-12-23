@@ -9710,3 +9710,14 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Owner request #1088 comment 7959857734, decision comment 7959970721; brief in #1300. Every open list, with or without items: icon and Collection or Plain list first in the line under the name. The Lists screen does not change. Records goldens"
+
+[[task]]
+id = "M1-289"
+title = "M1-FU batch: metrics rows on their own issue, not the state issue (#1026)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1026 (owner decision 7800520301 on #1012). Rows are posted on the issue labelled orchestrator-metrics and read there and on the state issues; with no such issue they stay on the state issue. The orchestrator creates the label and the issue when the PR merges. Tooling env"
