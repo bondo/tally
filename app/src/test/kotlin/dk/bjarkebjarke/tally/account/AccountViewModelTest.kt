@@ -24,6 +24,7 @@ import org.junit.Test
 
 // trace: M1-25 AUTH-03.1 AUTH-03.2 AUTH-03.3 AUTH-03.4
 // trace: M2-49.5.3 AUTH-09.4
+// trace: M2-132
 // trace: M2-133 AUTH-03.1 AUTH-03.2
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
@@ -164,6 +165,20 @@ class AccountViewModelTest {
         crashReports.setSending(false)
         viewModel.opened()
         viewModel.uiState.value.sendCrashReports shouldBe false
+    }
+
+    /** M2-132: the clear turns the choice off before it can fail, and a failed sign-out stays on this screen. */
+    @Test
+    fun afterAFailedSignOutTheSwitchShowsTheStoredChoice() {
+        crashReports.setSending(true)
+        userData.clearFails = true
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        viewModel.signOut()
+        crashReports.setSending(false)
+        gate.complete(Unit)
+        viewModel.uiState.value shouldBe AccountUiState(profile, failed = true, sendCrashReports = false)
     }
 
     /** M2-133: signing out cancels an unfinished deletion, so it asks first, also with every change sent. */
