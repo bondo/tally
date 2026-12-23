@@ -549,6 +549,7 @@ class SlowJobRefusalTests(unittest.TestCase):
         skip = refusal("required check ui: skipped")
         ready, draft = (pr_next.refusal_steps(skip, facts(draft=d))[0] for d in (False, True))
         self.assertRegex(ready, r"pulls/7/ccr/convert_to_draft.*then scripts/mark-ready\.sh 7\b")
+        self.assertIn("wait for a running ci-slow.yml run;", ready)  # trace: M2-206 (the slow jobs' workflow is the one to wait for)
         self.assertIn("scripts/mark-ready.sh 7", draft)
         self.assertNotIn("convert_to_draft", draft)
         for out in (ready, draft):

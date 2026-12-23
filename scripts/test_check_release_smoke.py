@@ -145,8 +145,7 @@ class Wiring(unittest.TestCase):
     def test_no_job_means_no_smoke_build(self):
         text = (self.root / SLOW).read_text()
         start = text.index("  release-smoke:\n")
-        end = text.index("\n  tasks:\n")  # the job is placed before `tasks`; the next job key ends it
-        (self.root / SLOW).write_text(text[:start] + text[end + 1 :])
+        (self.root / SLOW).write_text(text[:start])  # the job is the last of ci-slow.yml
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_dropping_the_python_pin_or_its_pyyaml_install_is_reported(self):

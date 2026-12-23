@@ -611,6 +611,7 @@ class Main(unittest.TestCase):
         names = [
             "scripts/verify.sh",
             ".github/workflows/ci.yml",
+            ".github/workflows/ci-slow.yml",
             "app/build.gradle.kts",
             "gradle/libs.versions.toml",
             *(str(p.relative_to(ROOT)) for p in ROOT.glob("app/src/*/kotlin/**/*.kt")),
