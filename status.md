@@ -1291,6 +1291,5 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **PR to merge** [#1233](https://github.com/bondo/tally/issues/1233): Bump the npm-minor-patch group across 1 directory with 5 updates
 - **PR to merge** [#1235](https://github.com/bondo/tally/issues/1235): Bump pyyaml from 6.0.4 to 6.0.5 in /scripts
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
-- **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
