@@ -51,6 +51,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 MARKER = re.compile(r"^\s*#\s*metrics:(\S*)\s*$")
@@ -392,7 +394,7 @@ DEFAULT_WORKER_RATE = "4"  # r, dollars per worker-hour, when none is given (own
 PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 7.1 (Cap and slots); owner decisions 7140524328 and 7159312200;
 docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly budget at the next reset, the cap rounded up).
 
-With no file it reads the state-issue chain itself (gh api): from --state-issue (default the pointer of ORCHESTRATION 3.4) back
+With no file it reads the state-issue chain itself (gh api): from --state-issue (default the open issue labelled orchestrator-state) back
 through each body's 'replaces #N' line until an issue whose comments are all older than min(week start, now - 24 h); an
 unreadable issue or a dangling or looping chain is an error naming the issue. A session_id twice with the same figures counts once.
 A re-archived session (M1-268: archived, unarchived for more work, archived again) has several rows: the row of the latest comment
@@ -921,15 +923,12 @@ def ledger_add_main(argv):
     return 0
 
 
-POINTER_FILE = Path(__file__).parent / "merge_ready.py"
-
-
-def _pointer_issue():
-    """STATE_ISSUE of the pointer file (ORCHESTRATION 3.4), read as text; a ValueError when it is not there."""
-    found = re.search(r"^STATE_ISSUE\s*=\s*(\d+)", POINTER_FILE.read_text(encoding="utf-8"), re.M)
-    if not found:
-        raise ValueError("STATE_ISSUE not found in the pointer file; pass --state-issue")
-    return int(found.group(1))
+def _state_issue():
+    """The current state issue, found by its label (ORCHESTRATION 3.4); a ValueError when it cannot be told."""
+    try:
+        return merge_ready.find_state_issues(merge_ready.GhApi(), repo_slug.resolve(owner=merge_ready.OWNER))[0]
+    except (merge_ready.StateIssueError, repo_slug.RepoSlugError) as e:
+        raise ValueError(f"the state issue cannot be told ({e}); pass --state-issue") from None
 
 
 def pacing_main(argv):
@@ -937,7 +936,7 @@ def pacing_main(argv):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
                     help="saved gh api comment lists; none: read the state-issue chain with gh api")
-    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
+    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--ledger", metavar="FILE", help="the cost ledger to read first (default with no saved files: docs/ledger/cost-ledger.txt)")
     ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--now", required=True, help="the current time (epoch seconds or ISO 8601 with a zone)")
@@ -965,7 +964,7 @@ def pacing_main(argv):
             return 1
         chain = []
         if not args.comments:
-            chain, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
+            chain, chain_errors = chain_sources(_state_issue() if args.state_issue is None else args.state_issue,
                                                 min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
             if chain_errors:
                 print("\n".join(chain_errors), file=sys.stderr)
@@ -1269,7 +1268,7 @@ def calibrate_main(argv):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
                     help="saved gh api comment lists; none: read the state-issue chain with gh api")
-    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
+    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--resets-at", required=True, help="the resetsAt of the window to calibrate (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="the current B in whole dollars (docs/DECISIONS.md PC2), used for every gap")
     args = ap.parse_args(argv)
@@ -1279,7 +1278,7 @@ def calibrate_main(argv):
         resets = _instant(args.resets_at, "--resets-at")
         sources = [(path, _load_comments(path)) for path in args.comments]
         if not args.comments:
-            sources, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue,
+            sources, chain_errors = chain_sources(_state_issue() if args.state_issue is None else args.state_issue,
                                                   resets - datetime.timedelta(days=7))
             if chain_errors:
                 raise ValueError("\n".join(chain_errors))
@@ -1303,7 +1302,7 @@ listed. An idle or completed (also archived or failed) session whose id is in no
 each, in the order given, the cost as reported; no line when every session has its row, and no row is read when there is no reply.
 
 Rows are read as `pacing` reads them: the ledger files (--ledger, default docs/metrics/*.txt) and either the saved gh api comment
-lists of --comments or, with none, the state-issue chain (from --state-issue, default the pointer of ORCHESTRATION 3.4, back
+lists of --comments or, with none, the state-issue chain (from --state-issue, default the open issue labelled orchestrator-state, back
 through each 'replaces #N' line until an issue whose comments are all older than --since, default 7 days before --now, which
 defaults to the current time). A row with no cost_usd still counts as the session's row. Malformed JSON, an input that is no reply,
 an unknown status, a cost that is not a non-negative number or an unreadable row source is an error naming the file (exit 1, nothing
@@ -1360,7 +1359,7 @@ def unrowed_main(argv):
     ap.add_argument("--ledger", action="append", metavar="FILE", help="a metrics file (repeatable; default docs/metrics/*.txt)")
     ap.add_argument("--comments", action="append", metavar="COMMENTS_JSON",
                     help="a saved gh api comment list (repeatable); none: read the state-issue chain with gh api")
-    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: STATE_ISSUE of merge_ready.py)")
+    ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--now", help="the current time, for --since (epoch seconds or ISO 8601 with a zone; default: the clock)")
     ap.add_argument("--since", help="the chain stops at the first issue whose comments are all older (default: 7 days before --now)")
     args = ap.parse_args(argv)
@@ -1394,7 +1393,7 @@ def unrowed_main(argv):
         else:
             now = _instant(args.now, "--now") if args.now else datetime.datetime.now(datetime.UTC)
             since = _instant(args.since, "--since") if args.since else now - datetime.timedelta(days=7)
-            chain, chain_errors = chain_sources(_pointer_issue() if args.state_issue is None else args.state_issue, since)
+            chain, chain_errors = chain_sources(_state_issue() if args.state_issue is None else args.state_issue, since)
             sources, errors = chain, errors + chain_errors
     except ValueError as e:
         errors.append(str(e))
