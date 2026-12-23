@@ -97,10 +97,17 @@ class AllowList(unittest.TestCase):
         s = settings()
         self.assertEqual(set(s), {"statusLine", "hooks", "permissions"})
         self.assertEqual(s["statusLine"]["command"], 'bash "$CLAUDE_PROJECT_DIR/scripts/statusline.sh"')
-        self.assertEqual(set(s["hooks"]), {"SessionStart", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"})
+        self.assertEqual(set(s["hooks"]), {"SessionStart", "PreToolUse", "PostToolUse", "Stop"})
         text = json.dumps(s["hooks"])
-        for script in ("install-hooks.sh", "pretooluse_guard.py", "context_guard.py", "stop_verify_guard.py", "session_end_metrics.py"):
+        for script in ("install-hooks.sh", "pretooluse_guard.py", "context_guard.py", "stop_verify_guard.py"):
             self.assertIn(script, text)
+
+    # trace: M2-175.2
+    def test_the_unused_session_end_metrics_hook_is_gone(self):
+        """M2-175.2 (review C-10): nothing read what it wrote, so neither its wiring nor its files come back."""
+        self.assertNotIn("session_end_metrics", json.dumps(settings()))
+        for name in ("session_end_metrics.py", "test_session_end_metrics.py"):
+            self.assertFalse(os.path.exists(os.path.join(ROOT, "scripts", "hooks", name)), name)
 
     def test_settings_has_no_duplicate_keys(self):
         """A duplicate JSON key is silently dropped by json.load (last wins), so a merge could lose rules; reject it."""

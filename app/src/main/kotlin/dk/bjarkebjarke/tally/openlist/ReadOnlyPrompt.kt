@@ -6,13 +6,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.update.openPlayListing
 
 /** The list's schemaVersion is newer than this app knows (M2-80.3): why nothing can be edited, and the way out. */
@@ -29,5 +34,17 @@ internal fun ReadOnlyPrompt() {
             style = MaterialTheme.typography.bodyLarge,
         )
         OutlinedButton({ openPlayListing(uriHandler) }) { Text(stringResource(R.string.gate_update_button)) }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun ReadOnlyPromptPreview() {
+    TallyTheme {
+        Surface {
+            ReadOnlyPrompt()
+        }
     }
 }
