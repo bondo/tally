@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 348/351 (99%) | 3 |
-| M2 | Inventory lists | 290/327 (88%) | 37 |
+| M2 | Inventory lists | 291/329 (88%) | 38 |
 | M3 | Undo and redo | 5/36 (13%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -492,7 +492,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 290/327 done (88%), 37 open.
+**Progress:** 291/329 done (88%), 38 open.
 
 ### Tasks
 
@@ -735,6 +735,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-173 | The start-time list delete runs again after an offline start (#874) | done | M2-21.2 | implementer |  |
 | M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | ready | M2-173, M2-22 | implementer |  |
 | M2-193 | Tooling&#58; main is tested one CI run at a time, newest commit next (CI speed review, proposal 1) | done | M2-137, M2-165 | implementer |  |
+| M2-164 | Tooling&#58; write into the process docs that ordinary full review rounds stay on Sonnet (the trial h… | done | none | implementer |  |
+| M2-164.1 | Tooling&#58; remove the unused Sonnet review trial code and lines | ready | M2-161, M2-164 | implementer |  |
 | M2-174 | Tooling&#58; approve_facts.py accepts a compile stub and a test-only dependency in the failing-test co… | done | none | implementer |  |
 | M2-154 | Tooling&#58; approve_facts.py reads only a real golden note (#983) and more veto forms (#888); #1021 | done | none | implementer |  |
 | M2-154.1 | Tooling&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads | in progress | M2-154 | implementer | [#1357](https://github.com/bondo/tally/issues/1357) |
@@ -805,7 +807,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128 | Say so when a change is lost&#58; an edit to a removed item, a refused new list or rename (review… | done | M2-79, M2-33, M2-128.1, M2-128.2, M2-128.3 | implementer |  |
 | M2-128.1 | App&#58; a change lost on a list that is not open is told of on the Lists screen (part of M2-128&#58; #964… | done | M2-79, M2-33 | implementer |  |
 | M2-128.2 | Data&#58; a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-12… | done | M2-128.1 | implementer |  |
-| M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | ready | M2-128.2 | implementer |  |
+| M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | in progress | M2-128.2 | implementer | [#1384](https://github.com/bondo/tally/issues/1384) |
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-128.4 | A new list refused once keeps its items and stays open while it is sent again (follow-up of M2… | ready | M2-128.2 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
@@ -850,30 +852,31 @@ flowchart LR
     n15["M2-163.3 Previews for the open-list components… (in progress)"]:::progress
     n16["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
     n17["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
-    n18["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
-    n19["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n20["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
-    n21["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
-    n22["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n23["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
-    n24["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
-    n25["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n26["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n27["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n28["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n29["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
-    n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n31["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n32["M2-128.2.1 Tests for when a denied list change is… (ready)"]:::ready
-    n33["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
-    n34["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n36["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n18["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
+    n19["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
+    n20["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n21["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
+    n22["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
+    n23["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n24["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
+    n25["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
+    n26["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n27["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n29["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n30["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
+    n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n32["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n33["M2-128.2.1 Tests for when a denied list change is… (in progress)"]:::progress
+    n34["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
+    n35["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n37["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
-    n37 --> n3
     n38 --> n3
+    n39 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -914,7 +917,8 @@ flowchart LR
     n34 --> n8
     n35 --> n8
     n36 --> n8
-    n27 --> n30
+    n37 --> n8
+    n28 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1395,7 +1399,7 @@ flowchart LR
 |---|---|---|
 | Class A | 44 | 21 |
 | Class B | 24 | 5 |
-| Class C | 46 | 65 |
+| Class C | 46 | 66 |
 
 Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 
@@ -1432,7 +1436,7 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
+- **PR to merge** [#1365](https://github.com/bondo/tally/issues/1365): M2-190&#58; a preload that keeps the Auth emulator's idle connections (#1209)
 - **PR to merge** [#1376](https://github.com/bondo/tally/issues/1376): M2-205&#58; merge_ready.py merges without an update when only documents overlap with newer main
 - **PR to merge** [#1382](https://github.com/bondo/tally/issues/1382): M1-287&#58; the usage read and the session sweep start cheaper (#1016, #1019)
 - **PR to merge** [#1383](https://github.com/bondo/tally/issues/1383): M6-05.1.3&#58; mypy --strict, step 2n (five modules)
