@@ -99,7 +99,10 @@ class FirestoreItems internal constructor(
             }
         val items =
             followed("open.$listId.items", QuerySnapshot::getMetadata, local) { source, listener ->
-                listenTo(session.items(listId), source, listener)
+                val all = session.items(listId)
+                // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
+                val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
+                query.addSnapshotListener(listenOptions(source), listener)
             }
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after

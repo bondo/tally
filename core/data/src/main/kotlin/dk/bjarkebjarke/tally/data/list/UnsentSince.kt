@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.data.list
 
-import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.EventListener
@@ -8,7 +7,6 @@ import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotListenOptions
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -69,25 +67,17 @@ internal fun listenTo(
     listener: EventListener<DocumentSnapshot>,
 ): ListenerRegistration =
     if (source == ListenSource.CACHE) {
-        doc.parent.whereEqualTo(FieldPath.documentId(), doc.id).addSnapshotListener(options(source)) { snap, error ->
+        val copy = doc.parent.whereEqualTo(FieldPath.documentId(), doc.id)
+        copy.addSnapshotListener(listenOptions(source)) { snap, error ->
             val found = snap?.documents?.singleOrNull()
             if (found != null || error != null) listener.onEvent(found, error)
         }
     } else {
-        doc.addSnapshotListener(options(source), listener)
+        doc.addSnapshotListener(listenOptions(source), listener)
     }
 
-/** As the other [listenTo], of all of [items]: the copy's limit, which nothing reaches, makes it a query of its own. */
-internal fun listenTo(
-    items: CollectionReference,
-    source: ListenSource,
-    listener: EventListener<QuerySnapshot>,
-): ListenerRegistration {
-    val query = if (source == ListenSource.CACHE) items.limit(Int.MAX_VALUE.toLong()) else items
-    return query.addSnapshotListener(options(source), listener)
-}
-
-private fun options(source: ListenSource): SnapshotListenOptions =
+/** Listener options with metadata changes, from [source]. */
+internal fun listenOptions(source: ListenSource): SnapshotListenOptions =
     SnapshotListenOptions
         .Builder()
         .setMetadataChanges(MetadataChanges.INCLUDE)
