@@ -284,7 +284,7 @@ if [ "$FAST" = 0 ]; then
   step coverage gradle koverVerify -x :core:domain:pitest
   step coverage-xml gradle koverXmlReport
   step coverage-impact python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base origin/main
-  # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (the one exception to "details only on failure").
+  # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (an exception to "details only on failure").
   if verify_run grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null; then
     cov_n=0
     while IFS= read -r cov_line; do
@@ -300,8 +300,8 @@ else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
 step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
-# M1-167: the steps launched after guards report here, in the order they were launched.
 rules_ran="${step_pid_firebase_rules:-}"  # empty when skipped; step_join clears it. A skipped step leaves an earlier run's log.
+# M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
 step_join firebase-rules
 # M2-183.1: a passing step hides the fuzz mutants' case numbers that are out of date (time only; firebase/test/fuzz-known.ts), so

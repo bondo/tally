@@ -402,6 +402,12 @@ class StaleFuzzCases(VerifyCheckout):
         out = self.output(STUB_REPORT=two)
         self.assertEqual(self.after_rules(out), [STALE_HEAD, "  a: 1, now 2", "  b: 3, now 4", STALE_RENEW], out)
 
+    def test_an_unindented_line_ends_a_report_that_lost_its_renew_line(self):
+        # trace: M2-183.1
+        cut_off = f"{STALE_HEAD}\n  a: 1, now 2\nPASS test/fuzz.test.ts\n  not a number of the report\n"
+        out = self.output(STUB_REPORT=cut_off)
+        self.assertEqual(self.after_rules(out), [STALE_HEAD, "  a: 1, now 2"], out)
+
     def test_a_long_report_is_cut_at_twelve_numbers_and_still_names_the_command(self):
         # trace: M2-183.1
         for count, cut in ((12, 0), (13, 1), (40, 28)):
