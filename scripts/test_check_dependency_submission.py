@@ -28,7 +28,7 @@ def is_gradle_input(path: str) -> bool:
     """What the test calls a Gradle input, by name and place, independently of the workflow's path list."""
     name = path.rsplit("/", 1)[-1]
     return (
-        name.endswith((".gradle", ".gradle.kts", ".versions.toml"))
+        name.endswith((".gradle", ".gradle.kts", ".versions.toml", ".lockfile"))
         or name in {"gradle.properties", "gradlew", "gradlew.bat"}
         or path.startswith(("gradle/", "build-logic/", "buildSrc/"))
     )
@@ -170,8 +170,8 @@ class Workflow(unittest.TestCase):
     def test_timeout_bounds(self) -> None:
         for minutes in (1, 60):
             self.assertEqual(self.changed(lambda w: w["jobs"]["submit"].update({"timeout-minutes": minutes})), [], minutes)
-        for minutes in (0, 61, "20", True):
-            self.assert_refused("timeout", lambda w: w["jobs"]["submit"].update({"timeout-minutes": minutes}))
+        for bad in (0, 61, "20", True):
+            self.assert_refused("timeout", lambda w: w["jobs"]["submit"].update({"timeout-minutes": bad}))
         self.assert_refused("timeout", lambda w: w["jobs"]["submit"].pop("timeout-minutes"))
 
     def test_nothing_else_around_the_job(self) -> None:
@@ -195,11 +195,14 @@ class Workflow(unittest.TestCase):
         self.steps(lambda s: s[0]["with"].update(ref="refs/pull/1/head"))
         self.steps(lambda s: s[-1].update(uses="someone/dependency-submission@" + "0" * 40))
         self.steps(lambda s: s[-1].update(uses="gradle/actions/dependency-submission@v6"))
+        self.steps(lambda s: s[-1].update(uses="gradle/actions/dependency-submission"))
         self.steps(lambda s: s[-1].update({"if": "false"}))
         self.steps(lambda s: s[-1].update({"continue-on-error": True}))
         # the two names GitHub keys a snapshot by: a changed one leaves the automatic submission's last snapshot in the graph
         self.steps(lambda s: s[-1]["env"].update(GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR="dependency-submission-submit"))
         self.steps(lambda s: s[-1]["env"].pop("GITHUB_DEPENDENCY_GRAPH_DETECTOR_NAME"))
+        # without it our list holds more than the automatic one, and each run of the two replaces the other's
+        self.steps(lambda s: s[-1]["env"].pop("DEPENDENCY_GRAPH_EXCLUDE_CONFIGURATIONS"))
         # generate-and-upload would run green and submit nothing
         self.steps(lambda s: s[-1]["with"].update({"dependency-graph": "generate-and-upload"}))
         self.steps(lambda s: s[-1]["with"].update({"dependency-graph-continue-on-failure": True}))
@@ -211,12 +214,14 @@ class Workflow(unittest.TestCase):
 
         self.assertEqual(self.changed(bump), [])
 
-    def test_the_correlator_is_the_automatic_submissions(self) -> None:
+    def test_the_names_and_the_exclusion_are_the_automatic_submissions(self) -> None:
         """gradle/actions lowercases `<workflow>-<job>` and drops all but letters, digits, `_`, `-` (configuration.ts, sanitize)."""
         automatic = re.sub(r"[^a-z0-9_-]", "", "dynamic/dependency-graph/auto-submission-submit-gradle")
         env = self.real["jobs"]["submit"]["steps"][-1]["env"]
         self.assertEqual(env["GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR"], automatic)
         self.assertEqual(env["GITHUB_DEPENDENCY_GRAPH_DETECTOR_NAME"], "Automatic Dependency Submission")
+        # from the step environment in the automatic run's log
+        self.assertEqual(env.get("DEPENDENCY_GRAPH_EXCLUDE_CONFIGURATIONS"), "^detachedConfiguration([0-9]+)$")
 
 
 class Wiring(unittest.TestCase):
