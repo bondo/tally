@@ -550,8 +550,7 @@ Never rotate mid-batch or without a handover.
 Rows are posted as comments on one **metrics issue** (label `orchestrator-metrics`, rotated rarely or never; M1-289, #1026), in fixed CSV blocks
 that `scripts/agent_metrics.py` turns into `docs/agent-metrics.csv` without reading transcripts or the network. Scripts find the issue by its
 label (only issues the owner account opened count). `session_sweep.py post` posts there itself; before you post a block by hand, run
-`python3 -I scripts/agent_metrics.py metrics-issue target --state-issue N`, which prints the number to post on. With no open metrics issue that
-is the state issue, with a note; with two open ones it fails and `post` posts nothing and archives nothing. Readers read every labelled issue,
+`python3 -I scripts/agent_metrics.py metrics-issue target --state-issue N`, which prints the number to post on. With no open metrics issue that is the state issue, with a note; with two open ones it fails and `post` posts nothing and archives nothing. Readers read every labelled issue,
 open or closed, and the state issues (rows posted before the metrics issue); a row on both counts once. For the commands that read saved files,
 save the metrics comments with `agent_metrics.py metrics-issue comments > metrics.json`. `metrics:pacing` lines are notes, not blocks, and stay on the state issue. The session rows (§6.1) are also kept in the
 cost ledger below, one file that is never rotated (owner decision 7610874705 item 3 (c) on #778).

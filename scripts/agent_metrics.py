@@ -666,10 +666,8 @@ def row_sources(newest, cutoff):
 
 METRICS_ISSUE_HELP = """Where the metrics rows are (M1-289): the issue labelled orchestrator-metrics.
 
-target --state-issue N   the number of the issue to post a new metrics block on: the one open metrics issue; with none, N (and a
-                         note on stderr); with more than one, or a list that cannot be read, exit 1.
-comments                 every comment of every metrics issue (open or closed) as one JSON list, for the commands that read saved
-                         comment files (pacing, ledger-add, check-archive --posted, handover_check.py --log). With none: []."""
+target --state-issue N   where to post a new block: the open metrics issue; with none, N and a note; with two, or an unread list, exit 1.
+comments                 every comment of every metrics issue, open or closed, as one JSON list, for the commands that read saved files."""
 
 
 def metrics_issue_main(argv):
@@ -1015,10 +1013,6 @@ def _state_issues():
         raise ValueError(f"the state issue cannot be told ({e}); pass --state-issue") from None
 
 
-def _state_issue():
-    return _state_issues()[0]
-
-
 def pacing_main(argv):
     ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1052,7 +1046,7 @@ def pacing_main(argv):
             return 1
         chain = []
         if not args.comments:
-            chain, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue,
+            chain, chain_errors = row_sources(_state_issues()[0] if args.state_issue is None else args.state_issue,
                                               min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
             if chain_errors:
                 print("\n".join(chain_errors), file=sys.stderr)
@@ -1366,7 +1360,7 @@ def calibrate_main(argv):
         resets = _instant(args.resets_at, "--resets-at")
         sources = [(path, _load_comments(path)) for path in args.comments]
         if not args.comments:
-            sources, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue,
+            sources, chain_errors = row_sources(_state_issues()[0] if args.state_issue is None else args.state_issue,
                                                 resets - datetime.timedelta(days=7))
             if chain_errors:
                 raise ValueError("\n".join(chain_errors))
@@ -1481,7 +1475,7 @@ def unrowed_main(argv):
         else:
             now = _instant(args.now, "--now") if args.now else datetime.datetime.now(datetime.UTC)
             since = _instant(args.since, "--since") if args.since else now - datetime.timedelta(days=7)
-            chain, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue, since)
+            chain, chain_errors = row_sources(_state_issues()[0] if args.state_issue is None else args.state_issue, since)
             sources, errors = chain, errors + chain_errors
     except ValueError as e:
         errors.append(str(e))

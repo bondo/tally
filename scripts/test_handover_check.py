@@ -262,7 +262,7 @@ class Cli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.files(d, state=STATE, sweep=sweep(line()), remote=f"{FULL}\trefs/heads/{BRANCH}\n", prs=[comment(11, ACCEPTED)],
                        metrics=f"# metrics:round\n{ROUND_ROW}\n", log="")
-            args = ["incoming", "--state", f"{d}/state", "--sweep", f"{d}/sweep", "--ls-remote", f"{d}/remote", "--prs", f"{d}/prs"]
+            args = ["incoming", *[x for name in ("state", "sweep", "prs") for x in (f"--{name}", f"{d}/{name}")], "--ls-remote", f"{d}/remote"]
             for logs in (["metrics", "log"], ["log", "metrics"]):
                 with self.subTest(order=logs):
                     code, out, _ = self.run_main([*args, *[x for name in logs for x in ("--log", f"{d}/{name}")]])

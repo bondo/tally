@@ -44,12 +44,7 @@ REAL_METRICS_ISSUES = getattr(am, "metrics_issues", None)
 NO_METRICS = mock.patch.object(am, "metrics_issues", return_value=([], []))
 
 
-def setUpModule():
-    NO_METRICS.start()  # no test lists the real metrics issue; MetricsIssueTests patches its own answer (M1-289)
-
-
-def tearDownModule():
-    NO_METRICS.stop()
+setUpModule, tearDownModule = NO_METRICS.start, NO_METRICS.stop  # no test lists the real metrics issue (M1-289)
 
 
 def block(kind, header, *rows):
@@ -2711,8 +2706,7 @@ class MetricsIssueTests(unittest.TestCase):
     """M1-289 (#1026): metrics rows are on the issue labelled orchestrator-metrics; rows on the state issues are still read."""
 
     AT = "2026-11-30T10:00:00Z"
-    PACE = ["pacing", "--state-issue", "30", "--resets-at", "2026-12-05T00:00:00Z", "--now", "2026-12-01T00:00:00Z",
-            "--budget", "1910", "--orchestrator-rate", "4", "--worker-rate", "2"]
+    PACE = "pacing --state-issue 30 --resets-at 2026-12-05T00:00:00Z --now 2026-12-01T00:00:00Z --budget 1910 --orchestrator-rate 4".split()
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -2748,8 +2742,8 @@ class MetricsIssueTests(unittest.TestCase):
         return metrics_comment(cid, self.AT, *[sess(sid, cost) for sid, cost in sessions])
 
     def test_the_labelled_issues_are_the_owners_open_and_closed_ones(self):
-        api = list_api(labelled(50), labelled(40, "closed"), labelled(60, user="mallory"),
-                       labelled(61, association="COLLABORATOR"), labelled(62, label="orchestrator-state"))
+        others = labelled(60, user="mallory"), labelled(61, association="COLLABORATOR"), labelled(62, label="orchestrator-state")
+        api = list_api(labelled(50), labelled(40, "closed"), *others)
         self.assertEqual(REAL_METRICS_ISSUES(api, "bondo/tally"), ([50], [40, 50]))
         self.assertEqual(REAL_METRICS_ISSUES(list_api(), "bondo/tally"), ([], []))
         with self.assertRaisesRegex(ValueError, "orchestrator-metrics"):  # an unreadable list is never an empty one
@@ -2773,8 +2767,7 @@ class MetricsIssueTests(unittest.TestCase):
         for kw, said in (({"list_fail": "the list is down"}, "the list is down"), ({"opened": [99]}, "#99")):
             with self.subTest(said=said):
                 code, f, err = self.pace({30: []}, **kw)
-                self.assertEqual((code, f), (1, {}))
-                self.assertIn(said, err)
+                self.assertEqual((code, f, said in err), (1, {}, True), err)
 
     def test_calibrate_and_unrowed_read_the_metrics_issue(self):
         issues = {30: [], 50: [usage_comment(1, "2026-12-10T10:00:00Z", usage_row()), self.rows(2, ("session_a", "1.00"))]}
@@ -2782,8 +2775,8 @@ class MetricsIssueTests(unittest.TestCase):
         self.assertEqual((code, "readings: 1" in out), (0, True), err)
         replies = []
         for sid in ("session_a", "session_b"):
-            replies.append(self.dir / f"{sid}.json")
-            replies[-1].write_text(json.dumps(reply(sid)), encoding="utf-8")
+            (path := self.dir / f"{sid}.json").write_text(json.dumps(reply(sid)), encoding="utf-8")
+            replies.append(path)
         argv = ["unrowed", "--state-issue", "30", "--now", self.AT, "--ledger", str(self.ledger), *map(str, replies)]
         code, out, err = self.world(argv, issues, opened=[50])
         self.assertEqual((code, [line.split(" | ")[0] for line in out.splitlines()]), (0, ["session_b"]), err)
@@ -2804,7 +2797,7 @@ class MetricsIssueTests(unittest.TestCase):
         code, out, err = self.world(target, opened=[50, 51])
         self.assertEqual((code, out, "#50, #51" in err), (1, "", True))
         issues = {40: [comment(1, self.AT, "a")], 50: [comment(2, self.AT, "b")]}
-        code, out, err = self.world(["metrics-issue", "comments"], issues, opened=[50], numbers=[40, 50])
+        code, out, err = self.world(["metrics-issue", "comments"], issues, [50], [40, 50])
         self.assertEqual((code, [c["id"] for c in json.loads(out)]), (0, [1, 2]), err)
         self.assertEqual(self.world(["metrics-issue", "comments"])[:2], (0, "[]\n"))
 
@@ -2825,8 +2818,7 @@ class MetricsDuplicateRowTests(unittest.TestCase):
         for header, first, second, kind in ((REVIEW_HDR, V1, V1.replace(",1.50,", ",1.60,"), "review"),
                                             (ROUND_HDR, R1, R1.replace("def5678", "def9999"), "round")):
             with self.subTest(kind=kind):
-                _, errors = run(block(kind, header, first), block(kind, header, second))
-                self.assertTrue(errors)
+                self.assertTrue(run(block(kind, header, first), block(kind, header, second))[1])
 
 
 class FetchIssueTests(unittest.TestCase):
