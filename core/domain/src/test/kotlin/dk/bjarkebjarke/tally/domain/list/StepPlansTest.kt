@@ -248,7 +248,7 @@ class StepPlansTest :
             listOf(NotKnown, EVERYTHING).forEach { since(item, it) shouldBe NOTHING }
             listOf(later, item.copy(updatedBy = ANNA), null).forEach { since(it, NotKnown) shouldBe NotKnown }
             since(later, Wrote(have = true)) shouldBe Wrote(have = true)
-            StepPlans.plan(step, later, 1, ME, NotKnown) shouldBe StepPlan.NotKnown
+            StepPlans.plan(step, later, 1, ME, StepPlans.othersSince(step, later, ME, null)) shouldBe StepPlan.NotKnown
             // Seen on the phone: another name, or no item.
             StepPlans.plan(step, later.copy(name = "Soy milk"), 1, ME, NotKnown) shouldBe StepPlan.ChangedSince
             StepPlans.plan(step, null, 0, ME, NotKnown) shouldBe StepPlan.ChangedSince
@@ -256,10 +256,11 @@ class StepPlansTest :
             val pending = step.copy(last = step.last.copy(at = null))
             listOf(null, world.annas).forEach { StepPlans.othersSince(pending, later, ME, it) shouldBe NOTHING }
             StepPlans.othersSince(pending, later, ME, null, EVERYTHING) shouldBe EVERYTHING
-            // The phone's copy of an unconfirmed add has a createdAt by the phone's clock: the entry keeps its own.
-            listOf(null, item.createdAt).map { Add(item.values.copy(createdAt = it)) }.forEach {
-                val undo = StepPlans.plan(pending.copy(last = pending.last.copy(change = it)), item, 1, ME, NOTHING)
-                undo.shouldBeInstanceOf<StepPlan.Write>().change shouldBe Remove(it.item, mine = false)
+            // The createdAt of the phone's copy may be an estimate, so an undone add has its own or its confirmed time.
+            listOf(null to null, null to time(1), time(2) to null).forEach { (at, own) ->
+                val add = step.copy(last = step.last.copy(at = at, change = Add(item.values.copy(createdAt = own))))
+                val undo = StepPlans.plan(add, item, 1, ME, NOTHING).shouldBeInstanceOf<StepPlan.Write>()
+                undo.change shouldBe Remove(item.values.copy(createdAt = own ?: at), mine = false)
             }
         }
 
