@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 const val SHARE_LIST_DIALOG_TAG = "share_list_dialog"
 
@@ -31,10 +32,12 @@ fun ShareListRoute(
     model: ShareListViewModel,
     id: String,
     snackbar: SnackbarHostState,
+    changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
+    ClosedWithList(id, changingConfigurations, model::closed)
     val state = model.uiState.collectAsStateWithLifecycle().value
     val text =
-        when (state.message) {
+        when (state.message.takeIf { model.messageIsFor(id) }) {
             ShareMessage.NeedsConnection -> stringResource(R.string.needs_connection)
             ShareMessage.Failed -> stringResource(R.string.share_list_failed)
             null -> null

@@ -42,6 +42,10 @@ class ShareListViewModel
         private val connectivity: Connectivity,
     ) : ViewModel() {
         private var listId: String? = null
+        private var messageList: String? = null
+
+        /** How often each list has closed, so an answer knows whether its list was left meanwhile. */
+        private val closes = mutableMapOf<String, Int>()
         private val state = MutableStateFlow(ShareUiState())
         val uiState: StateFlow<ShareUiState> = state
 
@@ -58,6 +62,20 @@ class ShareListViewModel
         /** Whether the confirmation, if any, is for the list [id]. */
         fun isFor(id: String): Boolean = listId == id
 
+        /** The list [id] closed: its confirmation and message go, and an answer that is still to come is dropped. */
+        fun closed(id: String) {
+            closes[id] = closesOf(id) + 1
+            if (isFor(id)) state.value = ShareUiState()
+        }
+
+        private fun closesOf(id: String): Int = closes[id] ?: 0
+
+        /**
+         * Whether the message, if any, is about the list [id]: a list that was left can still be on screen beside the
+         * next one while the animation runs.
+         */
+        fun messageIsFor(id: String): Boolean = messageList == id
+
         /** Cancel changes nothing. */
         fun cancel() {
             state.value = state.value.copy(ask = null)
@@ -68,6 +86,7 @@ class ShareListViewModel
             val id = listId ?: return
             val ask = state.value.ask ?: return
             state.value = ShareUiState()
+            val closesBefore = closesOf(id)
             viewModelScope.launch {
                 val result =
                     connectivity.whenOnline {
@@ -79,7 +98,10 @@ class ShareListViewModel
                         (result as ConnectionResult.Done).value == ListSharing.Done -> null
                         else -> ShareMessage.Failed
                     }
-                state.value = state.value.copy(message = message)
+                if (closesOf(id) == closesBefore) {
+                    messageList = id
+                    state.value = state.value.copy(message = message)
+                }
             }
         }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 const val DELETE_LIST_DIALOG_TAG = "delete_list_dialog"
 
@@ -30,8 +31,10 @@ const val DELETE_LIST_DIALOG_TAG = "delete_list_dialog"
 fun DeleteListRoute(
     model: DeleteListViewModel,
     id: String,
+    changingConfigurations: () -> Boolean = rememberConfigurationChange(),
     onLeave: () -> Unit,
 ) {
+    ClosedWithList(id, changingConfigurations, model::closed)
     val ask = model.uiState.collectAsStateWithLifecycle().value ?: return
     if (!model.isFor(id)) return
     DeleteListDialog(

@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 const val RENAME_LIST_DIALOG_TAG = "rename_list_dialog"
 
@@ -34,7 +35,9 @@ const val RENAME_LIST_DIALOG_TAG = "rename_list_dialog"
 fun RenameListRoute(
     model: RenameListViewModel,
     id: String,
+    changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
+    ClosedWithList(id, changingConfigurations, model::closed)
     val draft = model.uiState.collectAsStateWithLifecycle().value ?: return
     if (!model.isFor(id)) return
     RenameListDialog(draft, RenameListActions(model::nameChanged, model::rename, model::cancel))
