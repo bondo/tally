@@ -782,7 +782,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-137 | Testers get a build only after main is green (review T-06) | done | none | implementer |  |
 | M2-177 | A resent or given-back item write respects a list that is read-only for this app version (#1137) | done | M2-80 | implementer |  |
 | M2-127 | Weekly grouped dependency bumps (Dependabot #1229 to #1236) | done | none | implementer |  |
-| M2-127.1 | Dependency bump left out of M2-127&#58; Kotlin 2.5.0 | ready | none | implementer |  |
+| M2-127.1 | Dependency bump left out of M2-127&#58; Kotlin 2.5.0 | in progress | none | implementer | [#1381](https://github.com/bondo/tally/issues/1381) |
 | M2-127.2 | Dependency bump left out of M2-127&#58; Compose BOM 2026.12.00 | ready | none | implementer |  |
 | M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | ready | none | implementer |  |
 | M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1 | implementer |  |
@@ -858,7 +858,7 @@ flowchart LR
     n29["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
     n30["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
     n31["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n32["M2-127.1 Dependency bump left out of M2-127: K… (ready)"]:::ready
+    n32["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n33["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n34["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
     n35["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
