@@ -90,7 +90,7 @@ class Wiring(unittest.TestCase):
             "excluded task": ("--console=plain :app", f"--console=plain -x {tasks} :app"),
             "extra task": (":app:connectedDebugAndroidTest", ":app:connectedDebugAndroidTest :app:assembleRelease"),
             "echo for gradle": ("./gradlew --console=plain", "echo --console=plain"),
-            "semicolon for &&": ("cd .. && ./gradlew", "cd .. ; ./gradlew"),
+            "semicolon for &&": ("&& ./gradlew", "; ./gradlew"),
             "fallback exits 0": ("; false)", ")"),
             "fallback exit 0 at the end": ("; false)", "; exit 0)"),
             "fallback exit 0 first": ("(python3 -I scripts/failing_tests.py", "(exit 0; python3 -I scripts/failing_tests.py"),
@@ -149,6 +149,30 @@ class Wiring(unittest.TestCase):
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
                 self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
+
+    # trace: M2-190.1
+    def test_the_emulator_step_alone_loads_the_keep_alive_preload_and_checks_it(self) -> None:
+        # #1209: without the preload the flake stays, and a preload that no longer takes effect would be silent without the header check.
+        env = "        env:\n          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
+        header = "curl -sS -D - -o /dev/null http://127.0.0.1:9099/ | tee /dev/stderr | grep -qi '^keep-alive: timeout=600' && "
+        mutations = {
+            "no preload": (env, ""),
+            "another file": ("firebase/emulator-keepalive.cjs\n", "firebase/other.cjs\n"),
+            "relative path": ("--require=${{ github.workspace }}/", "--require=./"),
+            "no header check": (header, ""),
+            "header check ignored": ("timeout=600' && ", "timeout=600' ; "),
+            "any timeout passes": ("'^keep-alive: timeout=600'", "'^keep-alive:'"),
+            "headers not in the log": ("tee /dev/stderr | ", ""),
+        }
+        for name, (old, new) in mutations.items():
+            with self.subTest(name):
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
+        with self.subTest("preload on the whole job"):
+            shutil.copy(ROOT / CI, self.root / CI)
+            self.mutated(CI, env, "")
+            job_env = "    env:\n      NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
+            self.assertEqual(self.mutated(CI, "  ui:\n    name: ui\n", "  ui:\n    name: ui\n" + job_env), [c.UI_PROBLEM])
 
     # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
