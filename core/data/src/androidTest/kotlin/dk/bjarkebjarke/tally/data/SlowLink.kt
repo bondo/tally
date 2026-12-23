@@ -13,7 +13,8 @@ import kotlin.concurrent.thread
 /**
  * A TCP forwarder on this device's loopback to [host]:[port] that hands every byte from the server on [delayMs] late,
  * in order: a link with a slow answer (M2-166). Bytes to the server are not held. Between [cut] and [restore] it is a
- * lost connection (M2-176.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
+ * lost connection (M2-176.1), between [stall] and [restore] one that is open and lets nothing through to the server
+ * (M2-156.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
  */
 class SlowLink(
     private val host: String,
@@ -24,6 +25,8 @@ class SlowLink(
     private val sockets = CopyOnWriteArrayList<Socket>()
 
     @Volatile private var down = false
+
+    @Volatile private var stalled = false
 
     private val awaited = AtomicReference<Awaited?>(null)
 
@@ -89,6 +92,7 @@ class SlowLink(
             val found = awaited.get()?.takeIf { seen.lastIndexOf(it.text) + it.text.length > before && it.text in seen }
             if (found != null && awaited.compareAndSet(found, null)) found.run()
             seen = seen.takeLast(KEPT_CHARS)
+            while (stalled) Thread.sleep(STALL_POLL_MS)
             upstream.getOutputStream().write(buffer, 0, count)
         }
     }
@@ -117,8 +121,14 @@ class SlowLink(
         sockets.forEach { it.close() }
     }
 
+    /** Keeps the client's bytes, in order, till [restore]. */
+    fun stall() {
+        stalled = true
+    }
+
     fun restore() {
         down = false
+        stalled = false
     }
 
     override fun close() {
@@ -130,6 +140,7 @@ class SlowLink(
         const val BACKLOG = 8
         const val BUFFER_BYTES = 8_192
         const val KEPT_CHARS = 200
+        const val STALL_POLL_MS = 20L
         const val NANOS_PER_MS = 1_000_000L
     }
 }

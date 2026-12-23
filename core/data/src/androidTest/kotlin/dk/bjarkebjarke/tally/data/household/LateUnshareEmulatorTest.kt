@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +66,29 @@ class LateUnshareEmulatorTest {
             assertEquals(listOf(removed.home), fields("users/${removed.bob}", "householdId"))
             assertEquals(false, phone.start.unshared) // the page had failed: nothing of it was still on its way
         }
+
+    /** The page itself is on its way when the self-heal gives up, and reaches the server after the rejoin. */
+    @Test
+    fun aPageStalledOnItsWayIsRefusedAfterARejoinAndAShareOnAnotherDevice() =
+        onBobsPhone(shares = 1) { phone, removed ->
+            sharedStaysAfterAStallAt("/lists/${removed.lists.single()}", phone, removed)
+        }
+
+    private suspend fun HouseholdsEmulatorFixture.sharedStaysAfterAStallAt(
+        text: String,
+        phone: Phone,
+        removed: Removed,
+    ) {
+        phone.unshareThatStallsAt(text, removed)
+        cleanUp()
+        assertEquals(Membership.Member(removed.home), households.join(removed.nextInvite))
+        assertEquals(ListSharing.Done, lists.share(removed.lists.single()))
+
+        phone.reconnected()
+        assertNull(phone.notices().startCheck()) // a member again; the reads go out after what was stalled
+        assertEquals(listOf(removed.home), sharedWith(removed)) // still shared
+        assertEquals(listOf(removed.home), fields("users/${removed.bob}", "householdId"))
+    }
 
     @Test
     fun withoutARejoinTheNextStartUnsharesThePageLostWithTheConnectionAndClears() =
@@ -177,6 +201,21 @@ class LateUnshareEmulatorTest {
             assertNull(notices.startCheck())
         }
 
+        /** The self-heal's unshare, given up on while the link holds back the request that has [text]. */
+        suspend fun unshareThatStallsAt(
+            text: String,
+            removed: Removed,
+        ) {
+            val stalled = CompletableDeferred<Unit>()
+            link.beforeSending(text) {
+                link.stall()
+                stalled.complete(Unit)
+            }
+            withTimeoutOrNull(GIVES_UP_MS) { start.unshareOwnLists(removed.bob, removed.home) }
+            assertTrue(stalled.isCompleted)
+            assertNull(start.unshared) // no answer yet
+        }
+
         /** The connection is back, and what the phone had queued was sent. */
         suspend fun reconnected() {
             link.restore()
@@ -215,5 +254,6 @@ class LateUnshareEmulatorTest {
 
     private companion object {
         const val RETRY_MS = 200L
+        const val GIVES_UP_MS = 3_000L
     }
 }
