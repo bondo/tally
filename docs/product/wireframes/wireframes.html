@@ -207,7 +207,9 @@ const S = {
     resetSent: 'If an account exists for this email, we sent an email with a link.',
     twoStep: 'Two-step verification', off: 'Off', tsQ: 'Turn on two-step verification?',
     tsBody: 'Each time you sign in with your password, you also enter a code from an authenticator app. If you lose your authenticator app, you may lose access to your account.',
-    tsSetup: 'Scan the QR code with your authenticator app, or enter the key. Then enter the 6-digit code it shows.',
+    tsSetup: 'Add Tally to your authenticator app. Then enter the 6-digit code it shows.',
+    openApp: 'Open authenticator app', copyKey: 'Copy key', otherPhone: 'Authenticator app on another phone? Scan this code with it, or type the key.',
+    losePhone: 'If your authenticator app is on this phone, losing the phone loses both Tally and the codes. There are no backup codes.',
     key: 'Key', code: 'Code', turnOn: 'Turn on', codeTitle: 'Enter code', codeBody: 'Open your authenticator app and enter the 6-digit code for Tally.',
     verify: 'Verify', changePw: 'Change password', currentPw: 'Current password', newPw: 'New password',
     changePwNote: 'To keep your account safe, sign in again with your current password first.', iHaveIt: 'I have it',
@@ -289,7 +291,9 @@ const S = {
     resetSent: 'Hvis der findes en konto til denne e-mail, har vi sendt en e-mail med et link.',
     twoStep: 'Totrinsbekræftelse', off: 'Fra', tsQ: 'Slå totrinsbekræftelse til?',
     tsBody: 'Hver gang du logger ind med din adgangskode, skal du også skrive en kode fra en godkendelsesapp. Hvis du mister din godkendelsesapp, kan du miste adgangen til din konto.',
-    tsSetup: 'Scan QR-koden med din godkendelsesapp, eller skriv nøglen. Skriv derefter den 6-cifrede kode, som appen viser.',
+    tsSetup: 'Tilføj Tally i din godkendelsesapp. Skriv derefter den 6-cifrede kode, som appen viser.',
+    openApp: 'Åbn godkendelsesapp', copyKey: 'Kopiér nøgle', otherPhone: 'Er godkendelsesappen på en anden telefon? Scan koden med den, eller skriv nøglen.',
+    losePhone: 'Hvis din godkendelsesapp er på denne telefon, og du mister telefonen, mister du både Tally og koderne. Der er ingen reservekoder.',
     key: 'Nøgle', code: 'Kode', turnOn: 'Slå til', codeTitle: 'Skriv koden', codeBody: 'Åbn din godkendelsesapp, og skriv den 6-cifrede kode til Tally.',
     verify: 'Bekræft', changePw: 'Skift adgangskode', currentPw: 'Nuværende adgangskode', newPw: 'Ny adgangskode',
     changePwNote: 'For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.', iHaveIt: 'Jeg har den',
@@ -565,10 +569,11 @@ const SCREENS = [
   { id: '29', t: 'Turn on two-step verification', refs: 'AUTH-09, OQ-24, OQ-28. Optional, password accounts only; asks for a recent sign-in first. The warning names no administrator.',
     f: s => `${topbar(s.account, { back: true })}${dialog({ icon: 'phonelink_lock', title: s.tsQ, body: s.tsBody,
       acts: `<span class="btn text">${s.cancel}</span><span class="btn text">${s.cont}</span>` })}` },
-  { id: '30', t: 'Two-step verification setup', refs: 'AUTH-09. QR code and key for an authenticator app; it is on only after a correct code.',
-    f: s => auth(s.twoStep, s.tsSetup, `${qr()}<div class="t-bodySmall var" style="text-align:center">${s.key}</div>
+  { id: '30', t: 'Two-step verification setup', refs: 'AUTH-09. Open the authenticator app or copy the key (same phone), then the QR code and key (another phone); it is on only after a correct code. A message says when no app answers the link, and when setup started over with a new key.',
+    f: s => auth(s.twoStep, s.tsSetup, `<span class="btn filled wide t-labelLarge">${s.openApp}</span><span class="btn outlined wide t-labelLarge">${s.copyKey}</span>
+      <div class="t-bodyMedium var">${s.otherPhone}</div>${qr()}<div class="t-bodySmall var" style="text-align:center">${s.key}</div>
       <div class="t-bodyLarge" style="text-align:center;letter-spacing:1px;font-family:monospace">JBSW Y3DP EHPK 3PXP</div>
-      ${field({ label: s.code, value: '4821', state: 'focus', caret: true })}<span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.turnOn}</span>`) },
+      <div class="t-bodyMedium var">${s.losePhone}</div>${field({ label: s.code, value: '4821', state: 'focus', caret: true })}<span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.turnOn}</span>`) },
   { id: '31', t: 'Two-step code at sign-in', refs: 'AUTH-09, AUTH-04. After the password, and when signing in again before deleting the account or changing the password. Wrong code: field error.',
     f: s => auth(s.codeTitle, s.codeBody, `${field({ label: s.code, value: '', ph: '000 000', state: 'focus', caret: true })}
       <span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.verify}</span>`) },
