@@ -5,6 +5,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -82,11 +83,11 @@ class DialogFlowTest {
         account.openAccount()
         network.online = false
 
-        steps.text(R.string.account_sign_out).performClick()
+        steps.text(R.string.account_sign_out).performScrollTo().performClick()
         awaitDialog(SIGN_OUT_QUESTION_TAG, R.string.sign_out_may_not_be_sent)
         dismiss(SIGN_OUT_QUESTION_TAG, R.string.sign_out_cancel)
 
-        steps.text(R.string.account_delete).performClick()
+        steps.text(R.string.account_delete).performScrollTo().performClick()
         awaitDialog(DELETE_ACCOUNT_ERROR_TAG, R.string.needs_connection)
         dismiss(DELETE_ACCOUNT_ERROR_TAG, R.string.delete_account_ok)
 
@@ -105,7 +106,7 @@ class DialogFlowTest {
         val uid = account.uidOf(email)
         account.openAccount()
 
-        steps.text(R.string.account_delete).performClick()
+        steps.text(R.string.account_delete).performScrollTo().performClick()
         awaitDialog(DELETE_ACCOUNT_TRANSFER_TAG, R.string.delete_account_transfer_title)
         dismiss(DELETE_ACCOUNT_TRANSFER_TAG, R.string.delete_account_ok)
         // Negative: nothing is deleted before the transfer (AUTH-04.2).

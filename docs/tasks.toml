@@ -6199,6 +6199,17 @@ notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle;
 
 
 [[task]]
+id = "M2-121"
+title = "Tooling: the `ui` job skips the emulator on a PR that cannot affect it (review T-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding T-04 of the tests and CI review on #1207: 147 of 364 finished ui runs on PRs since 2026-12-18 (about 24 minutes each) were for PRs that touch only docs, scripts, prompts and the like. Decided inside the job, as selftests does with scripts/ci_scope.py, so the required check still reports: `ci_scope.py emulator` answers `skip` only when every changed path is in a short list of safe places and none is a file the ui job or the build names (a test keeps that set equal to what they name, the lesson of #1004). Unknown paths, an empty or unreadable file list and every push run the emulator; the job summary says when and why it was skipped. Tooling env (ci.yml). About 250 changed lines"
+
+[[task]]
 id = "M2-161"
 title = "End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End)"
 milestone = "M2"
@@ -6208,6 +6219,28 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Owner decision 7928611659 on #1088: after 10 checked trial PRs the Opus check ends; that number is reached (11 PRs carry a `trial: opus-check` comment, the latest of them #1216). One constant in scripts/pr_next.py; test_pr_next.py already mocks it both ways (R1-02 of M1-274). The owner kept Sonnet for ordinary review rounds (comment 7956655498 on #1088); M2-164 rewrites ORCHESTRATION 7.2.4, so this PR leaves it unchanged."
+
+[[task]]
+id = "M2-181"
+title = "Account screen follows wireframe 18: icons, chevrons, grouping, version line (#785)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #785 (review R12-02 of M1-47). Screen only; keeps the export, privacy and two-step rows and their words as main has them. The Household row was split off to M2-181.1 for the PR size limit"
+
+[[task]]
+id = "M2-181.1"
+title = "Account's Household row (wireframe 18, #785)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-181"]
+notes = "Split from M2-181 (PR size limit). The work, test-first, is in commits 222c444 (tests, MainActivity wiring) and 443a587, in refs/pull/1331/head: HouseholdRowViewModel and its test (AccountViewModel.kt is left alone, #1260), ProfileModels in AccountScreens and MainActivity, the row, account_household (en, da), ic_home_outlined and the tests in AccountScreenTest and AccountScreensTest. Change there: AccountActions.onHousehold takes no `= {}` default (M2-89). Re-records the AccountScreen goldens (golden-update). Closes #785. With no household the row stays visible with \"None\" under it, and a tap opens the household screen, where you can create or join one (owner decision 7972141982 item 4). Open owner question: whether Back from the household screen returns to Account (today: the home)"
 
 [[task]]
 id = "M2-151"
@@ -7519,6 +7552,50 @@ risk = "high"
 risk_class = "A"
 depends_on = []
 notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
+
+[[task]]
+id = "M2-175"
+title = "Things nothing uses: last-opened times of lists you cannot see are dropped (review C-10, app part)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding C-10 of the code review on #1207, the LastOpenedStore.retain part (M2.md L18). The rest of its app part is M2-175.1: with it the PR was above 500 counted lines."
+
+[[task]]
+id = "M2-175.1"
+title = "Test-only code leaves the shipped modules and two dead functions go (review C-10, app part)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-175"]
+notes = "Finding C-10 of the code review on #1207: move ReadEstimate.kt, WriteShape.kt and WriteShapes.kt to test source sets and remove needsConnectionMessage() and membership() (Households.kt). DeleteAccountViewModel.errorShown is C-09's, the dead tooling is M2-175.2 and M2-175.3."
+
+[[task]]
+id = "M2-175.2"
+title = "Tooling: the SessionEnd metrics hook and its test go (review C-10, dead tooling)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-10 of the code review on #1207: session_end_metrics.py with its test and its hook wiring in the agent settings (a protected path: a tooling session). The handoff files are M2-175.3."
+
+[[task]]
+id = "M2-175.3"
+title = "The handoff files of branches that no longer exist go (review C-10) (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of branches that no longer exist (not TEMPLATE.md)."
 
 # slot 6
 [[task]]

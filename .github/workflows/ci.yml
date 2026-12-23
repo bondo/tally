@@ -239,6 +239,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
@@ -260,7 +261,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # M2-121 (review T-04 on #1207): a PR that changes only docs, scripts, prompts and the like cannot affect the emulator tests. Decided
+      # here, inside the job, so the required check still reports; anything unknown and every run on main starts the emulator.
+      - name: does this change need the emulator? (M2-121)
+        id: scope
+        run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        if: steps.scope.outputs.emulator != 'skip'
         with:
           api-level: 34
           arch: x86_64
@@ -268,7 +275,7 @@ jobs:
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
           script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
       - name: emulator connect retries (M2-120.2, every run, also a passing one)
-        if: always()
+        if: always() && steps.scope.outputs.emulator != 'skip'
         run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" app/build/outputs core/data/build/outputs processdeath/build/outputs
       - name: connected test reports
         if: failure()
