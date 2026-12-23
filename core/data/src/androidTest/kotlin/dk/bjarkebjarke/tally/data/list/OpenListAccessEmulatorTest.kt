@@ -208,9 +208,8 @@ class OpenListAccessEmulatorTest {
         }
 
     /**
-     * A server read that ends for lack of a connection, not by a denial, with a cache-only listener on its query: the
-     * client loses that query, the next read there never answers, and the client crashes (R2-01). A Share reads the
-     * list doc; an export and the pass of a deleted list read the items.
+     * A server read that ends for lack of a connection makes the client lose a query with a cache-only listener: the
+     * next read never answers (R2-01). A Share reads the list doc; an export and a deleted list's pass, the items.
      */
     @Test
     fun aShareRetriedAfterALostConnectionLeavesTheListOpen() =

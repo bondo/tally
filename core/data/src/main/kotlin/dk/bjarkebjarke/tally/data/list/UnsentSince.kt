@@ -56,10 +56,9 @@ internal suspend fun <S> FlowCollector<S>.emitUntil(
 }
 
 /**
- * [listener] on [doc] from [source], with metadata changes. The phone's copy is a query of its own, never sent to the
- * server, so that no server read shares it, as a Share's would (R1-01, R2-01 of #1324). The Firestore client (27.2.0)
- * passes the denial of such a read to the cache-only listeners of its query too; when the read ends without a denial,
- * as with no connection, it loses the query they are on, so that a later read never answers and the client crashes.
+ * [listener] on [doc] from [source]. The phone's copy is a query of its own, which no server read shares, as a Share's
+ * would (R1-01, R2-01 of #1324): the client (27.2.0) passes such a read's denial to the cache-only listeners of its
+ * query too, and loses their query when the read ends without one: a later read never answers and the client crashes.
  */
 internal fun listenTo(
     doc: DocumentReference,
@@ -69,8 +68,7 @@ internal fun listenTo(
     if (source == ListenSource.CACHE) {
         val copy = doc.parent.whereEqualTo(FieldPath.documentId(), doc.id)
         copy.addSnapshotListener(listenOptions(source)) { snap, error ->
-            val found = snap?.documents?.singleOrNull()
-            if (found != null || error != null) listener.onEvent(found, error)
+            if (snap?.isEmpty != true) listener.onEvent(snap?.single(), error)
         }
     } else {
         doc.addSnapshotListener(listenOptions(source), listener)
