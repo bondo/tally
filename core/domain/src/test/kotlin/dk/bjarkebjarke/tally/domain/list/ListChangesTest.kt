@@ -9,7 +9,7 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
 
-// trace: M2-128.2 SYNC-02.4 SYNC-02.5 SYNC-02.6
+// trace: M2-128.2 SYNC-02.5 SYNC-02.6
 
 private val CREATE = ListChange("Food", ListKind.PLAIN)
 private val RENAME = ListChange("Groceries")
@@ -30,6 +30,10 @@ class ListChangesTest :
             changes.classify("l1", n, CREATE, null) shouldBe DeniedWrite.Rejected
             changes.again("l1", CREATE) shouldBe CREATE.copy(name = "Films")
             changes.again("l1", RENAME) shouldBe RENAME
+            changes.again("l2", CREATE) shouldBe CREATE
+            changes.note("l1", null) // deleted since: neither sent again nor told of
+            changes.classify("l1", n, CREATE, null) shouldBe DeniedWrite.Superseded
+            changes.classify("l1", n, CREATE, "Food") shouldBe DeniedWrite.Superseded
         }
 
         test("a denied rename is rejected, benign under that name, superseded by another, or its list is lost") {

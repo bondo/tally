@@ -44,7 +44,7 @@ import java.time.Instant
  * (PLAN 3.2), and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
- * L4); [ListCommits] follows one the rules deny, so it is a `@Singleton`. Delete queues its flag the same way, so
+ * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
  * the list leaves the overview at once, then awaits it and runs [ListDeletePass], which [ListDeleteResume] runs on
  * every flagged list (at each signed-in start from M2-21.2); share and stop sharing await their write (SYNC-03).
  */
@@ -66,7 +66,7 @@ class FirestoreLists internal constructor(
         session: FirestoreSession,
     ) : this(session, FirebaseAuth.getInstance(), FirestoreCurrentMembership(session))
 
-    private val commits = ListCommits(session, auth, classified)
+    private val commits = ListCommits(session, auth, classified) // numbers this phone's changes: one instance per app
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun overview(): Flow<List<TallyList>?> =

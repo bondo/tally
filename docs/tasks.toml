@@ -8593,7 +8593,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.1"]
-notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session, so the message needs no app change. Lists is a singleton. The items added to a new list before it was sent again are M2-128.4"
+notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session. Lists is a singleton. A new list that is open or has items when it is refused is M2-128.4"
 
 [[task]]
 id = "M2-128.3"
@@ -8608,14 +8608,14 @@ notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merg
 
 [[task]]
 id = "M2-128.4"
-title = "Items added offline to a new list that is refused once are sent again with it (follow-up of M2-128.2)"
+title = "A new list refused once keeps its items and stays open while it is sent again (follow-up of M2-128.2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.2"]
-notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name"
+notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. The app opens a list as it is made, so its listener can be denied before the second send: the user leaves with the same message, and may get the dropped-change one too. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name. Also give ListCommits the read-back guards of ItemCommits (no connection, another user, a sign-out) as one shared, tested function"
 
 [[task]]
 id = "M2-118"

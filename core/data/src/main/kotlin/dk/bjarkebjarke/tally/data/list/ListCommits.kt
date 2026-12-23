@@ -39,9 +39,7 @@ internal class ListCommits(
     ) = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1))
 
     /** This client deletes [listId]: what is denied of it from before is no longer wanted. */
-    fun deleted(listId: String) {
-        changes.note(listId, null)
-    }
+    fun deleted(listId: String) = changes.note(listId, null)
 
     /** [sent] queued, and its denial followed; nothing on the instance a sign-out terminated ([started]). */
     private fun queue(sent: Sent) {

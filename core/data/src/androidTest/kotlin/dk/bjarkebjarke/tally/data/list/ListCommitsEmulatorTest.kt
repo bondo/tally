@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -28,7 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-128.2 SYNC-02.4 SYNC-02.5 SYNC-02.6
+// trace: M2-128.2 SYNC-02.5 SYNC-02.6
 // trace: M2-128.2 LIST-01.8
 
 /**
@@ -77,14 +78,28 @@ class ListCommitsEmulatorTest {
             assertEquals(mapOf(id to "Food", new to "Films"), names { it.size == 2 })
         }
 
-    @Test
+    @Test // the new list and the later name are allowed: they land untold
     fun aRenameRenamedAgainSinceIsNotSentAgainOverTheLaterName() =
         offline { id ->
+            val new = create("Films")
             assertEquals(ListRename.Renamed, lists.rename(id, LONG))
             assertEquals(ListRename.Renamed, lists.rename(id, "Groceries"))
             assertEquals(listOf(DeniedWrite.Superseded), online(1))
             assertEquals(emptyList<ItemDenial>(), told)
             assertEquals("Groceries", on.read("lists/$id").getString("name"))
+            assertEquals("Films", on.read("lists/$new").getString("name"))
+        }
+
+    @Test
+    fun aDeniedNewListDeletedSinceIsNeitherSentAgainNorToldOf() =
+        offline {
+            val new = create(LONG)
+            coroutineScope {
+                launch(start = CoroutineStart.UNDISPATCHED) { lists.delete(new) } // it waits for the answer to its flag
+                names { new !in it }
+                assertEquals(listOf(DeniedWrite.Superseded), online(1))
+            }
+            assertEquals(emptyList<ItemDenial>(), told)
         }
 
     @Test
@@ -106,16 +121,6 @@ class ListCommitsEmulatorTest {
         assertEquals(listOf(kind), online(1))
         assertEquals(listOf(ItemDenial(id, null, kind)), told)
     }
-
-    @Test
-    fun aNewListAndARenameTheStricterRulesAllowLandUntold() =
-        offline { id ->
-            val new = create("Films")
-            assertEquals(ListRename.Renamed, lists.rename(id, "Groceries"))
-            assertEquals(emptyList<DeniedWrite>(), online(0))
-            assertEquals(emptyList<ItemDenial>(), told)
-            assertEquals(mapOf(id to "Groceries", new to "Films"), names { it.size == 2 })
-        }
 
     private suspend fun create(name: String) = (lists.create(ListKind.PLAIN, name) as ListCreation.Created).id
 

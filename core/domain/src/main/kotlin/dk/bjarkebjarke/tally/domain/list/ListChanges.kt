@@ -54,7 +54,7 @@ class ListChanges {
     /**
      * Why [change], noted as [number], was denied, from [server]: the list's name read after the denial, null when it
      * cannot be read or is being deleted. A change this client followed with a delete, or a rename with another one, is
-     * [Superseded], and so is a rename denied as the list's own create was: that create, sent again, has its name.
+     * [Superseded], and so is a rename denied as the list's own create was: that create, if sent again, has its name.
      */
     @Synchronized
     fun classify(
