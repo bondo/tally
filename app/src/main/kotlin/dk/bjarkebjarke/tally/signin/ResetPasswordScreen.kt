@@ -58,6 +58,7 @@ fun ResetPasswordRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnOpened(viewModel::opened)
     ResetPasswordScreen(state, onBack, ResetPasswordEdits(viewModel::emailChanged, viewModel::sendLink), modifier)
 }
 

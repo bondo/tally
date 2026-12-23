@@ -24,7 +24,7 @@
     The debug APK is dropped: no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected signing, tally-debug or GOOGLE_SERVICES_JSON, README.md
     has no "Debug APK" section. No other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml
     alone may name the last), the whole context or `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job),
-    triggers pull_request and push to main only, has the CONCURRENCY that never cancels a run on main (M2-137),
+    triggers pull_request and push to main only, has the CONCURRENCY that tests main one run at a time (M2-193),
     uploads an artifact only as the unit job's one failure-only test report (the frozen
     EXPECTED_REPORTS, after the step that runs testDebugUnitTest), the screenshots job's one
     and the ui job's one (M2-97), and the unit job's only conditional step is that upload; guards.yml uploads none,
@@ -324,9 +324,9 @@ def other_workflow_context_problems(root):
     return problems
 
 
-# M2-137 (owner decision 7929668571 item 2, #868): each push to main has a group of its own, so the next merge neither cancels its run nor drops it
-# while it is pending (which `cancel-in-progress: false` in one group per ref would). A PR's new run still replaces its old one.
-CONCURRENCY = {"group": "ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", "cancel-in-progress": True}
+# M2-193 (owner decision 7985426907, changing 7929668571 item 2): the pushes to main share one group, so GitHub finishes the running run,
+# keeps only the newest waiting one and cancels those between (never `queue: max`, which keeps them all). A PR's new run replaces its old one.
+CONCURRENCY = {"group": "ci-${{ github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"}
 
 
 def ci_surface_problems(root):
@@ -341,7 +341,7 @@ def ci_surface_problems(root):
     if not isinstance(triggers, dict) or set(triggers) != {"pull_request", "push"} or (triggers.get("push") or {}).get("branches") != ["main"]:
         problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
     if ci.get("concurrency") != CONCURRENCY or any("concurrency" in (job or {}) for job in jobs.values()):
-        problems.append(f"ci.yml concurrency must be exactly {CONCURRENCY}, with none on a job: the next merge must not cancel a run on main")
+        problems.append(f"ci.yml concurrency must be exactly {CONCURRENCY}, with none on a job: main is tested one run at a time")
     for name, job in jobs.items():
         if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
             problems.append(

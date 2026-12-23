@@ -648,17 +648,24 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
 
-    # trace: M2-137
-    def test_the_next_merge_never_cancels_a_run_on_main(self):
-        # M2-137: with one group per ref even cancel-in-progress: false drops a pending run, so each push has a group of its own.
+    # trace: M2-193
+    def test_main_is_tested_one_run_at_a_time_and_only_a_pr_run_is_cancelled(self):
+        # M2-193 (owner decision 7985426907): one group for the pushes to main, so GitHub finishes the running one and keeps only the newest
+        # waiting one; a new push to a PR still cancels its old run.
         pr_only = "${{ github.event_name == 'pull_request' }}"
+        self.assertEqual(c.CONCURRENCY, {"group": "ci-${{ github.ref }}", "cancel-in-progress": pr_only})
+        per_run = "ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"
         for change in (
             lambda w: w.pop("concurrency"),
-            lambda w: w["concurrency"].update(group="ci-${{ github.ref }}"),
-            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": pr_only}),
-            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": False}),
-            lambda w: w["concurrency"].update(group="ci-${{ github.workflow }}"),
+            lambda w: w["concurrency"].update({"group": per_run, "cancel-in-progress": True}),  # every merge its own run again (M2-137)
+            lambda w: w["concurrency"].update(group=per_run),
+            lambda w: w["concurrency"].update(group="ci-${{ github.sha }}"),
+            lambda w: w["concurrency"].update(group="ci-${{ github.workflow }}"),  # every PR in one group
+            lambda w: w["concurrency"].update({"cancel-in-progress": True}),  # the next merge would cancel the running run on main
             lambda w: w["concurrency"].update({"cancel-in-progress": False}),  # a new push to a PR still replaces its old run
+            lambda w: w["concurrency"].update({"cancel-in-progress": "${{ github.event_name != 'pull_request' }}"}),
+            lambda w: w["concurrency"].pop("cancel-in-progress"),
+            lambda w: w["concurrency"].update(queue="max"),  # would keep every waiting run
             lambda w: w["jobs"]["ui"].update(concurrency={"group": "ui", "cancel-in-progress": True}),
             lambda w: w["jobs"]["ui"].update(concurrency="ui"),
         ):

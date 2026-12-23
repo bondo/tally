@@ -1,12 +1,13 @@
 """M6-03 (owner decision 7436548042 on #582): freezes .github/workflows/play-internal.yml, which builds the AAB signed with the Play
-upload key on each merge to main, once CI on that commit is green, and uploads it to the internal track. Fails closed: anything not listed here is a problem.
+upload key on merges to main, once CI on that commit is green, and uploads it to the internal track. Fails closed: anything not listed here is a problem.
 
   * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
     group play-internal without cancelling a running upload; every job that builds or uploads runs in the environment play-internal
     (main only, MO-O10);
   * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which waits until the CI and the Guards run on
     github.sha are green; build needs it and upload needs build, with no status function in an `if:`, and no checkout names a ref, so what is built is
-    the tested commit. The green job has actions: read, no environment and no secret. The trigger stays push, never workflow_run: that
+    the tested commit. M2-193: the green job also ends green for a commit a newer one replaced, so build's `if:` wants its output
+    `tested` to be 'true'. The green job has actions: read, no environment and no secret. The trigger stays push, never workflow_run: that
     one runs in main's context for pull requests' runs too, so the environment's branch rule would not keep them out;
   * id-token: write is held by the upload job alone (and check_rules_deploy.py allows it there only while that job is JOBS["upload"]);
   * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
@@ -108,12 +109,13 @@ JOBS = {
         "if": MAIN_ONLY,
         "timeout-minutes": 180,
         "permissions": {"actions": "read", "contents": "read"},
-        "steps": [CHECKOUT, PYTHON, {"env": {"GH_TOKEN": "${{ github.token }}"}, "run": GREEN_RUN}],
+        "outputs": {"tested": "${{ steps.wait.outputs.tested }}"},
+        "steps": [CHECKOUT, PYTHON, {"id": "wait", "env": {"GH_TOKEN": "${{ github.token }}"}, "run": GREEN_RUN}],
     },
     "build": {
         **JOB,
         "needs": GREEN_JOB,
-        "if": MAIN_ONLY,
+        "if": f"{MAIN_ONLY} && needs.{GREEN_JOB}.outputs.tested == 'true'",
         "timeout-minutes": 45,
         "permissions": {"contents": "read"},
         "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},

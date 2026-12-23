@@ -1,0 +1,63 @@
+    // M3-06, the history spike (docs/milestones/M3.md H7 to H11; docs/adr/0006-history-logs.md). Test only:
+    // history.test.ts inserts this block under the documents match of firestore.rules; never deployed. It has
+    // the calls and the access conditions; M3-08 and M3-09 move it there with its field validation (P4), the
+    // share and the list delete, and delete it here.
+    // Who sees what of a log other than their own (H10): the list's creator all of it; a member what is
+    // not older than historyFrom, a server time that each share sets again. Without the field: nothing.
+    // Rules are not filters: a member's query must start at historyFrom or later. No call.
+    function seesFrom(list, time) {
+      return list.createdBy == request.auth.uid || time >= list.historyFrom;
+    }
+
+    // Read an entry (H10): one's own log whole, another's as seesFrom. `list` is read in the argument:
+    // one call, two more for a member.
+    function readsEntry(uid, list) {
+      return (uid == request.auth.uid || seesFrom(list, resource.data.at)) && followsList(list);
+    }
+
+    // Write an entry (H7): only in one's own log, whose document is there, at the request time, on a list that
+    // has a history and is not deleting; `after` is what the item holds after the batch, null when it is gone. An
+    // Undo or Redo only of a change in that log, so that of a refused change is refused too. Five calls: the
+    // list, a member's two, the log document, the item after the batch; one more for an Undo or Redo.
+    function writesEntry(lid, uid, entry) {
+      let back = entry.get('undoes', entry.get('redoes', null));
+      return uid == request.auth.uid && entry.at == request.time
+        && keepsLog(get(listDoc(lid)).data)
+        && exists(/databases/$(database)/documents/lists/$(lid)/history/$(uid))
+        && (back == null
+          || exists(/databases/$(database)/documents/lists/$(lid)/history/$(uid)/changes/$(back)))
+        && leaves(itemDoc(lid, entry.item), entry.after);
+    }
+
+    function keepsLog(list) {
+      return 'historyFrom' in list && !deleting(list) && followsList(list);
+    }
+
+    function leaves(item, after) {
+      return after == null ? !existsAfter(item)
+        : getAfter(item).data.diff(after).unchangedKeys().hasAll(after.keys());
+    }
+
+    // Delete an entry or a log document (H9), `time` its at or since: one's own on the path alone, no call,
+    // so also after leaving; a former member's as seesFrom, four calls for a member.
+    function clears(lid, uid, time) {
+      return uid == request.auth.uid || clearsFormer(uid, time, get(listDoc(lid)).data);
+    }
+
+    function clearsFormer(uid, time, list) {
+      return seesFrom(list, time) && followsList(list)
+        && formerUid(uid, list);
+    }
+
+    match /lists/{lid}/history/{uid} {
+      allow get, list: if signedIn() && followsList(get(listDoc(lid)).data);
+      allow create: if signedIn() && uid == request.auth.uid
+        && request.resource.data.since == request.time && keepsLog(get(listDoc(lid)).data);
+      allow delete: if signedIn() && clears(lid, uid, resource.data.since);
+
+      match /changes/{cid} {
+        allow get, list: if signedIn() && readsEntry(uid, get(listDoc(lid)).data);
+        allow create: if signedIn() && writesEntry(lid, uid, request.resource.data);
+        allow delete: if signedIn() && clears(lid, uid, resource.data.at);
+      }
+    }
