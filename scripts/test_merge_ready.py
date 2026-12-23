@@ -1427,6 +1427,120 @@ class StateIssueRotationTests(unittest.TestCase):
                 self.assertRegex(text, r"state issue pointer")
 
 
+def labelled(number, state="open", closed_at=None, login="bondo", assoc="OWNER", labels=("orchestrator-state",), **extra):
+    """An item of the issues list, as far as find_state_issues reads it."""
+    return {"number": number, "state": state, "closed_at": closed_at, "user": {"login": login}, "author_association": assoc,
+            "labels": [{"name": x} for x in labels], **extra}
+
+
+def closed_issue(number, day, **extra):
+    return labelled(number, state="closed", closed_at=f"2026-12-{day:02d}T10:00:00Z", **extra)
+
+
+class ListApi:
+    """The issues list, one page per call: `pages` is what page 1, 2, ... answer (an empty page after them); an exception is raised instead."""
+
+    def __init__(self, *pages):
+        self.answers, self.requested = pages, []
+
+    def get(self, path):
+        self.requested.append(path)
+        page = int(path.rsplit("page=", 1)[1])
+        answer = self.answers[page - 1] if page <= len(self.answers) else []
+        if isinstance(answer, Exception):
+            raise answer
+        return copy.deepcopy(answer)
+
+
+# trace: M2-138
+class StateIssueLookupTests(unittest.TestCase):
+    """M2-138, owner decision 7929668571 item 6: the state issue is the one open issue labelled orchestrator-state that the owner account opened;
+    the previous one is the most recently closed such issue. Every doubt refuses."""
+
+    def find(self, *pages):
+        return merge_ready.find_state_issues(ListApi(*pages), REPO)
+
+    def refused(self, *pages, says=""):
+        with self.assertRaisesRegex(merge_ready.StateIssueError, says):
+            self.find(*pages)
+
+    def test_the_open_issue_and_the_most_recently_closed_one(self):
+        # the order of the list is by creation, not by closing time: the newest closed_at wins, not the highest number or the first item
+        items = [labelled(30), closed_issue(20, 3), closed_issue(10, 9), closed_issue(25, 5)]
+        self.assertEqual(self.find(items), (30, 10))
+
+    def test_no_closed_issue_means_only_the_current_one(self):
+        self.assertEqual(self.find([labelled(30)]), (30,))
+
+    def test_the_query_names_the_label_and_every_state(self):
+        api = ListApi([labelled(30)])
+        merge_ready.find_state_issues(api, REPO)
+        query = f"repos/{REPO}/issues?labels=orchestrator-state&state=all&per_page=100&page="
+        self.assertEqual(api.requested, [f"{query}1", f"{query}2"])
+
+    def test_no_issue_refuses(self):
+        self.refused([], says="found 0")
+        self.refused([closed_issue(10, 9)], says="found 0")
+
+    def test_two_open_issues_refuse(self):
+        self.refused([labelled(31), labelled(30), closed_issue(10, 9)], says="found 2: #30, #31")
+
+    def test_a_wrong_author_is_not_a_state_issue(self):
+        for who in ({"login": "mallory"}, {"login": "mallory", "assoc": "COLLABORATOR"}, {"assoc": "COLLABORATOR"}, {"login": "Bondo"}):
+            with self.subTest(who=who):
+                self.refused([labelled(30, **who), closed_issue(10, 9)], says="found 0")
+        self.assertEqual(self.find([labelled(31, login="mallory", assoc="NONE"), labelled(30), closed_issue(29, 20, login="mallory", assoc="NONE"),
+                                    closed_issue(10, 9)]), (30, 10))
+
+    def test_a_missing_or_renamed_label_refuses_whatever_the_server_filtered(self):
+        for names in ((), ("orchestrator-state-old",), ("Orchestrator-State",)):
+            with self.subTest(names=names):
+                self.refused([labelled(30, labels=names)], says="found 0")
+
+    def test_a_pull_request_with_the_label_is_not_a_state_issue(self):
+        self.refused([labelled(30, pull_request={"url": "x"})], says="found 0")
+        self.assertEqual(self.find([labelled(31, pull_request={"url": "x"}), labelled(30)]), (30,))
+
+    def test_an_unreadable_answer_refuses(self):
+        for name, page in (("an error object", {"message": "Not Found"}), ("null", None), ("a string", "nope"), ("an item that is a string", ["x"]),
+                           ("no number", [{k: v for k, v in labelled(30).items() if k != "number"}]),
+                           ("no labels", [{k: v for k, v in labelled(30).items() if k != "labels"}]),
+                           ("no user", [{**labelled(30), "user": None}]), ("a number that is text", [labelled("30")]),
+                           ("a number that is true", [labelled(True)]), ("an unknown state", [labelled(30), labelled(29, state="odd")]),
+                           ("a closed issue without a time", [labelled(30), labelled(10, state="closed")]),
+                           ("a closed time that is not a time", [labelled(30), labelled(10, state="closed", closed_at="yesterday")])):
+            with self.subTest(name=name):
+                self.refused(page)
+
+    def test_a_failed_read_refuses(self):
+        for error in (merge_ready.ApiError("gh api: HTTP 502"), ValueError("not JSON"), OSError("gh is missing")):
+            with self.subTest(error=error):
+                self.refused(error, says="page 1")
+
+    def test_every_page_is_read(self):
+        first = [labelled(30), *(closed_issue(1000 + i, 1) for i in range(99))]
+        api = ListApi(first, [closed_issue(10, 9)])
+        self.assertEqual(merge_ready.find_state_issues(api, REPO), (30, 10))
+        self.assertEqual(len(api.requested), 3)
+        self.refused(first, [labelled(31)], says="found 2")  # a second open issue on a later page is seen
+
+    def test_a_short_page_does_not_end_the_list(self):
+        # a page cut short by the server must not hide what the next pages hold: only an empty page ends the list
+        self.refused([labelled(30)], [labelled(29)], says="found 2")
+        self.assertEqual(self.find([labelled(30)], [closed_issue(10, 9)]), (30, 10))
+
+    def test_only_the_pinned_owner_account_counts_whatever_the_slug_says(self):
+        with self.assertRaisesRegex(merge_ready.StateIssueError, "found 0"):
+            merge_ready.find_state_issues(ListApi([labelled(30, login="mallory")]), "mallory/tally")
+        self.assertEqual(merge_ready.find_state_issues(ListApi([labelled(30)]), "mallory/tally"), (30,))
+
+    def test_a_truncated_answer_refuses(self):
+        full = [labelled(30), *(closed_issue(1000 + i, 1) for i in range(99))]
+        self.refused(full, merge_ready.ApiError("gh api: HTTP 502"), says="page 2")
+        endless = [full] * merge_ready.STATE_MAX_PAGES
+        self.refused(*endless, says="truncated")
+
+
 class MergeTreeGitTests(unittest.TestCase):
     """R1-02 of #245 with real git: the merge agent's clean checkout fetches main and pull/N/head, and a merge of main after the approved
     sha is accepted only if its tree equals `git merge-tree --write-tree` of its two parents with no conflicts."""

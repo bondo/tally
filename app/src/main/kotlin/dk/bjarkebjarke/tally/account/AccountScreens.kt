@@ -19,18 +19,27 @@ import dk.bjarkebjarke.tally.totp.TotpTurnOffDialog
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 
+/** What Account shows about its user: the saved name (AUTH-12) and the household row (M2-181.1). */
+class ProfileModels(
+    val yourName: YourNameViewModel,
+    val householdRow: HouseholdRowViewModel,
+)
+
 /**
  * Account and Change password as the app hosts them (M1-22.3): a change, also one answered after Back, is told on
  * Account; once Account is on top (RESUMED, not drawn under a back swipe) the form is emptied unless a change runs.
  */
 class AccountScreens(
     private val account: AccountViewModel,
-    private val yourName: YourNameViewModel,
+    profile: ProfileModels,
     private val deleteAccount: DeleteAccountViewModel,
     private val export: ExportViewModel,
     private val changePassword: ChangePasswordViewModel,
     twoStep: TwoStepModels,
 ) {
+    private val yourName = profile.yourName
+    private val householdRow = profile.householdRow
+
     private val totpEnrol = twoStep.enrol
     private val totpTurnOff = twoStep.turnOff
     private val code = twoStep.code
@@ -88,6 +97,7 @@ class AccountScreens(
                     confirming = true
                 },
                 twoStepOn = turnOff.on,
+                household = householdRow.row.collectAsStateWithLifecycle().value,
             )
             if (confirming) {
                 TotpTurnOffDialog(
