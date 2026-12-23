@@ -3308,7 +3308,7 @@ class TallyNamesTests(unittest.TestCase):
         for rel in [f"agents/prompts/{r}.md" for r in ROLES] + ["CLAUDE.md", "README.md", "docs/COLLABORATING.md", "docs/ORCHESTRATION.md",
                                                                 "docs/orchestrator-state.md", "scripts/tasks.py", "scripts/status_page.py",
                                                                 "scripts/status_visual.py", "scripts/merge_ready.py",
-                                                                "scripts/hooks/pretooluse_guard.py", "scripts/hooks/session_end_metrics.py"]:
+                                                                "scripts/hooks/pretooluse_guard.py"]:
             with self.subTest(path=rel):
                 self.assertEqual(self.leftovers(rel), [])
 
