@@ -135,7 +135,7 @@ class OpenListTypeLineTest {
                 .fetchSemanticsNode()
                 .config[SemanticsActions.GetTextLayoutResult]
                 .action
-                ?.invoke(layouts)
+                ?.invoke(layouts) shouldBe true
             // not hasVisualOverflow: the semantics layout reports the offered width, wider than the text's box
             val layout = layouts.single()
             layout.didOverflowHeight shouldBe false

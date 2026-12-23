@@ -139,7 +139,7 @@ class OpenListAccessEmulatorTest {
                 released(listId, shown)
             }
         } finally {
-            runCatching { document.close() } // a second release fails, and changes nothing
+            runCatching { document.close() }.let {} // a second release fails, and changes nothing
         }
     }
 

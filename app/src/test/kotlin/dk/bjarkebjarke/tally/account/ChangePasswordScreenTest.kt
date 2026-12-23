@@ -244,7 +244,7 @@ class ChangePasswordScreenTest {
             .fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult]
             .action
-            ?.invoke(results)
+            ?.invoke(results) shouldBe true
         return results.single().layoutInput.style
     }
 

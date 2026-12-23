@@ -78,7 +78,7 @@ class ItemCapListTest {
     @Before
     fun seed() {
         EmulatorRest.requireRunning()
-        runCatching { Runtime.getRuntime().exec(arrayOf("logcat", "-b", "crash", "-c")).waitFor() }
+        runCatching { Runtime.getRuntime().exec(arrayOf("logcat", "-b", "crash", "-c")).waitFor() }.let {}
         val user = newUser()
         val household = "hh${UUID.randomUUID().toString().take(ID_LENGTH)}"
         val now = Instant.now()

@@ -174,7 +174,7 @@ class SignOutTest :
                     val phone = Phone(backgroundScope)
                     val clearing = CompletableDeferred<Unit>()
                     phone.userData.clearGate = clearing
-                    val caller = launch { signOut(phone.signOut) }
+                    val caller = launch { signOut(phone.signOut).let {} }
                     runCurrent()
                     caller.cancel()
                     clearing.complete(Unit)

@@ -222,7 +222,7 @@ class SignInScreenTest {
             .fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult]
             .action
-            ?.invoke(results)
+            ?.invoke(results) shouldBe true
         val layout = results.single()
         layout.lineCount shouldBeGreaterThan 1
         val node = text.fetchSemanticsNode().boundsInRoot
@@ -257,7 +257,7 @@ class SignInScreenTest {
             .fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult]
             .action
-            ?.invoke(results)
+            ?.invoke(results) shouldBe true
         return results.single().layoutInput.style
     }
 

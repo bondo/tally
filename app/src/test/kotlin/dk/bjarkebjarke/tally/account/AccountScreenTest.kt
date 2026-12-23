@@ -523,7 +523,7 @@ class AccountScreenTest {
     private fun lineStarts(title: String): List<String> {
         val layouts = mutableListOf<TextLayoutResult>()
         val node = compose.onNodeWithText(title, useUnmergedTree = true).fetchSemanticsNode()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) shouldBe true
         val layout = layouts.single()
         return (0 until layout.lineCount).map { title.substring(layout.getLineStart(it)) }
     }
