@@ -5,7 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.OpenListScreenNoOps
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -110,5 +113,20 @@ class ListDialogsEndTest {
         rename.uiState.value shouldBe RenameDraft("Films", null)
         delete.uiState.value shouldBe DeleteAsk("Films", 1)
         share.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Share, "Home"))
+    }
+
+    @Test
+    fun aMessageOfOneListDoesNotShowOnAnotherThatIsAlreadyThere() {
+        share.open("l1", ShareKind.Share, "Home")
+        share.confirm() // offline: a message for l1, while l1's route is still leaving and l2's is there
+        compose.setContent {
+            val snackbar = SnackbarHostState()
+            TallyTheme(false) {
+                OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
+                ShareListRoute(share, "l2", snackbar)
+            }
+        }
+        compose.onNodeWithText("This needs a connection").assertDoesNotExist()
+        share.uiState.value.message shouldBe ShareMessage.NeedsConnection
     }
 }

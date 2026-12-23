@@ -142,8 +142,9 @@ class ShareListViewModelTest {
         val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
         model.confirm()
         model.closed("own")
+        model.open("own", ShareKind.Share, "Home")
         answer.complete(Unit)
-        model.uiState.value shouldBe ShareUiState()
+        model.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Share, "Home"))
     }
 
     @Test
