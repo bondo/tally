@@ -54,6 +54,9 @@ class SecondFactorHostTest {
     private var needed by mutableStateOf(false)
     private val restoration = StateRestorationTester(compose)
     private var backsPastTheHost = 0
+    private var codeStepBack = {}
+    private var codeStepDone = {}
+    private var codeStepStartAgain = {}
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -79,6 +82,9 @@ class SecondFactorHostTest {
                         onDone,
                         onStartAgain,
                         ->
+                        codeStepBack = onBack
+                        codeStepDone = onDone
+                        codeStepStartAgain = onStartAgain
                         SecondFactorRoute(viewModel, onBack, onDone, onStartAgain)
                     },
                 ) { HostScreen() }
@@ -243,5 +249,19 @@ class SecondFactorHostTest {
         systemBack()
         systemBack()
         backsPastTheHost shouldBe 2
+    }
+
+    /** A popped step can stay composed for a frame: an answer it takes then is nobody's. */
+    @Test
+    fun anAnswerTakenByTheCodeStepAfterItWasLeftCallsNothing() {
+        show()
+        needACode()
+        compose.runOnIdle {
+            codeStepBack()
+            codeStepDone()
+            codeStepStartAgain()
+        }
+        compose.waitForIdle()
+        calls shouldBe listOf("shown")
     }
 }
