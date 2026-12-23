@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-// trace: M2-163.2 M2-163.3
+// trace: M2-163.2
+// trace: M2-163.3
 class ScreensHavePreviewsTest {
     @TempDir
     lateinit var dir: File
@@ -51,6 +52,14 @@ class ScreensHavePreviewsTest {
             .shouldContainExactly(noPreview)
         appViolationsOf("$text as Label", "Label(\"a\")").shouldContainExactly(noPreview)
         appViolationsOf("", "androidx.compose.material3.Text(\"a\")").shouldContainExactly(noPreview)
+    }
+
+    @Test
+    fun aDefaultsComposableOrACallWithATypeArgumentPutsAFileInScope() {
+        appViolationsOf("import androidx.compose.material3.BottomSheetDefaults", "BottomSheetDefaults.DragHandle()")
+            .shouldContainExactly(noPreview)
+        appViolationsOf("import androidx.compose.foundation.lazy.LazyColumn", "LazyColumn<Int> { }")
+            .shouldContainExactly(noPreview)
     }
 
     @Test
