@@ -386,10 +386,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         "after a full window has ended",
-        "to a household's first window",
+        "to a household's first window, or after one invite",
         `(!('inviteWindow' in before)
               || request.time >= before.inviteWindow + duration.value(1, 'd'))`,
-        "!('inviteWindow' in before)",
+        "(!('inviteWindow' in before) || before.invitesInWindow == 1)",
         ["invite.create.window"],
     ],
     [
@@ -600,6 +600,49 @@ const NARROWED: [string, string, string, string, string[]][] = [
         `&& !item.keys().hasAny(${YEARS}) && item.createdAt is timestamp`,
         ["item.undo"],
     ],
+    // Everyday writes of a shared household that review round 1 found missing.
+    [
+        "after a window of one invite has ended",
+        "to windows that change the count",
+        "(changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite'])\n",
+        "(changed.hasOnly(['inviteWindow', 'invitesInWindow', 'countedInvite']) && changed.hasAll(['invitesInWindow'])\n",
+        ["invite.create.window"],
+    ],
+    [
+        "by the household's creator, who handed it over",
+        "to members who did not create the household",
+        "household.ownerUid != request.auth.uid)",
+        "household.ownerUid != request.auth.uid && household.createdBy != request.auth.uid)",
+        ["household.leave"],
+    ],
+    [
+        "with an invite a member made",
+        "to the owner's invites",
+        "&& exists(memberDoc(hid, invite.createdBy))",
+        "&& invite.createdBy == get(householdDoc(hid)).data.ownerUid",
+        ["household.join"],
+    ],
+    [
+        "over a leftover marker",
+        "to people without a marker",
+        "&& exists(memberDoc(hid, invite.createdBy))",
+        "&& exists(memberDoc(hid, invite.createdBy)) && !exists(markerDoc(hid, request.auth.uid))",
+        ["household.join"],
+    ],
+    [
+        "with no adder left",
+        "to items with an adder, on the update",
+        "&& validItem(item)\n        && ((!flips",
+        "&& validItem(item) && resource.data.createdBy is string\n        && ((!flips",
+        ["item.edit", "item.edit.clearYear", "item.tick"],
+    ],
+    [
+        "with no adder left",
+        "to items with an adder, on the delete",
+        "return (deleting(list)\n          || counts(",
+        "return (deleting(list)\n          || resource.data.createdBy is string && counts(",
+        ["item.delete"],
+    ],
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", USER_NAMES],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
@@ -672,6 +715,41 @@ test.each(NARROWED)(
             .map((g) => `compat-1 ${g.name} ${form}`);
         expect(rows).not.toEqual([]);
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
+    },
+    h.SETUP_TIMEOUT,
+);
+
+// BASE is a household that has made an invite, with a member who joined by one, and half of all invite codes hold a - or
+// a _: a rule narrowed to documents without these fails the plain rows too.
+test.each([
+    [
+        "an owner's update to a household that made no invite",
+        "&& ((before.ownerUid == request.auth.uid\n",
+        "&& ((before.ownerUid == request.auth.uid && !('countedInvite' in before)\n",
+        { "household.transfer": "as its actor", "household.delete": "as its actor" },
+    ],
+    [
+        "a member doc's update to one without viaInvite",
+        "&& ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "&& !('viaInvite' in doc) && ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        { "user.rename": "by a member, not the owner", "household.transfer": "as its actor" },
+    ],
+    [
+        "an invite to a code of letters and digits",
+        "_[A-Za-z0-9_-]{22}$')",
+        "_[A-Za-z0-9]{22}$')",
+        { "invite.create.window": "as its actor", "invite.create.counted": "as its actor" },
+    ],
+])(
+    "a rule narrowed for %s fails each group",
+    async (_what, needle, narrowed, rows) => {
+        expect(h.RULES.split(needle)).toHaveLength(2);
+        const rules = h.RULES.replace(needle, narrowed);
+        const failures = await c.runCompat(rules, FIRST, { only: Object.keys(rows) });
+        for (const [key, row] of Object.entries(rows)) {
+            const g = FIRST.flatMap((s) => c.groups(s)).find((x) => x.key === key);
+            expect(failures.join("\n")).toContain(`compat-1 ${String(g?.name)} ${row}: expected`);
+        }
     },
     h.SETUP_TIMEOUT,
 );
