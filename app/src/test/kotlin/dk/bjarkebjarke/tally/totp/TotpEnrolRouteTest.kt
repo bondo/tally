@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.totp
 
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +20,7 @@ import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,8 +34,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 // trace: M2-49.5.2 AUTH-09.1 AUTH-09.2 AUTH-09.5
+// trace: M2-168 AUTH-09.2 AUTH-09.7 AUTH-09.9 AUTH-09.10
 
 /** M2-49.5.2 (AUTH-09.1, AUTH-09.2, AUTH-09.5, wireframes 29, 30): the real view model over [FakeTotpMultiFactor]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,7 +56,8 @@ class TotpEnrolRouteTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun show(hasPassword: Boolean = true) {
-        val viewModel = TotpEnrolViewModel(factor) { AccountProfile("Ann", "ann@example.com", hasPassword) }
+        val viewModel =
+            TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", hasPassword) }
         compose.setContent {
             TallyTheme(false) {
                 TotpEnrolRoute(
@@ -97,7 +104,7 @@ class TotpEnrolRouteTest {
         toSetup()
         compose.onNodeWithTag(TOTP_SETUP_TITLE_TAG).assertIsDisplayed()
         compose.onNodeWithContentDescription("QR code for your authenticator app").assertIsDisplayed()
-        compose.onNodeWithText("JBSW Y3DP EHPK 3PXP").assertIsDisplayed()
+        compose.onNodeWithText("JBSW Y3DP EHPK 3PXP").performScrollTo().assertIsDisplayed()
         factor.steps shouldBe listOf("startEnrollment")
     }
 
@@ -161,6 +168,81 @@ class TotpEnrolRouteTest {
         compose.onNodeWithText("Continue").assertDoesNotExist()
         calls shouldBe listOf("back")
         factor.steps shouldBe emptyList()
+    }
+
+    private fun application() = RuntimeEnvironment.getApplication()
+
+    private fun openApp() {
+        compose.onNodeWithTag(TOTP_OPEN_APP_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theLinkIsOpenedOnlyOnTheTap() {
+        toSetup()
+        shadowOf(application()).nextStartedActivity.shouldBeNull()
+        openApp()
+        val started = shadowOf(application()).nextStartedActivity
+        started.action shouldBe Intent.ACTION_VIEW
+        started.dataString shouldBe
+            TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "ann@example.com").otpauthUri()
+        compose.onNodeWithText(application().getString(R.string.totp_no_app)).assertDoesNotExist()
+    }
+
+    @Test
+    fun whenNoAppAnswersAMessagePointsToCopyKey() {
+        shadowOf(application()).checkActivities(true)
+        toSetup()
+        openApp()
+        compose.onNodeWithText(application().getString(R.string.totp_no_app)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TOTP_COPY_KEY_TAG).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun copyKeyPutsTheKeyOnTheClipboardAsSensitive() {
+        toSetup()
+        compose.onNodeWithTag(TOTP_COPY_KEY_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+        val clip = application().getSystemService(ClipboardManager::class.java).primaryClip!!
+        clip.getItemAt(0).text.toString() shouldBe "JBSWY3DPEHPK3PXP"
+        clip.description.extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) shouldBe true
+    }
+
+    @Test
+    fun beforeFinishingTheSetupStepSaysWhatLosingThePhoneCosts() {
+        toSetup()
+        compose.onNodeWithText(application().getString(R.string.totp_lose_phone)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(application().getString(R.string.totp_started_over)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSecondKeyShowsThatSetupStartedOver() {
+        val viewModel =
+            TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", true) }
+        viewModel.continueFromWarning()
+        viewModel.closed()
+        compose.setContent { TallyTheme(false) { TotpEnrolRoute(viewModel, {}, {}, {}, {}) } }
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(application().getString(R.string.totp_started_over)).assertIsDisplayed()
+    }
+
+    /** AUTH-09.2, AUTH-09.10: the order on screen; what losing the phone costs comes before the field and its Done. */
+    @Test
+    fun theSetupStepIsInTheOrderOfTheSamePhoneFirst() {
+        RuntimeEnvironment.setQualifiers("+w360dp-h1600dp-xhdpi")
+        toSetup()
+        val tops =
+            listOf(
+                compose.onNodeWithTag(TOTP_OPEN_APP_TAG),
+                compose.onNodeWithTag(TOTP_COPY_KEY_TAG),
+                compose.onNodeWithContentDescription("QR code for your authenticator app"),
+                compose.onNodeWithText("JBSW Y3DP EHPK 3PXP"),
+                compose.onNodeWithText(application().getString(R.string.totp_lose_phone)),
+                compose.onNodeWithTag(TOTP_CODE_TAG),
+                compose.onNodeWithTag(TOTP_TURN_ON_TAG),
+            ).map { it.fetchSemanticsNode().boundsInRoot.top }
+        tops shouldBe tops.sorted()
     }
 
     /** R2-02: at 200 % font on a small phone the warning text does not fit; it scrolls to be reached. */

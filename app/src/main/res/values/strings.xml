@@ -313,7 +313,14 @@
     <string name="totp_cancel">Cancel</string>
     <string name="totp_continue">Continue</string>
     <string name="totp_title">Two-step verification</string>
-    <string name="totp_setup_note">Scan the QR code with your authenticator app, or enter the key. Then enter the 6-digit code it shows.</string>
+    <string name="totp_setup_note">Add Tally to your authenticator app. Then enter the 6-digit code it shows.</string>
+    <string name="totp_open_app">Open authenticator app</string>
+    <string name="totp_no_app">No authenticator app was found. Tap Copy key and add the key in an authenticator app.</string>
+    <string name="totp_copy_key">Copy key</string>
+    <string name="totp_key_copied">Key copied</string>
+    <string name="totp_other_phone">Authenticator app on another phone? Scan this code with it, or type the key.</string>
+    <string name="totp_started_over">Setup started again with a new key. An entry you added to your authenticator app before no longer works, and you can delete it.</string>
+    <string name="totp_lose_phone">If your authenticator app is on this phone, losing the phone loses both Tally and the codes. There are no backup codes.</string>
     <string name="totp_qr_description">QR code for your authenticator app</string>
     <string name="totp_key_label">Key</string>
     <string name="totp_code_label">Code</string>

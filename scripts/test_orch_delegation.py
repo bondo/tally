@@ -57,28 +57,33 @@ SPECIFIC_PINS = {
 KEPT = (r"merges", r"approval records", r"low-risk records", r"accident answers")
 
 
-def read(path):
+def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def flat(text):
+def flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def role_block(name, roles=None):
+def must(m: re.Match[str] | None) -> re.Match[str]:
+    assert m is not None
+    return m
+
+
+def role_block(name: str, roles: str | None = None) -> str | None:
     roles = read("agents/roles.yaml") if roles is None else roles
     m = re.search(rf"^  {re.escape(name)}:\n((?:    .*\n|  #.*\n)+)", roles, re.M)
     return m.group(1) if m else None
 
 
-def prompt_problems(role, text):
+def prompt_problems(role: str, text: str) -> list[str]:
     """One string per missing pin of a prompt text (the check the tests below run on the real text and on mutated copies)."""
     t = flat(text)
     pins = {**COMMON_PINS, **SPECIFIC_PINS[role]}
     return [name for name, rx in pins.items() if not re.search(rx, t, re.I | re.S if name != "starts as a subagent of the orchestrator" else re.S)]
 
 
-def role_problems(name, block):
+def role_problems(name: str, block: str | None) -> list[str]:
     if block is None:
         return ["no role block"]
     out = []
@@ -97,13 +102,14 @@ def role_problems(name, block):
 
 
 class RoleTests(unittest.TestCase):
-    def test_each_role_is_a_cheap_subagent_with_its_prompt(self):
+    def test_each_role_is_a_cheap_subagent_with_its_prompt(self) -> None:
         for name in ROLES:
             with self.subTest(role=name):
                 self.assertEqual(role_problems(name, role_block(name)), [])
 
-    def test_negative_a_role_without_its_pins_is_reported(self):
+    def test_negative_a_role_without_its_pins_is_reported(self) -> None:
         good = role_block("rules-check")
+        assert good is not None
         self.assertEqual(role_problems("rules-check", None), ["no role block"])
         self.assertIn("model is not a cheap one", role_problems("rules-check", good.replace("model: sonnet", "model: opus")))
         self.assertIn("effort is not low or medium", role_problems("rules-check", good.replace("effort: medium", "effort: high")))
@@ -113,27 +119,27 @@ class RoleTests(unittest.TestCase):
 
 
 class PromptTests(unittest.TestCase):
-    def test_each_prompt_has_every_pin(self):
+    def test_each_prompt_has_every_pin(self) -> None:
         for name, (path, _) in ROLES.items():
             with self.subTest(prompt=path):
                 self.assertEqual(prompt_problems(name, read(path)), [])
 
-    def test_negative_each_pin_is_needed(self):
+    def test_negative_each_pin_is_needed(self) -> None:
         for name, (path, _) in ROLES.items():
             text = read(path)
             for pin, rx in {**COMMON_PINS, **SPECIFIC_PINS[name]}.items():
                 with self.subTest(prompt=path, pin=pin):
                     m = re.search(rx, flat(text), re.I | re.S) if pin != "starts as a subagent of the orchestrator" else re.search(rx, flat(text), re.S)
                     self.assertIsNotNone(m, pin)
-                    cut = flat(text).replace(m.group(0), "", 1)
+                    cut = flat(text).replace(must(m).group(0), "", 1)
                     self.assertIn(pin, prompt_problems(name, cut))
 
-    def test_rules_check_never_moves_the_orchestrators_checkout(self):  # R1-03 of PR 991
+    def test_rules_check_never_moves_the_orchestrators_checkout(self) -> None:  # R1-03 of PR 991
         text = flat(read("agents/prompts/rules-check.md"))
         self.assertNotRegex(text, r"(?i)from a checkout of the PR head")
         self.assertNotRegex(text, r"(?i)\bgit (?:checkout|switch|worktree add)\b")
 
-    def test_a_prompt_does_not_give_the_subagent_a_write(self):
+    def test_a_prompt_does_not_give_the_subagent_a_write(self) -> None:
         for path, _ in ROLES.values():
             text = flat(read(path))
             with self.subTest(prompt=path):
@@ -143,17 +149,17 @@ class PromptTests(unittest.TestCase):
 
 
 class WiringTests(unittest.TestCase):
-    def test_the_card_and_the_orchestrator_prompt_name_every_prompt(self):
+    def test_the_card_and_the_orchestrator_prompt_name_every_prompt(self) -> None:
         for path in ("agents/prompts/orchestrator-card.md", "agents/prompts/orchestrator.md"):
             for prompt in [p for p, _ in ROLES.values()]:
                 with self.subTest(file=path, prompt=prompt):
                     self.assertIn(prompt, read(path))
 
-    def test_the_orchestrator_prompt_keeps_what_the_orchestrator_keeps(self):
+    def test_the_orchestrator_prompt_keeps_what_the_orchestrator_keeps(self) -> None:
         text = flat(read("agents/prompts/orchestrator.md"))
-        para = re.search(r"^Delegated reads \([^\n]*$", read("agents/prompts/orchestrator.md"), re.M)
-        self.assertIsNotNone(para, "a `Delegated reads (` paragraph")
-        para = flat(para.group(0))
+        found = re.search(r"^Delegated reads \([^\n]*$", read("agents/prompts/orchestrator.md"), re.M)
+        self.assertIsNotNone(found, "a `Delegated reads (` paragraph")
+        para = flat(must(found).group(0))
         self.assertRegex(para, r"owner decision 7778294128 item 1")
         for kept in KEPT:
             with self.subTest(kept=kept):
@@ -161,19 +167,19 @@ class WiringTests(unittest.TestCase):
         self.assertRegex(para, r"(?i)the orchestrator decides|you decide")
         self.assertIn("Delegated reads (", text)
 
-    def test_negative_the_kept_list_is_checked_word_by_word(self):
+    def test_negative_the_kept_list_is_checked_word_by_word(self) -> None:
         para = "Delegated reads (owner decision 7778294128 item 1): merges, approval records and accident answers stay with you."
         missing = [k for k in KEPT if not re.search(rf"(?i)\b{k}\b", para)]
         self.assertEqual(missing, ["low-risk records"])
 
-    def test_the_card_stays_within_its_line_limit(self):
+    def test_the_card_stays_within_its_line_limit(self) -> None:
         self.assertLessEqual(len(read("agents/prompts/orchestrator-card.md").splitlines()), 160)
 
-    def test_orchestration_has_a_section_that_names_the_three_roles_and_what_stays(self):
+    def test_orchestration_has_a_section_that_names_the_three_roles_and_what_stays(self) -> None:
         doc = read("docs/ORCHESTRATION.md")
         m = re.search(r"^### 7\.3a .*?(?=^#{1,3} )", doc, re.S | re.M)
         self.assertIsNotNone(m, "### 7.3a")
-        sec = flat(m.group(0))
+        sec = flat(must(m).group(0))
         for name, (prompt, _) in ROLES.items():
             with self.subTest(role=name):
                 self.assertIn(f"`{name}`", sec)
@@ -185,26 +191,26 @@ class WiringTests(unittest.TestCase):
         self.assertRegex(sec, r"handover-metrics")  # the measure the decision names
         self.assertRegex(sec, r"before (?:it acts|an irreversible act)[^.]*reads the section")  # the line is a pointer, not a ruling
 
-    def test_the_context_cost_is_called_one_thing_in_73a_and_74(self):  # R1-02 of PR 991
+    def test_the_context_cost_is_called_one_thing_in_73a_and_74(self) -> None:  # R1-02 of PR 991
         doc = read("docs/ORCHESTRATION.md")
-        s73a = flat(re.search(r"^### 7\.3a .*?(?=^#{1,3} )", doc, re.S | re.M).group(0))
-        s74 = flat(re.search(r"^### 7\.4 .*?(?=^### 7\.5)", doc, re.S | re.M).group(0))
+        s73a = flat(must(re.search(r"^### 7\.3a .*?(?=^#{1,3} )", doc, re.S | re.M)).group(0))
+        s74 = flat(must(re.search(r"^### 7\.4 .*?(?=^### 7\.5)", doc, re.S | re.M)).group(0))
         self.assertNotRegex(s73a, r"main cost")
         self.assertNotRegex(s74, r"context is a minor cost")
         self.assertRegex(s74, r"Diagnose in a subagent \(§7\.3a\)")
 
-    def test_the_role_table_and_the_failure_table_point_to_it(self):
+    def test_the_role_table_and_the_failure_table_point_to_it(self) -> None:
         doc = read("docs/ORCHESTRATION.md")
-        roles = re.search(r"^## 1\. Roles.*?(?=^### 1\.1)", doc, re.S | re.M).group(0)
+        roles = must(re.search(r"^## 1\. Roles.*?(?=^### 1\.1)", doc, re.S | re.M)).group(0)
         self.assertRegex(flat(roles), r"\*\*Orchestrator's subagents\*\*.*§7\.3a")
-        s74 = flat(re.search(r"^### 7\.4 .*?(?=^### 7\.5)", doc, re.S | re.M).group(0))
+        s74 = flat(must(re.search(r"^### 7\.4 .*?(?=^### 7\.5)", doc, re.S | re.M)).group(0))
         self.assertRegex(s74, r"red CI.{0,200}`ci-red-check`")
 
-    def test_both_the_test_and_the_wiring_run_in_verify_and_ci(self):
+    def test_both_the_test_and_the_wiring_run_in_verify_and_ci(self) -> None:
         self.assertIn("python3 -I scripts/test_orch_delegation.py", read("scripts/verify.sh"))
         self.assertIn("python3 -I scripts/test_orch_delegation.py", read(".github/workflows/ci.yml"))
 
-    def test_the_task_row_is_there(self):
+    def test_the_task_row_is_there(self) -> None:
         row = read("docs/tasks.toml").partition('id = "M1-255"')[2].partition("[[task]]")[0]
         self.assertIn('assignee = "implementer"', row)
         self.assertIn("Environment: tooling", row)
