@@ -1,10 +1,12 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordResetResult
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,15 +18,34 @@ import javax.inject.Inject
  * The reset password screen's state (AUTH-08, AUTH-10): [sendLink] runs [PasswordAccount.resetPassword] and leaves
  * either the same "if an account exists" message, whether or not the email has an account, or one error. Editing the
  * email clears both, so the user can ask again.
+ * The typed email and a sent link's message survive process death in the saved state, until a sign-in (#866).
  */
 @HiltViewModel
 class ResetPasswordViewModel
     @Inject
     constructor(
         private val account: PasswordAccount,
+        session: SessionState,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(ResetPasswordUiState())
+        private val state =
+            MutableStateFlow(
+                ResetPasswordUiState(email = savedState[EMAIL_KEY] ?: "", sent = savedState[SENT_KEY] ?: false),
+            )
         val uiState: StateFlow<ResetPasswordUiState> = state.asStateFlow()
+
+        init {
+            // A sent link is kept too: the user leaves to open the mail, and comes back to the same message.
+            viewModelScope.launch {
+                state.collect {
+                    if (it.email.isEmpty()) savedState.remove<String>(EMAIL_KEY) else savedState[EMAIL_KEY] = it.email
+                    if (it.sent) savedState[SENT_KEY] = true else savedState.remove<Boolean>(SENT_KEY)
+                }
+            }
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn -> if (signedIn) state.update { ResetPasswordUiState() } }
+            }
+        }
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
 
@@ -47,6 +68,11 @@ class ResetPasswordViewModel
                     }
                 }
             }
+        }
+
+        private companion object {
+            const val EMAIL_KEY = "email"
+            const val SENT_KEY = "sent"
         }
     }
 

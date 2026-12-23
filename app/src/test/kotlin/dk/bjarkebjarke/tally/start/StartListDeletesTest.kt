@@ -26,6 +26,7 @@ import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -122,7 +123,7 @@ class StartListDeletesTest {
             StartViewModel(
                 FakeUpdateGate(),
                 session,
-                LaterGates(FakeEmailVerification(), FakeNameState(), FakeHouseholdNotices()),
+                LaterGates(FakeEmailVerification(), FakeNameState(), FakeHouseholdNotices(), AndroidSectionTracer),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 deletes,

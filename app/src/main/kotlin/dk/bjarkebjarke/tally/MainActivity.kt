@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                listsActions = ListsActions(createListModel::open, listsModel::sortBy),
+                listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
                 openList = { id, onBack -> OpenListContent(id, onBack, banner) },
@@ -244,6 +244,9 @@ class MainActivity : ComponentActivity() {
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
         val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
+        // Built with the flow, not with their screens: text a process death kept is emptied by the next sign-in or
+        // sign-out only if its view model exists then (#866).
+        remember { listOf(resetPasswordModel, renameListModel) }
         val googleSignIn by signInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },

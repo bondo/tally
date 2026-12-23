@@ -14,6 +14,8 @@ import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import java.time.Instant
 
 /**
@@ -31,6 +33,9 @@ class FakeLists(
 
     var householdId: String? by household::value
 
+    /** An [overview] collected while true is refused: it says null once and, as a dead listener, nothing more. */
+    var unreadable = false
+
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {
         stored.value = stored.value + list
@@ -42,7 +47,8 @@ class FakeLists(
     /** The server answers every write: no unsent change is left. */
     fun acknowledge() = unsent.report(OVERVIEW, false)
 
-    override fun overview(): Flow<List<TallyList>> = combine(stored, household, ::visible)
+    override fun overview(): Flow<List<TallyList>?> =
+        flow { if (unreadable) emit(null) else emitAll(combine(stored, household, ::visible)) }
 
     private fun visible(
         all: List<TallyList> = stored.value,

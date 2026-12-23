@@ -27,6 +27,7 @@ import check_ci_hardening as c  # noqa: E402  # justified: must follow the sys.p
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
 STATUS = ".github/workflows/status.yml"
+GUARDS = ".github/workflows/guards.yml"
 CODEQL = ".github/workflows/codeql.yml"
 VERIFY = "scripts/verify.sh"
 WORKFLOW_DIR = ".github/workflows"
@@ -104,12 +105,19 @@ class Rules(unittest.TestCase):
 
     def test_python_comes_from_setup_python_in_every_job_that_runs_it(self):
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "selftests", "unit", "firebase-tooling", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, job=job: drop(w, job, "actions/setup-python@")), job, "setup-python")
         self.flagged(self.edit_yaml(STATUS, lambda w: drop(w, "publish", "actions/setup-python@")), "publish", "setup-python")
+
+    def test_the_guards_workflow_is_held_to_the_same_rules(self):
+        self.flagged(self.edit_yaml(GUARDS, lambda w: drop(w, "guards", "actions/setup-python@")), "guards", "setup-python")
+        self.setUp()
+        self.flagged(self.edit_yaml(GUARDS, lambda w: drop_run(w, "guards", INSTALL_CI)), "guards", "requirements-ci.txt")
+        self.setUp()
+        self.flagged(self.edit_yaml(GUARDS, lambda w: w["jobs"]["guards"].pop("timeout-minutes")), "guards", "timeout")
 
     def test_a_job_that_only_calls_a_shell_script_that_runs_python_needs_it_too(self):
         script = self.root / "scripts/fixture_wrapper.sh"  # its own script: no gradlew in it, so only `python3` can ask for the pin
@@ -158,7 +166,7 @@ class Rules(unittest.TestCase):
     def test_python_jobs_install_pyyaml_right_after_setup_python(self):
         """R1-01: setup-python's interpreter has no PyYAML (the runner image's had), and most gate scripts import yaml."""
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("static", "selftests", "unit", "firebase-tooling", "guards", "tasks", "workflow-lint", "python-lint"):
+        for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(s.get("run") == INSTALL_CI for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
@@ -576,6 +584,21 @@ class Rules(unittest.TestCase):
         self.setUp()
         self.assertEqual([p for p in c.problems(self.root) if "secret" in p], [])
 
+    def test_the_guards_workflow_names_no_secret_at_any_level(self):  # R1-01 on #1304: it runs repository scripts on pull requests, as ci.yml does
+        env = {"T": "${{ secrets.GITHUB_TOKEN }}"}
+        cases = {
+            "the workflow env": lambda w: w.update(env=env),
+            "the workflow defaults": lambda w: w.update(defaults={"run": {"shell": "${{ secrets.ANY_NAME }}"}}),
+            "the job env": lambda w: w["jobs"]["guards"].update(env=env),
+            "a step env": lambda w: w["jobs"]["guards"]["steps"].append({"name": "x", "env": env, "run": "true"}),
+            "a step `if`": lambda w: w["jobs"]["guards"]["steps"].append({"name": "x", "if": "secrets.ANY_NAME != ''", "run": "true"}),
+            "secrets: inherit": lambda w: w["jobs"]["guards"].update(secrets="inherit"),
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.flagged(self.edit_yaml(GUARDS, change), "guards.yml", "needs none")
+
     def test_the_other_workflows_name_the_apk_secrets_nowhere_but_play_internal_for_google_services(self):
         for context_name in ("TALLY_TEST_KEYSTORE_B64", "TALLY_TEST_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON"):
             for name in (STATUS, CODEQL):
@@ -624,6 +647,24 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
 
+    # trace: M2-137
+    def test_the_next_merge_never_cancels_a_run_on_main(self):
+        # M2-137: with one group per ref even cancel-in-progress: false drops a pending run, so each push has a group of its own.
+        pr_only = "${{ github.event_name == 'pull_request' }}"
+        for change in (
+            lambda w: w.pop("concurrency"),
+            lambda w: w["concurrency"].update(group="ci-${{ github.ref }}"),
+            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": pr_only}),
+            lambda w: w["concurrency"].update({"group": "ci-${{ github.ref }}", "cancel-in-progress": False}),
+            lambda w: w["concurrency"].update(group="ci-${{ github.workflow }}"),
+            lambda w: w["concurrency"].update({"cancel-in-progress": False}),  # a new push to a PR still replaces its old run
+            lambda w: w["jobs"]["ui"].update(concurrency={"group": "ui", "cancel-in-progress": True}),
+            lambda w: w["jobs"]["ui"].update(concurrency="ui"),
+        ):
+            with self.subTest(change):
+                self.setUp()
+                self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
+
     def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
@@ -635,6 +676,8 @@ class Rules(unittest.TestCase):
         self.setUp()
         other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["tasks"]["steps"].append(other_case)), "ci.yml", "artifact upload")
+        self.setUp()  # R2-02 on #1304: the guards job left ci.yml, the rule did not
+        self.flagged(self.edit_yaml(GUARDS, lambda w: w["jobs"]["guards"]["steps"].append(upload)), "guards.yml", "artifact upload")
 
     def test_the_report_upload_comes_after_the_unit_tests_so_failure_sees_them(self):
         def move(w):
