@@ -85,23 +85,19 @@ class ResumeDeletion
             steps.run(blocked) { deleteAccount.resume() }
         }
 
-        /** "Delete account" at the confirm of a Google account: the picker. */
+        /** These forward to [DeleteAccountSteps], which says what each does. */
         fun confirm() = steps.confirm()
 
         fun passwordChanged(password: String) = steps.passwordChanged(password)
 
-        /** "Delete account" at the password prompt. */
         fun submitPassword() = steps.submitPassword()
 
         fun togglePasswordShown() = steps.togglePasswordShown()
 
-        /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = steps.secondFactorShown()
 
-        /** The code was accepted (AUTH-04.4, AUTH-09.3): see [DeleteAccountSteps.secondFactorDone]. */
         fun secondFactorDone() = steps.secondFactorDone()
 
-        /** Nothing waits for a code any more (AUTH-09.3): see [DeleteAccountSteps.secondFactorExpired]. */
         fun secondFactorExpired() = steps.secondFactorExpired()
 
         /** Wireframe 38 was seen (OK or Go to household). */

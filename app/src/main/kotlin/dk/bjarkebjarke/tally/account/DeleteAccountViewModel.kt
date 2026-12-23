@@ -70,24 +70,19 @@ class DeleteAccountViewModel
             if (!state.value.busy) steps.forgetCode()
         }
 
-        /** "Delete account" in the confirm: the password prompt, or the Google picker. */
+        /** These forward to [DeleteAccountSteps], which says what each does. */
         fun confirm() = steps.confirm()
 
         fun passwordChanged(password: String) = steps.passwordChanged(password)
 
-        /** "Delete account" at the password prompt. */
         fun submitPassword() = steps.submitPassword()
 
-        /** Show or hide the password's text. */
         fun togglePasswordShown() = steps.togglePasswordShown()
 
-        /** The code was accepted (AUTH-04.4, AUTH-09.3): see [DeleteAccountSteps.secondFactorDone]. */
         fun secondFactorDone() = steps.secondFactorDone()
 
-        /** Nothing waits for a code any more (AUTH-09.3): see [DeleteAccountSteps.secondFactorExpired]. */
         fun secondFactorExpired() = steps.secondFactorExpired()
 
-        /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = steps.secondFactorShown()
     }
 
