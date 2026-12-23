@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.junit.After
@@ -101,7 +102,7 @@ class StaleNoticeEmulatorTest {
     private suspend fun HouseholdsEmulatorFixture.noticeOnBoth(
         removed: Removed,
     ): Pair<SelfHealNotices, SelfHealNotices> {
-        val tabletStart = FirestoreHouseholdStart(session, auth, tabletNames)
+        val tabletStart = FirestoreHouseholdStart(session, auth, tabletNames, AndroidSectionTracer)
         names.save(HouseholdNameCopy(removed.home, "Home"))
         tabletNames.save(HouseholdNameCopy(removed.home, "Home"))
         val both = SelfHealNotices(start, names, appScope) to SelfHealNotices(tabletStart, tabletNames, appScope)
