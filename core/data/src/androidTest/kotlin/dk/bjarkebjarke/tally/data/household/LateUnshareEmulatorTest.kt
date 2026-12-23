@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.household.UNSHARE_PAGE
@@ -36,8 +37,8 @@ import org.junit.runner.RunWith
 
 /**
  * M2-156.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: Bob, removed, says OK on a
- * phone whose connection is lost between the unshare's query and its page ([SlowLink]). The page never lands later:
- * not over a rejoin and a share on his other device, which is the fixture's.
+ * phone whose connection is lost between the unshare's query and its page ([SlowLink]). The page does not land later,
+ * over a rejoin and a share on his other device, which is the fixture's.
  */
 @RunWith(AndroidJUnit4::class)
 class LateUnshareEmulatorTest {
@@ -63,6 +64,7 @@ class LateUnshareEmulatorTest {
             phone.reconnected()
             assertEquals(listOf(removed.home), sharedWith(removed)) // still shared
             assertEquals(listOf(removed.home), fields("users/${removed.bob}", "householdId"))
+            assertEquals(false, phone.start.unshared) // the page had failed: nothing of it was still on its way
         }
 
     @Test
@@ -128,6 +130,22 @@ class LateUnshareEmulatorTest {
     private suspend fun HouseholdsEmulatorFixture.sharedWith(removed: Removed) =
         removed.lists.map { read("lists/$it")["sharedWith"] }
 
+    /** [start] that notes how its last unshare ended: null when the self-heal gave up on it. */
+    private class Recording(
+        private val start: HouseholdStart,
+    ) : HouseholdStart by start {
+        var unshared: Boolean? = null
+            private set
+
+        override suspend fun unshareOwnLists(
+            uid: String,
+            householdId: String,
+        ): Boolean {
+            unshared = null
+            return start.unshareOwnLists(uid, householdId).also { unshared = it }
+        }
+    }
+
     /** Bob's phone behind [link]. */
     private inner class Phone(
         private val link: SlowLink,
@@ -135,7 +153,7 @@ class LateUnshareEmulatorTest {
         auth: FirebaseAuth,
     ) {
         private val names = HouseholdsEmulatorFixture.MemoryNameStore()
-        val start = FirestoreHouseholdStart(session, auth, names, AndroidSectionTracer)
+        val start = Recording(FirestoreHouseholdStart(session, auth, names, AndroidSectionTracer))
 
         fun notices() = SelfHealNotices(start, names, on.appScope)
 
@@ -145,15 +163,15 @@ class LateUnshareEmulatorTest {
             assertTrue(notices.pending().first() is HouseholdNotice.Removed)
             val lost = CompletableDeferred<Unit>()
             link.beforeSending("/lists/${removed.lists.first()}") {
-                link.cut()
                 lost.complete(Unit)
+                link.cut()
             }
             notices.acknowledge()
             assertTrue(lost.isCompleted) // the query was answered and the page was on its way
             assertNull(notices.pending().first())
         }
 
-        /** The connection is back, and what the phone still had to send was sent. */
+        /** The connection is back, and what the phone had queued was sent. */
         suspend fun reconnected() {
             link.restore()
             while (!online()) delay(RETRY_MS)

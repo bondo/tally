@@ -84,8 +84,9 @@ class SlowLink(
         while (true) {
             val count = client.getInputStream().read(buffer)
             if (count < 0) break
+            val before = seen.length
             seen += String(buffer, 0, count, Charsets.ISO_8859_1)
-            val found = awaited.get()?.takeIf { it.text in seen }
+            val found = awaited.get()?.takeIf { seen.lastIndexOf(it.text) + it.text.length > before && it.text in seen }
             if (found != null && awaited.compareAndSet(found, null)) found.run()
             seen = seen.takeLast(KEPT_CHARS)
             upstream.getOutputStream().write(buffer, 0, count)

@@ -8,7 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
-import dk.bjarkebjarke.tally.data.list.unshareListsNowOrNever
+import dk.bjarkebjarke.tally.data.list.unshareListsUnqueued
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -117,11 +117,11 @@ class FirestoreHouseholdStart(
         householdId: String,
     ): Boolean = writesAs(uid) { db -> cleanUpTombstone(db, householdId) }
 
-    /** The caller's own lists shared with [householdId], unshared in pages that never land late (M2-156.1). */
+    /** The caller's own lists shared with [householdId], unshared in pages that are never queued (M2-156.1). */
     override suspend fun unshareOwnLists(
         uid: String,
         householdId: String,
-    ): Boolean = writesAs(uid) { db -> unshareListsNowOrNever(db, uid, householdId) }
+    ): Boolean = writesAs(uid) { db -> unshareListsUnqueued(db, uid, householdId) }
 
     /** [writes] for the signed-in [uid] only; false when one failed. */
     private suspend fun writesAs(
@@ -162,7 +162,7 @@ class FirestoreHouseholdStart(
     }
 }
 
-/** The self-heal's transactions: no retry outlives the call. */
+/** The self-heal's transactions: Firestore does not send one again. */
 internal val ONE_ATTEMPT: TransactionOptions = TransactionOptions.Builder().setMaxAttempts(1).build()
 
 /** The three reads of [FirestoreHouseholdStart.read], on [session]'s instance. */

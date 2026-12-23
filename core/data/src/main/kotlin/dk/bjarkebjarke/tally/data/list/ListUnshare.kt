@@ -19,8 +19,8 @@ import kotlinx.coroutines.tasks.await
  * is shared with [householdId], listed from the server (`createdBy` and `sharedWith` equality filters, M2.md L11) and
  * written in plain batches of up to [UNSHARE_PAGE]: the first step of the Leave and the owner's after Delete household
  * (PLAN 3.1). Offline the list fails at once, so nothing is queued. A page queued when the connection drops lands
- * later, still before the plain writes that follow it (the Leave batch, the clear), as one instance sends in order, and
- * its caller waits for it. The self-heal gives up waiting, so it uses [unshareListsNowOrNever]. Throws the first
+ * later, also after the process ended (M2-156.1.1). While the process lives its caller waits for it, so the Leave batch
+ * and the clear come after it. The self-heal gives up waiting, so it uses [unshareListsUnqueued]. Throws the first
  * failure; the pages already sent stay unshared, and a run again lists and unshares the rest.
  */
 internal suspend fun unshareListsOf(
@@ -33,11 +33,12 @@ internal suspend fun unshareListsOf(
 
 /**
  * [unshareListsOf] for the self-heal (M2-156.1), each page a write-only transaction with [ONE_ATTEMPT], which goes
- * outside the write queue: a page the connection drops on fails, and never lands after the self-heal's time limit, when
- * the user can have rejoined and shared the lists again on another device. The writes after it (P6, the clear) are such
+ * outside the write queue: a page the connection drops on fails, and does not wait on the phone for the next
+ * connection, when the user can have rejoined and shared the lists again on another device. Only a commit already on
+ * its way at the self-heal's time limit can land shortly after it. The writes after it (P6, the clear) are such
  * transactions too, each sent once the one before it was answered, so their order holds.
  */
-internal suspend fun unshareListsNowOrNever(
+internal suspend fun unshareListsUnqueued(
     db: FirebaseFirestore,
     uid: String,
     householdId: String,
