@@ -670,57 +670,6 @@ class OfflineDigestTests(unittest.TestCase):
             self.assertEqual(cm.exception.code, 2)
 
 
-class RealScriptTests(unittest.TestCase):
-    """M2-195: the scripts run as processes, as in a real wake, and the digest is the same as with them run inside this process."""
-
-    def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self._tmp.cleanup)
-        self.dir = Path(self._tmp.name)
-
-    def both(self, state=STATE, **override):
-        write_dir(self.dir, state, **override)
-        inside = run_main("--offline", str(self.dir))
-        started = []
-
-        def real(args):
-            started.append(Path(args[0]).name)
-            return REAL_RUN_SCRIPT(args)
-
-        with mock.patch.object(orch_wake, "run_script", real):
-            outside = run_main("--offline", str(self.dir))
-        self.assertEqual(started, ["state_body.py", "tasks.py", "tasks.py", "tasks.py", "collab_inbox.py"])
-        self.assertEqual(inside, outside)
-        return outside
-
-    def test_a_clean_wake(self):
-        code, out, _ = self.both()
-        self.assertEqual(code, 0, out)
-        self.assertIn("M1-20", out)
-
-    def test_a_warning_line(self):
-        code, out, _ = self.both(test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"]))
-        self.assertEqual(code, 0, out)
-        self.assertIn("NOTE: warning: --state names M1-99", out)
-
-    def test_failing_scripts(self):
-        code, out, _ = self.both(**{"tasks.toml": "this is not = [valid", "inbox-comments.json": json.dumps({"id": 1})})
-        self.assertEqual(code, 1, out)
-        self.assertIn("PROBLEM: tasks.py ready failed", out)
-        self.assertIn("PROBLEM: collab_inbox.py failed: error: ", out)
-
-    def test_only_this_checkouts_own_scripts_run_inside(self):
-        own = Path(tasks.__file__).read_bytes()
-        copy = self.dir / "tasks.py"
-        copy.write_bytes(own)
-        self.assertIs(script_module(copy), tasks)
-        copy.write_bytes(own + b"\n# changed on the tasks ref\n")
-        self.assertIsNone(script_module(copy))
-        other = self.dir / "other.py"
-        other.write_bytes(own)
-        self.assertIsNone(script_module(other))
-
-
 class FakeGh:
     """Stands in for subprocess: records each argv and answers from a table keyed by a substring of the call."""
 
@@ -2397,6 +2346,57 @@ class LockVerdictCliTests(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertNotIn("LOCK: held", out)
         self.assertIn("PROBLEM: LOCK not checked", out)
+
+
+class RealScriptTests(unittest.TestCase):
+    """M2-195: the scripts run as processes, as in a real wake, and the digest is the same as with them run inside this process."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def both(self, state=STATE, **override):
+        write_dir(self.dir, state, **override)
+        inside = run_main("--offline", str(self.dir))
+        started = []
+
+        def real(args):
+            started.append(Path(args[0]).name)
+            return REAL_RUN_SCRIPT(args)
+
+        with mock.patch.object(orch_wake, "run_script", real):
+            outside = run_main("--offline", str(self.dir))
+        self.assertEqual(started, ["state_body.py", "tasks.py", "tasks.py", "tasks.py", "collab_inbox.py"])
+        self.assertEqual(inside, outside)
+        return outside
+
+    def test_a_clean_wake(self):
+        code, out, _ = self.both()
+        self.assertEqual(code, 0, out)
+        self.assertIn("M1-20", out)
+
+    def test_a_warning_line(self):
+        code, out, _ = self.both(test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"]))
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTE: warning: --state names M1-99", out)
+
+    def test_failing_scripts(self):
+        code, out, _ = self.both(**{"tasks.toml": "this is not = [valid", "inbox-comments.json": json.dumps({"id": 1})})
+        self.assertEqual(code, 1, out)
+        self.assertIn("PROBLEM: tasks.py ready failed", out)
+        self.assertIn("PROBLEM: collab_inbox.py failed: error: ", out)
+
+    def test_only_this_checkouts_own_scripts_run_inside(self):
+        own = Path(tasks.__file__).read_bytes()
+        copy = self.dir / "tasks.py"
+        copy.write_bytes(own)
+        self.assertIs(script_module(copy), tasks)
+        copy.write_bytes(own + b"\n# changed on the tasks ref\n")
+        self.assertIsNone(script_module(copy))
+        other = self.dir / "other.py"
+        other.write_bytes(own)
+        self.assertIsNone(script_module(other))
 
 
 if __name__ == "__main__":
