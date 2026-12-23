@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -77,6 +78,25 @@ class PasswordEmulatorTest {
             assertEquals(email, auth.currentUser?.email)
             assertEquals(false, emailVerifiedClaim())
             assertEquals(1, AuthEmulator.oobCodes(email, VERIFY).size)
+        }
+
+    // trace: M2-180.2
+
+    /** The sign-in forms empty themselves on this signal, whichever way the session was signed in (ADR 0005). */
+    @Test
+    fun aSignUpAndALaterSignInBothTurnTheSessionSignedIn() =
+        emulatorTest {
+            val session = FirebaseAuthentication(auth)
+            val email = email("signal")
+            assertFalse(session.signedIn().first())
+
+            assertEquals(SignUpResult.CheckYourEmail, account.createAccount(email, PASSWORD) {})
+            assertTrue(session.signedIn().first())
+
+            auth.signOut()
+            assertFalse(session.signedIn().first())
+            assertEquals(PasswordSignInResult.SignedIn, account.signIn(email, PASSWORD))
+            assertTrue(session.signedIn().first())
         }
 
     /** R3-01, AUTH-10: the same answer as a new email, and no second account, no session and no email. */

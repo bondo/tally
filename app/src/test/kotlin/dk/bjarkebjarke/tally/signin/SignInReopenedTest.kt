@@ -17,12 +17,14 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -37,7 +39,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-180.2 AUTH-05.1 AUTH-07.1 AUTH-08.1
+// trace: M2-180.2
 
 /**
  * M2-180.2 (#863, ADR 0005): the view models of the email sign-in, create account and reset password screens live as
@@ -54,11 +56,23 @@ class SignInReopenedTest {
     private val restoration = StateRestorationTester(compose)
     private val session = FakeSessionState(signedIn = false)
     private val authentication = FakePasswordAuthentication()
-    private val account = PasswordAccount(FakeConnectivity(), authentication, NothingToClear) { 0L }
+    private var signUpGate: CompletableDeferred<Unit>? = null
+    private val gated =
+        object : PasswordAuthentication by authentication {
+            override suspend fun createUser(
+                email: String,
+                password: String,
+            ): PasswordAnswer {
+                signUpGate?.await()
+                return authentication.createUser(email, password)
+            }
+        }
+    private val account = PasswordAccount(FakeConnectivity(), gated, NothingToClear) { 0L }
 
+    private val savedCreate = SavedStateHandle()
     private val signIn by lazy { EmailSignInViewModel(account, session, SavedStateHandle()) }
     private val create by lazy {
-        CreateAccountViewModel(account, FakeProfileRepository(mutableListOf()), session, SavedStateHandle())
+        CreateAccountViewModel(account, FakeProfileRepository(mutableListOf()), session, savedCreate)
     }
     private val reset by lazy { ResetPasswordViewModel(account, session, SavedStateHandle()) }
 
@@ -286,5 +300,68 @@ class SignInReopenedTest {
         back()
         act { session.signedIn = true }
         create.uiState.value shouldBe CreateAccountUiState()
+    }
+
+    @Test
+    fun aSignUpStillRunningWhenTheScreenIsOpenedAgainKeepsItsForm() {
+        val held = StandardTestDispatcher()
+        Dispatchers.setMain(held)
+        show()
+        openEmail()
+        openCreate()
+        refusedSignUp()
+        val running = create.uiState.value
+        back()
+        openCreate()
+        compose.waitForIdle()
+        create.uiState.value shouldBe running
+        running.busy shouldBe true
+        act { held.scheduler.advanceUntilIdle() }
+        create.uiState.value.error shouldBe CreateAccountError.Failed
+    }
+
+    /** A new account is signed in before its sign-up answers. */
+    @Test
+    fun aSignInWhileTheSignUpRunsEmptiesTheFormAndTheSignUpStaysBusyUntilItAnswers() {
+        val answer = CompletableDeferred<Unit>()
+        signUpGate = answer
+        show()
+        openEmail()
+        openCreate()
+        act {
+            create.nameChanged("Sam")
+            create.emailChanged("sam@example.com")
+            create.passwordChanged("twelve chars!")
+            create.createAccount()
+        }
+        act { session.signedIn = true }
+        create.uiState.value shouldBe CreateAccountUiState(busy = true)
+        act { answer.complete(Unit) }
+        create.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "sam@example.com")
+    }
+
+    private fun kept() = savedCreate.keys().mapNotNull { savedCreate.get<String>(it) }
+
+    @Test
+    fun openingTheCreateScreenAgainKeepsOnlyTheEmailForAProcessDeath() {
+        show()
+        openEmail()
+        openCreate()
+        refusedSignUp()
+        back()
+        openCreate()
+        compose.waitForIdle()
+        kept() shouldBe listOf("sam@example.com")
+    }
+
+    @Test
+    fun signingInAnotherWayLeavesNothingOfTheCreateFormForAProcessDeath() {
+        show()
+        openEmail()
+        openCreate()
+        refusedSignUp()
+        back()
+        act { session.signedIn = true }
+        kept() shouldBe emptyList<String>()
     }
 }
