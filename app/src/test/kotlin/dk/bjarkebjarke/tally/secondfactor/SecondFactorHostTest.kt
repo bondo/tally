@@ -1,10 +1,18 @@
 package dk.bjarkebjarke.tally.secondfactor
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
+// trace: M2-163.5.1 AUTH-04.4 AUTH-09.3
 
 /** M2-49.5.6 (AUTH-04.4, AUTH-09.3, class A): the code step over a host's screen, for the hosts that share it. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -43,6 +52,8 @@ class SecondFactorHostTest {
     private val resolver = FakeSecondFactorResolver()
     private val calls = mutableListOf<String>()
     private var needed by mutableStateOf(false)
+    private val restoration = StateRestorationTester(compose)
+    private var backsPastTheHost = 0
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -52,8 +63,9 @@ class SecondFactorHostTest {
 
     private fun show() {
         val viewModel = SecondFactorViewModel(SecondFactor(FakeConnectivity(), resolver))
-        compose.setContent {
+        restoration.setContent {
             TallyTheme(false) {
+                BackHandler { backsPastTheHost++ }
                 SecondFactorHost(
                     needed,
                     onShow = {
@@ -69,9 +81,34 @@ class SecondFactorHostTest {
                         ->
                         SecondFactorRoute(viewModel, onBack, onDone, onStartAgain)
                     },
-                ) { Text("The host's screen") }
+                ) { HostScreen() }
             }
         }
+    }
+
+    /** A host's screen with saved state of its own: a tap counter. */
+    @Composable
+    private fun HostScreen() {
+        var taps by rememberSaveable { mutableIntStateOf(0) }
+        Column {
+            Text("The host's screen")
+            Text("Tapped $taps", Modifier.clickable { taps++ })
+        }
+    }
+
+    private fun tapThenNeedACode() {
+        compose.onNodeWithText("Tapped 0").performClick()
+        needACode()
+    }
+
+    private fun needACode() {
+        needed = true
+        compose.waitForIdle()
+    }
+
+    private fun systemBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
     }
 
     private fun verify() {
@@ -140,5 +177,71 @@ class SecondFactorHostTest {
         verify()
         compose.onNodeWithText("That code is not right").assertExists()
         calls shouldBe listOf("shown")
+    }
+
+    @Test
+    fun theHostsScreenKeepsItsStateUnderTheCodeStepUntilBack() {
+        show()
+        tapThenNeedACode()
+        systemBack()
+        compose.onNodeWithText("Tapped 1").assertExists()
+    }
+
+    @Test
+    fun theHostsScreenKeepsItsStateUnderTheCodeStepUntilTheCodeIsAccepted() {
+        show()
+        tapThenNeedACode()
+        verify()
+        compose.onNodeWithText("Tapped 1").assertExists()
+    }
+
+    @Test
+    fun theHostsScreenKeepsItsStateUnderTheCodeStepUntilTheCodeStepExpires() {
+        resolver.answer = TotpAnswer.NotSignedIn
+        show()
+        tapThenNeedACode()
+        verify()
+        compose.onNodeWithText("Tapped 1").assertExists()
+    }
+
+    @Test
+    fun theBackStackIsRestoredAndBackStillReturnsOneScreenToTheHostsKeptState() {
+        show()
+        tapThenNeedACode()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+        systemBack()
+        compose.onNodeWithText("Tapped 1").assertExists()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        backsPastTheHost shouldBe 0
+    }
+
+    @Test
+    fun aRestoredStackWithNoCodeStepShowsTheHostsScreenOnly() {
+        show()
+        needACode()
+        systemBack()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("The host's screen").assertExists()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCodeNeededAgainWhileTheCodeStepShowsAddsNoSecondEntry() {
+        show()
+        needACode()
+        needACode()
+        systemBack()
+        compose.onNodeWithText("The host's screen").assertExists()
+    }
+
+    @Test
+    fun backOnTheHostsScreenIsNotTheHostsToTake() {
+        show()
+        systemBack()
+        needACode()
+        systemBack()
+        systemBack()
+        backsPastTheHost shouldBe 2
     }
 }
