@@ -250,6 +250,7 @@ const ADDER = `|| uid == list.createdBy
           && exists(memberDoc(list.sharedWith, uid)))`;
 const GONE = "of a doc already gone";
 const HANDED = "by an owner who did not create the household";
+const FOUNDERS = "of the member doc of a creator who handed the household over";
 const NO_INVITE = "of a household that made no invite";
 const LIMIT = "with a name at the limit";
 const SHORT = "with a name of one code point";
@@ -454,9 +455,9 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         "by a member, not the owner",
-        "to the owner's member doc",
+        "to the member docs of the household's owner and creator",
         "(uid == request.auth.uid && changed.hasOnly(['displayName'])",
-        "(uid == household.ownerUid && uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "(uid in [household.ownerUid, household.createdBy] && uid == request.auth.uid && changed.hasOnly(['displayName'])",
         ["user.rename"],
     ],
     [
@@ -685,6 +686,20 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "return after == before\n        || (before == null",
         "return (after == before && before is string)\n        || (before == null",
         ["user.saveName"],
+    ],
+    [
+        FOUNDERS,
+        "to member docs with viaInvite, on a delete",
+        "allow delete: if signedIn() && deletesMember(hid, uid);",
+        "allow delete: if signedIn() && (resource == null || 'viaInvite' in resource.data) && deletesMember(hid, uid);",
+        ["household.cleanup.members", "household.selfHeal.member"],
+    ],
+    [
+        FOUNDERS,
+        "to the owner and members with viaInvite",
+        "(uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "((uid == household.ownerUid || 'viaInvite' in doc) && uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        ["user.rename"],
     ],
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
