@@ -75,11 +75,7 @@ async function commit(db: h.Db, writes: Write[]): Promise<void> {
     }
     await batch.commit();
 }
-const remove = (db: h.Db, paths: string[]): Promise<void> =>
-    commit(
-        db,
-        paths.map((p): Write => [p, null]),
-    );
+const gone = (p: string): Write => [p, null];
 // A counted write (M3.md H2) of item `n` by `uid`, with entry `id` in their log: a tick or a removal of item 1
 // (an update or a delete), else a new item 2 of `adder`; the counts by `items` and `haves`.
 const ADD: Fields = { name: "Bread", have: false, createdAt: at(0) };
@@ -215,17 +211,14 @@ describe("writing an entry with its change", () => {
         expect(await stored(`lists/${LIST}`)).toMatchObject({ haveCount: 1 });
     });
 
-    test.each(["undoes", "redoes"])(
-        "denied: an entry whose %s names no entry of mine",
-        async (key) => {
-            const back: Fields = { [key]: cid(5) };
-            await counted(alice.verified, ALICE, TICK);
-            await assertFails(counted(bob.verified, BOB, TICK));
-            await assertFails(counted(bob.verified, BOB, UNTICK, 6, back));
-            expect(await stored(item(1))).toMatchObject({ have: true });
-            await h.verifiedOnly(alice, (db) => counted(db, ALICE, UNTICK, 6, back));
-        },
-    );
+    test.each(["undoes", "redoes"])("denied: %s of a change not in my log", async (key) => {
+        const back: Fields = { [key]: cid(5) };
+        await counted(alice.verified, ALICE, TICK);
+        await assertFails(counted(bob.verified, BOB, TICK));
+        await assertFails(counted(bob.verified, BOB, UNTICK, 6, back));
+        expect(await stored(item(1))).toMatchObject({ have: true });
+        await h.verifiedOnly(alice, (db) => counted(db, ALICE, UNTICK, 6, back));
+    });
 
     test("denied, with its edit: an entry in another's log", async () => {
         await assertFails(rename(bob.verified, BOB, 5, "Oat milk", {}, ALICE));
@@ -330,17 +323,18 @@ describe("deleting", () => {
         const ids = Array.from({ length: 100 }, (_, i) => entryId(BOB, i + 1));
         await seed(Object.fromEntries(ids.map((id) => [id, entry({}, { at: at(-1) })])));
         await env.withSecurityRulesDisabled((a) => a.firestore().doc(`lists/${LIST}`).delete());
-        await h.verifiedOnly(bob, (db) => remove(db, ids));
+        await h.verifiedOnly(bob, (db) => commit(db, ids.map(gone)));
         await assertSucceeds(bob.verified.doc(log(BOB)).delete());
     });
 
     test("a former member's log: a member from historyFrom on, the creator all of it", async () => {
         const db = carol.verified;
         await assertFails(db.doc(entryId(RITA, 2)).delete());
-        await h.verifiedOnly(carol, (d) => remove(d, [entryId(RITA, 3), entryId(RITA, 4)]));
+        const newer = [entryId(RITA, 3), entryId(RITA, 4)];
+        await h.verifiedOnly(carol, (d) => commit(d, newer.map(gone)));
         await assertFails(db.doc(log(RITA)).delete());
         const older = [entryId(RITA, 1), entryId(RITA, 2), log(RITA)];
-        await h.verifiedOnly(alice, (d) => remove(d, older));
+        await h.verifiedOnly(alice, (d) => commit(d, older.map(gone)));
     });
 
     test("denied: a current member's log and the creator's, also after stop sharing; a stranger", async () => {
