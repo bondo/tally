@@ -59,7 +59,7 @@ class StartSectionsTest {
                 LaterGates(email, name, notices, tracer),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), applicationScope),
+                StartListDeletes(FakeLists("me"), noPrune(), applicationScope),
             )
         viewModel = started
         applicationScope.launch { started.uiState.collect() }

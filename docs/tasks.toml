@@ -4997,12 +4997,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 (chunk 12): re-rank the 
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1"
 title = "ruff format, chunk 14: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 (chunk 13): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1"
+title = "ruff format, chunk 15: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 (chunk 14): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -5898,6 +5909,83 @@ depends_on = []
 notes = "Issue #896 (R2-01 on #891): OpenListRouteTest injects the value and TotpEnrolRecreationTest sees the flag only through the view model. ConfigurationChangeTest (Robolectric): a recreate for a configuration change reads true; leaving the screen and finishing the activity read false; OpenListRoute with its default keeps the list and sheet through one. Test only, no app code change"
 
 [[task]]
+id = "M2-180"
+title = "Decide and record the lifetime of the view models (#863, part 1) (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #863, batch D of comment 7964442408 on #1207. Docs only: docs/adr/0005-view-model-lifetime.md, the checklist line in docs/ANDROID-BEST-PRACTICES.md and this file. The view models stay with the activity; the missing resets are M2-180.1 to M2-180.6"
+
+[[task]]
+id = "M2-180.1"
+title = "The household screen drops its old messages when it is opened again (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-157"]
+notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again; tap Invite and Back before the answer, then open it again: no share sheet. M2-157 covers the typed name. HouseholdViewModel and HouseholdRoute: on opening, clear message, nameError and inviteLimitResetsAt, drop a shareCode that arrived while the screen was closed, and read the invites again (which also settles invitesFailed); a configuration change is not an opening, and a create or a change that runs keeps its state"
+
+[[task]]
+id = "M2-180.2"
+title = "The sign-in forms drop old errors and passwords when they are opened again (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again. Start only after #1262 (M2-141) has merged; it empties the email sign-in and reset forms at a sign-in. Left: EmailSignInViewModel keeps password and error after Back; CreateAccountViewModel keeps the form and errors after Back and after another route signs in; ResetPasswordViewModel keeps its error. Keep what M2-141 keeps on purpose (the typed email, a sent reset link); not on a configuration change"
+
+[[task]]
+id = "M2-180.3"
+title = "An export that ends after a sign-out is dropped (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: sign out while an export is read. ExportViewModel: after that sign-out, sign in: no file picker opens and no export message shows. Empty the state and cancel the read when nobody is signed in (Sign out and a forced sign-out alike). A plain Back keeps the export (ADR 0005)"
+
+[[task]]
+id = "M2-180.4"
+title = "A list dialog or share message ends with its list (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: lose the list with a dialog open and open it again; confirm Share, press Back before the answer and open another list. Start only after #1262 (M2-141) has merged; it changes RenameListViewModel. RenameListViewModel, DeleteListViewModel, ShareListViewModel: a dialog is closed when its list closes, not on a configuration change; a share message that arrives for a closed list is dropped"
+
+[[task]]
+id = "M2-180.5"
+title = "Nothing left open or typed reaches the next account after a sign-out (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: sign out by the session, not the button, with each dialog open. When nobody is signed in, empty DeleteAccountViewModel (dialog and typed password), the question of AccountViewModel, the draft of CreateListViewModel, the whole ShareUiState of ShareListViewModel (ask and message) and the read of JoinViewModel (keep the pending invite)"
+
+[[task]]
+id = "M2-180.6"
+title = "An answer that comes after Back opens no old dialog and is not lost (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Part 2 of #863 (ADR 0005). Test first: press Back before the answer, then open the screen again. (1) A Delete account check or a sign-out question that answers after Back opens no dialog at the next visit to Account. (2) TotpEnrolViewModel: a turn-on answered after Back is told on Account and its row reads turn off"
+
+[[task]]
 id = "M2-150"
 title = "The compat suite also sends the writes in the other forms installed apps send (#1210)"
 milestone = "M2"
@@ -6111,6 +6199,17 @@ notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle;
 
 
 [[task]]
+id = "M2-121"
+title = "Tooling: the `ui` job skips the emulator on a PR that cannot affect it (review T-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding T-04 of the tests and CI review on #1207: 147 of 364 finished ui runs on PRs since 2026-12-18 (about 24 minutes each) were for PRs that touch only docs, scripts, prompts and the like. Decided inside the job, as selftests does with scripts/ci_scope.py, so the required check still reports: `ci_scope.py emulator` answers `skip` only when every changed path is in a short list of safe places and none is a file the ui job or the build names (a test keeps that set equal to what they name, the lesson of #1004). Unknown paths, an empty or unreadable file list and every push run the emulator; the job summary says when and why it was skipped. Tooling env (ci.yml). About 250 changed lines"
+
+[[task]]
 id = "M2-161"
 title = "End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End)"
 milestone = "M2"
@@ -6120,6 +6219,28 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Owner decision 7928611659 on #1088: after 10 checked trial PRs the Opus check ends; that number is reached (11 PRs carry a `trial: opus-check` comment, the latest of them #1216). One constant in scripts/pr_next.py; test_pr_next.py already mocks it both ways (R1-02 of M1-274). The owner kept Sonnet for ordinary review rounds (comment 7956655498 on #1088); M2-164 rewrites ORCHESTRATION 7.2.4, so this PR leaves it unchanged."
+
+[[task]]
+id = "M2-181"
+title = "Account screen follows wireframe 18: icons, chevrons, grouping, version line (#785)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #785 (review R12-02 of M1-47). Screen only; keeps the export, privacy and two-step rows and their words as main has them. The Household row was split off to M2-181.1 for the PR size limit"
+
+[[task]]
+id = "M2-181.1"
+title = "Account's Household row (wireframe 18, #785)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-181"]
+notes = "Split from M2-181 (PR size limit). The work, test-first, is in commits 222c444 (tests, MainActivity wiring) and 443a587, in refs/pull/1331/head: HouseholdRowViewModel and its test (AccountViewModel.kt is left alone, #1260), ProfileModels in AccountScreens and MainActivity, the row, account_household (en, da), ic_home_outlined and the tests in AccountScreenTest and AccountScreensTest. Change there: AccountActions.onHousehold takes no `= {}` default (M2-89). Re-records the AccountScreen goldens (golden-update). Closes #785. With no household the row stays visible with \"None\" under it, and a tap opens the household screen, where you can create or join one (owner decision 7972141982 item 4). Open owner question: whether Back from the household screen returns to Account (today: the home)"
 
 [[task]]
 id = "M2-151"
@@ -6340,6 +6461,17 @@ risk = "high"
 risk_class = "A"
 depends_on = []
 notes = "Tests only; no main source changed. #908: AccountListsEmulatorTest holds a list on the server (core/testing-android HeldDocument, a REST transaction) so a write of this phone stays queued, and the account's list call must not end. #860: ListResumeEmulatorTest queues a delete's flag the same way between the resume's two queries; the resume must leave that list. #828: ExportEmulatorTest covers own and household lists once each, a list being deleted, another user's private list, offline with a filled copy, and items the rules deny. Class A: the area is sync-merge, a protected area, which is always class A (docs/TESTING.md section 3), also for a tests-only row."
+
+[[task]]
+id = "M2-162"
+title = "Delete account dialogs: no unseen cut-off text at 200 % font in Danish (#787)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #787 (R12 M1). The failed password prompt drops its note so the whole message fits; every dialog of DeleteAccountDialogs.kt scrolls with a divider where text is cut. Goldens recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label"
 
 [[task]]
 id = "M2-112"
@@ -7398,6 +7530,50 @@ risk = "high"
 risk_class = "A"
 depends_on = []
 notes = "Findings D-02 and D-05 of comment 7929355211 on #1207. D-02: the chosen document is opened with mode \"wt\", so a longer older file is emptied first. D-05: the CSV starts with the UTF-8 byte order mark and each list's items are written in the app's order (ITEM-05); the comma separator stays as decided (L17), changing it is the owner's choice. Class A: high impact (the export is the only backup, OQ-38) and medium likelihood (Android glue, view-model logic and the shared domain module); its integration level is ExportEmulatorTest. Normal env"
+
+[[task]]
+id = "M2-175"
+title = "Things nothing uses: last-opened times of lists you cannot see are dropped (review C-10, app part)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Finding C-10 of the code review on #1207, the LastOpenedStore.retain part (M2.md L18). The rest of its app part is M2-175.1: with it the PR was above 500 counted lines."
+
+[[task]]
+id = "M2-175.1"
+title = "Test-only code leaves the shipped modules and two dead functions go (review C-10, app part)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-175"]
+notes = "Finding C-10 of the code review on #1207: move ReadEstimate.kt, WriteShape.kt and WriteShapes.kt to test source sets and remove needsConnectionMessage() and membership() (Households.kt). DeleteAccountViewModel.errorShown is C-09's, the dead tooling is M2-175.2 and M2-175.3."
+
+[[task]]
+id = "M2-175.2"
+title = "Tooling: the SessionEnd metrics hook and its test go (review C-10, dead tooling)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-10 of the code review on #1207: session_end_metrics.py with its test and its hook wiring in the agent settings (a protected path: a tooling session). The handoff files are M2-175.3."
+
+[[task]]
+id = "M2-175.3"
+title = "The handoff files of branches that no longer exist go (review C-10) (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of branches that no longer exist (not TEMPLATE.md)."
 
 # slot 6
 [[task]]
