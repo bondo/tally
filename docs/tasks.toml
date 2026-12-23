@@ -6807,6 +6807,17 @@ notes = "Bug #1310: scripts/guards.sh took `copy(error = ...)` in app code for a
 
 # slot 2
 [[task]]
+id = "M2-202"
+title = "CI: CodeQL runs on a PR only when it changes a script, web or workflow file"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7990252998 on #1088 (proposal 12 of the CI speed review, 7973387338 on #1207). A paths-ignore list on codeql.yml's pull_request trigger, so no runner decides; a kind of file not listed is still scanned. Pushes to main and the weekly run are unfiltered. Class C: config, and a missed scan shows on main. Environment: tooling."
+
+[[task]]
 id = "M2-172"
 title = "Screenshot goldens for check your email, reset password, the sign-out question and the sign-in messages (#788)"
 milestone = "M2"

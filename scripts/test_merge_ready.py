@@ -1723,6 +1723,18 @@ class CodeqlUnstableTests(unittest.TestCase):
         self.assertGreater(len(wait.sleeps), 1)
         self.assertEqual(api.merged, [])
 
+    def test_a_head_without_any_codeql_run_merges_when_clean_and_never_when_unstable(self):
+        """trace: M2-202. codeql.yml starts no job for a PR that changes nothing CodeQL reads: no check run, no summary, no workflow run."""
+        api = make_api(checks=[run(c) for c in REQUIRED])
+        code, text = go(api)
+        self.assertEqual(code, 0, text)
+        self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
+        api = make_api(state="unstable", checks=[run(c) for c in REQUIRED])
+        code, text = go(api)
+        self.assertEqual(code, 1, text)
+        self.assertRegex(text, r"no CodeQL check from")
+        self.assertEqual(api.merged, [])
+
     def test_a_queued_summary_refuses_at_once_even_with_wait(self):
         api = codeql_api(codeql=run("CodeQL", status="queued", conclusion=None, output=NO_ALERTS, **GAS))
         wait = FakeWait(api)
