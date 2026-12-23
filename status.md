@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Undo and redo | 7/37 (18%) | 30 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 44/48 (91%) | 4 |
+| M6 | Release | 45/49 (91%) | 4 |
 | MO | Owner backlog | 17/31 (54%) | 14 |
 
 ## M0 Foundation and process
@@ -785,7 +785,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
 | M2-136.1 | Tooling&#58; remove tasks.py drift --check, which lost its only caller with the owner drift gate | in progress | M2-136 | implementer | [#1379](https://github.com/bondo/tally/issues/1379) |
 | M2-156 | A removal notice left open on a second device no longer takes the lists out of sharing after a rej… | done | M2-117 | implementer |  |
-| M2-156.1 | The self-heal's unshare cannot land late, after a rejoin&#58; no page left in the offline queue | ready | M2-156 | implementer |  |
+| M2-156.1 | The self-heal's unshare cannot land late, after a rejoin&#58; no page left in the offline queue | in progress | M2-156 | implementer | [#1409](https://github.com/bondo/tally/issues/1409) |
 | M2-116 | Open list&#58; keeps its place after the background, and says why it is empty offline (review U-01, … | done | none | implementer |  |
 | M2-106 | Fix the flaky ui failure 'No compose hierarchies found in the app' (#1135) | done | none | implementer |  |
 | M2-86 | Tooling&#58; session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in … | done | none | implementer |  |
@@ -875,7 +875,7 @@ flowchart LR
     n16["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
     n17["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
     n18["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n19["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n19["M2-156.1 The self-heal's unshare cannot land lat… (in progress)"]:::progress
     n20["M2-197 Rules: my pinned lists, as list ids in… (blocked)"]:::blocked
     n21["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
     n22["M2-197.2 Stories, flow, wireframes and privac… (ready)"]:::ready
@@ -1259,7 +1259,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 44/48 done (91%), 4 open.
+**Progress:** 45/49 done (91%), 4 open.
 
 ### Tasks
 
@@ -1284,7 +1284,8 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.1.1.1.… | ruff format, chunk 12&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 13&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 14&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 15&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | in progress | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 | implementer | [#1396](https://github.com/bondo/tally/issues/1396) |
+| M6-05.1.1.1.1.… | ruff format, chunk 15&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 16&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | ready | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
@@ -1312,7 +1313,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.4 | mypy --strict, step 2o&#58; the next five modules, one per-module section each (issue 40; about 366 … | ready | M6-05.1.3 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1320,7 +1321,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 ruff format, chunk 15: the smallest s… (in progress)"]:::progress
+    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1 ruff format, chunk 16: the smallest s… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n2["M6-05.1.4 mypy --strict, step 2o: the next five … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -1429,7 +1430,7 @@ flowchart LR
 |---|---|---|
 | Class A | 51 | 22 |
 | Class B | 26 | 6 |
-| Class C | 55 | 69 |
+| Class C | 55 | 70 |
 
 Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 
@@ -1467,5 +1468,3 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
-- **PR to merge** [#1395](https://github.com/bondo/tally/issues/1395): M2-211&#58; guards.sh lets a check setting move from ci.yml to ci-slow.yml unchanged
-- **PR to merge** [#1396](https://github.com/bondo/tally/issues/1396): M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1&#58; ruff format, chunk 15 (issue 40)
