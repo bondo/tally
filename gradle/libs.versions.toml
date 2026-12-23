@@ -36,7 +36,7 @@ pitest = "1.22.1"
 # M1-124: the PIT JUnit 5 plugin runs Kotest 6 and JUnit 5 tests; its version is independent of PIT's.
 pitestJunit5 = "1.2.3"
 # Issue 254 / M1-02: the Firebase BoM pins Auth and Firestore. Dependabot bumps it; the Google Services plugin is M1-30.
-firebaseBom = "35.2.0"
+firebaseBom = "35.3.0"
 # M1-30: the Google Services plugin turns google-services.json (or the generated stand-in, app/build.gradle.kts) into resources.
 googleServices = "4.6.0"
 hilt = "2.60.1"
