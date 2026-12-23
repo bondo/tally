@@ -51,6 +51,7 @@ import androidx.compose.ui.window.DialogProperties
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.contentWidth
 
 private const val SLIDE_MILLIS = 300
 private const val SCRIM_ALPHA = 0.32f
@@ -94,7 +95,7 @@ internal fun ItemSheet(
             Surface(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
+                    .contentWidth()
                     .imePadding()
                     .statusBarsPadding()
                     .onSizeChanged { height = it.height }
